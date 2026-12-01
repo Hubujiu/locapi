@@ -5,24 +5,25 @@
 #   "numpy==2.5.5",
 # ]
 # ///
-"""Report codehygiene findings in first-party production and build sources."""
+"""Report codehygiene findings for first-party sources, optionally scoped to paths."""
 from pathlib import Path
 import subprocess
+import sys
 
 from codehygiene import lint
 
 
 def main():
-    files = subprocess.check_output(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard",
-         "--", "src", "public", "desktop", "native", "scripts"]
+    paths = sys.argv[1:] or ["src", "public", "desktop", "native", "scripts"]
+    names = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *paths]
     ).decode().split("\0")
-    inspected = findings = 0
     extensions = {".js", ".mjs", ".cjs", ".tsx", ".ts", ".rs", ".py", ".sh", ".ps1"}
-    for filename in sorted(set(files)):
+    ignored = {"vendor", "node_modules", ".nsh", "target"}
+    inspected = findings = 0
+    for filename in sorted(set(names)):
         path = Path(filename)
-        if (path.suffix not in extensions or "vendor" in path.parts or
-                "node_modules" in path.parts or not path.is_file()):
+        if path.suffix not in extensions or ignored.intersection(path.parts) or not path.is_file():
             continue
         inspected += 1
         issues = lint(path.read_text(encoding="utf-8-sig"))

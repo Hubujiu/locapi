@@ -127,6 +127,23 @@ export function projectScopes(
     applyLegacyVariables(state, effectiveScopes(state), debugValues);
   return state;
 }
+function updateDefinition(collection, { name, after }) {
+  const previous = collection.definitions[name];
+  if (!after.exists) {
+    delete collection.definitions[name];
+    return;
+  }
+  const keepInitialValue =
+    previous?.type === after.type && Object.hasOwn(previous, "initialValue");
+  collection.definitions[name] = {
+    initialValue: copyVariableValue(
+      keepInitialValue ? previous.initialValue : after.value,
+    ),
+    description: previous?.description || "",
+    type: after.type,
+  };
+}
+
 export async function persistScopeChanges(
   store,
   projectId,
@@ -185,21 +202,7 @@ export async function persistScopeChanges(
     }
     for (const change of changes) {
       const map = changeMap(change);
-      if (change.scope === "collection") {
-        if (change.after.exists)
-          collection.definitions[change.name] = {
-            initialValue:
-              collection.definitions[change.name]?.type === change.after.type &&
-              Object.hasOwn(collection.definitions[change.name], "initialValue")
-                ? copyVariableValue(
-                    collection.definitions[change.name].initialValue,
-                  )
-                : copyVariableValue(change.after.value),
-            description: collection.definitions[change.name]?.description || "",
-            type: change.after.type,
-          };
-        else delete collection.definitions[change.name];
-      }
+      if (change.scope === "collection") updateDefinition(collection, change);
       if (change.after.exists)
         map[change.name] = copyVariableValue(change.after.value);
       else delete map[change.name];
