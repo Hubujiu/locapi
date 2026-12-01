@@ -356,6 +356,9 @@ jobs:
       - run: npm run audit:ci
       - run: npm run format:check
       - run: npm run check:architecture
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: python -m pip install uv==0.12.5
       - run: npm run check:readability
         env:

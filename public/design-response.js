@@ -8,7 +8,6 @@ import {
   schemaTypes,
 } from "./schema-editor.js";
 
-
 export function responseSelection(definitions, selection = {}) {
   const index = definitions.findIndex(
     (entry) => entry && String(entry.status) === selection.status,

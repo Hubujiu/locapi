@@ -1,3 +1,16 @@
+# Match the formatter on Windows, macOS and Linux. Vendor rules below retain exact bytes.
+*.mjs text eol=lf
+/public/*.js text eol=lf
+/public/*.css text eol=lf
+/public/*.html text eol=lf
+/desktop/*.cjs text eol=lf
+/desktop/*.json text eol=lf
+/desktop/nsh/*.ts text eol=lf
+/desktop/nsh/*.tsx text eol=lf
+/desktop/nsh/*.json text eol=lf
+/*.json text eol=lf
+/.github/workflows/*.yml text eol=lf
+
 # Preserve reviewed URL SDK source and generated asset bytes on every platform.
 # Their manifests intentionally hash exact bytes, not normalized text.
 /scripts/vendor/postman-url-sdk/** -text

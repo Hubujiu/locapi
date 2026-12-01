@@ -2,7 +2,6 @@ import { escapeHTML as esc } from "./html-escape.js";
 import { folderTree } from "./folder-tree.js";
 import { icon } from "./icons.js";
 
-
 export function planPickerEntries(requests) {
   const byPath = new Map();
   for (const request of requests) {

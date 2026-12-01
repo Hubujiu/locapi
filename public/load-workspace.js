@@ -1,7 +1,6 @@
 import { escapeHTML as esc } from "./html-escape.js";
 import { icon } from "./icons.js";
 
-
 export function loadWorkspace(options = {}, loadResult, busy = false) {
   return `<section class="load-workspace" aria-label="一键压测"><div class="load-setup"><h2 class="load-setup-heading">压测设置</h2><div class="load-setup-content"><div class="load-controls load-setup-grid">
     <div class="load-setup-row"><label for="load-data-file">导入 CSV（可选）</label><input id="load-data-file" type="file" accept=".csv,text/csv" ${busy ? "disabled" : ""}></div>

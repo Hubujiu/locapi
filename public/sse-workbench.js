@@ -1,7 +1,6 @@
 import { escapeHTML as esc } from "./html-escape.js";
 import { sseCaptureView } from "./sse-capture-owner.js";
 
-
 export function selectedSSEWorkbench(
   item,
   { busy, session, status, events, capture },

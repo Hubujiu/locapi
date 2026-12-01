@@ -2,7 +2,6 @@ import { escapeHTML as esc } from "./html-escape.js";
 import { icon } from "./icons.js";
 import { validateSavedVersionSummary } from "./recent-saved-versions.js";
 
-
 const pad = (value) => String(value).padStart(2, "0");
 const localDay = (date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

@@ -2,7 +2,6 @@ import { escapeHTML as esc } from "./html-escape.js";
 import { authTypes } from "./auth-model.js";
 import { isHTTPPlanStep } from "./plan-step-types.js";
 
-
 const empty = (text) => `<p class="plan-inspection-empty">${text}</p>`;
 const row = (name, state) => `<dt>${esc(name)}</dt><dd>${esc(state)}</dd>`;
 const list = (rows) => `<dl class="plan-inspection-list">${rows.join("")}</dl>`;

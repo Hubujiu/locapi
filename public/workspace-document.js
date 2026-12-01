@@ -3,7 +3,6 @@ import { markdownTools } from "./design-markdown.js";
 import { workspaceMarkdownIcon } from "./workspace-markdown-icons.js";
 import { renderMarkdown } from "./vendor/markdown-renderer.js";
 
-
 export function workspaceDocumentById(project, id) {
   if (typeof id !== "string" || !id) return null;
   const matches = (project?.documents || []).filter((doc) => doc.id === id);

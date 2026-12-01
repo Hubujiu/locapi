@@ -6,7 +6,6 @@ import {
   modelFieldTypeMenuHTML,
 } from "./model-workspace-type.js";
 
-
 const typeOf = (schema) => {
   if (typeof schema === "boolean") return String(schema);
   if (typeof schema?.$ref === "string" && schema.$ref) return "$ref";
