@@ -3,6 +3,7 @@ import { collectionScope } from "./postman-collection-scopes.mjs";
 import { captureDebugPublication } from "./debug-publication.mjs";
 import {
   variableRows,
+  variableName as checkedKey,
   updateVariable,
 } from "../public/variable-definitions.js";
 import { applySharedScripts } from "./shared-scripts.mjs";
@@ -30,16 +31,6 @@ function address(value) {
   )
     throw Error("服务地址必须是无内嵌凭据的 HTTP/HTTPS URL");
   return String(value).replace(/\/$/, "");
-}
-function key(value) {
-  if (
-    typeof value !== "string" ||
-    !value.trim() ||
-    value.length > 200 ||
-    ["__proto__", "prototype", "constructor"].includes(value)
-  )
-    throw Error("变量名无效");
-  return value;
 }
 export function selectedEnvironment(project, environmentId) {
   const environments = project.environments || [];
@@ -276,7 +267,7 @@ export function manageEnvironment(project, operation, args = {}) {
       const map = operation.includes("global")
           ? project.globalVariables
           : (env.variables ??= {}),
-        variable = key(args.key);
+        variable = checkedKey(args.key);
       const definitions = operation.includes("global")
         ? project.globalVariableDefinitions
         : env.variableDefinitions;
@@ -353,6 +344,8 @@ export function validateEnvironmentModel(project) {
     )
       throw Error("原版MCP默认资源引用无效");
   }
+  // Legacy environment dictionaries use the same key contract for variables,
+  // folder bindings and service IDs. Preserve their stored key spelling.
   const bindings = project.settings?.folderServices || {};
   if (
     typeof bindings !== "object" ||
@@ -361,7 +354,7 @@ export function validateEnvironmentModel(project) {
   )
     throw Error("目录服务绑定必须为最多1000项的映射");
   for (const [folder, service] of Object.entries(bindings)) {
-    key(folder);
+    checkedKey(folder);
     if (typeof service !== "string" || !service || service.length > 200)
       throw Error("目录服务标识无效");
   }
@@ -370,7 +363,7 @@ export function validateEnvironmentModel(project) {
     if (!map || typeof map !== "object" || Array.isArray(map))
       throw Error("变量必须是JSON对象");
     if (Object.keys(map).length > 10000) throw Error("变量数量超过限制");
-    for (const variable of Object.keys(map)) key(variable);
+    for (const variable of Object.keys(map)) checkedKey(variable);
   }
   if (project.globalVariables !== undefined) variables(project.globalVariables);
   if (project.globalVariableDefinitions !== undefined)
@@ -401,7 +394,7 @@ export function validateEnvironmentModel(project) {
       )
         throw Error("服务地址映射无效");
       for (const [id, url] of Object.entries(env.serverUrls)) {
-        key(id);
+        checkedKey(id);
         address(url);
       }
     }
@@ -413,7 +406,7 @@ export function validateEnvironmentModel(project) {
       throw Error("共享服务最多100个");
     const seen = new Set();
     for (const server of project.servers) {
-      key(server.id);
+      checkedKey(server.id);
       name(server.name);
       if (seen.has(server.id)) throw Error("服务ID重复");
       seen.add(server.id);

@@ -1,16 +1,8 @@
+import { variableName } from "../public/variable-definitions.js";
+import { copyVariableValue } from "./variable-scopes.mjs";
+
 // Public collection facade; serialized into the existing isolate, never a host bridge.
 export function createCollectionAPI(scopeState, refreshVariables) {
-  const variableName = (name) => {
-    if (
-      typeof name !== "string" ||
-      !name.trim() ||
-      name.length > 200 ||
-      ["__proto__", "prototype", "constructor"].includes(name)
-    )
-      throw Error("变量名无效");
-  };
-  const copyVariableValue = (value) =>
-    value === undefined ? undefined : JSON.parse(JSON.stringify(value));
   const collectionWrite = () => {
     if (!scopeState.collectionId)
       throw Error("请求未绑定 Postman collection，不能写入");

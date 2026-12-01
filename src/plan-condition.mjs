@@ -1,5 +1,5 @@
 import { types } from "node:util";
-import { variableName } from "./variable-scopes.mjs";
+import { variableName } from "../public/variable-definitions.js";
 
 const ops = new Set([
   "eq",

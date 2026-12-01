@@ -1,4 +1,4 @@
-function variableKey(key) {
+export function variableName(key) {
   if (
     typeof key !== "string" ||
     !key.trim() ||
@@ -24,7 +24,7 @@ function valueCopy(value) {
 function mapKeys(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw Error("变量表必须为对象");
-  return Object.keys(value).map(variableKey);
+  return Object.keys(value).map(variableName);
 }
 function definitionCopy(value) {
   if (
@@ -69,7 +69,7 @@ export function variableMapsFromRows(rows) {
   const values = {},
     definitions = {};
   for (const row of rows) {
-    const key = variableKey(row?.key);
+    const key = variableName(row?.key);
     if (Object.hasOwn(definitions, key)) throw Error("变量名重复: " + key);
     if (typeof row.currentSet !== "boolean")
       throw Error("当前值是否设置必须为布尔值");
@@ -83,7 +83,7 @@ export function variableMapsFromRows(rows) {
 }
 export function updateVariable(values = {}, definitions = {}, args = {}) {
   variableRows(values, definitions);
-  const key = variableKey(args.key),
+  const key = variableName(args.key),
     has = (name) => Object.hasOwn(args, name);
   if (has("value") && has("currentValue"))
     throw Error("value 与 currentValue 不可同时提供");
