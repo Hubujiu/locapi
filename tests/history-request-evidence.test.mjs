@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  isMCPActivityReceipt,
-  updateMCPTopStatus,
-} from "../public/mcp-top-status.js";
+import { observeMCPActivity } from "../public/mcp-top-status.js";
 import { assertHistoryRequests } from "./helpers/history-request-evidence.mjs";
 const endpoint = "http://127.0.0.1:12345/api/projects/fixture";
 const save = { url: endpoint, method: "PUT" },
@@ -37,72 +34,85 @@ for (const [label, unexpected] of [
 test("missing expected write is never hidden by polls", () => {
   assert.throws(() => assertHistoryRequests([poll], [save], endpoint));
 });
-test("actual activity poll reads only config when visible and is scheduled independently", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const vm = await import("node:vm");
-  const source = await readFile(
-    new URL("../public/app.js", import.meta.url),
-    "utf8",
-  );
-  const start = source.indexOf("async function refreshMCPActivity()");
-  const marker = "setInterval(refreshMCPActivity, 1000);";
-  const end = source.indexOf(marker, start);
-  assert(start > 0 && end > start);
-  const calls = [],
-    schedules = [];
-  const context = vm.createContext({
-    token: "synthetic",
-    document: { hidden: false },
-    mcpPollSequence: 0,
-    mcpState: null,
-    mcpTopStatusKnown: false,
-    mcpTopStatusUnavailable: false,
-    isMCPActivityReceipt,
-    updateMCPTopStatus,
-    updateMCPPanel: null,
-    $: () => null,
-    api: async (...args) => {
-      calls.push(args);
-      return { enabled: false, activities: [] };
+
+test("activity polling stops while hidden and accepts only the newest confirmed receipt", async () => {
+  const page = new EventTarget();
+  page.hidden = true;
+  let timer,
+    polls = 0,
+    failures = 0,
+    ready = false,
+    read;
+  const receipts = [];
+  const clock = {
+    setInterval(fn, ms) {
+      assert.equal(ms, 1000);
+      assert.equal(timer, undefined);
+      timer = fn;
+      return 5;
     },
-    setInterval: (fn, interval) => schedules.push({ fn, interval }),
+    clearInterval(id) {
+      assert.equal(id, 5);
+      timer = undefined;
+    },
+  };
+  const invalidate = observeMCPActivity({
+    page,
+    clock,
+    ready: () => ready,
+    read: () => {
+      polls++;
+      return read();
+    },
+    onReceipt: (receipt) => receipts.push(receipt),
+    onUnavailable: () => {
+      failures++;
+    },
   });
-  vm.runInContext(source.slice(start, end + marker.length), context);
-  assert.equal(schedules.length, 1);
-  assert.equal(schedules[0].interval, 1000);
-  await schedules[0].fn();
-  assert.deepEqual(calls, [["/mcp/config"]]);
-  context.document.hidden = true;
-  await schedules[0].fn();
-  assert.equal(calls.length, 1);
-
-  context.document.hidden = false;
-  let rejectOld;
-  context.api = () => new Promise((resolve, reject) => (rejectOld = reject));
-  const old = schedules[0].fn();
-  const confirmed = { enabled: true, activities: [] };
-  context.api = async () => confirmed;
-  await schedules[0].fn();
-  rejectOld(new Error("late failure"));
-  await old;
-  assert.equal(context.mcpState, confirmed);
-  assert.equal(context.mcpTopStatusUnavailable, false);
-
-  for (const invalid of [
-    () => Promise.reject(Error("read failure")),
-    async () => ({ enabled: false }),
-  ]) {
-    context.api = invalid;
-    await schedules[0].fn();
-    assert.equal(
-      context.mcpState,
-      confirmed,
-      "failed read must retain confirmed permissions",
-    );
-    assert.equal(context.mcpTopStatusUnavailable, true);
-  }
-  context.api = async () => ({ enabled: false, activities: [] });
-  await schedules[0].fn();
-  assert.equal(context.mcpState.enabled, false);
-  assert.equal(context.mcpTopStatusUnavailable, false);
+  const visible = (value) => {
+    page.hidden = !value;
+    page.dispatchEvent(new Event("visibilitychange"));
+  };
+  assert.equal(timer, undefined);
+  visible(true);
+  assert.equal(polls, 0);
+  ready = true;
+  const old = Promise.withResolvers();
+  read = () => old.promise;
+  const pending = timer();
+  const config = { enabled: false, activities: [] };
+  read = async () => config;
+  await timer();
+  old.reject(Error("late failure"));
+  await pending;
+  assert.deepEqual(receipts, [config]);
+  assert.equal(failures, 0);
+  read = async () => ({ enabled: false });
+  await timer();
+  read = async () => {
+    throw Error("unavailable");
+  };
+  await timer();
+  assert.equal(failures, 2);
+  const held = Promise.withResolvers();
+  read = () => held.promise;
+  const stale = timer();
+  invalidate();
+  held.resolve(config);
+  await stale;
+  assert.equal(receipts.length, 1);
+  const late = Promise.withResolvers();
+  read = () => late.promise;
+  const hiding = timer();
+  visible(false);
+  assert.equal(timer, undefined);
+  late.resolve(config);
+  await hiding;
+  assert.equal(receipts.length, 1);
+  read = async () => config;
+  visible(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(receipts.length, 2);
+  visible(false);
+  assert.equal(timer, undefined);
 });

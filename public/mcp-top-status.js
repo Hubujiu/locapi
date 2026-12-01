@@ -32,3 +32,47 @@ export function updateMCPTopStatus(button, config, unavailable) {
     if (announcer) announcer.textContent = text;
   }
 }
+
+// Only a visible owner page polls. A newer read, a permission change, or hiding
+// the page supersedes any in-flight receipt without replaying a request.
+export function observeMCPActivity({
+  page,
+  ready,
+  read,
+  onReceipt,
+  onUnavailable,
+  clock = globalThis,
+}) {
+  let sequence = 0,
+    timer;
+  async function refresh() {
+    if (!ready() || page.hidden) return;
+    const current = ++sequence;
+    let receipt;
+    try {
+      receipt = await read();
+      if (!isMCPActivityReceipt(receipt)) throw Error("MCP config unavailable");
+    } catch {
+      if (current === sequence) onUnavailable();
+      return;
+    }
+    if (current === sequence) onReceipt(receipt);
+  }
+  function start() {
+    timer = clock.setInterval(refresh, 1000);
+  }
+  if (!page.hidden) start();
+  page.addEventListener("visibilitychange", () => {
+    if (page.hidden) {
+      sequence++;
+      if (timer !== undefined) clock.clearInterval(timer);
+      timer = undefined;
+    } else if (timer === undefined) {
+      start();
+      void refresh();
+    }
+  });
+  return () => {
+    sequence++;
+  };
+}

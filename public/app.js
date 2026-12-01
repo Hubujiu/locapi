@@ -213,6 +213,7 @@ import {
 import { bindMCPDatabase } from "./mcp-database-view.js";
 import {
   isMCPActivityReceipt,
+  observeMCPActivity,
   mcpTopStatusButton,
   updateMCPTopStatus,
 } from "./mcp-top-status.js";
@@ -566,7 +567,6 @@ let opened = [],
   mcpTopStatusUnavailable = false,
   mcpTopStatusKnown = false,
   updateMCPPanel = null,
-  mcpPollSequence = 0,
   helperOpen = false,
   bodyExpanded = false,
   responseLayout = "stacked",
@@ -3360,7 +3360,7 @@ function bind() {
             ...document.querySelectorAll("[data-mcp-project]:checked"),
           ].map((e) => e.dataset.mcpProject),
         });
-        mcpPollSequence++;
+        invalidateMCPActivity();
         mcpState = result;
         mcpTopStatusKnown = isMCPActivityReceipt(result);
         mcpTopStatusUnavailable = !mcpTopStatusKnown;
@@ -10335,49 +10335,42 @@ async function pollSession() {
   return sessionController.poll();
 }
 
-async function refreshMCPActivity() {
-  if (!token || document.hidden) return;
-  const poll = ++mcpPollSequence;
-  let nextState;
-  try {
-    nextState = await api("/mcp/config");
-    if (!isMCPActivityReceipt(nextState)) throw Error("MCP config unavailable");
-  } catch {
-    if (poll === mcpPollSequence) {
-      // A failed read must not overwrite the last confirmed permission data.
-      mcpTopStatusUnavailable = true;
-      updateMCPTopStatus($("#mcp-status"), null, true);
+const invalidateMCPActivity = observeMCPActivity({
+  page: document,
+  ready: () => Boolean(token),
+  read: () => api("/mcp/config"),
+  onUnavailable() {
+    mcpTopStatusUnavailable = true;
+    updateMCPTopStatus($("#mcp-status"), null, true);
+  },
+  onReceipt(nextState) {
+    mcpState = nextState;
+    mcpTopStatusKnown = true;
+    mcpTopStatusUnavailable = false;
+    updateMCPTopStatus($("#mcp-status"), mcpState, false);
+    try {
+      updateMCPPanel?.(mcpState);
+      const area = $("#mcp-plan-status");
+      if (area)
+        area.textContent = (mcpState.activities || [])
+          .filter(
+            (item) =>
+              item?.status === "running" && item.projectId === project?.id,
+          )
+          .map(
+            (item) =>
+              item.tool +
+              " · " +
+              item.completed +
+              (item.total ? "/" + item.total : "") +
+              " 步",
+          )
+          .join("；");
+    } catch {
+      /* Status polling never discards an unsaved editor. */
     }
-    return;
-  }
-  if (poll !== mcpPollSequence) return;
-  mcpState = nextState;
-  mcpTopStatusKnown = true;
-  mcpTopStatusUnavailable = false;
-  updateMCPTopStatus($("#mcp-status"), mcpState, false);
-  try {
-    updateMCPPanel?.(mcpState);
-    const area = $("#mcp-plan-status");
-    if (area)
-      area.textContent = (mcpState.activities || [])
-        .filter(
-          (item) =>
-            item?.status === "running" && item.projectId === project?.id,
-        )
-        .map(
-          (item) =>
-            item.tool +
-            " · " +
-            item.completed +
-            (item.total ? "/" + item.total : "") +
-            " 步",
-        )
-        .join("；");
-  } catch {
-    /* Status polling never discards an unsaved editor. */
-  }
-}
-setInterval(refreshMCPActivity, 1000);
+  },
+});
 
 function editFunction(index) {
   const existing = project.settings?.functions?.[index];
