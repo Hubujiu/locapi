@@ -320,11 +320,9 @@ import {
   saveCaseFolder,
   removeEmptyCaseFolder,
 } from "./case-folders.js";
-import {
-  validateParameterDescriptions,
-  parameterDescriptionChoices,
-} from "./parameter-descriptions.js";
-import { importedScriptTasksHTML } from "./imported-script-tasks.js";
+import { validateParameterDescriptions } from "./parameter-descriptions.js";
+import { parameterDescriptionChoices } from "./parameter-descriptions-view.js";
+import { importedScriptTasksHTML } from "./imported-script-tasks-view.js";
 import {
   scriptURLModeOptions,
   scriptURLModeNotice,
@@ -377,7 +375,7 @@ import {
   modelDraftPanel,
   modelDraftTab,
 } from "./model-workspace.js";
-import { modelCards, modelFolderPath } from "./model-folders.js";
+import { modelFolderPath } from "./model-folders.js";
 import { bindMCPSettings } from "./mcp-settings-view.js";
 import { scriptDialectOptions, scriptDialectNotice } from "./script-dialect.js";
 import { mountVisualization } from "./visualizer-view.js";
@@ -419,6 +417,7 @@ import { settingsPanel } from "./settings-view.js";
 import { adoptVariableWrites } from "./variable-write-receipt.js";
 import { stepEditor, bindStepEditor } from "./step-editor.js";
 import {
+  modelCards,
   dictionaryPanel,
   dictionaryEntryEditor,
   dictionarySidebar,

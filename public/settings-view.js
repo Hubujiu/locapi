@@ -1,5 +1,5 @@
 import { escapeHTML as esc } from "./html-escape.js";
-import { parameterDescriptionsPanel } from "./parameter-descriptions.js";
+import { parameterDescriptionsPanel } from "./parameter-descriptions-view.js";
 import { mcpSettingsPanel } from "./mcp-settings-view.js";
 import { globalParametersPanel } from "./global-parameters-view.js";
 import { functionPanel } from "./function-view.js";

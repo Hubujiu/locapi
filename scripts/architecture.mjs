@@ -15,8 +15,16 @@ const files = roots
   .sort();
 const edges = [];
 const violations = [];
+const browserViews = new Set();
 for (const file of files) {
   const source = readFileSync(file, "utf8");
+  if (
+    file.startsWith("public/") &&
+    (file === "public/app.js" ||
+      file.endsWith("-view.js") ||
+      /^\/\/ @browser-only(?:\r?\n|$)/.test(source))
+  )
+    browserViews.add(file);
   const parsed = parseSync(file, source);
   if (parsed.errors.length) throw Error(file + ": " + parsed.errors[0].message);
   const usesNodeRequire =
@@ -102,6 +110,32 @@ for (const file of files) {
         add("module-url", name.value);
     },
   }).visit(parsed.program);
+}
+
+// The Node service can share browser-distributed data contracts. Follow their
+// transitive imports so that introducing a view behind a shared helper also fails.
+const browserEdges = Map.groupBy(
+  edges.filter((edge) => edge.to.startsWith("public/") && edge.kind !== "type"),
+  (edge) => edge.from,
+);
+const pending = edges
+  .filter(
+    (edge) =>
+      edge.from.startsWith("src/") &&
+      edge.to.startsWith("public/") &&
+      edge.kind !== "type",
+  )
+  .map((edge) => [edge.from, edge.to]);
+const visited = new Set();
+for (let index = 0; index < pending.length; index++) {
+  const chain = pending[index],
+    file = chain.at(-1);
+  if (visited.has(file)) continue;
+  visited.add(file);
+  if (browserViews.has(file))
+    violations.push("server depends on browser view: " + chain.join(" -> "));
+  for (const edge of browserEdges.get(file) ?? [])
+    pending.push([...chain, edge.to]);
 }
 
 // Tarjan strongly connected components of the selected dependency graph.

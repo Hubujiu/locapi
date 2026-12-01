@@ -17,6 +17,9 @@ test("architecture gate distinguishes runtime cycles and enforces browser and to
     "src/a.ts":
       'import { type B } from "./b.ts"; import "../scripts/build.mjs"; export type A = B;',
     "src/b.ts": 'import type { A } from "./a.ts"; export type B = A;',
+    "src/shared.mjs": 'import "../public/fields.js";',
+    "public/fields.js": 'export * from "./sample-view.js";',
+    "public/sample-view.js": "export {};",
     "scripts/build.mjs": "export const build = 1;",
     "desktop/job.mjs": 'new URL("./job.mjs", import.meta.url);',
     "src/late.mjs": 'void import("./late.mjs");',
@@ -40,6 +43,7 @@ test("architecture gate distinguishes runtime cycles and enforces browser and to
   assert.deepEqual(graph.violations.sort(), [
     "public/a.ts cannot resolve public/gone.js",
     "public/a.ts imports outside the browser distribution: node:fs",
+    "server depends on browser view: src/shared.mjs -> public/fields.js -> public/sample-view.js",
     "src/a.ts depends on development code: scripts/build.mjs",
   ]);
   assert.equal(graph.edges.filter((edge) => edge.kind === "type").length, 2);

@@ -1,3 +1,4 @@
+// @browser-only
 import { escapeHTML as esc } from "./html-escape.js";
 import { createCaseTree } from "./case-folders.js";
 

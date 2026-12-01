@@ -60,11 +60,11 @@ test("description import conflicts and unsupported metadata are atomic", () => {
   }
 });
 test("description rows and rendered choices are bounded inert data", async () => {
-  const {
-    validateParameterDescriptions,
-    parameterDescriptionsPanel,
-    parameterDescriptionChoices,
-  } = await import("../public/parameter-descriptions.js");
+  const { validateParameterDescriptions } = await import(
+    "../public/parameter-descriptions.js"
+  );
+  const { parameterDescriptionsPanel, parameterDescriptionChoices } =
+    await import("../public/parameter-descriptions-view.js");
   const { mergeApipostDescriptions } = await import(
     "../src/apipost-descriptions.mjs"
   );

@@ -4,10 +4,12 @@ import {
   canEditDebugURLQuery,
   changeDebugURLQueryValue,
   debugURLQueryBlankState,
-  debugURLQueryContents,
-  expireLiteralURLQueryRows,
   inspectDebugURLQuery,
   setDebugURLQueryBlankEquality,
+} from "../public/literal-query-rows.js";
+import {
+  debugURLQueryContents,
+  expireLiteralURLQueryRows,
 } from "../public/debug-url-query.js";
 import { appendRequestQuery } from "../src/query-serialization.mjs";
 import { applyGlobalParameters } from "../src/global-parameters.mjs";

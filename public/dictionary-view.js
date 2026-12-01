@@ -1,3 +1,4 @@
+import { validateModelFolders } from "./model-folders.js";
 import { escapeHTML as esc } from "./html-escape.js";
 const dictionaryIcon =
   '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="3" y="2.5" width="10" height="10" rx="1.2"/><path d="M6 9V6l4 3V6M5 14h7"/></svg>';
@@ -253,4 +254,43 @@ export function dictionaryValue(entry) {
       array: [],
     }[entry.type] ?? null
   );
+}
+
+export function modelCards(project) {
+  const folders = validateModelFolders(project);
+  const models = (project.dictionary || []).map((model, index) => ({
+    model,
+    index,
+  }));
+  const ordered = (items, get) =>
+    items
+      .map((item, index) => ({ item, index }))
+      .sort(
+        (a, b) =>
+          (get(a.item) ?? a.index) - (get(b.item) ?? b.index) ||
+          a.index - b.index,
+      )
+      .map((x) => x.item);
+  function group(parentId) {
+    const cards = ordered(
+      models.filter(({ model }) => (model.folderId || "") === parentId),
+      ({ model }) => model.sort,
+    )
+      .map(
+        ({ model, index }) =>
+          `<div class="card"><div class="row"><strong class="grow">${esc(model.name)}</strong><button data-edit-dictionary="${index}">编辑</button><button data-use-dictionary="${index}">应用到当前接口</button></div><pre>${esc(JSON.stringify(model.schema, null, 2))}</pre></div>`,
+      )
+      .join("");
+    const children = ordered(
+      folders.filter((folder) => (folder.parentId || "") === parentId),
+      (folder) => folder.sort,
+    )
+      .map(
+        (folder) =>
+          `<details class="model-folder" data-model-folder="${esc(folder.id)}" open><summary><span>${esc(folder.name)}</span><span class="model-folder-actions"><button data-edit-model-folder="${esc(folder.id)}">编辑目录</button><button data-delete-model-folder="${esc(folder.id)}" class="danger" ${folders.some((f) => f.parentId === folder.id) || models.some(({ model }) => model.folderId === folder.id) ? 'disabled title="只能删除空目录"' : ""}>删除空目录</button></span></summary>${folder.description ? `<p class="muted">${esc(folder.description)}</p>` : ""}<div class="model-folder-content">${group(folder.id) || '<p class="muted">空模型目录</p>'}</div></details>`,
+      )
+      .join("");
+    return cards + children;
+  }
+  return group("") || '<div class="empty"><p>暂无数据模型</p></div>';
 }

@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  normalizeImportedScriptTasks,
-  importedScriptTasksHTML,
-} from "../public/imported-script-tasks.js";
+import { normalizeImportedScriptTasks } from "../public/imported-script-tasks.js";
+import { importedScriptTasksHTML } from "../public/imported-script-tasks-view.js";
 import { normalizeRequest } from "../src/core.mjs";
 const task = {
   type: "customScript",
