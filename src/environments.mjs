@@ -126,6 +126,42 @@ export function createServiceRequestResolver(project, environmentId) {
   };
   return (request) => resolveServiceRequest(context, request, selectedId);
 }
+const operationAccess = new Map([
+  ["list_environments", "read"],
+  ["switch_environment", "write"],
+  ["create_environment", "write"],
+  ["update_environment", "write"],
+  ["delete_environment", "write"],
+  ["list_environment_servers", "read"],
+  ["create_environment_server", "write"],
+  ["update_environment_server", "write"],
+  ["delete_environment_server", "write"],
+  ["get_environment_variables", "read"],
+  ["upsert_environment_variable", "write"],
+  ["delete_environment_variable", "write"],
+  ["get_global_variables", "read"],
+  ["upsert_global_variable", "write"],
+  ["delete_global_variable", "write"],
+]);
+
+export function environmentOperationAccess(operation) {
+  const access = operationAccess.get(operation);
+  if (!access) throw Error("环境操作不存在");
+  return access;
+}
+
+export async function applyEnvironmentOperation(
+  store,
+  project,
+  operation,
+  args,
+) {
+  const access = environmentOperationAccess(operation);
+  const result = manageEnvironment(project, operation, args);
+  if (access === "write") await store.save(project);
+  return result;
+}
+
 export function manageEnvironment(project, operation, args = {}) {
   project.environments ??= [];
   project.servers ??= [];

@@ -30,12 +30,13 @@ flowchart TD
 
 | 修改的概念 | 权威入口与状态寿命 | 调用方与验证 |
 | --- | --- | --- |
-| 页面、导航、草稿与设计 | `public/app.js` 组合页面和事件。当前编辑器持有未保存草稿，选中项目不等于持久化写入。基础视觉位于 `public/style.css`，功能 CSS 随对应视图加载。 | 功能视图接收快照与动作。浏览器用例核对键盘、折叠、切换、保存冲突和请求证据。 |
+| 页面、导航、草稿与设计 | `public/app.js` 组合页面和事件。当前编辑器持有未保存草稿，选中项目不等于持久化写入。基础视觉位于 `public/style.css`，功能样式按视图分文件，由该入口的 @import 统一加载。 | 功能视图接收快照与动作。浏览器用例核对键盘、折叠、切换、保存冲突和请求证据。 |
 | 文本与共享字段 | `public/html-escape.js` 拥有 HTML 文本和带引号属性的转义。`public/variable-definitions.js` 拥有变量名规则。JS、URL、Markdown 与 JSON 各自使用其输出契约。 | 浏览器、文档导出与脚本运行时共享纯函数。外部格式有额外约束时在对应适配器检查。 |
 | 请求、历史、计划 | `src/request-definition.mjs` 归一化活动请求和恢复历史定义。`src/plan-snapshot.mjs` 冻结计划并调用各协议快照规则。`src/core.mjs` 仍拥有导入导出组合和已有公共导出。 | UI、导入、手动同步、MCP、Store 与执行器均使用同一语义。测试覆盖冻结后修改原请求、旧数据和两阶段原生继承。 |
 | 用例与分组 | `public/case-folders.js` 校验归属、父子关系和同级顺序。树索引只在当前项目快照内使用。`public/case-cards.js` 渲染该顺序。 | 手动运行、批量执行、原生样例导出和回读验证共用排序。 |
 | HTTP 与身份 | `createApp` 组合本地监听器、每次启动的 owner token、Origin 检查、协议管理器及关闭入口。浏览器经 `/api/session` 建立本次会话。 | 桌面窗口、浏览器、公开 mock 路由和 SDK 会话有不同权限。权限测试覆盖令牌、跨 origin、跨项目和归档变更。 |
 | MCP 与 CLI | `mcp-config-publication.mjs` 串行发布配置，`mcp-config-store.mjs` 保存明确选择记住的配置。HTTP/stdio 会话和项目数据库授权分别由各自管理器持有。 | 独立宿主的授权、撤销、到期或服务重启都需要重新检查。CLI 按命令与目标访问运行凭据。 |
+| 环境操作与写权限 | `src/environments.mjs` 定义 15 个环境与服务操作的读写权限。HTTP 和 Workbench MCP 使用相同的执行与持久化入口。 | 两种 MCP 方言各自拥有参数模式，原版还校验删除确认和默认资源保护。回归测试检查只读工具清单和保存次数。 |
 | 执行与暂态会话 | `protocol-sessions.mjs`、`grpc-sessions.mjs` 与数据库管理器拥有活动连接、并发名额与截止时间。QuickJS/worker 在独立预算中执行脚本和特定数据库操作。 | HTTP 发送由 `src/http-transport.mjs` 负责。执行器产生线缆证据及实际终态，宿主关闭汇总保存回执。取消、迟到响应、断开和重复关闭均有契约测试。 |
 | 变量、草稿提交与自动导入 | `variable-scopes.mjs` 负责运行作用域、差异和条件提交。`active-project-import.mjs` 拥有当前项目身份、工作取消和轮询计时器。 | 提交前验证原值、类型、项目身份及修订号。切换项目会释放原项目工作，每一次已发布结果单独核对。 |
 | 存储与缓存 | `src/runtime.mjs` 的 `Store` 管理项目读写、锁、冲突和历史。`project-files.mjs` 管理磁盘布局及事务日志恢复。`grpc-schema.mjs` 按签名缓存最多 8 个编译结果。 | 新旧格式、恢复、提交结果未知、同项目竞争及重新打开是存储验收入口。索引按快照重建，禁止把编辑器状态写入协议缓存。 |
