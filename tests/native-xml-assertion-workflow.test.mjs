@@ -182,7 +182,9 @@ test("native XML assertions close real import, current body, soft failure, froze
     assert.equal(run.status, passes ? "passed" : "failed", JSON.stringify(run));
     assert.equal(run.recordSaved, true);
     assert.equal(run.results.length, 2);
-    assert.equal(run.results[1].status, "passed");
+    withExecutionResultDiagnostics(run.results[1], () =>
+      assert.equal(run.results[1].status, "passed"),
+    );
     withExecutionResultDiagnostics(run.results[0], () =>
       assert.deepEqual(
         run.results[0].assertions.map((entry) => [entry.name, entry.passed]),
