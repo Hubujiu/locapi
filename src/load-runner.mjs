@@ -25,7 +25,7 @@ import {
   collectionScope,
   validatePostmanCollections,
 } from "./postman-collection-scopes.mjs";
-import { executeRequest } from "./runtime.mjs";
+import { executeRequest } from "./http-transport.mjs";
 import { rejectHTTPPreWait } from "./http-pre-wait.mjs";
 
 // Elapsed execution budgets must not follow civil-clock adjustments.

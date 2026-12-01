@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { executeRequest } from "./runtime.mjs";
+import { executeRequest } from "./http-transport.mjs";
 function endpoint(value) {
   const u = new URL(value);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);

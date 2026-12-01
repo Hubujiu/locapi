@@ -239,7 +239,7 @@ import { importJwtConfig } from "../public/jwt-auth-model.js";
 import { validateModelFolders } from "../public/model-folders.js";
 import { scriptStages } from "../public/shared-scripts.js";
 import { isModernApipost, importModernApipost } from "./apipost-modern.mjs";
-import { builtinVariable } from "./builtin-variables.mjs";
+import { interpolate } from "./builtin-variables.mjs";
 import { apipostDocument, importApipost } from "./apipost-import.mjs";
 import { validateAuth } from "../public/auth-model.js";
 import { resolveDynamicRequest } from "./dynamic-values.mjs";
@@ -254,21 +254,7 @@ import { parseImportDocumentText } from "./import-document-parser.mjs";
 import { runScript, runScriptSequence } from "./scripts.mjs";
 import { randomUUID, createHash } from "node:crypto";
 export const id = () => randomUUID();
-export function interpolate(value, vars = {}) {
-  if (typeof value === "string")
-    return value.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_, key) => {
-      if (Object.hasOwn(vars, key)) return String(vars[key]);
-      const generated = builtinVariable(key);
-      if (generated === undefined) throw Error(`未定义变量: ${key}`);
-      return String(generated);
-    });
-  if (Array.isArray(value)) return value.map((v) => interpolate(v, vars));
-  if (value && typeof value === "object")
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, interpolate(v, vars)]),
-    );
-  return value;
-}
+export { interpolate };
 export function jsonPath(obj, path) {
   const parts = jsonPathSegments(path);
   for (const p of parts) {

@@ -24,7 +24,7 @@ flowchart TD
     Store --> Disk["项目分文件、历史与恢复日志"]
 ```
 
-图中箭头表示调用或数据流。逐文件依赖可用 `node scripts/architecture.mjs --all --json` 导出，省略 `--all` 可聚焦运行时。每条边记录源文件、目标和引用种类。检查识别字面量模块路径、静态重导出、CommonJS 和模块 URL。运行时计算的路径、子进程命令、原生产物、HTTP 和 IPC 需结合入口契约与集成测试核验。第三方及生成目录作为外部依赖处理。
+图中箭头表示调用或数据流。逐文件依赖可用 `node scripts/architecture.mjs --all --json` 导出，省略 `--all` 可聚焦运行时。每条边记录源文件、目标和引用种类。检查识别字面量模块路径、静态重导出、CommonJS 和模块 URL。运行时计算的路径、子进程命令、原生产物、HTTP 和 IPC 需结合入口契约与集成测试核验。生产模块同时按静态、动态和 CommonJS 边检查进程内环。把 worker 启动 URL 也计入时，数据库调度四个模块和 MongoDB 两个模块分别出现往返边，分别对应父进程发起工作、独立 worker 加载驱动。第三方及生成目录作为外部依赖处理。
 
 ## 职责和状态所有权
 
@@ -36,7 +36,7 @@ flowchart TD
 | 用例与分组 | `public/case-folders.js` 校验归属、父子关系和同级顺序。树索引只在当前项目快照内使用。`public/case-cards.js` 渲染该顺序。 | 手动运行、批量执行、原生样例导出和回读验证共用排序。 |
 | HTTP 与身份 | `createApp` 组合本地监听器、每次启动的 owner token、Origin 检查、协议管理器及关闭入口。浏览器经 `/api/session` 建立本次会话。 | 桌面窗口、浏览器、公开 mock 路由和 SDK 会话有不同权限。权限测试覆盖令牌、跨 origin、跨项目和归档变更。 |
 | MCP 与 CLI | `mcp-config-publication.mjs` 串行发布配置，`mcp-config-store.mjs` 保存明确选择记住的配置。HTTP/stdio 会话和项目数据库授权分别由各自管理器持有。 | 独立宿主的授权、撤销、到期或服务重启都需要重新检查。CLI 按命令与目标访问运行凭据。 |
-| 执行与暂态会话 | `protocol-sessions.mjs`、`grpc-sessions.mjs` 与数据库管理器拥有活动连接、并发名额与截止时间。QuickJS/worker 在独立预算中执行脚本和特定数据库操作。 | 执行器产生线缆证据及实际终态，宿主关闭汇总保存回执。取消、迟到响应、断开和重复关闭均有契约测试。 |
+| 执行与暂态会话 | `protocol-sessions.mjs`、`grpc-sessions.mjs` 与数据库管理器拥有活动连接、并发名额与截止时间。QuickJS/worker 在独立预算中执行脚本和特定数据库操作。 | HTTP 发送由 `src/http-transport.mjs` 负责。执行器产生线缆证据及实际终态，宿主关闭汇总保存回执。取消、迟到响应、断开和重复关闭均有契约测试。 |
 | 变量、草稿提交与自动导入 | `variable-scopes.mjs` 负责运行作用域、差异和条件提交。`active-project-import.mjs` 拥有当前项目身份、工作取消和轮询计时器。 | 提交前验证原值、类型、项目身份及修订号。切换项目会释放原项目工作，每一次已发布结果单独核对。 |
 | 存储与缓存 | `src/runtime.mjs` 的 `Store` 管理项目读写、锁、冲突和历史。`project-files.mjs` 管理磁盘布局及事务日志恢复。`grpc-schema.mjs` 按签名缓存最多 8 个编译结果。 | 新旧格式、恢复、提交结果未知、同项目竞争及重新打开是存储验收入口。索引按快照重建，禁止把编辑器状态写入协议缓存。 |
 | 配置与系统集成 | Node 源码入口读取 `PORT` 和 `LOCAL_API_DATA`。Electron 的 `LOCAL_API_DESKTOP_DATA` 指定不同的宿主数据根。根包、桌面包和锁文件版本由 `scripts/desktop-package-version.mjs` 交叉校验。 | 源码、便携包和安装版有不同的产品契约。NSH 构建从同一产品版本读取，并显式锁定工具链。 |

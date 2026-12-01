@@ -104,43 +104,59 @@ for (const file of files) {
   }).visit(parsed.program);
 }
 
-// Tarjan's strongly connected components. A worker URL or deferred import
-// does not form an ESM initialization cycle.
-const outgoing = new Map(files.map((file) => [file, []]));
-for (const { from, to, kind } of edges)
-  if (kind === "static" && outgoing.has(to)) outgoing.get(from).push(to);
-const indices = new Map(),
-  low = new Map(),
-  active = new Set(),
-  stack = [];
-const cycles = [];
-function visit(file) {
-  indices.set(file, indices.size);
-  low.set(file, indices.get(file));
-  stack.push(file);
-  active.add(file);
-  for (const target of outgoing.get(file)) {
-    if (!indices.has(target)) {
-      visit(target);
-      low.set(file, Math.min(low.get(file), low.get(target)));
-    } else if (active.has(target)) {
-      low.set(file, Math.min(low.get(file), indices.get(target)));
+// Tarjan strongly connected components of the selected dependency graph.
+function findCycles(vertices, dependencies) {
+  const outgoing = new Map(vertices.map((file) => [file, []]));
+  for (const { from, to } of dependencies)
+    if (outgoing.has(from) && outgoing.has(to)) outgoing.get(from).push(to);
+  const indices = new Map(),
+    low = new Map(),
+    active = new Set(),
+    stack = [];
+  const cycles = [];
+  function visit(file) {
+    indices.set(file, indices.size);
+    low.set(file, indices.get(file));
+    stack.push(file);
+    active.add(file);
+    for (const target of outgoing.get(file)) {
+      if (!indices.has(target)) {
+        visit(target);
+        low.set(file, Math.min(low.get(file), low.get(target)));
+      } else if (active.has(target)) {
+        low.set(file, Math.min(low.get(file), indices.get(target)));
+      }
     }
+    if (low.get(file) !== indices.get(file)) return;
+    const component = [];
+    let item;
+    do {
+      item = stack.pop();
+      active.delete(item);
+      component.push(item);
+    } while (item !== file);
+    if (component.length > 1 || outgoing.get(file).includes(file))
+      cycles.push(component.sort());
   }
-  if (low.get(file) !== indices.get(file)) return;
-  const component = [];
-  let item;
-  do {
-    item = stack.pop();
-    active.delete(item);
-    component.push(item);
-  } while (item !== file);
-  if (component.length > 1 || outgoing.get(file).includes(file))
-    cycles.push(component.sort());
+  for (const file of vertices) if (!indices.has(file)) visit(file);
+  return cycles;
 }
-for (const file of files) if (!indices.has(file)) visit(file);
+const cycles = findCycles(
+  files,
+  edges.filter((edge) => edge.kind === "static"),
+);
+const runtimeCycles = findCycles(
+  files.filter((f) => /^(src|public|desktop)\//.test(f)),
+  edges.filter((edge) => ["static", "dynamic", "require"].includes(edge.kind)),
+);
 if (process.argv.includes("--json")) {
-  console.log(JSON.stringify({ files, edges, cycles, violations }, null, 2));
+  console.log(
+    JSON.stringify(
+      { files, edges, cycles, runtimeCycles, violations },
+      null,
+      2,
+    ),
+  );
 } else {
   console.log(
     files.length +
@@ -148,9 +164,14 @@ if (process.argv.includes("--json")) {
       edges.length +
       " dependencies, " +
       cycles.length +
-      " static ESM cycles",
+      " static ESM cycles, " +
+      runtimeCycles.length +
+      " in-process runtime cycles",
   );
   for (const cycle of cycles) console.error(cycle.join(", "));
+  for (const cycle of runtimeCycles)
+    console.error("runtime: " + cycle.join(", "));
   for (const issue of violations) console.error(issue);
 }
-if (cycles.length || violations.length) process.exitCode = 1;
+if (cycles.length || runtimeCycles.length || violations.length)
+  process.exitCode = 1;

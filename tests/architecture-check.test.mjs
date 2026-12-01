@@ -18,7 +18,8 @@ test("architecture gate distinguishes runtime cycles and enforces browser and to
       'import { type B } from "./b.ts"; import "../scripts/build.mjs"; export type A = B;',
     "src/b.ts": 'import type { A } from "./a.ts"; export type B = A;',
     "scripts/build.mjs": "export const build = 1;",
-    "desktop/job.mjs": 'void import("./job.mjs");',
+    "desktop/job.mjs": 'new URL("./job.mjs", import.meta.url);',
+    "src/late.mjs": 'void import("./late.mjs");',
   };
   for (const [file, source] of Object.entries(fixtures))
     await writeFile(path.join(root, file), source);
@@ -32,6 +33,10 @@ test("architecture gate distinguishes runtime cycles and enforces browser and to
   assert.equal(result.status, 1, result.stderr);
   const graph = JSON.parse(result.stdout);
   assert.deepEqual(graph.cycles, [["public/a.ts", "public/b.ts"]]);
+  assert.deepEqual(graph.runtimeCycles.sort(), [
+    ["public/a.ts", "public/b.ts"],
+    ["src/late.mjs"],
+  ]);
   assert.deepEqual(graph.violations.sort(), [
     "public/a.ts cannot resolve public/gone.js",
     "public/a.ts imports outside the browser distribution: node:fs",

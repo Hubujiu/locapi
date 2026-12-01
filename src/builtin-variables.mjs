@@ -77,3 +77,19 @@ export const builtinVariableNames = Object.freeze([
   ...builtinVariable.names,
   ...fakerVariableNames,
 ]);
+
+export function interpolate(value, vars = {}) {
+  if (typeof value === "string")
+    return value.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_, key) => {
+      if (Object.hasOwn(vars, key)) return String(vars[key]);
+      const generated = builtinVariable(key);
+      if (generated === undefined) throw Error(`未定义变量: ${key}`);
+      return String(generated);
+    });
+  if (Array.isArray(value)) return value.map((v) => interpolate(v, vars));
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, interpolate(v, vars)]),
+    );
+  return value;
+}

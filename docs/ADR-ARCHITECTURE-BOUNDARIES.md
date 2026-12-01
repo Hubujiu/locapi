@@ -27,3 +27,7 @@ Oxc 从源码解析静态导入、重导出、可确定目标的动态导入、C
 Windows 源码入口可选用 NSH。TSX 窗口把当前服务的精确回环 origin 授权给一个 WebView，启动 URL 通过子进程环境传入，令牌留在 URL fragment。源码窗口使用相同页面、HTTP、项目格式与关停实现。原生能力清单只授予读取这一个环境变量和本 WebView 的动态来源。这样无需复制协议编辑器或建立新的本地 HTTP 桥。
 
 正式 Electron 分发仍承载已有的 sender 校验、目录与终端 IPC、OAuth 外部打开、单实例、退出确认和签名升级。将 WebView2 作为正式离线安装前置条件、Linux 的系统 WebKit 依赖以及既有发行包的替换，涉及产品支持范围，需独立验收。窗口的总进程树未纳入服务 RSS 基准。 [NSH WebView](https://nsh.dev/docs/web-view-and-video/) · [NSH 能力模型](https://nsh.dev/docs/sandbox-and-capabilities/)
+
+## 同进程依赖覆盖按需加载路径
+
+脚本回调曾经通过延迟导入载入整个 Store 和导入器，形成一个 18 个模块的运行时连通分量。HTTP 传输直接拥有发送、截止时间、认证协商和响应读取，变量内插回到内置变量模块。存储继续提供既有 executeRequest 导出给公共调用方。业务入口已直接迁移，未改变签名、重放限制和请求字节。运行时依赖图同时检查 ES 静态导入、可判定的动态导入和 require。两个独立数据库工作进程的启动 URL 保留在完整图中。

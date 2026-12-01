@@ -31,7 +31,7 @@ import {
   admitLoadRedirects,
   createLoadNetworkBudget,
 } from "./load-network-budget.mjs";
-import { executeRequest } from "./runtime.mjs";
+import { executeRequest } from "./http-transport.mjs";
 import { analyzePlanRequirements } from "./plan-requirements.mjs";
 import { liveRequestId } from "./live-plan-reference.mjs";
 

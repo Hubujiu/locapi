@@ -1,5 +1,5 @@
 import { normalizeRequest } from "./request-definition.mjs";
-import { interpolate } from "./core.mjs";
+import { interpolate } from "./builtin-variables.mjs";
 export function scriptHTTPRequest(input, variables = {}) {
   const config = typeof input === "string" ? { url: input } : input;
   if (!config || typeof config !== "object" || Array.isArray(config))

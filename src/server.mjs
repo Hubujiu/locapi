@@ -1,3 +1,4 @@
+import { interpolate } from "./builtin-variables.mjs";
 import { checkedProductVersion } from "../public/product-version.js";
 import { listenForWorkbench } from "./workbench-listener.mjs";
 import { GrpcOwnerOperations } from "./grpc-owner-operations.mjs";
@@ -154,10 +155,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes, createHash } from "node:crypto";
-import { Store, executeRequest } from "./runtime.mjs";
+import { Store } from "./runtime.mjs";
+import { executeRequest } from "./http-transport.mjs";
 import {
   id,
-  interpolate,
   importDocument,
   importIntoProject,
   exportOpenAPI,
