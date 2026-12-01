@@ -1,6 +1,8 @@
 import { createPrivateKey } from "node:crypto";
-import { CompactSign } from "jose";
+import { createRequire } from "node:module";
 import { jwtAlgorithms } from "../public/jwt-auth-model.js";
+
+const require = createRequire(import.meta.url);
 function jsonObject(value, limit, name) {
   if (value === undefined || value === "") value = "{}";
   if (typeof value !== "string" || Buffer.byteLength(value) > limit)
@@ -127,6 +129,7 @@ export async function jwtAuthorization(auth) {
     )
       throw Error("JWT RSA 私钥必须为2048至8192位的普通RSA密钥");
   }
+  const { CompactSign } = require("jose");
   const token = await new CompactSign(Buffer.from(payload.text))
     .setProtectedHeader({ typ: "JWT", ...custom, alg: algorithm })
     .sign(key);

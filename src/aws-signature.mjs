@@ -1,5 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
-import { SignatureV4 } from "@smithy/signature-v4";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
 class SHA256 {
   constructor(secret) {
     this.hash =
@@ -68,6 +69,7 @@ export async function awsSignatureHeaders(
   wireHeaders["x-amz-content-sha256"] = createHash("sha256")
     .update(body || "")
     .digest("hex");
+  const { SignatureV4 } = require("@smithy/signature-v4");
   const signer = new SignatureV4({
     service: auth.service,
     region: auth.region,
@@ -252,6 +254,7 @@ export async function awsSignatureRequest(
     ? new Date(auth.signingDate)
     : new Date();
   if (!Number.isFinite(signingDate.getTime())) throw Error("AWS签名时间无效");
+  const { SignatureV4 } = require("@smithy/signature-v4");
   const signer = new SignatureV4({
     service: "s3",
     region: auth.region,

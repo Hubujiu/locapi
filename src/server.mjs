@@ -13,10 +13,6 @@ import {
 } from "./live-plan-materialize.mjs";
 import { prepareStagedLoad, runStagedLoad } from "./staged-load-plan.mjs";
 import {
-  assertCodeTarget,
-  generateRequestCode,
-} from "./request-code-generation.mjs";
-import {
   previewDefinitionExport,
   exportDefinitionSelection,
 } from "./scoped-definition-export.mjs";
@@ -2470,8 +2466,11 @@ export async function createApp({
             req.method === "POST"
           ) {
             const data = await body(req);
-            if (action === "code-generation")
-              assertCodeTarget(data.target, data.client);
+            const generator =
+              action === "code-generation"
+                ? await import("./request-code-generation.mjs")
+                : null;
+            generator?.assertCodeTarget(data.target, data.client);
             rejectHTTPPreWait(data.request, "cURL／代码导出");
             const inheritedRequest = resolveNativeInheritance(p, data.request);
             const exportRequest =
@@ -2508,9 +2507,14 @@ export async function createApp({
               200,
               action === "curl"
                 ? { curl: toCurl(resolved, { collectionResolved: true }) }
-                : generateRequestCode(resolved, data.target, data.client, {
-                    collectionResolved: true,
-                  }),
+                : generator.generateRequestCode(
+                    resolved,
+                    data.target,
+                    data.client,
+                    {
+                      collectionResolved: true,
+                    },
+                  ),
             );
           }
           if (action === "execute" && req.method === "POST") {

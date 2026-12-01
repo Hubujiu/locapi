@@ -1,11 +1,12 @@
-import ssh2 from "ssh2";
-const { Client, utils } = ssh2;
+import { createRequire } from "node:module";
 import { timingSafeEqual } from "node:crypto";
 import { isIP, connect } from "node:net";
 import {
   checkDatabaseSignal,
   databaseCancelled,
 } from "./database-read-cancellation.mjs";
+
+const require = createRequire(import.meta.url);
 let active = 0;
 const object = (x) => x && typeof x === "object" && !Array.isArray(x);
 const host = (value) =>
@@ -52,6 +53,7 @@ export function databaseSSHConfig(input) {
     throw Error("SSH 私钥必须是字符串");
   if (hasKey && !input.privateKey.trim()) throw Error("SSH 私钥为空");
   if (hasKey) {
+    const { utils } = require("ssh2");
     const parsed = utils.parseKey(input.privateKey, input.passphrase);
     if (parsed instanceof Error || !parsed?.isPrivateKey())
       throw Error("SSH 私钥或口令无效");
@@ -108,8 +110,9 @@ export async function openDatabaseSSH(input, { signal } = {}) {
       "SSH 上的数据库 TLS 当前要求可校验证书的 DNS 主机名，不能使用 IP 代替",
     );
   if (active >= 5) throw Error("SSH 数据库并发最多5个");
-  active++;
+  const { Client } = require("ssh2");
   const client = new Client();
+  active++;
   // Public ssh2 sock option gives this invocation an actual close boundary.
   const socket = connect({ host: config.host, port: config.port });
   socket.on("error", () => {});
