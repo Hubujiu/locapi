@@ -603,6 +603,13 @@ try {
 } catch (error) {
   console.error("DESKTOP_FAILURE_PHASE", phase);
   if (application) {
+    // Discard this test's unsaved draft if teardown asks to close the window.
+    // On Windows the child process handle can belong to the launcher.
+    await application
+      .evaluate(({ dialog }) => {
+        dialog.showMessageBoxSync = () => 1;
+      })
+      .catch(() => {});
     const window = application.windows()[0];
     console.error(
       "DESKTOP_WINDOWS",
