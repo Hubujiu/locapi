@@ -9,7 +9,12 @@ if (process.argv.includes("--all")) roots.push("scripts", "tests");
 const files = roots
   .flatMap((root) =>
     globSync(root + "/**/*.{js,mjs,cjs,ts,tsx}", {
-      exclude: ["**/vendor/**", "**/node_modules/**", "**/.nsh/**"],
+      exclude: [
+        "**/vendor/**",
+        "**/node_modules/**",
+        "**/.nsh/**",
+        "**/target/**",
+      ],
     }).map((file) => file.replaceAll("\\", "/")),
   )
   .sort();
