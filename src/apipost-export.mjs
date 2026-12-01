@@ -45,7 +45,8 @@ import { exportApipostDocuments } from "./apipost-document-export.mjs";
 import { exportApipostMock } from "./apipost-mock-export.mjs";
 import { exportApipostResponses } from "./apipost-response-export.mjs";
 import { createHash } from "node:crypto";
-import { normalizeRequest, importIntoProject } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
+import { importIntoProject } from "./core.mjs";
 import { variableRows } from "../public/variable-definitions.js";
 
 // Independently written interchange adapter. No original code or runtime is used.

@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { prepareDirectoryPlans } from "./apipost-execution-plans.mjs";
 import { validateInheritancePlans } from "./native-inheritance-plans.mjs";
-import { importIntoProject, normalizeRequest, snapshotPlan } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 import {
   assertEmptyInheritanceTarget,
   prepareNativeInheritanceSource,
@@ -19,14 +20,8 @@ export function importPreservedNativeInheritance(project, source, options) {
   draft.environments = [];
   delete draft.currentEnvironmentId;
   const effective = structuredClone(draft);
-  importIntoProject(effective, source, {
-    ...options,
-    inheritanceMode: "flatten",
-  });
-  importIntoProject(draft, prepared.ownDocument, {
-    ...options,
-    inheritanceMode: "flatten",
-  });
+  options.importFlattened(effective, source);
+  options.importFlattened(draft, prepared.ownDocument);
   const bySource = new Map(
     effective.requests.map((r) => [r.sourceOperationId, r]),
   );

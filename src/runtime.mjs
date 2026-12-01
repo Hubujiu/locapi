@@ -164,13 +164,12 @@ import {
   lstat,
 } from "node:fs/promises";
 import path from "node:path";
+import { id, restoreProject } from "./core.mjs";
 import {
-  id,
   normalizeRequest,
   normalizeHistoricalRequest,
-  snapshotPlan,
-  restoreProject,
-} from "./core.mjs";
+} from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 // Parsed disk records are inspected without normalizing historical definitions.
 // Only runtime-row graphs opt into the new strict snapshot contract; legacy
 // opaque plans retain their existing inert read behavior.

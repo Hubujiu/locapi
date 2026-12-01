@@ -1,5 +1,6 @@
 import { validateResources } from "./resources.mjs";
-import { normalizeRequest, snapshotPlan } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 import {
   environmentVariables,
   selectedEnvironment,

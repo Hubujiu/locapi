@@ -1,4 +1,4 @@
-import { normalizeRequest } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
 import { createHash } from "node:crypto";
 import { variableRows } from "../public/variable-definitions.js";
 import { isDeepStrictEqual } from "node:util";

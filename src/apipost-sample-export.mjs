@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { normalizeRequest } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
 import { validateCaseFolders, caseRunOrder } from "../public/case-folders.js";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
 

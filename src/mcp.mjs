@@ -97,7 +97,9 @@ import { scopedExecution } from "./variable-scopes.mjs";
 import { versionPlan } from "./plan-version.mjs";
 import { fileURLToPath } from "node:url";
 import { executeRequest } from "./runtime.mjs";
-import { snapshotPlan, runPlan, normalizeRequest } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
+import { runPlan } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
 import {
   environmentVariables,
   selectedEnvironment,

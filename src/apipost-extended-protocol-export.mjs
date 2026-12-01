@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
 import { apipostResourceFactory } from "./apipost-modern.mjs";
 import { prepareNativeProtocols } from "./apipost-native-protocols.mjs";
-import { snapshotPlan } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 const fail = (reason) => {
   throw Error("原生扩展协议导出不能无损保留" + reason + "；请使用项目备份");
 };

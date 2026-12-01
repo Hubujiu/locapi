@@ -5,7 +5,8 @@ import {
 } from "./load-report-semantics.mjs";
 import { performance } from "node:perf_hooks";
 import { isProxy } from "node:util/types";
-import { snapshotPlan, runPlan } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
+import { runPlan } from "./core.mjs";
 import {
   activePlanLeaves,
   hasRepeatSteps,

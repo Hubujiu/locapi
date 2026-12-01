@@ -161,15 +161,15 @@ import { randomBytes, createHash } from "node:crypto";
 import { Store, executeRequest } from "./runtime.mjs";
 import {
   id,
-  normalizeRequest,
   interpolate,
   importDocument,
   importIntoProject,
   exportOpenAPI,
-  snapshotPlan,
   runPlan,
   toCurl,
 } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
 async function runtimePackageVersion() {
   try {

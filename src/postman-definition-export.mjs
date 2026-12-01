@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { validateHeaderName, validateHeaderValue } from "node:http";
-import { normalizeRequest } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
 import { projectHistoryProjection } from "./request-definition-history.mjs";
 
 export const POSTMAN_DEFINITION_FORMAT = "postman-collection-v2.1";

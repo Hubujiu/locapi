@@ -12,7 +12,8 @@ import { denyNativeWrites } from "./native-redis-write-intent.mjs";
 import { loadTiming } from "../public/load-timing.js";
 import { parseLoadCSV } from "../public/load-data.js";
 import { memoryCookieSession } from "./cookie-jar.mjs";
-import { runPlan, snapshotPlan } from "./core.mjs";
+import { runPlan } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 import {
   freezeServiceBinding,
   resolveServiceRequest,
