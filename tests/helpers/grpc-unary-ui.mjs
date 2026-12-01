@@ -12,7 +12,8 @@ export async function exerciseGrpcUnaryUI(page) {
   const protoPath = fileURLToPath(
     new URL("../fixtures/grpc.proto", import.meta.url),
   );
-  const proto = await readFile(protoPath, "utf8");
+  // A textarea exposes LF line breaks on every checkout platform.
+  const proto = (await readFile(protoPath, "utf8")).replaceAll("\r\n", "\n");
   const definition = loader.loadSync(protoPath, {
     keepCase: true,
     longs: String,
