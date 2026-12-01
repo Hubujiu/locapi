@@ -356,6 +356,13 @@ jobs:
       - run: npm run audit:ci
       - run: npm run format:check
       - run: npm run check:architecture
+      - name: Check the native Dameng helper
+        env:
+          RUSTUP_TOOLCHAIN: "1.99.1"
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
+          cargo fmt --manifest-path native/dameng/Cargo.toml -- --check
+          cargo clippy --manifest-path native/dameng/Cargo.toml --locked --all-targets --no-deps -- -D warnings
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
