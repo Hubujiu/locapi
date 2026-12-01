@@ -21,3 +21,9 @@
 Oxc 从源码解析静态导入、重导出、可确定目标的动态导入、CommonJS 加载和 worker 模块 URL。类型边、动态边与跨进程 URL 可用于追踪调用方，静态 ESM 边用来计算初始化环。CI 同时检查浏览器分发边界、生产依赖开发目录、无法解析的相对引用和重复 HTML 转义表。对小型反例仓库运行同一检查，验证失败分支。
 
 宿主退出的持久化回执存在并发时序，采用 everystate 验证不变量并对照真实实现轨迹。可读性模型提供复审线索，维护者以契约和可读的实现判断是否修改。依赖图保留按需生成的全量 JSON，源码始终是依赖关系的权威来源。
+
+## 源码桌面窗口与发行契约
+
+Windows 源码入口可选用 NSH。TSX 窗口把当前服务的精确回环 origin 授权给一个 WebView，启动 URL 通过子进程环境传入，令牌留在 URL fragment。源码窗口使用相同页面、HTTP、项目格式与关停实现。原生能力清单只授予读取这一个环境变量和本 WebView 的动态来源。这样无需复制协议编辑器或建立新的本地 HTTP 桥。
+
+正式 Electron 分发仍承载已有的 sender 校验、目录与终端 IPC、OAuth 外部打开、单实例、退出确认和签名升级。将 WebView2 作为正式离线安装前置条件、Linux 的系统 WebKit 依赖以及既有发行包的替换，涉及产品支持范围，需独立验收。窗口的总进程树未纳入服务 RSS 基准。 [NSH WebView](https://nsh.dev/docs/web-view-and-video/) · [NSH 能力模型](https://nsh.dev/docs/sandbox-and-capabilities/)

@@ -8,3 +8,5 @@ production/
 __pycache__/
 native/dameng/target/
 src/vendor/dameng-native/
+desktop/nsh/.nsh/
+desktop/nsh/target/

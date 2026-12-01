@@ -10,15 +10,18 @@
     "start": "node src/server.mjs",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "check": "node --check src/server.mjs && node --check src/core.mjs && node --check public/app.js",
-    "format": "prettier --write \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"public/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\"",
-    "format:check": "prettier --check \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"public/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\"",
+    "format": "prettier --write \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"public/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\" \"desktop/nsh/*.{ts,tsx,json}\"",
+    "format:check": "prettier --check \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"public/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\" \"desktop/nsh/*.{ts,tsx,json}\"",
     "build:dameng": "node scripts/build-dameng.mjs",
     "build:markdown": "node scripts/build-markdown.mjs",
     "build:sandbox": "node scripts/build-sandbox-libraries.mjs",
     "audit:ci": "node scripts/audit-dependencies.mjs",
     "lint": "oxlint --deny-warnings src public desktop scripts tests",
     "check:architecture": "npm run lint && node scripts/architecture.mjs --all && node --test tests/architecture-check.test.mjs tests/host-shutdown-model.test.mjs",
-    "check:readability": "uv run --python 3.12 scripts/check-readability.py"
+    "check:readability": "uv run --python 3.12 scripts/check-readability.py",
+    "start:nsh": "node scripts/start-nsh.mjs",
+    "build:nsh": "node scripts/build-nsh.mjs",
+    "test:nsh": "nsh check desktop/nsh && nsh test desktop/nsh/App.test.tsx && node tests/nsh-source-smoke.mjs"
   },
   "license": "MIT",
   "dependencies": {
