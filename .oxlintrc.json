@@ -23,6 +23,7 @@
     "no-unreachable": "error",
     "no-unsafe-optional-chaining": "error",
     "use-isnan": "error",
-    "valid-typeof": "error"
+    "valid-typeof": "error",
+    "no-unsafe-finally": "error"
   }
 }

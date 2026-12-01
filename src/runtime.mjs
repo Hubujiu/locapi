@@ -83,6 +83,7 @@ import { validateGrpcSessionHistory } from "./grpc-session-evidence.mjs";
 import {
   ProjectCommitUncertain,
   ProjectRecoveryRequired,
+  withProjectLock,
 } from "./project-commit-outcome.mjs";
 import {
   normalizeRedirect,
@@ -210,19 +211,7 @@ export class Store {
     const release = await acquireFileLock(
       path.join(this.root, ".registry.lock"),
     );
-    let primaryError;
-    try {
-      await this.#loadRegistry();
-    } catch (error) {
-      primaryError = error;
-      throw error;
-    } finally {
-      try {
-        await release();
-      } catch (error) {
-        throw primaryError || error;
-      }
-    }
+    await withProjectLock(release, () => this.#loadRegistry());
   }
   async #readRegistryFile(name) {
     try {
@@ -447,19 +436,7 @@ export class Store {
     const base = this.base(key);
     if (Object.hasOwn(this.creationErrors, key)) throw this.creationErrors[key];
     const release = await acquireFileLock(path.join(base, key + ".json.lock"));
-    let primaryError;
-    try {
-      return await this.readUnlocked(key, base);
-    } catch (error) {
-      primaryError = error;
-      throw error;
-    } finally {
-      try {
-        await release();
-      } catch (error) {
-        throw primaryError || error;
-      }
-    }
+    return withProjectLock(release, () => this.readUnlocked(key, base));
   }
   async create(name, directory, { description } = {}) {
     if (directory && !path.isAbsolute(directory))
@@ -512,9 +489,8 @@ export class Store {
     const releaseRegistry = await acquireFileLock(
       path.join(this.root, ".registry.lock"),
     );
-    let committed = false,
-      primaryError;
-    try {
+    return withProjectLock(releaseRegistry, async (published) => {
+      let committed = false;
       await this.#loadRegistry();
       // A backup must remain usable to create a separate healthy copy while an
       // unrelated/source project is damaged. Ordinary create keeps its guard.
@@ -607,20 +583,9 @@ export class Store {
         }
       }
       if (writeError) throw writeError;
+      if (committed) published(p.id);
       return p;
-    } catch (error) {
-      primaryError = error;
-      throw error;
-    } finally {
-      try {
-        await releaseRegistry();
-      } catch (error) {
-        throw (
-          primaryError ||
-          (committed ? new ProjectCommitUncertain(p.id, error) : error)
-        );
-      }
-    }
+    });
   }
   async editNativeInheritance(projectId, input, { nativeTrash = false } = {}) {
     if (
@@ -770,9 +735,7 @@ export class Store {
           path.join(base, projectId + ".json.lock"),
           { signal },
         );
-        let committed = false,
-          primaryError;
-        try {
+        return withProjectLock(release, async (published) => {
           signal?.throwIfAborted();
           const current = await this.readUnlocked(projectId, base);
           const result = await materializeManualImport(current, input, {
@@ -793,21 +756,9 @@ export class Store {
             },
             base,
           );
-          committed = true;
+          published(projectId);
           return manualImportReceipt(result.project, result);
-        } catch (error) {
-          primaryError = error;
-          throw error;
-        } finally {
-          try {
-            await release();
-          } catch (error) {
-            throw (
-              primaryError ||
-              (committed ? new ProjectCommitUncertain(projectId, error) : error)
-            );
-          }
-        }
+        });
       })
       .catch((error) => {
         throw manualImportError(error);
@@ -1026,9 +977,7 @@ export class Store {
         const release = await acquireFileLock(
           path.join(base, p.id + ".json.lock"),
         );
-        let committed = false,
-          primaryError;
-        try {
+        return withProjectLock(release, async (published) => {
           await this.#saveLocked(
             p,
             {
@@ -1041,21 +990,9 @@ export class Store {
             },
             base,
           );
-          committed = true;
+          published(p.id);
           return p;
-        } catch (error) {
-          primaryError = error;
-          throw error;
-        } finally {
-          try {
-            await release();
-          } catch (error) {
-            throw (
-              primaryError ||
-              (committed ? new ProjectCommitUncertain(p.id, error) : error)
-            );
-          }
-        }
+        });
       });
     this.pending = task;
     return task;
@@ -1334,9 +1271,7 @@ export class Store {
         const release = await acquireFileLock(
           path.join(base, key + ".json.lock"),
         );
-        let committed = false,
-          primaryError;
-        try {
+        return withProjectLock(release, async (published) => {
           const current = await this.readUnlocked(key, base);
           this.#validateProject(current);
           await this.#saveLocked(
@@ -1344,21 +1279,9 @@ export class Store {
             { activity: true, loadReportOperation: operation },
             base,
           );
-          committed = true;
+          published(key);
           return current;
-        } catch (error) {
-          primaryError = error;
-          throw error;
-        } finally {
-          try {
-            await release();
-          } catch (error) {
-            throw (
-              primaryError ||
-              (committed ? new ProjectCommitUncertain(key, error) : error)
-            );
-          }
-        }
+        });
       });
     this.pending = task;
     return task;

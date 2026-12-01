@@ -27,6 +27,7 @@ const databaseFile = path.join(root, "journey.sqlite");
 const hits = [],
   errors = [],
   hosts = [];
+const failures = [];
 let failed = false,
   phase = "setup";
 const mark = (value) => {
@@ -241,7 +242,6 @@ try {
   console.error("DESKTOP_RESTART_JOURNEY_FAILED", phase);
   throw error;
 } finally {
-  const failures = [];
   for (const host of hosts) {
     try {
       await host.cleanup();
@@ -276,6 +276,7 @@ try {
   }
   if (failures.length) {
     console.error("DESKTOP_RESTART_CLEANUP_FAILED", failures.length);
-    if (!failed) throw new AggregateError(failures, "Desktop cleanup failed");
   }
 }
+if (failures.length)
+  throw new AggregateError(failures, "Desktop cleanup failed");

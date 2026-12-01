@@ -257,15 +257,17 @@ export async function runCompiledSQLServerPreparation(
       /* Observation must not skip transport cleanup. */
     }
     signal?.removeEventListener("abort", onAbort);
+    let closeFailed;
     try {
       destroy();
       // Neither an operation deadline nor an abort is a closure receipt.
       // Keep the operation pending until the owned transport confirms closure.
-      const closeError = await closure;
-      if (closeError) throw closeError;
+      closeFailed = Boolean(await closure);
     } catch {
-      error = Error("SQL Server transport closure failed; no result published");
+      closeFailed = true;
     }
+    if (closeFailed)
+      error = Error("SQL Server transport closure failed; no result published");
   }
   if (error) throw error;
   check(signal);

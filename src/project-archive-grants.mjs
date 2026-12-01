@@ -18,8 +18,8 @@ export async function saveProjectArchive(project, save, revoke) {
       // Never replace its primary typed outcome or retry the project write.
       try {
         revoke(projectId);
-      } finally {
-        throw error;
+      } catch {
+        // The typed save outcome remains authoritative if revocation also fails.
       }
     }
     throw error;

@@ -27,7 +27,7 @@ let server,
   page,
   phase = "startup";
 const errors = [];
-let failed = false;
+const cleanupErrors = [];
 const mark = (value) => {
   phase = value;
   console.log("GUI_JOURNEY_STAGE", value);
@@ -94,12 +94,10 @@ try {
   assert.deepEqual(errors, []);
   console.log("GUI_RESTART_JOURNEY_PASS");
 } catch (error) {
-  failed = true;
   console.error("GUI_RESTART_JOURNEY_FAILED", phase);
   throw error;
 } finally {
   // Every cleanup runs even if trace finalization or browser shutdown rejects.
-  const cleanupErrors = [];
   for (const cleanup of [
     () =>
       context?.tracing.stop({
@@ -131,7 +129,7 @@ try {
   }
   if (cleanupErrors.length) {
     console.error("GUI_RESTART_JOURNEY_CLEANUP_FAILED", cleanupErrors.length);
-    if (!failed)
-      throw new AggregateError(cleanupErrors, "Journey cleanup failed");
   }
 }
+if (cleanupErrors.length)
+  throw new AggregateError(cleanupErrors, "Journey cleanup failed");
