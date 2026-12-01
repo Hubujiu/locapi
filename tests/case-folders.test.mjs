@@ -1,3 +1,4 @@
+import { caseCards } from "../public/case-cards.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -5,7 +6,6 @@ import {
   saveCaseFolder,
   removeEmptyCaseFolder,
   caseFolderPath,
-  caseCards,
 } from "../public/case-folders.js";
 import { snapshotCase } from "../src/cases.mjs";
 function project() {

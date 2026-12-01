@@ -59,13 +59,44 @@ async function sidebar() {
   };
 }
 
+async function cases() {
+  const { createCaseTree } = await import("../public/case-folders.js");
+  const requests = Array.from({ length: 100 }, (_, i) => ({ id: "r" + i }));
+  const caseFolders = Array.from({ length: 400 }, (_, i) => ({
+    id: "f" + i,
+    name: "Folder",
+    sourceRequestId: requests[i % 100].id,
+  }));
+  const cases = Array.from({ length: 600 }, (_, i) => ({
+    id: "c" + i,
+    sourceRequestId: requests[i % 100].id,
+    folderId: caseFolders[i % 400].id,
+    ...(i % 3 ? { sort: -i } : {}),
+  }));
+  const project = { requests, caseFolders, cases };
+  function collect() {
+    const tree = createCaseTree(project);
+    return requests.flatMap((request) => tree.runOrder(request.id));
+  }
+  collect();
+  const start = performance.now();
+  let ordered;
+  for (let i = 0; i < 30; i++) ordered = collect();
+  const orderMs = (performance.now() - start) / 30;
+  return {
+    orderMs,
+    sha256: createHash("sha256")
+      .update(JSON.stringify(ordered.map((item) => item.id)))
+      .digest("hex"),
+  };
+}
+
+const scenarios = { sidebar, service, cases };
 const scenario = process.argv[2];
-if (!["service", "sidebar"].includes(scenario))
-  throw Error("Usage: node scripts/bench-workbench.mjs service|sidebar");
+if (!Object.hasOwn(scenarios, scenario))
+  throw Error("Usage: node scripts/bench-workbench.mjs service|sidebar|cases");
 if (process.argv[3] === "--sample") {
-  console.log(
-    JSON.stringify(await (scenario === "service" ? service() : sidebar())),
-  );
+  console.log(JSON.stringify(await scenarios[scenario]()));
 } else {
   const samples = [];
   for (let i = 0; i < 7; i++) {
