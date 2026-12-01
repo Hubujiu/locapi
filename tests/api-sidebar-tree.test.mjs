@@ -132,3 +132,45 @@ test("row menu trigger is a distinct control only for restorable ordinary HTTP r
     /api-tree-row-menu/,
   );
 });
+
+test("folder totals retain path boundaries and legacy flat labels", () => {
+  const paths = [
+    "a",
+    "a/x",
+    "a//odd",
+    "a//odd/deep",
+    "a-else",
+    "a0",
+    "中/文",
+    "",
+  ];
+  const fixture = {
+    ...project,
+    folders: [...paths, "empty"],
+    documents: [],
+    protocols: [],
+    settings: {},
+    requests: paths.map((folder, i) => ({
+      id: String(i),
+      method: "GET",
+      name: "row",
+      folder,
+    })),
+  };
+  const html = render({ project: fixture, page: "protocols" });
+  const counts = new Map(
+    [
+      ...html.matchAll(
+        /data-tree-folder="([^"]*)"[^>]*><summary.*?class="tree-folder-count">\((\d+)\)/g,
+      ),
+    ].map(([, path, n]) => [path, Number(n)]),
+  );
+  for (const path of [...paths, "中", "empty"]) {
+    assert.equal(
+      counts.get(path),
+      paths.filter((p) => p === path || (path && p.startsWith(path + "/")))
+        .length,
+      path,
+    );
+  }
+});

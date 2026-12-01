@@ -2,7 +2,6 @@ import { escapeHTML as esc } from "./html-escape.js";
 import { folderTree } from "./folder-tree.js";
 import { icon } from "./icons.js";
 
-
 export function workspaceTreeItems(project, search, searchType) {
   return [
     ...(project?.requests || [])
@@ -55,6 +54,37 @@ export function workspaceTreeItems(project, search, searchType) {
   );
 }
 
+// Prefix counts include legacy paths that folderTree displays as flat labels.
+function indexFolderItems(items) {
+  const byFolder = new Map();
+  const paths = [];
+  for (const item of items) {
+    const path = item.folder || "";
+    if (!byFolder.has(path)) byFolder.set(path, []);
+    byFolder.get(path).push(item);
+    if (path) paths.push(path + "/");
+  }
+  paths.sort();
+  function lowerBound(value) {
+    let low = 0,
+      high = paths.length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (paths[middle] < value) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
+  return {
+    byFolder,
+    count(path) {
+      if (!path) return byFolder.get("")?.length || 0;
+      // "/" is immediately followed by "0" in UTF-16 sort order.
+      return lowerBound(path + "0") - lowerBound(path + "/");
+    },
+  };
+}
+
 export function renderWorkspaceTree({
   project,
   search,
@@ -67,11 +97,9 @@ export function renderWorkspaceTree({
 }) {
   const isAPI = page === "apis";
   const items = workspaceTreeItems(project, search, searchType);
+  const folderItems = indexFolderItems(items);
   const folders = [
-    ...new Set([
-      ...(project?.folders || []),
-      ...items.map((item) => item.folder || ""),
-    ]),
+    ...new Set([...(project?.folders || []), ...folderItems.byFolder.keys()]),
   ];
   const renderItem = (item, depth = 0) => {
     const [selector, identifier] = item.attribute;
@@ -96,19 +124,15 @@ export function renderWorkspaceTree({
   };
   const renderFolder = (node, depth = 0) => {
     const path = node.path;
-    const direct = items.filter((item) => (item.folder || "") === path);
-    const total = items.filter(
-      (item) =>
-        (item.folder || "") === path ||
-        (path && (item.folder || "").startsWith(path + "/")),
-    ).length;
+    const direct = folderItems.byFolder.get(path) || [];
+    const total = folderItems.count(path);
     const open = search || !collapsedFolders.has(project.id + ":" + path);
     const settings = path
       ? `<button type="button" class="ghost folder-edit" data-edit-folder="${esc(path)}" aria-label="编辑目录 ${esc(path)}"><span class="tree-folder-settings-label">设置</span>${isAPI ? icon("⚙") : ""}</button>`
       : "";
     return `<details class="tree-folder" data-tree-folder="${esc(path)}" ${open ? "open" : ""}><summary class="folder" data-tree-depth="${Math.min(depth, 4)}">${isAPI ? `<span class="tree-folder-caret" aria-hidden="true"></span>${icon("folder")}` : ""}<span class="tree-folder-name" title="${esc(node.name)}">${esc(node.name)}</span> <span class="tree-folder-count">(${total})</span>${settings}</summary>${direct.map((item) => renderItem(item, depth + 1)).join("")}${node.children.map((child) => renderFolder(child, depth + 1)).join("")}</details>`;
   };
-  const root = items.filter((item) => !item.folder);
+  const root = folderItems.byFolder.get("") || [];
   const branches = folderTree(folders)
     .map((folder) => renderFolder(folder))
     .join("");
