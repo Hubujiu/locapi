@@ -15,7 +15,10 @@
     "build:dameng": "node scripts/build-dameng.mjs",
     "build:markdown": "node scripts/build-markdown.mjs",
     "build:sandbox": "node scripts/build-sandbox-libraries.mjs",
-    "audit:ci": "node scripts/audit-dependencies.mjs"
+    "audit:ci": "node scripts/audit-dependencies.mjs",
+    "lint": "oxlint --deny-warnings src public desktop scripts tests",
+    "check:architecture": "npm run lint && node scripts/architecture.mjs --all && node --test tests/architecture-check.test.mjs tests/host-shutdown-model.test.mjs",
+    "check:readability": "uv run --python 3.12 scripts/check-readability.py"
   },
   "license": "MIT",
   "dependencies": {
@@ -63,10 +66,13 @@
     "chai": "6.3.0",
     "crypto-js": "4.2.0",
     "esbuild": "0.28.2",
+    "everystate": "0.4.5",
     "handlebars": "4.7.10",
     "json5": "2.2.3",
     "lodash": "4.18.1",
     "moment": "2.31.0",
+    "oxc-parser": "0.161.0",
+    "oxlint": "1.96.0",
     "prettier": "3.6.2",
     "socket.io": "4.8.4",
     "uuid": "14.0.3"
