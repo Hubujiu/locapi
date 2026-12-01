@@ -25,5 +25,20 @@
     "use-isnan": "error",
     "valid-typeof": "error",
     "no-unsafe-finally": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*", "public/**/*", "desktop/**/*"],
+      "rules": {
+        "no-unused-vars": [
+          "error",
+          {
+            "args": "after-used",
+            "caughtErrors": "all",
+            "ignoreRestSiblings": true
+          }
+        ]
+      }
+    }
+  ]
 }

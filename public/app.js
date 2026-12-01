@@ -10331,9 +10331,6 @@ function showSession() {
   ])
     if ($(id)) $(id).disabled = !enabled;
 }
-async function pollSession() {
-  return sessionController.poll();
-}
 
 const invalidateMCPActivity = observeMCPActivity({
   page: document,

@@ -5,17 +5,7 @@ import { normalizeGrpcDefinition, inspectGrpcSchema } from "./grpc.mjs";
 import { snapshotGrpcStep } from "./grpc-plan.mjs";
 export function prepareExtendedProtocol(
   node,
-  {
-    resource,
-    text,
-    no,
-    keys,
-    fail,
-    noInherited,
-    noHTTPExtras,
-    rawBody,
-    handshake,
-  },
+  { resource, text, no, keys, fail, rawBody, handshake },
 ) {
   if (Buffer.byteLength(JSON.stringify(node)) > 1024 * 1024)
     fail("扩展协议来源超过1MiB");

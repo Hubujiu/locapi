@@ -250,7 +250,7 @@ export class MCPWebSocketSessions {
       };
       state.operations.set(op.id, op);
       const pending = this.perform(action, owner, state, args, op, protocolType)
-        .catch((error) => {
+        .catch(() => {
           if (op.state === "pending") op.state = "failed-before-submit";
           op.error = `${label} operation failed; inspect its state and stored evidence. No automatic network retry.`;
         })

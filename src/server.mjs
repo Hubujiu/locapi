@@ -159,7 +159,6 @@ import { Store } from "./runtime.mjs";
 import { executeRequest } from "./http-transport.mjs";
 import {
   id,
-  importDocument,
   importIntoProject,
   exportOpenAPI,
   runPlan,

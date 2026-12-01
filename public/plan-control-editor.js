@@ -266,7 +266,6 @@ function renderVisual(step) {
         );
       }
       if (isControlStep(node)) {
-        const field = node.type === "if" ? "condition" : "untilCondition";
         if (owns(values, key(path, "op"))) {
           if (node.type === "repeat")
             html += input(

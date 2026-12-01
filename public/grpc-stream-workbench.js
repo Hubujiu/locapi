@@ -521,7 +521,7 @@ export function createGrpcStreamController(options) {
       if (storageFailed)
         state.notice += "恢复标记保存失败，刷新可能丢失证据，请保留回执。";
       return result;
-    } catch (error) {
+    } catch {
       add(state.persistenceProblems, id);
       note();
       try {

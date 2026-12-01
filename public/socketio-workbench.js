@@ -725,7 +725,7 @@ export function createSocketIOController(options) {
         state.notice +=
           "恢复标记保存失败，刷新可能丢失本次回执，请保留核对；不会自动重试。";
       return result;
-    } catch (error) {
+    } catch {
       uncertain("send", id);
       if (!state.stopProblems.includes(id)) state.stopProblems.push(id);
       note();

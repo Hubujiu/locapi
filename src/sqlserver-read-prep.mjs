@@ -245,7 +245,7 @@ export async function runCompiledSQLServerPreparation(
       validateExactResult(result, projected.columns);
     } else result = await query(plan.sql, plan.parameters);
     check(signal);
-  } catch (e) {
+  } catch {
     error = signal?.aborted
       ? abortError()
       : Error("SQL Server WIP read failed; no result published");
