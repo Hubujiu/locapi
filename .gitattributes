@@ -5,9 +5,6 @@
 /public/*.html text eol=lf
 /desktop/*.cjs text eol=lf
 /desktop/*.json text eol=lf
-/desktop/nsh/*.ts text eol=lf
-/desktop/nsh/*.tsx text eol=lf
-/desktop/nsh/*.json text eol=lf
 /*.json text eol=lf
 /.github/workflows/*.yml text eol=lf
 

@@ -7,7 +7,6 @@
 ```mermaid
 flowchart TD
     Browser["浏览器与编辑器草稿"] --> HTTP["本地 HTTP / server.mjs"]
-    NSH["NSH 源码窗口"] --> Browser
     Electron["Electron 正式及便携宿主"] --> Browser
     Electron --> Host["宿主关停与系统接口"]
     HTTP --> Models["请求定义、计划冻结、项目交换"]
@@ -40,7 +39,7 @@ flowchart TD
 | 执行与暂态会话 | `protocol-sessions.mjs`、`grpc-sessions.mjs` 与数据库管理器拥有活动连接、并发名额与截止时间。QuickJS/worker 在独立预算中执行脚本和特定数据库操作。 | HTTP 发送由 `src/http-transport.mjs` 负责。执行器产生线缆证据及实际终态，宿主关闭汇总保存回执。取消、迟到响应、断开和重复关闭均有契约测试。 |
 | 变量、草稿提交与自动导入 | `variable-scopes.mjs` 负责运行作用域、差异和条件提交。`active-project-import.mjs` 拥有当前项目身份、工作取消和轮询计时器。 | 提交前验证原值、类型、项目身份及修订号。切换项目会释放原项目工作，每一次已发布结果单独核对。 |
 | 存储与缓存 | `src/runtime.mjs` 的 `Store` 管理项目读写、锁、冲突和历史。`project-files.mjs` 管理磁盘布局及事务日志恢复。`grpc-schema.mjs` 按签名缓存最多 8 个编译结果。 | 新旧格式、恢复、提交结果未知、同项目竞争及重新打开是存储验收入口。索引按快照重建，禁止把编辑器状态写入协议缓存。 |
-| 配置与系统集成 | Node 源码入口读取 `PORT` 和 `LOCAL_API_DATA`。Electron 的 `LOCAL_API_DESKTOP_DATA` 指定不同的宿主数据根。根包、桌面包和锁文件版本由 `scripts/desktop-package-version.mjs` 交叉校验。 | 源码、便携包和安装版有不同的产品契约。NSH 构建从同一产品版本读取，并显式锁定工具链。 |
+| 配置与系统集成 | Node 源码入口读取 `PORT` 和 `LOCAL_API_DATA`。Electron 的 `LOCAL_API_DESKTOP_DATA` 指定不同的宿主数据根。根包、桌面包和锁文件版本由 `scripts/desktop-package-version.mjs` 交叉校验。 | 源码、便携包和安装版有不同的产品契约。 |
 | 错误、重试与可观测性 | `project-commit-outcome.mjs` 描述项目发布结果，`execution-history.mjs` 和协议记录器保存执行事实，`mcp-activity.mjs` 维护可展示的活动。`host-shutdown.mjs` 按关停回执输出有限状态。 | 已执行请求和保存失败分开报告。乐观并发只能在业务字段仍匹配时重试提交。宿主报告路径或凭据需要独立审查。 |
 | 原生、构建与测试 | `native/dameng` 拥有达梦 Rust 子进程。构建脚本生成沙箱资源、便携包和哈希清单。Windows MSI 有独立签名、升级和回滚验收。 | Node 契约测试按三平台分片运行。浏览器测试检查真实操作。发布测试检查实际二进制、文件清单与系统状态。 |
 

@@ -1,9 +1,8 @@
-# Run from PowerShell 7 after npm ci --prefix desktop and npm run build:nsh.
+# Run from PowerShell 7 after npm ci --prefix desktop.
 param([ValidateRange(1, 15)][int] $Rounds = 5)
 $ErrorActionPreference = "Stop"
 if (-not $IsWindows) { throw "This benchmark uses Windows process counters." }
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
-$node = (Get-Command node -CommandType Application | Select-Object -First 1).Source
 $electron = Join-Path $repoRoot "desktop/node_modules/electron/dist/electron.exe"
 
 function Get-TreeSample([int] $rootProcess) {
@@ -26,7 +25,7 @@ function Get-TreeSample([int] $rootProcess) {
     [pscustomobject]@{ members = ($tree.ProcessId | Sort-Object) -join ","; privateMiB = $private; cpuMs = $cpu; count = $tree.Count }
 }
 
-function Measure-Host([string] $kind) {
+function Measure-Electron {
     $tempBase = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
     $root = [IO.Directory]::CreateTempSubdirectory("workbench-host-bench-").FullName
     $projects = Join-Path $root "projects"
@@ -37,28 +36,17 @@ function Measure-Host([string] $kind) {
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
     $start.Environment["LOCAL_API_DESKTOP_DATA"] = $root
-    $start.Environment["LOCAL_API_DATA"] = $projects
-    $start.Environment["WEBVIEW2_USER_DATA_FOLDER"] = Join-Path $root "webview"
-    if ($kind -eq "electron") {
-        $start.FileName = $electron
-        $start.ArgumentList.Add("desktop")
-    } else {
-        $lease = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-        $lease.Start()
-        $start.Environment["PORT"] = [string]$lease.LocalEndpoint.Port
-        $lease.Stop()
-        $start.FileName = $node
-        $start.ArgumentList.Add("scripts/start-nsh.mjs")
-    }
+    $start.FileName = $electron
+    $start.ArgumentList.Add("desktop")
     $process = $null
     try {
         $clock = [Diagnostics.Stopwatch]::StartNew()
         $process = [Diagnostics.Process]::Start($start)
-        # Drain the source banner without recording the launch token.
+        # Drain both streams so startup cannot block on a full output pipe.
         $stdout = $process.StandardOutput.ReadToEndAsync()
         $stderr = $process.StandardError.ReadToEndAsync()
         do {
-            if ($process.HasExited -or $clock.Elapsed.TotalSeconds -ge 45) { throw "$kind did not load the sample project" }
+            if ($process.HasExited -or $clock.Elapsed.TotalSeconds -ge 45) { throw "Electron did not load the sample project" }
             Start-Sleep -Milliseconds 50
             $sample = Get-ChildItem -Path (Join-Path $projects "*/apis/*.json") -File -ErrorAction SilentlyContinue | Select-Object -First 1
         } until ($sample)
@@ -69,9 +57,9 @@ function Measure-Host([string] $kind) {
         Start-Sleep -Seconds 5
         $last = Get-TreeSample $process.Id
         $idleMs = $idleClock.Elapsed.TotalMilliseconds
-        if ($first.members -ne $last.members) { throw "$kind process tree changed during the idle sample" }
+        if ($first.members -ne $last.members) { throw "Electron process tree changed during the idle sample" }
         [pscustomobject]@{
-            host = $kind; readyMs = [Math]::Round($readyMs, 1); processes = $last.count
+            host = "electron"; readyMs = [Math]::Round($readyMs, 1); processes = $last.count
             privateMiB = [Math]::Round($last.privateMiB, 2)
             visibleIdleCpuMsPerSecond = [Math]::Round(($last.cpuMs - $first.cpuMs) * 1000 / $idleMs, 2)
         }
@@ -92,7 +80,6 @@ function Measure-Host([string] $kind) {
     }
 }
 $samples = @(for ($round = 0; $round -lt $Rounds; $round++) {
-    $order = if ($round % 2) { "nsh", "electron" } else { "electron", "nsh" }
-    foreach ($kind in $order) { Measure-Host $kind }
+    Measure-Electron
 })
-$samples | ConvertTo-Json -Depth 3
+ConvertTo-Json -InputObject $samples -Depth 3

@@ -1,4 +1,12 @@
-import { cp, mkdir, rename, writeFile, readdir, chmod } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  rename,
+  writeFile,
+  readdir,
+  chmod,
+  rm,
+} from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { desktopLayout } from "../desktop/build-layout.mjs";
@@ -27,6 +35,8 @@ if (process.platform === "darwin") {
   );
 }
 await mkdir(layout.app, { recursive: true });
+// Copying over an earlier package would keep scripts removed from the source.
+await rm(path.join(layout.app, "scripts"), { recursive: true, force: true });
 const nativeDirectory = path.resolve("src/vendor/dameng-native");
 for (const entry of ["src", "public", "scripts", "LICENSE"])
   await cp(entry, path.join(layout.app, entry), {

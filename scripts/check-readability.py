@@ -19,7 +19,7 @@ def main():
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *paths]
     ).decode().split("\0")
     extensions = {".js", ".mjs", ".cjs", ".tsx", ".ts", ".rs", ".py", ".sh", ".ps1"}
-    ignored = {"vendor", "node_modules", ".nsh", "target"}
+    ignored = {"vendor", "node_modules", "target"}
     inspected = findings = 0
     for filename in sorted(set(names)):
         path = Path(filename)

@@ -25,17 +25,6 @@ npm start
 
 浏览器打开终端打印的本地链接（带本次启动的访问令牌，进入页面后自动从地址栏清除）。不要分享该链接。Windows 可双击 `scripts/start.cmd`。默认数据位于启动目录 `.local-api/`；用 `LOCAL_API_DATA` 指定目录。每个项目使用独立 ID 目录，apis/envs/settings/plans/cases 分文件保存；history 默认不纳入新建项目的 Git 跟踪。写入使用事务日志恢复、项目锁与冲突检测。旧版单个 JSON 在第一次保存时迁移，原文件保留为备份。不要把包含密钥、历史或响应的运行目录提交到 Git。
 
-### Windows 源码原生窗口
-
-安装 Native Shell v0.7.2 和 WebView2 后，在仓库根目录运行以下命令。构建工具链与校验值记录在 `scripts/nsh-toolchain.json`。首次构建可能需要 Rust 的 Windows 工具链。窗口打开同一个本地项目，服务及其数据目录沿用源码启动配置。
-
-```sh
-npm run build:nsh
-npm run start:nsh
-```
-
-也可使用 `scripts/start.cmd --nsh`。关闭窗口后，源码控制台仍可为浏览器提供服务，在控制台按 Ctrl+C 可结束服务。验收命令为 `npm run test:nsh`。正式安装、升级和三平台便携包的入口见上文发行说明。
-
 ### 用 Git 共享本地项目
 
 用项目里的「打开位置」找到项目 ID 目录，在该目录初始化 Git。接收方把仓库克隆到自己的数据根目录下，克隆目录名与仓库 `project.json` 的 `id` 一致，然后在 Workbench 中选择该项目。例如浏览器版可将仓库克隆为 `<LOCAL_API_DATA>/<项目ID>`。不要用克隆覆盖已有的同 ID 项目。

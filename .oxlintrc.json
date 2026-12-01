@@ -3,7 +3,7 @@
   "categories": {
     "correctness": "off"
   },
-  "ignorePatterns": ["**/vendor/**", "**/node_modules/**", "**/.nsh/**"],
+  "ignorePatterns": ["**/vendor/**", "**/node_modules/**"],
   "rules": {
     "constructor-super": "error",
     "for-direction": "error",

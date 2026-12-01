@@ -3088,7 +3088,7 @@ export async function createApp({
     url: `http://127.0.0.1:${server.address().port}`,
   };
 }
-export async function startConsoleWorkbench() {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const starting = createApp();
   installNodeShutdown(starting);
   try {
@@ -3096,12 +3096,8 @@ export async function startConsoleWorkbench() {
     console.log(
       `Local API Workbench: ${app.launchUrl}\nData: ${path.resolve(process.env.LOCAL_API_DATA || ".local-api")}`,
     );
-    return app;
   } catch {
     console.error("LOCAL_API_STARTUP_FAILED");
     process.exitCode = 2;
   }
 }
-
-if (process.argv[1] === fileURLToPath(import.meta.url))
-  await startConsoleWorkbench();
