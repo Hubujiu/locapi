@@ -1,13 +1,6 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { sseCaptureView } from "./sse-capture-owner.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 export function selectedSSEWorkbench(
   item,

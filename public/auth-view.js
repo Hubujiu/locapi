@@ -1,16 +1,9 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { asapAlgorithms } from "./asap-auth-model.js";
 import { jwtAlgorithms } from "./jwt-auth-model.js";
 import { authTypes } from "./auth-model.js";
 import { debugAuthChoice, debugAuthChoices } from "./debug-auth-choice.js";
 export { authTypes } from "./auth-model.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 const fields = {
   none: [],

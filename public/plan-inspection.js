@@ -1,14 +1,7 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { authTypes } from "./auth-model.js";
 import { isHTTPPlanStep } from "./plan-step-types.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 const empty = (text) => `<p class="plan-inspection-empty">${text}</p>`;
 const row = (name, state) => `<dt>${esc(name)}</dt><dd>${esc(state)}</dd>`;

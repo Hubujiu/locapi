@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { modelFolderPath } from "./model-folders.js";
 import { assertModelSchema } from "./model-edit.js";
 import {
@@ -6,14 +7,6 @@ import {
 } from "./model-workspace-tree.js";
 
 const blankSchema = { type: "object", properties: {} };
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 export class WorkspaceModelDrafts {
   #drafts = new Map();

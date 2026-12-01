@@ -1,3 +1,4 @@
+import { escapeHTML } from "./html-escape.js";
 // Parse into an inert template, then copy only presentation nodes to a fresh tree.
 // The result is additionally isolated by an opaque sandbox and a deny-network CSP.
 export function visualizerDocument(html, document) {
@@ -40,11 +41,7 @@ export function visualizerDocument(html, document) {
   }
   for (const child of source.content.childNodes) copy(child, output, 0);
   const stylesheet = new URL("/visualizer.css", document.baseURI).href;
-  const escaped = stylesheet
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/'/g, "&#39;");
+  const escaped = escapeHTML(stylesheet);
   return (
     '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; style-src ' +
     escaped +

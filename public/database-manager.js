@@ -1,13 +1,6 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { icon } from "./icons.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const engines = new Map([
   ["sqlite", "SQLite"],
   ["postgres", "PostgreSQL"],

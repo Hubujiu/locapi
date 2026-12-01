@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import {
   formFileRepresentation,
   unsupportedURLencodedForm,
@@ -456,19 +457,7 @@ import {
 } from "./document-export.js";
 import { createCurlPreview } from "./http-curl-preview.js";
 import { icon as lineIcon } from "./icons.js";
-const $ = (s) => document.querySelector(s),
-  esc = (v) =>
-    String(v ?? "").replace(
-      /[&<>"']/g,
-      (c) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[c],
-    );
+const $ = (s) => document.querySelector(s);
 const uid = () => crypto.randomUUID();
 const responses = new Map();
 const debugExampleSelections = new WeakMap();

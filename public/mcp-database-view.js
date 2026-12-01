@@ -1,15 +1,8 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import {
   isPreviewDatabase,
   readDatabasePreviewConnection,
 } from "./sqlserver-preview-ui.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export function mcpDatabaseAllowed(config, projectId) {
   return (
     config?.enabled === true &&

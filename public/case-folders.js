@@ -1,11 +1,4 @@
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
+import { escapeHTML as esc } from "./html-escape.js";
 const idOK = (value) =>
   typeof value === "string" && !!value && value.length <= 200;
 export function validateCaseFolders(project) {

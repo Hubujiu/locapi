@@ -1,14 +1,7 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { renderStepPicker } from "./plan-step-picker.js";
 import { isHTTPPlanStep, planStepSummary } from "./plan-step-types.js";
 import { assertionState } from "./assertion-state.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const ai = (plan, field) =>
   plan.provenance?.fields?.[field] === "ai" ? "ai-value" : "";
 export function renderPlans({ project, planId, lastRun, busy, tab = "plans" }) {

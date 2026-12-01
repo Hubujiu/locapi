@@ -1,11 +1,4 @@
-const esc = (x) =>
-  String(x ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
+import { escapeHTML as esc } from "./html-escape.js";
 const copy = (x) => structuredClone(x);
 const canonical = (x) =>
   JSON.stringify(x, (_key, value) =>

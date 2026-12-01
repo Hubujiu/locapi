@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 export function descriptionRecord(value, allowed) {
   if (
     !value ||
@@ -62,14 +63,6 @@ export function validateParameterDescriptions(rows = []) {
   }
   return rows;
 }
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export function parameterDescriptionsPanel(project) {
   const rows = validateParameterDescriptions(
     project.settings?.parameterDescriptions || [],

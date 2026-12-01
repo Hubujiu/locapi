@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { parameterDescriptionsPanel } from "./parameter-descriptions.js";
 import { mcpSettingsPanel } from "./mcp-settings-view.js";
 import { globalParametersPanel } from "./global-parameters-view.js";
@@ -7,14 +8,6 @@ import { errorCodePanel } from "./error-code-view.js";
 import { mockFieldPanel } from "./mock-field-view.js";
 import { environmentExtras } from "./environment-view.js";
 import { resourcePanels, resources } from "./resource-view.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export function settingsPanel(
   project,
   active = "settings-basic",

@@ -1,13 +1,6 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { folderTree } from "./folder-tree.js";
 import { authPanel } from "./auth-view.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export function globalParametersPanel(project, folder = "") {
   const paths = [
     ...new Set([

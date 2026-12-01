@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { validateMockResponse } from "./response-example.js";
 import { isJsonResponseType } from "./response-media.js";
 import {
@@ -7,14 +8,6 @@ import {
   schemaTypes,
 } from "./schema-editor.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (char) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        char
-      ],
-  );
 
 export function responseSelection(definitions, selection = {}) {
   const index = definitions.findIndex(

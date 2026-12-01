@@ -1,13 +1,6 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { icon } from "./icons.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 export function loadWorkspace(options = {}, loadResult, busy = false) {
   return `<section class="load-workspace" aria-label="一键压测"><div class="load-setup"><h2 class="load-setup-heading">压测设置</h2><div class="load-setup-content"><div class="load-controls load-setup-grid">

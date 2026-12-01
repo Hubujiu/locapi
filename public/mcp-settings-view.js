@@ -1,13 +1,6 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { mcpDatabasePanel } from "./mcp-database-view.js";
 import { clientConfiguration, mcpClients } from "./mcp-client-config.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const hidden =
   "连接密钥默认隐藏。点击“查看本机配置”后才显示；不要分享给不信任的客户端。";
 export function mcpStatusMarkup(config, projects) {

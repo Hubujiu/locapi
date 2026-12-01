@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { addSchemaProperty, schemaRows } from "./schema-editor.js";
 import { isModelRequiredProperty } from "./model-workspace-required.js";
 import {
@@ -5,14 +6,6 @@ import {
   modelFieldTypeMenuHTML,
 } from "./model-workspace-type.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 const typeOf = (schema) => {
   if (typeof schema === "boolean") return String(schema);

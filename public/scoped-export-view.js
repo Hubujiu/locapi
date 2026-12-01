@@ -1,11 +1,4 @@
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
+import { escapeHTML as esc } from "./html-escape.js";
 export const scopedExportFormats = {
   apipost: "Apipost JSON（受支持定义子集）",
   "apipost-directory": "Apipost 目录 JSON 清单（不是 ZIP）",

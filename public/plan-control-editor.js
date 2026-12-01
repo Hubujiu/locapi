@@ -1,12 +1,5 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { parsePlanStepJSON, planStepSummary } from "./plan-step-types.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export const conditionOps = {
   eq: "等于",
   neq: "不等于",

@@ -1,3 +1,4 @@
+import { escapeHTML as escape } from "./html-escape.js";
 const bytes = (text) => new TextEncoder().encode(text).length;
 function plain(value, allowed) {
   if (
@@ -84,14 +85,6 @@ export function normalizeImportedScriptTasks(value) {
     throw Error("原始脚本任务来源合计超过256KiB");
   return result;
 }
-const escape = (text) =>
-  String(text).replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        character
-      ],
-  );
 export function importedScriptTasksHTML(value) {
   if (value === undefined) return "";
   const source = normalizeImportedScriptTasks(value);

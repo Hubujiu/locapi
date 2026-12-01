@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { snapshotInterfaceForPlan } from "./plan-snapshots.js";
 const control = (node) => ["repeat", "if"].includes(node?.type);
 const forbidden = new Set(["__proto__", "constructor", "prototype"]);
@@ -121,14 +122,6 @@ export function changePlanStructure(
   return candidate;
 }
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export function planStructureEditor() {
   return '<div data-plan-structure><p class="notice">结构编辑只修改草稿，不执行请求。新组必须选择一个已有接口作为首个快照；快照不复制接口脚本。仅支持同层移动，最后一个子步骤不能单独删除。预检不替代最终保存。</p><p data-structure-error role="alert" hidden></p><fieldset data-structure-fields></fieldset><details><summary>完整草稿 JSON（可复制）</summary><textarea data-structure-json readonly rows="12"></textarea></details></div>';
 }

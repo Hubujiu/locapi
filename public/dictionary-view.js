@@ -1,11 +1,4 @@
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
+import { escapeHTML as esc } from "./html-escape.js";
 const dictionaryIcon =
   '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="3" y="2.5" width="10" height="10" rx="1.2"/><path d="M6 9V6l4 3V6M5 14h7"/></svg>';
 const emptyIcon =

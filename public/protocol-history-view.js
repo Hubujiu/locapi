@@ -1,11 +1,4 @@
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
+import { escapeHTML as esc } from "./html-escape.js";
 const identity = (record) => record.id || record.runId || "";
 const statusText = (record) => {
   const value = record.status ?? record.result?.status;

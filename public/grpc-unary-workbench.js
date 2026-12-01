@@ -1,11 +1,4 @@
-const esc = (x) =>
-  String(x ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
+import { escapeHTML as esc } from "./html-escape.js";
 const plain = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const clone = (x) => structuredClone(x);
 const sourceKeys = ["proto", "protoName", "files", "schema"];

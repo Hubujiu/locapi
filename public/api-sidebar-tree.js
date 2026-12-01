@@ -1,14 +1,7 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { folderTree } from "./folder-tree.js";
 import { icon } from "./icons.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 export function workspaceTreeItems(project, search, searchType) {
   return [

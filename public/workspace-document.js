@@ -1,15 +1,8 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { markdownTools } from "./design-markdown.js";
 import { workspaceMarkdownIcon } from "./workspace-markdown-icons.js";
 import { renderMarkdown } from "./vendor/markdown-renderer.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (char) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        char
-      ],
-  );
 
 export function workspaceDocumentById(project, id) {
   if (typeof id !== "string" || !id) return null;

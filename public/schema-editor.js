@@ -1,12 +1,5 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { schemaChildMode } from "./schema-positions.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const object = (value) =>
   value && typeof value === "object" && !Array.isArray(value);
 export const schemaTypes = Object.freeze([

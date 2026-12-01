@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import {
   isControlStep,
   controlEditor,
@@ -20,14 +21,6 @@ import {
 } from "./dynamic-editor.js";
 import { authPanel } from "./auth-view.js";
 import { validateAuth } from "./auth-model.js";
-const esc = (v) =>
-  String(v ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export function stepEditor(step) {
   if (isControlStep(step)) return controlEditor(step);
   if (!isHTTPPlanStep(step))

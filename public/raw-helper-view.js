@@ -1,4 +1,4 @@
-import { escapeCode as esc } from "./code-format.js";
+import { escapeHTML as esc } from "./html-escape.js";
 
 const tabs = [
   ["dictionary", "字典库"],

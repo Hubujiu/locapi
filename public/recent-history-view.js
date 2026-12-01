@@ -1,14 +1,7 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { icon } from "./icons.js";
 import { validateSavedVersionSummary } from "./recent-saved-versions.js";
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 const pad = (value) => String(value).padStart(2, "0");
 const localDay = (date) =>

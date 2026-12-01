@@ -1,14 +1,7 @@
+import { escapeHTML as escape } from "./html-escape.js";
 import { renderMarkdown } from "./vendor/markdown-renderer.js";
 import { attributeHTML, attributeMarkdown } from "./attribute-view.js";
 import { errorCodeHTML, errorCodeMarkdown } from "./error-code-view.js";
-const escape = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const markdownText = (value) =>
   escape(value)
     .replace(/([\\`*_{}\[\]()#+.!|>~-])/g, "\\$1")

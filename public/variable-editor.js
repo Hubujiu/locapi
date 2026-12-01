@@ -1,12 +1,5 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import { variableMapsFromRows } from "./variable-definitions.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export function mountVariableEditor(container, rows) {
   const draft = rows.map((row) => ({
     key: row.key,

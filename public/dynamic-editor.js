@@ -1,15 +1,8 @@
+import { escapeHTML as esc } from "./html-escape.js";
 import {
   parseApipostFunctionTemplate,
   isApipostFunctionSource,
 } from "./apipost-function-template.js";
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export function dynamicEditor(spec) {
   const source = spec?.source || "fixed";
   const select = (key, values, value) =>

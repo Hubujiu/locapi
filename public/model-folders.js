@@ -1,11 +1,4 @@
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
+import { escapeHTML as esc } from "./html-escape.js";
 export function validateModelFolders(project) {
   const folders = project.modelFolders ?? [];
   if (!Array.isArray(folders) || folders.length > 1000)

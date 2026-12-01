@@ -1,3 +1,4 @@
+import { escapeHTML as esc } from "./html-escape.js";
 const countKinds = {
   create: "created",
   update: "updated",
@@ -19,14 +20,6 @@ const actionLabels = {
   trash: "移除",
   block: "冲突",
 };
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const validCount = (value) => Number.isSafeInteger(value) && value >= 0;
 const MAX_FILE = 1024 * 1024;
 
