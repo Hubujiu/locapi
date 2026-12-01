@@ -63,4 +63,4 @@ flowchart TD
 - 运行 `npm run check:architecture` 检查 Oxlint、依赖边界、循环和宿主关停模型。模型与实际轨迹在 `tests/models/HostShutdown.tla`、`tests/host-shutdown-model.test.mjs`。 [everystate](https://github.com/mattzcarey/everystate)
 - 运行 `npm run check:readability` 获取有文件、行号、种类与概率的代码复审线索。相邻行可以来自同一结构，维护者应结合实际控制流判断。 [codehygiene](https://github.com/brianbell-x/codehygiene)
 - 先执行对应契约与正常入口测试，再运行 `npm test`、`npm run format:check`。GUI、数据库、离线包、正式签名升级各有独立验收。在目标平台实际运行后记录结果。
-- 性能对照用 `node scripts/bench-workbench.mjs sidebar`、`service` 或 `cases`。固定输入、平台、Node 版本和并发条件，查看每次样本、中位数以及有序输出的哈希。
+- 性能对照用 `node scripts/bench-workbench.mjs sidebar`、`service` 或 `cases`。同一脚本加 `--root <已安装依赖的基线检出目录>` 可运行旧版本，包括原来的用例排序入口。固定输入、平台、Node 版本和并发条件，查看每次样本、中位数以及有序输出的哈希。

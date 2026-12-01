@@ -5,13 +5,23 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+
+const { positionals, values } = parseArgs({
+  options: { root: { type: "string" }, sample: { type: "boolean" } },
+  allowPositionals: true,
+});
+const target = values.root
+  ? pathToFileURL(path.resolve(values.root) + path.sep)
+  : new URL("../", import.meta.url);
 
 async function service() {
   const root = await mkdtemp(path.join(tmpdir(), "workbench-benchmark-"));
   let app;
   try {
     const started = performance.now();
-    const { createApp } = await import("../src/server.mjs");
+    const { createApp } = await import(new URL("src/server.mjs", target));
     app = await createApp({ root, port: 0 });
     const readyMs = performance.now() - started;
     const cpu = process.cpuUsage();
@@ -29,7 +39,9 @@ async function service() {
 }
 
 async function sidebar() {
-  const { renderWorkspaceTree } = await import("../public/api-sidebar-tree.js");
+  const { renderWorkspaceTree } = await import(
+    new URL("public/api-sidebar-tree.js", target)
+  );
   const requests = Array.from({ length: 2400 }, (_, i) => ({
     id: String(i),
     name: "Request " + i,
@@ -60,7 +72,9 @@ async function sidebar() {
 }
 
 async function cases() {
-  const { createCaseTree } = await import("../public/case-folders.js");
+  const { createCaseTree, caseRunOrder } = await import(
+    new URL("public/case-folders.js", target)
+  );
   const requests = Array.from({ length: 100 }, (_, i) => ({ id: "r" + i }));
   const caseFolders = Array.from({ length: 400 }, (_, i) => ({
     id: "f" + i,
@@ -75,6 +89,9 @@ async function cases() {
   }));
   const project = { requests, caseFolders, cases };
   function collect() {
+    // The historical entry point validates separately for each request.
+    if (!createCaseTree)
+      return requests.flatMap((request) => caseRunOrder(project, request.id));
     const tree = createCaseTree(project);
     return requests.flatMap((request) => tree.runOrder(request.id));
   }
@@ -92,17 +109,19 @@ async function cases() {
 }
 
 const scenarios = { sidebar, service, cases };
-const scenario = process.argv[2];
-if (!Object.hasOwn(scenarios, scenario))
-  throw Error("Usage: node scripts/bench-workbench.mjs service|sidebar|cases");
-if (process.argv[3] === "--sample") {
+const [scenario] = positionals;
+if (positionals.length !== 1 || !Object.hasOwn(scenarios, scenario))
+  throw Error(
+    "Usage: node scripts/bench-workbench.mjs service|sidebar|cases [--root CHECKOUT]",
+  );
+if (values.sample) {
   console.log(JSON.stringify(await scenarios[scenario]()));
 } else {
   const samples = [];
   for (let i = 0; i < 7; i++) {
     const child = spawnSync(
       process.execPath,
-      [process.argv[1], scenario, "--sample"],
+      [...process.argv.slice(1), "--sample"],
       {
         encoding: "utf8",
         timeout: 60000,
