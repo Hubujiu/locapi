@@ -1247,64 +1247,54 @@ const readFailures = [
     error: /自有字符串/,
   },
 ];
-test(
-  "SDK absence comparisons do not swallow source read errors or widen the finite primitive domain",
-  { timeout: 20000 },
-  async (t) => {
-    const f = await fixture(t);
-    for (const sample of readFailures)
-      await t.test(sample.name, async () => {
-        const source = softSource(f.base, true),
-          first = source.apis[1];
-        first.url = f.base + sample.route;
-        // Active extraction policy is determined by enabled AFTER tasks, even when
-        // its late position is never reached due to an earlier source read error.
-        first.request.post_tasks = [
-          script("pending", 'pm.environment.set("postPending","new");'),
-          ...(sample.prefix ? [sample.prefix] : []),
-          sample.assertion,
-          pick(),
-          script("later marker", 'pm.environment.set("followingTask","yes");'),
-        ];
-        const p = await f.seed(source),
-          before = await f.store.get(p.id),
-          client = await f.connect(p.id),
-          plan = await sdkPlan(client, p, p.environments[0].id),
-          start = f.wire.length;
-        const run = await runFlow(client, p, plan);
-        assert.equal(run.status, "failed");
-        assert.equal(run.recordSaved, true);
-        assert.equal(run.results.length, 1);
-        assert.match(run.results[0].error, sample.error);
-        assert(
-          !run.results[0].error.includes(
-            "COMPARATOR_HEADER_GETTER_MUST_NOT_RUN",
-          ),
-        );
-        assert.equal(run.results[0].response.status, 200);
-        assert(
-          !run.results[0].assertions.some(
-            (entry) => entry.name === sample.assertion.name,
-          ),
-          "read errors cannot become completed true/false comparisons",
-        );
-        assert.deepEqual(f.wire.slice(start), [
-          { path: sample.route, authorization: undefined },
-        ]);
-        const saved = await f.store.get(p.id);
-        assert.equal(saved.environments[0].variables.token, "stale-token");
-        assert.equal(
-          saved.environments[0].variables.postPending,
-          "old-pending",
-        );
-        assert.equal(saved.environments[0].variables.beforeProof, "committed");
-        assert.equal(saved.environments[0].variables.followingTask, undefined);
-        assert.deepEqual(saved.environments[1], before.environments[1]);
-        assert.deepEqual(saved.runs[0].results, run.results);
-        await client.close();
-      });
-  },
-);
+test("SDK absence comparisons do not swallow source read errors or widen the finite primitive domain", async (t) => {
+  for (const sample of readFailures)
+    await t.test(sample.name, { timeout: 20000 }, async (t) => {
+      const f = await fixture(t);
+      const source = softSource(f.base, true),
+        first = source.apis[1];
+      first.url = f.base + sample.route;
+      // Active extraction policy is determined by enabled AFTER tasks, even when
+      // its late position is never reached due to an earlier source read error.
+      first.request.post_tasks = [
+        script("pending", 'pm.environment.set("postPending","new");'),
+        ...(sample.prefix ? [sample.prefix] : []),
+        sample.assertion,
+        pick(),
+        script("later marker", 'pm.environment.set("followingTask","yes");'),
+      ];
+      const p = await f.seed(source),
+        before = await f.store.get(p.id),
+        client = await f.connect(p.id),
+        plan = await sdkPlan(client, p, p.environments[0].id);
+      const run = await runFlow(client, p, plan);
+      assert.equal(run.status, "failed");
+      assert.equal(run.recordSaved, true);
+      assert.equal(run.results.length, 1);
+      assert.match(run.results[0].error, sample.error);
+      assert(
+        !run.results[0].error.includes("COMPARATOR_HEADER_GETTER_MUST_NOT_RUN"),
+      );
+      assert.equal(run.results[0].response.status, 200);
+      assert(
+        !run.results[0].assertions.some(
+          (entry) => entry.name === sample.assertion.name,
+        ),
+        "read errors cannot become completed true/false comparisons",
+      );
+      assert.deepEqual(f.wire, [
+        { path: sample.route, authorization: undefined },
+      ]);
+      const saved = await f.store.get(p.id);
+      assert.equal(saved.environments[0].variables.token, "stale-token");
+      assert.equal(saved.environments[0].variables.postPending, "old-pending");
+      assert.equal(saved.environments[0].variables.beforeProof, "committed");
+      assert.equal(saved.environments[0].variables.followingTask, undefined);
+      assert.deepEqual(saved.environments[1], before.environments[1]);
+      assert.deepEqual(saved.runs[0].results, run.results);
+      await client.close();
+    });
+});
 test(
   "raw comparator import rejects missing binary, invalid Unicode, regex bounds and operands atomically with no execution",
   { timeout: 10000 },
