@@ -11,6 +11,14 @@
 /*.json text eol=lf
 /.github/workflows/*.yml text eol=lf
 
+# Keep checked-out offline assets identical to the Markdown and sandbox builds.
+/public/vendor/markdown-renderer.js -text
+/public/vendor/THIRD-PARTY-LICENSES.txt -text
+/src/vendor/json5-library.js -text
+/src/vendor/schema-library.js -text
+/src/vendor/script-libraries.js -text
+/src/vendor/THIRD-PARTY-LICENSES.txt -text
+
 # Preserve reviewed URL SDK source and generated asset bytes on every platform.
 # Their manifests intentionally hash exact bytes, not normalized text.
 /scripts/vendor/postman-url-sdk/** -text
