@@ -167,6 +167,47 @@ try {
   await http.locator('[data-history="second"]').press("Enter");
   const detail = page.getByRole("dialog", { name: "预览", exact: true });
   await detail.getByText("201", { exact: true }).waitFor();
+  const card = detail.locator(".recent-preview-card");
+  const scrim = detail.locator(".recent-preview-scrim");
+  const scrimStyle = await scrim.evaluate((node) => ({
+    fill: getComputedStyle(node).backgroundColor,
+    edge: getComputedStyle(node, "::before").backgroundImage,
+    overlap:
+      node.getBoundingClientRect().width -
+      Number.parseFloat(getComputedStyle(node, "::before").right),
+  }));
+  assert.equal(scrimStyle.fill, "rgba(0, 0, 0, 0)");
+  assert.match(scrimStyle.edge, /^linear-gradient\(/);
+  assert.equal(scrimStyle.overlap, 12);
+  const entranceFrames = await card.evaluate((node) =>
+    node
+      .getAnimations()[0]
+      ?.effect.getKeyframes()
+      .map(({ transform }) => transform),
+  );
+  assert.match(entranceFrames[0], /translateX/);
+  assert.equal(entranceFrames[1], "none");
+  async function assertPreviewInWorkspace() {
+    await page.waitForFunction(() => {
+      const contents = document
+        .querySelector("main.workspace")
+        .getBoundingClientRect();
+      const preview = document
+        .querySelector(".recent-preview-card")
+        .getBoundingClientRect();
+      return (
+        preview.right === contents.right &&
+        preview.top === contents.top &&
+        preview.height === contents.height &&
+        preview.width === Math.min(600, contents.width)
+      );
+    });
+  }
+  await assertPreviewInWorkspace();
+  await page.setViewportSize({ width: 1120, height: 760 });
+  await assertPreviewInWorkspace();
+  await page.setViewportSize({ width: 430, height: 760 });
+  await assertPreviewInWorkspace();
   await detail
     .getByText(request.url + "?url-only-diagnostic", { exact: true })
     .waitFor();

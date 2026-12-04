@@ -1,4 +1,12 @@
-import { Clipboard, View, signal, windowSize, cleanup, effect } from "nsh";
+import {
+  Clipboard,
+  View,
+  signal,
+  windowSize,
+  cleanup,
+  computed,
+  effect,
+} from "nsh";
 import { AlertDialog } from "nsh/base";
 import {
   addSchemaProperty,
@@ -43,6 +51,7 @@ import type { Workspace, RecordData } from "./workspace";
 
 export function DataModels(p: {
   w: Workspace;
+  query: string;
   folderCommand: number;
   editing: boolean;
   showEditor: () => void;
@@ -68,6 +77,46 @@ export function DataModels(p: {
     expanded = signal(true);
   const folders = (): RecordData[] => w.project()?.modelFolders || [],
     models = (): RecordData[] => w.project()?.dictionary || [];
+  const query = () => p.query.trim().toLocaleLowerCase();
+  const results = computed(() => {
+    const term = query();
+    const allFolders = folders();
+    const allModels = models();
+    if (!term) return { folders: allFolders, models: allModels };
+
+    const byId = new Map(allFolders.map((folder) => [folder.id, folder]));
+    const matchingFolders = new Set(
+      allFolders
+        .filter((folder) =>
+          modelFolderPath(allFolders, folder.id)
+            .toLocaleLowerCase()
+            .includes(term),
+        )
+        .map((folder) => folder.id),
+    );
+    const matchingModels = allModels.filter(
+      (model) =>
+        String(model.name || "")
+          .toLocaleLowerCase()
+          .includes(term) || matchingFolders.has(model.folderId),
+    );
+    const visibleFolders = new Set();
+    function includeAncestors(id: string | undefined) {
+      while (id && byId.has(id) && !visibleFolders.has(id)) {
+        visibleFolders.add(id);
+        id = byId.get(id)?.parentId;
+      }
+    }
+    matchingFolders.forEach(includeAncestors);
+    matchingModels.forEach((model) => includeAncestors(model.folderId));
+    return {
+      folders: allFolders.filter((folder) => visibleFolders.has(folder.id)),
+      models: matchingModels,
+    };
+  });
+  effect(() => {
+    if (query()) closed.set([]);
+  });
   const fieldRefs = new Map<string, { focus(): void }>();
   let addControl: any,
     rawControl: any,
@@ -270,7 +319,7 @@ export function DataModels(p: {
         <Each
           of={
             orderedModelItems(
-              models().filter((m) => (m.folderId || "") === parent),
+              results().models.filter((m) => (m.folderId || "") === parent),
               (m: RecordData) => m.sort,
             ) as RecordData[]
           }
@@ -324,7 +373,7 @@ export function DataModels(p: {
         <Each
           of={
             orderedModelItems(
-              folders().filter((f) => (f.parentId || "") === parent),
+              results().folders.filter((f) => (f.parentId || "") === parent),
               (f: RecordData) => f.sort,
             ) as RecordData[]
           }
@@ -456,8 +505,12 @@ export function DataModels(p: {
               />
             </View>
             {group("")}
-            <If when={!models().length && !folders().length}>
-              {() => <Label color={colors().muted}>暂无数据模型</Label>}
+            <If when={!results().models.length && !results().folders.length}>
+              {() => (
+                <Label color={colors().muted}>
+                  {query() ? "无匹配的模型或目录" : "暂无数据模型"}
+                </Label>
+              )}
             </If>
           </View>
         }

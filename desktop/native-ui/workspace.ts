@@ -27,6 +27,7 @@ import {
   Storage,
 } from "nsh";
 import { AlertDialog } from "nsh/base";
+import { caption } from "./controls";
 import { isMCPActivityReceipt } from "../../public/mcp-activity-model.js";
 import { interfaceDefaultStatus } from "../../public/interface-status-model.js";
 import { addWelcomeRequest, createRequest } from "./request-data";
@@ -396,6 +397,7 @@ export function createWorkspace(session: string, desktop?: any) {
       : desktop?.openProjectLocation;
     if (open) {
       await open(id);
+      if (terminal && project()?.id === id) say(caption("已打开项目终端"));
       return;
     }
     const path = await projectDirectory();

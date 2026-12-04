@@ -1,12 +1,19 @@
 import {
+  Animated,
+  Easing,
   Scroll,
   Text,
   View,
+  cleanup,
   colorScheme,
   computed,
+  createAnimatedValue,
   reduceMotion,
   signal,
   windowSize,
+  type Bounds,
+  type CompositeAnimation,
+  type ViewRef,
 } from "nsh";
 import { Dialog } from "nsh/base";
 import { Button, Glyph, Label, caption, colors, row } from "./controls";
@@ -278,7 +285,13 @@ function Saved(p: { w: Workspace; version: RecordData }) {
         </Label>
       </View>
       <Label wrap size={12} color={colors().muted}>
-        {[status(), caption("更新时间") + "　" + timestamp(p.version.createdAt)]
+        {[
+          status(),
+          caption("更新时间") + "　" + timestamp(p.version.createdAt),
+          p.version.version === 1
+            ? caption("起始版本（首次记录）")
+            : caption("已记录版本") + " " + p.version.version,
+        ]
           .filter(Boolean)
           .join(" · ")}
       </Label>
@@ -462,105 +475,193 @@ function Sent(p: { record: RecordData }) {
 }
 export function RecentPreview(p: {
   w: Workspace;
+  frame: Bounds;
   preview: Preview;
   close: () => void;
+  onOutsidePress: () => void;
   exportRecord: () => void;
 }) {
-  let closeButton: any;
+  let closeButton: ViewRef | undefined;
+  let motion: CompositeAnimation | undefined;
+  let closing = false;
+  const radius = 12;
+  const progress = createAnimatedValue(reduceMotion() ? 0 : 1);
   const width = () =>
-    Math.min(windowSize().width, p.preview.kind === "saved" ? 800 : 600);
+    Math.min(p.frame.size.width, p.preview.kind === "saved" ? 800 : 600);
+  const offset = computed(() => Animated.multiply(progress, width() + radius));
+  const scrimOpacity = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0],
+  });
   const title = () =>
     ({ saved: "已保存接口", sent: "发送记录", protocol: "完整协议记录" })[
       p.preview.kind
     ];
+  cleanup(() => motion?.stop());
+  function animate(toValue: number, duration: number) {
+    motion?.stop();
+    motion = Animated.timing(progress, {
+      toValue,
+      duration,
+      easing:
+        toValue === 0 ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+    });
+    return motion.start();
+  }
+  async function dismiss() {
+    if (closing) return;
+    closing = true;
+    if (reduceMotion() || (await animate(1, 180)).finished) p.close();
+  }
   return (
     <Dialog
       testID="recent-preview"
       accessibilityLabel={caption(title())}
-      closeOnBackdropPress
-      closeOnEscape
-      animation={reduceMotion() ? "none" : "fade"}
-      onOpen={() => closeButton?.focus()}
-      onOpenChange={(e) => {
-        if (!e.open) p.close();
+      closeOnBackdropPress={false}
+      closeOnEscape={false}
+      animation="none"
+      onOpen={() => {
+        if (closing) return;
+        if (!reduceMotion()) void animate(0, 240);
+        closeButton?.focus();
       }}
-      backdropStyle={{ backgroundColor: "rgba(0,0,0,0.34)" }}
+      onCancel={() => void dismiss()}
+      backdropStyle={{ backgroundColor: "transparent" }}
       style={{
         position: "absolute",
-        left: windowSize().width - width(),
+        left: 0,
         top: 0,
-        width: width(),
+        width: windowSize().width,
         height: windowSize().height,
-        backgroundColor: colors().bg,
-        borderTopLeftRadius: 10,
-        borderBottomLeftRadius: 10,
-        overflow: "hidden",
-        borderLeftWidth: 1,
-        borderColor: colors().line,
-        boxShadow: colors().shadow,
       }}
     >
-      <View testID="recent-preview-frame" style={{ flex: 1, minHeight: 0 }}>
+      <View
+        testID="recent-preview-scrim"
+        onPress={() => {
+          p.onOutsidePress();
+          void dismiss();
+        }}
+        focusable={false}
+        style={{
+          position: "absolute",
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+        }}
+      />
+      <View
+        style={{
+          position: "absolute",
+          left: p.frame.origin.x,
+          top: p.frame.origin.y,
+          width: p.frame.size.width,
+          height: p.frame.size.height,
+          borderRadius: radius,
+          overflow: "hidden",
+          pointerEvents: "box-none",
+        }}
+      >
         <View
+          testID="recent-preview-edge"
           style={{
-            ...row,
-            paddingHorizontal: 24,
-            height: 54,
-            borderBottomWidth: 1,
+            position: "absolute",
+            top: 0,
+            // Continue the gradient under the rounded corners.
+            right: width() - radius,
+            bottom: 0,
+            width: 224 + radius,
+            pointerEvents: "none",
+            backgroundImage:
+              colorScheme() === "dark"
+                ? "linear-gradient(90deg, #00000000, #00000022)"
+                : "linear-gradient(90deg, #18243a00, #18243a14)",
+            opacity: scrimOpacity,
+            transform: [{ translateX: offset() }],
+          }}
+        />
+        <View
+          testID="recent-preview-frame"
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: width(),
+            borderRadius: radius,
+            borderWidth: 1,
             borderColor: colors().line,
-            gap: 7,
+            backgroundColor: colors().surface,
+            boxShadow: colors().shadow,
+            overflow: "hidden",
+            transform: [{ translateX: offset() }],
           }}
         >
-          <Button
-            id="recent-preview-close"
-            icon="close"
-            title={caption("关闭预览")}
-            style={{ width: 24, height: 26, paddingHorizontal: 0 }}
-            bind={(v) => {
-              closeButton = v;
+          <View
+            style={{
+              ...row,
+              paddingHorizontal: 24,
+              height: 54,
+              borderBottomWidth: 1,
+              borderColor: colors().line,
+              gap: 7,
             }}
-            onPress={p.close}
-          />
-          <Label bold size={14} style={{ flex: 1 }}>
-            {caption("预览")}
-          </Label>
-          <If when={p.preview.kind !== "saved" && p.preview.data}>
-            {() => (
-              <Button label={caption("导出记录")} onPress={p.exportRecord} />
-            )}
-          </If>
-        </View>
-        <Scroll
-          style={{ flex: 1, padding: windowSize().width <= 600 ? 16 : 24 }}
-        >
-          <If
-            when={p.preview.data}
-            else={
-              <Label
-                wrap
-                color={p.preview.error ? colors().red : colors().muted}
-              >
-                {p.preview.error || caption("正在读取预览…")}
-              </Label>
-            }
           >
-            {() => (
-              <If
-                when={p.preview.kind === "saved"}
-                else={
-                  <If
-                    when={p.preview.kind === "sent"}
-                    else={<Code value={p.preview.data} />}
-                  >
-                    {() => <Sent record={p.preview.data!} />}
-                  </If>
-                }
-              >
-                {() => <Saved w={p.w} version={p.preview.data!} />}
-              </If>
-            )}
-          </If>
-        </Scroll>
+            <Button
+              id="recent-preview-close"
+              icon="close"
+              title={caption("关闭预览")}
+              style={{ width: 24, height: 26, paddingHorizontal: 0 }}
+              bind={(v) => {
+                closeButton = v;
+              }}
+              onPress={() => void dismiss()}
+            />
+            <Label bold size={14} style={{ flex: 1 }}>
+              {caption("预览")}
+            </Label>
+            <If when={p.preview.kind !== "saved" && p.preview.data}>
+              {() => (
+                <Button label={caption("导出记录")} onPress={p.exportRecord} />
+              )}
+            </If>
+          </View>
+          <Scroll
+            style={{
+              flex: 1,
+              minHeight: 0,
+              padding: p.frame.size.width <= 600 ? 16 : 24,
+            }}
+          >
+            <If
+              when={p.preview.data}
+              else={
+                <Label
+                  wrap
+                  color={p.preview.error ? colors().red : colors().muted}
+                >
+                  {p.preview.error || caption("正在读取预览…")}
+                </Label>
+              }
+            >
+              {() => (
+                <If
+                  when={p.preview.kind === "saved"}
+                  else={
+                    <If
+                      when={p.preview.kind === "sent"}
+                      else={<Code value={p.preview.data} />}
+                    >
+                      {() => <Sent record={p.preview.data!} />}
+                    </If>
+                  }
+                >
+                  {() => <Saved w={p.w} version={p.preview.data!} />}
+                </If>
+              )}
+            </If>
+          </Scroll>
+        </View>
       </View>
     </Dialog>
   );

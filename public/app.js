@@ -706,7 +706,6 @@ let opened = [],
   helperOpen = false,
   bodyExpanded = false,
   responseLayout = "stacked",
-  compactUI = false,
   settingsSection = "settings-basic";
 const collapsedSettingsGroups = new Set();
 const projectLocations = new Map();
@@ -3735,25 +3734,40 @@ function modal(
 }
 const jsonEditor = (value, id = "modal-json") =>
   `<textarea id="${id}" spellcheck="false">${esc(JSON.stringify(value, null, 2))}</textarea>`;
-function nav() {
+function updateWorkspaceNav(rail) {
   const section = ["grpc", "socketio", "protocols"].includes(page)
     ? "apis"
     : page === "database-manager"
       ? "dictionary"
       : page;
-  return [
-    ["history", "◷", "最近"],
-    ["apis", "▤", "APIs"],
-    ["docs", "▧", "文档"],
-    ["dictionary", "♧", "字典"],
-    ["settings", "⚙", "配置"],
-    ["git", "⑂", "Git"],
+  const current = rail.querySelector('[aria-current="page"]');
+  const next = [...rail.querySelectorAll("[data-rail-page]")].find(
+    (button) => button.dataset.page === section,
+  );
+  if (current === next) return;
+  current?.removeAttribute("aria-current");
+  next?.setAttribute("aria-current", "page");
+}
+function workspaceNav(language) {
+  const buttons = [
+    ["history", "最近", "recent"],
+    ["apis", "APIs", "apis"],
+    ["docs", "文档", "docs"],
+    ["dictionary", "字典", "dictionary"],
+    ["settings", "配置", "settings"],
+    ["git", "Git", "git"],
+    ["trash", "回收站", "trash"],
   ]
-    .map(([key, icon, title]) => {
-      const active = section === key;
-      return `<button data-page="${key}" class="${active ? "active" : ""}" ${active ? 'aria-current="page"' : ""} title="${uiText(key === "git" ? "在项目位置打开终端" : title)}"><span class="icon">${lineIcon(icon)}</span>${uiText(title)}</button>`;
+    .map(([key, title, icon]) => {
+      const isPage = key !== "git" && key !== "trash";
+      const filled = isPage
+        ? `<span class="rail-icon-filled">${lineIcon(`nav-${icon}-filled`)}</span>`
+        : "";
+      const titleText = key === "git" ? "在项目位置打开终端" : title;
+      return `<button type="button" data-page="${key}" ${isPage ? "data-rail-page" : ""} ${key === "trash" ? 'class="bottom" aria-haspopup="dialog"' : ""} title="${uiText(titleText)}"><span class="icon" aria-hidden="true"><span class="rail-icon-outline">${lineIcon(`nav-${icon}-outline`)}</span>${filled}</span>${uiText(title)}</button>`;
     })
     .join("");
+  return uiHTML`<nav id="workspace-nav" class="rail" data-locale="${language}" aria-label="工作区导航">${buttons}</nav>`;
 }
 function tree() {
   return renderWorkspaceTree({
@@ -3783,7 +3797,6 @@ function projectRefreshButton() {
   return `<button type="button" id="${history ? "history-project-reload" : "project-reload"}" class="ghost project-reload" aria-label="${label}" title="${label}"${busy || saving || !project ? " disabled" : ""}>${lineIcon("restart")}</button>`;
 }
 
-const compactModeLabel = () => uiText(compactUI ? "普通模式" : "精简模式");
 function syncDesktopOverlay(theme) {
   if (!window.desktop?.windowsOverlay) return;
   document.documentElement.classList.add("desktop-window-controls");
@@ -5307,8 +5320,12 @@ function render(preserveEditingFocus = false) {
     $(".dictionary-page"),
     project?.id,
   );
-  document.body.classList.toggle("compact-ui", compactUI);
-  $("#app").innerHTML =
+  const app = $("#app");
+  const language = document.documentElement.lang;
+  const oldRail = $("#workspace-nav");
+  const keepRail = oldRail?.dataset.locale === language;
+  const layout = document.createElement("template");
+  layout.innerHTML =
     uiHTML`<header class="top"><div class="top-group"><div class="brand"><span class="logo" aria-hidden="true">${lineIcon("brand")}</span><span class="brand-name">Local API</span> <span class="subtle">单机版</span></div>${projectTopMenu(busy || saving)}</div><div class="top-group project-group"><select id="project-select" ${busy || saving ? "disabled" : ""} aria-hidden="true" tabindex="-1">${selectableProjects(
       projects,
     )
@@ -5318,7 +5335,7 @@ function render(preserveEditingFocus = false) {
       )
       .join(
         "",
-      )}</select>${projectSwitcherHTML(busy || saving, project?.name)}<button id="open-location" class="ghost">打开位置</button>${projectRefreshButton()}<button id="save-project" ${saving ? "disabled" : ""} class="${dirty ? "primary" : "ghost"}">保存项目</button></div><div class="top-group top-actions"><button data-page="plans" aria-label="执行计划" class="ghost top-plan ${page === "plans" ? "active" : ""}"><span class="icon">${lineIcon("plan-play")}</span><span class="top-plan-caption">AI执行计划</span></button>${mcpTopStatusButton(mcpTopStatusKnown ? mcpState : null, mcpTopStatusUnavailable)}<button id="theme" class="ghost" title="切换主题" aria-label="切换主题"><span class="theme-icon-moon" aria-hidden="true">${lineIcon("theme-moon")}</span><span class="theme-icon-sun" aria-hidden="true">${lineIcon("theme-sun")}</span></button></div></header><div class="shell"><nav id="workspace-nav" class="rail" aria-label="工作区导航">${nav()}<button data-page="trash" class="bottom" aria-haspopup="dialog"><span class="icon">${lineIcon("♲")}</span>回收站</button></nav><aside class="sidebar" data-sidebar-page="${apiWorkspaceVisible() ? "apis" : page}">${
+      )}</select>${projectSwitcherHTML(busy || saving, project?.name)}<button id="open-location" class="ghost">打开位置</button>${projectRefreshButton()}<button id="save-project" aria-describedby="saved-state" ${saving ? "disabled" : ""} class="${dirty ? "primary" : "ghost"}">保存项目</button><span id="saved-state" role="status">${uiText(dirty ? "● 未保存" : "✓ 已保存")}</span></div><div class="top-group top-actions"><button data-page="plans" aria-label="执行计划" class="ghost top-plan ${page === "plans" ? "active" : ""}"><span class="icon">${lineIcon("plan-play")}</span><span class="top-plan-caption">AI执行计划</span></button>${mcpTopStatusButton(mcpTopStatusKnown ? mcpState : null, mcpTopStatusUnavailable)}<button id="theme" class="ghost" title="切换主题" aria-label="切换主题"><span class="theme-icon-moon" aria-hidden="true">${lineIcon("theme-moon")}</span><span class="theme-icon-sun" aria-hidden="true">${lineIcon("theme-sun")}</span></button><button type="button" id="appearance-settings" class="ghost" title="全局应用设置" aria-label="全局外观设置" aria-haspopup="dialog">${lineIcon("⚙")}<span>设置</span></button></div></header><div class="shell">${keepRail ? "" : workspaceNav(language)}<aside class="sidebar" data-sidebar-page="${apiWorkspaceVisible() ? "apis" : page}">${
       page === "settings"
         ? settingsSidebar(settingsSection, collapsedSettingsGroups)
         : page === "docs"
@@ -5335,9 +5352,20 @@ function render(preserveEditingFocus = false) {
                 )}</select></div><button id="add-request" type="button" class="primary" aria-label="新建或导入" aria-expanded="false" aria-controls="api-create-menu" popovertarget="api-create-menu">${lineIcon("add")}</button></div><div class="section-label"><span>全部接口</span><div><button id="locate-request" class="ghost" title="${uiText(doc ? "定位当前文档" : "定位当前接口")}" aria-label="${uiText(doc ? "定位当前文档" : "定位当前接口")}">${lineIcon("search")}</button><button id="import" class="ghost" title="导入项目" aria-label="导入项目">${lineIcon("arrow-up")}</button><button id="export" class="ghost" title="导出项目" aria-label="导出项目">${lineIcon("arrow-down")}</button></div></div><div id="tree">${tree()}</div>${apiCreateMenu()}`
     }</aside>${page === "apis" || extra ? uiHTML('<div id="workspace-sidebar-resize" role="separator" aria-orientation="vertical" aria-controls="workspace-sidebar" aria-label="调整接口树宽度" tabindex="0"></div>') : ""}<main class="workspace">${
       page === "apis" || extra
-        ? uiHTML`<div class="tabs"><div class="tab-scroll">${workspaceTabsHTML(doc, extra)}</div><div class="tools">${workspaceTabTools()}${legacyProtocolTools()}<select id="env" aria-label="执行环境">${project?.environments.map((e) => `<option value="${e.id}" ${e.id === env() ? "selected" : ""}>${esc(e.name)}</option>`).join("") || ""}</select><button id="open-environment-settings" type="button" class="ghost" title="环境设置" aria-label="环境设置" aria-haspopup="dialog">${lineIcon("env-settings")}</button></div></div>${extra ? renderExtraTab(extra) : doc ? workspaceDocumentHTML(doc, { editing: documentModes.get(doc.id)?.view === "edit", saving, shareable: !unlistedWorkspaceDrafts.has(doc), synchronized: documentModes.get(doc.id)?.synchronized !== false, status: (project.settings?.statuses || []).find((item) => item.id === doc.statusId)?.name }) : r ? editor(r) : apiWelcome()}`
+        ? uiHTML`<div class="tabs"><div class="tab-scroll">${workspaceTabsHTML(doc, extra)}</div><div class="tools">${workspaceTabTools()}${legacyProtocolTools()}<select id="env" aria-label="执行环境">${project?.environments.map((e) => `<option value="${e.id}" ${e.id === env() ? "selected" : ""}>${esc(e.name)}</option>`).join("") || ""}</select><button id="open-environment-settings" type="button" class="ghost" title="环境设置" aria-label="环境设置" aria-haspopup="dialog">${lineIcon("env-settings")}</button>${!doc && !extra && r && mode === "debug" ? responseLayoutButton() : ""}</div></div>${extra ? renderExtraTab(extra) : doc ? workspaceDocumentHTML(doc, { editing: documentModes.get(doc.id)?.view === "edit", saving, shareable: !unlistedWorkspaceDrafts.has(doc), synchronized: documentModes.get(doc.id)?.synchronized !== false, status: (project.settings?.statuses || []).find((item) => item.id === doc.statusId)?.name }) : r ? editor(r) : apiWelcome()}`
         : renderPage()
-    }</main></div><footer class="statusbar"><div class="status-meta"><button type="button" id="compact-ui" aria-controls="workspace-nav" aria-pressed="${compactUI}" title="收起或展开工作区导航">${lineIcon("helper-rail-left")}<span>${compactModeLabel()}</span></button><span class="status-project">◈ ${uiText("本地工作空间")} &nbsp; / &nbsp; ${esc(project?.name || "")} &nbsp; <span id="saved-state">${uiText(dirty ? "● 未保存" : "✓ 已保存")}</span></span></div><span class="status-actions">${page === "apis" && !doc && !extra && mode === "debug" ? `<button id="response-layout" aria-pressed="${responseLayout === "split"}">${uiText(responseLayout === "split" ? "上下布局" : "左右布局")}</button>` : ""}<span id="product-version-footer"></span><button type="button" id="appearance-settings" class="ghost" title="全局应用设置" aria-label="全局外观设置" aria-haspopup="dialog">${lineIcon("⚙")}设置</button></span></footer>`;
+    }</main></div>`;
+  if (keepRail) {
+    // Keep the rail connected so its icon transitions can reverse in flight.
+    const [header, shell] = layout.content.children;
+    app.firstElementChild.replaceWith(header);
+    while (oldRail.nextSibling) oldRail.nextSibling.remove();
+    oldRail.parentElement.append(...shell.childNodes);
+  } else {
+    app.replaceChildren(layout.content);
+    on("[data-page]", "click", navigatePage, $("#workspace-nav"));
+  }
+  updateWorkspaceNav($("#workspace-nav"));
   const sidebarSeparator = $("#workspace-sidebar-resize");
   if (sidebarSeparator)
     bindSidebarResize($(".sidebar"), sidebarSeparator, workbenchStorage);
@@ -5414,6 +5442,11 @@ function render(preserveEditingFocus = false) {
       replacement.scrollLeft = focusState.scrollLeft;
     }
   }
+}
+function responseLayoutButton() {
+  const split = responseLayout === "split";
+  const label = uiText(split ? "上下布局" : "左右布局");
+  return `<button type="button" id="response-layout" class="ghost" title="${label}" aria-label="${label}" aria-pressed="${split}">${lineIcon(split ? "workspace-split" : "workspace-stack")}</button>`;
 }
 function editor(r) {
   const httpLayout = mode === "debug" && r.graphqlEditorVersion !== 1;
@@ -6341,6 +6374,44 @@ function editRules(ownsWorkspace) {
     },
   );
 }
+function navigatePage(event, e) {
+  if (e.dataset.page === "git") return openProjectTerminal(e);
+  if (e.dataset.page === "trash" && project) {
+    const id = project.id;
+    openRecycleBin($("#empty-trash-dialog"), {
+      opener: e,
+      findOpener: () => $('.rail [data-page="trash"]'),
+      entries: () =>
+        project.id === id ? recycleBinEntries(project, projects) : [],
+      restore: (entry) => restoreRecycleBinEntry(id, entry),
+      purge: (entries) => purgeRecycleBinEntries(id, entries),
+    });
+    return;
+  }
+  const fromRailKeyboard =
+    event.detail === 0 && e === document.activeElement && e.closest(".rail");
+  collect();
+  bodyExpanded = false;
+  page = e.dataset.page;
+  if (page === "docs") documentPreview = false;
+  if (page === "apis" && activeExtraTab) page = extraTabPage(activeExtraTab);
+  if (e.dataset.settingsTarget) settingsSection = e.dataset.settingsTarget;
+  if (page === "plans") planTab = "plans";
+  render();
+  if (e.dataset.dictionaryTarget) {
+    const target = document.getElementById(e.dataset.dictionaryTarget);
+    target?.scrollIntoView({ block: "start" });
+  }
+  if (e.id === "welcome-mcp") {
+    const heading = $(".settings-mcp-page .page-head h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  } else if (event.detail === 0 && page === "database-manager")
+    $("#database-manager-heading")?.focus({ preventScroll: true });
+  else if (fromRailKeyboard) $(".rail [aria-current='page']")?.focus();
+}
 function bind() {
   // Path URL edits replace only their parameter panel, never the URL input.
   const pathBindings = [];
@@ -6466,13 +6537,6 @@ function bind() {
     }
   }
   on("#cookie-manager", "click", () => openCookieManager());
-  on("#compact-ui", "click", (_, button) => {
-    compactUI = !compactUI;
-    workbenchStorage.setItem("compact-ui", String(compactUI));
-    document.body.classList.toggle("compact-ui", compactUI);
-    button.setAttribute("aria-pressed", String(compactUI));
-    button.querySelector("span").textContent = compactModeLabel();
-  });
   const layoutEditor = $("[data-http-response-layout]");
   if (layoutEditor) {
     releaseHTTPResponseLayout = bindHTTPResponseLayout({
@@ -6495,44 +6559,7 @@ function bind() {
       render();
     });
   }
-  on("[data-page]", "click", (event, e) => {
-    if (e.dataset.page === "git") return openProjectTerminal(e);
-    if (e.dataset.page === "trash" && project) {
-      const id = project.id;
-      openRecycleBin($("#empty-trash-dialog"), {
-        opener: e,
-        findOpener: () => $('.rail [data-page="trash"]'),
-        entries: () =>
-          project.id === id ? recycleBinEntries(project, projects) : [],
-        restore: (entry) => restoreRecycleBinEntry(id, entry),
-        purge: (entries) => purgeRecycleBinEntries(id, entries),
-      });
-      return;
-    }
-    const fromRailKeyboard =
-      event.detail === 0 && e === document.activeElement && e.closest(".rail");
-    collect();
-    bodyExpanded = false;
-    page = e.dataset.page;
-    if (page === "docs") documentPreview = false;
-    if (page === "apis" && activeExtraTab) page = extraTabPage(activeExtraTab);
-    if (e.dataset.settingsTarget) settingsSection = e.dataset.settingsTarget;
-    if (page === "plans") planTab = "plans";
-    render();
-    if (e.dataset.dictionaryTarget) {
-      const target = document.getElementById(e.dataset.dictionaryTarget);
-      target?.scrollIntoView({ block: "start" });
-    }
-    if (e.id === "welcome-mcp") {
-      const heading = $(".settings-mcp-page .page-head h1");
-      if (heading) {
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-      }
-    } else if (event.detail === 0 && page === "database-manager")
-      $("#database-manager-heading")?.focus({ preventScroll: true });
-    else if (fromRailKeyboard) $(".rail [aria-current='page']")?.focus();
-  });
+  on("[data-page]:not(.rail button)", "click", navigatePage);
   bindWorkspaceDocument();
   on("[data-open-extra-tab]", "click", (event, button) => {
     const id = button.dataset.openExtraTab;
@@ -12842,6 +12869,41 @@ function bind() {
       active,
       loadSaved,
       canSelectSaved,
+      debugSaved: (row) => {
+        if (!owner.requests.some((r) => r.id === row.requestId && !r.deletedAt)) {
+          toast(uiText("此接口已不可用，请重新读取最近保存"));
+          return;
+        }
+        openWorkspaceHTTP(row.requestId, "debug");
+        $(".tab.selected .tab-switch")?.focus({ preventScroll: true });
+      },
+      shareSaved: (opener, row) => {
+        const definition = owner.requests.find(
+          (r) => r.id === row.requestId && !r.deletedAt,
+        );
+        if (!definition) {
+          toast(uiText("此接口已不可用，请重新读取最近保存"));
+          return;
+        }
+        const kind = definition.graphqlEditorVersion === 1 ? "graphql" : "http";
+        documentSharesWorkspace.edit(
+          `[data-recent-saved-action="share"][data-request-id="${CSS.escape(opener.dataset.requestId)}"]`,
+          null,
+          { kind, ref: kind + ":" + definition.id, name: row.name },
+          () => {
+            if (
+              project !== owner ||
+              projectOpenSequence !== openedVersion ||
+              page !== "history"
+            )
+              return;
+            page = "docs";
+            documentPreview = false;
+            render();
+            $("#create-document-share")?.focus({ preventScroll: true });
+          },
+        );
+      },
       previewSaved: (opener, row, receipt) =>
         openRecentPreview($("#recent-preview"), {
           kind: "saved",
@@ -12875,6 +12937,7 @@ function bind() {
             return savedPreviewContent({
               definition,
               updated: version.createdAt,
+              version: version.version,
               status: owner.settings?.statuses?.find(
                 (entry) => entry.id === definition.statusId,
               )?.name,
@@ -13131,10 +13194,10 @@ function confirmOrdinaryRequestTrash(target, opener) {
   $('#dialog footer button[value="cancel"]').focus();
 }
 
-function openWorkspaceHTTP(id) {
+function openWorkspaceHTTP(id, initialMode) {
   collect();
   current = id;
-  mode = preferredRequestMode(current);
+  mode = initialMode ?? preferredRequestMode(current);
   activeExtraTab = null;
   activeDocumentId = null;
   if (!opened.includes(current)) opened.push(current);
@@ -14371,7 +14434,6 @@ async function init() {
     report: toast,
   });
   applyFontScale(document.documentElement, readFontScale(workbenchStorage));
-  compactUI = workbenchStorage.getItem("compact-ui") === "true";
   responseLayout =
     workbenchStorage.getItem("response-layout") === "split"
       ? "split"

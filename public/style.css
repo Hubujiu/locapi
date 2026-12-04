@@ -31,6 +31,7 @@
 :root {
   color-scheme: light;
   --app-type-unit: 1px;
+  --navigation-spring: cubic-bezier(0.2, 0.85, 0.25, 1.08);
   --font-sans:
     Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Microsoft YaHei", sans-serif;
@@ -51,7 +52,6 @@
   --shell-top: linear-gradient(180deg, #f5f7fb 0%, #edf0f7 100%);
   --shell-top-line: #dfe4ee;
   --shell-rail: linear-gradient(180deg, #f2f5fa 0%, #ebeff6 100%);
-  --shell-rail-selected: #e2e8fa;
   --line: #e2e6ef;
   --line-strong: #cdd4e3;
   --muted: #687387;
@@ -85,6 +85,15 @@
     0 24px 64px rgba(15, 23, 42, 0.18), 0 6px 18px rgba(15, 23, 42, 0.08);
   --backdrop: rgba(15, 23, 42, 0.36);
 }
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* A damped spring sampled over 460ms, with a small overshoot. */
+    --navigation-spring: linear(
+      0, 0.093, 0.291, 0.509, 0.7, 0.846, 0.945, 1.004, 1.033,
+      1.042, 1.039, 1.031, 1.022, 1.014, 1.008, 1.003, 1
+    );
+  }
+}
 :root[data-app-font-scale="80"] {
   --app-type-unit: 0.8px;
 }
@@ -115,7 +124,6 @@ body.dark {
   --shell-top: linear-gradient(180deg, #10141e 0%, #0b0e15 100%);
   --shell-top-line: #21293a;
   --shell-rail: linear-gradient(180deg, #0f131c 0%, #0b0e15 100%);
-  --shell-rail-selected: rgba(99, 128, 255, 0.18);
   --line: #232b3c;
   --line-strong: #323e56;
   --muted: #8291ab;
@@ -331,7 +339,7 @@ body.dark
 }
 .shell {
   display: flex;
-  height: calc(100vh - 70px);
+  height: calc(100dvh - 44px);
 }
 nav.rail {
   width: 50px;
@@ -370,10 +378,6 @@ body:not(.dark) nav.rail {
 }
 .rail button:focus-visible {
   outline-offset: -2px;
-}
-.rail button.active {
-  background: var(--shell-rail-selected, var(--hover));
-  color: var(--accent);
 }
 .rail .icon {
   font-size: calc(19 * var(--app-type-unit));
@@ -778,17 +782,6 @@ pre {
   margin: 0;
   padding: 14px;
   color: var(--text);
-}
-footer.statusbar {
-  height: 26px;
-  background: var(--panel);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 13px;
-  color: var(--muted);
-  font-size: calc(11 * var(--app-type-unit));
-  border-top: 1px solid var(--line);
 }
 table {
   width: 100%;
@@ -2185,14 +2178,6 @@ header.top #project-select {
   width: 14px;
   height: 14px;
 }
-@media (min-width: 901px) and (min-height: 700px) {
-  nav.rail {
-    height: calc(100% + 26px);
-  }
-  body:not(.compact-ui) footer.statusbar {
-    margin-inline-start: 50px;
-  }
-}
 @media (min-width: 1101px) {
   header.top {
     padding-inline: 14px;
@@ -2295,49 +2280,6 @@ header.top #project-select {
   padding: 16px;
 }
 
-.status-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.status-meta {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 8px;
-}
-.status-project {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.status-actions,
-.status-actions button,
-#compact-ui {
-  white-space: nowrap;
-}
-.status-actions button,
-#compact-ui {
-  padding: 2px 6px;
-  font-size: calc(11 * var(--app-type-unit));
-  border: 0;
-  background: transparent;
-}
-#compact-ui {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-#compact-ui svg {
-  width: 14px;
-  height: 14px;
-}
-body.compact-ui nav.rail {
-  display: none;
-}
-#compact-ui[aria-pressed="true"] svg {
-  transform: rotate(180deg);
-}
 .editor.split-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -8317,39 +8259,50 @@ body.dark #theme .theme-icon-sun {
 
 /* Left navigation rail refinement */
 nav.rail button {
-  position: relative;
   color: var(--text-secondary);
   border-radius: 8px;
   transition:
     background-color 140ms ease,
     color 140ms ease;
 }
-nav.rail button:hover {
+nav.rail button:hover:not([aria-current="page"]) {
   background: color-mix(in srgb, var(--hover) 75%, transparent);
   color: var(--text);
 }
-nav.rail button.active {
-  background: var(--shell-rail-selected);
-  color: var(--accent);
-  font-weight: 600;
-}
-nav.rail button.active::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: -1px;
-  inset-block: 10px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent);
-}
 nav.rail button .icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
 }
 nav.rail button .icon .solar-icon {
   width: 19px;
   height: 19px;
+}
+.rail-icon-outline,
+.rail-icon-filled {
+  display: grid;
+  grid-area: 1 / 1;
+  transition:
+    opacity 170ms ease,
+    transform 460ms var(--navigation-spring);
+}
+.rail-icon-filled {
+  color: var(--accent);
+  opacity: 0;
+  transform: scale(0.72);
+}
+nav.rail [aria-current="page"] .rail-icon-outline {
+  opacity: 0;
+  transform: scale(0.86);
+}
+nav.rail [aria-current="page"] .rail-icon-filled {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-icon-outline,
+  .rail-icon-filled {
+    transition: none;
+  }
 }
 
 /* Sidebar search, tree items & method pills */
@@ -8858,7 +8811,7 @@ body.dark .subnav .request-modes button.active {
   height: 16px;
 }
 
-/* Cards, tables, badges, notices & statusbar */
+/* Cards, tables, badges, and notices */
 .card {
   border-radius: 10px;
   background: var(--surface-elevated);
@@ -8898,32 +8851,6 @@ tbody tr:hover td {
   color: var(--text);
   background: var(--hover);
 }
-footer.statusbar {
-  background: var(--panel);
-  color: var(--muted);
-  border-top-color: var(--line);
-  font-variant-numeric: tabular-nums;
-}
-footer.statusbar button {
-  border-radius: 4px;
-  color: var(--text-secondary);
-}
-footer.statusbar button:hover:not(:disabled) {
-  color: var(--text);
-  background: var(--hover);
-}
-footer.statusbar #appearance-settings {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  min-height: 22px;
-  gap: 4px;
-  margin-inline-start: 1px;
-}
-footer.statusbar #appearance-settings svg {
-  width: 13px;
-  height: 13px;
-}
 .desktop-window-controls header.top {
   app-region: drag;
   padding-inline-end: max(
@@ -8948,9 +8875,10 @@ footer.statusbar #appearance-settings svg {
   height: 17px;
 }
 #saved-state {
-  color: var(--green);
-  font-weight: 500;
-}
-#product-version-footer {
-  font-variant-numeric: tabular-nums;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }

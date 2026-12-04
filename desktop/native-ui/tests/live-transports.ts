@@ -132,7 +132,7 @@ export async function exerciseLocalTransports(app: App, peers: Peers) {
   await app.press("id:send");
   await app.waitFor("text:200");
   await app.press("id:page-dictionary");
-  await app.press("text:数据库管理");
+  await app.press("id:dictionary-resource-database-manager");
   await app.waitFor("text:暂无已授权连接");
   await app.press("text:配置连接");
   await app.type("id:db-filename", peers.databaseFile);

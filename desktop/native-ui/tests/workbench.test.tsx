@@ -145,8 +145,8 @@ const launch = (width = 1188, height = 848) =>
 test("HTTP sends the untouched draft including quotes, entities and Unicode after changing tabs", async () => {
   const app = await launch();
   await app.waitFor("id:url");
-  expect(app.layout("id:send")?.y).toBe(138);
-  expect(app.layout("id:body-code")?.y).toBe(315);
+  expect(app.layout("id:send")?.y).toBe(147);
+  expect(app.layout("id:body-code")?.y).toBe(324);
   const row = (number: number) =>
     app.layout(`id:body-code >> text:/^${number}$/`)!.y;
   expect(row(3) - row(2)).toBe(16);
@@ -867,14 +867,22 @@ test("hover reveals folder actions and the API creation menu is anchored to the 
   expect(app.viewStyle(addInFolder)?.effectiveOpacity).toBe(0);
   await app.press("id:add-request");
   await app.waitFor("id:new-request");
-  await app.waitUntil(() => app.layout("id:api-create-menu")?.x === 61);
+  const trigger = app.layout("id:add-request")!;
+  await app.waitUntil(() => {
+    const panel = app.layout("id:api-create-menu");
+    return panel?.y === trigger.y + trigger.height + 12;
+  });
   const panel = app.layout("id:api-create-menu")!;
-  expect([panel.x, panel.y, panel.width]).toEqual([61, 100, 446]);
+  expect(panel.width).toBe(446);
+  expect(panel.x + panel.width / 2).toBe(trigger.x + trigger.width / 2);
   expect(app.shows("text:Socket.IO")).toBe(true);
   await app.keyboard.press("Escape");
   await app.waitFor("id:api-create-menu", { state: "gone" });
   await app.press("id:sidebar-new");
-  await app.waitUntil(() => app.layout("id:api-create-menu")?.x === 310);
+  const sidebar = app.layout("id:workspace-tree-sidebar")!;
+  await app.waitUntil(
+    () => app.layout("id:api-create-menu")?.x === sidebar.x + sidebar.width - 3,
+  );
   expect(app.layout("id:api-create-menu")!.y).toBeLessThan(100);
   await app.keyboard.press("Escape");
   await app.press("id:add-request");
@@ -924,9 +932,11 @@ test("switching themes and opening settings at compact width keeps the workspace
   expect(app.layout("id:send")!.clipped).toBe(false);
 });
 
-test("footer preferences change only new HTTP requests and Escape restores the draft and keyboard focus", async () => {
+test("toolbar preferences change only new HTTP requests and Escape restores the draft and keyboard focus", async () => {
   const app = await launch();
   await app.waitFor("id:appearance-settings");
+  expect(app.shows("label:精简模式")).toBe(false);
+  expect(app.shows("text:‹ 精简模式")).toBe(false);
   await app.press("id:appearance-settings");
   await app.waitFor("id:appearance-content");
   const frame = app.layout("id:appearance-frame")!;
@@ -995,7 +1005,7 @@ test("appearance language keeps entered request names and content intact", async
     "text:Some advanced screens and messages are available in Chinese.",
   );
   await app.press("id:appearance-close");
-  expect(app.shows("text:Settings")).toBe(true);
+  expect(app.shows("label:Settings")).toBe(true);
   expect(app.shows("text:设置")).toBe(true);
 });
 
@@ -1140,7 +1150,7 @@ test("the wide body editor expands from its corner, closes on Escape and retains
   await app.waitFor("id:expand-body");
   const button = app.layout("id:expand-body")!;
   expect([button.x, button.y, button.width, button.height]).toEqual([
-    1093, 315, 26, 24,
+    1082, 324, 26, 24,
   ]);
   await app.press("id:theme");
   await app.press("id:expand-body");
@@ -1250,6 +1260,122 @@ test("a native dictionary model can be saved and applied to a request in QuickJS
   expect(saved.requests[0].schema).toEqual(saved.dictionary[0].schema);
 });
 
+test("dictionary sections share the workspace edges and keep every toolbar action visible when resized", async () => {
+  const lane = origin + "/api/projects/demo";
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1280,
+    height: 932,
+    platform: "windows",
+    network: {
+      ...server({
+        parameterDictionary: [
+          {
+            id: "code",
+            key: "reviewCode",
+            type: "string",
+            default: "A-01",
+            description: "审核编号",
+          },
+        ],
+        modelFolders: [
+          { id: "orders", name: "订单目录" },
+          { id: "returns", name: "退货目录", parentId: "orders" },
+        ],
+        dictionary: [
+          {
+            id: "order",
+            name: "订单模型",
+            folderId: "returns",
+            schema: { type: "object" },
+          },
+          { id: "customer", name: "客户模型", schema: { type: "object" } },
+        ],
+      }),
+      ["GET " + lane + "/database-connections"]: {
+        body: [{ id: "local", name: "本地测试连接", type: "sqlite" }],
+      },
+      ["GET " + origin + "/api/database-capabilities"]: { body: {} },
+    },
+  });
+  const bounds = (id: string) => app.layout("id:" + id)!;
+  const right = ({ x, width }: { x: number; width: number }) => x + width;
+  await app.waitFor("id:url");
+  const sidebar = bounds("workspace-tree-sidebar"),
+    frame = bounds("workspace-tabs-frame"),
+    card = bounds("workspace-card");
+  await app.press("id:page-dictionary");
+  await app.waitFor("label:编辑 reviewCode");
+  const checkDictionaryEdges = () => {
+    const bar = bounds("dictionary-resource-tabs");
+    expect(bounds("dictionary-sidebar")).toEqual(sidebar);
+    expect([bar.x, bar.y, bar.width, bar.height]).toEqual([
+      frame.x,
+      frame.y,
+      frame.width,
+      frame.height,
+    ]);
+  };
+  checkDictionaryEdges();
+  const search = bounds("dictionary-search-box"),
+    add = bounds("dictionary-add");
+  expect([search.x, right(add), add.y, add.height]).toEqual([
+    right(sidebar) + 20,
+    right(card) - 21,
+    search.y,
+    search.height,
+  ]);
+  expect(app.layout("text:参数描述")!.x).toBe(app.layout("text:审核编号")!.x);
+  expect(app.layout("text:操作")!.x).toBe(app.layout("label:编辑 reviewCode")!.x);
+  await app.press("id:dictionary-tab-builtin");
+  await app.waitFor("text:唯一标识");
+  expect(bounds("dictionary-search-box").x).toBe(search.x);
+  await app.press("id:dictionary-resource-database-manager");
+  await app.waitFor("text:本地测试连接");
+  expect(app.layout("text:数据库类型")!.x).toBe(app.layout("text:SQLite")!.x);
+  expect(app.layout("text:有效期")!.x).toBe(app.layout("text:应用运行期间")!.x);
+  checkDictionaryEdges();
+  await app.press("label:配置连接");
+  await app.waitFor("id:db-filename");
+  checkDictionaryEdges();
+  await app.type("id:dictionary-model-search", "退货目录");
+  await app.waitFor("label:编辑模型 订单模型");
+  expect(app.shows("label:编辑模型 客户模型")).toBe(false);
+  await app.press("id:dictionary-all-models");
+  await app.waitFor("label:编辑模型 客户模型");
+  await app.press("label:编辑模型 订单模型");
+  await app.waitFor("id:dictionary-resource-model-draft");
+  checkDictionaryEdges();
+  await app.press("id:page-settings");
+  await app.waitFor("id:project-settings-sidebar");
+  expect(bounds("project-settings-sidebar")).toEqual(sidebar);
+  await app.press("id:page-apis");
+  await app.setViewport(1440, 960);
+  await app.waitUntil(() => bounds("workspace-tree-sidebar").width === 305);
+  const resized = bounds("workspace-tree-sidebar");
+  await app.press("id:page-dictionary");
+  await app.waitFor("id:dictionary-add");
+  expect(bounds("dictionary-sidebar")).toEqual(resized);
+  await app.setViewport(430, 760);
+  await app.waitUntil(() => {
+    const action = app.layout("id:dictionary-add");
+    return !!action && !action.clipped && right(action) < 430;
+  });
+  expect(app.shows("id:dictionary-sidebar")).toBe(false);
+  const compactSearch = bounds("dictionary-search-box");
+  for (const id of [
+    "dictionary-save-temporary",
+    "dictionary-import",
+    "dictionary-add",
+  ]) {
+    const button = bounds(id);
+    expect(button.clipped).toBe(false);
+    expect(button.y >= compactSearch.y).toBe(true);
+    expect(right(button) <= right(bounds("dictionary-toolbar"))).toBe(true);
+  }
+  await app.press("id:dictionary-add");
+  await app.waitFor("id:dict-key");
+});
+
 test("native database input remains local until a user confirms a write or a temporary grant", async () => {
   const lane = origin + "/api/projects/demo";
   const app = await open("./workbench-fixture.tsx", {
@@ -1268,7 +1394,7 @@ test("native database input remains local until a user confirms a write or a tem
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("text:数据库管理");
+  await app.press("id:dictionary-resource-database-manager");
   await app.press("text:配置连接");
   await app.type("id:db-filename", "/tmp/local-fixture.db");
   await app.clear("id:db-sql");
@@ -1413,6 +1539,7 @@ test("a long project title leaves room for every compact window action", async (
     "project-search-trigger",
     "save-project",
     "theme",
+    "appearance-settings",
   ];
   let right = 0;
   for (const id of ids) {
@@ -1423,7 +1550,9 @@ test("a long project title leaves room for every compact window action", async (
   }
   expect(right).toBeLessThanOrEqual(400);
   const settings = app.layout("id:appearance-settings")!;
-  expect(settings.x + settings.width).toBeLessThanOrEqual(400);
+  expect(settings.y).toEqual(app.layout("id:theme")!.y);
+  const workspace = app.layout("id:workspace-card")!;
+  expect(workspace.y + workspace.height).toBeGreaterThan(450);
   await app.press("id:appearance-settings");
   await app.waitFor("text:外观");
 });
@@ -1586,17 +1715,85 @@ test("recent versions preview the stored definition and bulk removal stays in th
   });
   await app.waitFor("id:url");
   await app.press("id:page-recent");
-  await app.waitFor("text:起始版本（首次记录）");
+  await app.waitFor("label:预览 创建用户");
+  const savedRow = "id:recent-saved-row-first";
+  const rowPreview = "label:预览 创建用户";
+  const debugAction = "id:recent-saved-debug-first";
+  const idleBackground = app.viewStyle(savedRow)?.backgroundColor;
+  expect(app.viewStyle(debugAction)?.opacity).toBe(0);
+  await app.hover(rowPreview);
+  expect(app.viewStyle(debugAction)?.opacity).toBe(1);
+  expect(app.viewStyle(savedRow)?.backgroundColor).not.toBe(idleBackground);
+  expect(app.viewStyle(rowPreview)?.backgroundColor).toBe(undefined);
   const tabs = app.layout("id:recent-tabs")!;
-  expect([tabs.x, tabs.y, tabs.height]).toEqual([66, 60, 32]);
-  await app.press("label:预览 创建用户");
+  expect([tabs.x, tabs.y, tabs.height]).toEqual([73, 69, 32]);
+  const apiButton = app.layout("id:page-apis")!;
+  expect(2 * apiButton.x + apiButton.width).toBe(
+    app.layout("id:workspace-card")!.x,
+  );
+  await app.press("id:recent-sent-tab");
+  expect(app.accessibility("id:recent-sent-tab")?.selected).toBe(true);
+  await app.keyboard.press("Home");
+  await app.waitFor("label:预览 创建用户");
+  expect(app.accessibility("id:recent-saved-tab")?.selected).toBe(true);
+  const bounds = app.layout(savedRow)!;
+  await app.press(savedRow, {
+    position: { x: bounds.width * 0.7, y: bounds.height / 2 },
+  });
   await app.waitFor("text:磁盘上的说明");
-  const preview = app.layout("id:recent-preview-frame")!;
-  expect([preview.x, preview.width, preview.height]).toEqual([389, 799, 848]);
+  await app.waitFor("text:/起始版本（首次记录）/");
+  const activeBackground = app.viewStyle(savedRow)?.backgroundColor;
+  expect(activeBackground).not.toBe(idleBackground);
+  function expectPreviewInWorkspace() {
+    const content = app.layout("id:recent-content-frame")!;
+    const preview = app.layout("id:recent-preview-frame")!;
+    const edge = app.layout("id:recent-preview-edge")!;
+    expect(preview.width).toBe(Math.min(800, content.width));
+    expect([preview.x + preview.width, preview.y, preview.height]).toEqual([
+      content.x + content.width,
+      content.y,
+      content.height,
+    ]);
+    expect([edge.x + edge.width, edge.y, edge.height]).toEqual([
+      preview.x + 12,
+      preview.y,
+      preview.height,
+    ]);
+  }
+  expectPreviewInWorkspace();
+  await app.setViewport(610, 680);
+  expectPreviewInWorkspace();
+  await app.hover("id:recent-search");
   await app.keyboard.press("escape");
+  await app.waitFor("id:recent-preview-frame", { state: "gone" });
+  await app.setViewport(1188, 848);
+  expect(app.viewStyle(savedRow)?.backgroundColor).toBe(activeBackground);
+  expect(app.viewStyle(debugAction)?.opacity).toBe(0);
+  await app.press("id:page-recent");
+  expect(app.viewStyle(savedRow)?.backgroundColor).toBe(idleBackground);
+  await app.press(rowPreview);
+  await app.waitFor("text:磁盘上的说明");
+  expect(app.viewStyle(savedRow)?.backgroundColor).toBe(activeBackground);
+  await app.press("id:recent-preview-scrim", { position: { x: 200, y: 330 } });
+  await app.waitFor("id:recent-preview-frame", { state: "gone" });
+  expect(app.viewStyle(savedRow)?.backgroundColor).toBe(idleBackground);
+  expect(app.viewStyle(debugAction)?.opacity).toBe(0);
+  await app.hover(rowPreview);
+  await app.press(debugAction);
+  await app.waitFor("id:url");
+  await app.press("id:page-recent");
+  await app.waitFor("label:预览 创建用户");
   await app.press("label:选择 创建用户");
+  expect(app.shows("id:recent-preview-frame")).toBe(false);
+  await app.hover("id:recent-search");
+  expect(app.viewStyle(debugAction)?.opacity).toBe(0);
+  const selectedBackground = app.viewStyle(savedRow)?.backgroundColor;
+  expect(selectedBackground).not.toBe(idleBackground);
+  await app.hover(rowPreview);
+  expect(app.viewStyle(savedRow)?.backgroundColor).toBe(selectedBackground);
+  expect(app.viewStyle(rowPreview)?.backgroundColor).toBe(undefined);
   app.onDialog(() => "取消");
-  await app.press("text:批量删除");
+  await app.press("id:recent-saved-trash-first");
   expect(app.shows("text:已选 1 项")).toBe(true);
   app.onDialog(() => "移到回收站");
   await app.press("text:批量删除");
@@ -1608,6 +1805,73 @@ test("recent versions preview the stored definition and bulk removal stays in th
     !!JSON.parse(app.requests().find((r) => r.method === "PUT")!.body!)
       .requests[0].deletedAt,
   ).toBe(true);
+});
+
+test("recent saved sharing lets the user switch to custom sharing and open the share list", async () => {
+  const id = "69efc06f-0813-48a0-ac81-1a70d74749ad";
+  const base = origin + "/api/projects/demo";
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: {
+      ...server({
+        configRevision: 1,
+        settings: {
+          documentShares: [{
+            id,
+            name: request.name,
+            kind: "http",
+            refs: ["http:first"],
+            attributes: [],
+            access: "public",
+            period: "permanent",
+            updatedAt: Date.now(),
+            expiresAt: null,
+          }],
+        },
+      }),
+      ["GET " + base + "/recent-saved-definitions"]: {
+        body: {
+          projectId: "demo",
+          configRevision: 1,
+          tracked: 1,
+          untracked: 0,
+          rows: [{
+            requestId: request.id,
+            name: request.name,
+            method: request.method,
+            version: 1,
+            currentCreatedAt: "2026-01-10T08:15:00.000Z",
+          }],
+        },
+      },
+    },
+  });
+  await app.waitFor("id:page-recent");
+  await app.press("id:page-recent");
+  await app.hover("id:recent-saved-row-first");
+  await app.press("id:recent-saved-share-first");
+  await app.waitUntil(() => app.enabled("id:share-copy"));
+  expect(app.shows("id:share-name")).toBe(false);
+  await app.press("text:自定义分享");
+  await app.waitFor("id:share-name");
+  await app.waitFor("text:选择接口");
+  await app.keyboard.press("escape");
+  await app.waitFor("id:share-window", { state: "gone" });
+  await app.hover("id:recent-saved-row-first");
+  await app.press("id:recent-saved-share-first");
+  await app.waitUntil(() => app.enabled("id:share-copy"));
+  await app.press("id:share-period");
+  await app.press("text:7天有效");
+  await app.waitUntil(() => app.enabled("id:share-copy"));
+  await app.press("text:分享列表");
+  await app.waitFor("id:share-new");
+  const writes = app.requests().filter((r) => r.method === "PUT");
+  expect(writes.length).toBe(1);
+  const share = JSON.parse(writes[0].body!).settings.documentShares[0];
+  expect(share.refs).toEqual(["http:first"]);
+  expect(share.period).toBe("7");
 });
 
 test("a changed saved-version receipt leaves unrelated drafts untouched and never opens stale content", async () => {
@@ -1654,7 +1918,7 @@ test("a changed saved-version receipt leaves unrelated drafts untouched and neve
   await app.clear("id:url");
   await app.type("id:url", "http://127.0.0.1/draft");
   await app.press("id:page-recent");
-  await app.waitFor("text:起始版本（首次记录）");
+  await app.waitFor("label:预览 创建用户");
   expect(app.shows("label:选择 创建用户")).toBe(false);
   await app.press("label:预览 创建用户");
   await app.waitFor("text:已保存版本已变化，请重新读取。");
@@ -1665,7 +1929,7 @@ test("a changed saved-version receipt leaves unrelated drafts untouched and neve
   expect(app.requests().some((r) => r.method === "PUT")).toBe(false);
 });
 
-test("project settings retain the blue baseline dimensions and isolate metadata, cancellation and the Git action from an unsaved request", async () => {
+test("project settings place the details beside the navigation and isolate metadata, cancellation and the Git action from an unsaved request", async () => {
   const app = await launch();
   await app.waitFor("id:url");
   await app.clear("id:url");
@@ -1676,8 +1940,10 @@ test("project settings retain the blue baseline dimensions and isolate metadata,
   expect(app.value("id:url")).toBe("http://127.0.0.1/unsaved");
   await app.press("id:page-settings");
   await app.waitFor("id:project-identity");
-  const sidebar = app.layout("id:project-settings-sidebar")!,
+  const sidebar = app.layout("id:workspace-card >> id:project-settings-sidebar")!,
     identity = app.layout("id:project-identity")!;
+  expect(app.shows("id:workspace-card >> id:page-settings")).toBe(false);
+  expect(!!app.viewStyle("id:project-settings-sidebar")?.backgroundColor).toBe(true);
   expect([
     sidebar.x,
     sidebar.y,
@@ -1685,7 +1951,7 @@ test("project settings retain the blue baseline dimensions and isolate metadata,
     identity.x,
     identity.y,
     identity.height,
-  ]).toEqual([50, 44, 280, 354, 124, 48]);
+  ]).toEqual([57, 53, 263, 344, 133, 48]);
   await app.press("id:project-edit-name");
   await app.waitFor("id:project-metadata-input");
   await app.clear("id:project-metadata-input");
@@ -3177,9 +3443,9 @@ test("native response examples keep invalid JSON, restore an unsaved preset and 
   await app.press("id:response-实时响应");
   await app.press("id:response-响应示例");
   expect(app.value("id:debug-example-body")).toBe("{");
-  expect(app.shows("text:● 有未保存修改")).toBe(true);
+  expect(app.accessibility("id:save-project")?.description).toBe("未保存");
   await app.press("label:撤回正文修改");
-  expect(app.shows("text:✓ 已保存")).toBe(true);
+  expect(app.accessibility("id:save-project")?.description).toBe("已保存");
   expect(app.value("id:debug-example-body")).toBe(stored.body);
   expect(app.layout("id:debug-example-body")!.height).toBe(160);
   await app.drag("id:example-resize", { x: 0, y: 48 });
@@ -3934,7 +4200,7 @@ test("saved Markdown shares the API tab strip, opens in preview and applies meta
   const tool = app.layout("id:document-tool-image")!,
     source = app.layout("id:workspace-document-source")!,
     preview = app.layout("id:workspace-document-preview")!;
-  expect([tool.x, tool.y, tool.width, tool.height]).toEqual([545, 185, 36, 32]);
+  expect([tool.x, tool.y, tool.width, tool.height]).toEqual([529, 189, 36, 32]);
   expect(source.y).toBe(preview.y);
   await app.press("id:http-tab-first");
   await app.waitFor("id:send");
@@ -4064,7 +4330,7 @@ test("raw helper filters the applicable dictionary and adds one JSON field witho
   await app.press("id:raw-helper-toggle");
   await app.waitFor("id:raw-helper-panel");
   const box = app.layout("id:raw-helper-panel")!;
-  expect([box.x, box.y, box.width]).toEqual([1051, 315, 296]);
+  expect([box.x, box.y, box.width]).toEqual([1040, 324, 296]);
   await app.type("label:搜索参数、备注或描述", "次数");
   expect(app.shows("id:raw-entry-dept")).toBe(false);
   await app.press("id:raw-entry-cnt");
@@ -4387,12 +4653,12 @@ test("workspace welcome lays out its four real setup steps at desktop and phone 
   await app.waitFor("id:welcome-card");
   const wide = app.layout("id:welcome-card")!;
   expect([Math.round(wide.x), Math.round(wide.y), wide.width]).toEqual([
-    544, 329, 620,
+    551, 333, 620,
   ]);
   expect(Math.abs(wide.height - 464) < 5).toBe(true);
   await app.setViewport(430, 760);
   const small = app.layout("id:welcome-card")!;
-  expect([small.x, small.width]).toEqual([211, 207]);
+  expect([small.x, small.width]).toEqual([218, 193]);
   await app.press("id:welcome-mcp");
   await app.waitFor("text:本机 MCP 服务");
   expect(
@@ -4701,14 +4967,14 @@ test("settings file import matches the blue source grid and keeps preview separa
     const b = app.layout("id:" + id)!;
     return [b.x, b.y, b.width, b.height].map(Math.round);
   };
-  expect(bounds("import-source-grid")).toEqual([355, 143, 983, 114]);
-  expect(bounds("import-source-interfaces")).toEqual([355, 143, 192, 52]);
+  expect(bounds("import-source-grid")).toEqual([387, 152, 940, 114]);
+  expect(bounds("import-source-interfaces")).toEqual([387, 152, 192, 52]);
   expect(bounds("import-source-apipost-directory")).toEqual([
-    771, 205, 192, 52,
+    803, 214, 192, 52,
   ]);
-  expect(bounds("import-destination")).toEqual([355, 273, 983, 45]);
-  expect(bounds("manual-import-file")).toEqual([355, 397, 983, 220]);
-  expect(bounds("manual-import-submit")).toEqual([1286, 677, 52, 35]);
+  expect(bounds("import-destination")).toEqual([387, 282, 940, 45]);
+  expect(bounds("manual-import-file")).toEqual([387, 406, 940, 220]);
+  expect(bounds("manual-import-submit")).toEqual([1275, 686, 52, 35]);
   await app.press("id:manual-import-submit");
   await app.waitFor("text:请先选择导入文件");
   expect(app.shows("id:manual-import-text")).toBe(false);
@@ -4754,7 +5020,7 @@ test("settings file sources keep the system folder independent of the file and o
   await app.waitFor("id:settings-file-import");
   const pick = app.layout("id:manual-import-file")!;
   expect(pick.height).toBe(145);
-  expect(pick.x).toBe(224);
+  expect(pick.x).toBe(231);
   await app.press("id:import-source-markdown-file");
   const doc = "## 收藏 😀";
   app.onPick(() => [
@@ -4955,16 +5221,18 @@ test("the native resource tree preserves blue layout, collapsed folders and a lo
     const { x, y, width, height } = app.layout(selector)!;
     return [x, y, width, height];
   };
-  expect(coords(doc)).toEqual([62, 130, 280, 30]);
-  expect(coords(root)).toEqual([62, 340, 280, 30]);
-  expect(coords(child)).toEqual([62, 190, 280, 30]);
-  expect(coords("id:tree-badge-http/create")[0]).toBe(114);
-  expect(coords("id:tree-title-http/create")[0]).toBe(157);
-  expect(coords("id:tree-title-http/verification")[0]).toBe(133);
-  expect(coords("id:sidebar-new")[1]).toBe(374);
+  expect(app.shows("id:workspace-card >> id:workspace-tree-sidebar")).toBe(true);
+  expect(!!app.viewStyle("id:workspace-tree-sidebar")?.backgroundColor).toBe(true);
+  expect(coords(doc)).toEqual([69, 139, 280, 30]);
+  expect(coords(root)).toEqual([69, 349, 280, 30]);
+  expect(coords(child)).toEqual([69, 199, 280, 30]);
+  expect(coords("id:tree-badge-http/create")[0]).toBe(121);
+  expect(coords("id:tree-title-http/create")[0]).toBe(164);
+  expect(coords("id:tree-title-http/verification")[0]).toBe(140);
+  expect(coords("id:sidebar-new")[1]).toBe(383);
   expect(app.shows("id:tree-folder-示例接口 >> text:(5)")).toBe(true);
   await app.press(toggle);
-  expect(coords(root)[1]).toBe(190);
+  expect(coords(root)[1]).toBe(199);
   expect(app.shows(child)).toBe(false);
   await app.type(search, "/UPDATE");
   await app.waitFor("id:tree-request-update");
@@ -4996,8 +5264,8 @@ test("the native resource tree preserves blue layout, collapsed folders and a lo
   await app.press("id:http-tab-create");
   expect(app.value("id:request-name")).toBe("本地未保存草稿");
   await app.setViewport(600, 780);
-  await app.waitUntil(() => app.layout(child)?.x === 52);
-  expect(coords(child)).toEqual([52, 186, 138, 30]);
+  await app.waitUntil(() => app.layout(child)?.x === 59);
+  expect(coords(child)).toEqual([59, 195, 138, 30]);
   expect(
     coords("id:tree-badge-http/create")[0] -
       coords("id:tree-badge-http/verification")[0],

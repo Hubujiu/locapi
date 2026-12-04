@@ -49,6 +49,7 @@ try {
       blocked.push(request.method());
       return route.abort();
     });
+    await page.addInitScript(() => localStorage.setItem("compact-ui", "true"));
     if (desktop)
       await page.addInitScript(() => {
         window.desktop = {
@@ -76,13 +77,17 @@ try {
       exact: true,
     });
     const info = panel.locator("#appearance-version-text");
-    const footer = page.locator("#product-version-footer");
+    assert.equal(
+      await page.locator("header.top #appearance-settings").count(),
+      1,
+    );
+    assert.equal(await page.locator("footer.statusbar").count(), 0);
+    assert.equal(await page.locator("#workspace-nav").isVisible(), true);
     await trigger.press("Enter");
     await appearance.press("End");
     await panel.waitFor();
     assert(await view.evaluate((tab) => tab === document.activeElement));
     assert.equal(await info.textContent(), "本地服务版本：" + runtime);
-    assert.equal(await footer.textContent(), "Local API " + runtime);
     assert.equal(await panel.getByRole("button").count(), 0, "no fake updater");
     const geometry = async (locator) => {
       const { x, y, width, height } = await locator.boundingBox();
@@ -111,7 +116,6 @@ try {
       );
       await page.evaluate(() => window.resolveInstalledVersion("2.4.9"));
       await info.getByText("桌面应用版本：2.4.9", { exact: true }).waitFor();
-      assert.equal(await footer.textContent(), "Local API 2.4.9");
     }
     await page.setViewportSize({ width: 430, height: 760 });
     const narrow = await geometry(dialog);
@@ -125,6 +129,8 @@ try {
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     assert(await trigger.evaluate((node) => node === document.activeElement));
+    const [x, y, width] = await geometry(trigger);
+    assert(x >= 215 && x + width <= 430 && y < 44);
     assert.equal(await name.inputValue(), "Owned unsaved fixture");
     assert.equal(
       (await app.store.get(owner.id)).configRevision,

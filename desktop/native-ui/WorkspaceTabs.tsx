@@ -2,6 +2,8 @@ import { View, reduceMotion, signal, windowSize } from "nsh";
 import { Menu, MenuItem } from "nsh/base";
 import { Button, Glyph, Label, caption, colors, row } from "./controls";
 
+export const workspaceTabBarHeight = 38;
+
 export type WorkspaceTab = {
   kind: "http" | "doc" | "wire" | "folder";
   id: string;

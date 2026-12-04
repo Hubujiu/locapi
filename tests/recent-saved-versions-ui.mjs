@@ -109,10 +109,74 @@ try {
     await row.locator("time").getAttribute("datetime"),
     ver.currentCreatedAt,
   );
-  assert(await row.getByText("已记录版本 2", { exact: true }).isVisible());
-  assert(
-    await panel.getByText("起始版本（首次记录）", { exact: true }).isVisible(),
+  assert.match(
+    await row.locator(".recent-saved-meta").textContent(),
+    /local 最后更新于/,
   );
+  const idleBackground = await row.evaluate(
+    (item) => getComputedStyle(item).backgroundColor,
+  );
+  await row.locator("time").click();
+  const preview = page.getByRole("dialog", { name: "预览", exact: true });
+  const heading = preview.getByRole("heading", {
+    name: "Verification recorded",
+    exact: true,
+  });
+  await heading.waitFor();
+  assert(
+    await row.evaluate((item) =>
+      item.classList.contains("recent-saved-active"),
+    ),
+  );
+  const activeBackground = await row.evaluate(
+    (item) => getComputedStyle(item).backgroundColor,
+  );
+  assert.notEqual(activeBackground, idleBackground);
+  await heading.click();
+  await page.mouse.move(4, 4);
+  await page.keyboard.press("Escape");
+  await preview.waitFor({ state: "hidden" });
+  const opener = row.locator("[data-recent-saved-preview]");
+  assert(await opener.evaluate((button) => document.activeElement === button));
+  assert.equal(
+    await row.evaluate((item) => getComputedStyle(item).backgroundColor),
+    activeBackground,
+  );
+  assert.equal(
+    await row
+      .locator('[data-recent-saved-action="debug"]')
+      .evaluate((button) => getComputedStyle(button).opacity),
+    "0",
+  );
+  const nextRow = panel
+    .locator(".recent-saved-row")
+    .filter({ hasText: "Initial fixture" });
+  await nextRow.locator("time").click();
+  await preview
+    .getByRole("heading", { name: "Initial fixture", exact: true })
+    .waitFor();
+  assert(
+    !(await row.evaluate((item) =>
+      item.classList.contains("recent-saved-active"),
+    )),
+  );
+  assert(
+    await nextRow.evaluate((item) =>
+      item.classList.contains("recent-saved-active"),
+    ),
+  );
+  await preview.getByRole("button", { name: "关闭预览" }).click();
+  await preview.waitFor({ state: "hidden" });
+  assert.equal(
+    await nextRow.evaluate((item) => getComputedStyle(item).backgroundColor),
+    activeBackground,
+  );
+  await page.locator("main.workspace").click({ position: { x: 24, y: 320 } });
+  assert.equal(
+    await nextRow.evaluate((item) => getComputedStyle(item).backgroundColor),
+    idleBackground,
+  );
+  assert.equal(await row.locator(".recent-saved-avatar svg").count(), 1);
   assert.equal(await panel.locator("[data-history]").count(), 0);
   assert.equal(
     await panel.getByRole("checkbox").count(),
@@ -177,7 +241,26 @@ try {
     await page.locator("#request-name").inputValue(),
     "Only a local unsaved name",
   );
-  assert.deepEqual(requests, [["GET", ownerUri]]);
+  await page.locator('[data-mode="design"]').click();
+  await openRecent(page);
+  await row.hover();
+  await row
+    .getByRole("button", { name: "调试 Verification recorded", exact: true })
+    .click();
+  assert.equal(
+    await page.locator(".editor").getAttribute("data-editor-mode"),
+    "debug",
+  );
+  assert.equal(
+    await page.locator("#request-name").inputValue(),
+    "Only a local unsaved name",
+  );
+  assert.deepEqual(requests, [
+    ["GET", ownerUri],
+    ["GET", "/api/projects/" + owner.id + "/definition-history/version"],
+    ["GET", "/api/projects/" + owner.id + "/definition-history/version"],
+    ["GET", ownerUri],
+  ]);
 
   const stale = await openPage();
   await adopt(stale, owner.id);

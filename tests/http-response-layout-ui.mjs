@@ -93,7 +93,7 @@ try {
   });
   const name = editor.getByRole("textbox", { name: "接口名称", exact: true });
   const saved = page.locator("#saved-state");
-  const footer = page.locator("#response-layout");
+  const toolbarLayout = page.locator("#response-layout");
   const focus = (el) => el.evaluate((node) => node === document.activeElement);
   const preference = () =>
     page.evaluate(() => localStorage.getItem("response-layout"));
@@ -121,7 +121,7 @@ try {
   await capture("stacked");
   assert(
     Math.abs(initialControl.x - 1303) <= 3 &&
-      Math.abs(initialControl.y - 924) <= 10,
+      Math.abs(initialControl.y - 950) <= 10,
   );
   assert.equal(initialControl.width, 34);
   assert.equal(initialControl.height, 32);
@@ -134,7 +134,7 @@ try {
   const popover = await menu.boundingBox();
   console.log("HTTP_RESPONSE_LAYOUT_MENU", JSON.stringify(popover));
   await capture("menu");
-  assert(Math.abs(popover.x - 1191) <= 4 && Math.abs(popover.y - 895) <= 11);
+  assert(Math.abs(popover.x - 1191) <= 4 && Math.abs(popover.y - 921) <= 11);
   assert(popover.x + popover.width < initialControl.x);
   await stacked.press("ArrowDown");
   assert.equal(await focus(split), true);
@@ -196,9 +196,9 @@ try {
   await stacked.press("Tab");
   await menu.waitFor({ state: "hidden" });
 
-  await footer.press("Enter");
+  await toolbarLayout.press("Enter");
   assert.equal(await preference(), "split");
-  assert.equal(await footer.getAttribute("aria-pressed"), "true");
+  assert.equal(await toolbarLayout.getAttribute("aria-pressed"), "true");
   assert.deepEqual(await writes(), ["split", "stacked", "split"]);
   await resultTab.press("Enter");
   await page.setViewportSize({ width: 430, height: 830 });
@@ -213,7 +213,7 @@ try {
     "split",
     "narrow effective fallback never rewrites preference",
   );
-  assert.equal(await footer.isDisabled(), true);
+  assert.equal(await toolbarLayout.isDisabled(), true);
   await trigger.press("Enter");
   await menu.waitFor();
   assert.equal(await stacked.getAttribute("aria-checked"), "true");
@@ -235,7 +235,7 @@ try {
   await page.locator('[data-request="verification"]').press("Enter");
   await page.locator('[data-mode="debug"]').press("Enter");
   assert.equal(await preference(), "split");
-  assert.equal(await footer.getAttribute("aria-pressed"), "false");
+  assert.equal(await toolbarLayout.getAttribute("aria-pressed"), "false");
   assert.equal(
     await name.inputValue(),
     "Verification",
@@ -247,7 +247,7 @@ try {
       .querySelector("[data-http-response-layout]")
       .classList.contains("split-layout"),
   );
-  assert.equal(await footer.getAttribute("aria-pressed"), "true");
+  assert.equal(await toolbarLayout.getAttribute("aria-pressed"), "true");
   assert.deepEqual(await writes(), [], "restoring stored layout never writes");
   await page.locator('[data-mode="design"]').press("Enter");
   assert.equal(await trigger.count(), 0);

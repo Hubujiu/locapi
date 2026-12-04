@@ -1,11 +1,22 @@
 import { View, cleanup, effect, lifecycle, signal, windowSize } from "nsh";
 import {
+  defaultAPIDocumentShareName,
   documentSharePeriods,
   documentShareTypes,
   documentShareConfigured,
+  localShareAvailable,
   readDocumentShares,
 } from "../../public/document-share-model.js";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+import {
+  Button,
+  Choice,
+  Field,
+  Glyph,
+  Label,
+  caption,
+  colors,
+  row,
+} from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import { ShareCheck, SharePicker } from "./SharePicker";
 import { exportDocs, saveShare, shareAddress, visitShare } from "./share-data";
@@ -27,7 +38,7 @@ export function ShareEditor(p: {
     stored = signal<RecordData | null>(null);
   const draft = signal<RecordData>({
     id: crypto.randomUUID(),
-    name: seed.name || "",
+    name: seed.quick ? defaultAPIDocumentShareName(seed.name) : seed.name || "",
     kind: seed.kind || "custom",
     refs: initialRefs,
     attributes: [],
@@ -61,7 +72,9 @@ export function ShareEditor(p: {
         ? "分享目录"
         : current().kind === "document"
           ? "分享文档"
-          : "分享接口";
+          : seed.quick
+            ? caption("分享")
+            : "分享接口";
   let pickButton: any;
   const hidePicker = () => {
     picker.set(false);
@@ -69,7 +82,7 @@ export function ShareEditor(p: {
       if (owns() && !picker()) pickButton?.focus();
     }, 0);
   };
-  async function close() {
+  async function close(next = p.close) {
     if (busy()) return;
     const item = current();
     if (
@@ -80,7 +93,7 @@ export function ShareEditor(p: {
       !(await write())
     )
       return;
-    if (owns()) p.close();
+    if (owns()) next();
   }
   cleanup(() => {
     mounted = false;
@@ -255,20 +268,26 @@ export function ShareEditor(p: {
     }
   }
   const typeName = () =>
-    documentShareTypes.find(([k]) => k === current().kind)?.[1] || "自定义";
+    seed.quick
+      ? caption("接口")
+      : documentShareTypes.find(([k]) => k === current().kind)?.[1] || "自定义";
   const canDeliver = () =>
     !!stored() &&
     !busy() &&
     current().access === stored()?.access &&
     current().period === stored()?.period &&
     !passwordChanged() &&
-    documentShareConfigured(stored());
+    (seed.quick
+      ? localShareAvailable(stored())
+      : documentShareConfigured(stored()));
   const delivery = () =>
     canDeliver()
       ? shareAddress(w, owner, stored()!)
       : busy()
         ? "正在更新分享"
-        : "分享尚未保存";
+        : seed.quick && stored() && !localShareAvailable(stored())
+          ? caption("分享已关闭或过期")
+          : "分享尚未保存";
   const options = (pairs: string[][]) =>
     pairs.map(([value, label]) => ({ value, label }));
   const box = () => ({
@@ -358,8 +377,13 @@ export function ShareEditor(p: {
                   />
                 )}
               </If>
-              <Label color={colors().muted}>
-                {"已选择 " + current().refs.length + " 项"}
+              <Label
+                color={colors().muted}
+                style={{ flexShrink: 1, minWidth: 0 }}
+              >
+                {seed.quick
+                  ? seed.name
+                  : "已选择 " + current().refs.length + " 项"}
               </Label>
             </View>
             <View
@@ -369,7 +393,12 @@ export function ShareEditor(p: {
                     ? "row"
                     : "column",
                 gap: 16,
-                minHeight: windowSize().width > 670 ? 304 : undefined,
+                minHeight:
+                  windowSize().width > 670
+                    ? seed.quick
+                      ? 235
+                      : 304
+                    : undefined,
               }}
             >
               <View
@@ -379,26 +408,30 @@ export function ShareEditor(p: {
                   gap: 15,
                 }}
               >
-                <View style={{ gap: 6 }}>
-                  <Label>分享名称</Label>
-                  <Field
-                    id="share-name"
-                    label="分享名称"
-                    placeholder="请输入"
-                    value={current().name}
-                    disabled={busy() || !ready()}
-                    change={(v) => update({ name: v })}
-                    blur={() => {
-                      if (
-                        current().name !== stored()?.name &&
-                        current().refs.length
-                      )
-                        void write();
-                    }}
-                    submit={() => void write()}
-                    style={box()}
-                  />
-                </View>
+                <If when={!seed.quick}>
+                  {() => (
+                    <View style={{ gap: 6 }}>
+                      <Label>分享名称</Label>
+                      <Field
+                        id="share-name"
+                        label="分享名称"
+                        placeholder="请输入"
+                        value={current().name}
+                        disabled={busy() || !ready()}
+                        change={(v) => update({ name: v })}
+                        blur={() => {
+                          if (
+                            current().name !== stored()?.name &&
+                            current().refs.length
+                          )
+                            void write();
+                        }}
+                        submit={() => void write()}
+                        style={box()}
+                      />
+                    </View>
+                  )}
+                </If>
                 <View style={{ gap: 6 }}>
                   <Label>有效期</Label>
                   <Choice
@@ -620,21 +653,25 @@ export function ShareEditor(p: {
                               w.act(() => visitShare(w, owner, stored()!, true))
                             }
                           />
-                          <Button
-                            outline
-                            style={{
-                              flexGrow: 1,
-                              height: 28,
-                              backgroundColor: colors().bg,
-                            }}
-                            label="导出 HTML"
-                            disabled={!stored() || busy()}
-                            onPress={() =>
-                              w.act(() =>
-                                exportDocs(w, owner, "html", stored()!),
-                              )
-                            }
-                          />
+                          <If when={!seed.quick}>
+                            {() => (
+                              <Button
+                                outline
+                                style={{
+                                  flexGrow: 1,
+                                  height: 28,
+                                  backgroundColor: colors().bg,
+                                }}
+                                label="导出 HTML"
+                                disabled={!stored() || busy()}
+                                onPress={() =>
+                                  w.act(() =>
+                                    exportDocs(w, owner, "html", stored()!),
+                                  )
+                                }
+                              />
+                            )}
+                          </If>
                         </View>
                       </View>
                     </View>
@@ -642,6 +679,36 @@ export function ShareEditor(p: {
                 )}
               </If>
             </View>
+            <If when={seed.quick}>
+              {() => (
+                <View style={{ ...row, gap: 8 }}>
+                  <Button
+                    label={caption("自定义分享")}
+                    outline
+                    disabled={busy() || !ready()}
+                    onPress={() =>
+                      void close(() =>
+                        w.shareEditor.set({
+                          project: owner,
+                          restore: seed.restore,
+                        }),
+                      )
+                    }
+                  />
+                  <Button
+                    label={caption("分享列表")}
+                    outline
+                    disabled={busy() || !ready()}
+                    onPress={() =>
+                      void close(() => {
+                        w.shareEditor.set(null);
+                        w.pane.set("shares");
+                      })
+                    }
+                  />
+                </View>
+              )}
+            </If>
           </View>
         }
       >

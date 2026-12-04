@@ -7,6 +7,8 @@
   "singleInstance": true,
   "window": {
     "title": "Local API · 本地接口工作台",
+    "titleBar": { "style": "hidden", "height": 48 },
+    "backdrop": "popover",
     "defaultSize": {
       "width": 1440,
       "height": 960

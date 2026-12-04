@@ -3,6 +3,7 @@ import { Menu, MenuItem } from "nsh/base";
 import { Label, Glyph, caption, colors, row } from "./controls";
 
 export function ProjectTopMenu(p: {
+  compact: boolean;
   disabled: boolean;
   expanded: (value: boolean) => void;
   create: (opener: any) => void;
@@ -27,6 +28,7 @@ export function ProjectTopMenu(p: {
       }}
       trigger={
         <View
+          desktop={{ windowDrag: false }}
           role="button"
           accessibilityLabel={caption("新建/导入项目")}
           testID="new-project"
@@ -61,7 +63,7 @@ export function ProjectTopMenu(p: {
           focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
         >
           <If
-            when={windowSize().width > 530}
+            when={!p.compact}
             else={
               <Glyph
                 name="add"

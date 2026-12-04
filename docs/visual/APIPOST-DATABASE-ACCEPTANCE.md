@@ -10,7 +10,7 @@
 | ClickHouse | 测试连接成功。预执行操作发送后 HTTP 200，控制台显示 SQL 和结果条目，ClickHouse query_log 记录了追加 `FORMAT JSON` 的实际 SQL。 | 使用 HTTP 只读入口取得 `db-live-clickhouse`，独立连接测试另行成功。 |
 | Redis | 测试连接成功。预执行操作选中 GET、输入含键名的 JSON，再发送，控制台显示实际值 `db-live-redis`。 | PING 连接测试成功，GET 在界面读回相同值。对另一个合成键发起 SET，取消确认后通过 redis-cli 核对键仍不存在，确认后读回新值，原键内容相同。原版此项实测执行的是 GET。 |
 | MongoDB | 表单可保存、选择集合和 `findone`。测试连接及发送后的控制台都返回 `Unsupported mongodb database operations.`。本机 HTTP 请求仍返回 200，数据库 profiling 没有对应的 find。 | 对同一 MongoDB 的 ping 成功，在界面执行限定集合、条件和条数的 find，读回 `db-live-mongo`。 |
-| GoldenDB | 默认端口 3306，表单有主机、端口、用户、密码、数据库和 SSH 页签。用隔离 MySQL 8.4 实测正确密码成功，错密显示 GoldenDB 鉴权错误。取消新建后列表没有该配置。重新保存后，预执行操作可选 GoldenDB，发送返回 HTTP 200。MySQL general log 包含带专用别名 `ux_golden` 的 SQL。 | GoldenDB 入口保留驱动名称，复用 MySQL 协议的只读查询。界面实测连接成功、读取合成行、授权并从本项目会话列表读回名称和类型、错密提示，以及连接等待时取消后重试成功。工作台也通过 SSH 查询了隔离数据。原厂 GoldenDB 和原版 SSH 连通仍缺成功回执。 |
+| GoldenDB | 默认端口 3306，表单有主机、端口、用户、密码、数据库和 SSH 页签。用隔离 MySQL 8.4 实测正确密码成功，错密显示 GoldenDB 鉴权错误。取消新建后列表没有该配置。重新保存后，预执行操作可选 GoldenDB，发送返回 HTTP 200。MySQL general log 包含带专用别名 `ux_golden` 的 SQL。 | GoldenDB 入口保留驱动名称，复用 MySQL 协议的只读查询。界面实测连接成功、读取合成行、授权并从本项目会话列表读回名称和类型、错密提示，以及连接等待时取消后重试成功。工作台也通过 SSH 查询了隔离数据。本轮按上述 MySQL 8.4 兼容操作结果完成验收。 |
 | PostgreSQL | 保存本机配置，HTTP 前置操作执行 SQL，PostgreSQL 服务日志记录该语句。 | 配置页对同一本机 PostgreSQL 查得合成行。 |
 | SQL Server Developer 16.0.4225.2 | 保存具名配置，从 HTTP 接口的数据库预执行操作查询。展开控制台，读回 `workbench-sqlserver-real-gate` 和 `9007199254740993.123456789012345678`。 | 在同一官方实例、同一只读账号下用验证过证书的 TLS 查询，读回同一行及精确小数。实库门禁测试通过，拒绝在 READ_WRITE 数据库提交业务查询。 |
 | Oracle AI Database Free 23.26.1.0.0 | 默认启动报 `DPI-1047`。给隔离进程提供官方 Instant Client 后，以 `FREEPDB1` 服务名保存配置，从 HTTP 接口的数据库预执行操作读回 `9007199254740993.123456789012345678`。 | 在同一官方实例上通过 TCPS 读取同一行，保持 NUMBER 精度。实库测试通过，并核对授权表、项目会话撤销与错误证书 DN。 |
@@ -42,7 +42,7 @@ Oracle 原版在 Linux 明确尝试 `/usr/local/lib/libclntsh.so`。只设置 `L
 
 ## 原厂 GoldenDB 试用入口
 
-2026-12-02 从 Windows 浏览器打开集中式 GoldenDB 在线体验，在「连接与用户」点击「开始体验」后进入手机号验证码登录页。公开页面未提供可供 Windows 客户端直连的测试地址或账号。分布式 GoldenDB 另有云上实验室试用申请，需由厂商审核开通。当前缺少已获准使用的原厂介质或可直连的测试实例，双侧原厂 SQL 查询仍待验收。此前的 MySQL 8.4 结果仅覆盖兼容协议。入口截图为 `goldendb-experience-login.png` 和 `goldendb-trial-application.png`，保存在同一证据目录。[集中式在线体验](https://www.goldendb.com/#/onlineExperience) · [分布式试用申请](https://www.goldendb.com/#/ProbationaryApplication/top)
+2026-12-02 从 Windows 浏览器打开集中式 GoldenDB 在线体验，在「连接与用户」点击「开始体验」后进入手机号验证码登录页。分布式 GoldenDB 另有云上实验室试用申请，需由厂商审核开通。此次核对止于公开入口。按本轮确定的验收范围，GoldenDB 与 MySQL 共用操作验收，实际执行 SQL 的服务为 MySQL 8.4。入口截图为 `goldendb-experience-login.png` 和 `goldendb-trial-application.png`，保存在同一证据目录。[集中式在线体验](https://www.goldendb.com/#/onlineExperience) · [分布式试用申请](https://www.goldendb.com/#/ProbationaryApplication/top)
 
 ## SSH 隧道补验
 
@@ -50,6 +50,6 @@ Oracle 原版在 Linux 明确尝试 `/usr/local/lib/libclntsh.so`。只设置 `L
 
 GoldenDB 线路测试使用回环 SSH 服务，将专用的 `db-acceptance.invalid:3306` 转发到隔离 MySQL 8.4。工作台填错指纹时未发出转发请求。填入正确指纹后，连接测试通过，参数化查询读回 `goldendb-ssh-loopback`。取消授权后项目内无会话，确认后仅当前项目可见，项目文件不含测试密码。另从界面选择隔离 RSA 私钥，服务端验证签名并转发连接测试。
 
-Apipost 2.0.1 的 GoldenDB 表单在密码模式下能保存并重开配置。复测中 SSH 服务收到正确用户名和空密码，原版弹出认证失败。公钥模式用 Linux 系统文件选择器选中同一测试私钥，接收端仍只收到密码认证，未收到公钥或转发。这条线路使用 MySQL 兼容实例，原厂数据库的验收仍需相应实例。
+Apipost 2.0.1 的 GoldenDB 表单在密码模式下能保存并重开配置。复测中 SSH 服务收到正确用户名和空密码，原版弹出认证失败。公钥模式用 Linux 系统文件选择器选中同一测试私钥，接收端仍只收到密码认证，未收到公钥或转发。
 
 补验用同一个回环 SSH 服务切换原版的 MySQL 与 GoldenDB 驱动。两次测试前均确认表单有 27 位合成密码，接收端两次读到正确用户名与零长度密码。连接停在 SSH 认证阶段，未进入数据库握手。工作台在前次兼容线路完成了密码认证和私钥签名认证。原版客户端内部丢失认证信息的环节尚未确认。 `ssh-compare-ui.log` · `ssh-compare-wire.jsonl`

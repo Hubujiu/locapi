@@ -18,7 +18,6 @@ const expected = {
     top: "#f1f3f9",
     line: "#dfe4ee",
     rail: "#eef1f8",
-    activeRail: "#e2e8fa",
     canvas: "#ffffff",
     date: "#f4f6fa",
   },
@@ -27,7 +26,6 @@ const expected = {
         top: "#17130d",
         line: "#342c1e",
         rail: "#17130d",
-        activeRail: "#30291c",
         canvas: "#1e1a12",
         date: "#15120d",
       }
@@ -35,7 +33,6 @@ const expected = {
         top: "#0d1119",
         line: "#21293a",
         rail: "#0d1018",
-        activeRail: "#1e2644",
         canvas: "#141821",
         date: "#1b2130",
       },
@@ -107,8 +104,7 @@ try {
       const rect = (selector) =>
         document.querySelector(selector).getBoundingClientRect();
       const head = rect("header.top"),
-        rail = rect("nav.rail"),
-        active = rect("nav.rail [aria-current='page']");
+        rail = rect("nav.rail");
       const selected = rect("#recent-saved-tab"),
         idle = rect("#recent-sent-tab"),
         date = rect("#recent-saved-list summary");
@@ -116,12 +112,6 @@ try {
         top: [320, 20, 11, 5],
         line: [900, Math.round(head.bottom) - 1, 11, 1],
         rail: [Math.round(rail.right) - 14, 650, 7, 7],
-        activeRail: [
-          Math.round(active.right) - 8,
-          Math.round(active.top + active.height / 2) - 3,
-          5,
-          7,
-        ],
         canvas: [950, 690, 17, 9],
         selectedTab: [
           Math.floor(selected.right) - 8,
@@ -184,12 +174,8 @@ try {
         png,
       );
     }
-    const { selectedTab, idleTab, rail, activeRail, ...shell } = medians;
-    const {
-      rail: expectedRail,
-      activeRail: expectedActiveRail,
-      ...palette
-    } = expected[themeName];
+    const { selectedTab, idleTab, rail, ...shell } = medians;
+    const { rail: expectedRail, ...palette } = expected[themeName];
     assert.notEqual(selectedTab, idleTab);
     assert.deepEqual(shell, palette);
     // Chromium rasterization can round the blended rail backgrounds by one channel value.
@@ -198,18 +184,13 @@ try {
         .slice(1)
         .match(/../g)
         .map((part) => parseInt(part, 16));
-    for (const [actual, reference] of [
-      [rail, expectedRail],
-      [activeRail, expectedActiveRail],
-    ]) {
-      const target = channels(reference);
-      assert.ok(
-        channels(actual).every(
-          (value, index) => Math.abs(value - target[index]) <= 1,
-        ),
-        `Rail color ${actual} differs from ${reference}`,
-      );
-    }
+    const target = channels(expectedRail);
+    assert.ok(
+      channels(rail).every(
+        (value, index) => Math.abs(value - target[index]) <= 1,
+      ),
+      `Rail color ${rail} differs from ${expectedRail}`,
+    );
   };
   const contrast = (foreground, backdrop) => {
     const luminance = (color) =>
@@ -268,6 +249,86 @@ try {
       });
     assert(contrast(...ink) >= 4.5);
   };
+  const checkMotion = async (reducedMotion) => {
+    await page.emulateMedia({ reducedMotion });
+    const motion = await page.evaluate(() => {
+      const saved = document.querySelector("#recent-saved-tab");
+      const sent = document.querySelector("#recent-sent-tab");
+      const indicator = document.querySelector(".recent-history-indicator");
+      const savedX = saved.getBoundingClientRect().left;
+      const sentX = sent.getBoundingClientRect().left;
+      sent.click();
+      const slide = indicator.getAnimations()[0];
+      let overshootX = null;
+      if (slide) {
+        slide.pause();
+        slide.currentTime = 260;
+        overshootX = indicator.getBoundingClientRect().left;
+        slide.currentTime = 115;
+      }
+      const outboundX = indicator.getBoundingClientRect().left;
+      saved.click();
+      const reverse = indicator.getAnimations()[0];
+      if (reverse) {
+        reverse.pause();
+        reverse.currentTime = 0;
+      }
+      const reverseX = indicator.getBoundingClientRect().left;
+      reverse?.finish();
+      const finalX = indicator.getBoundingClientRect().left;
+
+      const rail = document.querySelector("#workspace-nav");
+      const recent = rail.querySelector('[data-page="history"]');
+      const apis = rail.querySelector('[data-page="apis"]');
+      const filled = apis.querySelector(".rail-icon-filled");
+      const outline = apis.querySelector(".rail-icon-outline");
+      apis.click();
+      const railAnimated = filled.getAnimations().length > 0;
+      for (const animation of apis.getAnimations({ subtree: true }))
+        animation.finish();
+      const iconState = {
+        current: apis.getAttribute("aria-current"),
+        filled: getComputedStyle(filled).opacity,
+        outline: getComputedStyle(outline).opacity,
+        background: getComputedStyle(apis).backgroundColor,
+        marker: getComputedStyle(apis, "::before").content,
+      };
+      recent.click();
+      return {
+        savedX,
+        sentX,
+        overshootX,
+        outboundX,
+        reverseX,
+        railAnimated,
+        iconState,
+        finalX,
+        keptRail: rail === document.querySelector("#workspace-nav"),
+        selected: recent.getAttribute("aria-current"),
+      };
+    });
+    assert.equal(motion.railAnimated, reducedMotion === "no-preference");
+    assert.deepEqual(motion.iconState, {
+      current: "page",
+      filled: "1",
+      outline: "0",
+      background: "rgba(0, 0, 0, 0)",
+      marker: "none",
+    });
+    assert.equal(motion.keptRail, true);
+    assert.equal(motion.selected, "page");
+    assert.equal(motion.finalX, motion.savedX);
+    if (reducedMotion === "no-preference") {
+      assert(
+        motion.outboundX > motion.savedX && motion.outboundX < motion.sentX,
+      );
+      assert(motion.overshootX > motion.sentX);
+      assert(Math.abs(motion.reverseX - motion.outboundX) < 0.2);
+    } else {
+      assert.equal(motion.outboundX, motion.sentX);
+      assert.equal(motion.reverseX, motion.savedX);
+    }
+  };
   await page.goto(app.launchUrl);
   await enter();
   assert.equal(
@@ -294,6 +355,11 @@ try {
   await checkKeyboard();
   await page.setViewportSize({ width: 430, height: 760 });
   await checkKeyboard();
+  if (!before) {
+    await checkMotion("no-preference");
+    await checkMotion("reduce");
+  }
+  await panel.getByText("Verification", { exact: true }).waitFor();
   if (evidence)
     await page.screenshot({
       path: join(evidence, "recent-workbench-shell-dark-narrow.png"),
@@ -317,7 +383,7 @@ try {
     owner.configRevision,
   );
   console.log(
-    "RECENT_DARK_SHELL_UI_PASS light/dark/reload/rgb/contrast/keyboard/430/no-writes",
+    "RECENT_DARK_SHELL_UI_PASS light/dark/reload/rgb/contrast/keyboard/430/motion/no-writes",
   );
 } finally {
   await browser?.close();

@@ -1,6 +1,15 @@
 import { Picker, View, cleanup, signal, windowSize, type JSX } from "nsh";
 import { AlertDialog, Checkbox } from "nsh/base";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+import {
+  Button,
+  Choice,
+  Field,
+  Glyph,
+  Label,
+  colors,
+  points,
+  row,
+} from "./controls";
 import {
   databaseChoices,
   engineInfo,
@@ -164,6 +173,10 @@ export function DatabaseManager(p: {
     }
   }
   const compact = () => windowSize().width < 830;
+  const grid = { ...row, paddingHorizontal: 8, gap: 8 };
+  const columns = { ...row, flex: 1, minWidth: 0, gap: 8 };
+  const columnStyle = { flex: 1, minWidth: 0 };
+  const actionWidth = () => points(48);
   void refresh();
   return (
     <View style={{ gap: 8 }}>
@@ -195,22 +208,22 @@ export function DatabaseManager(p: {
             <View
               role="row"
               style={{
-                ...row,
+                ...grid,
                 minHeight: 40,
-                paddingHorizontal: 8,
-                gap: 8,
                 borderBottomWidth: 1,
                 borderColor: colors().line,
               }}
             >
-              <Each of={["名称", "数据库类型", "授权范围", "有效期"]}>
-                {(col) => (
-                  <Label color={colors().muted} style={{ flex: 1 }}>
-                    {col()}
-                  </Label>
-                )}
-              </Each>
-              <View style={{ width: 48 }} />
+              <View style={columns}>
+                <Each of={["名称", "数据库类型", "授权范围", "有效期"]}>
+                  {(col) => (
+                    <Label color={colors().muted} style={columnStyle}>
+                      {col()}
+                    </Label>
+                  )}
+                </Each>
+              </View>
+              <View style={{ width: actionWidth() }} />
             </View>
           )}
         </If>
@@ -222,21 +235,20 @@ export function DatabaseManager(p: {
                 <View
                   role="row"
                   style={{
-                    ...row,
+                    ...grid,
                     alignItems: compact() ? "flex-start" : "center",
                     minHeight: 38,
-                    padding: 8,
-                    gap: 8,
+                    paddingVertical: 8,
                     borderBottomWidth: 1,
                     borderColor: colors().line,
                   }}
                 >
                   <View
                     style={{
-                      flex: 1,
-                      minWidth: 0,
+                      ...columns,
+                      alignItems: compact() ? "stretch" : "center",
                       flexDirection: compact() ? "column" : "row",
-                      gap: compact() ? 3 : 8,
+                      gap: compact() ? 3 : columns.gap,
                     }}
                   >
                     <Each
@@ -249,9 +261,9 @@ export function DatabaseManager(p: {
                           : "应用运行期间",
                       ]}
                     >
-                      {(cell) => (
-                        <Label wrap style={{ flex: compact() ? undefined : 1 }}>
-                          {cell()}
+                      {(value) => (
+                        <Label wrap style={compact() ? undefined : columnStyle}>
+                          {value()}
                         </Label>
                       )}
                     </Each>
@@ -261,6 +273,7 @@ export function DatabaseManager(p: {
                     title={"撤销 " + g().name}
                     color={colors().red}
                     disabled={!!revoking()}
+                    style={{ width: actionWidth(), paddingHorizontal: 0 }}
                     onPress={() => void revoke(g())}
                   />
                 </View>

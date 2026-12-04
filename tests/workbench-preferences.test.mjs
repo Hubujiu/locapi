@@ -12,7 +12,11 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
   try {
     await writeFile(
       file,
-      JSON.stringify({ theme: "light", "local-api-token": "fixture" }),
+      JSON.stringify({
+        theme: "light",
+        "compact-ui": "true",
+        "local-api-token": "fixture",
+      }),
     );
     const disk = await openWorkbenchPreferences(file);
     assert.deepEqual(disk.read(), { theme: "light" });
@@ -51,7 +55,7 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
     const restored = await openWorkbenchPreferences(file);
     assert.equal(restored.read().theme, "dark");
     assert.equal(restored.read()["workbench-language"], "en");
-    assert.equal(restored.read()["compact-ui"], "true");
+    assert.equal(restored.read()["compact-ui"], undefined);
     assert.equal(restored.read()["appearance-font-scale"], "110");
     assert.equal(restored.read()["api-sidebar-width"], "336");
     assert.equal(restored.read()["after-send-open-response"], undefined);

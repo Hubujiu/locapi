@@ -1,5 +1,14 @@
-import { View, cleanup, signal, windowSize } from "nsh";
-import { AlertDialog, Checkbox } from "nsh/base";
+import {
+  Overlay,
+  View,
+  cleanup,
+  signal,
+  windowSize,
+  type Bounds,
+  type PressEvent,
+  type ViewRef,
+} from "nsh";
+import { AlertDialog, Checkbox, Tab, Tabs } from "nsh/base";
 import {
   Button,
   Choice,
@@ -24,9 +33,15 @@ import {
   storedProtocolRecord,
 } from "../../public/protocol-history-model.js";
 import { RecentPreview, type Preview } from "./RecentPreview";
+import { openSavedShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
 
-export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
+export function Recent(p: {
+  w: Workspace;
+  frame: Bounds | null;
+  protocolBusy?: () => boolean;
+  openDebug: (id: string) => void;
+}) {
   const w = p.w,
     owner = w.project()!.id,
     base = w.projectPath();
@@ -38,13 +53,14 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
     sent = signal<RecordData[]>(w.project()!.history || []),
     protocols = signal<RecordData[]>(w.project()!.protocolRuns || []);
   const selection = signal<string[]>([]),
+    activeSavedId = signal<string | null>(null),
     folded = signal<string[]>([]),
     expanded = signal(false);
   const search = signal(""),
     type = signal(""),
     result = signal("");
   const preview = signal<Preview | null>(null);
-  const buttons = new Map<string, any>();
+  const tabButtons = new Map<"saved" | "sent", ViewRef>();
   let generation = 0,
     previewTicket = 0,
     mounted = true,
@@ -93,6 +109,7 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
     status.set("");
     busy.set(true);
     selection.set([]);
+    activeSavedId.set(null);
     folded.set([]);
     try {
       if (mode === "saved") {
@@ -157,6 +174,7 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
     } else if (kind === "sent") preview.set({ kind, data: record });
     else {
       const receipt = saved();
+      activeSavedId.set(record.requestId);
       preview.set({ kind });
       try {
         const data = await w.api(
@@ -216,8 +234,35 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
     );
     if (path && active()) w.say("记录已导出");
   }
-  async function move() {
-    const ids = selection(),
+  function requestFor(record: RecordData) {
+    const definition = w.requests().find((r) => r.id === record.requestId);
+    if (!definition) throw Error(caption("此接口已不可用，请重新读取最近保存"));
+    return definition;
+  }
+  async function share(record: RecordData, restore: () => void) {
+    const definition = requestFor(record);
+    const sequence = generation;
+    await openSavedShare(
+      w,
+      definition.graphqlEditorVersion === 1 ? "graphql" : "http",
+      definition.id,
+      () => active() && tab() === "saved" && sequence === generation,
+      () => {
+        if (!active() || tab() !== "saved" || sequence !== generation) return;
+        restore();
+        const project = w.project();
+        if (
+          saved()?.configRevision !==
+          (project?.configRevision ?? project?.revision)
+        )
+          void load();
+      },
+      true,
+    );
+  }
+  async function move(id?: string) {
+    const selected = selection(),
+      ids = id ? [id] : selected,
       receipt = saved(),
       sequence = generation;
     if (!ids.length || !receipt || !canSelect()) return;
@@ -236,7 +281,9 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
       () =>
         active() &&
         generation === sequence &&
-        selection() === ids &&
+        (id
+          ? receipt.rows.some((r: RecordData) => r.requestId === id)
+          : selection() === selected) &&
         canSelect(),
     );
     selection.set([]);
@@ -244,6 +291,7 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
   function searchName(v: string) {
     query.set(v);
     selection.set([]);
+    activeSavedId.set(null);
   }
   const protocolOptions = (all: string, list: string[]) => [
     { value: "", label: caption(all) },
@@ -254,9 +302,9 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
       style={{ gap: 16, minHeight: Math.max(0, windowSize().height - 102) }}
     >
       <View style={{ ...toolbar, justifyContent: "space-between" }}>
-        <View
+        <Tabs
           testID="recent-tabs"
-          role="tablist"
+          orientation="horizontal"
           accessibilityLabel={caption("最近活动")}
           style={{
             ...row,
@@ -265,36 +313,47 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
             borderRadius: 6,
             backgroundColor: colors().panel,
           }}
-          onKeyDown={(e) => {
-            if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
-              const dest =
-                e.key === "Home"
-                  ? "saved"
-                  : e.key === "End"
-                    ? "sent"
-                    : tab() === "saved"
-                      ? "sent"
-                      : "saved";
-              select(dest);
-              buttons.get(dest)?.focus();
-            }
+          indicatorStyle={{
+            top: 2,
+            bottom: 2,
+            borderRadius: 4,
+            backgroundColor: colors().soft,
           }}
         >
           <Each of={["saved", "sent"] as const}>
             {(k) => (
-              <Button
-                id={"recent-" + k() + "-tab"}
-                role="tab"
-                bind={(v) => buttons.set(k(), v)}
-                label={caption(k() === "saved" ? "最近保存" : "历史发送记录")}
+              <Tab
+                testID={"recent-" + k() + "-tab"}
+                ref={(view) => tabButtons.set(k(), view)}
+                accessibilityLabel={caption(
+                  k() === "saved" ? "最近保存" : "历史发送记录",
+                )}
                 selected={tab() === k()}
-                color={tab() === k() ? colors().text : colors().muted}
-                style={{ height: 28, paddingHorizontal: 13, borderRadius: 4 }}
-                onPress={() => select(k())}
-              />
+                style={{
+                  ...row,
+                  height: 28,
+                  paddingHorizontal: 13,
+                  borderRadius: 4,
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+                focusVisibleStyle={{
+                  outlineWidth: 2,
+                  outlineOffset: -2,
+                  outlineColor: colors().blue,
+                }}
+                onPress={() => {
+                  select(k());
+                  tabButtons.get(k())?.focus();
+                }}
+              >
+                <Label color={tab() === k() ? colors().text : colors().muted}>
+                  {caption(k() === "saved" ? "最近保存" : "历史发送记录")}
+                </Label>
+              </Tab>
             )}
           </Each>
-        </View>
+        </Tabs>
         <View
           style={{
             ...row,
@@ -352,7 +411,7 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
               label="批量删除"
               color={colors().red}
               disabled={!canSelect()}
-              onPress={() => w.act(move)}
+              onPress={() => w.act(() => move())}
             />
             <Button label="取消选择" onPress={() => selection.set([])} />
           </View>
@@ -374,20 +433,47 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
                 paddingHorizontal: 14,
                 backgroundColor: colors().panel,
               }}
-              onPress={() =>
+              onPress={() => {
+                activeSavedId.set(null);
                 folded.set(
                   folded().includes(g().label)
                     ? folded().filter((x) => x !== g().label)
                     : [...folded(), g().label],
-                )
-              }
+                );
+              }}
             />
             <If when={query() || !folded().includes(g().label)}>
               {() => (
                 <Each of={g().rows} key={(r) => r.record.id}>
                   {(h) => {
-                    let trigger: any;
+                    let trigger: ViewRef | undefined;
+                    let rowView: ViewRef | undefined;
+                    let shareButton: ViewRef | undefined;
+                    const hovering = signal(false);
                     const record = () => h().record;
+                    const selected = () => selection().includes(record().id);
+                    const isSaved = () => tab() === "saved";
+                    const current = () =>
+                      isSaved() && activeSavedId() === record().id;
+                    const name = () => record().name || caption("未命名接口");
+                    const actionStyle = (enabled = true) => ({
+                      width: 28,
+                      height: 28,
+                      paddingHorizontal: 0,
+                      opacity: hovering() ? (enabled ? 1 : 0.48) : 0,
+                    });
+                    function openPreview() {
+                      hovering.set(false);
+                      void openRow(record(), tab(), trigger);
+                    }
+                    function useAction(event: PressEvent, action: () => void) {
+                      if (!hovering() && event.clickCount !== 0) {
+                        openPreview();
+                        return;
+                      }
+                      hovering.set(false);
+                      action();
+                    }
                     const method = () =>
                       record().method || record().request?.method || "—";
                     const ink = () =>
@@ -400,6 +486,22 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
                             : colors().green;
                     return (
                       <View
+                        ref={(view) => {
+                          rowView = view;
+                        }}
+                        testID={
+                          isSaved()
+                            ? "recent-saved-row-" + record().id
+                            : undefined
+                        }
+                        onMouseEnter={() => hovering.set(true)}
+                        onMouseLeave={() => hovering.set(false)}
+                        onMouseMove={() => {
+                          if (!preview() && !hovering()) hovering.set(true);
+                        }}
+                        onPress={isSaved() ? openPreview : undefined}
+                        accessible={false}
+                        focusable={false}
                         style={{
                           ...row,
                           flexWrap: small() ? "wrap" : "nowrap",
@@ -407,13 +509,35 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
                           paddingHorizontal: small() ? 4 : 16,
                           paddingVertical: 7,
                           gap: 12,
-                          backgroundColor: selection().includes(record().id)
-                            ? colors().soft
-                            : colors().bg,
+                          borderRadius: isSaved() ? 8 : 0,
+                          backgroundColor:
+                            selected() || current()
+                              ? colors().soft
+                              : isSaved() && hovering()
+                                ? colors().subtle
+                                : colors().bg,
                           borderBottomWidth: 1,
                           borderColor: colors().line,
+                          cursor: isSaved() ? "pointer" : undefined,
                         }}
                       >
+                        <If when={current() && !preview()}>
+                          {() => (
+                            <Overlay
+                              anchor={rowView}
+                              accessible={false}
+                              style={{
+                                width: 0,
+                                height: 0,
+                                pointerEvents: "none",
+                              }}
+                              onPressOutside={() => {
+                                if (current() && !preview())
+                                  activeSavedId.set(null);
+                              }}
+                            />
+                          )}
+                        </If>
                         <View
                           style={{
                             ...row,
@@ -425,8 +549,10 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
                           <If when={tab() === "saved" && canSelect()}>
                             {() => (
                               <Checkbox
-                                accessibilityLabel={"选择 " + record().name}
-                                checked={selection().includes(record().id)}
+                                accessibilityLabel={
+                                  caption("选择") + " " + name()
+                                }
+                                checked={selected()}
                                 disabled={!canSelect()}
                                 onChange={(e) =>
                                   selection.set(
@@ -450,14 +576,12 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
                                   borderRadius: 3,
                                   borderWidth: 1,
                                   borderColor: colors().edge,
-                                  backgroundColor: selection().includes(
-                                    record().id,
-                                  )
+                                  backgroundColor: selected()
                                     ? colors().blue
                                     : colors().bg,
                                 }}
                                 indicator={
-                                  selection().includes(record().id) ? (
+                                  selected() ? (
                                     <Label size={10} color="#ffffff">
                                       ✓
                                     </Label>
@@ -467,7 +591,8 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
                             )}
                           </If>
                           <Button
-                            title={"预览 " + record().name}
+                            title={caption("预览") + " " + name()}
+                            pointerHighlight={!isSaved()}
                             bind={(v) => {
                               trigger = v;
                             }}
@@ -479,9 +604,7 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
                               paddingHorizontal: 0,
                               gap: 10,
                             }}
-                            onPress={() =>
-                              void openRow(record(), tab(), trigger)
-                            }
+                            onPress={openPreview}
                           >
                             <View
                               style={{
@@ -493,45 +616,153 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
                                 backgroundColor: colors().soft,
                               }}
                             >
-                              <Glyph name="▤" color={colors().blue} size={18} />
+                              <Glyph
+                                name={isSaved() ? "protocol-http" : "▤"}
+                                color={colors().blue}
+                                size={18}
+                              />
                             </View>
                             <Label
-                              size={10}
-                              bold
-                              color={ink()}
-                              style={{ minWidth: 35 }}
+                              size={11}
+                              bold={!isSaved()}
+                              color={isSaved() ? colors().secondary : ink()}
+                              style={
+                                isSaved()
+                                  ? {
+                                      backgroundColor: colors().panel,
+                                      paddingHorizontal: 6,
+                                      paddingVertical: 2,
+                                      borderRadius: 4,
+                                    }
+                                  : { minWidth: 35 }
+                              }
                             >
-                              {method()}
+                              {isSaved() ? caption("接口") : method()}
                             </Label>
                             <Label bold style={{ flexShrink: 1, minWidth: 0 }}>
-                              {record().name}
+                              {name()}
                             </Label>
                           </Button>
                         </View>
-                        <Label
-                          size={12}
-                          color={colors().muted}
-                          style={{ flex: small() ? undefined : 1 }}
-                        >
-                          {h().time?.label || "未记录时间"}
-                        </Label>
-                        <Label
-                          size={12}
-                          color={
-                            tab() === "saved"
-                              ? colors().secondary
-                              : record().response?.status &&
+                        <If
+                          when={isSaved()}
+                          else={
+                            <>
+                              <Label
+                                size={12}
+                                color={colors().muted}
+                                style={{ flex: small() ? undefined : 1 }}
+                              >
+                                {h().time?.label || "未记录时间"}
+                              </Label>
+                              <Label
+                                size={12}
+                                color={
+                                  record().response?.status &&
                                   record().response.status < 400
-                                ? colors().green
-                                : colors().red
+                                    ? colors().green
+                                    : colors().red
+                                }
+                              >
+                                {record().response?.status || "ERROR"}
+                              </Label>
+                            </>
                           }
                         >
-                          {tab() === "saved"
-                            ? record().version === 1
-                              ? "起始版本（首次记录）"
-                              : "已记录版本 " + record().version
-                            : record().response?.status || "ERROR"}
-                        </Label>
+                          {() => (
+                            <>
+                              <View
+                                style={{ ...row, flex: 1, minWidth: 0, gap: 7 }}
+                              >
+                                <View
+                                  style={{
+                                    ...row,
+                                    justifyContent: "center",
+                                    width: 28,
+                                    height: 28,
+                                    flexShrink: 0,
+                                    borderRadius: 14,
+                                    backgroundColor: colors().panel,
+                                  }}
+                                >
+                                  <Glyph name="user-circle" size={18} />
+                                </View>
+                                <Label
+                                  wrap
+                                  size={12}
+                                  color={colors().muted}
+                                  style={{ flex: 1 }}
+                                >
+                                  {"local " +
+                                    caption("最后更新于") +
+                                    " " +
+                                    (h().time?.label || caption("未记录时间"))}
+                                </Label>
+                              </View>
+                              <View
+                                style={{
+                                  ...row,
+                                  gap: 2,
+                                  borderLeftWidth: 1,
+                                  borderColor: hovering()
+                                    ? colors().line
+                                    : "transparent",
+                                  paddingLeft: 6,
+                                  pointerEvents: "box-none",
+                                }}
+                              >
+                                <Button
+                                  id={"recent-saved-debug-" + record().id}
+                                  title={caption("调试") + " " + name()}
+                                  icon="curl-code"
+                                  revealOnKeyboardFocus
+                                  style={actionStyle()}
+                                  onPress={(event) =>
+                                    useAction(event, () =>
+                                      w.act(() =>
+                                        p.openDebug(requestFor(record()).id),
+                                      ),
+                                    )
+                                  }
+                                />
+                                <Button
+                                  id={"recent-saved-share-" + record().id}
+                                  bind={(v) => (shareButton = v)}
+                                  title={caption("分享") + " " + name()}
+                                  icon="share"
+                                  revealOnKeyboardFocus
+                                  style={actionStyle()}
+                                  onPress={(event) =>
+                                    useAction(event, () =>
+                                      w.act(() =>
+                                        share(record(), () =>
+                                          (event.clickCount === 0
+                                            ? shareButton
+                                            : trigger
+                                          )?.focus(),
+                                        ),
+                                      ),
+                                    )
+                                  }
+                                />
+                                <Button
+                                  id={"recent-saved-trash-" + record().id}
+                                  title={caption("删除") + " " + name()}
+                                  icon="♲"
+                                  color={colors().red}
+                                  disabled={!canSelect()}
+                                  revealOnKeyboardFocus
+                                  style={actionStyle(canSelect())}
+                                  onPress={(event) =>
+                                    useAction(event, () =>
+                                      w.act(() => move(record().id)),
+                                    )
+                                  }
+                                />
+                              </View>
+                            </>
+                          )}
+                        </If>
                       </View>
                     );
                   }}
@@ -676,12 +907,14 @@ export function Recent(p: { w: Workspace; protocolBusy?: () => boolean }) {
           </View>
         )}
       </If>
-      <If when={preview()}>
+      <If when={preview() && p.frame}>
         {() => (
           <RecentPreview
             w={w}
+            frame={p.frame!}
             preview={preview()!}
             close={closePreview}
+            onOutsidePress={() => activeSavedId.set(null)}
             exportRecord={() => w.act(exportRecord)}
           />
         )}

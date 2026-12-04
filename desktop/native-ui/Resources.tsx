@@ -1,4 +1,4 @@
-import { Scroll } from "nsh";
+import { Scroll, signal, type Bounds, type ViewRef } from "nsh";
 import { DocumentWorkspace } from "./DocumentWorkspace";
 import { DocumentShares } from "./DocumentShares";
 import { colors } from "./controls";
@@ -10,13 +10,27 @@ import type { RecordData, Workspace } from "./workspace";
 
 type Props = {
   w: Workspace;
+  sidebarWidth: number;
   saveDirectory: () => Promise<void>;
   directoryControls: DirectoryResourceControls;
   protocolBusy?: () => boolean;
   openProtocol?: (name: string, item: RecordData) => void;
+  openDebug: (id: string) => void;
 };
 export function Resources(p: Props) {
   const w = p.w;
+  const recentFrame = signal<Bounds | null>(null);
+  let recentScroll: ViewRef | undefined;
+  function measureRecent() {
+    const view = recentScroll;
+    void view?.measure().then((layout) => {
+      if (layout && recentScroll === view)
+        recentFrame.set({
+          origin: layout.pagePosition,
+          size: layout.bounds.size,
+        });
+    });
+  }
   const remaining = (
     <If
       when={
@@ -26,6 +40,11 @@ export function Resources(p: Props) {
       }
       else={
         <Scroll
+          testID="recent-content-frame"
+          ref={(view) => {
+            recentScroll = view;
+          }}
+          onLayout={measureRecent}
           style={{
             flex: 1,
             paddingHorizontal: 16,
@@ -37,7 +56,14 @@ export function Resources(p: Props) {
             of={w.project() ? [w.project()!.id as string] : []}
             key={(id) => id}
           >
-            {() => <Recent w={w} protocolBusy={p.protocolBusy} />}
+            {() => (
+              <Recent
+                w={w}
+                frame={recentFrame()}
+                protocolBusy={p.protocolBusy}
+                openDebug={p.openDebug}
+              />
+            )}
           </Each>
         </Scroll>
       }
@@ -62,7 +88,9 @@ export function Resources(p: Props) {
                 </If>
               }
             >
-              {() => <DictionaryWorkspace w={w} />}
+              {() => (
+                <DictionaryWorkspace w={w} sidebarWidth={p.sidebarWidth} />
+              )}
             </If>
           )}
         </Each>

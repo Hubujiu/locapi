@@ -18,11 +18,18 @@ export async function openSavedShare(
   id: string,
   active: () => boolean,
   restore?: () => void,
+  quick = false,
 ) {
   const owner = w.project()?.id;
-  if (!owner) return;
+  if (!owner || w.shareEditor()) return;
   const disk = await w.api("/projects/" + encodeURIComponent(owner));
-  if (disk.id !== owner || w.project()?.id !== owner || !active()) return;
+  if (
+    disk.id !== owner ||
+    w.project()?.id !== owner ||
+    !active() ||
+    w.shareEditor()
+  )
+    return;
   const ref = kind + ":" + id;
   const name =
     kind === "folder"
@@ -34,7 +41,7 @@ export async function openSavedShare(
     w.say("请先保存要分享的内容");
     return;
   }
-  w.shareEditor.set({ project: owner, kind, ref, name, restore });
+  w.shareEditor.set({ project: owner, kind, ref, name, restore, quick });
 }
 
 export async function openDirectoryShare(

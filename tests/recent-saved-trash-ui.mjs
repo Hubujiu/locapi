@@ -133,6 +133,22 @@ try {
       .locator("xpath=ancestor::li")
       .evaluate((row) => row.classList.contains("recent-saved-selected")),
   );
+  const singleDelete = panel.getByRole("button", {
+    name: "删除 Trash Visual Fixture",
+    exact: true,
+  });
+  assert.equal(
+    await singleDelete.evaluate((button) => getComputedStyle(button).opacity),
+    "0",
+  );
+  await alpha.locator("xpath=ancestor::li").hover();
+  assert.equal(
+    await singleDelete.evaluate((button) => getComputedStyle(button).opacity),
+    "1",
+  );
+  await singleDelete.click();
+  await dialog.getByRole("button", { name: "取消", exact: true }).click();
+  assert(await alpha.isChecked());
   await capture("selected");
   await selectionCancel.press("Enter");
   assert(!(await alpha.isChecked()));

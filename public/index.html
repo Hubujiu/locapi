@@ -12,22 +12,30 @@
     <div id="toast" role="status"></div>
     <div id="import-feedback" popover="manual" role="alert"></div>
     <dialog id="recent-preview" aria-labelledby="recent-preview-label">
-      <header class="recent-preview-header">
-        <button
-          type="button"
-          class="ghost"
-          data-recent-preview-close
-          aria-label="关闭预览"
-          autofocus
-        >
-          ×
-        </button>
-        <strong id="recent-preview-label">预览</strong>
-        <button type="button" class="ghost" data-recent-preview-download hidden>
-          导出
-        </button>
-      </header>
-      <div class="recent-preview-content"></div>
+      <div class="recent-preview-scrim" aria-hidden="true"></div>
+      <div class="recent-preview-card">
+        <header class="recent-preview-header">
+          <button
+            type="button"
+            class="ghost"
+            data-recent-preview-close
+            aria-label="关闭预览"
+            autofocus
+          >
+            ×
+          </button>
+          <strong id="recent-preview-label">预览</strong>
+          <button
+            type="button"
+            class="ghost"
+            data-recent-preview-download
+            hidden
+          >
+            导出
+          </button>
+        </header>
+        <div class="recent-preview-content"></div>
+      </div>
     </dialog>
     <dialog id="dialog" aria-labelledby="dialog-title">
       <form method="dialog">

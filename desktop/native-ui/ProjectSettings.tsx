@@ -81,6 +81,7 @@ const links = groups.flatMap((g) =>
 );
 export function ProjectSettings(p: {
   w: Workspace;
+  sidebarWidth: number;
   archive: () => Promise<void>;
   exportProject: (anchor?: any) => void;
   section: Signal<string>;
@@ -89,22 +90,16 @@ export function ProjectSettings(p: {
   const w = p.w,
     section = p.section,
     collapsed = signal<string[]>([]);
-  const compact = () =>
-    (windowSize().width < 675 && section() !== "import") ||
-    w.preferences()["compact-ui"] === "true";
-  const sidebar = () =>
-    windowSize().width >= 901
-      ? 280
-      : windowSize().width <= 650
-        ? Math.min(155, windowSize().width * 0.42)
-        : 210;
+  const compact = () => windowSize().width < 675 && section() !== "import";
   const smallPadding = () => (windowSize().width < 610 ? 14 : 24);
+  const narrowSidebar = () => p.sidebarWidth < points(180);
   const navStyle = () => ({
     justifyContent: "flex-start" as const,
-    paddingHorizontal: 12,
+    paddingHorizontal: narrowSidebar() ? 8 : 12,
+    paddingVertical: narrowSidebar() ? 5 : undefined,
     gap: 8,
     minHeight: 32,
-    height: 32,
+    height: narrowSidebar() ? ("auto" as const) : 32,
     borderRadius: 6,
   });
   let exportTrigger: any;
@@ -146,7 +141,7 @@ export function ProjectSettings(p: {
           <View
             testID="project-settings-sidebar"
             style={{
-              width: sidebar(),
+              width: p.sidebarWidth,
               backgroundColor: colors().panel,
               borderRightWidth: 1,
               borderColor: colors().line,
@@ -174,9 +169,6 @@ export function ProjectSettings(p: {
                         icon={g().icon}
                         style={{
                           ...navStyle(),
-                          ...(windowSize().width <= 650
-                            ? { height: "auto", paddingVertical: 5 }
-                            : {}),
                           backgroundColor:
                             section() === g().id
                               ? colors().hover
@@ -199,7 +191,7 @@ export function ProjectSettings(p: {
                               : colors().secondary
                           }
                           bold={section() === g().id}
-                          wrap={windowSize().width <= 650}
+                          wrap={narrowSidebar()}
                           style={{ flex: 1, minWidth: 0 }}
                         >
                           {caption(g().name)}
@@ -228,18 +220,30 @@ export function ProjectSettings(p: {
                             {(link) => (
                               <Button
                                 id={"settings-nav-" + link()[0]}
-                                label={caption(link()[1])}
+                                title={caption(link()[1])}
                                 selected={section() === link()[0]}
                                 style={{
                                   ...navStyle(),
-                                  paddingLeft: 36,
+                                  paddingLeft: narrowSidebar() ? 24 : 36,
                                   backgroundColor:
                                     section() === link()[0]
                                       ? colors().hover
                                       : "transparent",
                                 }}
                                 onPress={() => go(link()[0])}
-                              />
+                              >
+                                <Label
+                                  wrap={narrowSidebar()}
+                                  color={
+                                    section() === link()[0]
+                                      ? colors().blue
+                                      : colors().secondary
+                                  }
+                                  style={{ flex: 1, minWidth: 0 }}
+                                >
+                                  {caption(link()[1])}
+                                </Label>
+                              </Button>
                             )}
                           </Each>
                         )}
@@ -258,9 +262,9 @@ export function ProjectSettings(p: {
               ...row,
               paddingHorizontal: smallPadding(),
               height: 42,
+              backgroundColor: colors().panel,
               borderBottomWidth: 1,
               borderColor: colors().line,
-              backgroundColor: colors().panel,
             }}
           >
             <Choice
@@ -284,7 +288,6 @@ export function ProjectSettings(p: {
               flex: 1,
               minWidth: 0,
               minHeight: 0,
-              backgroundColor: colors().bg,
               paddingHorizontal: section() === "import" ? 25 : smallPadding(),
               paddingVertical:
                 section() === "import" ? 25 : section() === "basic" ? 26 : 22,

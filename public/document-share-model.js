@@ -29,6 +29,14 @@ const shareId =
 export const documentShareRoute =
   /^\/docs\/share\/([A-Za-z0-9-]{1,200})\/([0-9a-f-]{36})$/;
 
+export function defaultAPIDocumentShareName(name) {
+  const capped = name
+    .trim()
+    .slice(0, 120)
+    .replace(/[\uD800-\uDBFF]$/u, "");
+  return capped.trimEnd() || "未命名接口";
+}
+
 export function shareAssets(project, drafts) {
   return workspaceTreeItems(project, "", "all", drafts)
     .filter((item) => !item.deletedAt)

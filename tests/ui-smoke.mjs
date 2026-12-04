@@ -736,13 +736,7 @@ try {
     await workspaceNav.getByRole("button", { name: /gRPC|Socket\.IO/ }).count(),
     0,
   );
-  await page.locator("#compact-ui").click();
-  assert.equal(await workspaceNav.isVisible(), false);
-  assert.equal(await page.locator(".sidebar #tree").isVisible(), true);
-  assert.equal(
-    await page.locator("#compact-ui").getAttribute("aria-pressed"),
-    "true",
-  );
+  assert.equal(await page.locator("#compact-ui").count(), 0);
   await page.locator("#response-layout").click();
   const requestSide = await page.locator(".request-panel").boundingBox();
   const responseSide = await page.locator(".response").boundingBox();
@@ -750,7 +744,6 @@ try {
   assert.equal(await page.locator("#body-code").inputValue(), originalBody);
   await page.screenshot({ path: uiEvidencePath("local-api-split-layout.png") });
   await page.locator("#response-layout").click();
-  await page.locator("#compact-ui").click();
   assert.equal(await workspaceNav.isVisible(), true);
   assert.equal(await page.locator(".sidebar #tree").isVisible(), true);
   await page.setViewportSize({ width: 1440, height: 950 });

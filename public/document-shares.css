@@ -306,6 +306,12 @@
 .share-picker-body {
   padding: 4px 20px 24px;
 }
+.share-editor-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
 .share-editor-source {
   display: flex;
   align-items: center;
@@ -321,6 +327,10 @@
 .share-editor-source button {
   padding: 4px 6px;
   color: var(--accent);
+}
+.share-editor-source strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .share-editor-kind {
   display: flex;
@@ -353,6 +363,9 @@
   min-width: 0;
   color: var(--text-secondary);
   line-height: 1.4;
+}
+.share-editor-fields > label[hidden] {
+  display: none;
 }
 .share-editor-fields :is(input:not([type="checkbox"]), select) {
   min-width: 0;

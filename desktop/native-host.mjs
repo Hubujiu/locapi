@@ -100,8 +100,13 @@ export async function openNativeHost({
           options: { detached: true, stdio: "ignore" },
         };
     const child = spawn(spec.command, spec.args, spec.options);
-    await once(child, "spawn");
-    child.unref();
+    if (spec.options.detached) {
+      await once(child, "spawn");
+      child.unref();
+    } else {
+      const [code] = await once(child, "exit");
+      if (code !== 0) throw Error("无法打开项目终端");
+    }
   }
   const server = createServer(async (req, res) => {
     if (

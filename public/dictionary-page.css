@@ -228,9 +228,6 @@ body:not(.dark) .sidebar:has(> .dictionary-side-nav) {
     width: 314px;
   }
 }
-body.compact-ui .dictionary-page .dictionary-model-shortcut {
-  display: inline-block;
-}
 @media (max-width: 650px) {
   .shell > .sidebar:has(> .dictionary-side-nav) {
     display: none;

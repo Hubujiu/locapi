@@ -1,9 +1,16 @@
 #appearance-settings {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   padding-inline: 6px;
-  min-width: 28px;
+  min-width: 30px;
   min-height: 30px;
+}
+@media (max-width: 760px) {
+  #appearance-settings > span {
+    display: none;
+  }
 }
 #appearance-settings svg,
 .appearance-active svg {
@@ -476,9 +483,4 @@ html:lang(en) nav.rail {
 }
 html:lang(en) .rail button {
   width: 100%;
-}
-@media (min-width: 901px) and (min-height: 700px) {
-  html:lang(en) body:not(.compact-ui) footer.statusbar {
-    margin-inline-start: var(--english-rail-width);
-  }
 }

@@ -3,9 +3,11 @@ import { writeWorkbenchClipboard } from "./workbench-clipboard.js";
 import { folderDisplayPath, folderTree } from "./folder-tree.js";
 import { icon } from "./icons.js";
 import {
+  defaultAPIDocumentShareName,
   documentSharePeriods,
   documentShareTypes,
   documentShareConfigured,
+  localShareAvailable,
   readDocumentShares,
   selectedShareProject,
   shareAssets,
@@ -324,10 +326,11 @@ export function createDocumentShareWorkspace({
       return shares;
     });
 
-  function edit(openerQuery, existing, initialAsset) {
+  function edit(openerQuery, existing, initialAsset, showShareList) {
     const owner = getProject();
     const dialog = document.querySelector("#document-share-editor");
     if (dialog.open) return;
+    const quick = !!showShareList;
     const today = Date.now();
     existing ||=
       initialAsset &&
@@ -339,7 +342,9 @@ export function createDocumentShareWorkspace({
       );
     let record = existing || {
       id: crypto.randomUUID(),
-      name: initialAsset?.name || "",
+      name: quick
+        ? defaultAPIDocumentShareName(initialAsset.name)
+        : initialAsset?.name || "",
       kind: initialAsset?.kind || "custom",
       period: "permanent",
       access: "public",
@@ -353,22 +358,24 @@ export function createDocumentShareWorkspace({
     const isCustom = record.kind === "custom";
     const title = isCustom
       ? "自定义分享"
-      : "分享" +
-        (record.kind === "folder"
-          ? "目录"
-          : record.kind === "document"
-            ? "文档"
-            : "接口");
+      : quick
+        ? "分享"
+        : "分享" +
+          (record.kind === "folder"
+            ? "目录"
+            : record.kind === "document"
+              ? "文档"
+              : "接口");
     const dialogOptions = showDialog(
       dialog,
       dialogShell(
         title,
         uiHTML`
       <div class="share-editor-body">
-        <div class="share-editor-source"><span class="share-editor-kind">${assetIcon(record.kind)}${names.get(record.kind)}</span>${isCustom ? uiHTML('<button type="button" class="ghost" data-share-picker>选择接口</button>') : ""}<span role="status" data-share-count></span></div>
+        <div class="share-editor-source"><span class="share-editor-kind">${assetIcon(record.kind)}${quick ? uiText("接口") : names.get(record.kind)}</span>${isCustom ? uiHTML('<button type="button" class="ghost" data-share-picker>选择接口</button>') : ""}${quick ? `<strong>${esc(initialAsset.name || uiText("未命名接口"))}</strong>` : '<span role="status" data-share-count></span>'}</div>
         <div class="share-editor-grid">
           <div class="share-editor-fields">
-            <label>分享名称<input name="name" maxlength="120" placeholder="请输入" autocomplete="off"></label>
+            <label${quick ? " hidden" : ""}>分享名称<input name="name" maxlength="120" placeholder="请输入" autocomplete="off"></label>
             <label>有效期<select name="period">${optionsHTML(documentSharePeriods)}</select></label>
             <label>访问限制<select name="access" aria-label="访问限制">${optionsHTML(
               [
@@ -390,12 +397,13 @@ export function createDocumentShareWorkspace({
           <section class="share-delivery" aria-label="分享方式" hidden><p>分享方式</p><div data-share-delivery></div></section>
         </div>
         <p class="share-editor-feedback field-error" role="alert" hidden></p>
+        ${quick ? uiHTML`<div class="share-editor-shortcuts"><button type="button" data-share-custom>自定义分享</button><button type="button" data-share-list>分享列表</button></div>` : ""}
       </div>`,
       ),
       () => document.querySelector(openerQuery)?.focus({ preventScroll: true }),
     );
     const find = (selector) => dialog.querySelector(selector);
-    const { options } = dialogOptions;
+    const { close, options } = dialogOptions;
     const name = find('[name="name"]'),
       period = find('[name="period"]'),
       access = find('[name="access"]');
@@ -461,8 +469,13 @@ export function createDocumentShareWorkspace({
     for (const field of attributes)
       field.checked = record.attributes.includes(field.value);
     function paint() {
-      find("[data-share-count]").textContent =
-        "已选择 " + record.refs.length + " 项";
+      const countLabel = find("[data-share-count]");
+      if (countLabel)
+        countLabel.textContent = "已选择 " + record.refs.length + " 项";
+      for (const button of dialog.querySelectorAll(
+        ".share-editor-shortcuts button",
+      ))
+        button.disabled = saving;
       paintPassword();
       const count = attributes.filter((field) => field.checked).length;
       find("#share-field-selection").textContent = count
@@ -476,7 +489,7 @@ export function createDocumentShareWorkspace({
         !saving &&
         access.value === record.access &&
         period.value === record.period &&
-        documentShareConfigured(record);
+        (quick ? localShareAvailable(record) : documentShareConfigured(record));
       const message = !stored
         ? "正在准备本机访问"
         : saving
@@ -488,7 +501,7 @@ export function createDocumentShareWorkspace({
               : "分享已关闭或过期";
       panel.innerHTML = uiHTML`<div class="share-delivery-card"><strong>${icon("▧")}文档访问</strong><p class="share-delivery-url">${esc(message)}</p><div class="share-delivery-actions">
         ${available ? uiHTML`<a href="${esc(shareURL(owner, record))}" target="_blank" rel="noopener noreferrer">打开链接</a>` : uiHTML('<button type="button" disabled>打开链接</button>')}
-        <button type="button" data-share-copy${available ? "" : " disabled"}>复制</button><button type="button" data-share-export>导出 HTML</button>
+        <button type="button" data-share-copy${available ? "" : " disabled"}>复制</button>${quick ? "" : uiHTML`<button type="button" data-share-export>导出 HTML</button>`}
       </div></div>`;
     }
     const setError = (message) => {
@@ -604,6 +617,25 @@ export function createDocumentShareWorkspace({
             void apply(refs);
           },
         );
+      },
+      options,
+    );
+    find("[data-share-custom]")?.addEventListener(
+      "click",
+      () => {
+        close();
+        edit(openerQuery);
+      },
+      options,
+    );
+    find("[data-share-list]")?.addEventListener(
+      "click",
+      () => {
+        close();
+        filter = "all";
+        query = "";
+        checked.clear();
+        showShareList();
       },
       options,
     );

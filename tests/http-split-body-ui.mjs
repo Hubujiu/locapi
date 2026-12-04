@@ -99,7 +99,7 @@ try {
   });
   const radios = editor.locator('input[name="body-type"]');
   const checked = editor.locator('input[name="body-type"]:checked');
-  const footer = page.locator("#response-layout");
+  const toolbarLayout = page.locator("#response-layout");
   const toast = page.locator("#toast");
   const raw = editor.getByRole("textbox", { name: "请求体", exact: true });
   const selectRequest = async (id) => {
@@ -123,7 +123,7 @@ try {
       animations: "disabled",
     });
   };
-  const flip = () => footer.press("Enter");
+  const flip = () => toolbarLayout.press("Enter");
   await selectRequest("empty");
   assert.equal(await compact.isVisible(), false);
   assert.equal(await radios.first().isVisible(), true);

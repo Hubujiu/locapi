@@ -75,10 +75,14 @@ export function bindHTTPResponseLayout({
       );
     splitOption.disabled = !media.matches;
     splitOption.title = media.matches ? "" : "加宽窗口后可使用左右分屏";
-    fallback.textContent = uiText(split ? "上下布局" : "左右布局");
+    const label = uiText(split ? "上下布局" : "左右布局");
+    const glyph = icon(split ? "workspace-split" : "workspace-stack");
+    fallback.title = label;
+    fallback.setAttribute("aria-label", label);
+    fallback.innerHTML = glyph;
     fallback.disabled = !media.matches;
     fallback.setAttribute("aria-pressed", String(split));
-    trigger.innerHTML = icon(split ? "workspace-split" : "workspace-stack");
+    trigger.innerHTML = glyph;
     place();
   };
   const close = (restoreFocus) => {

@@ -4,10 +4,11 @@ import {
   Scroll,
   View,
   cleanup,
-  reduceMotion,
+  effect,
   signal,
   windowSize,
   type JSX,
+  type ViewRef,
 } from "nsh";
 import { AlertDialog } from "nsh/base";
 import {
@@ -15,20 +16,43 @@ import {
   dictionaryValue,
   matchesDictionarySearch,
 } from "../../public/dictionary-parameter-model.js";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+import {
+  Button,
+  Choice,
+  Field,
+  Glyph,
+  Label,
+  colors,
+  points,
+  row,
+} from "./controls";
 import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
 import { DictionaryEntry } from "./DictionaryEntry";
 import { DatabaseConnection, DatabaseManager } from "./Database";
 import { identity } from "./dictionary-data";
+import { workspaceTabBarHeight } from "./WorkspaceTabs";
 import type { Workspace, RecordData } from "./workspace";
 
-export function DictionaryWorkspace(p: { w: Workspace }) {
+type Section =
+  | "dictionary"
+  | "database-manager"
+  | "database"
+  | "models"
+  | "model-draft";
+const routes = [
+  ["dictionary", "数据字典", "dictionary"],
+  ["database-manager", "数据库管理", "▥"],
+  ["models", "数据模型", "model"],
+] as const;
+
+export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
   const w = p.w,
     owner = w.project()!.id;
   const folderCommand = signal(0);
-  const section = signal("dictionary"),
-    menu = signal(false),
+  const section = signal<Section>("dictionary"),
+    menu = signal<"top" | "bottom" | null>(null),
+    modelQuery = signal(""),
     tab = signal("custom"),
     search = signal<Record<string, string>>({ custom: "", builtin: "" });
   const modal = signal(""),
@@ -40,25 +64,37 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
     format = signal("kv"),
     preview = signal<RecordData[]>([]),
     checked = signal<string[]>([]);
-  const small = () =>
-      windowSize().width <= 790 || w.preferences()["compact-ui"] === "true",
-    compact = () => windowSize().width < 650;
+  const small = () => windowSize().width <= 790;
+  const inset = () => (windowSize().width <= 560 ? 12 : 20);
+  const paneWidth = signal(0);
+  const compact = () => paneWidth() - 2 * inset() < points(540);
   const custom = (): RecordData[] => w.project()?.parameterDictionary || [],
     temp = (): RecordData[] => w.dictionaryCaptures()[owner] || [];
-  const viewport = signal(Math.max(140, windowSize().height - 72));
-  let scroller: any,
-    surfaceHeight = 0,
-    jumpTimer: ReturnType<typeof setTimeout> | undefined;
-  const editing = () =>
-    section() === "models" && w.modelState.draft()?.owner === owner;
+  const hasDraft = () => w.modelState.draft()?.owner === owner;
+  const modelPage = () => section() === "models" || section() === "model-draft";
+  let modelScroll:
+    | { scrollTo: (options: { y: number; animated: boolean }) => void }
+    | undefined;
   let alive = true,
     revision = 0,
     baseline = "",
     refs: Record<string, any> = {},
     opener: any;
+  const resourceTabs = new Map<Section, ViewRef>();
+  let revealTimer: ReturnType<typeof setTimeout> | undefined;
+  function revealResourceTab() {
+    if (revealTimer) clearTimeout(revealTimer);
+    revealTimer = setTimeout(() => {
+      resourceTabs.get(activeSection())?.reveal({
+        horizontal: "nearest",
+        vertical: "nearest",
+        animated: false,
+      });
+    }, 0);
+  }
   cleanup(() => {
     alive = false;
-    if (jumpTimer) clearTimeout(jumpTimer);
+    if (revealTimer) clearTimeout(revealTimer);
     ++revision;
   });
   const owns = () =>
@@ -82,22 +118,14 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
         if (owns() && !modal()) opener?.focus();
       }, 0);
   };
-  const move = (page: string) => {
+  const move = (page: Section) => {
+    if (
+      page !== section() &&
+      (page === "model-draft" || section() === "model-draft")
+    )
+      modelScroll?.scrollTo({ y: 0, animated: false });
     section.set(page);
-    if (jumpTimer) clearTimeout(jumpTimer);
-    if (page === "dictionary" || page === "models") {
-      jumpTimer = setTimeout(() => {
-        if (!owns() || section() !== page) return;
-        scroller?.scrollTo({
-          y:
-            page === "models" && !editing()
-              ? Math.max(surfaceHeight, viewport())
-              : 0,
-          animated: !reduceMotion(),
-        });
-      }, 35);
-    }
-    menu.set(false);
+    menu.set(null);
     error.set("");
   };
   function edit(entry: RecordData = {}, temporary = false) {
@@ -221,95 +249,97 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
     tab.set(v);
     if (focus) refs[v]?.focus();
   }
-  const routes = [
-    ["dictionary", "数据字典", "dictionary"],
-    ["database-manager", "数据库管理", "▥"],
-    ["models", "数据模型", "model"],
-  ];
-  const nav = (page: string, label: string, ico: string) => (
+  const activeSection = () =>
+    section() === "database" ? "database-manager" : section();
+  effect(() => {
+    void activeSection();
+    void paneWidth();
+    void points(100);
+    revealResourceTab();
+  });
+  const nav = (
+    page: (typeof routes)[number][0],
+    label: string,
+    ico: string,
+  ) => (
     <Button
+      id={"dictionary-nav-" + page}
       title={label}
       label={label}
       icon={ico}
       color={colors().text}
-      selected={
-        section() === page ||
-        (page === "database-manager" && section() === "database")
+      pressed={activeSection() === page || (page === "models" && modelPage())}
+      selected={activeSection() === page || (page === "models" && modelPage())}
+      style={{ justifyContent: "flex-start", borderRadius: 4 }}
+      onPress={() =>
+        move(page === "models" && hasDraft() ? "model-draft" : page)
       }
-      style={{ minHeight: 30, justifyContent: "flex-start", borderRadius: 4 }}
-      onPress={() => move(page)}
     />
   );
-  function picker() {
+  function picker(where: "top" | "bottom") {
     return (
-      <View style={{ gap: 4 }}>
-        <Button
-          label="＋ 新建"
-          outline
-          expanded={menu()}
-          onPress={() => menu.set(!menu())}
-        />
-        <If when={menu()}>
-          {() => (
-            <View style={{ gap: 2 }}>
-              <Button
-                label="新建数据模型"
-                onPress={() => {
-                  void w.modelState.begin(w).then((opened) => {
-                    if (opened && owns()) move("models");
-                  });
-                }}
-              />
-              <Button
-                label="新建模型目录"
-                onPress={() => {
-                  move("models");
-                  folderCommand.set(folderCommand() + 1);
-                }}
-              />
-            </View>
-          )}
-        </If>
-      </View>
+      <If when={menu() === where}>
+        {() => (
+          <View style={{ gap: 2 }}>
+            <Button
+              label="新建数据模型"
+              onPress={() => {
+                void w.modelState.begin(w).then((opened) => {
+                  if (opened && owns()) move("model-draft");
+                });
+              }}
+            />
+            <Button
+              label="新建模型目录"
+              onPress={() => {
+                move("models");
+                folderCommand.set(folderCommand() + 1);
+              }}
+            />
+          </View>
+        )}
+      </If>
     );
   }
   function table() {
+    const stacked = () => compact() && tab() === "custom";
+    const columns = () => ({
+      key: compact()
+        ? { flex: 1, minWidth: 0 }
+        : { width: points(200), flexShrink: 0 },
+      description: { flex: 1.2, minWidth: 0 },
+      value: { flex: 1, minWidth: 0 },
+      actions: { width: points(92), flexShrink: 0 },
+    });
+    const cells = { ...row, paddingHorizontal: 8, gap: 8 };
     return (
       <View
         style={{ borderWidth: 1, borderColor: colors().line, borderRadius: 4 }}
       >
         <View
           style={{
-            ...row,
+            ...cells,
             minHeight: 35,
-            gap: 8,
-            paddingHorizontal: 8,
             borderBottomWidth: 1,
             borderColor: colors().line,
           }}
         >
-          <Label
-            bold
-            style={{
-              width: compact() ? undefined : 200,
-              flex: compact() ? 1 : undefined,
-            }}
-          >
+          <Label bold style={columns().key}>
             参数名称
           </Label>
-          <Label bold style={{ flex: 1.2 }}>
+          <Label bold style={columns().description}>
             参数描述
           </Label>
-          <If when={tab() === "custom" && !compact()}>
+          <If when={tab() === "custom" && !stacked()}>
             {() => (
-              <View style={{ ...row, flex: 1.45, gap: 8 }}>
-                <Label bold style={{ flex: 1 }}>
+              <>
+                <Label bold style={columns().value}>
                   参数值
                 </Label>
-                <Label bold style={{ width: 90 }}>
+                <Label bold style={columns().actions}>
                   操作
                 </Label>
-              </View>
+              </>
             )}
           </If>
         </View>
@@ -318,21 +348,14 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
             <View
               style={{
                 gap: 4,
-                padding: 7,
+                paddingVertical: 7,
                 borderBottomWidth: 1,
                 borderColor: colors().line,
                 minHeight: 42,
               }}
             >
-              <View style={{ ...row, gap: 8 }}>
-                <View
-                  style={{
-                    width: compact() ? undefined : 200,
-                    flex: compact() ? 1 : undefined,
-                    minWidth: 0,
-                    gap: 3,
-                  }}
-                >
+              <View style={cells}>
+                <View style={{ ...columns().key, gap: 3 }}>
                   <View
                     style={{
                       ...row,
@@ -341,7 +364,9 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
                       gap: 4,
                     }}
                   >
-                    <Label wrap>{v().key}</Label>
+                    <Label wrap style={{ flexShrink: 1, minWidth: 0 }}>
+                      {v().key}
+                    </Label>
                     <Label
                       size={11}
                       color={colors().blue}
@@ -362,24 +387,24 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
                     )}
                   </If>
                 </View>
-                <Label wrap style={{ flex: 1.2 }}>
+                <Label wrap style={columns().description}>
                   {v().description || ""}
                 </Label>
-                <If when={tab() === "custom" && !compact()}>
+                <If when={tab() === "custom" && !stacked()}>
                   {() => (
-                    <View style={{ ...row, gap: 5, flex: 1.45 }}>
-                      <Label wrap style={{ flex: 1 }}>
+                    <>
+                      <Label wrap style={columns().value}>
                         {JSON.stringify(dictionaryValue(v()))}
                       </Label>
-                      {actions(v())}
-                    </View>
+                      <View style={columns().actions}>{actions(v())}</View>
+                    </>
                   )}
                 </If>
               </View>
-              <If when={tab() === "custom" && compact()}>
+              <If when={stacked()}>
                 {() => (
-                  <View style={{ ...row, gap: 5 }}>
-                    <Label wrap style={{ flex: 1 }}>
+                  <View style={cells}>
+                    <Label wrap style={columns().value}>
                       {JSON.stringify(dictionaryValue(v()))}
                     </Label>
                     {actions(v())}
@@ -405,64 +430,73 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
       </View>
     );
   }
+  function resourceTab(page: Section, label: string, icon: string) {
+    return (
+      <Button
+        id={"dictionary-resource-" + page}
+        bind={(node) => {
+          if (node) resourceTabs.set(page, node);
+          else resourceTabs.delete(page);
+          if (page === activeSection()) revealResourceTab();
+        }}
+        title={"切换到" + label}
+        role="tab"
+        selected={activeSection() === page}
+        icon={small() ? undefined : icon}
+        label={label}
+        style={{
+          height: 32,
+          paddingHorizontal: small() ? 8 : 12,
+          backgroundColor:
+            activeSection() === page ? colors().bg : "transparent",
+          borderBottomLeftRadius: 0,
+          borderBottomRightRadius: 0,
+        }}
+        onPress={() => move(page)}
+      />
+    );
+  }
   function heading() {
     return (
-      <View
+      <Scroll
+        horizontal
+        scrollbar={false}
+        testID="dictionary-resource-tabs"
         style={{
-          ...row,
-          height: 38,
-          gap: 8,
-          alignItems: "flex-end",
+          height: workspaceTabBarHeight,
+          flexShrink: 0,
           backgroundColor: colors().panel,
         }}
       >
         <View
+          role="tablist"
+          accessibilityLabel="字典工作区"
           style={{
             ...row,
-            gap: 5,
-            height: 32,
-            paddingHorizontal: 14,
-            backgroundColor: colors().bg,
-            borderTopLeftRadius: 5,
-            borderTopRightRadius: 5,
+            height: workspaceTabBarHeight,
+            gap: 2,
+            alignItems: "flex-end",
           }}
         >
-          <Glyph name="dictionary" size={16} color={colors().blue} />
-          <Label id="resource-heading" size={14} bold>
-            数据字典
-          </Label>
+          {resourceTab(...routes[0])}
+          {resourceTab(...routes[1])}
+          <If when={small() || modelPage() || hasDraft()}>
+            {() => resourceTab(...routes[2])}
+          </If>
+          <If when={hasDraft()}>
+            {() => resourceTab("model-draft", "模型草稿", "model")}
+          </If>
         </View>
-        <If when={w.modelState.draft()?.owner === owner}>
-          {() => (
-            <Button
-              label="模型草稿"
-              id="model-draft-tab"
-              selected={editing()}
-              role="tab"
-              style={{
-                height: 32,
-                paddingHorizontal: 12,
-                backgroundColor: editing() ? colors().bg : "transparent",
-                borderBottomLeftRadius: 0,
-                borderBottomRightRadius: 0,
-                flexDirection: "row-reverse",
-              }}
-              color={colors().text}
-              onPress={() => move("models")}
-            >
-              <Glyph name="model" color={colors().green} size={16} />
-            </Button>
-          )}
-        </If>
-      </View>
+      </Scroll>
     );
   }
   function dictionary() {
     return (
-      <View style={{ paddingHorizontal: 20 }}>
+      <View style={{ paddingHorizontal: inset() }}>
         <View
           role="tablist"
           accessibilityLabel="数据字典"
+          testID="dictionary-parameter-tabs"
           style={{
             ...row,
             height: 55,
@@ -517,6 +551,7 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
           </Each>
         </View>
         <View
+          testID="dictionary-toolbar"
           style={{
             ...row,
             justifyContent: "space-between",
@@ -527,6 +562,7 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
           }}
         >
           <View
+            testID="dictionary-search-box"
             style={{
               ...row,
               gap: 3,
@@ -551,6 +587,8 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
               placeholder="搜索参数名称或参数描述"
               style={{
                 flex: 1,
+                minWidth: 0,
+                height: 30,
                 borderWidth: 0,
                 paddingHorizontal: 1,
                 backgroundColor: "transparent",
@@ -561,7 +599,7 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
           <If
             when={tab() === "custom"}
             else={
-              <View style={row}>
+              <View style={{ ...row, minHeight: 32 }}>
                 <Toggle
                   label="启用内置参数字典"
                   checked={!!w.project()?.settings?.builtinDictionary}
@@ -580,15 +618,28 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
             }
           >
             {() => (
-              <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+              <View
+                style={{
+                  ...row,
+                  gap: 8,
+                  flexWrap: "wrap",
+                  maxWidth: "100%",
+                  marginLeft: "auto",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <Button
+                  id="dictionary-save-temporary"
                   label="保存临时数据"
                   outline
+                  style={{ height: 32 }}
                   onPress={() => void perform(saveTemporary)}
                 />
                 <Button
+                  id="dictionary-import"
                   label="导入字典"
                   outline
+                  style={{ height: 32 }}
                   onPress={() => {
                     source.set("");
                     format.set("kv");
@@ -596,9 +647,11 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
                   }}
                 />
                 <Button
+                  id="dictionary-add"
                   label="新增参数"
                   bind={(v) => (opener = v)}
                   primary
+                  style={{ height: 32 }}
                   onPress={() => edit()}
                 />
               </View>
@@ -649,94 +702,134 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
         minHeight: 0,
       }}
     >
-      <If
-        when={!small()}
-        else={
-          <Scroll
-            horizontal
-            style={{
-              height: 34,
-              maxHeight: 34,
-              backgroundColor: colors().panel,
-            }}
-          >
-            <View style={{ ...row, gap: 2 }}>
-              <Each of={routes}>{(r) => nav(r()[0], r()[1], r()[2])}</Each>
-            </View>
-          </Scroll>
-        }
-      >
+      <If when={!small()}>
         {() => (
-          <View
+          <Scroll
+            testID="dictionary-sidebar"
             style={{
-              width:
-                windowSize().width >= 1240
-                  ? 314
-                  : windowSize().width <= 900
-                    ? 210
-                    : 286,
+              width: p.sidebarWidth,
+              flexShrink: 0,
               paddingHorizontal: 12,
-              paddingTop: 50,
-              gap: 0,
+              paddingVertical: 12,
               backgroundColor: colors().panel,
               borderRightWidth: 1,
               borderColor: colors().line,
             }}
           >
-            <Each of={routes}>{(r) => nav(r()[0], r()[1], r()[2])}</Each>
-            <View style={{ marginTop: 14 }}>{picker()}</View>
-          </View>
-        )}
-      </If>
-      <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-        <If when={section() === "dictionary" || section() === "models"}>
-          {() => (
-            <Scroll
-              testID="dictionary-scroll"
-              ref={(v) => (scroller = v)}
-              onLayout={(e) => {
-                const h = e.bounds.size.height;
-                if (h > 0 && h !== viewport()) viewport.set(h);
-              }}
-              style={{ flex: 1, minHeight: 0 }}
-            >
-              <View
-                onLayout={(e) => (surfaceHeight = e.bounds.size.height)}
-                style={{
-                  minHeight: editing() ? undefined : viewport(),
-                  flexShrink: 0,
-                }}
-              >
-                {heading()}
-                <If when={!editing()}>{dictionary}</If>
-              </View>
+            <View style={{ ...row, gap: 4, marginBottom: 8 }}>
               <View
                 style={{
-                  padding: editing()
-                    ? windowSize().width <= 560
-                      ? 12
-                      : 16
-                    : 20,
-                  minHeight: editing() ? undefined : viewport(),
-                  flexShrink: 0,
+                  ...row,
+                  flex: 1,
+                  minWidth: 0,
+                  height: 32,
+                  gap: 4,
+                  paddingHorizontal: 8,
+                  borderWidth: 1,
+                  borderColor: colors().line,
+                  borderRadius: 6,
+                  backgroundColor: colors().bg,
                 }}
               >
-                <DataModels
-                  w={w}
-                  editing={editing()}
-                  showEditor={() => move("models")}
-                  back={() => move("dictionary")}
-                  afterApply={() => move("models")}
-                  folderCommand={folderCommand()}
-                  consume={() => folderCommand.set(0)}
+                <Glyph name="search" size={14} />
+                <Field
+                  id="dictionary-model-search"
+                  label="搜索模型名称或目录"
+                  placeholder="搜索模型或目录"
+                  value={modelQuery()}
+                  change={(value) => {
+                    modelQuery.set(value);
+                    if (value.trim() && section() !== "models") move("models");
+                  }}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: 30,
+                    paddingHorizontal: 0,
+                    borderWidth: 0,
+                    backgroundColor: "transparent",
+                  }}
                 />
               </View>
-            </Scroll>
-          )}
-        </If>
+              <Button
+                id="dictionary-create"
+                title="新建模型或目录"
+                icon="add"
+                primary
+                expanded={menu() === "top"}
+                style={{ width: 32, height: 32, paddingHorizontal: 0 }}
+                onPress={() => menu.set(menu() === "top" ? null : "top")}
+              />
+            </View>
+            {picker("top")}
+            <Each of={routes}>{(r) => nav(r()[0], r()[1], r()[2])}</Each>
+            <Button
+              id="dictionary-all-models"
+              label="全部模型"
+              icon="folder"
+              style={{ justifyContent: "flex-start", paddingLeft: 24 }}
+              onPress={() => {
+                modelQuery.set("");
+                move("models");
+              }}
+            />
+            <Button
+              label="＋ 新建"
+              outline
+              expanded={menu() === "bottom"}
+              style={{ height: 32, marginTop: 8, borderStyle: "dashed" }}
+              onPress={() => menu.set(menu() === "bottom" ? null : "bottom")}
+            />
+            {picker("bottom")}
+          </Scroll>
+        )}
+      </If>
+      <View
+        style={{ flex: 1, minWidth: 0, minHeight: 0 }}
+        onLayout={(e) => paneWidth.set(e.bounds.size.width)}
+      >
+        {heading()}
+        <Scroll
+          testID="dictionary-scroll"
+          contentStyle={{ width: "100%" }}
+          style={{
+            display: section() === "dictionary" ? "flex" : "none",
+            flex: 1,
+            minHeight: 0,
+            width: "100%",
+          }}
+        >
+          {dictionary()}
+        </Scroll>
+        <Scroll
+          testID="dictionary-models-scroll"
+          ref={(v) => (modelScroll = v)}
+          contentStyle={{ width: "100%" }}
+          style={{
+            display: modelPage() ? "flex" : "none",
+            flex: 1,
+            minHeight: 0,
+            width: "100%",
+            padding: inset(),
+          }}
+        >
+          <DataModels
+            w={w}
+            query={modelQuery()}
+            editing={section() === "model-draft"}
+            showEditor={() => move("model-draft")}
+            back={() => move("dictionary")}
+            afterApply={() => move("models")}
+            folderCommand={folderCommand()}
+            consume={() => folderCommand.set(0)}
+          />
+        </Scroll>
         <If when={section() === "database-manager"}>
           {() => (
-            <Scroll style={{ flex: 1, padding: 24 }}>
+            <Scroll
+              testID="dictionary-database-scroll"
+              style={{ flex: 1, minHeight: 0, padding: inset() }}
+            >
               <DatabaseManager
                 w={w}
                 back={() => move("dictionary")}
@@ -747,7 +840,7 @@ export function DictionaryWorkspace(p: { w: Workspace }) {
         </If>
         <If when={section() === "database"}>
           {() => (
-            <Scroll style={{ flex: 1, padding: 24 }}>
+            <Scroll style={{ flex: 1, minHeight: 0, padding: inset() }}>
               <DatabaseConnection
                 w={w}
                 manage={() => move("database-manager")}

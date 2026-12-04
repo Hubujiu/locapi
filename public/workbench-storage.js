@@ -23,7 +23,6 @@ const preferences = new Map([
   ["theme", choice("light", "dark")],
   ["send-recognize-mock", choice("off")],
   ["send-jsonify", switchValue],
-  ["compact-ui", boolean],
   ["desktop-close-mode", choice("tray", "quit")],
   ["desktop-close-remember", boolean],
   ["response-layout", choice("stacked", "split")],

@@ -33,7 +33,28 @@ const timeline = (groups, row) =>
     .join("");
 
 function savedRow({ record, time }, selectable) {
-  return `<li class="recent-history-row" data-recent-history-row><div class="recent-history-item">${selectable ? `<input type="checkbox" class="recent-saved-checkbox" data-recent-saved-select="${esc(record.requestId)}" aria-label="选择 ${esc(record.name || "未命名接口")}">` : ""}<button type="button" class="recent-history-open" aria-haspopup="dialog" data-recent-saved-preview="${esc(record.requestId)}"><span class="recent-history-icon" aria-hidden="true">${icon("▤")}</span><span class="method ${/^[A-Z]+$/.test(record.method) ? record.method : ""}">${esc(record.method)}</span><strong data-recent-history-name>${esc(record.name || "未命名接口")}</strong></button></div><div class="recent-history-meta"><time datetime="${esc(time.iso)}">${esc(time.label)}</time></div><span class="recent-version-number">${record.version === 1 ? "起始版本（首次记录）" : "已记录版本 " + record.version}</span></li>`;
+  const id = esc(record.requestId);
+  const name = esc(record.name || uiText("未命名接口"));
+  const action = (key, label, glyph, disabled = false) =>
+    uiHTML`<button type="button" class="ghost" data-recent-saved-action="${key}" data-request-id="${id}" aria-label="${esc(uiText(label))} ${name}" title="${esc(uiText(label))}"${disabled ? " disabled" : ""}>${icon(glyph)}</button>`;
+  return uiHTML`<li class="recent-history-row recent-saved-row" data-recent-history-row>
+    <div class="recent-history-item">
+      ${selectable ? uiHTML`<input type="checkbox" class="recent-saved-checkbox" data-recent-saved-select="${id}" aria-label="选择 ${name}">` : ""}
+      <button type="button" class="recent-history-open" aria-haspopup="dialog" data-recent-saved-preview="${id}">
+        <span class="recent-history-icon" aria-hidden="true">${icon("protocol-http")}</span>
+        <span class="recent-saved-kind">接口</span><strong data-recent-history-name>${name}</strong>
+      </button>
+    </div>
+    <div class="recent-history-meta recent-saved-meta">
+      <span class="recent-saved-avatar" aria-hidden="true">${icon("user-circle")}</span>
+      <span>local ${uiText("最后更新于")} <time datetime="${esc(time.iso)}">${esc(time.label)}</time></span>
+    </div>
+    <div class="recent-saved-actions">
+      ${action("debug", "调试", "curl-code")}
+      ${action("share", "分享", "share")}
+      ${action("trash", "删除", "♲", !selectable)}
+    </div>
+  </li>`;
 }
 
 const emptyHistory = (hidden = false) =>
@@ -46,6 +67,7 @@ export function recentHistoryPage(
   return uiHTML`<div class="page recent-workspace"><section class="recent-http-history" aria-label="最近">
     <div class="recent-history-toolbar">
       <div class="recent-history-tabs" role="tablist" aria-label="最近活动">
+        <span class="recent-history-indicator" aria-hidden="true"></span>
         <button id="recent-saved-tab" type="button" role="tab" aria-controls="recent-saved-panel" aria-selected="true">最近保存</button>
         <button id="recent-sent-tab" type="button" role="tab" aria-controls="recent-sent-panel" aria-selected="false" tabindex="-1">历史发送记录</button>
       </div>
@@ -73,6 +95,8 @@ export function bindRecentHistoryFilter(
     canSelectSaved,
     confirmMoveSaved,
     previewSaved,
+    debugSaved,
+    shareSaved,
   } = {},
 ) {
   const search = root?.querySelector("#recent-history-query");
@@ -98,7 +122,34 @@ export function bindRecentHistoryFilter(
     );
   let receipt,
     selectionVersion = 0,
-    moved = false;
+    moved = false,
+    activeRow,
+    watchOutside;
+  function clearActiveRow() {
+    activeRow?.classList.remove("recent-saved-active");
+    activeRow = undefined;
+    watchOutside?.abort();
+    watchOutside = undefined;
+  }
+  function activateRow(item) {
+    if (activeRow === item) return;
+    clearActiveRow();
+    activeRow = item;
+    item.classList.add("recent-saved-active");
+    watchOutside = new AbortController();
+    item.ownerDocument.addEventListener(
+      "click",
+      (event) => {
+        if (
+          !root.isConnected ||
+          (!item.contains(event.target) &&
+            !event.target.closest("#recent-preview .recent-preview-card"))
+        )
+          clearActiveRow();
+      },
+      { capture: true, signal: watchOutside.signal },
+    );
+  }
   const selectedIds = () =>
     selectedChecks().map((input) => input.dataset.recentSavedSelect);
   const updateSelection = () => {
@@ -124,12 +175,30 @@ export function bindRecentHistoryFilter(
     first?.focus({ preventScroll: true });
   });
   list.addEventListener("click", (event) => {
-    const opener = event.target.closest("[data-recent-saved-preview]");
-    if (!opener || !ready || !active()) return;
+    const item = event.target.closest(".recent-saved-row");
+    if (
+      !item ||
+      event.target.closest("[data-recent-saved-select]") ||
+      !ready ||
+      !active() ||
+      selected !== 1
+    )
+      return;
+    const opener =
+      event.target.closest("[data-recent-saved-action]") ||
+      item.querySelector("[data-recent-saved-preview]");
+    if (opener.disabled) return;
+    const { recentSavedPreview, recentSavedAction, requestId } = opener.dataset;
     const row = receipt.rows.find(
-      (entry) => entry.requestId === opener.dataset.recentSavedPreview,
+      (entry) => entry.requestId === (recentSavedPreview || requestId),
     );
-    if (row) previewSaved(opener, row, receipt);
+    if (!row) return;
+    if (recentSavedPreview) {
+      activateRow(item);
+      previewSaved(opener, row, receipt);
+    } else if (recentSavedAction === "debug") debugSaved?.(row);
+    else if (recentSavedAction === "share") shareSaved?.(opener, row);
+    else if (recentSavedAction === "trash") moveRows(opener, [row.requestId]);
   });
   list.addEventListener("change", (event) => {
     if (!event.target.matches("[data-recent-saved-select]")) return;
@@ -147,8 +216,7 @@ export function bindRecentHistoryFilter(
     },
     true,
   );
-  move.addEventListener("click", () => {
-    const ids = selectedIds();
+  function moveRows(opener, ids) {
     const previous = receipt;
     const version = selectionVersion;
     const current = () => {
@@ -162,6 +230,12 @@ export function bindRecentHistoryFilter(
         !canSelectSaved?.(previous)
       )
         return false;
+      if (opener !== move)
+        return (
+          opener.isConnected &&
+          !opener.closest("[hidden]") &&
+          opener.closest(".recent-history-day").open
+        );
       const latestIds = selectedIds();
       return (
         ids.length === latestIds.length &&
@@ -173,25 +247,33 @@ export function bindRecentHistoryFilter(
       ids,
       receipt: previous,
       current,
-      opener: move,
+      opener,
       applied: () => {
         moved = true;
         clearSelection();
         list.querySelectorAll("[data-recent-saved-select]").forEach((input) => {
           input.disabled = true;
         });
+        list
+          .querySelectorAll('[data-recent-saved-action="trash"]')
+          .forEach((button) => {
+            button.disabled = true;
+          });
         summary.hidden = false;
         summary.textContent =
           "所选接口已在项目草稿中移到回收站；点击「保存项目」才会写入。";
       },
     });
-  });
+  }
+  move.addEventListener("click", () => moveRows(move, selectedIds()));
   const reload = root.querySelector("#recent-saved-reload");
   const counter = root.querySelector("#recent-history-count");
   const tabs = [
     root.querySelector("#recent-sent-tab"),
     root.querySelector("#recent-saved-tab"),
   ];
+  const indicator = root.querySelector(".recent-history-indicator");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const drafts = ["", ""];
   const priorDisclosure = new WeakMap();
   let selected = 1,
@@ -246,6 +328,7 @@ export function bindRecentHistoryFilter(
       root.isConnected && active() && selected === 1 && generation === ticket;
     ready = false;
     clearSelection();
+    clearActiveRow();
     receipt = undefined;
     list.replaceChildren();
     summary.hidden = false;
@@ -280,7 +363,15 @@ export function bindRecentHistoryFilter(
   };
   const select = (index, focus = false) => {
     if (selected !== index) {
-      if (selected) clearSelection();
+      // Start a reversal at the position currently on screen.
+      const from = reducedMotion.matches
+        ? null
+        : indicator.getBoundingClientRect();
+      indicator.getAnimations().forEach((animation) => animation.cancel());
+      if (selected) {
+        clearSelection();
+        clearActiveRow();
+      }
       drafts[selected] = search.value;
       selected = index;
       generation++;
@@ -293,6 +384,23 @@ export function bindRecentHistoryFilter(
         tab.tabIndex = position === index ? 0 : -1;
         tab.setAttribute("aria-selected", String(position === index));
       }
+      if (from) {
+        const target = indicator.getBoundingClientRect();
+        indicator.animate(
+          [
+            {
+              transform: `translateX(${from.left - target.left}px) scaleX(${from.width / target.width})`,
+            },
+            { transform: "none" },
+          ],
+          {
+            duration: 460,
+            easing: getComputedStyle(indicator)
+              .getPropertyValue("--navigation-spring")
+              .trim(),
+          },
+        );
+      }
       sent.hidden = index === 1;
       saved.hidden = index === 0;
       if (index) void refresh();
@@ -304,7 +412,10 @@ export function bindRecentHistoryFilter(
     if (focus) tabs[index].focus();
   };
   search.addEventListener("input", () => {
-    if (selected) clearSelection();
+    if (selected) {
+      clearSelection();
+      clearActiveRow();
+    }
     filter();
   });
   reload.addEventListener("click", () => {

@@ -391,7 +391,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
                   style={{
                     ...row,
                     flexWrap: "wrap",
-                    paddingHorizontal: 12,
+                    paddingHorizontal: small() ? 4 : 12,
                     backgroundColor: colors().top,
                   }}
                 >

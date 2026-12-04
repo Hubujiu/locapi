@@ -10,6 +10,7 @@ import {
   View,
   windowSize,
   type JSX,
+  type PressEvent,
   type ViewStyle,
 } from "nsh";
 import { Input, Menu, MenuItem, Select, Tooltip } from "nsh/base";
@@ -31,8 +32,10 @@ const light = {
   subtle: "#f7f9fc",
   panel: "#f4f6fa",
   top: "#eef1f7",
-  topGradient: "linear-gradient(180deg,#f5f7fb,#edf0f7)",
-  rail: "linear-gradient(180deg,#f2f5fa,#ebeff6)",
+  shellGradient: "linear-gradient(145deg,#e5ebf8,#f4f6fa)",
+  shellTint:
+    "linear-gradient(145deg,rgba(225,234,252,0.75),rgba(245,248,254,0.64))",
+  cardShadow: "0 3px 12px rgba(30,47,79,0.10)",
   line: "#e2e6ef",
   edge: "#cdd4e3",
   muted: "#687387",
@@ -54,8 +57,10 @@ const dark = {
   subtle: "#181d28",
   panel: "#10141c",
   top: "#0c0f16",
-  topGradient: "linear-gradient(180deg,#10141e,#0b0e15)",
-  rail: "linear-gradient(180deg,#0f131c,#0b0e15)",
+  shellGradient: "linear-gradient(145deg,#1c2539,#10141c)",
+  shellTint:
+    "linear-gradient(145deg,rgba(24,34,54,0.83),rgba(11,16,25,0.78))",
+  cardShadow: "0 3px 12px rgba(0,0,0,0.28)",
   line: "#232b3c",
   edge: "#323e56",
   muted: "#8291ab",
@@ -141,17 +146,22 @@ export function Button(p: {
   id?: string;
   label?: string;
   title?: string;
+  description?: string;
+  tooltip?: string;
   icon?: string;
   size?: number;
   primary?: boolean;
   gradient?: boolean;
   selected?: boolean;
   pressed?: boolean;
+  current?: "page";
   role?: "button" | "tab";
   expanded?: boolean;
   outline?: boolean;
   disabled?: boolean;
-  onPress?: () => void;
+  onPress?: (event: PressEvent) => void;
+  revealOnKeyboardFocus?: boolean;
+  pointerHighlight?: boolean;
   onFocusChange?: (focused: boolean) => void;
   onKey?: (key: string) => void;
   keys?: readonly string[];
@@ -164,13 +174,17 @@ export function Button(p: {
   const ink = () =>
     p.color ||
     (p.primary ? "#ffffff" : p.selected ? colors().blue : colors().secondary);
+  const tooltip = () =>
+    p.tooltip || p.description || (p.icon ? p.title : undefined);
+  const pointerHighlight = () => !p.current && p.pointerHighlight !== false;
   return (
     <View
       ref={(v) => p.bind?.(v)}
       testID={p.id}
       accessibilityLabel={p.title || p.label}
+      accessibilityDescription={p.description}
       tooltip={
-        p.icon && p.title ? (
+        tooltip() ? (
           <Tooltip
             style={{
               paddingHorizontal: 8,
@@ -184,7 +198,7 @@ export function Button(p: {
             endingStyle={{ opacity: 0 }}
           >
             <Label size={12} color={colors().bg}>
-              {p.title}
+              {tooltip()}
             </Label>
           </Tooltip>
         ) : undefined
@@ -195,9 +209,11 @@ export function Button(p: {
           ? { selected: !!p.selected }
           : p.pressed !== undefined
             ? { pressed: p.pressed }
-            : p.expanded === undefined
-              ? undefined
-              : { expanded: p.expanded }
+            : p.current
+              ? { current: p.current }
+              : p.expanded === undefined
+                ? undefined
+                : { expanded: p.expanded }
       }
       focusable={!p.disabled && p.tabStop !== false}
       captureKeys={
@@ -237,15 +253,24 @@ export function Button(p: {
         ...p.style,
       }}
       hoverStyle={{
-        backgroundColor: p.primary ? colors().blueHover : colors().hover,
+        backgroundColor: !pointerHighlight()
+          ? "transparent"
+          : p.primary
+            ? colors().blueHover
+            : colors().hover,
       }}
       activeStyle={{
-        backgroundColor: p.primary ? colors().blueDown : colors().soft,
+        backgroundColor: !pointerHighlight()
+          ? "transparent"
+          : p.primary
+            ? colors().blueDown
+            : colors().soft,
       }}
       focusVisibleStyle={{
         outlineWidth: 2,
         outlineOffset: 1,
         outlineColor: colors().blue,
+        opacity: p.revealOnKeyboardFocus ? 1 : undefined,
       }}
     >
       <If when={p.icon}>

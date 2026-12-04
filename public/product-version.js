@@ -28,15 +28,10 @@ export function productVersionMarkup() {
 }
 
 export function updateProductVersion(root, build) {
-  const footer = root?.querySelector("#product-version-footer");
-  if (footer)
-    footer.textContent = build.version
-      ? "Local API " + build.version
-      : "Local API";
   const label = root?.querySelector("#appearance-version-text");
   if (label)
     label.textContent =
       uiText(build.label) +
-      (root.ownerDocument?.documentElement?.lang === "en" ? ": " : "：") +
+      (label.ownerDocument.documentElement.lang === "en" ? ": " : "：") +
       (build.version || uiText("未获取"));
 }

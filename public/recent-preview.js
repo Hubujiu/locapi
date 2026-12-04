@@ -1,4 +1,4 @@
-import { uiHTML } from "./workbench-language.js";
+import { uiHTML, uiText } from "./workbench-language.js";
 import { escapeCode as esc, highlightJSON } from "./code-format.js";
 import { httpResponseHeaderRows } from "./http-response-headers.js";
 import { prettyResponseJSON } from "./http-success-response.js";
@@ -44,11 +44,16 @@ const heading = (mark, label) => `<h3>${icon(mark)}${label}</h3>`;
 export function savedPreviewContent({
   definition,
   updated,
+  version,
   status,
   origin,
   projectId,
 }) {
   const auth = definition.auth?.type;
+  const versionLabel =
+    version === 1
+      ? uiText("起始版本（首次记录）")
+      : uiText("已记录版本") + " " + version;
   const requestParams = [
     ["Header", pairs(definition.headers)],
     ["Query", pairs(definition.query)],
@@ -66,7 +71,7 @@ export function savedPreviewContent({
   ]);
   return uiHTML`<div class="recent-preview-title"><h2>${esc(definition.name || "未命名接口")}</h2>${status ? `<span class="recent-preview-chip">${esc(status)}</span>` : ""}</div>
     <div class="recent-preview-address">${method(definition.method || "")}<span>${esc(definition.url)}</span></div>
-    <p class="recent-preview-meta muted">更新时间 <time datetime="${esc(updated)}">${esc(new Date(updated).toLocaleString("zh-CN", { hour12: false }))}</time></p>
+    <p class="recent-preview-meta muted"><span>更新时间 <time datetime="${esc(updated)}">${esc(new Date(updated).toLocaleString("zh-CN", { hour12: false }))}</time></span>${version ? `<span>${esc(versionLabel)}</span>` : ""}</p>
     ${definition.description ? `<p class="recent-preview-description">${esc(definition.description)}</p>` : ""}
     <section class="recent-preview-section">${heading("env-settings", "请求参数")}
       <p class="recent-preview-auth">认证方式 <span class="recent-preview-chip">${esc(auth && auth !== "none" ? auth : definition.inheritAuth ? "继承上级配置" : "无需认证")}</span></p>
@@ -124,12 +129,67 @@ export async function openRecentPreview(
   dialog,
   { kind, opener, render, exportRecord },
 ) {
-  if (dialog.open) return;
+  const workspace = opener.closest(".workspace");
+  if (!workspace || dialog.open) return;
+  const card = dialog.querySelector(".recent-preview-card");
+  const scrim = dialog.querySelector(".recent-preview-scrim");
   const content = dialog.querySelector(".recent-preview-content");
   const close = dialog.querySelector("[data-recent-preview-close]");
   const download = dialog.querySelector("[data-recent-preview-download]");
   const controller = new AbortController();
   const { signal } = controller;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const outside = "translateX(calc(100% + 12px))";
+  let motion = [];
+  let closing = false;
+  const syncFrame = () => {
+    if (!workspace.isConnected) {
+      dialog.close();
+      return;
+    }
+    const { x, y, width, height } = workspace.getBoundingClientRect();
+    Object.assign(dialog.style, {
+      left: `${x}px`,
+      top: `${y}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+    });
+  };
+  const layout = new ResizeObserver(syncFrame);
+  function slide(opening) {
+    const transform = opening ? outside : getComputedStyle(card).transform;
+    const opacity = opening ? "0" : getComputedStyle(scrim).opacity;
+    for (const animation of motion) animation.cancel();
+    const timing = {
+      duration: opening ? 240 : 180,
+      easing: opening ? "cubic-bezier(.2,.7,.25,1)" : "ease-in",
+      fill: "both",
+    };
+    const end = { transform: opening ? "none" : outside };
+    motion = [
+      card.animate([{ transform }, end], timing),
+      scrim.animate(
+        [
+          { transform, opacity },
+          { ...end, opacity: opening ? 1 : 0 },
+        ],
+        timing,
+      ),
+    ];
+    return motion[0].finished;
+  }
+  async function dismiss() {
+    if (closing || !dialog.open) return;
+    closing = true;
+    if (!reducedMotion.matches) {
+      try {
+        await slide(false);
+      } catch {
+        return;
+      }
+    }
+    dialog.close();
+  }
   dialog.dataset.kind = kind;
   download.hidden = !exportRecord;
   download.onclick = exportRecord || null;
@@ -140,26 +200,36 @@ export async function openRecentPreview(
     "close",
     () => {
       controller.abort();
+      layout.disconnect();
+      for (const animation of motion) animation.cancel();
       download.onclick = null;
       content.replaceChildren();
       if (opener.isConnected) opener.focus({ preventScroll: true });
     },
     { once: true },
   );
-  close.addEventListener("click", () => dialog.close(), { signal });
+  close.addEventListener("click", dismiss, { signal });
   dialog.addEventListener(
-    "click",
+    "cancel",
     (event) => {
-      if (event.target === dialog) {
-        const box = dialog.getBoundingClientRect();
-        if (event.clientX < box.left || event.clientX > box.right)
-          dialog.close();
-      }
+      event.preventDefault();
+      void dismiss();
     },
     { signal },
   );
+  dialog.addEventListener(
+    "click",
+    (event) => {
+      if (event.target === dialog) void dismiss();
+    },
+    { signal },
+  );
+  window.addEventListener("resize", syncFrame, { signal });
+  syncFrame();
   dialog.showModal();
-  close.focus();
+  layout.observe(workspace);
+  if (!reducedMotion.matches) void slide(true).catch(() => {});
+  close.focus({ preventScroll: true });
   try {
     const html = await render(signal);
     if (signal.aborted || !dialog.open) return;

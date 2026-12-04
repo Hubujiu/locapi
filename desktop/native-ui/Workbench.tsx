@@ -16,6 +16,7 @@ import { isDirectoryClipboard } from "../../public/directory-clipboard.js";
 import {
   WorkspaceTabItem,
   WorkspaceTabMenu,
+  workspaceTabBarHeight,
   type WorkspaceTab,
 } from "./WorkspaceTabs";
 import { ProjectCreation } from "./ProjectCreation";
@@ -38,8 +39,10 @@ import {
   setColorScheme,
   signal,
   windowSize,
+  type ViewStyle,
 } from "nsh";
 import { AlertDialog, TextView } from "nsh/base";
+import { titleBar } from "nsh/desktop";
 import { createWorkspace, type Pane, type RecordData } from "./workspace";
 import {
   Button,
@@ -86,15 +89,50 @@ import { Resources } from "./Resources";
 import { RecycleBin } from "./RecycleBin";
 import { activeFolderPaths } from "../../public/folder-tree.js";
 
-const pages: [Pane, string, string][] = [
-  ["recent", "最近", "◷"],
-  ["apis", "APIs", "▤"],
-  ["docs", "文档", "▧"],
-  ["dictionary", "字典", "♧"],
-  ["settings", "配置", "⚙"],
-  ["git", "Git", "⑂"],
-  ["trash", "回收站", "♲"],
+const pages: [Pane, string][] = [
+  ["recent", "最近"],
+  ["apis", "APIs"],
+  ["docs", "文档"],
+  ["dictionary", "字典"],
+  ["settings", "配置"],
+  ["git", "Git"],
+  ["trash", "回收站"],
 ];
+
+function RailIcon(p: { page: Pane; selected: boolean }) {
+  const layer = (visible: boolean, hiddenScale: number): ViewStyle => ({
+    opacity: visible ? 1 : 0,
+    transform: [{ scale: visible ? 1 : hiddenScale }],
+    transitionProperty: reduceMotion() ? "none" : "opacity, transform",
+    transitionTimingFunction: "spring(285, 24)",
+  });
+  return (
+    <View accessibilityElementsHidden style={{ width: 18, height: 18 }}>
+      <View style={layer(!p.selected, 0.86)}>
+        <Glyph name={"nav-" + p.page + "-outline"} size={18} />
+      </View>
+      <If when={p.page !== "git" && p.page !== "trash"}>
+        {() => (
+          <View
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              ...layer(p.selected, 0.72),
+            }}
+          >
+            <Glyph
+              name={"nav-" + p.page + "-filled"}
+              size={18}
+              color={colors().blue}
+            />
+          </View>
+        )}
+      </If>
+    </View>
+  );
+}
+
 const createItems = [
   ["HTTP", "protocol-http"],
   ["Event Stream Request", "protocol-sse"],
@@ -221,8 +259,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   const planState = () => planWorkspaces.get(w.project()?.id);
   const width = () => windowSize().width,
     expanded = signal(false),
-    split = signal(false),
-    compact = signal(false);
+    split = signal(false);
   const manualImport = signal<{
     project: string;
     pane: Pane;
@@ -299,15 +336,16 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     refAppearance: any,
     refPanelClose: any,
     panelSequence = 0;
-  const welcome = () =>
-    w.pane() === "apis" && !!w.project() && !w.current() && !activeWire();
-  const documentOrWelcome = () => w.pane() === "docs" || welcome();
   const treePane = () => ["apis", "docs", "directory"].includes(w.pane());
   const narrowWorkspace = () => treePane() && width() <= 650;
-  const railWidth = () =>
-    narrowWorkspace() || (w.pane() === "settings" && width() <= 650) ? 44 : 50;
+  const cardGap = 6;
+  const railButtonWidth = () => (width() <= 650 ? 40 : 46);
+  const railWidth = () => railButtonWidth() + 4 + cardGap;
   const visibleSide = () => width() >= 610 || treePane();
-  const narrowChrome = () => width() < (610 * textScale()) / 100;
+  const toolbarWidth = () => width() - titleBar().left - titleBar().right;
+  const compactToolbar = () => toolbarWidth() < (610 * textScale()) / 100;
+  const showPlanLabel = () => toolbarWidth() >= 1000 && !compactToolbar();
+  const cardBorder = 1;
   const sideLimit = () =>
     Math.min(370, Math.max(124, Math.floor(width() * 0.42)));
   const boundedSide = (n: number) =>
@@ -319,17 +357,9 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           ? 155
           : width() <= 900
             ? 210
-            : width() >= 1240 &&
-                (w.pane() === "docs" ||
-                  (w.pane() === "apis" &&
-                    !activeWire() &&
-                    !!w.current() &&
-                    w.mode() === "调试" &&
-                    !split()))
+            : width() >= 1360
               ? 305
-              : activeWire() || documentOrWelcome() || w.pane() === "directory"
-                ? 286
-                : 263),
+              : 263),
     );
   const storeSide = (n: number) => {
     side.set(boundedSide(n));
@@ -562,7 +592,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     const viewport = windowSize(),
       panelWidth = popupWidth(),
       panelHeight = createHeight();
-    const sidebarRight = railWidth() + sideWidth();
+    const sidebarRight = railWidth() + cardBorder + sideWidth();
     void trigger.measure().then((bounds: any) => {
       if (!bounds || seq !== panelSequence || popup() !== "create") return;
       const center = bounds.pagePosition.x + bounds.bounds.size.width / 2;
@@ -727,14 +757,11 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     textScale.set([80, 90, 100, 110, 120].includes(scale) ? scale : 100);
     locale.set(prefs["workbench-language"] === "en" ? "en" : "zh-CN");
     split.set(prefs["response-layout"] === "split");
-    compact.set(prefs["compact-ui"] === "true");
     const saved = Number(prefs["api-sidebar-width"]);
     if (saved >= 124 && saved <= 420) side.set(Math.min(370, saved));
   });
   const changeSplit = (value: boolean) =>
     w.act(() => w.prefer("response-layout", value ? "split" : "stacked"));
-  const changeCompact = () =>
-    w.act(() => w.prefer("compact-ui", String(!compact())));
   const projectWires = () =>
     wires().filter((t) => t.project === w.project()?.id);
   const unsaved = () =>
@@ -1512,17 +1539,6 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                 }}
                 onPress={() => scrollTabs(1)}
               />
-              <Button
-                title={caption("精简模式")}
-                icon="▤"
-                size={12}
-                style={{
-                  width: 24,
-                  height: 24,
-                  paddingHorizontal: 0,
-                }}
-                onPress={changeCompact}
-              />
             </View>
           )}
         </If>
@@ -1572,28 +1588,31 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     <View
       style={{
         flex: 1,
-        backgroundColor: colors().bg,
+        backgroundImage:
+          platform.os === "windows" || platform.os === "macos"
+            ? colors().shellTint
+            : colors().shellGradient,
         // GTK paints overlays in a separate layer and supports filters on their source.
         filter:
           platform.os === "linux" && blurredDialogs() ? "blur(3px)" : undefined,
       }}
     >
       <View
+        desktop={{ windowDrag: true }}
         style={{
           ...row,
-          height: 44,
-          borderBottomWidth: 1,
-          borderColor: colors().line,
-          backgroundImage: colors().topGradient,
-          paddingHorizontal: 14,
+          height: titleBar().height || 48,
+          flexShrink: 0,
+          gap: compactToolbar() ? 4 : 8,
+          paddingLeft: titleBar().left + (compactToolbar() ? 8 : 14),
+          paddingRight: titleBar().right + (compactToolbar() ? 4 : 10),
         }}
       >
         <View
           style={{
             ...row,
-            ...(narrowChrome() ? { flexShrink: 0 } : { flex: 1 }),
-            minWidth: 0,
-            gap: 8,
+            flexShrink: 0,
+            gap: compactToolbar() ? 3 : 8,
           }}
         >
           <View
@@ -1609,14 +1628,14 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           >
             <Glyph name="brand" size={19} color="#ffffff" />
           </View>
-          <If when={!narrowChrome()}>
+          <If when={!compactToolbar()}>
             {() => (
               <Label size={16} bold>
                 Local API
               </Label>
             )}
           </If>
-          <If when={width() >= 830}>
+          <If when={toolbarWidth() >= 830 && !compactToolbar()}>
             {() => (
               <View
                 style={{
@@ -1632,6 +1651,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
             )}
           </If>
           <ProjectTopMenu
+            compact={toolbarWidth() <= 530 || compactToolbar()}
             expanded={topMenuOpen.set}
             disabled={
               !w.project() || !!w.running() || w.saving() || !!w.lifecycle()
@@ -1643,8 +1663,10 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
         <View
           style={{
             ...row,
-            gap: narrowChrome() ? 3 : 8,
-            ...(narrowChrome() ? { flex: 1, minWidth: 0 } : {}),
+            flex: 1,
+            minWidth: 0,
+            justifyContent: "center",
+            gap: compactToolbar() ? 3 : 8,
           }}
         >
           <Button
@@ -1652,9 +1674,13 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
             title={caption("选择项目")}
             icon="folder"
             style={
-              narrowChrome()
+              compactToolbar()
                 ? { flex: 1, minWidth: 0 }
-                : { maxWidth: Math.min(228, width() * 0.22) }
+                : {
+                    minWidth: 0,
+                    flexShrink: 1,
+                    maxWidth: Math.min(228, toolbarWidth() * 0.22),
+                  }
             }
             bind={(v) => {
               refProject = v;
@@ -1669,7 +1695,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
             </Label>
             <Glyph name="chevron-down" size={12} />
           </Button>
-          <If when={width() >= 840}>
+          <If when={toolbarWidth() >= 840 && !compactToolbar()}>
             {() => (
               <Button
                 label={caption("打开位置")}
@@ -1686,34 +1712,35 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           <Button
             id="save-project"
             title={caption("保存项目")}
-            label={narrowChrome() ? undefined : caption("保存项目")}
-            icon={narrowChrome() ? "save" : undefined}
-            style={{ width: narrowChrome() ? 32 : 78 }}
+            description={caption(unsaved() ? "未保存" : "已保存")}
+            label={compactToolbar() ? undefined : caption("保存项目")}
+            icon={compactToolbar() ? "save" : undefined}
+            selected={unsaved()}
+            style={{ width: compactToolbar() ? 32 : 78 }}
             onPress={() => w.act(saveAll)}
           />
         </View>
         <View
           style={{
             ...row,
-            ...(narrowChrome() ? { flexShrink: 0 } : { flex: 1 }),
-            justifyContent: "flex-end",
-            gap: 5,
+            flexShrink: 0,
+            gap: compactToolbar() ? 2 : 5,
           }}
         >
           <Button
             id="top-plans"
             title={caption("AI执行计划")}
-            label={width() >= 1000 ? caption("AI执行计划") : undefined}
+            label={showPlanLabel() ? caption("AI执行计划") : undefined}
             icon="plan-play"
-            size={width() >= 1000 ? 12 : 15}
+            size={showPlanLabel() ? 12 : 15}
             selected={w.pane() === "plans"}
             style={
-              width() < 1000 ? { width: 28, paddingHorizontal: 0 } : undefined
+              showPlanLabel() ? undefined : { width: 28, paddingHorizontal: 0 }
             }
             disabled={!w.project()}
             onPress={() => enterPage("plans")}
           />
-          <If when={width() >= 860}>
+          <If when={toolbarWidth() >= 860 && !compactToolbar()}>
             {() => (
               <Button
                 id="mcp-status"
@@ -1730,6 +1757,19 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
             icon={w.theme() === "dark" ? "theme-sun" : "theme-moon"}
             onPress={() => w.act(w.setTheme)}
           />
+          <Button
+            id="appearance-settings"
+            title={caption("设置")}
+            label={compactToolbar() ? undefined : caption("设置")}
+            icon="appearance"
+            style={
+              compactToolbar() ? { width: 30, paddingHorizontal: 0 } : undefined
+            }
+            bind={(v) => {
+              refAppearance = v;
+            }}
+            onPress={() => show("appearance")}
+          />
         </View>
       </View>
       <View style={{ ...row, alignItems: "stretch", flex: 1, minHeight: 0 }}>
@@ -1738,9 +1778,6 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
             width: railWidth(),
             alignItems: "center",
             paddingVertical: 8,
-            borderRightWidth: 1,
-            borderColor: colors().line,
-            backgroundImage: colors().rail,
           }}
         >
           <Each of={pages} key={(v) => v[0]}>
@@ -1766,9 +1803,14 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                       : undefined
                   }
                   title={caption(page()[1])}
-                  selected={requestRail(page()[0])}
+                  tooltip={
+                    page()[0] === "git"
+                      ? caption("在项目位置打开终端")
+                      : undefined
+                  }
+                  current={requestRail(page()[0]) ? "page" : undefined}
                   style={{
-                    width: railWidth() - 4,
+                    width: railButtonWidth(),
                     height: windowSize().height >= 580 ? 48 : 43,
                     flexDirection: "column",
                     paddingHorizontal: 0,
@@ -1776,51 +1818,40 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                   }}
                   onPress={() => enterPage(page()[0])}
                 >
-                  <Glyph
-                    name={page()[2]}
-                    size={18}
-                    color={
-                      requestRail(page()[0]) ? colors().blue : colors().muted
-                    }
+                  <RailIcon
+                    page={page()[0]}
+                    selected={requestRail(page()[0])}
                   />
-                  <Label
-                    size={12}
-                    bold={requestRail(page()[0])}
-                    color={
-                      requestRail(page()[0]) ? colors().blue : colors().muted
-                    }
-                  >
+                  <Label size={12} color={colors().muted}>
                     {caption(page()[1])}
                   </Label>
                 </Button>
-                <If when={requestRail(page()[0])}>
-                  {() => (
-                    <View
-                      style={{
-                        position: "absolute",
-                        left: -1,
-                        top: 10,
-                        bottom: 10,
-                        width: 3,
-                        borderRadius: 2,
-                        backgroundColor: colors().blue,
-                        pointerEvents: "none",
-                      }}
-                    />
-                  )}
-                </If>
               </View>
             )}
           </Each>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View
-            style={{ ...row, alignItems: "stretch", flex: 1, minHeight: 0 }}
+            testID="workspace-card"
+            style={{
+              ...row,
+              alignItems: "stretch",
+              flex: 1,
+              minHeight: 0,
+              marginTop: 4,
+              marginRight: width() <= 650 ? cardGap : 10,
+              marginBottom: cardGap,
+              backgroundColor: colors().bg,
+              borderWidth: cardBorder,
+              borderColor: colors().line,
+              borderRadius: 14,
+              boxShadow: colors().cardShadow,
+              overflow: "hidden",
+            }}
           >
             <If
               when={
                 visibleSide() &&
-                !compact() &&
                 ![
                   "recent",
                   "settings",
@@ -1833,6 +1864,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
             >
               {() => (
                 <View
+                  testID="workspace-tree-sidebar"
                   style={{
                     width: sideWidth(),
                     backgroundColor: colors().panel,
@@ -2021,7 +2053,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                     }}
                     style={{
                       position: "absolute",
-                      right: -2,
+                      right: 0,
                       top: 0,
                       bottom: 0,
                       width: 5,
@@ -2059,10 +2091,9 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                 </View>
               )}
             </If>
-            <View
-              style={{ flex: 1, minWidth: 0, backgroundColor: colors().bg }}
-            >
+            <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
               <View
+                testID="workspace-tabs-frame"
                 style={{
                   ...row,
                   display: [
@@ -2075,8 +2106,8 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                   ].includes(w.pane())
                     ? "none"
                     : "flex",
-                  height: activeWire() || documentOrWelcome() ? 43 : 38,
-                  paddingRight: narrowWorkspace() ? 8 : 16,
+                  height: workspaceTabBarHeight,
+                  paddingRight: narrowWorkspace() ? 1 : 16,
                   backgroundColor: colors().panel,
                   borderBottomWidth: 1,
                   borderColor: colors().line,
@@ -2111,7 +2142,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                     }}
                     style={{
                       ...row,
-                      height: activeWire() || documentOrWelcome() ? 42 : 37,
+                      height: workspaceTabBarHeight - 1,
                       alignItems: "flex-end",
                       gap: 2,
                     }}
@@ -2172,8 +2203,14 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                             else={
                               <Resources
                                 w={w}
+                                sidebarWidth={sideWidth()}
                                 saveDirectory={saveActiveDirectory}
                                 directoryControls={directoryControls}
+                                openDebug={(id) => {
+                                  chooseRequest(id);
+                                  w.mode.set("调试");
+                                  focusWorkspaceTab();
+                                }}
                                 openProtocol={(kind, item) => {
                                   const owner = w.project()!;
                                   const saved = directoryResourceList(
@@ -2241,6 +2278,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                         {() => (
                           <ProjectSettings
                             w={w}
+                            sidebarWidth={sideWidth()}
                             section={settingsPage}
                             archive={archive}
                             exportProject={openExport}
@@ -2339,86 +2377,6 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                 )}
               </If>
             </View>
-          </View>
-          <View
-            style={{
-              ...row,
-              height: 26,
-              paddingHorizontal: 8,
-              borderTopWidth: 1,
-              borderColor: colors().line,
-              backgroundColor: colors().panel,
-            }}
-          >
-            <If when={visibleSide()}>
-              {() => (
-                <Button
-                  label={compact() ? "完整模式" : "‹ 精简模式"}
-                  size={10}
-                  style={{ height: 22 }}
-                  onPress={changeCompact}
-                />
-              )}
-            </If>
-            <If when={!narrowChrome()}>
-              {() => (
-                <Label
-                  size={10}
-                  color={colors().muted}
-                  style={{
-                    minWidth: 0,
-                    flexShrink: 1,
-                    maxWidth: width() * 0.35,
-                  }}
-                >
-                  ◈ 本地工作空间　/　{w.project()?.name}　
-                </Label>
-              )}
-            </If>
-            <Label
-              size={10}
-              color={unsaved() ? colors().amber : colors().green}
-            >
-              {unsaved() ? "● 有未保存修改" : "✓ 已保存"}
-            </Label>
-            <View style={{ flex: 1 }} />
-            <If
-              when={
-                ![
-                  "recent",
-                  "settings",
-                  "shares",
-                  "plans",
-                  "dictionary",
-                  "protocols",
-                ].includes(w.pane())
-              }
-            >
-              {() => (
-                <Button
-                  label={split() ? "上下布局" : "左右布局"}
-                  size={10}
-                  onPress={() => changeSplit(!split())}
-                />
-              )}
-            </If>
-            <If when={!narrowChrome()}>
-              {() => (
-                <Label size={10} color={colors().muted}>
-                  Local API {w.version()}
-                </Label>
-              )}
-            </If>
-            <Button
-              id="appearance-settings"
-              label={caption("设置")}
-              icon="appearance"
-              size={10}
-              bind={(v) => {
-                refAppearance = v;
-              }}
-              onPress={() => show("appearance")}
-            />
           </View>
         </View>
       </View>
@@ -3023,11 +2981,16 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           />
         )}
       </If>
-      <If
-        when={w.shareEditor() && w.shareEditor()?.project === w.project()?.id}
+      <Each
+        of={
+          w.shareEditor() && w.shareEditor()?.project === w.project()?.id
+            ? [w.shareEditor()!]
+            : []
+        }
+        key={(seed) => seed.ref || seed.id || seed.kind || "custom"}
       >
-        {() => {
-          const seed = w.shareEditor()!;
+        {(item) => {
+          const seed = item();
           return (
             <ShareEditor
               w={w}
@@ -3040,7 +3003,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
             />
           );
         }}
-      </If>
+      </Each>
       <If when={w.notice()}>
         {() => (
           <View

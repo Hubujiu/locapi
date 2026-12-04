@@ -14,12 +14,20 @@ try {
   app = await createApp({ root, port: 0 });
   const owner = await app.store.create("Project with shares");
   const savedName = "Saved order API";
+  owner.settings.attributes = [
+    { key: "audience", label: "可见范围", type: "string" },
+    { key: "internal-note", label: "内部备注", type: "string" },
+  ];
   owner.requests.push(
     normalizeRequest({
       id: "saved",
       name: savedName,
       folder: "Orders",
       url: "http://127.0.0.1:1/orders",
+      attributes: {
+        audience: "External consumers",
+        "internal-note": "Internal only",
+      },
     }),
     normalizeRequest({
       id: "unshared",
@@ -269,6 +277,55 @@ try {
     persisted.description,
     "Project description saved independently.",
   );
+
+  await page.locator('.rail [data-page="history"]').click();
+  const recentRow = page
+    .locator(".recent-saved-row")
+    .filter({ hasText: savedName });
+  const shareAction = recentRow.getByRole("button", {
+    name: "分享 " + savedName,
+    exact: true,
+  });
+  await recentRow.hover();
+  await shareAction.click();
+  await link.waitFor();
+  assert(await editor.getByRole("textbox", { name: "分享名称" }).isHidden());
+  assert.equal(await editor.getByText(savedName, { exact: true }).count(), 1);
+  await saveWith(() => editor.getByLabel("有效期").selectOption("30"));
+  await editor.locator(".share-field-chooser summary").click();
+  await saveWith(() =>
+    editor.getByRole("checkbox", { name: "可见范围" }).check(),
+  );
+  await updateAccess("password");
+  const quickAddress = await link.getAttribute("href");
+  const quickGuest = await browser.newContext();
+  const quickReader = await quickGuest.newPage();
+  await quickReader.goto(quickAddress);
+  await quickReader.locator("#password").fill(await password.inputValue());
+  await quickReader.locator("#password").press("Enter");
+  await quickReader.getByText("External consumers", { exact: true }).waitFor();
+  assert.equal(
+    await quickReader.getByText("Internal only", { exact: true }).count(),
+    0,
+  );
+  assert.equal(
+    await quickReader.getByText("Unshared API", { exact: true }).count(),
+    0,
+  );
+  await quickGuest.close();
+  await editor.getByRole("button", { name: "自定义分享", exact: true }).click();
+  await editor.getByRole("button", { name: "选择接口", exact: true }).waitFor();
+  await editor.getByRole("button", { name: "关闭", exact: true }).click();
+  await shareAction.click();
+  await link.waitFor();
+  assert.equal(await link.getAttribute("href"), quickAddress);
+  await editor.getByRole("button", { name: "分享列表", exact: true }).click();
+  await page.getByRole("button", { name: savedName, exact: true }).waitFor();
+  const quickShare = (await app.store.get(owner.id)).settings.documentShares[0];
+  assert.deepEqual(quickShare.refs, ["http:saved"]);
+  assert.deepEqual(quickShare.attributes, ["audience"]);
+  assert.equal(quickShare.access, "password");
+  assert.equal(quickShare.period, "30");
   assert.deepEqual(errors, []);
   assert.deepEqual(connections, []);
   console.log(

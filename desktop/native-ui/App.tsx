@@ -13,7 +13,13 @@ mount(() => {
   cleanup(offReopen);
   cleanup(offQuit);
   return (
-    <Window id="main" closeOnPress={false} onClosePress={() => host.close()}>
+    <Window
+      id="main"
+      titleBar={{ style: "hidden", height: 48 }}
+      backdrop="popover"
+      closeOnPress={false}
+      onClosePress={() => host.close()}
+    >
       {() => <Workbench desktop={host.desktop} />}
     </Window>
   );

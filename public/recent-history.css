@@ -30,13 +30,30 @@
   margin-bottom: 16px;
 }
 .recent-history-tabs {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: max-content max-content;
   gap: 2px;
   padding: 2px;
   background: var(--panel);
   border-radius: 6px;
 }
+.recent-history-indicator {
+  position: absolute;
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  pointer-events: none;
+  transform-origin: left center;
+}
+.recent-history-tabs:has(#recent-sent-tab[aria-selected="true"])
+  .recent-history-indicator {
+  grid-column: 2 / 3;
+}
 .recent-history-tabs button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 28px;
@@ -48,9 +65,21 @@
   font-size: calc(13 * var(--app-type-unit));
   white-space: nowrap;
 }
+.recent-history-tabs button:hover,
 .recent-history-tabs button[aria-selected="true"] {
-  background: var(--accent-soft);
+  background: transparent;
   color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .recent-history-indicator {
+    transform: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .recent-history-indicator {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
 }
 .recent-history-count {
   position: absolute;
@@ -64,9 +93,6 @@
 }
 #recent-saved-reload:not([hidden]) {
   margin-bottom: 12px;
-}
-.recent-version-number {
-  overflow-wrap: anywhere;
 }
 #history-project-reload {
   display: inline-grid;
@@ -201,7 +227,7 @@ body.dark .recent-history-day > summary {
     grid-column: 1;
     grid-row: 2;
   }
-  .recent-history-row > :is(button, .recent-version-number) {
+  .recent-history-row > :is(button, .recent-saved-actions) {
     grid-column: 2;
     grid-row: 1 / span 2;
   }
@@ -271,11 +297,74 @@ body.dark .recent-history-day > summary {
     outline-color: Highlight;
   }
 }
-.recent-history-row.recent-saved-selected {
+.recent-saved-row {
+  border-radius: 8px;
+  cursor: pointer;
+}
+.recent-saved-row:is(:hover, :active) {
+  background: var(--surface-subtle);
+}
+.recent-saved-row:is(.recent-saved-selected, .recent-saved-active) {
   background: var(--accent-softer);
 }
-body:not(.dark) .recent-history-row.recent-saved-selected {
-  background: var(--accent-softer);
+.recent-saved-kind {
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  background: var(--panel);
+  font-size: calc(11 * var(--app-type-unit));
+  white-space: nowrap;
+}
+.recent-history-meta.recent-saved-meta {
+  flex-wrap: nowrap;
+}
+.recent-saved-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+}
+.recent-saved-actions {
+  --recent-action-opacity: 0;
+  --recent-action-pointer: none;
+  display: flex;
+  gap: 2px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid transparent;
+  pointer-events: none;
+}
+.recent-saved-row:hover .recent-saved-actions {
+  --recent-action-opacity: 1;
+  --recent-action-pointer: auto;
+  border-color: var(--line);
+}
+@media (hover: none) {
+  .recent-saved-actions {
+    --recent-action-opacity: 1;
+    --recent-action-pointer: auto;
+    border-color: var(--line);
+  }
+}
+.recent-saved-actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  pointer-events: var(--recent-action-pointer);
+}
+.recent-saved-actions button:not(:focus-visible) {
+  opacity: var(--recent-action-opacity);
+}
+.recent-saved-actions button:disabled {
+  opacity: calc(var(--recent-action-opacity) * 0.48);
+}
+.recent-saved-actions [data-recent-saved-action="trash"] {
+  color: var(--red);
 }
 .recent-history-item .recent-history-open {
   display: flex;
@@ -293,35 +382,62 @@ body:not(.dark) .recent-history-row.recent-saved-selected {
 }
 
 #recent-preview {
+  --recent-preview-width: 600px;
+  --recent-preview-radius: 12px;
   position: fixed;
-  inset: 0 0 0 auto;
-  width: min(600px, 100vw);
+  inset: auto;
   max-width: none;
-  height: 100dvh;
   max-height: none;
   margin: 0;
   padding: 0;
-  border-radius: 10px 0 0 10px;
-  box-shadow: -10px 0 32px #0002;
-  background: var(--bg);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--recent-preview-radius);
+  background: transparent;
+  box-shadow: none;
   color: var(--text);
 }
 #recent-preview[data-kind="saved"] {
-  width: min(800px, 100vw);
-}
-#recent-preview[open] {
-  display: grid;
-  grid-template-rows: 54px minmax(0, 1fr);
+  --recent-preview-width: 800px;
 }
 #recent-preview::backdrop {
-  background: var(--backdrop);
+  background: transparent;
   backdrop-filter: none;
+}
+.recent-preview-scrim,
+.recent-preview-card {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(var(--recent-preview-width), 100%);
+}
+.recent-preview-scrim {
+  pointer-events: none;
+}
+.recent-preview-scrim::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(100% - var(--recent-preview-radius)) 0 auto;
+  width: calc(224px + var(--recent-preview-radius));
+  background-image: linear-gradient(90deg, #18243a00, #18243a14);
+}
+body.dark .recent-preview-scrim::before {
+  background-image: linear-gradient(90deg, #00000000, #00000022);
+}
+.recent-preview-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--recent-preview-radius);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-lg);
 }
 #recent-preview .recent-preview-header {
   justify-content: flex-start;
   gap: 7px;
+  min-height: 54px;
   padding: 0 24px;
-  background: var(--bg);
+  background: inherit;
 }
 .recent-preview-header strong {
   font-size: calc(14 * var(--app-type-unit));
@@ -485,9 +601,6 @@ body:not(.dark) .recent-history-row.recent-saved-selected {
   margin: 0;
 }
 @media (max-width: 600px) {
-  #recent-preview {
-    border-radius: 0;
-  }
   #recent-preview .recent-preview-header,
   .recent-preview-content {
     padding-inline: 16px;
@@ -496,12 +609,8 @@ body:not(.dark) .recent-history-row.recent-saved-selected {
 .recent-history-row {
   position: relative;
 }
-.recent-history-open:not(:disabled)::after {
+.recent-history-open[data-history]:not(:disabled)::after {
   position: absolute;
   inset: 0;
   content: "";
-}
-.recent-saved-checkbox {
-  position: relative;
-  z-index: 1;
 }
