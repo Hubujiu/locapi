@@ -82,6 +82,12 @@ function entries(jar) {
       (row) => loadToughCookie().Cookie.fromJSON(row).expiryTime() > Date.now(),
     );
 }
+function effectiveCaptureEnabled(state) {
+  return typeof state?.captureEnabled === "boolean"
+    ? state.captureEnabled
+    : Boolean(state?.enabled);
+}
+
 /** Local-only cookie data, intentionally outside shareable project files/backups. */
 export class ProjectCookieJar {
   constructor(root, projectId, environmentId = "") {
@@ -125,7 +131,9 @@ export class ProjectCookieJar {
         state.version !== 1 ||
         !Number.isSafeInteger(state.revision) ||
         state.revision < 0 ||
-        typeof state.enabled !== "boolean"
+        typeof state.enabled !== "boolean" ||
+        (state.captureEnabled !== undefined &&
+          typeof state.captureEnabled !== "boolean")
       )
         throw Error("Cookie存储元数据无效");
       if (expectedRevision !== undefined && expectedRevision !== state.revision)
@@ -164,16 +172,23 @@ export class ProjectCookieJar {
   inspect() {
     return this.transact((state, jar) => ({
       enabled: state.enabled,
+      captureEnabled: effectiveCaptureEnabled(state),
       revision: state.revision,
       cookies: entries(jar),
     }));
   }
-  async configure({ enabled, expectedRevision }) {
-    if (typeof enabled !== "boolean" || !Number.isSafeInteger(expectedRevision))
+  async configure({ enabled, captureEnabled, expectedRevision }) {
+    if (
+      !Number.isSafeInteger(expectedRevision) ||
+      (enabled === undefined && captureEnabled === undefined) ||
+      (enabled !== undefined && typeof enabled !== "boolean") ||
+      (captureEnabled !== undefined && typeof captureEnabled !== "boolean")
+    )
       throw Error("Cookie设置需要开关及版本");
     return this.transact(
       (state) => {
-        state.enabled = enabled;
+        if (enabled !== undefined) state.enabled = enabled;
+        if (captureEnabled !== undefined) state.captureEnabled = captureEnabled;
       },
       { write: true, expectedRevision },
     );
@@ -193,7 +208,7 @@ export class ProjectCookieJar {
     if (rows.length > 100) return Promise.resolve();
     return this.transact(
       (state, jar) => {
-        if (!state.enabled) return false;
+        if (!effectiveCaptureEnabled(state)) return false;
         for (const line of rows) {
           if (typeof line !== "string" || Buffer.byteLength(line) > 4096)
             continue;
@@ -267,7 +282,7 @@ export function memoryCookieSession(state) {
     },
     async capture(url, headers, controls = {}) {
       throwIfInactive(controls);
-      if (!state.enabled || headers === undefined) return;
+      if (!effectiveCaptureEnabled(state) || headers === undefined) return;
       url = httpURL(url);
       const rows = Array.isArray(headers) ? headers : [headers];
       if (rows.length > 100) return;

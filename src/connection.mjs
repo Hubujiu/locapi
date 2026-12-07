@@ -105,6 +105,10 @@ function http2Connection(target, request, tlsOptions, tunnel) {
             ? { createConnection: () => transportSocket }
             : {}),
         });
+        options.timingTracker?.attachSocket(
+          transportSocket || session.socket,
+          false,
+        );
         let stream,
           responded = false;
         session.on("error", (error) => stream?.destroy(error));

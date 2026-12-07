@@ -406,9 +406,35 @@ export function ResponseSchemaToolDialog(p: {
   const rustOptions = () => codePreferences().rust ?? defaultRustOptions;
   const nativeFormat = () => Object.hasOwn(nativeModelFormats, language()) ? nativeModelFormats[language()] : undefined;
   const nativeOptions = () => codePreferences().nativeFormats?.[language()] ?? {};
+  const resolveCodeSchema = () => {
+    let target = p.schema;
+    if (target === undefined) {
+      try {
+        target = inferSchemaFromJSON(p.fallbackBody || "{}");
+      } catch {
+        target = defaultSchema();
+      }
+    }
+    if (
+      !target ||
+      typeof target !== "object" ||
+      Array.isArray(target) ||
+      target.components
+    )
+      return target;
+    const schemas = p.w.project()?.openapiComponents?.schemas;
+    if (!schemas || !Object.keys(schemas).length) return target;
+    try {
+      if (!JSON.stringify(target).includes("#/components/schemas/"))
+        return target;
+    } catch {
+      return target;
+    }
+    return { ...target, components: { schemas } };
+  };
   const nativeCodeRequest = computed(() => {
     const format = language();
-    const schema = p.schema ?? defaultSchema();
+    const schema = resolveCodeSchema() ?? defaultSchema();
     if (format === "python" && pythonAvailable)
       return { format, schema, name: name().trim(), options: pythonOptions() };
     if (format === "javascript" && javascriptAvailable)
@@ -541,8 +567,7 @@ export function ResponseSchemaToolDialog(p: {
       return { value: currentFile()?.text ?? result.value, error: result.error };
     }
     try {
-      const target =
-        p.schema ?? inferSchemaFromJSON(p.fallbackBody || "{}");
+      const target = resolveCodeSchema();
       if (language() === "schema") return { value: dumpJson(target), error: "" };
       const preferences = codePreferences();
       const modelName = name().trim();

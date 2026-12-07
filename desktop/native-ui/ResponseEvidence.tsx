@@ -7,6 +7,7 @@ import {
   httpResponseCookieLines,
   httpResponseHeaderRows,
 } from "../../src/shared/http-response-headers.js";
+import { httpTimingRows } from "../../src/shared/http-timing-view.js";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import {
   assertionCounts,
@@ -493,10 +494,11 @@ function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
   );
 }
 
-function SentActual(p: { request: RecordData }) {
+function SentActual(p: { request: RecordData; timing?: RecordData }) {
   const raw = signal(false);
   const details = p.request;
   const headerRows = httpRequestHeaderRows(details);
+  const timingRows = httpTimingRows(p.timing);
   const method = typeof details.method === "string" ? details.method : "";
   const accent = () => httpMethodColor(method);
   const hasBody = details.body != null && details.body !== "";
@@ -549,6 +551,55 @@ function SentActual(p: { request: RecordData }) {
             </View>
             <ResultLiteral value={details.url} />
           </View>
+          <If when={timingRows.length > 0}>
+            {() => (
+              <View
+                testID="http-actual-timing"
+                style={{
+                  gap: 5,
+                  padding: 8,
+                  borderWidth: 1,
+                  borderColor: colors().line,
+                  borderRadius: cornerRadius,
+                }}
+              >
+                <View style={{ ...row, justifyContent: "space-between", gap: 8 }}>
+                  <Label bold size={12}>
+                    {caption("网络耗时阶段")}
+                  </Label>
+                  <Label size={11} color={colors().muted}>
+                    {caption(
+                      p.timing?.reusedConnection ? "复用连接" : "新建连接",
+                    ) +
+                      " · " +
+                      p.timing?.totalMs +
+                      " ms"}
+                  </Label>
+                </View>
+                <Each of={timingRows} key={(item) => item.key}>
+                  {(item) => (
+                    <View
+                      style={{ ...row, justifyContent: "space-between", gap: 8 }}
+                    >
+                      <Label size={12} color={colors().secondary}>
+                        {caption(item().label)}
+                      </Label>
+                      <Label
+                        size={12}
+                        color={
+                          item().status === "measured"
+                            ? colors().text
+                            : colors().muted
+                        }
+                      >
+                        {caption(item().valueText)}
+                      </Label>
+                    </View>
+                  )}
+                </Each>
+              </View>
+            )}
+          </If>
           <If when={headerRows === null && details.headers != null} else={
             <Headers rows={headerRows || []} request />
           }>
@@ -865,11 +916,11 @@ export function ResponseEvidence(p: {
           )
         : [];
       if (hops.length <= 1 && !(hops.length && r.redirectFailure))
-        return <SentActual request={r.request} />;
+        return <SentActual request={r.request} timing={r.timing} />;
       return (
         <View style={{ gap: 12 }}>
           <ActualRedirectTrace hops={hops} />
-          <SentActual request={r.request} />
+          <SentActual request={r.request} timing={r.timing} />
         </View>
       );
     }

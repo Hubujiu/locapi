@@ -2,6 +2,7 @@ import { isLoadNetworkBudgetFailure } from "./load-network-budget.mjs";
 import { isMessagePackResponseType } from "./shared/response-media.js";
 import { responseContentDecoder } from "./http-response-content.mjs";
 import { prepareConnection } from "./connection.mjs";
+import { createHttpTimingTracker } from "./http-timing.mjs";
 import { generatedHTTP1Headers } from "./request-headers.mjs";
 import {
   throwIfInactive,
@@ -80,6 +81,7 @@ export async function executePreparedRedirect(
         controls.signal,
       );
       throwIfInactive(controls);
+      const hopStart = performance.now();
       latest = await exchange(
         connection,
         url,
@@ -89,6 +91,9 @@ export async function executePreparedRedirect(
         controls,
         budget,
         start,
+        hopStart,
+        r.httpVersion || "1.1",
+        Boolean(r.proxy),
         (response) => {
           latest = response;
           complete = false;
@@ -206,6 +211,9 @@ function exchange(
   controls,
   budget,
   start,
+  hopStart,
+  httpVersion,
+  viaProxy,
   onHeaders,
   onStarted,
   localReasons,
@@ -218,7 +226,14 @@ function exchange(
       response,
       settled = false;
     const chunks = [];
-    const refresh = () => {
+    const tracker = createHttpTimingTracker({
+      url,
+      isHttps: url.protocol === "https:",
+      httpVersion,
+      viaProxy,
+      startAt: hopStart,
+    });
+    const refresh = (final = false) => {
       if (!response) return;
       const raw = Buffer.concat(chunks);
       Object.defineProperty(response, "_redirectRaw", {
@@ -227,12 +242,16 @@ function exchange(
       });
       response.body = raw.toString("utf8");
       response.duration = Math.round((performance.now() - start) * 100) / 100;
+      if (final) {
+        const timing = tracker.finish(response.protocol);
+        response.timing = { ...timing, totalMs: response.duration };
+      }
     };
     const finish = (error) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      refresh();
+      refresh(!error);
       if (error) {
         stream?.destroy();
         res?.destroy();
@@ -258,12 +277,14 @@ function exchange(
           path: target,
           signal: controls.signal,
           ...connection.options,
+          ...(httpVersion === "2" ? { timingTracker: tracker } : {}),
         },
         (incoming) => {
           if (settled) {
             incoming.destroy();
             return;
           }
+          tracker.markFirstByte();
           res = incoming;
           const transportHeaders = generatedHTTP1Headers(req, headers);
           response = {
@@ -325,6 +346,7 @@ function exchange(
         },
       );
       req.maxHeadersCount = 1000;
+      tracker.attachRequest(req);
       req.on("error", finish);
       const remaining = Math.max(
         1,

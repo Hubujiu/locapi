@@ -47,6 +47,7 @@ import type { readLocalGraphQLSchema } from "../../src/shared/graphql-schema-mod
 import { readWorkbenchSettings } from "../../src/shared/workbench-preference-model.js";
 import {
   captureAfterSendExample,
+  captureOnceResponseExample,
   createDebugExampleDrafts,
 } from "../../src/shared/http-debug-example-model.js";
 import { nativeRequestLifecycleOperation } from "../../src/shared/native-request-lifecycle.js";
@@ -1329,7 +1330,7 @@ export function createWorkspace(session: string, desktop?: any) {
     addDraft(draft, live.folder);
     mode.set("调试");
   }
-  async function send() {
+  async function send(options?: { saveExample?: boolean }) {
     const target = current(),
       p = project();
     if (!p || !target || running() || lifecycle()) return;
@@ -1345,6 +1346,7 @@ export function createWorkspace(session: string, desktop?: any) {
     const runId = crypto.randomUUID();
     const resultVersion = resultVersions.get(id);
     const view = responseView,
+      oneShotSave = options?.saveExample === true,
       policy = preferences()["after-send-example"];
     const previousExamples = JSON.stringify(target.examples || []);
     sendingRequest.set(id);
@@ -1384,7 +1386,7 @@ export function createWorkspace(session: string, desktop?: any) {
         });
       const draft = requests().find((r) => r.id === id);
       if (
-        policy &&
+        (oneShotSave || policy) &&
         draft &&
         resultVersions.get(id) === resultVersion &&
         !exampleDrafts.pending([draft]) &&
@@ -1393,7 +1395,18 @@ export function createWorkspace(session: string, desktop?: any) {
       ) {
         const next = { ...draft, examples: JSON.parse(previousExamples) };
         try {
-          if (captureAfterSendExample(next, policy, reply))
+          if (oneShotSave) {
+            const savedIndex = captureOnceResponseExample(next, reply);
+            if (savedIndex >= 0) {
+              updateProject({
+                requests: project()!.requests.map((r: RecordData) =>
+                  r.id === id ? next : r,
+                ),
+              });
+              exampleSelections.set(id, String(savedIndex));
+              say("已保存响应示例");
+            }
+          } else if (captureAfterSendExample(next, policy, reply))
             updateProject({
               requests: project()!.requests.map((r: RecordData) =>
                 r.id === id ? next : r,

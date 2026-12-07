@@ -10,6 +10,7 @@ import { ResponseSchemaTable } from "./ResponseSchemaTable";
 import {
   ResponseBodyHeader,
   ResponseSchemaToolDialog,
+  type SchemaCodePreferences,
   type SchemaToolKind,
 } from "./ResponseSchemaTools";
 import { ShareWindow } from "./ShareWindow";
@@ -41,6 +42,7 @@ export function MockResponseEditor(p: {
   const previewText = signal("");
   const previewBusy = signal(false);
   const fieldPending = signal(false);
+  const codePreferences = signal<SchemaCodePreferences>();
 
   const patch = (values: RecordData) => draft.set({ ...draft(), ...values });
 
@@ -376,6 +378,8 @@ export function MockResponseEditor(p: {
           schema={draft().schema}
           fallbackBody={draft().body || draft().example || "{}"}
           defaultModelName="MockResponse"
+          modelCodePreferences={codePreferences()}
+          onCodePreferences={codePreferences.set}
           previewText={previewText()}
           previewBusy={previewBusy()}
           onRefreshPreview={() => void guard(preview)}

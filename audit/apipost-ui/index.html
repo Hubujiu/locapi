@@ -19,7 +19,7 @@
 <body>
 <main>
   <h1>Local API Workbench 剩余功能缺口</h1>
-  <p>基线提交 <code>5bbdd1da</code>，原共 12 项；当前已完成 4 项（第 1 批），剩余 8 项待实现。</p>
+  <p>基线提交 <code>5bbdd1da</code>，原共 12 项；当前已完成 8 项（第 1～2 批），剩余 4 项待实现。</p>
 
   <section id="import">
     <h2>导入（第 1 批 · 4/4 已完成）</h2>
@@ -32,12 +32,12 @@
   </section>
 
   <section id="http">
-    <h2>HTTP 调试与设计（第 2 批 · 待实现）</h2>
+    <h2>HTTP 调试与设计（第 2 批 · 4/4 已完成）</h2>
     <ol start="5">
-      <li id="send-save-example"><span class="badge badge-open">待实现</span><strong>对单次请求执行「发送并保存响应」。</strong> Local API 已支持在响应返回后保存为示例，也有发送后自动采集的偏好。补齐一次性操作，将这一次的响应保存为示例，并保持后续发送偏好。</li>
-      <li id="network-timing"><span class="badge badge-open">待实现</span><strong>采集 HTTP 分阶段网络耗时。</strong> Local API 目前记录请求总耗时。补齐 DNS、连接、TLS、首字节和接收阶段的可用测量，并明确复用连接或无 TLS 时哪些阶段未发生。</li>
-      <li id="http-response-code"><span class="badge badge-open">待实现</span><strong>直接从 HTTP 响应结构生成多语言模型代码。</strong> HTTP 响应结构当前可生成 TypeScript 和 JSON Schema；更多生成器已用于数据模型。补齐从响应结构直接使用那些生成器的能力。</li>
-      <li id="cookie-capture"><span class="badge badge-open">待实现</span><strong>关闭自动发送时仍可收录响应 Cookie。</strong> 已有回环对照中，Apipost 不自动回发 Cookie，但仍收录服务器返回的 Cookie。Local API 的同一个开关同时控制读取和收录。补齐可独立启用的响应收录。</li>
+      <li id="send-save-example" class="done"><span class="badge badge-done">已完成</span><strong>对单次请求执行「发送并保存响应」。</strong> 已在发送拆分按钮菜单新增单次「发送并保存响应」操作及 <code>captureOnceResponseExample</code>，仅将本次响应保存为独立示例而不改动 <code>after-send-example</code> 偏好。已验证后续普通发送保持原偏好不重复保存。</li>
+      <li id="network-timing" class="done"><span class="badge badge-done">已完成</span><strong>采集 HTTP 分阶段网络耗时。</strong> 已新增 <code>src/http-timing.mjs</code> 与耗时面板，测量 DNS、TCP 连接、TLS 握手、首字节（TTFB）与接收阶段，并在 IP 直连、非 HTTPS 与连接复用场景准确标明未发生／复用状态。已通过本地 HTTP／HTTPS／Keep-Alive 服务与界面验收。</li>
+      <li id="http-response-code" class="done"><span class="badge badge-done">已完成</span><strong>直接从 HTTP 响应结构生成多语言模型代码。</strong> 已在接口设计响应结构与 Mock 响应结构接入现有多语言模型代码生成器（TypeScript/Zod/Effect/JS/Python/Go/Java/Kotlin/Rust 等及文件导出），并自动补全项目 <code>#/components/schemas/</code> 引用。已通过嵌套结构与 <code>$ref</code> 多语言生成及导出验收。</li>
+      <li id="cookie-capture" class="done"><span class="badge badge-done">已完成</span><strong>关闭自动发送时仍可收录响应 Cookie。</strong> 已在 <code>ProjectCookieJar</code>、<code>memoryCookieSession</code> 与 Cookie 管理器中独立持久化 <code>captureEnabled</code>。已通过回环服务与进程重启验收：关闭自动发送且开启收录时服务端不收到自动附带的 Cookie，响应 <code>Set-Cookie</code> 写入对应环境并在重开后读回。</li>
     </ol>
   </section>
 

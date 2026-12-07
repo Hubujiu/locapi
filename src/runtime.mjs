@@ -13,6 +13,7 @@ import { assertStoredGraphQLNamedQueries } from "./shared/graphql-named-queries.
 import { rejectGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
 import { assertActiveFormFileEncoding } from "./form-wire-guard.mjs";
 import { loadNetworkBudget } from "./load-network-budget.mjs";
+import { createHttpTimingTracker } from "./http-timing.mjs";
 import { validateCookieObjectRequest } from "./openapi-cookie-objects.mjs";
 import { validateHeaderObjectRequest } from "./openapi-header-objects.mjs";
 import { isDeepStrictEqual } from "node:util";
@@ -1882,10 +1883,24 @@ async function executeRequestWithinDeadline(
     const remainingTimeout = deadline - performance.now();
     if (remainingTimeout <= 0) throw requestTimeout();
     return await new Promise((resolve, reject) => {
+      const tracker = createHttpTimingTracker({
+        url: u,
+        isHttps: u.protocol === "https:",
+        httpVersion: r.httpVersion || "1.1",
+        viaProxy: Boolean(r.proxy),
+        startAt: start,
+      });
       const req = connection.client.request(
         connection.url,
-        { method: r.method, headers, signal, ...connection.options },
+        {
+          method: r.method,
+          headers,
+          signal,
+          ...connection.options,
+          ...(r.httpVersion === "2" ? { timingTracker: tracker } : {}),
+        },
         (res) => {
+          tracker.markFirstByte();
           const chunks = [];
           const transportHeaders = generatedHTTP1Headers(req, headers);
           let size = 0;
@@ -1910,6 +1925,7 @@ async function executeRequestWithinDeadline(
           });
           stream.on("end", async () => {
             clearTimeout(totalTimer);
+            const timing = tracker.finish(res.httpVersion || "1.1");
             const raw = Buffer.concat(chunks);
             let displayBody = raw.toString("utf8"),
               rawBodyBase64,
@@ -1954,7 +1970,8 @@ async function executeRequestWithinDeadline(
                 rawBodyBase64,
                 codecError,
                 size,
-                duration: Math.round((performance.now() - start) * 100) / 100,
+                duration: timing.totalMs,
+                timing,
                 request: {
                   method: r.method,
                   url: u.href,
@@ -1971,6 +1988,7 @@ async function executeRequestWithinDeadline(
           });
         },
       );
+      tracker.attachRequest(req);
       // Keep Node's existing default range visible to ordinary requests. Set the
       // public parser cap before socket/parser binding, never the smaller native
       // extraction cap. Saturated/oversized evidence is rejected independently.

@@ -1,5 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { endpointMethods } from "../../src/shared/http-methods.js";
+import { httpTimingRows } from "../../src/shared/http-timing-view.js";
 import { httpMethodColor } from "./http-method-colors";
 import { requestParameterItems } from "../../src/shared/http-request-tab-model.js";
 import { assumedHTTPSNote } from "../../src/shared/import-notes.js";
@@ -574,7 +575,105 @@ function Response(p: {
                 <Label bold size={12} color={statusInk()}>{statusLabel()}</Label>
               </View>
               <If when={Number.isFinite(result()!.duration)}>
-                {() => <Label size={11} color={colors().muted}>{result()!.duration} ms</Label>}
+                {() =>
+                  result()!.timing ? (
+                    <DropdownMenu
+                      align="end"
+                      popupStyle={{ width: 270, padding: 10 }}
+                      trigger={
+                        <View
+                          testID="http-response-timing"
+                          role="button"
+                          focusable
+                          accessibilityLabel={caption("查看分阶段网络耗时")}
+                          style={{
+                            ...row,
+                            gap: 3,
+                            paddingHorizontal: 5,
+                            paddingVertical: 2,
+                            borderRadius: cornerRadius,
+                            cursor: "pointer",
+                          }}
+                          hoverStyle={{ backgroundColor: colors().subtle }}
+                          focusVisibleStyle={{
+                            outlineWidth: 2,
+                            outlineColor: colors().blue,
+                          }}
+                        >
+                          <Label size={11} color={colors().muted}>
+                            {result()!.duration} ms
+                          </Label>
+                        </View>
+                      }
+                    >
+                      <View testID="http-timing-breakdown" style={{ gap: 6 }}>
+                        <View
+                          style={{
+                            ...row,
+                            justifyContent: "space-between",
+                            paddingBottom: 5,
+                            borderBottomWidth: 1,
+                            borderColor: colors().line,
+                          }}
+                        >
+                          <Label bold size={12}>
+                            {caption("网络耗时明细")}
+                          </Label>
+                          <Label size={11} color={colors().muted}>
+                            {result()!.timing.reusedConnection
+                              ? caption("复用连接")
+                              : caption("新建连接")}
+                          </Label>
+                        </View>
+                        <Each
+                          of={httpTimingRows(result()!.timing)}
+                          key={(item) => item.key}
+                        >
+                          {(item) => (
+                            <View
+                              testID={"http-timing-phase-" + item().key}
+                              style={{ ...row, justifyContent: "space-between", gap: 8 }}
+                            >
+                              <Label size={12} color={colors().secondary}>
+                                {caption(item().label)}
+                              </Label>
+                              <Label
+                                size={12}
+                                color={
+                                  item().status === "measured"
+                                    ? colors().text
+                                    : colors().muted
+                                }
+                              >
+                                {caption(item().valueText)}
+                              </Label>
+                            </View>
+                          )}
+                        </Each>
+                        <View
+                          style={{
+                            ...row,
+                            justifyContent: "space-between",
+                            paddingTop: 5,
+                            borderTopWidth: 1,
+                            borderColor: colors().line,
+                          }}
+                        >
+                          <Label bold size={12}>
+                            {caption("总耗时")}
+                          </Label>
+                          <Label bold size={12}>
+                            {result()!.timing.totalMs} ms
+                          </Label>
+                        </View>
+                      </View>
+                    </DropdownMenu>
+                  ) : (
+                    <Label size={11} color={colors().muted}>
+                      {result()!.duration} ms
+                    </Label>
+                  )
+                }
               </If>
               <If when={Number.isFinite(result()!.size)}>
                 {() => <Label size={11} color={colors().muted}>{result()!.size} B</Label>}
@@ -738,7 +837,7 @@ function RequestSplitButton(p: {
   id: "send" | "save";
   label: string;
   title: string;
-  actions: { label: string; run: () => void }[];
+  actions: { label: string; disabled?: boolean; run: () => void }[];
   width: number;
   primary?: boolean;
   disabled?: boolean;
@@ -882,7 +981,10 @@ function RequestSplitButton(p: {
           {(action) => (
             <DropdownItem
               accessibilityLabel={action().label}
-              onSelect={() => action().run()}
+              disabled={action().disabled}
+              onSelect={() => {
+                if (!action().disabled) action().run();
+              }}
               style={{
                 minHeight: 28,
                 justifyContent: "center",
@@ -1507,6 +1609,11 @@ export function RequestEditor(p: {
                             )
                           }
                           actions={[
+                            {
+                              label: caption("发送并保存响应"),
+                              disabled: !!w.running(),
+                              run: () => w.act(() => w.send({ saveExample: true })),
+                            },
                             {
                               label: caption("生成 cURL"),
                               run: () => p.popup("curl-preview"),

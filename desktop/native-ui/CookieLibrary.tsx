@@ -89,7 +89,13 @@ export function CookieLibrary(p: {
       )
     )
       throw Error("Cookie 库回执不完整，请重新读取");
-    jar.set(result);
+    jar.set({
+      ...result,
+      captureEnabled:
+        typeof result.captureEnabled === "boolean"
+          ? result.captureEnabled
+          : result.enabled,
+    });
   }
   async function read() {
     if (!owns() || working()) return;
@@ -242,7 +248,7 @@ export function CookieLibrary(p: {
         }}
       >
         <Label wrap color={colors().secondary} style={{ lineHeight: 22 }}>
-          Cookie明文仅存当前电脑，按项目与环境隔离，Cookie库不进入项目备份，但请求/响应历史可能含Cookie，分享前请检查。开启后自动保存/发送匹配Cookie，并覆盖请求里手工填写的Cookie。此处操作立即生效，关闭窗口不撤销。
+          Cookie明文仅存当前电脑，按项目与环境隔离，Cookie库不进入项目备份，但请求/响应历史可能含Cookie，分享前请检查。可分别控制自动发送匹配Cookie与收录服务器返回的响应Cookie；开启自动发送时会覆盖请求里手工填写的Cookie。此处操作立即生效，关闭窗口不撤销。
         </Label>
       </View>
       <If when={!!error()}>
@@ -263,6 +269,25 @@ export function CookieLibrary(p: {
               disabled={!!working()}
               onPress={() =>
                 change({ operation: "configure", enabled: !jar()!.enabled })
+              }
+            />
+          )}
+        </If>
+        <If when={jar()}>
+          {() => (
+            <Button
+              id="cookie-capture-toggle"
+              label={
+                jar()!.captureEnabled ? "关闭响应收录" : "开启响应收录"
+              }
+              outline
+              style={{ height: 35 }}
+              disabled={!!working()}
+              onPress={() =>
+                change({
+                  operation: "configure",
+                  captureEnabled: !jar()!.captureEnabled,
+                })
               }
             />
           )}
@@ -309,20 +334,40 @@ export function CookieLibrary(p: {
                 {w.project()?.environments?.find((item: RecordData) => item.id === env)
                   ?.name}
               </Label>
-              <Label
-                size={12}
-                color={jar()!.enabled ? colors().green : colors().secondary}
-                style={{
-                  backgroundColor: colors().panel,
-                  borderRadius: cornerRadius,
-                  paddingHorizontal: 8,
-                  paddingVertical: 5,
-                }}
-              >
-                {caption("状态：{state} · {count}/500")
-                  .replace("{state}", caption(jar()!.enabled ? "已开启" : "已关闭"))
-                  .replace("{count}", String(cookies().length))}
-              </Label>
+              <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
+                <Label
+                  size={12}
+                  color={jar()!.enabled ? colors().green : colors().secondary}
+                  style={{
+                    backgroundColor: colors().panel,
+                    borderRadius: cornerRadius,
+                    paddingHorizontal: 8,
+                    paddingVertical: 5,
+                  }}
+                >
+                  {caption("状态：{state} · {count}/500")
+                    .replace("{state}", caption(jar()!.enabled ? "已开启" : "已关闭"))
+                    .replace("{count}", String(cookies().length))}
+                </Label>
+                <Label
+                  id="cookie-capture-status"
+                  size={12}
+                  color={
+                    jar()!.captureEnabled ? colors().green : colors().secondary
+                  }
+                  style={{
+                    backgroundColor: colors().panel,
+                    borderRadius: cornerRadius,
+                    paddingHorizontal: 8,
+                    paddingVertical: 5,
+                  }}
+                >
+                  {caption("响应收录：{state}").replace(
+                    "{state}",
+                    caption(jar()!.captureEnabled ? "已开启" : "已关闭"),
+                  )}
+                </Label>
+              </View>
             </View>
             <If when={!narrow() && cookies().length > 0}>
               {() => (

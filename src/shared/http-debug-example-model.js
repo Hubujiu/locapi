@@ -83,7 +83,10 @@ export function captureAfterSendExample(request, choice, result) {
   if (!row && request.examples.length >= 1000)
     throw Error("每个接口响应示例最多1000项");
   if (row?.body === result.body) return false;
-  const media = result.headers?.["content-type"];
+  const contentTypeEntry = Object.entries(result.headers || {}).find(
+    ([key]) => key.toLowerCase() === "content-type",
+  );
+  const media = contentTypeEntry?.[1];
   const next = row
     ? { ...row, body: result.body }
     : {
@@ -102,6 +105,55 @@ export function captureAfterSendExample(request, choice, result) {
   if (row) row.body = result.body;
   else request.examples.push(next);
   return true;
+}
+
+export function captureOnceResponseExample(request, result) {
+  if (
+    !request ||
+    !Array.isArray(request.examples) ||
+    !Number.isInteger(result?.status) ||
+    result.status < 100 ||
+    result.status > 599 ||
+    result.error ||
+    result.cancelled ||
+    result.codecError ||
+    result.rawBodyBase64 !== undefined ||
+    typeof result.body !== "string"
+  )
+    return -1;
+  if (request.examples.length >= 1000)
+    throw Error("每个接口响应示例最多1000项");
+  const baseName = result.status < 400 ? "成功" : "失败";
+  const existingNames = new Set(
+    request.examples.map((item) => String(item?.name || "")),
+  );
+  let name = baseName;
+  if (existingNames.has(name)) {
+    name = `${baseName} (${result.status})`;
+    let suffix = 2;
+    while (existingNames.has(name)) {
+      name = `${baseName} (${result.status}) #${suffix++}`;
+    }
+  }
+  const contentTypeEntry = Object.entries(result.headers || {}).find(
+    ([key]) => key.toLowerCase() === "content-type",
+  );
+  const media = contentTypeEntry?.[1];
+  const next = {
+    name,
+    status: result.status,
+    body: result.body,
+    headers: {
+      "content-type":
+        typeof media === "string" && /^[\x20-\x7e]{1,512}$/.test(media)
+          ? media
+          : "text/plain",
+    },
+  };
+  validateMockResponse(next, { allowInformational: true });
+  budget(request, next);
+  request.examples.push(next);
+  return request.examples.length - 1;
 }
 
 export function editableDebugExamplePreset(request, key) {

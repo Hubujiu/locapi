@@ -30,6 +30,7 @@ import {
 import {
   ResponseBodyHeader,
   ResponseSchemaToolDialog,
+  type SchemaCodePreferences,
   type SchemaToolKind,
 } from "./ResponseSchemaTools";
 import { readResponseSchema } from "./mock-response-tools";
@@ -107,6 +108,7 @@ export function DesignResponses(p: { w: Workspace }) {
   const schemaDraft = signal<any>();
   const draftTableHeight = signal(0);
   const dialogFieldPending = signal(false);
+  const codePreferences = signal<SchemaCodePreferences>();
   let newResponseButton: ViewRef | undefined;
   let responseStatusInput: { focus: () => void } | undefined;
   let examplePreviewButton: ViewRef | undefined;
@@ -1225,6 +1227,8 @@ export function DesignResponses(p: { w: Workspace }) {
             idPrefix={previewedExample() ? "design-example" : "design-response"}
             schema={schema()}
             defaultModelName="ResponseModel"
+            modelCodePreferences={codePreferences()}
+            onCodePreferences={codePreferences.set}
             previewText={
               previewedExample() ? (previewedExample()!.body ?? "") : previewText()
             }
