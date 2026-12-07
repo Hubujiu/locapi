@@ -11,6 +11,7 @@ import { deleteSelectedCases } from "../../src/shared/case-selection.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
 import { CaseDialog, type CaseForm } from "./CaseDialog";
+import { CaseReportsDialog } from "./CaseReportsDialog";
 import { createCaseActions } from "./case-actions";
 import { OriginSpringSurface, SPRING_SNAPPY } from "./Motion";
 import { ShareCheck } from "./SharePicker";
@@ -116,6 +117,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
         (v) => v.sourceRequestId === source,
       );
   const form = signal<CaseForm | null>(null),
+    reportsOpen = signal(false),
     help = signal(false),
     closed = signal<string[]>([]),
     urls = signal<string[]>([]),
@@ -315,17 +317,21 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                       text = () =>
                         (data().outcome === "passed"
                           ? "通过"
-                          : data().outcome === "not-run"
-                            ? "本批次未运行"
-                            : data().outcome === "error"
-                              ? "调用错误"
-                              : "未通过") +
+                          : data().outcome === "cancelled" || data().cancelled
+                            ? "已取消"
+                            : data().outcome === "not-run"
+                              ? "本批次未运行"
+                              : data().outcome === "error"
+                                ? "调用错误"
+                                : "未通过") +
                         " · " +
                         (data().status != null
                           ? "HTTP " + data().status
                           : data().outcome === "not-run"
                             ? "未发送"
-                            : "未取得 HTTP 响应") +
+                            : data().outcome === "cancelled" || data().cancelled
+                              ? "已取消"
+                              : "未取得 HTTP 响应") +
                         (Number.isFinite(data().duration)
                           ? " · " + data().duration + " ms"
                           : "") +
@@ -339,7 +345,9 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                           color={
                             data().outcome === "passed"
                               ? colors().green
-                              : data().outcome === "not-run"
+                              : data().outcome === "not-run" ||
+                                  data().outcome === "cancelled" ||
+                                  data().cancelled
                                 ? colors().muted
                                 : colors().red
                           }
@@ -492,6 +500,14 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
           expanded={help()}
           style={{ justifyContent: "flex-start" }}
           onPress={() => help.set(!help())}
+        />
+        <Button
+          id="case-reports-open"
+          label={caption("历史报告")}
+          outline
+          size={12}
+          style={small}
+          onPress={() => reportsOpen.set(true)}
         />
       </View>
       <If when={help()}>
@@ -796,6 +812,16 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
             />
           );
         }}
+      </If>
+      <If when={reportsOpen()}>
+        {() => (
+          <CaseReportsDialog
+            w={w}
+            sourceRequestId={source}
+            version={session.reportVersion()}
+            close={() => reportsOpen.set(false)}
+          />
+        )}
       </If>
     </View>
   );

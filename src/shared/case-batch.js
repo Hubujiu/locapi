@@ -101,7 +101,17 @@ export async function runCaseBatch(
     report(item);
     try {
       const result = caseEvidence(await execute(item));
+      const itemCancelled =
+        result?.cancelled === true || result?.outcome === "cancelled";
+      if (itemCancelled && result && !result.outcome) {
+        result.outcome = "cancelled";
+      }
       state.results.push({ id: item.id, result });
+      if (itemCancelled) {
+        state.cancelled = true;
+        state.completed++;
+        break;
+      }
       if (result?.outcome === "passed") state.passed++;
       else state.failed++;
       state.completed++;

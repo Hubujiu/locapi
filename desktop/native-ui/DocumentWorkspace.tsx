@@ -26,6 +26,7 @@ import {
 } from "./controls";
 import { DocumentPreview } from "./DocumentPreview";
 import { DocumentSettings } from "./DocumentSettings";
+import { DocumentVersionsDialog } from "./DocumentVersionsDialog";
 import { documentTextEditor } from "./document-edit";
 import { openSavedShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
@@ -41,7 +42,8 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
   const prior = w.documentViews.get(id) || {},
     editing = signal(!!prior.editing),
     linked = signal(prior.linked !== false),
-    settings = signal(false);
+    settings = signal(false),
+    versionsOpen = signal(false);
   const text = () => String(doc()?.content ?? ""),
     preview = signal(text()),
     frame = signal({ width: 600, height: 650 }),
@@ -65,7 +67,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
     (content) => {
       if (doc() && content !== text()) w.editDocument(doc()!, { content });
     },
-    () => active() && editing() && !settings(),
+    () => active() && editing() && !settings() && !versionsOpen(),
     { start: prior.start || 0, end: prior.end || 0 },
     (r) => remember(r),
   );
@@ -330,15 +332,24 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
             >
               <If when={!w.unlistedDocuments().includes(id)}>
                 {() => (
-                  <Button
-                    id="workspace-document-share"
-                    label={caption("分享")}
-                    outline
-                    style={actionStyle}
-                    onPress={() =>
-                      w.act(() => openSavedShare(w, "document", id, active))
-                    }
-                  />
+                  <>
+                    <Button
+                      id="workspace-document-share"
+                      label={caption("分享")}
+                      outline
+                      style={actionStyle}
+                      onPress={() =>
+                        w.act(() => openSavedShare(w, "document", id, active))
+                      }
+                    />
+                    <Button
+                      id="workspace-document-versions"
+                      label={caption("历史版本")}
+                      outline
+                      style={actionStyle}
+                      onPress={() => versionsOpen.set(true)}
+                    />
+                  </>
                 )}
               </If>
               <Button
@@ -543,6 +554,15 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
                 if (active()) settingsButton?.focus();
               }, 0);
             }}
+          />
+        )}
+      </If>
+      <If when={versionsOpen() && doc()}>
+        {() => (
+          <DocumentVersionsDialog
+            w={w}
+            doc={doc()!}
+            close={() => versionsOpen.set(false)}
           />
         )}
       </If>

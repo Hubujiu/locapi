@@ -185,6 +185,19 @@ import {
 import { loadMCPConfig, saveMCPConfig } from "./mcp-config-store.mjs";
 import { selectMockResponse } from "./mock.mjs";
 import { snapshotCase } from "./cases.mjs";
+import {
+  saveCaseBatchReport,
+  listCaseBatchReports,
+  getCaseBatchReport,
+} from "./case-reports.mjs";
+import {
+  recordDocumentVersion,
+  syncProjectDocumentVersions,
+  listDocumentVersions,
+  getDocumentVersion,
+  addDocumentVersionTag,
+  removeDocumentVersionTag,
+} from "./document-versions.mjs";
 import { versionPlan } from "./plan-version.mjs";
 import {
   environmentVariables,
@@ -1822,6 +1835,170 @@ export async function createApp({
             } else if (req.method !== "GET") throw Error("Cookie方法无效");
             return json(res, 200, await jar.inspect());
           }
+          if (action === "case-reports") {
+            if (req.method === "GET") {
+              if (parts.length === 5) {
+                try {
+                  return json(
+                    res,
+                    200,
+                    await getCaseBatchReport(
+                      store.root,
+                      p.id,
+                      decodeURIComponent(parts[4]),
+                    ),
+                  );
+                } catch (err) {
+                  if (err?.status === 404)
+                    return json(res, 404, { error: err.message });
+                  throw err;
+                }
+              }
+              if (parts.length !== 4)
+                return json(res, 404, { error: "用例报告路径无效" });
+              const offsetRaw = u.searchParams.get("offset");
+              const limitRaw = u.searchParams.get("limit");
+              const options = {
+                from: u.searchParams.get("from") || undefined,
+                to: u.searchParams.get("to") || undefined,
+                range: u.searchParams.get("range") || undefined,
+                source: u.searchParams.get("source") || undefined,
+                sourceRequestId:
+                  u.searchParams.get("sourceRequestId") || undefined,
+                result: u.searchParams.get("result") || undefined,
+                status: u.searchParams.get("status") || undefined,
+                itemOutcome: u.searchParams.get("itemOutcome") || undefined,
+                query: u.searchParams.get("query") || undefined,
+                ...(offsetRaw !== null && /^\d+$/.test(offsetRaw)
+                  ? { offset: Number(offsetRaw) }
+                  : {}),
+                ...(limitRaw !== null && /^\d+$/.test(limitRaw)
+                  ? { limit: Number(limitRaw) }
+                  : {}),
+              };
+              return json(
+                res,
+                200,
+                await listCaseBatchReports(store.root, p.id, options),
+              );
+            }
+            if (req.method === "POST" && parts.length === 4) {
+              const b = await body(req);
+              const savedReport = await saveCaseBatchReport(
+                store.root,
+                p.id,
+                b,
+              );
+              return json(res, 201, savedReport);
+            }
+            res.setHeader("Allow", "GET, POST");
+            return json(res, 405, { error: "用例报告方法无效" });
+          }
+          if (action === "document-versions") {
+            const singleVersion = parts.length === 5 && parts[4] === "version";
+            if (parts.length !== 4 && !singleVersion)
+              return json(res, 404, { error: "文档版本路径无效" });
+            if (req.method === "GET") {
+              const documentId = u.searchParams.get("documentId") || "";
+              if (!documentId.trim())
+                throw Error("请指定 documentId 参数");
+              if (singleVersion) {
+                const versionId = u.searchParams.get("versionId") || "";
+                try {
+                  return json(
+                    res,
+                    200,
+                    await getDocumentVersion(
+                      store.root,
+                      p.id,
+                      documentId,
+                      versionId,
+                    ),
+                  );
+                } catch (err) {
+                  if (err?.status === 404)
+                    return json(res, 404, { error: err.message });
+                  throw err;
+                }
+              }
+              const tag = u.searchParams.get("tag") || undefined;
+              return json(
+                res,
+                200,
+                await listDocumentVersions(store.root, p.id, documentId, {
+                  tag,
+                }),
+              );
+            }
+            if (req.method === "POST" && !singleVersion) {
+              const b = await body(req);
+              const documentId =
+                typeof b?.documentId === "string" ? b.documentId.trim() : "";
+              if (!documentId) throw Error("请指定 documentId");
+              try {
+                if (b.operation === "snapshot") {
+                  const doc = (p.documents || []).find(
+                    (entry) => entry && entry.id === documentId,
+                  );
+                  if (!doc)
+                    return json(res, 404, { error: "当前项目中未找到该文档" });
+                  const created = await recordDocumentVersion(
+                    store.root,
+                    p.id,
+                    doc.id,
+                    {
+                      title:
+                        typeof b.title === "string" ? b.title : doc.title,
+                      content:
+                        typeof b.content === "string" ? b.content : doc.content,
+                      source: b.source === "restore" ? "restore" : "manual",
+                      note: b.note,
+                      tag: b.tag,
+                      onlyIfChanged: false,
+                    },
+                  );
+                  return json(res, 201, {
+                    projectId: p.id,
+                    documentId: doc.id,
+                    ...created,
+                  });
+                }
+                if (b.operation === "add-tag") {
+                  return json(
+                    res,
+                    200,
+                    await addDocumentVersionTag(
+                      store.root,
+                      p.id,
+                      documentId,
+                      b.versionId,
+                      b.tag,
+                    ),
+                  );
+                }
+                if (b.operation === "remove-tag") {
+                  return json(
+                    res,
+                    200,
+                    await removeDocumentVersionTag(
+                      store.root,
+                      p.id,
+                      documentId,
+                      b.versionId,
+                      { tagId: b.tagId, tag: b.tag },
+                    ),
+                  );
+                }
+                throw Error("未知文档版本操作");
+              } catch (err) {
+                if (err?.status === 404)
+                  return json(res, 404, { error: err.message });
+                throw err;
+              }
+            }
+            res.setHeader("Allow", singleVersion ? "GET" : "GET, POST");
+            return json(res, 405, { error: "文档版本方法无效" });
+          }
 
           if (action === "error-codes-preview" && req.method === "POST") {
             const data = await body(req);
@@ -1972,6 +2149,11 @@ export async function createApp({
               saved = b.archived
                 ? await mcpPublication.run(saveWithArchiveRevocation)
                 : await saveWithArchiveRevocation();
+              await syncProjectDocumentVersions(
+                store.root,
+                saved.id,
+                saved.documents,
+              );
               await autoImports.reactivate(importLease);
             } finally {
               await websocketArchiveDrain;

@@ -19,6 +19,8 @@ export async function ignoreLocalDataFiles(root) {
     ".document-share-key.*",
     ".workbench-port",
     ".workbench-port.*.tmp",
+    ".case-reports/",
+    ".document-versions/",
   ].filter((rule) => !lines.has(rule));
   if (missing.length)
     await appendFile(
