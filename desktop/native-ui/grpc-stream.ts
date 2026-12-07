@@ -6,8 +6,8 @@ import {
   invalidateGrpcStream,
   markGrpcEvidenceUnavailable,
   readGrpcStreamEvidence,
-} from "../../public/grpc-stream-model.js";
-import { grpcSchemaSource } from "../../public/grpc-schema-model.js";
+} from "../../src/shared/grpc-stream-model.js";
+import { grpcSchemaSource } from "../../src/shared/grpc-schema-model.js";
 import type { RecordData, Workspace } from "./workspace";
 
 type StreamState = Omit<
@@ -72,6 +72,7 @@ export function createNativeGrpcStream(project: string, definitionId: string) {
     busy: (on: boolean) => void,
   ) {
     const base = "/projects/" + encodeURIComponent(project) + "/";
+    let owner: { gate: ReturnType<Workspace["importGuard"]["beginRecovery"]>; sessionId: string; users: number } | undefined;
     const check = () => {
       if (!current() || w.project()?.id !== project || !ready())
         throw Error("当前流面板已变化");
@@ -79,6 +80,7 @@ export function createNativeGrpcStream(project: string, definitionId: string) {
     const ensureSaved = () => {
       if (w.dirty() || dirty() || w.saving() || w.lifecycle())
         throw Error("请先保存当前修改，再操作交互式流");
+      w.importGuard.assertCanStart(project, "execution");
     };
     function checkDefinition(result: RecordData) {
       if (result.type === "grpc" && result.definitionId !== definitionId)
@@ -121,7 +123,8 @@ export function createNativeGrpcStream(project: string, definitionId: string) {
       },
       async post(action: string, body: RecordData) {
         check();
-        if (/\/(cancel|reconcile)$/.test(action)) {
+        const recovery = /\/(cancel|reconcile)$/.test(action);
+        if (recovery) {
           if (
             !state.session ||
             state.session.id !== state.sessionId ||
@@ -129,7 +132,27 @@ export function createNativeGrpcStream(project: string, definitionId: string) {
           )
             throw Error("请先刷新核对原会话");
         } else ensureSaved();
-        return checkDefinition(await w.api(base + action, "POST", body));
+        // Safety cancellation can share this session's pending send, never another project's gate.
+        const held = recovery && owner?.sessionId === state.sessionId ? owner : undefined;
+        const operation = held || {
+          gate: recovery ? w.importGuard.beginRecovery(project) : w.importGuard.begin(project, "execution"),
+          sessionId: /\/(send|half-close)$/.test(action) ? state.sessionId : "",
+          users: 0,
+        };
+        owner = operation;
+        operation.users++;
+        try {
+          return checkDefinition(await w.api(base + action, "POST", body));
+        } catch (error) {
+          if (action !== "grpc-creation-intents" && !(error as { rejectedBeforeCommit?: boolean }).rejectedBeforeCommit)
+            operation.gate.requireReconciliation();
+          throw error;
+        } finally {
+          if (--operation.users === 0) {
+            operation.gate.finish();
+            if (owner === operation) owner = undefined;
+          }
+        }
       },
     });
   }

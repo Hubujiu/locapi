@@ -9,14 +9,11 @@ import {
   exportOpenAPI,
 } from "../src/core.mjs";
 import { runScript } from "../src/scripts.mjs";
-import {
-  normalizeScriptURLMode,
-  scriptURLModeOptions,
-} from "../public/script-url-mode.js";
+import { normalizeScriptURLMode } from "../src/shared/script-dialect-model.js";
 import {
   requestDocumentationHTML,
   exportDocumentation,
-} from "../public/document-export.js";
+} from "../src/shared/document-export.js";
 import {
   initializeQueryRuntime,
   validateQueryRuntime,
@@ -25,7 +22,6 @@ import {
 test("URL object mode is explicit and survives request/plan JSON snapshots without changing legacy defaults", async () => {
   assert.equal(normalizeScriptURLMode(), "string");
   assert.throws(() => normalizeScriptURLMode("unknown"));
-  assert.match(scriptURLModeOptions("sdk"), /value="sdk" selected/);
   const request = normalizeRequest({
     url: "https://example.test/{id}",
     scriptURLMode: "sdk",

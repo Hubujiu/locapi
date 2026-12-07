@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
   colorScheme,
@@ -9,8 +10,17 @@ import {
   type JSX,
 } from "nsh";
 import { Dialog } from "nsh/base";
-import { mountProjectDialog } from "./ProjectDialog";
-import { Button, Label, colors, row } from "./controls";
+import { confirmDialogOpen } from "./ConfirmDialog";
+import {
+  Button,
+  Label,
+  colors,
+  dialogBackdrop,
+  dialogSurfaceStyle,
+  mountProjectDialog,
+  row,
+} from "./controls";
+import { createDrawerMotion } from "./Motion";
 
 export function ShareWindow(p: {
   title: string;
@@ -27,20 +37,26 @@ export function ShareWindow(p: {
   stacked?: boolean;
   close: () => void;
   submit?: () => void;
+  submitDisabled?: boolean;
   action?: string;
   children: JSX.Element;
 }) {
   mountProjectDialog(!!(p.drawer || p.framed));
+  const drawerMotion = p.drawer ? createDrawerMotion(48, () => width(), 220) : undefined;
   const close = () => {
-    if (!p.locked) p.close();
+    if (p.locked || confirmDialogOpen()) return;
+    if (drawerMotion) drawerMotion.dismiss(p.close);
+    else p.close();
+  };
+  const submit = () => {
+    if (!p.locked && !p.submitDisabled && !confirmDialogOpen() && !drawerMotion?.closing())
+      p.submit?.();
   };
   cleanup(
     keymap.bind(
       {
         escape: close,
-        "mod+s": () => {
-          if (!p.locked) p.submit?.();
-        },
+        "mod+s": submit,
       },
       { scope: "app", when: "always", overFocused: true },
     ),
@@ -64,11 +80,13 @@ export function ShareWindow(p: {
     <Dialog
       testID="share-window"
       accessibilityLabel={p.title}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceMotion() || p.drawer ? "none" : "fade"}
       onOpen={() => {
         focusTimer = setTimeout(
-          () => (p.focus ? p.focus() : closeButton?.focus()),
-          p.focus ? 55 : 0,
+          () => {
+            if (!drawerMotion?.closing()) p.focus ? p.focus() : closeButton?.focus();
+          },
+          p.focus && !reduceMotion() ? 55 : 0,
         );
       }}
       closeOnEscape={false}
@@ -76,29 +94,21 @@ export function ShareWindow(p: {
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
-      backdropStyle={{
-        backdropFilter: p.drawer || p.framed ? "blur(3px)" : undefined,
-        backgroundColor:
-          colorScheme() === "dark"
-            ? p.stacked
-              ? "rgba(5,8,15,0.87)"
-              : "rgba(5,8,15,0.64)"
-            : p.stacked
-              ? "rgba(15,23,42,0.59)"
-              : "rgba(15,23,42,0.36)",
-      }}
+      backdropStyle={dialogBackdrop({
+        blur: !!(p.drawer || p.framed),
+        stacked: p.stacked,
+      })}
       style={{
         position: "absolute",
         left: (windowSize().width - width()) / (p.drawer ? 1 : 2),
         top: (windowSize().height - height()) / 2,
         width: width(),
         height: height(),
-        backgroundColor: colors().surface,
-        borderColor: colors().line,
-        borderWidth: p.drawer ? 0 : 1,
-        borderRadius: p.drawer ? 0 : 11,
-        boxShadow: colors().shadow,
-        overflow: "hidden",
+        ...dialogSurfaceStyle({
+          borderWidth: p.drawer ? 0 : 1,
+          borderRadius: p.drawer ? 0 : cornerRadius,
+        }),
+        ...drawerMotion?.style,
       }}
     >
       <View
@@ -211,8 +221,8 @@ export function ShareWindow(p: {
                 paddingHorizontal: 13,
               }}
               label={p.action}
-              disabled={p.locked}
-              onPress={p.submit}
+              disabled={p.locked || p.submitDisabled}
+              onPress={submit}
             />
           </View>
         )}

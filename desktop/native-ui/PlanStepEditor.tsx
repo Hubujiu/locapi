@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal, cleanup } from "nsh";
 import {
   applyVisualControls,
@@ -7,13 +8,13 @@ import {
   isControlStep,
   sources,
   visualControlValues,
-} from "../../public/plan-control-model.js";
+} from "../../src/shared/plan-control-model.js";
 import {
   isHTTPPlanStep,
   parsePlanStepJSON,
   planStepSummary,
-} from "../../public/plan-step-types.js";
-import { changePlanStructure } from "../../public/plan-structure-model.js";
+} from "../../src/shared/plan-step-types.js";
+import { changePlanStructure } from "../../src/shared/plan-structure-model.js";
 import { PlanHTTPFields } from "./PlanHTTPFields";
 import { createHTTPForm } from "./plan-http-form";
 import { ShareWindow } from "./ShareWindow";
@@ -130,7 +131,7 @@ export function PlanStepEditor(p: {
           padding: 9,
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 6,
+          borderRadius: cornerRadius,
         }}
       >
         <Label bold>
@@ -335,7 +336,7 @@ export function PlanStructure(p: {
                 padding: 6,
                 borderColor: colors().line,
                 borderWidth: 1,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
               }}
             >
               <View style={{ ...row, flexWrap: "wrap", gap: 4 }}>

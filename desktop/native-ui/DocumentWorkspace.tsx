@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
   effect,
@@ -8,12 +9,13 @@ import {
   type ScrollEvent,
   type WheelEvent,
 } from "nsh";
-import { Checkbox, Input } from "nsh/base";
-import { markdownTools } from "../../public/design-markdown.js";
-import { documentCounts } from "../../public/workspace-document-model.js";
-import { mirroredScrollTop } from "../../public/workspace-scroll-model.js";
+import { Input } from "nsh/base";
+import { markdownTools } from "../../src/shared/design-markdown.js";
+import { documentCounts } from "../../src/shared/workspace-document-model.js";
+import { mirroredScrollTop } from "../../src/shared/workspace-scroll-model.js";
 import {
   Button,
+  Check,
   Field,
   Glyph,
   Label,
@@ -380,7 +382,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
                   minHeight: 300,
                   minWidth: 0,
                   borderWidth: 1,
-                  borderRadius: 4,
+                  borderRadius: cornerRadius,
                   borderColor: colors().line,
                   overflow: "hidden",
                 }}
@@ -499,34 +501,20 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
                     {documentCounts(text())}
                   </Label>
                   <View style={{ ...row, gap: 12 }}>
-                    <Checkbox
-                      accessibilityLabel="同步滚动"
+                    <Check
+                      label="同步滚动"
                       checked={linked()}
-                      indicator={
-                        linked() ? (
-                          <Glyph name="check" size={10} color="#fff" />
-                        ) : undefined
-                      }
+                      size={13}
                       onChange={() => {
                         linked.set(!linked());
                         remember({ linked: linked() });
                       }}
-                      style={{ ...row, gap: 4, height: 23 }}
-                      indicatorStyle={{
-                        width: 13,
-                        height: 13,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderWidth: 1,
-                        borderColor: linked() ? colors().blue : colors().edge,
-                        borderRadius: 3,
-                        backgroundColor: linked() ? colors().blue : colors().bg,
-                      }}
+                      style={{ gap: 4, height: 23, minHeight: 23 }}
                     >
                       <Label size={12} color={colors().muted}>
                         同步滚动
                       </Label>
-                    </Checkbox>
+                    </Check>
                     <Button
                       label="回到顶部"
                       size={12}

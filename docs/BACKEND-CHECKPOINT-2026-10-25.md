@@ -36,7 +36,6 @@
 - 新独立draft PR48 `fix/http-proxy-request-target → develop`，阶段local `40733399d2f21bd171df97a9a275ee195abfd269` / remote `7911f687ce2d747306de85bf7b89b77030943fd5` 先保存。补SDK/签名测试local `fb7341c283bb08273a4743c1126761777b8ec3ff` / remote `4ae1449d38fcb40e7cf988fe842fd0e864b81b9d`。独立review指出SDK负例缺少真实接口、可能以不存在错误假通过；仅补真实接口和精确“项目未授权”断言后，最终local `346ffdf2ea0e31bba5d7c65491596924d009cefb` / remote `a59eba6b30c4b4bb34b734559b6af20661690e94` / tree `b8486941dd24e1d881abc2d04143560eb36e3aac`，自身CI `40617738320` 待验证。阶段run40617378153取消，非最终验收。
 - 六整文件33/33通过来自补SDK后的固定生产版本，最后测试负例修正后完整feature文件6/6通过。独立固定stage归档运行4/4，最终test-only修正另独立静态复核通过，不混为同一执行证据。真实owner保存→冻结与live编辑隔离→CLI→备份恢复重启、官方SDK HTTP/stdio、精确请求次数与history落盘均有验证。IPv6case只证明absolute-form，不证明IPv6 origin连接；新OAuth1固定参数对照证明direct/proxy签名与body相等，不是算法独立oracle；fixture代理自己剥离Proxy-Authorization，不能宣称替任意第三方代理保证转发隔离。
 - 根无冲突组合 `7b2c956dc1255bac2a9ab0e3004b5a88b3b9e580` / tree `45df0c86d428c9bd27ca6880d1365e023824d345`，11完整相关文件102/102通过，无fail/cancel/skip；包括HTTP/HTTPS代理、HTTP2、OAuth1/AWS/Hawk、Digest challenge/replay及服务上下文。运行前后HEAD/tree相同，check/全量format/diff通过，无VM/XML专项或全量重复。之后仅本文更新，新根仍待自身CI。
-- 原生自动化只读复核231个既有JS：vendor505165是外部格式→flat events，而非保存flat图→ordered children；其他test_events命中归为单请求/Socket/压力/AI样例/CI详情。精确source hash、字符/字节偏移已加入NATIVE-AUTOMATION-STATIC-GAPS。该范围未找到桥不等于全局不存在，仍不启用无证据兼容导入，没有执行原版或搬用无许可实现。
 - Mock路由/配置/持久化链只读审计未发现可确认新增缺陷，不为凑提交改动。SQLServer审计/许可、完整自动化格式与旧间歇故障仍未解决；无新增前端、main/develop合并或部署。
 
 ## 01:11 集成失败保留与 CLI 诊断候选
@@ -102,7 +101,7 @@
 - 同PR26 diagnostic-only local `e249793af4719518594d93b59c6c7c2692eec149` / remote `e2d676b1c6b7fb1940e615a3237cc60b5e4ff491` / tree `f7a40bf14118b818fd0233b6ad03e8df33473842` 已保存，base `4a79927b` 未动；既有自动CI `40587001028` 证据待核验。只改4个docs/tests文件：原phase输入与调用数、原assert.rejects正则均保留；同一worker Error不改写原样重抛；仅该断言本身失败时向同一AssertionError.message追加不超过2KiB的固定枚举/数值白名单。
 - 诊断不读取getter/proxy/继承字段，不序列化源码、body、变量、message/stack、路径、networkRequests/databaseQueries；缺失/非法/非有限/超限字段省略而非编造值，保留零。独立审查10个纯合成测试通过；另一个仅Node/helper的临时子进程预期失败，实际TAP确有一次白名单后缀且无敏感哨兵。没有执行原XML或VM负载。
 - 根合并点 `58a66b0143df50e387253d675c9c67b3f2d3bae1` / tree `00971ddfd37fa1e75d2deaffa535c5e67cb2f5a6` 自动无冲突，只有同4个docs/tests差异；根本地仅运行10个纯合成测试（10/10）及语法/格式/diff，不以此宣称XML通过。生产代码、scripts、workflow均无差异。新组合仍须自身普通CI；即使随后GREEN也不能宣称既有中断原因已修。
-- 新公开项目形态/EchoAPI适配器结构证据记入NATIVE-AUTOMATION-STATIC-GAPS，仍不构成原版自动化树/执行合同。SQL Server依赖审计与许可、Oracle/达梦及旧失败根因等缺口未消失。所有修改留在任务分支/原功能draft PR，无main/develop合并或部署。
+- SQL Server依赖审计与许可、Oracle/达梦及旧失败根因等缺口未消失。所有修改留在任务分支/原功能draft PR，无main/develop合并或部署。
 
 ## 21:03 多认证挑战 Digest 闭环候选
 
@@ -120,7 +119,6 @@
 - 同PR17 test-only local `c303dc6c921156e6b202e9809ea334a10c909a5a` / remote `f3e30234315085e46d13d52e6c88c63f945d486e` / tree `385d34c191453c4328b17a5364c4deba9b0fa301` 已保存，新CI `40571911488` 尚待。仅测试内包装精确目标readFile，确认metadata存在且journal已移除后，真实rename该metadata，再调用原readFile获得真实ENOENT，finally还原builtin。没有伪造Store错误、产品hook、等待调参或预算放宽。功能相关完整文件批次44项测试通过；原20文件139结果保留但不替代新组合自身验证。
 - 根旧存储 `9e65bcc5280297d28477187a31cc4e2ed1ea785f` / tree `a49ba916ed4717d3728b3a9eba3cc11647d09465` 的首次CI `40571220917` 已观测两项独立失败（当时尚未全部结束）：macOS shard2 job122425619283同一readback夹具455pass/1fail；另macOS desktop job122425618783在desktop-smoke.mjs:236报DESKTOP_ORIGINAL_SCRIPT_FAILURE，脚本250ms预算下userScriptMs373、CPU78418us、elapsed981ms、promise-state。后者根因未定，不能归为存储夹具、不能凭后续绿色证明修复；production stdio及新shutdown测试此前通过。没有另跑VM/XML压力或专项复现、未更改预算。
 - 根test-only合并点 `afd75b0f4569aa3032c293c229fca9d49ad47bc6` / tree `8cb8ac4a9ab30290a5075d95cc0be5ec4296ec5a` 上3完整文件（创建、提交outcome、自选/默认目录MCP故障恢复）30/30通过，0fail/cancel/skip，11.011秒；check/完整format/diff通过。生产实现与已跑20文件组合完全相同；仅确定性测试及静态研究/检查点文档新增。新根仍须自己的CI，最后完整GREEN仍8d72。
-- 新静态补证已写入NATIVE-AUTOMATION-STATIC-GAPS：样例默认设置适配器不等于saved automation，原sandbox已证变量返回抑制而非运行隔离；原生平级事件图构树缺口未因补证消失。
 
 ## 19:39 自选目录创建事务组合候选
 
@@ -155,7 +153,6 @@
 - 独立review发现状态数组按请求顺序比较误拒正常重排，已按ID排序修；实际反例及owner/native SDK整批复验通过。每条owner/canonical/native链在回收备份重启后、恢复后分别跑真实CLI，核wire、exact run ID/source=cli及新Store收据，未拿已有泛CLI用例替代。active tombstone原生出口拒；native删除历史恢复后仍保留且不能原生导出，不偷偷删历史；完整Workbench备份保留。永久purge／解绑／目录回收不在本片。
 - PR3仅诊断 local `c7b0277919de7df0a921b8b3513742a718180b3b` / remote `1cb557d4bd1cf56c0878cd305f2ef13f569956f2` / tree `35c7ccfa16e2f0b76703eb880bf1c81434155720`：只给原断言附合成fixture的quota/error/accounting上下文，原scope／错误信息／完成scope数预期不变，无runtime/VM/预算/额外负载改动，未专门重现暂停专项。其独立CI `40553144565` 首次10/10 GREEN，actual `e43587d340755c6f799a57caf34e01264fec952b` 的PR merge同树、三份实际TAP各1038通过；该旧feature运行时e12c1e8b不是根ac4822，不能解释或修复6c失败。只用于后续正常CI若复发时保留原因。
 - 根生产合并 `800ae23` 加上述仅诊断 `4b4de60326292695054a64570b647d111aeb688b`，保留Store activity／signal两次取消检查并接nativeEdit/context，既有typed收据及MCP授权不丢。根只测试提交 `97fdf0423771915314bb24121e6d2f5446f70772` / tree `aae8f9988166dfabbfbdcd8c577b88a62d7c66a1` 补owner repeat在回收、备份真重启、恢复后的三轮执行，稳定group/child/iteration、planHash、快照及真实run IDs；原线性CLI和MCP批次断言保留。25完整文件118/118、0fail/cancel/skip、54.1s，check／全库format／diff通过。之后仅文档更新，新根CI尚待；本地通过不抹6c RED。
-- 新公共来源补证仅发现官方CLI发布包中的非空报告test_events，不是原生项目automated_testings出口，缺口仍在，详见[NATIVE-AUTOMATION-STATIC-GAPS](NATIVE-AUTOMATION-STATIC-GAPS.md)。未运行CLI或访问文档中的带token地址；包license=UNLICENSED，不复制其实现。
 - 更正数据库剩余范围：SQL Server、Oracle、达梦provider当前未实现，包/registry/实际入口均未接入，不只是待跑许可验收。原renderer的provider列表和[官方数据库文档](https://wiki.apipost.cn/docs/project_set/database/)均有这些类型；已有SQLite是额外能力。SQL Server适配器受限只读设计可独立推进，但真实SQL Server 2022 Developer运行尚待[微软许可](https://www.microsoft.com/content/dam/microsoft/usetm/documents/sql-server/sql-server-2022-developer-express-evaluation/retail-packaged/SQLServer2022_SQLServer2022DeveloperExpressEvaluation_English.pdf)确认；没有设置ACCEPT_EULA或启动服务，不能把readOnlyIntent路由当只读安全保护。
 - 没有新前端、没有main/develop合并或部署。原版新GUI、未知原生交换范围和已暂停专项仍未完成；本项目不宣称完整交付。
 
@@ -201,7 +198,6 @@
 - Node真实主入口为src/server.mjs，安装启动等待与单Promise SIGINT／SIGTERM drain；重复信号不重复保存。正常HTTP等待原完成／超时，不closeAllConnections强制终止。Electron在service ready、窗口创建／加载前安装will-quit接线，窗口关闭获准才等保存；旧before-quit早关后端已移除，原未保存提示和取消行为不变，无新增UI。
 - 全会话确认保存返回成功0；保存失败／unknown或close异常固定脱敏日志并退出2，沿用持久化／基础设施失败状态，不宣称回滚，不自动重放。Node仅设exitCode允许自然收尾；Electron确认关闭后exit，无递归quit。该范围不是崩溃／强杀／断电保证；Windows系统关机、重启、注销不受will-quit保证。Windows child.kill不提供可捕获POSIX信号，相关四项skip必须单列，不冒充通过。
 - 新桌面smoke实际打开TCP／WebSocket／SSE，取消退出后会话仍可读取且未保存；确认后退出0，新Store精确读三记录，重启不重连；再制造真实存储损坏，退出2且日志无路径或秘密，不产生假记录。无脚本probe或暂停专项；独立内存事件合同测试不替代此真实Electron证据。
-- 原生automated_testings静态研究仍缺flat event_list到有序children及saved settings到runner option调用、非空同源样本；现有五个样本该数组均空。证据与最小补证门槛见[NATIVE-AUTOMATION-STATIC-GAPS](NATIVE-AUTOMATION-STATIC-GAPS.md)，不靠猜测解锁付费原生格式。
 - 历史XML／desktop预算RED根因未改判，预算、安全与暂停范围不变；未合main/develop、未部署。
 
 ## 15:49 文本表单继承与有界循环组合候选

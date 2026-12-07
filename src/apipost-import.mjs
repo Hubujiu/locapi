@@ -1,8 +1,9 @@
 import { importExtendedApipostAuth } from "./apipost-auth-import.mjs";
-import { importJwtConfig } from "../public/jwt-auth-model.js";
+import { importJwtConfig } from "./shared/jwt-auth-model.js";
 import { importApipostDocument } from "./apipost-documents.mjs";
 import { randomUUID } from "node:crypto";
-import { allocateFolderPath } from "../public/folder-tree.js";
+import { allocateFolderPath } from "./shared/folder-tree.js";
+import { assumedHTTPSNote } from "./shared/import-notes.js";
 const truth = (value) => value === true || value === 1 || value === "1";
 const checked = (value) => value === undefined || truth(value);
 export function apipostDocument(document) {
@@ -258,7 +259,7 @@ export function importApipost(
     if (!/^https?:\/\//i.test(url) && !url.includes("{{")) {
       if (url.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(url))
         throw Error("Apipost相对URL/协议需要先明确环境前缀");
-      notes.push("原URL未声明协议，已采用HTTPS；发送前请确认。");
+      notes.push(assumedHTTPSNote);
       url = "https://" + url;
     }
     const mode = body.mode || "none";

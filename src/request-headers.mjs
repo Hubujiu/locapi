@@ -55,3 +55,22 @@ export function requestHeaderMap(rows = [], authType = "none") {
   }
   return headers;
 }
+
+export function generatedHTTP1Headers(request, prepared) {
+  if (typeof request.getHeader !== "function") return undefined;
+  const generated = {};
+  const host = request.getHeader("host");
+  if (typeof host === "string" && !Object.hasOwn(prepared, "host"))
+    generated.host = host;
+  // Node exposes Host through getHeader. Implicit framing and connection
+  // fields are added during serialization and are absent from getHeaders.
+  const serialized = request._header;
+  if (typeof serialized === "string") {
+    const lines = /\r\n(connection|content-length|transfer-encoding):[ \t]*([^\r\n]*)/gi;
+    for (const [, name, value] of serialized.matchAll(lines)) {
+      const key = name.toLowerCase();
+      if (!Object.hasOwn(prepared, key)) generated[key] = value;
+    }
+  }
+  return Object.keys(generated).length ? generated : undefined;
+}

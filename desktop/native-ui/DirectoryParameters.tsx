@@ -1,11 +1,12 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, signal } from "nsh";
 import {
   parameterTabs,
   readAuth,
   readParameters,
   readScripts,
-} from "../../public/directory-parameter-model.js";
-import { directoryParameterTypes } from "../../public/global-parameters.js";
+} from "../../src/shared/directory-parameter-model.js";
+import { directoryParameterTypes } from "../../src/shared/global-parameters.js";
 import {
   Button,
   Field,
@@ -87,7 +88,7 @@ export function DirectoryParameters(p: {
     width: width - 2,
     height: 34,
     borderWidth: 0,
-    borderRadius: 3,
+    borderRadius: cornerRadius,
     backgroundColor: "transparent",
   });
   return (
@@ -313,7 +314,6 @@ export function DirectoryParameters(p: {
                               maxWidth: 114,
                               height: 34,
                             }}
-                            menuWidth={112}
                           />
                           <Field
                             id={"directory-param-value-" + index()}

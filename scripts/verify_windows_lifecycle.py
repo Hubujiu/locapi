@@ -46,7 +46,7 @@ def paths(local_app_data, protected):
 
 
 def protected_inventory(root):
-    inventory = inventory_directory(root, fail_on_walk_error=True)
+    inventory = inventory_directory(root)
     require(all(kind != 'symlink' for kind, _ in inventory.entries.values()), 'Protected data contains a link')
     require(bool(inventory.hashes), 'Protected data must contain a synthetic file, not only empty directories')
     return {'path': str(root), 'files': dict(sorted(inventory.hashes.items())),

@@ -4,6 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
+import { createServer } from "node:http";
+import { once } from "node:events";
 import { DatabaseSessions } from "../src/database-sessions.mjs";
 import { runPlan, snapshotPlan } from "../src/core.mjs";
 
@@ -173,17 +175,25 @@ test("HTTP database connection registration enforces token/origin and project ex
     JSON.stringify(await app.store.get(p.id)).includes(config.password),
     false,
   );
+  const received = [];
+  const peer = createServer((req, res) => {
+    received.push(req.headers["x-from-db"]);
+    res.end("ok");
+  });
+  peer.listen(0, "127.0.0.1");
+  await once(peer, "listening");
+  t.after(() => new Promise((done) => peer.close(done)));
   const request = {
     name: "read",
-    url: app.url + "/",
+    url: `http://127.0.0.1:${peer.address().port}/read`,
     before: [
       {
         type: "database",
         connectionId: connection.id,
-        sql: "SELECT value FROM entries",
+        sql: 'SELECT value AS "row.value" FROM entries',
         parameters: [],
         name: "dbValue",
-        path: "$.rows[0].value",
+        path: '$.rows[0]["row.value"]',
       },
     ],
     beforeScript: 'apt.setRequestHeader("X-From-DB",apt.getVar("dbValue"));',
@@ -199,6 +209,7 @@ test("HTTP database connection registration enforces token/origin and project ex
   const result = await execute(p.id);
   assert.equal(result.extracted.dbValue, "from-db");
   assert.equal(result.outcome, "passed");
+  assert.deepEqual(received, ["from-db"]);
   assert.equal(
     (
       await fetch(url, {

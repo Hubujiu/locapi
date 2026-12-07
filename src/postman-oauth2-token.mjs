@@ -1,7 +1,16 @@
 import { validateHeaderValue } from "node:http";
-import sdk from "./vendor/url-sdk-host.js";
-import urlEncoder from "postman-url-encoder";
-import { postmanOAuth2Definition } from "../public/postman-oauth2-model.js";
+import { createRequire } from "node:module";
+import { postmanOAuth2Definition } from "./shared/postman-oauth2-model.js";
+const require = createRequire(import.meta.url);
+let sdkMod, urlEncoderMod;
+const loadSdk = () => {
+  if (!sdkMod) {
+    const m = require("./vendor/url-sdk-host.js");
+    sdkMod = m.default || m;
+  }
+  return sdkMod;
+};
+const loadUrlEncoder = () => (urlEncoderMod ??= require("postman-url-encoder"));
 const fail = () => {
   throw Error("Postman OAuth2 令牌尚未解析或不能安全发送");
 };
@@ -16,10 +25,12 @@ export function applyPostmanOAuth2(url, headers, auth) {
   const token = ready(definition.accessToken);
   let pair, authorization;
   if (definition.addTokenTo === "queryParams") {
-    const query = new sdk.Url({
+    const query = new (loadSdk().Url)({
       query: [{ key: "access_token", value: token }],
     }).getQueryString();
-    pair = urlEncoder.toLegacyNodeUrl("http://oauth.invalid/?" + query).query;
+    pair = loadUrlEncoder().toLegacyNodeUrl(
+      "http://oauth.invalid/?" + query,
+    ).query;
     if (
       typeof pair !== "string" ||
       !pair.startsWith("access_token=") ||

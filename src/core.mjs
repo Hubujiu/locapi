@@ -97,7 +97,7 @@ import {
   validateRuntimeRows,
 } from "./plan-repeat.mjs";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
-import { modelNameMode as resolveModelNameMode } from "./apipost-model-name-mode.mjs";
+import { modelNameMode as resolveModelNameMode } from "./apipost-models.mjs";
 import { readImportedNativeFlowSource } from "./imported-native-flow-source.mjs";
 import {
   normalizeImportedNativeTaskSource,
@@ -123,6 +123,7 @@ import {
 
 import { normalizeNativeMockRoute } from "./native-mock-route.mjs";
 import { normalizeNativeMock } from "./native-mock.mjs";
+import { normalizeMockConfig } from "./mock-config.mjs";
 
 import { normalizeNativeMCPState } from "./native-mcp-plan.mjs";
 import { validateAPIResourceTrash } from "./api-resource-lifecycle.mjs";
@@ -155,12 +156,14 @@ import {
 } from "./openapi-query-arrays.mjs";
 import { openAPIAuthDefinition } from "./openapi-auth-definition.mjs";
 import { importPostmanResponseExamples } from "./postman-response-examples.mjs";
-import { graphQLEditorVersion } from "../public/graphql-editor.js";
+import { graphQLEditorVersion } from "./shared/graphql-editor.js";
 import {
   activeGraphQLRequest,
   normalizeGraphQLNamedQueries,
-} from "../public/graphql-named-queries.js";
+} from "./shared/graphql-named-queries.js";
 import { assertActiveFormFileEncoding } from "./form-wire-guard.mjs";
+import { encodeMultipartBody } from "./multipart-body.mjs";
+import { shellMultipartInput } from "./request-code-multipart.mjs";
 import {
   validateMultipartPartMedia,
   assertMultipartMediaExportable,
@@ -171,7 +174,7 @@ import {
   importPostmanOAuth2,
   validatePostmanOAuth2Project,
   postmanOAuth2Definition,
-} from "../public/postman-oauth2-model.js";
+} from "./shared/postman-oauth2-model.js";
 import { applyPostmanOAuth2 } from "./postman-oauth2-token.mjs";
 import { validateGrpcSessionHistory } from "./grpc-session-evidence.mjs";
 import {
@@ -200,31 +203,258 @@ import {
 } from "./grpc-plan.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { swagger2SecurityDefinitions } from "./swagger2-security.mjs";
-import { sdkOpenAPIDefinition } from "./script-url-openapi.mjs";
+// Project only a static definition, never evaluate scripts or dynamic providers.
+function sdkOpenAPIDefinition(project, request) {
+  validatePathSerialization(request);
+  validateQueryArrayRequest(request);
+  if (normalizeScriptURLMode(request.scriptURLMode) !== "sdk") return request;
+  if (
+    scriptStages(applySharedScripts(project, request), "before").length ||
+    request.before?.length
+  )
+    throw Error("SDK URL的OpenAPI导出不执行前置脚本或操作，请使用项目备份");
+  if (!/^(?:https?:\/\/|\/(?!\/))/i.test(request.url))
+    throw Error("OpenAPI静态SDK相对URL须以单个斜杠开头，请使用项目备份");
+  const parsedURL = new URL(request.url, "http://definition.invalid");
+  if (
+    parsedURL.username ||
+    parsedURL.password ||
+    !["http:", "https:"].includes(parsedURL.protocol)
+  )
+    throw Error("OpenAPI静态SDK URL不支持内联凭据或非HTTP协议");
+  if (
+    request.scriptURLRuntime !== undefined ||
+    /%7[bd]/i.test(request.url) ||
+    /[{}]/.test(parsedURL.search)
+  )
+    throw Error(
+      "OpenAPI暂不支持SDK URL运行时状态或未解析URL模板，请使用项目备份",
+    );
+  const names = [];
+  for (const segment of parsedURL.pathname.split("/")) {
+    const match =
+      /^(?:%7B([A-Za-z0-9_-]{1,100})%7D|:([A-Za-z0-9_-]{1,100}))$/i.exec(
+        segment,
+      );
+    if (match) names.push(match[1] || match[2]);
+    else if (/%7[bd]/i.test(segment) || segment.startsWith(":"))
+      throw Error("OpenAPI静态SDK Path只支持完整的命名路径段");
+  }
+  if (new Set(names).size !== names.length)
+    throw Error("OpenAPI静态SDK Path暂不支持重复路径占位符");
+  const path = (request.path || []).filter(
+    (row) => row.enabled !== false && row.key,
+  );
+  if (
+    path.length !== names.length ||
+    new Set(path.map((row) => row.key)).size !== path.length ||
+    path.some(
+      (row) =>
+        !names.includes(row.key) ||
+        row.dynamic ||
+        typeof row.value !== "string" ||
+        !/^[A-Za-z0-9._~-]+$/.test(row.value),
+    )
+  )
+    throw Error(
+      "OpenAPI静态SDK Path须与占位符一一对应且示例为非空未保留字符文本，不支持动态路径",
+    );
+  // Keep named segments in the exported definition instead of rendering examples.
+  const rendered = sdkCurlDefinition({ ...request, path: [] }),
+    projection = openAPIURLQuery(rendered);
+  const pathURL = projection.pathURL
+    .split("/")
+    .map((segment) =>
+      segment.startsWith(":") && names.includes(segment.slice(1))
+        ? "{" + segment.slice(1) + "}"
+        : segment,
+    )
+    .join("/");
+  const metadata = new Map(
+    (request.query || [])
+      .filter((row) => row.enabled !== false && row.key)
+      .map((row) => [String(row.key), row]),
+  );
+  return {
+    ...rendered,
+    url: pathURL,
+    query: projection.query.map((row) => ({
+      ...row,
+      ...structuredClone(metadata.get(row.key) || {}),
+      key: row.key,
+      value: row.value,
+      enabled: true,
+    })),
+    path: structuredClone(path),
+  };
+}
 import {
   validateApipostTemplateRequest,
   isApipostFunctionSource,
-} from "../public/apipost-function-template.js";
+} from "./shared/apipost-function-template.js";
 import {
   isApipostDirectoryDocument,
   assembleApipostDirectory,
 } from "./apipost-directory.mjs";
-import { validateCaseFolders } from "../public/case-folders.js";
+import { validateCaseFolders } from "./shared/case-folders.js";
 import { snapshotCase } from "./cases.mjs";
-import { importPreservedNativeInheritance } from "./native-inheritance-import.mjs";
+import { validateInheritancePlans } from "./native-inheritance-plans.mjs";
 import {
+  assertEmptyInheritanceTarget,
   inheritanceMode as resolveInheritanceMode,
   normalizeNativeInheritanceBinding,
+  prepareNativeInheritanceSource,
+  resolveNativeInheritance,
   validateNativeInheritanceProject,
 } from "./native-inheritance.mjs";
+
+function importPreservedNativeInheritance(project, source, options) {
+  assertEmptyInheritanceTarget(project);
+  const flows = options.directoryFlows || [];
+  source = structuredClone(source);
+  if (options.directoryFlows !== undefined) delete source.nativeExecutionFlows;
+  const prepared = prepareNativeInheritanceSource(source);
+  const draft = structuredClone(project);
+  draft.environments = [];
+  delete draft.currentEnvironmentId;
+  const effective = structuredClone(draft);
+  importIntoProject(effective, source, {
+    ...options,
+    inheritanceMode: "flatten",
+  });
+  importIntoProject(draft, prepared.ownDocument, {
+    ...options,
+    inheritanceMode: "flatten",
+  });
+  const bySource = new Map(
+    effective.requests.map((r) => [r.sourceOperationId, r]),
+  );
+  for (const request of draft.requests) {
+    const sourceId = request.sourceOperationId.slice("apipost:".length);
+    const own = prepared.apiLayers.get(sourceId);
+    if (!own) throw Error("原生继承图：导入接口缺少来源绑定");
+    request.nativeInheritance = {
+      sourceProjectId: prepared.graph.sourceProjectId,
+      sourceId,
+      authMode: own.authMode,
+    };
+    request.inheritAuth =
+      request.inheritGlobalParameters =
+      request.inheritSharedScripts =
+        false;
+    prepared.graph.bindings.push({
+      requestId: request.id,
+      sourceId,
+      parentId: own.parentId,
+    });
+  }
+  draft.plans = prepareDirectoryPlans(source, flows, draft, {
+    normalizeRequest,
+    snapshotPlan,
+    modelNameMode: options.modelNameMode,
+  });
+  validateInheritancePlans(draft.plans);
+  // The native converter materializes effective snapshots; validate their raw
+  // source definitions too, so unsupported metadata/tasks are not silently lost.
+  for (const flow of flows)
+    for (const step of flow.steps)
+      prepareNativeInheritanceSource(
+        {
+          ...source,
+          apis: [
+            ...source.apis.filter((node) => node.target_type === "folder"),
+            step.api_snapshot,
+          ],
+        },
+        { snapshotRows: true },
+      );
+  draft.settings.nativeInheritance = prepared.graph;
+  validateNativeInheritanceProject(draft);
+  for (const request of draft.requests) {
+    const resolved = resolveNativeInheritance(draft, request);
+    const expected = bySource.get(request.sourceOperationId);
+    for (const key of [
+      "auth",
+      "headers",
+      "query",
+      "cookies",
+      "form",
+      "bodyType",
+    ])
+      if (!isDeepStrictEqual(resolved[key], expected?.[key]))
+        throw Error("原生继承图：来源继承不能按当前转换合同保真");
+  }
+  Object.assign(project, draft);
+  return project.requests;
+}
 import { openAPIServerURL } from "./openapi-server.mjs";
-import {
-  openAPIURLQuery,
-  openAPIEmptyQueryValue,
-} from "./openapi-url-query.mjs";
-import { normalizeImportedScriptTasks } from "../public/imported-script-tasks.js";
+import { urlQueryTools } from "./script-url-query.mjs";
+
+// OpenAPI describes logical parameters, not an exact raw URI byte stream.
+function openAPIURLQuery(request) {
+  const parts = urlQueryTools.splitURL(request.url);
+  const pathURL = parts.at < 0 ? parts.base : parts.base.slice(0, parts.at);
+  const query = [];
+  if (Buffer.byteLength(parts.query, "utf8") > 65536)
+    throw Error("OpenAPI URL Query超过64KiB");
+  if (/{{[^{}]*}}/.test(parts.query))
+    throw Error(
+      "OpenAPI URL Query含未解析变量，请使用项目备份或环境解析后的cURL",
+    );
+  if (parts.query) {
+    const rows = urlQueryTools.splitQuery(parts.query);
+    if (rows.length > 1000) throw Error("OpenAPI URL Query最多1000项");
+    for (const row of rows) {
+      if (!row) continue;
+      const at = urlQueryTools.pairBoundary(row);
+      if (at < 0)
+        throw Error("OpenAPI不能无损表达无等号URL Query，请使用cURL或项目备份");
+      let key, value;
+      try {
+        key = urlQueryTools.decodeComponent(row.slice(0, at));
+        value = urlQueryTools.decodeComponent(row.slice(at + 1));
+      } catch {
+        throw Error("OpenAPI URL Query编码无效");
+      }
+      if (!key) throw Error("OpenAPI URL Query名称不能为空");
+      if (/{{[^{}]*}}/.test(key) || /{{[^{}]*}}/.test(value))
+        throw Error(
+          "OpenAPI URL Query解码后含模板字面量，请使用cURL或项目备份",
+        );
+      query.push({
+        key,
+        value,
+        enabled: true,
+        schema: { type: "string" },
+        ...(value === "" ? { allowEmptyValue: true } : {}),
+      });
+    }
+  }
+  if (!Array.isArray(request.query ?? []))
+    throw Error("OpenAPI Query参数表无效");
+  for (const row of request.query || []) query.push(row);
+  const names = new Set();
+  for (const row of query) {
+    if (!row || typeof row !== "object" || Array.isArray(row))
+      throw Error("OpenAPI Query参数项无效");
+    if (row.enabled === false || !row.key) continue;
+    if (typeof row.key !== "string") throw Error("OpenAPI Query名称必须是文本");
+    if (names.has(row.key))
+      throw Error("OpenAPI Query名称重复，请使用cURL或项目备份");
+    names.add(row.key);
+  }
+  return { pathURL, query };
+}
+
+function openAPIEmptyQueryValue(value) {
+  if (value === undefined) return {};
+  if (typeof value !== "boolean")
+    throw Error("OpenAPI Query allowEmptyValue必须为布尔值");
+  return { allowEmptyValue: value };
+}
+import { normalizeImportedScriptTasks } from "./shared/imported-script-source.js";
 import { sdkCurlDefinition } from "./script-url-export.mjs";
-import { normalizeScriptURLMode } from "../public/script-url-mode.js";
+import { normalizeScriptURLMode } from "./shared/script-dialect-model.js";
 import { validateQueryRuntime } from "./script-url-runtime.mjs";
 import { scriptFailureDetails } from "./script-diagnostics.mjs";
 import {
@@ -252,7 +482,32 @@ import {
 } from "./openapi-schema-source.mjs";
 import { normalizeOpenAPI30Schemas } from "./openapi-schema-export.mjs";
 import { supportedOpenAPIPathItems } from "./openapi-operation-admission.mjs";
-import { schemaReferenceWithSiblings } from "./openapi-schema-reference.mjs";
+import { endpointMethods, openAPIHTTPMethods } from "./shared/http-methods.js";
+const schemaRefAnnotations = new Set([
+  "title",
+  "description",
+  "default",
+  "example",
+  "examples",
+  "deprecated",
+  "readOnly",
+  "writeOnly",
+  "$comment",
+]);
+function schemaReferenceWithSiblings(target, siblings) {
+  if (
+    Object.keys(siblings).every(
+      (key) => schemaRefAnnotations.has(key) || key.startsWith("x-"),
+    )
+  )
+    return { ...target, ...siblings };
+  if (
+    Object.hasOwn(siblings, "allOf") &&
+    (!Array.isArray(siblings.allOf) || !siblings.allOf.length)
+  )
+    throw Error("OpenAPI Schema allOf 必须是非空数组");
+  return { ...siblings, allOf: [target, ...(siblings.allOf || [])] };
+}
 import { jsonPathSegments } from "./json-path.mjs";
 import {
   importOpenAPIBody,
@@ -261,17 +516,17 @@ import {
   exportOpenAPIHeaders,
 } from "./openapi-body.mjs";
 import { convertSwagger2Operation } from "./swagger2-request-body.mjs";
-import { importJwtConfig } from "../public/jwt-auth-model.js";
-import { validateModelFolders } from "../public/model-folders.js";
-import { normalizeScriptDialect } from "../public/script-dialect.js";
-import { scriptStages } from "../public/shared-scripts.js";
+import { importJwtConfig } from "./shared/jwt-auth-model.js";
+import { validateModelFolders } from "./shared/model-folders.js";
+import { normalizeScriptDialect } from "./shared/script-dialect-model.js";
+import { scriptStages } from "./shared/shared-scripts.js";
 import { isModernApipost, importModernApipost } from "./apipost-modern.mjs";
-import { activeFolderPaths, folderDisplayName } from "../public/folder-tree.js";
-import { readCachedGraphQLSchema } from "../public/graphql-schema-directory.js";
+import { activeFolderPaths, folderDisplayName } from "./shared/folder-tree.js";
+import { readCachedGraphQLSchema } from "./shared/graphql-schema-directory.js";
 import { builtinVariable } from "./builtin-variables.mjs";
 import { apipostDocument, importApipost } from "./apipost-import.mjs";
-import { normalizeInterfaceTags } from "../public/resource-view.js";
-import { validateAuth } from "../public/auth-model.js";
+import { normalizeInterfaceTags } from "./shared/resource-view.js";
+import { validateAuth } from "./shared/auth-model.js";
 import { resolveDynamicRequest } from "./dynamic-values.mjs";
 import { extractXML } from "./xml-extraction.mjs";
 import {
@@ -479,11 +734,7 @@ export function normalizeRequest(r = {}) {
   if (r.httpVersion !== undefined && !["1.1", "2"].includes(r.httpVersion))
     throw Error("不支持的HTTP协议版本");
   const method = String(r.method || "GET").toUpperCase();
-  if (
-    !["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].includes(
-      method,
-    )
-  )
+  if (!endpointMethods.includes(method))
     throw Error("不支持的 HTTP 方法");
   if (r.folder !== undefined && typeof r.folder !== "string")
     throw Error("目录名称必须为字符串");
@@ -603,6 +854,7 @@ export function normalizeRequest(r = {}) {
       ? {}
       : { nativeMock: normalizeNativeMock(r.nativeMock) }),
     mockRules: r.mockRules || [],
+    ...(r.mockConfig === undefined ? {} : { mockConfig: normalizeMockConfig(r.mockConfig) }),
     schema: r.schema ?? {},
     responses: r.responses || [],
     openapiOperation: r.openapiOperation || {},
@@ -2035,9 +2287,7 @@ export function importDocument(doc) {
     return supportedOpenAPIPathItems(doc).flatMap(([path, item]) =>
       Object.entries(item)
         .filter(([m]) =>
-          ["get", "post", "put", "patch", "delete", "head", "options"].includes(
-            m,
-          ),
+          openAPIHTTPMethods.some((method) => method.toLowerCase() === m),
         )
         .map(([method, op]) => {
           const swagger = doc.swagger
@@ -2613,6 +2863,11 @@ export function exportOpenAPI(project) {
   const paths = Object.create(null);
   const components = structuredClone(project.openapiComponents ?? {});
   for (const source of project.requests.filter((r) => !r.deletedAt)) {
+    const httpMethod = String(source.method || "GET").toUpperCase();
+    if (!openAPIHTTPMethods.includes(httpMethod))
+      throw Error(
+        `OpenAPI 无法表达 ${httpMethod} 请求，请使用项目备份或 cURL 导出`,
+      );
     rejectHTTPPreWait(source, "OpenAPI导出");
     rejectHTTPProtocolScripts(source);
     assertRedirectExportable(source);
@@ -2811,7 +3066,7 @@ export function exportOpenAPI(project) {
 }
 export function prepareLiteralHTTPExport(
   input,
-  { collectionResolved = false } = {},
+  { collectionResolved = false, codeMultipart = false } = {},
 ) {
   rejectHTTPPreWait(input, "cURL／代码导出");
   rejectHTTPProtocolScripts(input);
@@ -2823,7 +3078,8 @@ export function prepareLiteralHTTPExport(
   assertQueryArrayCurlDefinition(input);
   assertHeaderObjectCurlDefinition(input);
   assertCookieObjectCurlDefinition(input);
-  assertMultipartMediaExportable(input, "cURL");
+  const includeMultipart = codeMultipart && input.bodyType === "form-data";
+  if (!includeMultipart) assertMultipartMediaExportable(input, "cURL");
   if (
     Object.values(input.bodyDynamic || {}).some((spec) =>
       isApipostFunctionSource(spec?.source),
@@ -2873,7 +3129,7 @@ export function prepareLiteralHTTPExport(
     );
   if (
     ["binary", "msgpack"].includes(r.bodyType) ||
-    r.form.some((field) => field.type === "file") ||
+    (!includeMultipart && r.form.some((field) => field.type === "file")) ||
     Object.values(r.tls).some(Boolean)
   )
     throw Error(
@@ -2898,13 +3154,44 @@ export function prepareLiteralHTTPExport(
   if (r.bodyType === "json") headers["content-type"] ??= "application/json";
   if (r.bodyType === "urlencoded")
     headers["content-type"] ??= "application/x-www-form-urlencoded";
-  return { request: r, url, headers };
+  let multipart;
+  if (includeMultipart) {
+    if (
+      r.auth.type === "apiKey" &&
+      r.auth.in !== "query" &&
+      ["content-type", "content-length"].includes(
+        String(r.auth.key).toLowerCase(),
+      )
+    )
+      throw Error(
+        "multipart 的 Content-Type 和 Content-Length 不能用作 API-key 请求头",
+      );
+    if (
+      ["content-length", "transfer-encoding", "trailer"].some((name) =>
+        Object.hasOwn(headers, name),
+      )
+    )
+      throw Error(
+        "multipart 代码生成会自动计算传输边界和长度，请移除自定义传输头",
+      );
+    const boundary = "----localapi" + id();
+    const bytes = encodeMultipartBody(r.form, boundary);
+    if (bytes.length > 8 * 1024 * 1024)
+      throw Error("multipart 请求体超过 8 MiB");
+    headers["content-type"] = "multipart/form-data; boundary=" + boundary;
+    multipart = { bytes, base64: bytes.toString("base64") };
+  }
+  return { request: r, url, headers, multipart };
 }
 
 export function toCurl(input, options = {}) {
-  const { request: r, url, headers } = prepareLiteralHTTPExport(input, options);
+  const { request: r, url, headers, multipart } = prepareLiteralHTTPExport(
+    input,
+    options,
+  );
   const quote = (value) => "'" + String(value).replaceAll("'", "'\\''") + "'";
   const emptyMultipart =
+    !multipart &&
     r.bodyType === "form-data" &&
     !r.form.some((field) => field.enabled !== false);
   let multipartBody;
@@ -2963,6 +3250,11 @@ export function toCurl(input, options = {}) {
       args.push("-H", quote(value === "" ? key + ";" : key + ": " + value));
   if (r.proxy) args.push("--proxy", quote(r.proxy));
   args.push("--max-time", String(r.timeout / 1000));
+  if (multipart)
+    return shellMultipartInput(
+      multipart.base64,
+      args.join(" ") + " --data-binary '@-'",
+    );
   if (emptyMultipart) args.push("--data-binary", quote(multipartBody));
   else if (r.bodyType === "form-data")
     for (const field of r.form.filter((item) => item.enabled !== false))

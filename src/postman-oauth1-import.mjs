@@ -1,6 +1,6 @@
 // Strict, literal Postman OAuth1 interchange subset; no SDK coercion or I/O.
 import { types } from "node:util";
-import { oauth1ParameterPolicy } from "../public/oauth1-policy-model.js";
+import { oauth1ParameterPolicy } from "./shared/oauth1-policy-model.js";
 const invalid = () => Error("Postman OAuth1 定义不在受支持的字面值子集内");
 const strings = new Set([
   "type",

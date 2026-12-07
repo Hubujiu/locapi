@@ -11,12 +11,15 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import * as grpc from "@grpc/grpc-js";
+import * as protoLoader from "@grpc/proto-loader";
+import { ReflectionService } from "@grpc/reflection";
 import { Server as SocketIOServer } from "socket.io";
 import { WebSocketServer } from "ws";
 import { normalizeRequest } from "../src/core.mjs";
 import { createApp } from "../src/server.mjs";
 import { normalizeGrpcDefinition } from "../src/grpc.mjs";
 import { nativeCLI } from "./native-sdk.mjs";
+import { filterNativeTestOutput } from "./native-test-output.mjs";
 
 const run = promisify(execFile);
 const ui = fileURLToPath(new URL("./native-ui/", import.meta.url));
@@ -43,7 +46,13 @@ test(
       graphql: [],
     };
     const planHits = [];
+    const delayedRpc = Promise.withResolvers();
     const graphql = http.createServer(async (req, res) => {
+      if (req.url === "/api/test-grpc-admitted") {
+        await delayedRpc.promise;
+        res.writeHead(204).end();
+        return;
+      }
       if (req.url === "/native-plan-proof") {
         planHits.push(req.headers["x-native-proof"]);
         res.writeHead(200, { "content-type": "application/json" });
@@ -130,7 +139,7 @@ test(
       ["Chat", true, true],
     ];
     const proto =
-      'syntax="proto3"; package demo; message Note { string text=1; } service Echo {' +
+      'syntax="proto3"; package demo; message Note { string text=1; } service Echo {rpc Say(Note) returns(Note);' +
       streamMethods
         .map(
           ([name, input, output]) =>
@@ -144,6 +153,9 @@ test(
         )
         .join(" ") +
       "}";
+    const protoPath = path.join(fixture, "fixture.proto");
+    await writeFile(protoPath, proto);
+    new ReflectionService(protoLoader.loadSync(protoPath)).addToServer(rpc);
     function noteText(bytes) {
       assert.equal(bytes[0], 10);
       assert.equal(bytes[1], bytes.length - 2);
@@ -174,6 +186,17 @@ test(
       {
         say(call, reply) {
           hits.grpc++;
+          if (noteText(call.request) === "wait-for-cancel") {
+            delayedRpc.resolve();
+            return;
+          }
+          if (noteText(call.request) === "expect-denial") {
+            reply({
+              code: grpc.status.PERMISSION_DENIED,
+              details: "fixture refused",
+            });
+            return;
+          }
           reply(null, call.request);
         },
         Watch(call) {
@@ -290,166 +313,269 @@ test(
       path.join(fixture, "App.tsx"),
       'import {mount} from "nsh"; import {Workbench} from "../../Workbench"; mount(()=> <Workbench session={globalThis.process?.env?.LOCAL_API_NATIVE_SESSION}/>);',
     );
+    await writeFile(
+      path.join(fixture, "GrpcFixture.tsx"),
+      'import "./App"; import {Storage} from "nsh";' +
+        "fetch(" +
+        JSON.stringify(new URL("/api/test-grpc-admitted", peers.graphql).href) +
+        ').then(r=>{if(r.ok)return Storage.setItem("fixture.rpc.admitted","yes")});',
+    );
     const scenario = [
       'import {open,test} from "nsh/test";',
-      'import {exerciseLocalTransports} from "../../tests/live-transports";',
+      'import {exerciseMessaging,exerciseGrpc,exerciseHttpAndDatabase} from "../../tests/live-transports";',
       'import {exercisePlans} from "../../tests/live-plans";',
       'import {exerciseDictionary} from "../../tests/live-dictionary";',
       'import {exerciseDocumentShares} from "../../tests/live-shares";',
       'import {exerciseProjectSettings} from "../../tests/live-project-settings";',
-      'const launch=()=>open("./App.tsx",{width:1188,height:848,platform:"linux",network:"live"});',
-      'test("local peers and project settings",async()=>{await exerciseLocalTransports(await launch(),' +
-        JSON.stringify(peers) +
-        " );await exerciseProjectSettings(await launch());await exerciseDocumentShares(await launch());await exercisePlans(await launch());await exerciseDictionary(await launch());});",
+      'import {exerciseWindowClose} from "../../tests/live-window-close";',
+      'const launch=(entry="./App.tsx")=>open(entry,{width:1188,height:848,platform:"linux",network:"live"});',
+      "const peers=" + JSON.stringify(peers) + ";",
+      'test("messaging sessions",async()=>exerciseMessaging(await launch(),peers));',
+      'test("gRPC calls and streams",async()=>exerciseGrpc(await launch("./GrpcFixture.tsx"),peers));',
+      'test("SSE, GraphQL and database sessions",async()=>exerciseHttpAndDatabase(await launch(),peers));',
+      'test("project settings",async()=>exerciseProjectSettings(await launch(),peers.databaseFile));',
+      'test("document sharing",async()=>exerciseDocumentShares(await launch()));',
+      'test("saved plans",async()=>exercisePlans(await launch()));',
+      'test("dictionary",async()=>exerciseDictionary(await launch()));',
+      'test("native window cancels dirty close then exits after discard",async()=>exerciseWindowClose(await open("../../App.tsx",{width:1188,height:848,platform:"linux",network:"live"})));',
     ].join("\n");
     await writeFile(path.join(fixture, "protocols.test.tsx"), scenario);
-    try {
-      await run(await nativeCLI(), ["test", "protocols.test.tsx"], {
-        cwd: fixture,
-        env: { ...process.env, LOCAL_API_NATIVE_SESSION: service.launchUrl },
-        timeout: 65000,
-        maxBuffer: 512 * 1024,
-      });
-    } catch (error) {
-      assert.fail((error.stdout || "") + "\n" + (error.stderr || ""));
-    }
-    assert.deepEqual(planHits, ["example-only"]);
-    assert.deepEqual(hits.websocket, ["native-ws"]);
-    assert.equal(Buffer.concat(hits.tcp).toString(), "native-tcp");
-    assert.deepEqual(hits.socketio, ["native-io", "native-ack"]);
-    assert.deepEqual(hits.socketAcks, [["本机回应", 2]]);
-    assert.equal(hits.socketConnections, 1);
-    assert.deepEqual(hits.sse, [
-      ["GET", "", undefined],
-      ["POST", "收到 本地环境", "fixture"],
-    ]);
-    assert.equal(hits.grpc, 1);
-    assert.deepEqual(hits.streams, {
-      Watch: ["服务端初始请求"],
-      Collect: ["collect-first", "collect-last"],
-      Chat: [["双向一", "双向二"], ["待取消"]],
+    await t.test("native UI journeys", async () => {
+      try {
+        await run(await nativeCLI(), ["test", "protocols.test.tsx"], {
+          cwd: fixture,
+          env: { ...process.env, LOCAL_API_NATIVE_SESSION: service.launchUrl },
+          timeout: 65000,
+          maxBuffer: 512 * 1024,
+        });
+      } catch (error) {
+        const filter = filterNativeTestOutput();
+        const lines = (
+          (error.stdout || "") +
+          "\n" +
+          (error.stderr || "")
+        ).split(/\r?\n/);
+        assert.fail(
+          lines
+            .map(filter)
+            .filter((line) => line !== undefined)
+            .join("\n"),
+        );
+      }
     });
-    assert.equal(hits.graphql.length, 2);
-    assert.match(hits.graphql[0], /__schema/);
-    assert.match(hits.graphql[1], /^query Query \{\s+hello\s+\}$/);
+    await t.test("local peers receive the expected traffic", async () => {
+      assert.deepEqual(planHits, ["example-only"]);
+      assert.deepEqual(hits.websocket, ["native-ws"]);
+      assert.equal(Buffer.concat(hits.tcp).toString(), "native-tcp");
+      assert.deepEqual(hits.socketio, ["native-io", "native-ack"]);
+      assert.deepEqual(hits.socketAcks, [["本机回应", 2]]);
+      assert.equal(hits.socketConnections, 1);
+      assert.deepEqual(hits.sse, [
+        ["GET", "", undefined],
+        ["POST", "收到 本地环境", "fixture"],
+      ]);
+      assert.equal(hits.grpc, 3);
+      assert.deepEqual(hits.streams, {
+        Watch: ["服务端初始请求"],
+        Collect: ["collect-first", "collect-last"],
+        Chat: [["双向一", "双向二"], ["待取消"]],
+      });
+      assert.equal(hits.graphql.length, 2);
+      assert.match(hits.graphql[0], /__schema/);
+      assert.match(hits.graphql[1], /^query Query \{\s+hello\s+\}$/);
+    });
     const [first] = await service.store.list(),
       project = await service.store.get(first.id);
-    assert.equal(project.protocolRuns.length, 10);
-    const socket = project.settings.socketioDefinitions.find(
-      (d) => d.name === "原生事件调试",
-    );
-    assert.deepEqual(socket.events, ["review-reply"]);
-    const editor = project.settings.wireTabEditors[socket.id];
-    assert.equal(editor.messages[0].body, "native-ack");
-    assert.equal(editor.expectAck, true);
-    assert.deepEqual(editor.listenerRows, [
-      { name: "review-reply", description: "需回复", enabled: true },
-    ]);
-    assert.equal(project.description, "本机原生配置验证");
-    assert.equal(
-      project.settings.statuses.find((status) => status.isDefault)?.name,
-      "已核对",
-    );
-    assert.equal(
-      project.environments.find((item) => item.name === "核对环境")?.variables
-        .site,
-      "本地",
-    );
-    assert.equal(
-      project.settings.globalParameters.headers.find(
-        (row) => row.key === "X-Review",
-      )?.value,
-      "native",
-    );
-    assert(project.requests.some((item) => item.name === "Native A"));
-    assert(!project.requests.some((item) => item.name === "Native B"));
-    const share = project.settings.documentShares.find(
-      (r) => r.name === "原生受限文档",
-    );
-    assert.equal(share.access, "password");
-    assert.equal(share.period, "7");
-    assert.deepEqual(share.refs, [
-      "http:" + project.requests.find((r) => r.name === "Native A").id,
-    ]);
-    assert(!JSON.stringify(project).includes("local-demo-passphrase"));
-    assert.equal(
-      project.parameterDictionary.find((e) => e.key === "reviewCode").default,
-      "A-01",
-    );
-    assert.equal(
-      project.parameterDictionary.filter((e) => e.key === "reviewImported")
-        .length,
-      1,
-    );
-    assert(project.modelFolders.some((f) => f.name === "订单模型"));
-    const order = project.dictionary.find((m) => m.name === "本机订单模型");
-    assert.deepEqual(order.schema.required, ["orderId"]);
-    assert.equal(order.schema.properties.orderId.type, "string");
-    const savedPlan = project.plans.find(
-      (plan) => plan.name === "本机顺序验证",
-    );
-    assert.equal(savedPlan.steps.length, 1);
-    assert.equal(savedPlan.steps[0].request.name, "计划回显");
-    assert.equal(savedPlan.steps[0].request.beforeScript, "");
-    assert.equal(savedPlan.steps[0].request.timeout, 14000);
-    assert.deepEqual(
-      savedPlan.steps[0].request.assertions.map(({ target, op, value }) => ({
-        target,
-        op,
-        value,
-      })),
-      [{ target: "status", op: "eq", value: 200 }],
-    );
-    const original = project.requests.find((r) => r.id === "plan-native-proof");
-    assert.equal(original.assertions.length, 0);
-    assert.notEqual(original.timeout, 14000);
-    assert.equal(
-      project.runs.filter(
-        (r) => r.planId === savedPlan.id && r.status === "passed",
-      ).length,
-      1,
-    );
-    const address = service.url + "/docs/share/" + project.id + "/" + share.id;
-    const challenge = await fetch(address);
-    assert.match(await challenge.text(), /share-challenge/);
-    for (const asset of [
-      "document-share-reader.js",
-      "document-share-reader.css",
-    ]) {
-      const response = await fetch(new URL(asset, service.url));
-      assert.equal(response.status, 200);
-      assert.match(
-        response.headers.get("content-type"),
-        asset.endsWith(".js") ? /javascript/ : /css/,
-      );
-    }
-    const authorized = await fetch(address, {
-      method: "POST",
-      headers: {
-        origin: service.url,
-        "content-type": "application/x-www-form-urlencoded",
-        accept: "application/json",
+    await t.test(
+      "saved project, share and protocol receipts match the UI",
+      async () => {
+        assert.equal(project.protocolRuns.length, 12);
+        assert.deepEqual(
+          project.protocolRuns
+            .filter((run) => run.type === "grpc" && run.mode !== "session")
+            .map((run) => run.result.status.code)
+            .sort(),
+          [0, grpc.status.CANCELLED, grpc.status.PERMISSION_DENIED],
+        );
+        const socket = project.settings.socketioDefinitions.find(
+          (d) => d.name === "原生事件调试",
+        );
+        assert.deepEqual(socket.events, ["review-reply"]);
+        const editor = project.settings.wireTabEditors[socket.id];
+        assert.equal(editor.messages[0].body, "native-ack");
+        assert.equal(editor.expectAck, true);
+        assert.deepEqual(editor.listenerRows, [
+          { name: "review-reply", description: "需回复", enabled: true },
+        ]);
+        assert.equal(project.description, "本机原生配置验证");
+        assert.equal(
+          project.settings.statuses.find((status) => status.isDefault)?.name,
+          "已核对",
+        );
+        assert.equal(
+          project.environments.find((item) => item.name === "核对环境")
+            ?.variables.site,
+          "本地",
+        );
+        assert.equal(
+          project.settings.globalParameters.headers.find(
+            (row) => row.key === "X-Review",
+          )?.value,
+          "native",
+        );
+        assert(project.requests.some((item) => item.name === "Native A"));
+        assert(!project.requests.some((item) => item.name === "Native B"));
+        const share = project.settings.documentShares.find(
+          (r) => r.name === "原生受限文档",
+        );
+        assert.equal(share.access, "password");
+        assert.equal(share.period, "7");
+        assert.deepEqual(share.refs, [
+          "http:" + project.requests.find((r) => r.name === "Native A").id,
+        ]);
+        assert(!JSON.stringify(project).includes("local-demo-passphrase"));
+        const savedPlan = project.plans.find(
+          (plan) => plan.name === "本机顺序验证",
+        );
+        assert.equal(savedPlan.steps.length, 1);
+        assert.equal(savedPlan.steps[0].request.name, "计划回显");
+        assert.equal(savedPlan.steps[0].request.beforeScript, "");
+        assert.equal(savedPlan.steps[0].request.timeout, 14000);
+        assert.deepEqual(
+          savedPlan.steps[0].request.assertions.map(
+            ({ target, op, value }) => ({
+              target,
+              op,
+              value,
+            }),
+          ),
+          [{ target: "status", op: "eq", value: 200 }],
+        );
+        const original = project.requests.find(
+          (r) => r.id === "plan-native-proof",
+        );
+        assert.equal(original.assertions.length, 0);
+        assert.notEqual(original.timeout, 14000);
+        assert.equal(
+          project.runs.filter(
+            (r) => r.planId === savedPlan.id && r.status === "passed",
+          ).length,
+          1,
+        );
+        const address =
+          service.url + "/docs/share/" + project.id + "/" + share.id;
+        const challenge = await fetch(address);
+        assert.match(await challenge.text(), /share-challenge/);
+        for (const asset of [
+          "document-share-reader.js",
+          "document-share-reader.css",
+        ]) {
+          const response = await fetch(new URL(asset, service.url));
+          assert.equal(response.status, 200);
+          assert.match(
+            response.headers.get("content-type"),
+            asset.endsWith(".js") ? /javascript/ : /css/,
+          );
+        }
+        const authorized = await fetch(address, {
+          method: "POST",
+          headers: {
+            origin: service.url,
+            "content-type": "application/x-www-form-urlencoded",
+            accept: "application/json",
+          },
+          body: new URLSearchParams({ password: "local-demo-passphrase" }),
+        });
+        assert.equal(authorized.status, 204);
+        const cookie = authorized.headers.get("set-cookie").split(";")[0];
+        const html = await (
+          await fetch(address, { headers: { cookie } })
+        ).text();
+        assert.match(html, /Native A/);
+        assert.doesNotMatch(html, /原生事件调试/);
+        const streamed = project.protocolRuns.filter(
+          (run) => run.type === "grpc" && run.mode === "session",
+        );
+        assert.equal(streamed.length, 4);
+        assert.deepEqual(streamed.map((run) => run.result.status.code).sort(), [
+          0,
+          0,
+          0,
+          grpc.status.CANCELLED,
+        ]);
+        assert(
+          !JSON.stringify(project).includes(databaseFile),
+          "Session connection leaked into the project",
+        );
       },
-      body: new URLSearchParams({ password: "local-demo-passphrase" }),
+    );
+    await t.test("saved dictionary matches the model draft", async () => {
+      assert.equal(
+        project.parameterDictionary.find((e) => e.key === "reviewCode").default,
+        "A-01",
+      );
+      assert.equal(
+        project.parameterDictionary.filter((e) => e.key === "reviewImported")
+          .length,
+        1,
+      );
+      assert.ok(
+        project.modelFolders?.some((f) => f.name === "订单模型"),
+        "The model folder must be present in the saved project",
+      );
+      const order = project.dictionary.find((m) => m.name === "本机订单模型");
+      assert.ok(order, "The model draft must reach the saved dictionary");
+      assert.deepEqual(order.schema.required, ["orderId"]);
+      assert.equal(order.schema.properties.orderId.type, "string");
     });
-    assert.equal(authorized.status, 204);
-    const cookie = authorized.headers.get("set-cookie").split(";")[0];
-    const html = await (await fetch(address, { headers: { cookie } })).text();
-    assert.match(html, /Native A/);
-    assert.doesNotMatch(html, /原生事件调试/);
-    const streamed = project.protocolRuns.filter(
-      (run) => run.type === "grpc" && run.mode === "session",
-    );
-    assert.equal(streamed.length, 4);
-    assert.deepEqual(streamed.map((run) => run.result.status.code).sort(), [
-      0,
-      0,
-      0,
-      grpc.status.CANCELLED,
-    ]);
-    assert(
-      !JSON.stringify(project).includes(databaseFile),
-      "Session connection leaked into the project",
-    );
   },
 );
+
+test("native schema-only Mock import persists through reopen and sends its generated response", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "local-api-native-mock-"));
+  const service = await createApp({ root, port: 0 });
+  await mkdir(path.join(ui, ".nsh"), { recursive: true });
+  const fixture = await mkdtemp(path.join(ui, ".nsh/mock-"));
+  t.after(async () => {
+    await service.close();
+    await Promise.all(
+      [root, fixture].map((p) => rm(p, { recursive: true, force: true })),
+    );
+  });
+  const project = await service.store.create("Native Mock import");
+  await cp(path.join(ui, "nsh.json"), path.join(fixture, "nsh.json"));
+  await writeFile(
+    path.join(fixture, "App.tsx"),
+    'import {mount} from "nsh"; import {Workbench} from "../../Workbench"; mount(()=> <Workbench session={globalThis.process?.env?.LOCAL_API_NATIVE_SESSION}/>);',
+  );
+  await writeFile(
+    path.join(fixture, "mock.test.tsx"),
+    [
+      'import {open,test} from "nsh/test";',
+      'import {exerciseSchemaMock} from "../../tests/live-schema-mock";',
+      'test("import, reopen and send",()=>exerciseSchemaMock(()=>open("./App.tsx",{width:1188,height:848,platform:"linux",network:"live"})));',
+    ].join("\n"),
+  );
+  try {
+    await run(await nativeCLI(), ["test", "mock.test.tsx"], {
+      cwd: fixture,
+      env: { ...process.env, LOCAL_API_NATIVE_SESSION: service.launchUrl },
+      timeout: 35000,
+    });
+  } catch (error) {
+    const filter = filterNativeTestOutput();
+    assert.fail(
+      (error.stdout + "\n" + error.stderr)
+        .split(/\r?\n/)
+        .map(filter)
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+  const saved = await service.store.get(project.id);
+  const item = saved.requests.find((r) => r.name === "原生窗口 Schema Mock");
+  assert.deepEqual(item.examples, []);
+  assert.equal(item.responses[0].status, "201");
+  assert.equal(saved.history.at(0).response.status, 201);
+  assert.equal(saved.history.at(0).response.body, '"persisted-schema-reply"');
+});

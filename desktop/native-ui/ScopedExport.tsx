@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
   List,
@@ -10,7 +11,6 @@ import {
   type JSX,
   type ViewRef,
 } from "nsh";
-import { Checkbox } from "nsh/base";
 import {
   assertScopedExportPreview,
   assertScopedExportResult,
@@ -22,11 +22,13 @@ import {
   scopedExportRequest,
   scopedExportResourceGroups,
   scopedExportResources,
-} from "../../public/scoped-export-model.js";
-import { socketIOSchemaHasModels } from "../../public/socketio-example-schema.js";
+  serializeScopedExportFile,
+} from "../../src/shared/scoped-export-model.js";
+import { socketIOSchemaHasModels } from "../../src/shared/socketio-example-schema.js";
 import { adjacentTab } from "./DesignTabs";
 import {
   Button,
+  Check,
   Glyph,
   Label,
   MenuChoice,
@@ -98,43 +100,18 @@ function ExportCheck(p: {
   children: JSX.Element;
 }) {
   return (
-    <Checkbox
-      ref={p.bind}
-      testID={p.id}
-      accessibilityLabel={p.label}
+    <Check
+      id={p.id}
+      label={p.label}
       checked={p.checked}
       disabled={p.disabled}
-      onChange={(event) => p.change(event.checked)}
-      style={{
-        ...row,
-        gap: 8,
-        minHeight: 28,
-        paddingHorizontal: 6,
-        borderRadius: 4,
-        cursor: "pointer",
-      }}
-      hoverStyle={{ backgroundColor: colors().hover }}
-      focusVisibleStyle={{
-        outlineColor: colors().blue,
-        outlineWidth: 2,
-        outlineOffset: -2,
-      }}
-      indicatorStyle={{
-        height: 14,
-        width: 14,
-        borderRadius: 3,
-        borderWidth: 1,
-        borderColor: p.checked ? colors().blue : colors().edge,
-        backgroundColor: p.checked ? colors().blue : colors().bg,
-      }}
-      indicator={
-        <If when={p.checked}>
-          {() => <Glyph name="check" size={10} color="#ffffff" />}
-        </If>
-      }
+      bind={p.bind}
+      hoverable
+      onChange={p.change}
+      style={{ gap: 8, paddingHorizontal: 6 }}
     >
       {p.children}
-    </Checkbox>
+    </Check>
   );
 }
 
@@ -144,7 +121,7 @@ function ExportNotice(p: { children: JSX.Element }) {
       style={{
         gap: 8,
         padding: 13,
-        borderRadius: 5,
+        borderRadius: cornerRadius,
         borderLeftWidth: 3,
         borderColor: colors().blue,
         backgroundColor: colors().blue + "12",
@@ -162,6 +139,7 @@ function ExportScopeRows(p: {
   names: Map<string, string>;
   empty?: string;
   pinnedDirectory?: boolean;
+  expandedFolders?: Set<string>;
 }) {
   return (
     <View style={{ gap: 7 }}>
@@ -196,18 +174,28 @@ function ExportScopeRows(p: {
                   •
                 </Label>
                 <Label size={13} style={{ flexShrink: 1, minWidth: 0 }}>
-                  {p.pinnedDirectory && item().kind === "folder"
+                  {item().kind === "folder" &&
+                  (p.pinnedDirectory || !p.expandedFolders?.has(item().id))
                     ? caption("目录")
                     : kindLabel(item().kind)}{" "}
                   · {p.names.get(scopedExportKey(item())) || item().id}
                 </Label>
-                <Label
-                  size={11}
-                  color={colors().muted}
-                  style={{ flexShrink: 1, minWidth: 0 }}
+                <If
+                  when={
+                    p.names.has(scopedExportKey(item())) &&
+                    p.names.get(scopedExportKey(item())) !== item().id
+                  }
                 >
-                  {item().id}
-                </Label>
+                  {() => (
+                    <Label
+                      size={11}
+                      color={colors().muted}
+                      style={{ flexShrink: 1, minWidth: 0 }}
+                    >
+                      {item().id}
+                    </Label>
+                  )}
+                </If>
               </View>
             )}
           </List>
@@ -263,7 +251,8 @@ export function ScopedExport(p: {
     group = signal("interface");
   const checked = signal(new Set<string>()),
     rebind = signal(false),
-    accepted = signal(false);
+    accepted = signal(false),
+    acceptanceRequired = signal(false);
   const controller = new AbortController();
   cleanup(() => controller.abort());
   const approval = signal<{
@@ -271,7 +260,7 @@ export function ScopedExport(p: {
     preview: RecordData;
   } | null>(null);
   const graphPreview = signal<string | null>(null);
-  const uncertain = signal(false);
+  const download = signal<"ready" | "reading" | "spent">("ready");
   const formatRefs = new Map<string, any>(),
     tabRefs = new Map<string, any>();
   let pending = () => false;
@@ -340,7 +329,7 @@ export function ScopedExport(p: {
     checked.set(next);
   }
   function requireOwner() {
-    if (!p.ready() || w.project() !== owner)
+    if (controller.signal.aborted || !p.ready() || w.project() !== owner)
       throw Error("项目已变化或有未保存修改。请保存后重新打开导出。");
   }
   function focusReview() {
@@ -416,11 +405,13 @@ export function ScopedExport(p: {
       requireOwner();
       assertScopedExportPreview(preview, input, owner);
       accepted.set(false);
+      acceptanceRequired.set(false);
       approval.set({ input, preview });
       focusReview();
       return false;
     }
     if (!copy && !accepted()) {
+      acceptanceRequired.set(true);
       requestAnimationFrame(() => {
         if (approval() !== review) return;
         acceptance?.reveal({
@@ -430,17 +421,25 @@ export function ScopedExport(p: {
         });
         acceptance?.focus();
       });
-      throw Error("请先明确接受范围、依赖及敏感信息警告");
+      return false;
     }
-    if (uncertain()) throw Error("本次下载结果尚未确认，请取消并重新预览");
+    if (!copy && download() !== "ready") throw Error("本次确认已使用，请取消并重新预览");
     if (!copy && !w.desktop?.saveFile)
       throw Error("当前窗口无法打开系统保存对话框");
-    const result = await w.api(
-      w.projectPath() + "/export-selection",
-      "POST",
-      scopedExportRequest(review.input, review.preview),
-    );
+    if (!copy) download.set("reading");
+    let result;
+    try {
+      result = await w.api(
+        w.projectPath() + "/export-selection",
+        "POST",
+        scopedExportRequest(review.input, review.preview),
+        controller.signal,
+      );
+    } finally {
+      if (!copy) download.set("spent");
+    }
     requireOwner();
+    if (!copy && !accepted()) throw Error("已撤回导出确认，请重新预览");
     const document = assertScopedExportResult(result, review.preview);
     if (copy) {
       const nodes = Array.isArray(document.apis)
@@ -450,15 +449,18 @@ export function ScopedExport(p: {
         throw Error(clipboardMismatch);
       return copyClipboard(JSON.stringify(nodes[0]));
     }
-    uncertain.set(true);
-    const file = new Blob([JSON.stringify(document, null, 2) + "\n"], {
+    const file = new Blob([serializeScopedExportFile(document)], {
       type: "application/json",
     });
+    if (
+      review.preview.fileBytes !== undefined &&
+      file.size !== review.preview.fileBytes
+    )
+      throw Error("下载大小与预览不匹配，请重新预览");
     const saved = await w.desktop!.saveFile!(
       owner.name + ".selected." + review.input.format + ".json",
       file,
     );
-    uncertain.set(false);
     if (saved) w.say("已导出所选定义");
     return !!saved;
   }
@@ -501,6 +503,12 @@ export function ScopedExport(p: {
     );
   }
   const review = () => approval()!.preview;
+  const expandedFolders = () =>
+    new Set<string>(
+      review().scope.requested
+        .filter((item: ResourceRef) => item.kind === "folder")
+        .map((item: ResourceRef) => item.id),
+    );
   return (
     <ProjectDialog
       title={
@@ -533,8 +541,8 @@ export function ScopedExport(p: {
       submitLabel={
         clipboardReview() ? "确定复制" : approval() ? "下载所选定义" : "预览范围"
       }
-      canSave={!uncertain()}
-      cancelDuringSubmit={!reviewing()}
+      canSave={download() === "ready"}
+      cancelDuringSubmit={!reviewing() || download() === "reading"}
       errorKey={
         reviewing()
           ? accepted()
@@ -597,19 +605,37 @@ export function ScopedExport(p: {
                 outlineOffset: 2,
               }}
             >
-              <Label wrap>
-                {caption(formatLabels[review().format as ExportFormat])} ·{" "}
-                {review().documentBytes} {caption("字节")}。
-                {caption(
-                  "所列是定义依赖范围，格式可能省略部分配置，以以下服务端警告为准。",
-                )}
-              </Label>
+              <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+                <Label bold wrap style={{ minWidth: 0, flexShrink: 1 }}>
+                  {caption(formatLabels[review().format as ExportFormat])}
+                </Label>
+                <If when={review().fileBytes !== undefined}>
+                  {() => (
+                    <Label
+                      size={12}
+                      color={colors().secondary}
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        borderRadius: cornerRadius,
+                        backgroundColor: colors().panel,
+                      }}
+                    >
+                      {caption("下载大小 {size} 字节").replace(
+                        "{size}",
+                        review().fileBytes.toLocaleString("en-US"),
+                      )}
+                    </Label>
+                  )}
+                </If>
+              </View>
             </View>
             <ExportScopeRows
               id="scoped-export-requested"
               title={caption("你选择的资源")}
               items={review().scope.requested}
               names={names}
+              expandedFolders={expandedFolders()}
             />
             <ExportScopeRows
               id="scoped-export-dependencies"
@@ -635,6 +661,7 @@ export function ScopedExport(p: {
               items={review().scope.included}
               names={names}
               pinnedDirectory={!!directory}
+              expandedFolders={expandedFolders()}
             />
             <ExportNotice>
               <Each
@@ -656,7 +683,6 @@ export function ScopedExport(p: {
                     {review().omittedConfiguration.globalVariables
                       ? caption("全局变量值存在，但不导出。")
                       : caption("无全局变量值。")}
-                    {caption("占位符未解析，不能保证独立重放。")}
                   </Label>
                   <ExportScopeRows
                     id="scoped-export-omitted-environments"
@@ -670,24 +696,40 @@ export function ScopedExport(p: {
             <Label wrap size={12} color={colors().secondary}>
               {caption("未包含")} · {review().scope.omitted.join("、")}
             </Label>
+            <If when={acceptanceRequired() && !accepted()}>
+              {() => (
+                <View role="alert" accessibilityLiveRegion="polite">
+                  <Label
+                    id="scoped-export-accept-error"
+                    wrap
+                    color={colors().red}
+                  >
+                    {caption("请先明确接受范围、依赖及敏感信息警告")}
+                  </Label>
+                </View>
+              )}
+            </If>
             <ExportCheck
               id="scoped-export-accept"
               label={caption(acceptLabel)}
               checked={accepted()}
-              change={accepted.set}
+              change={(value) => {
+                accepted.set(value);
+                if (value) acceptanceRequired.set(false);
+              }}
               bind={(v) => {
                 acceptance = v;
               }}
-              disabled={pending()}
+              disabled={download() === "spent" || (download() === "reading" && !accepted())}
             >
               <Label wrap style={{ flex: 1 }}>
                 {caption(acceptLabel)}
               </Label>
             </ExportCheck>
-            <If when={uncertain() && !pending()}>
+            <If when={download() === "spent" && !pending()}>
               {() => (
                 <Label wrap color={colors().red}>
-                  {caption("本次下载结果尚未确认，请取消并重新预览")}
+                  {caption("本次确认已使用，请取消并重新预览")}
                 </Label>
               )}
             </If>
@@ -773,7 +815,7 @@ export function ScopedExport(p: {
                       padding: fourFormats() ? 8 : 11,
                       gap: fourFormats() ? 5 : 8,
                       borderWidth: 1,
-                      borderRadius: 6,
+                      borderRadius: cornerRadius,
                       borderColor:
                         format() === option()[0]
                           ? colors().blue
@@ -809,7 +851,7 @@ export function ScopedExport(p: {
                         width: 15,
                         height: 15,
                         borderWidth: 1,
-                        borderRadius: 8,
+                        borderRadius: cornerRadius,
                         alignItems: "center",
                         justifyContent: "center",
                         borderColor:
@@ -824,7 +866,7 @@ export function ScopedExport(p: {
                             style={{
                               width: 7,
                               height: 7,
-                              borderRadius: 4,
+                              borderRadius: cornerRadius,
                               backgroundColor: colors().blue,
                             }}
                           />
@@ -913,7 +955,7 @@ export function ScopedExport(p: {
                     style={{
                       borderColor: colors().line,
                       borderWidth: 1,
-                      borderRadius: 6,
+                      borderRadius: cornerRadius,
                       paddingBottom: 6,
                     }}
                   >

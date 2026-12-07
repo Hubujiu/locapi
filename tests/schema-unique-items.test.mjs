@@ -485,3 +485,34 @@ test("early unique tuple inspection preserves both dialects and forbidden-slot b
     );
   }
 });
+
+test("generated samples enforce inclusive encoded, item and comparison-work limits", () => {
+  const bytes = 1024 * 1024;
+  const payloadBytes = bytes - 2;
+  const text =
+    "中".repeat(Math.floor(payloadBytes / 3)) + "x".repeat(payloadBytes % 3);
+  assert.equal(
+    Buffer.byteLength(JSON.stringify(sampleFromSchema({ const: text }))),
+    bytes,
+  );
+  assert.throws(() => sampleFromSchema({ const: text + "x" }), /1 MiB/);
+  const array = { type: "array", items: { type: "integer" } };
+  assert.equal(sampleFromSchema({ ...array, minItems: 100 }).length, 100);
+  assert.throws(() => sampleFromSchema({ ...array, minItems: 101 }), /100/);
+
+  // With 65 distinct values each operand participates in exactly 64 comparisons.
+  const count = 65;
+  const costs = 16777216 / (count - 1);
+  const values = Array.from({ length: count }, (_, index) => {
+    const cost = Math.floor(costs / count) + Number(index < costs % count);
+    return String(index).padStart(cost - 1, "0");
+  });
+  const schema = { ...schemaFor(values), minItems: count, maxItems: count };
+  assert.deepEqual(sampleFromSchema(schema), values);
+  const over = [...values];
+  over[0] += "0";
+  assert.throws(
+    () => sampleFromSchema({ ...schema, items: { enum: over } }),
+    /预算/,
+  );
+});

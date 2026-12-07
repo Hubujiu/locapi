@@ -1,6 +1,6 @@
-import { validateSocketIOEvent } from "./socketio-event-name.mjs";
+import { validateSocketIOEvent } from "./socketio-errors.mjs";
 import { grpcMetadataName } from "./grpc-metadata-requirements.mjs";
-import { validateSocketIOExampleSchema } from "../public/socketio-example-schema.js";
+import { validateSocketIOExampleSchema } from "./shared/socketio-example-schema.js";
 
 const plain = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);

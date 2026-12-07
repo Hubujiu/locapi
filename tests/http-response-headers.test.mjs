@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  httpResponseCookieFields,
+  httpResponseCookieLines,
   httpResponseHeaderRows,
-  httpResponseHeadersHTML,
-} from "../public/http-response-headers.js";
-import { httpResponseTabs } from "../public/http-response-tabs.js";
+} from "../src/shared/http-response-headers.js";
 
 test("completed response projects only transport strings without losing arrays, commas, or leading zeros", () => {
   const cookies = Object.freeze(["first=0007; Path=/", "second=two; Path=/"]);
@@ -36,38 +36,22 @@ test("completed response projects only transport strings without losing arrays, 
     assert.equal(httpResponseHeaderRows(incomplete), null);
 });
 
-test("transport row markup is semantic and no count is invented for an unsent view", () => {
-  const escaped = [];
-  const html = httpResponseHeadersHTML(
-    [["x-example", "<b>0007</b>"]],
-    (text) => {
-      escaped.push(text);
-      return text.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-    },
-  );
-  assert.deepEqual(escaped, ["x-example", "<b>0007</b>"]);
-  assert.match(
-    html,
-    /<th scope="col">参数名<\/th><th scope="col">参数值<\/th>/,
-  );
-  assert.match(
-    html,
-    /<th scope="row">x-example<\/th><td>&lt;b&gt;0007&lt;\/b&gt;<\/td>/,
-  );
-  assert.match(
-    httpResponseHeadersHTML([], () => ""),
-    /暂无响应头/,
-  );
-  assert.doesNotMatch(
-    httpResponseTabs("headers", false),
-    /http-response-header-count/,
-  );
-  assert.match(
-    httpResponseTabs("headers", false, 0),
-    /http-response-header-count">\(0\)/,
-  );
-  assert.match(
-    httpResponseTabs("headers", true, 4),
-    /http-response-header-count">\(4\)/,
-  );
+test("cookie display keeps separate transport values and server-supplied attributes", () => {
+  const first = 'id="00=7"; Domain=.Example.COM; pAtH=/audit; Expires=Fri, 04 Dec 2026 07:30:00 GMT; HttpOnly; Secure; SameSite=Lax';
+  const second = "id=; Path=/other";
+  const malformed = "legacy-token; Secure";
+  const response = {
+    status: 200,
+    headers: { "Set-Cookie": [first, second, malformed], "x-content": "a,b" },
+  };
+  assert.deepEqual(httpResponseCookieLines(response), [first, second, malformed]);
+  assert.deepEqual(httpResponseCookieFields(first), [
+    "id", '"00=7"', ".Example.COM", "/audit", "Fri, 04 Dec 2026 07:30:00 GMT", "✓", "✓",
+  ]);
+  assert.deepEqual(httpResponseCookieFields(second), ["id", "", null, "/other", null, null, null]);
+  assert.deepEqual(httpResponseCookieFields(malformed), [null, malformed, null, null, null, null, null]);
+  const scalar = "only=1, x=2; Path=/";
+  assert.deepEqual(httpResponseCookieLines({ status: 200, headers: { "set-cookie": scalar } }), [scalar]);
+  assert.deepEqual(httpResponseCookieLines({ status: 204, headers: {} }), []);
+  assert.equal(httpResponseCookieLines({ status: 0, headers: response.headers }), undefined);
 });

@@ -1,13 +1,22 @@
-import { createParser } from "eventsource-parser";
-export function validSSEHandshake(response) {
-  return (
-    response.status === 200 &&
-    response.headers
-      .get("content-type")
-      ?.split(";", 1)[0]
-      .trim()
-      .toLowerCase() === "text/event-stream"
-  );
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let sseMod;
+const loadSSE = () => (sseMod ??= require("eventsource-parser"));
+export function assertSSEHandshake(response) {
+  if (response.status !== 200) {
+    throw Error(`服务端返回 HTTP ${response.status}，SSE 连接需要 HTTP 200`);
+  }
+  const type = response.headers
+    .get("content-type")
+    ?.split(";", 1)[0]
+    .trim()
+    .toLowerCase();
+  if (type !== "text/event-stream") {
+    const problem = type
+      ? `响应类型为 ${type}`
+      : "响应缺少 Content-Type";
+    throw Error(`${problem}，SSE 连接需要 text/event-stream`);
+  }
 }
 // One parser and UTF-8 decoder per explicit connection. There is no reconnect,
 // redirect, credential forwarding or shared Last-Event-ID state in this adapter.
@@ -17,7 +26,7 @@ export function boundedSSEParser(onEvent, { maxWireBytes = 1024 * 1024 } = {}) {
     retry,
     finished = false;
   const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
-  const parser = createParser({
+  const parser = loadSSE().createParser({
     maxBufferSize: 1024 * 1024,
     onId(id) {
       lastId = id;

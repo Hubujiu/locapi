@@ -4,8 +4,8 @@ import {
   applyWorkbenchLanguage,
   uiHTML,
   uiText,
-} from "../public/workbench-language.js";
-import { normalizeWorkbenchPreference } from "../public/workbench-storage.js";
+} from "../src/shared/workbench-language.js";
+import { normalizeWorkbenchPreference } from "../src/shared/workbench-storage.js";
 
 test("interface language translates only UI literals and never rewrites an option's model value or template data", () => {
   const document = { documentElement: {} };

@@ -1,14 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  schemaRows,
-  editSchemaNode,
-  addSchemaProperty,
-  removeSchemaProperty,
-  schemaEditor,
-  editResponseDefinition,
-  editRequestResponseSettings,
-} from "../public/schema-editor.js";
+import { schemaRows } from "../src/shared/schema-edit-model.js";
+import { editSchemaNode } from "../src/shared/schema-edit-model.js";
+import { addSchemaProperty } from "../src/shared/schema-edit-model.js";
+import { removeSchemaProperty } from "../src/shared/schema-edit-model.js";
+import { editResponseDefinition } from "../src/shared/response-definition-model.js";
+import { editRequestResponseSettings } from "../src/shared/response-definition-model.js";
 test("visual schema edits preserve nested constraints and typed false zero null examples", () => {
   const schema = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -100,33 +97,11 @@ test("visual schema add remove are atomic and reject dangling local references a
     /引用/,
   );
 });
-test("visual schema rendering escapes names and descriptions and bounds large trees", () => {
-  const schema = {
-    type: "object",
-    properties: {
-      "<img src=x onerror=1>": {
-        type: "string",
-        description: "<script>x</script>",
-      },
-    },
-  };
-  const html = schemaEditor(schema);
-  assert(!html.includes("<img"));
-  assert(!html.includes("<script>"));
-  assert(html.includes("&lt;img"));
-  assert.throws(
-    () =>
-      schemaRows({
-        properties: Object.fromEntries(
-          Array.from({ length: 501 }, (_, i) => ["k" + i, { type: "string" }]),
-        ),
-      }),
-    /500/,
-  );
-});
 
 test("visual response definitions retain media examples headers and unrelated responses", async () => {
-  const { editResponseDefinition } = await import("../public/schema-editor.js");
+  const { editResponseDefinition } = await import(
+    "../src/shared/response-definition-model.js"
+  );
   const original = [
     {
       status: "200",
@@ -284,7 +259,9 @@ test("literal reference-shaped examples do not block field edits while nested sc
 });
 
 test("visual local schema references resolve schema positions and preserve siblings atomically", async () => {
-  const { editSchemaReference } = await import("../public/schema-editor.js");
+  const { editSchemaReference } = await import(
+    "../src/shared/schema-edit-model.js"
+  );
   const source = {
     type: "object",
     properties: { field: { description: "keep", example: 0 } },

@@ -2,7 +2,7 @@ import {
   normalizeRedirect,
   validateRedirectAdmission,
 } from "./http-redirect.mjs";
-import { scriptStages } from "../public/shared-scripts.js";
+import { scriptStages } from "./shared/shared-scripts.js";
 
 const budgets = new WeakSet();
 const failures = new WeakSet();

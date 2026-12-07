@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Scroll,
   View,
@@ -8,19 +9,19 @@ import {
   type InputRef,
   type ViewRef,
 } from "nsh";
-import { AlertDialog, Menu, MenuItem } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   addHTTPPreWait,
   isHTTPPreWait,
   supportsHTTPPreWait,
   validateHTTPPreWaits,
-} from "../../public/http-pre-wait-model.js";
+} from "../../src/shared/http-pre-wait-model.js";
 import {
   scriptDialectNotice,
   scriptURLModeNotice,
   scriptSandboxHelp,
-} from "../../public/script-dialect-model.js";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+} from "../../src/shared/script-dialect-model.js";
+import { DropdownItem, DropdownMenu, Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
 import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
 import { InlineScript, ScriptDialog, type Phase } from "./RequestScript";
@@ -160,8 +161,23 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
     if (!owns() || ticket !== dbTicket || modal() || database()) return;
     if (index >= 0 && items()[index] !== entry)
       throw Error("操作已改变，请重新打开编辑器");
-    if (!connections.length)
-      throw Error("请先到配置 → 数据库连接，授权本项目的会话连接");
+    if (!connections.length) {
+      const choice = await confirmDialog.show({
+        tone: "info",
+        title: "当前项目没有数据库会话连接",
+        description: "为当前项目配置会话连接，然后返回接口添加查询。",
+        actions: [
+          { id: "cancel", label: "返回", role: "cancel" },
+          { id: "configure", label: "配置数据库连接", tone: "primary" },
+        ],
+      });
+      if (!owns() || ticket !== dbTicket) return;
+      if (choice.action === "configure") {
+        w.settingsSection.set("database");
+        w.pane.set("settings");
+      } else focus(() => addRef);
+      return;
+    }
     database.set({ index, connections });
   }
   function toggleScript(value: boolean) {
@@ -197,7 +213,8 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
       request.before?.some(isHTTPPreWait)
     )
       throw Error("请先删除前置等待，再切换 SDK URL 模式");
-    const choice = await AlertDialog.show({
+    const choice = await confirmDialog.show({
+      tone: "warning",
       title: key === "scriptURLMode" ? "切换 URL 脚本模式" : "切换脚本兼容模式",
       description:
         key === "scriptURLMode" ? scriptURLModeNotice : scriptDialectNotice,
@@ -239,6 +256,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
         ]
       : [
           ["script", "自定义脚本"],
+          ["database", "数据库"],
           ["assertions", "打开断言"],
           ["extract", "打开提取变量"],
         ];
@@ -274,7 +292,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
                 style={{
                   borderWidth: 1,
                   borderColor: colors().line,
-                  borderRadius: 4,
+                  borderRadius: cornerRadius,
                 }}
               >
                 <View
@@ -329,7 +347,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
           <If when={!plain()}>
             {() => (
               <>
-                <Menu
+                <DropdownMenu
                   open={menu()}
                   onOpenChange={(e) => menu.set(e.open)}
                   align="center"
@@ -348,7 +366,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
                         borderWidth: 1,
                         borderStyle: "dashed",
                         borderColor: colors().line,
-                        borderRadius: 4,
+                        borderRadius: cornerRadius,
                         backgroundColor: menu() ? colors().panel : colors().bg,
                         transitionProperty: "background-color",
                         transitionDuration: reduceMotion() ? 0 : 120,
@@ -369,13 +387,13 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
                     backgroundColor: colors().bg,
                     borderWidth: 1,
                     borderColor: colors().line,
-                    borderRadius: 5,
+                    borderRadius: cornerRadius,
                     boxShadow: colors().shadow,
                   }}
                 >
                   <Each of={commands()} key={(v) => v[0]}>
                     {(cmd) => (
-                      <MenuItem
+                      <DropdownItem
                         accessibilityLabel={cmd()[1]}
                         onSelect={() => w.act(() => choose(cmd()[0]))}
                         style={{
@@ -385,10 +403,10 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
                         }}
                       >
                         <Label>{cmd()[1]}</Label>
-                      </MenuItem>
+                      </DropdownItem>
                     )}
                   </Each>
-                </Menu>
+                </DropdownMenu>
                 <Button
                   label="脚本与高级设置"
                   expanded={advanced()}
@@ -441,7 +459,6 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
                         w.act(() => changeMode("scriptDialect", v))
                       }
                       style={selectStyle()}
-                      menuWidth={Math.min(345, width())}
                     />
                   </View>
                   <View

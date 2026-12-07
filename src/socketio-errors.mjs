@@ -46,3 +46,23 @@ export function socketIODiagnostic(error) {
     "Socket.IO连接或协议失败（对端诊断已隐藏）"
   );
 }
+
+const reservedSocketIOEvents = new Set([
+  "connect",
+  "connect_error",
+  "disconnect",
+  "disconnecting",
+  "newListener",
+  "removeListener",
+]);
+export function validateSocketIOEvent(value) {
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    value.length > 128 ||
+    /[\x00-\x1f\x7f]/.test(value) ||
+    reservedSocketIOEvents.has(value)
+  )
+    throw socketIOError("Socket.IO事件名称无效或属于保留事件");
+  return value;
+}

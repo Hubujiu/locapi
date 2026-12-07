@@ -1,9 +1,11 @@
-import { Scroll, View, cleanup, effect, signal } from "nsh";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Scroll, View, cleanup, computed, effect, signal } from "nsh";
 import {
   Button,
   Choice,
   Field,
   Label,
+  MenuChoice,
   caption,
   colors,
   options,
@@ -11,13 +13,29 @@ import {
 } from "./controls";
 import { SocketIOListeners } from "./SocketIOListeners";
 import { SocketIOMessages } from "./SocketIOMessages";
-import { socketIOMessageArguments } from "../../public/socketio-payload.js";
+import { socketIOMessageArguments } from "../../src/shared/socketio-payload.js";
 import type { Wire } from "./Protocols";
 import type { RecordData, Workspace } from "./workspace";
 import type { ListenerRow } from "./socketio";
 
-import { formatProtocolEventTime } from "../../public/protocol-tab-model.js";
+import { formatProtocolEventTime } from "../../src/shared/protocol-tab-model.js";
 const sections = ["发送消息", "事件", "请求头", "请求参数", "Cookie", "设置"];
+const socketState: Record<string, string> = {
+  connecting: "正在连接",
+  open: "已连接",
+  closed: "已断开",
+  error: "连接失败",
+};
+const eventDirection: Record<string, string> = {
+  sent: "已发送",
+  received: "已接收",
+  acknowledged: "Ack",
+  "ack-sent": "已发送 Ack",
+  "ack-timeout": "Ack 超时",
+  disconnected: "已断开",
+};
+const ackDirections = new Set(["acknowledged", "ack-sent", "ack-timeout"]);
+const eventPayload = (event: RecordData) => event.args ?? event.data ?? "";
 const credentials = {
   auth: "认证参数",
   ca: "CA 证书",
@@ -37,6 +55,16 @@ export function SocketIOEditor(p: {
     section = socket.panel;
   const session = () => s().session,
     events = (): RecordData[] => session()?.events || [];
+  const search = signal(""), direction = signal("all"), selectedMessage = signal("");
+  const filteredEvents = computed(() => {
+    const query = search().trim().toLowerCase();
+    const filter = direction();
+    return events().filter((event) => (
+      filter === "all" || (filter === "ack" ? ackDirections.has(event.direction) : event.direction === filter)
+    ) && (!query || [event.event, JSON.stringify(eventPayload(event))]
+      .join(" ").toLowerCase().includes(query)));
+  });
+  const selectedEvent = () => filteredEvents().find((entry) => entry.id === selectedMessage());
   const locked = () => !socket.ready() || tab.pending();
   const online = () => ["connecting", "open"].includes(session()?.state);
   const unrecorded = () => session() && !online() && socket.needsClosure();
@@ -216,8 +244,17 @@ export function SocketIOEditor(p: {
             r.sessionId === session()?.id && r.ackId === e.ackId,
         ),
     );
-  const details = () =>
-    socket.response() === "实际请求" ? session()?.definition : s().result;
+  const details = () => {
+    if (socket.response() === "实际请求") return session()?.definition;
+    const event = selectedEvent();
+    return event ? eventPayload(event) : s().result;
+  };
+  const hasDetails = () => details() !== undefined && details() !== null;
+  const emptyMessage = () => {
+    if (!session() || socket.response() === "实际请求") return "输入地址并连接后查看响应";
+    if (session()?.state === "connecting") return "正在连接";
+    return online() ? "等待 Socket.IO 消息" : "会话中暂无消息";
+  };
   function tabs(
     values: string[],
     selected: () => string,
@@ -247,7 +284,7 @@ export function SocketIOEditor(p: {
                 backgroundColor: "transparent",
                 height: header ? 42 : 36,
                 paddingHorizontal: 10,
-                borderRadius: header ? 0 : 5,
+                borderRadius: header ? 0 : cornerRadius,
                 borderBottomWidth: selected() === v() ? 2 : 0,
                 borderColor: colors().blue,
               }}
@@ -451,7 +488,7 @@ export function SocketIOEditor(p: {
             borderWidth: 1,
             borderColor: colors().line,
             backgroundColor: colors().surface,
-            borderRadius: 10,
+            borderRadius: cornerRadius,
             marginTop: 2,
             overflow: "hidden",
           }}
@@ -474,10 +511,12 @@ export function SocketIOEditor(p: {
                 <If when={session()?.state}>
                   {() => (
                     <Label
+                      id="socketio-connection-status"
                       size={12}
-                      color={online() ? colors().green : colors().muted}
+                      bold
+                      color={session()?.state === "open" ? colors().green : colors().muted}
                     >
-                      {session()?.state}
+                      {caption(socketState[session()?.state] || session()?.state)}
                     </Label>
                   )}
                 </If>
@@ -495,54 +534,92 @@ export function SocketIOEditor(p: {
           </If>
           <If when={socket.response() === "实时响应" && events().length}>
             {() => (
-              <Scroll style={{ maxHeight: 235 }}>
-                <View>
-                  <Each of={events()}>
-                    {(entry) => (
-                      <View
-                        style={{
-                          ...row,
-                          alignItems: "flex-start",
-                          gap: 8,
-                          paddingHorizontal: 14,
-                          paddingVertical: 6,
-                          borderTopWidth: 1,
-                          borderColor: colors().line,
-                        }}
-                      >
-                        <Label size={12} color={colors().muted}>
-                          {entry().event || entry().direction}
-                        </Label>
-                        <Label wrap style={{ ...mono, flex: 1 }}>
-                          {JSON.stringify(entry().args ?? entry().data ?? "")}
-                        </Label>
-                        <Label size={12} color={colors().muted}>
-                          {formatProtocolEventTime(entry().at)}
-                        </Label>
-                      </View>
-                    )}
-                  </Each>
+              <>
+                <View style={{ ...toolbar, paddingHorizontal: 14, paddingVertical: 6 }}>
+                  <Field
+                    id="socketio-event-search"
+                    label={caption("搜索消息")}
+                    placeholder={caption("搜索消息")}
+                    value={search()}
+                    maxLength={200}
+                    change={search.set}
+                    style={{ flexGrow: 1, minWidth: 120, maxWidth: 260 }}
+                  />
+                  <MenuChoice
+                    id="socketio-event-direction"
+                    label={caption("消息方向")}
+                    value={direction()}
+                    change={direction.set}
+                    style={{ width: 108 }}
+                    options={[
+                      { value: "all", label: caption("全部消息") },
+                      { value: "sent", label: caption("已发送") },
+                      { value: "received", label: caption("已接收") },
+                      { value: "ack", label: "Ack" },
+                    ]}
+                  />
+                  <Label size={11} color={colors().muted} style={{ marginLeft: "auto" }}>
+                    {filteredEvents().length} / {events().length}
+                  </Label>
                 </View>
-              </Scroll>
+                <If when={filteredEvents().length} else={
+                  <Label wrap size={13} color={colors().muted} style={{ padding: 14 }}>
+                    {caption("没有匹配的消息")}
+                  </Label>
+                }>
+                  {() => (
+                    <Scroll style={{ maxHeight: 235 }}>
+                      <Each of={filteredEvents()} key={(entry) => entry.id}>
+                        {(entry) => {
+                          const kind = () => caption(eventDirection[entry().direction] || entry().direction);
+                          const name = () => entry().event || "";
+                          const picked = () => entry().id === selectedMessage();
+                          return (
+                            <Button
+                              id={"socketio-event-" + entry().id}
+                              title={[kind(), name()].filter(Boolean).join(" · ")}
+                              selected={picked()}
+                              pressed={picked()}
+                              onPress={() => selectedMessage.set(picked() ? "" : entry().id)}
+                              style={{
+                                justifyContent: "flex-start",
+                                gap: 8,
+                                height: 36,
+                                paddingHorizontal: 14,
+                                borderRadius: 0,
+                                borderTopWidth: 1,
+                                borderColor: colors().line,
+                              }}
+                            >
+                              <Label size={11} bold color={entry().direction === "received" ? colors().green : colors().blue}>
+                                {kind()}
+                              </Label>
+                              <Label size={12} bold style={{ maxWidth: 130 }}>{name()}</Label>
+                              <Label size={12} style={{ ...mono, flex: 1, minWidth: 0 }}>{JSON.stringify(eventPayload(entry()))}</Label>
+                              <Label size={11} color={colors().muted}>{formatProtocolEventTime(entry().at)}</Label>
+                            </Button>
+                          );
+                        }}
+                      </Each>
+                    </Scroll>
+                  )}
+                </If>
+              </>
             )}
           </If>
-          <If when={details()}>
+          <If when={hasDetails()}>
             {() => (
-              <Label
-                wrap
-                style={{
-                  padding: 14,
-                  ...mono,
-                  backgroundColor: colors().subtle,
-                }}
-              >
-                {JSON.stringify(details(), null, 2)}
-              </Label>
+              <View style={{ padding: 14, gap: 6, backgroundColor: colors().subtle }}>
+                <If when={socket.response() === "实时响应"}>
+                  {() => <Label size={12} bold>{caption(selectedEvent() ? "消息内容" : "操作回执")}</Label>}
+                </If>
+                <Label wrap style={mono}>{JSON.stringify(details(), null, 2)}</Label>
+              </View>
             )}
           </If>
           <If
             when={
-              !details() &&
+              !hasDetails() &&
               (socket.response() === "实际请求" || !events().length)
             }
           >
@@ -554,7 +631,7 @@ export function SocketIOEditor(p: {
                   justifyContent: "center",
                 }}
               >
-                <Label color={colors().muted}>输入地址并连接后查看响应</Label>
+                <Label wrap color={colors().muted}>{caption(emptyMessage())}</Label>
               </View>
             )}
           </If>

@@ -1,7 +1,7 @@
 import {
   LOCAL_SCHEMA_LIMIT,
   readCachedGraphQLSchema,
-} from "../public/graphql-schema-directory.js";
+} from "./shared/graphql-schema-directory.js";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
 
 let reference = "kind name";

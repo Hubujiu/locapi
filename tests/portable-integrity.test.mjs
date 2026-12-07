@@ -16,6 +16,7 @@ import os from "node:os";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { desktopLayout } from "../desktop/build-layout.mjs";
 import {
   inspectPortableTree,
   portableChecksums,
@@ -155,6 +156,31 @@ relativeLinkTest(
   },
 );
 
+test("distribution notices match the installed OAuth and Markdown dependencies", async () => {
+  const read = async (file) =>
+    (await readFile(new URL("../" + file, import.meta.url), "utf8"))
+      .replaceAll("\r\n", "\n")
+      .trim();
+  const oauth = JSON.parse(await read("node_modules/node-oauth1/package.json"));
+  const notice = await read("src/licenses/node-oauth1.txt");
+  assert.ok(notice.startsWith(`node-oauth1 ${oauth.version}\n`));
+  assert.match(notice, /Copyright 2008 Netflix, Inc\./);
+  assert.match(notice, /www\.apache\.org\/licenses\/LICENSE-2\.0/);
+  const markdown = await read("src/licenses/markdown-packages.txt");
+  for (const [name, license] of [
+    ["markdown-it", "LICENSE"],
+    ["entities", "LICENSE"],
+    ["linkify-it", "LICENSE"],
+    ["mdurl", "LICENSE"],
+    ["punycode.js", "LICENSE-MIT.txt"],
+    ["uc.micro", "LICENSE.txt"],
+  ]) {
+    const pkg = JSON.parse(await read(`node_modules/${name}/package.json`));
+    const terms = await read(`node_modules/${name}/${license}`);
+    assert.ok(markdown.includes(`${name} ${pkg.version}\n${terms}`), name);
+  }
+});
+
 test("portable manifest retains hidden files and ordinary Windows bin shims", async (t) => {
   const root = await fixture(t);
   const expected = [
@@ -219,6 +245,16 @@ test("final package verification rejects omitted hidden files, changed bytes and
 test("final verification CLI fails closed on incomplete staged package without launching it", async (t) => {
   const cwd = await fixture(t);
   const root = path.join(cwd, "dist/LocalAPI");
+  const notice = path.join(
+    desktopLayout(process.platform, root).app,
+    "src/vendor/dameng-native/THIRD-PARTY-NOTICES.txt",
+  );
+  const license = await readFile(
+    new URL("../native/dameng/vendor/dm-rust/LICENSE", import.meta.url),
+    "utf8",
+  );
+  await mkdir(path.dirname(notice), { recursive: true });
+  await writeFile(notice, "dm-rust · 0.1.1 · Apache-2.0 · fixture\n" + license);
   await put(
     root,
     "resources/app/node_modules/.bin/tool.cmd",
@@ -243,11 +279,45 @@ test("final verification CLI fails closed on incomplete staged package without l
   assert.ifError(valid.error);
   assert.equal(valid.status, 0, valid.stderr);
   assert.match(valid.stdout, /PORTABLE_MANIFEST_INTEGRITY_PASS/);
+  for (const fixture of ["localhost.crt", "localhost.key"]) {
+    const bytes = await readFile(
+      new URL("./fixtures/" + fixture, import.meta.url),
+    );
+    await put(root, "renamed-fixture.pem", bytes);
+    await put(
+      root,
+      "build-manifest.json",
+      JSON.stringify({
+        integrityVersion: 1,
+        ...(await portableChecksums(root)),
+      }),
+    );
+    const leaked = invoke();
+    assert.ifError(leaked.error);
+    assert.notEqual(leaked.status, 0);
+    assert.match(leaked.stderr, /test TLS fixture/);
+  }
+  await rm(path.join(root, "renamed-fixture.pem"));
+  await put(
+    root,
+    "build-manifest.json",
+    JSON.stringify({ integrityVersion: 1, ...snapshot }),
+  );
   await rm(path.join(root, "resources/app/node_modules/.bin/tool.cmd"));
   const incomplete = invoke();
   assert.ifError(incomplete.error);
   assert.notEqual(incomplete.status, 0);
   assert.doesNotMatch(incomplete.stdout, /PORTABLE_MANIFEST_INTEGRITY_PASS/);
+  await writeFile(notice, "dm-rust · 0.1.1 · Apache-2.0 · fixture\n");
+  await put(
+    root,
+    "build-manifest.json",
+    JSON.stringify({ integrityVersion: 1, ...(await portableChecksums(root)) }),
+  );
+  const missingLicense = invoke();
+  assert.ifError(missingLicense.error);
+  assert.notEqual(missingLicense.status, 0);
+  assert.match(missingLicense.stderr, /dm-rust/);
 });
 
 relativeLinkTest(

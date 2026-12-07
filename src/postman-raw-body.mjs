@@ -1,5 +1,5 @@
 import { types } from "node:util";
-import { scriptStages } from "../public/shared-scripts.js";
+import { scriptStages } from "./shared/shared-scripts.js";
 const invalid = () => Error("Postman raw正文媒体配置不在受支持的子集内");
 const media = Object.freeze({
   default: "text/plain",

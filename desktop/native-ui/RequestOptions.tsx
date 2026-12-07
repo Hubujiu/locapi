@@ -1,9 +1,10 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, windowSize, type JSX } from "nsh";
 import { DatePicker } from "nsh/base";
 import {
   attributeOptions,
   validateAttributeValues,
-} from "../../public/attribute-model.js";
+} from "../../src/shared/attribute-model.js";
 import { Button, Choice, Field, Label, colors, row } from "./controls";
 import { DesignHeading } from "./DesignMetadata";
 import { ShareCheck } from "./SharePicker";
@@ -213,7 +214,7 @@ export function RequestOptions(p: { w: Workspace }) {
                           height: 32,
                           paddingHorizontal: 8,
                           justifyContent: "center",
-                          borderRadius: 4,
+                          borderRadius: cornerRadius,
                           borderWidth: 1,
                           borderColor: colors().edge,
                         }}

@@ -15,12 +15,12 @@ import {
   defaultHTTPPreWaitMilliseconds,
   maxHTTPPreWaitMilliseconds,
   canUseHTTPPreWait,
-} from "../public/http-pre-wait-contract.js";
+} from "../src/shared/http-pre-wait-contract.js";
 import {
   resolveDynamicRequest,
   resolveDynamicValue,
 } from "../src/dynamic-values.mjs";
-import { snapshotInterfaceForPlan } from "../public/plan-snapshots.js";
+import { snapshotInterfaceForPlan } from "../src/shared/plan-snapshots.js";
 import { snapshotCase } from "../src/cases.mjs";
 import { manualHTTPPreWait } from "../src/http-pre-wait.mjs";
 import { materializeLivePlan } from "../src/live-plan-materialize.mjs";

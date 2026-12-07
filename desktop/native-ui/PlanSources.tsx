@@ -1,9 +1,17 @@
-import { View, Scroll, signal, effect, reduceMotion } from "nsh";
-import { Popover } from "nsh/base";
-import { authTypes } from "../../public/auth-model.js";
-import { folderDisplayPath } from "../../public/folder-tree.js";
-import { planPickerEntries } from "../../public/plan-picker-model.js";
-import { Button, Field, Label, colors, row } from "./controls";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { View, Scroll, signal, effect, windowSize } from "nsh";
+import { authTypes } from "../../src/shared/auth-model.js";
+import { folderDisplayPath } from "../../src/shared/folder-tree.js";
+import { planPickerEntries } from "../../src/shared/plan-picker-model.js";
+import {
+  Button,
+  DropdownArrow,
+  DropdownPopover,
+  Field,
+  Label,
+  colors,
+  row,
+} from "./controls";
 import { ShareCheck } from "./SharePicker";
 import type { Workspace, RecordData } from "./workspace";
 import type { NativePlans } from "./plan-state";
@@ -15,7 +23,7 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
     ids = signal<string[]>([]),
     collapsed = signal<string[]>([]);
   let trigger: any, field: any;
-  const width = signal(280);
+  const width = signal<number>();
   let owner = s.selected();
   effect(() => {
     const id = s.selected();
@@ -137,6 +145,8 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
                   />
                   <Button
                     label={n().request.method + " " + n().request.name}
+                    tooltip={n().request.method + " " + n().request.name}
+                    style={{ flex: 1, minWidth: 0, justifyContent: "flex-start" }}
                     onPress={() => toggle([n().request.id])}
                   />
                 </View>
@@ -148,16 +158,13 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
     );
   }
   return (
-    <View
-      style={{ ...row, gap: 8 }}
-      onLayout={(e) => width.set(Math.max(115, e.bounds.size.width - 98))}
-    >
-      <Popover
+    <View style={{ ...row, gap: 8 }}>
+      <DropdownPopover
         open={open()}
         style={{ flex: 1, minWidth: 0 }}
         placement="bottom"
         align="start"
-        offset={4}
+        margin={0}
         closeOnEscape
         closeOnPressOutside
         onOpenChange={(e) => open.set(e.open)}
@@ -167,23 +174,20 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
           }, 35)
         }
         popupStyle={{
-          width: width(),
+          width: Math.min(windowSize().width - 24, Math.max(width() || 0, 240)),
           padding: 5,
           gap: 4,
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 4,
+          borderRadius: cornerRadius,
           backgroundColor: colors().bg,
           boxShadow: colors().shadow,
-          transitionProperty: "opacity",
-          transitionDuration: reduceMotion() ? 0 : 100,
         }}
-        popupStartingStyle={{ opacity: 0 }}
-        popupEndingStyle={{ opacity: 0 }}
         trigger={
           <Button
             id="plan-picker"
             bind={(v) => (trigger = v)}
+            onLayout={(e) => width.set(e.bounds.size.width)}
             title="选择要执行的接口"
             expanded={open()}
             outline
@@ -192,14 +196,13 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
               justifyContent: "space-between",
               height: 32,
             }}
-            onPress={() => open.set(!open())}
           >
-            <Label color={colors().muted}>
+            <Label color={colors().muted} style={{ flex: 1, minWidth: 0 }}>
               {ids().length
                 ? "已选 " + ids().length + " 个接口"
                 : "选择要执行的接口"}
             </Label>
-            <Label color={colors().muted}>⌄</Label>
+            <DropdownArrow open={open()} />
           </Button>
         }
       >
@@ -237,7 +240,7 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
             {() => <Label color={colors().muted}>没有匹配接口</Label>}
           </If>
         </Scroll>
-      </Popover>
+      </DropdownPopover>
       <Button
         label="添加接口"
         style={{ width: 90, height: 32 }}

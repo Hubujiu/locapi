@@ -1,4 +1,9 @@
 import { signal } from "nsh";
+import {
+  directoryColumns,
+  directoryFilterFields,
+  directoryPinnedColumns,
+} from "../../src/shared/directory-list-model.js";
 import type { DirectoryFilter } from "./DirectoryListMenus";
 
 export function createDirectoryListState() {
@@ -6,6 +11,7 @@ export function createDirectoryListState() {
     size = signal(10),
     page = signal(1);
   const sort = signal<{ key: string; direction: number } | null>(null);
+  const columns = signal(directoryColumns);
   const hidden = signal(new Set<string>()),
     selected = signal(new Set<string>());
   const filters = signal<DirectoryFilter[]>([]);
@@ -34,7 +40,22 @@ export function createDirectoryListState() {
     else next.add(key);
     hidden.set(next);
   }
+  function moveColumn(key: string, destination: string) {
+    if (directoryPinnedColumns.has(key) || directoryPinnedColumns.has(destination)) return;
+    const current = columns();
+    const from = current.findIndex(([id]) => id === key);
+    const to = current.findIndex(([id]) => id === destination);
+    if (from < 0 || to < 0 || from === to) return;
+    const next = current.slice();
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    columns.set(next);
+  }
   function updateFilter(id: number, patch: Partial<DirectoryFilter>) {
+    if (
+      patch.field &&
+      filters().some((filter) => filter.id !== id && filter.field === patch.field)
+    )
+      return;
     filters.set(
       filters().map((filter) =>
         filter.id === id ? { ...filter, ...patch } : filter,
@@ -43,9 +64,12 @@ export function createDirectoryListState() {
     page.set(1);
   }
   function addFilter() {
+    const used = new Set(filters().map(({ field }) => field));
+    const field = [...directoryFilterFields.keys()].find((key) => !used.has(key));
+    if (!field) return;
     filters.set([
       ...filters(),
-      { id: ++sequence, field: "method", options: new Set() },
+      { id: ++sequence, field, options: new Set() },
     ]);
   }
   function removeFilter(id: number) {
@@ -61,6 +85,7 @@ export function createDirectoryListState() {
     size,
     page,
     sort,
+    columns,
     hidden,
     selected,
     filters,
@@ -72,6 +97,7 @@ export function createDirectoryListState() {
     descriptionPosition,
     chooseRows,
     showColumn,
+    moveColumn,
     updateFilter,
     addFilter,
     removeFilter,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   moveSelectedCases,
   deleteSelectedCases,
-} from "../public/case-selection.js";
+} from "../src/shared/case-selection.js";
 function fixture() {
   return {
     requests: [{ id: "api" }, { id: "other" }],

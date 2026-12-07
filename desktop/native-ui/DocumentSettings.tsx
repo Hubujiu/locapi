@@ -3,7 +3,7 @@ import {
   attributeOptions,
   validateAttributeDefinitions,
   validateAttributeValues,
-} from "../../public/attribute-model.js";
+} from "../../src/shared/attribute-model.js";
 import { Button, Choice, Field, Label, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { ShareCheck } from "./SharePicker";

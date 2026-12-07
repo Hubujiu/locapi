@@ -493,36 +493,42 @@ test(
   async (t) => {
     const f = await fixture(t),
       release = await f.hold(),
+      entered = deferred(),
       deadlines = [];
+    let now = 1000;
+    t.mock.method(performance, "now", () => now);
     const original = f.jar.header;
-    f.jar.header = function (...args) {
+    f.jar.header = async function (...args) {
       deadlines.push(args[1].deadline);
-      return Reflect.apply(original, this, args);
+      entered.resolve();
+      const header = await Reflect.apply(original, this, args);
+      if (deadlines.length === 1) now += 1000;
+      return header;
     };
-    f.setHandler(async (req, res) => {
+    f.setHandler((req, res) => {
       if (!req.headers.authorization) {
-        await sleep(140);
+        now += 1400;
         res.writeHead(401, {
           "WWW-Authenticate":
             'Digest realm="fixture", nonce="abc", qop="auth", algorithm=SHA-256',
         });
         res.end("challenge");
       } else {
-        await sleep(220);
+        now += 2200;
         res.end("authenticated too late");
       }
     });
     const running = executeRequest(
       {
         url: f.url,
-        timeout: 400,
+        timeout: 4000,
         auth: { type: "digest", username: "tester", password: "fixture" },
       },
       undefined,
       { cookieSession: f.jar },
     );
     const assertion = assert.rejects(running, /超时/);
-    await sleep(100);
+    await entered.promise;
     await release();
     await assertion;
     assert.equal(f.requests.length, 2);
@@ -792,3 +798,34 @@ test(
     await f.healthy();
   },
 );
+
+test("response timing excludes Cookie acquisition and persistence while plan timing includes both", async (t) => {
+  const f = await fixture(t);
+  let now = 1000;
+  t.mock.method(performance, "now", () => now);
+  const session = {
+    async header(...args) {
+      now += 100;
+      return f.jar.header(...args);
+    },
+    async capture(...args) {
+      now += 300;
+      return f.jar.capture(...args);
+    },
+  };
+  f.setHandler((_req, res) => {
+    now += 20;
+    res.setHeader("Set-Cookie", "captured=yes; Path=/");
+    res.end("ok");
+  });
+  const run = await runPlan(
+    snapshotPlan({ steps: [{ request: { url: f.url } }] }),
+    {},
+    executeRequest,
+    { cookieSession: session },
+  );
+  assert.equal(run.status, "passed");
+  assert.equal(run.results[0].response.duration, 20);
+  assert.equal(run.durationMs, 420);
+  assert.match(await f.jar.header(f.url), /captured=yes/);
+});

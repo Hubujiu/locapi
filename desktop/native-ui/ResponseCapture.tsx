@@ -1,11 +1,11 @@
 import { View, signal, windowSize } from "nsh";
-import { inferSchemaFromJSON } from "../../public/schema-inference.js";
+import { inferSchemaFromJSON } from "../../src/shared/schema-inference.js";
 import {
   readGraphQLNamedQueries,
   readGraphQLNamedResponse,
   prepareGraphQLNamedQueryChange,
-} from "../../public/graphql-named-queries.js";
-import { editResponseExample } from "../../public/response-example.js";
+} from "../../src/shared/graphql-named-queries.js";
+import { editResponseExample } from "../../src/shared/response-example.js";
 import { Choice, Field, Label, colors, row } from "./controls";
 import { DesignTabs } from "./DesignTabs";
 import { ShareWindow } from "./ShareWindow";

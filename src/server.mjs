@@ -1,18 +1,14 @@
 import {
-  expandManualMockParameters,
-  interpolateManualParameters,
-} from "./manual-send-parameters.mjs";
-import {
   graphQLSchemaRequestBody,
   schemaCacheFromResponse,
 } from "./graphql-schema-introspection.mjs";
-import { sampleSocketIOExample } from "./socketio-example-sample.mjs";
 import {
-  captureTextPreviewBytes,
-  manualTextPreviewBytes,
+  captureManualResponseBytes,
+  manualResponsePreview,
   decodeResponseText,
 } from "./http-response-encoding.mjs";
-import { checkedProductVersion } from "../public/product-version.js";
+import { checkedProductVersion } from "./shared/product-version.js";
+import { cornerRadius } from "./shared/workbench-geometry.js";
 import { readWorkbenchPort, saveWorkbenchPort } from "./data-root-files.mjs";
 import { listenForWorkbench } from "./workbench-listener.mjs";
 import { GrpcOwnerOperations } from "./grpc-owner-operations.mjs";
@@ -51,7 +47,7 @@ import {
   validateNativeInheritanceProject,
 } from "./native-inheritance.mjs";
 import { isDeepStrictEqual } from "node:util";
-import { modelNameMode as resolveModelNameMode } from "./apipost-model-name-mode.mjs";
+import { modelNameMode as resolveModelNameMode } from "./apipost-models.mjs";
 import { exportApipostDirectory } from "./apipost-directory-export.mjs";
 import { exportApipost } from "./apipost-export.mjs";
 import {
@@ -64,8 +60,8 @@ import {
 } from "./active-project-import.mjs";
 import { MCPDatabaseGrants } from "./mcp-database-grants.mjs";
 
-import { resolveNativeMockRoute } from "./native-mock-route.mjs";
-import { nativeMockResponse } from "./native-mock-runtime.mjs";
+import { resolveNativeMockRoute, resolveWorkbenchMockRoute } from "./native-mock-route.mjs";
+import { allowMockAddress } from "./mock-config.mjs";
 
 import { sqliteProcessFailureDetails } from "./sqlite-process-diagnostics.mjs";
 import { GrpcSessions } from "./grpc-sessions.mjs";
@@ -76,7 +72,6 @@ import {
   createNativeWriteExecution,
   finishNativeWrite,
 } from "./native-write-execution.mjs";
-import { finalizeSocketIOSession } from "./socketio-evidence.mjs";
 import {
   appendExecutionRecord,
   recordSaveFailure,
@@ -87,15 +82,59 @@ import { createOwnerProjectPutOutcome } from "./owner-project-put-outcome.mjs";
 import { publicProjectCommitOutcome } from "./project-commit-outcome.mjs";
 import { MCPHTTPSessions } from "./mcp-http-sessions.mjs";
 import { saveProjectArchive } from "./project-archive-grants.mjs";
-import { createWireSessionRecorder } from "./wire-session-recorder.mjs";
+import { createWireSessionRecorder } from "./wire-session-evidence.mjs";
 import { executeWireFlow } from "./wire-plan.mjs";
 import { MCPGrpcSessions } from "./mcp-grpc-sessions.mjs";
 import { MCPWebSocketSessions } from "./mcp-websocket-sessions.mjs";
-import { prepareWireExecution, makeWireRecord } from "./wire-evidence.mjs";
+import {
+  prepareWireExecution,
+  makeWireRecord,
+  protocolEvidenceHash,
+} from "./wire-evidence.mjs";
 import { normalizeProtocolScripts } from "./wire-script-context.mjs";
 import { runWireTabScript } from "./wire-tab-scripts.mjs";
 import { executeSocketIOFlow } from "./socketio-plan.mjs";
-import { SocketIOSessions, normalizeSocketIODefinition } from "./socketio.mjs";
+import {
+  SocketIOSessions,
+  normalizeSocketIODefinition,
+  validateSocketIORecord,
+} from "./socketio.mjs";
+async function finalizeSocketIOSession(store, projectId, session, snapshot) {
+  session.finalRecord ??= {
+    id: session.id,
+    type: "socketio",
+    createdAt: snapshot.createdAt,
+    definition: structuredClone(snapshot.definition),
+    result: structuredClone(snapshot),
+    source: "manual",
+    status:
+      snapshot.state === "error" ||
+      snapshot.events.some((x) =>
+        ["ack-timeout", "disconnected"].includes(x.direction),
+      )
+        ? "failed"
+        : snapshot.connected
+          ? "passed"
+          : "cancelled",
+  };
+  const record = session.finalRecord;
+  validateSocketIORecord(record);
+  const existing =
+    (await store.get(projectId)).protocolRuns?.filter(
+      (item) => item.id === record.id,
+    ) || [];
+  if (existing.length) {
+    if (
+      existing.length !== 1 ||
+      protocolEvidenceHash(existing[0]) !== protocolEvidenceHash(record)
+    )
+      throw Error("Socket.IO记录ID冲突，不能覆盖已有证据");
+    validateSocketIORecord(existing[0]);
+    return record.id;
+  }
+  await store.append(projectId, "protocolRuns", record);
+  return record.id;
+}
 import { recordPlanRun } from "./plan-evidence.mjs";
 import { reflectGrpc } from "./grpc-reflection.mjs";
 import { generateGrpcRequestExample } from "./grpc-request-example.mjs";
@@ -130,11 +169,12 @@ import {
 } from "./http-pre-wait.mjs";
 import { previewFunction } from "./custom-functions.mjs";
 import { parseErrorCodeList } from "./error-codes.mjs";
-import { sampleProjectSchema, schemaMockResponse } from "./mock-fields.mjs";
 import { scopedExecution, scopeMap } from "./variable-scopes.mjs";
 import {
   parseParameterImport,
   previewParameterImport,
+  parameterDefinitionsFromRequests,
+  mysqlDictionaryMetadata,
 } from "./parameter-dictionary.mjs";
 import {
   MCPConfigPublication,
@@ -173,7 +213,7 @@ import { mutateRedis } from "./redis.mjs";
 import { captureSSE, exchangeTCP, exchangeWebSocket } from "./protocols.mjs";
 import { querySQLiteBounded, mutateSQLiteBounded } from "./database.mjs";
 import http from "node:http";
-import { documentShareRoute } from "../public/document-share-model.js";
+import { documentShareRoute } from "./shared/document-share-model.js";
 import { createDocumentShareAccess } from "./document-share-access.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -196,7 +236,23 @@ import {
   runPlan,
   toCurl,
 } from "./core.mjs";
-const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
+const shareReaderAssets = new Map([
+  [
+    "/document-share-reader.css",
+    [
+      "text/css",
+      new URL("./share-reader/document-share-reader.css", import.meta.url),
+      Buffer.from(`:root { --workbench-corner-radius: ${cornerRadius}px; }\n`),
+    ],
+  ],
+  [
+    "/document-share-reader.js",
+    [
+      "text/javascript",
+      new URL("./share-reader/document-share-reader.js", import.meta.url),
+    ],
+  ],
+]);
 async function runtimePackageVersion() {
   try {
     const manifest = new URL("../package.json", import.meta.url);
@@ -220,7 +276,7 @@ export async function createApp({
   const manualHttpRequest = (request, signal, options) =>
     executeRequest(request, signal, {
       ...options,
-      captureTextPreviewBytes,
+      captureTextPreviewBytes: captureManualResponseBytes,
       async configureTransport(normalized, target) {
         return applyWorkbenchNetwork(
           normalized,
@@ -497,12 +553,7 @@ export async function createApp({
       const origin = req.headers.origin;
       if (
         origin &&
-        ![base, `http://localhost:${server.address().port}`].includes(origin) &&
-        !(
-          origin === "null" &&
-          req.method === "GET" &&
-          req.url === "/visualizer.css"
-        )
+        ![base, `http://localhost:${server.address().port}`].includes(origin)
       )
         return json(res, 403, { error: "Origin rejected" });
       const u = new URL(req.url, base),
@@ -837,17 +888,20 @@ export async function createApp({
       }
       const nativeMockAlias =
         parts[0] === "app" && parts[1] === "mock" && parts[2] === "project";
-      if (parts[0] === "mock" || nativeMockAlias) {
-        const offset = nativeMockAlias ? 3 : 1;
+      const workbenchMockAlias =
+        parts[0] === "app" && parts[1] === "mock" && parts[2] === "workbench";
+      if (parts[0] === "mock" || nativeMockAlias || workbenchMockAlias) {
+        const offset = nativeMockAlias || workbenchMockAlias ? 3 : 1;
         const p = await store.get(parts[offset]);
         // The old ID route keeps priority and its query arguments stay ordinary data.
         let r =
-          !nativeMockAlias && parts.length === 3
+          offset === 1 && parts.length === 3
             ? p.requests.find((r) => r.id === parts[2] && !r.deletedAt)
             : undefined;
         if (!r) {
           try {
-            r = resolveNativeMockRoute(
+            const mockPath = "/" + parts.slice(offset + 1).join("/");
+            r = workbenchMockAlias ? resolveWorkbenchMockRoute(p, req.method, mockPath) : resolveNativeMockRoute(
               p,
               req.method,
               "/" + parts.slice(offset + 1).join("/"),
@@ -862,6 +916,10 @@ export async function createApp({
         if (!r) return json(res, 404, { error: "Mock not found" });
         if (p.settings?.mockEnabled === false)
           return json(res, 503, { error: "Mock服务已关闭" });
+        if ((r.mockConfig?.enabled ?? r.nativeMock?.enabled) === false)
+          return json(res, 404, { error: "Mock service is disabled" });
+        if (!allowMockAddress(r.mockConfig, req.socket.remoteAddress))
+          return json(res, 403, { error: "Mock 请求来源 IP 不在允许列表中" });
         const chunks = [];
         let bytes = 0;
         for await (const chunk of req) {
@@ -875,27 +933,32 @@ export async function createApp({
           incoming = JSON.parse(raw);
         } catch {}
         if (
-          r.nativeMock === undefined &&
+          (r.nativeMock === undefined || r.mockConfig?.rules !== undefined || r.mockConfig?.fallback !== undefined) &&
           u.searchParams.getAll("example").length > 1
         )
           throw Error("Mock示例索引不能重复");
-        const selected =
-          r.nativeMock !== undefined
-            ? await nativeMockResponse(p, r, {
-                query: Object.fromEntries(u.searchParams),
-                headers: req.headers,
-                body: incoming,
-              })
-            : selectMockResponse(
-                r,
-                {
-                  method: req.method,
-                  query: Object.fromEntries(u.searchParams),
-                  headers: req.headers,
-                  body: incoming,
-                },
-                () => schemaMockResponse(p, r),
-              );
+        const mockInput = {
+          method: req.method,
+          query: Object.fromEntries(u.searchParams),
+          headers: req.headers,
+          body: incoming,
+        };
+        const selected = r.mockConfig || p.settings?.mockWorkspace
+          ? await (await import("./mock-workspace-runtime.mjs")).workspaceMockResponse(p, r, mockInput)
+          : r.nativeMock !== undefined
+            ? await (
+                await import("./native-mock-runtime.mjs")
+              ).nativeMockResponse(p, r, mockInput)
+            : await (async () => {
+                const { schemaMockResponse } = await import(
+                  "./mock-fields.mjs"
+                );
+                return selectMockResponse(
+                  r,
+                  mockInput,
+                  () => schemaMockResponse(p, r),
+                );
+              })();
         if (selected.delayMs)
           await new Promise((resolve) => setTimeout(resolve, selected.delayMs));
         res.writeHead(selected.status, {
@@ -907,7 +970,11 @@ export async function createApp({
           "Cache-Control": "no-store",
         });
         return res.end(
-          [204, 205, 304].includes(selected.status) ? "" : selected.body,
+          [204, 205, 304].includes(selected.status)
+            ? ""
+            : selected.bodyEncoding === "base64"
+              ? Buffer.from(selected.body, "base64")
+              : selected.body,
         );
       }
       if (parts[0] === "api") {
@@ -1196,7 +1263,7 @@ export async function createApp({
           });
         }
         if (u.pathname === "/api/projects" && req.method === "GET")
-          return json(res, 200, await store.list());
+          return json(res, 200, await store.list({ includeDescription: true }));
         if (u.pathname === "/api/projects" && req.method === "POST") {
           const b = await body(req);
           if (
@@ -1869,6 +1936,7 @@ export async function createApp({
                 ? previewDefinitionExport
                 : exportDefinitionSelection)(current, input, {
                 allowOpenAPI: true,
+                includeFileBytes: true,
               }),
             );
           }
@@ -1942,6 +2010,9 @@ export async function createApp({
               input.request.postmanCollectionId,
             );
             const inherited = resolveNativeInheritance(p, input.request);
+            const { interpolateManualParameters } = await import(
+              "./manual-send-parameters.mjs"
+            );
             const resolved = resolveServiceRequest(
               p,
               interpolateManualParameters(
@@ -2726,24 +2797,55 @@ export async function createApp({
               res.removeListener("close", disconnected);
             }
           }
+          if (action === "dictionary-database" && req.method === "POST") {
+            const data = await body(req);
+            const controller = new AbortController();
+            const disconnected = () => {
+              if (!res.writableFinished) controller.abort();
+            };
+            res.once("close", disconnected);
+            try {
+              if (res.destroyed) return;
+              const metadata = await mysqlDictionaryMetadata(databaseSessions, p.id, data, controller.signal);
+              if (!res.destroyed) json(res, 200, data.table === undefined
+                ? metadata : previewParameterImport(metadata, p.parameterDictionary || []));
+              return;
+            } finally {
+              res.removeListener("close", disconnected);
+            }
+          }
           if (action === "dictionary-preview" && req.method === "POST") {
             const data = await body(req);
             return json(
               res,
               200,
               previewParameterImport(
-                parseParameterImport(data.source, data.format),
+                data.format === "requests"
+                  ? parameterDefinitionsFromRequests(p.requests, data.requestIds)
+                  : parseParameterImport(data.source, data.format, data.naming),
                 p.parameterDictionary || [],
               ),
             );
+          }
+          if (action === "mock-preview" && parts.length === 4 && req.method === "POST") {
+            const { request, response } = await body(req);
+            if (!request || !Array.isArray(request.responses) || !Array.isArray(request.examples))
+              throw Error("Mock 预览缺少接口响应定义");
+            const { previewWorkspaceMock } = await import("./mock-workspace-runtime.mjs");
+            return json(res, 200, await previewWorkspaceMock(p, request, response));
           }
           if (action === "sample" && req.method === "POST") {
             const b = await body(req);
             return json(res, 200, {
               sample:
                 b.socketioExample === true
-                  ? sampleSocketIOExample(p, b.schema ?? {})
-                  : sampleProjectSchema(p, b.schema ?? {}),
+                  ? (
+                      await import("./socketio-example-sample.mjs")
+                    ).sampleSocketIOExample(p, b.schema ?? {})
+                  : (await import("./mock-fields.mjs")).sampleProjectSchema(
+                      p,
+                      b.schema ?? {},
+                    ),
             });
           }
           if (action === "environments" && req.method === "POST") {
@@ -2874,6 +2976,10 @@ export async function createApp({
                 p,
                 context.environment.id,
               );
+              const manualParams =
+                b.recognizeMock === undefined
+                  ? null
+                  : await import("./manual-send-parameters.mjs");
               const single = await runPlan(
                 snapshotPlan(
                   {
@@ -2897,13 +3003,13 @@ export async function createApp({
                   ),
                   signal: controller.signal,
                   interpolateRequestValue:
-                    b.recognizeMock === undefined
+                    manualParams === null
                       ? undefined
-                      : interpolateManualParameters,
+                      : manualParams.interpolateManualParameters,
                   prepareRequest: (value) =>
                     resolveService(
                       b.recognizeMock
-                        ? expandManualMockParameters(value)
+                        ? manualParams.expandManualMockParameters(value)
                         : value,
                     ),
                 },
@@ -2918,7 +3024,11 @@ export async function createApp({
                   ),
                   variables: structuredClone(single.variables),
                 });
-              if (!result) throw Error("请求已取消");
+              const cancelled = single.status === "cancelled" && !result?.response;
+              if (!result) {
+                if (cancelled) return json(res, 200, { runId, cancelled: true, error: "请求已取消" });
+                throw Error("请求未返回执行记录");
+              }
               const receipt = await appendExecutionRecord(
                 store,
                 p.id,
@@ -2935,9 +3045,10 @@ export async function createApp({
               );
               return json(res, 200, {
                 ...result.response,
-                textPreviewBytes: manualTextPreviewBytes(result.response),
+                ...manualResponsePreview(result.response),
                 runId,
                 ...receipt,
+                ...(cancelled ? { cancelled: true } : {}),
                 outcome: result.status,
                 failure: result.failure,
                 redirectFailure: result.redirectFailure,
@@ -3248,6 +3359,8 @@ export async function createApp({
           }
           if (action === "load" && req.method === "POST") {
             const b = await body(req);
+            if (b.logs !== undefined && typeof b.logs !== "boolean")
+              throw Error("压测日志设置必须是布尔值");
             if (
               b.persistReport !== undefined &&
               typeof b.persistReport !== "boolean"
@@ -3296,6 +3409,7 @@ export async function createApp({
                 mode: b.mode,
                 durationSeconds: b.durationSeconds,
                 dataCSV: b.dataCSV,
+                logs: b.logs,
                 count: b.count,
                 concurrency: b.concurrency,
                 environmentId: context.environment.id,
@@ -3326,27 +3440,21 @@ export async function createApp({
             }
           }
         }
+        if (u.pathname === "/api/bootstrap-project" && req.method === "POST") {
+          const project = await store.create("默认项目", undefined, {
+            initialOrigin: base,
+          });
+          return json(res, 200, { id: project.id });
+        }
         return json(res, 404, { error: "API not found" });
       }
-      const pathname = u.pathname === "/" ? "/index.html" : u.pathname;
-      const file = path.resolve(publicDir, "." + pathname);
-      if (!file.startsWith(publicDir))
-        return json(res, 403, { error: "Path rejected" });
-      const data = await readFile(file);
-      res.setHeader(
-        "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'",
-      );
-      res.setHeader(
-        "Content-Type",
-        {
-          ".html": "text/html; charset=utf-8",
-          ".css": "text/css",
-          ".js": "text/javascript",
-          ".svg": "image/svg+xml",
-        }[path.extname(file)] || "application/octet-stream",
-      );
-      res.end(data);
+      const asset = shareReaderAssets.get(u.pathname);
+      if (!asset || !["GET", "HEAD"].includes(req.method))
+        return json(res, 404, { error: "Not found" });
+      const [contentType, location, prefix] = asset;
+      const data = await readFile(location);
+      res.setHeader("Content-Type", contentType);
+      res.end(prefix ? Buffer.concat([prefix, data]) : data);
     } catch (e) {
       json(res, e.code === "ENOENT" ? 404 : 400, {
         error: e.message,

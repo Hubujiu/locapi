@@ -1,5 +1,5 @@
 import { View, signal, windowSize } from "nsh";
-import { readDatabaseOperation } from "../../public/database-operation-model.js";
+import { readDatabaseOperation } from "../../src/shared/database-operation-model.js";
 import { Choice, Field, Label, colors } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import type { Phase } from "./RequestScript";

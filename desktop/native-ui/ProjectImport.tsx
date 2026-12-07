@@ -2,19 +2,19 @@ import { Picker, View, cleanup, signal, windowSize } from "nsh";
 import { Button, Label, caption, colors, points, row } from "./controls";
 import { ManualImportForm } from "./ManualImportForm";
 import { ImportSources, ImportChooser } from "./ImportSources";
-import { localImportFileModes } from "../../public/local-import-modes.js";
+import { localImportFileModes } from "../../src/shared/local-import-modes.js";
 import { ImportReview } from "./ImportReview";
 import {
   assertOpenAPIReview,
   assertOpenAPIApplyReceipt,
   readDefinitionFileReviewInput,
-} from "../../public/import-review-model.js";
+} from "../../src/shared/import-review-model.js";
 import {
   apipostFileSelectionScope,
   openAPISelectionScope,
   scopedOpenAPIInput,
   assertOpenAPISubsetPlan,
-} from "../../public/import-selection-model.js";
+} from "../../src/shared/import-selection-model.js";
 import type { Workspace, RecordData } from "./workspace";
 
 type Source = { name: string; file?: File; document?: RecordData };
@@ -38,7 +38,7 @@ export function ProjectImport(p: {
     review = signal<RecordData | null>(null),
     scope = signal<any>(null),
     keys = signal<string[]>([]),
-    fresh = signal(false),
+    reviewState = signal<"stale" | "current" | "applicable">("stale"),
     busy = signal(""),
     problem = signal("");
   let live = true,
@@ -82,7 +82,7 @@ export function ProjectImport(p: {
     scope.set(null);
     pending = null;
     base = null;
-    fresh.set(false);
+    reviewState.set("stale");
     busy.set("");
   }
   function changeMode(name: string) {
@@ -161,7 +161,7 @@ export function ProjectImport(p: {
       apiPost = kind === "apipost";
     format.set(kind);
     pending = null;
-    fresh.set(false);
+    reviewState.set("stale");
     busy.set("preview");
     problem.set("");
     try {
@@ -208,9 +208,9 @@ export function ProjectImport(p: {
         subset ||
         !scope() ||
         scope().selectedClosure(keys()).size === scope().inventory.size;
-      if (allowed && complete) {
-        pending = { input, plan };
-        fresh.set(true);
+      if (complete) {
+        if (allowed) pending = { input, plan };
+        reviewState.set(allowed ? "applicable" : "current");
       }
     } catch (e) {
       if (own(ticket)) {
@@ -223,7 +223,7 @@ export function ProjectImport(p: {
   function toggle(next: string[]) {
     keys.set(next);
     pending = null;
-    fresh.set(false);
+    reviewState.set("stale");
     problem.set("");
   }
   function close() {
@@ -249,7 +249,7 @@ export function ProjectImport(p: {
     if (!accept || accept.plan.expiresAt <= Date.now())
       throw Error("预览已失效，请重新预览");
     pending = null;
-    fresh.set(false);
+    reviewState.set("stale");
     const operation = w.importGuard.begin(owner, "interfaces");
     busy.set("apply");
     try {
@@ -269,7 +269,7 @@ export function ProjectImport(p: {
         typeof latest._diskFingerprint !== "string"
       )
         throw Error("导入后的项目版本不匹配");
-      w.project.set(latest);
+      w.acceptSavedProject(latest);
       picked.set(null);
       if (p.manual && w.pane() === "apis" && !w.current()) {
         const first = latest.requests.find(
@@ -347,6 +347,13 @@ export function ProjectImport(p: {
       assertCurrent(ticket);
       const document =
         restore && typeof content === "string" ? JSON.parse(content) : content;
+      if (mode() === "postman-file" && typeof document === "string") {
+        try {
+          JSON.parse(document);
+        } catch {
+          throw Error(caption("Postman 文件的 JSON 格式无效，请检查后重新选择。"));
+        }
+      }
       posted = true;
       const saved = await w.api(
         restore ? "/restore" : route + "/import",
@@ -374,7 +381,7 @@ export function ProjectImport(p: {
         p.manual?.close(false);
         w.say("恢复完成");
       } else {
-        w.project.set(saved);
+        w.acceptSavedProject(saved);
         picked.set(null);
         const last = saved.requests
           .filter((r: RecordData) => !r.deletedAt)
@@ -438,7 +445,7 @@ export function ProjectImport(p: {
                   : sourceMode().fileLabel || "选择本地文件"
               }
               filename={source()?.name || ""}
-              height={windowSize().width <= 640 ? 145 : 220}
+              height={windowSize().width <= 790 ? 145 : 220}
               directory={directory()}
               busy={inputLocked()}
               pick={pick}
@@ -532,7 +539,8 @@ export function ProjectImport(p: {
             filename={picked()?.name || ""}
             scope={scope()}
             keys={keys()}
-            ready={fresh()}
+            current={reviewState() !== "stale"}
+            ready={reviewState() === "applicable"}
             busy={!!busy()}
             problem={problem()}
             change={toggle}

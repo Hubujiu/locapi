@@ -11,7 +11,7 @@ import {
 } from "./native-folder-lifecycle.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { nativeFolderScripts } from "./native-folder-scripts.mjs";
-import { moveFolderTree, setFolderDisplayName } from "../public/folder-tree.js";
+import { moveFolderTree, setFolderDisplayName } from "./shared/folder-tree.js";
 import {
   validateResourceJSON,
   deleteAPIResources,
@@ -20,12 +20,12 @@ import { importApipostAuth, importApipostRows } from "./apipost-import.mjs";
 import {
   directoryParameterTypes,
   validateGlobalParameters,
-} from "../public/global-parameters.js";
-import { validateSharedAuthSettings } from "../public/shared-auth.js";
+} from "./shared/global-parameters.js";
+import { validateSharedAuthSettings } from "./shared/shared-auth.js";
 import {
   validateSharedScriptSettings,
   scriptStages,
-} from "../public/shared-scripts.js";
+} from "./shared/shared-scripts.js";
 
 const kinds = ["headers", "query", "cookies", "form"];
 const sourceKinds = {

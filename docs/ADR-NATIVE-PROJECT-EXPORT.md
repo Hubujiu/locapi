@@ -96,7 +96,8 @@ Ordered nativeTasks are an executable pipeline, not interchangeable with the
 legacy beforeScript/afterScript strings. The initial guard rejected every such
 field after actual HTTP reproduced 200 with erased tasks. The bounded API-local
 non-database slice now preserves supported mixed pipelines; see
-ADR-NATIVE-TASK-EXPORT.md for its explicit rejection and verification boundaries.
+[the native task export tests](../tests/native-task-export-entrypoints.test.mjs)
+for its explicit rejection and verification boundaries.
 Unsupported and frozen-step pipelines still fail without modifying the project.
 
 ## Native directory definitions (work in progress, 2026-10-26)

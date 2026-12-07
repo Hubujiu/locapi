@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { normalizeRequest } from "../src/core.mjs";
-import { folderDisplayPath } from "../public/folder-tree.js";
-import { prepareGraphQLNamedQueryChange } from "../public/graphql-named-queries.js";
+import { folderDisplayPath } from "../src/shared/folder-tree.js";
+import { prepareGraphQLNamedQueryChange } from "../src/shared/graphql-named-queries.js";
 import { createApp } from "../src/server.mjs";
 import {
   copyDirectoryClipboard,

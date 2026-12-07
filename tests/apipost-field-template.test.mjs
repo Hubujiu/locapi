@@ -4,7 +4,7 @@ import { resolveApipostFunctionTemplate } from "../src/apipost-function-template
 import {
   parseApipostFunctionTemplate,
   validateApipostTemplateRequest,
-} from "../public/apipost-function-template.js";
+} from "../src/shared/apipost-function-template.js";
 const fn = (body) => ({
   name: "fn_f",
   kind: "transform",

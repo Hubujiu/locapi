@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const installed = fileURLToPath(new URL("./pickers/", import.meta.url));
-export function systemPickers(directory = installed) {
+export function systemPickers(directory = installed, ownerProcess) {
   const children = new Set();
   let closed = false;
   function pick(mode, name = "") {
@@ -13,10 +13,12 @@ export function systemPickers(directory = installed) {
     const command = mac
       ? "/usr/bin/osascript"
       : path.join(directory, windows ? "windows-picker.exe" : "gtk-picker");
+    const owner = windows ? ownerProcess?.() : undefined;
     const args = [
       ...(mac ? [path.join(directory, "macos.applescript")] : []),
       mode,
       ...(mode === "save" ? [name] : []),
+      ...(Number.isInteger(owner) && owner > 0 ? [String(owner)] : []),
     ];
     return new Promise((resolve, reject) => {
       const child = execFile(

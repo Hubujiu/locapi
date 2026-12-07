@@ -1,8 +1,9 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal, windowSize } from "nsh";
 import { Button, Field, Label, colors, row } from "./controls";
 import { Toggle } from "./SettingRow";
 import type { ListenerRow } from "./socketio";
-import { sameSocketIOListeners } from "../../public/socketio-listener-model.js";
+import { sameSocketIOListeners } from "../../src/shared/socketio-listener-model.js";
 
 export function SocketIOListeners(p: {
   rows: ListenerRow[];
@@ -137,7 +138,7 @@ export function SocketIOListeners(p: {
                   focusVisibleStyle={{
                     outlineWidth: 2,
                     outlineColor: colors().blue,
-                    borderRadius: 4,
+                    borderRadius: cornerRadius,
                   }}
                   captureKeys={["ArrowUp", "ArrowDown"]}
                   onKeyDown={(e) => {

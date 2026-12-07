@@ -1,9 +1,9 @@
-import { folderScopePaths } from "../public/folder-scopes.js";
+import { folderScopePaths } from "./shared/folder-scopes.js";
 import {
   validateGlobalParameters,
   validateFolderParameters,
   globalParameterKinds,
-} from "../public/global-parameters.js";
+} from "./shared/global-parameters.js";
 export { validateGlobalParameters, validateFolderParameters };
 export function applyGlobalParameters(project, request) {
   const result = structuredClone(request);

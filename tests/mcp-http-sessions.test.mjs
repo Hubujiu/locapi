@@ -123,3 +123,25 @@ test("close aborts stateful and transient work before rejecting new admission", 
   transient.finish();
   transient.finish();
 });
+
+test("production session, ID, transient and idle limits admit the final legal value", () => {
+  let now = 0;
+  const sessions = new MCPHTTPSessions({ now: () => now });
+  const ids = Array.from({ length: 32 }, () => sessions.create());
+  assert.throws(() => sessions.create(), /session limit/);
+  const first = ids[0];
+  const utf8 = "中".repeat(85) + "x";
+  assert.throws(() => sessions.begin(first, utf8 + "x", false), /request ID/);
+  sessions.begin(first, utf8, false).finish();
+  for (let n = 1; n < 1024; n++) sessions.begin(first, n, false).finish();
+  assert.throws(() => sessions.begin(first, 1024, false), /request limit/);
+  const transient = Array.from({ length: 32 }, () => sessions.beginTransient());
+  assert.throws(() => sessions.beginTransient(), /transient execution limit/);
+  for (const entry of transient) entry.finish();
+  now = 900000;
+  assert.ok(sessions.get(first));
+  now++;
+  assert.equal(sessions.get(ids[1]), undefined);
+  assert.ok(sessions.get(first));
+  sessions.close();
+});

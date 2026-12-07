@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
+import { createHash } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { MCPHTTPSessions } from "../src/mcp-http-sessions.mjs";
 import { MCPWebSocketSessions } from "../src/mcp-websocket-sessions.mjs";
@@ -556,4 +557,41 @@ test("project revocation skips discarded saved history and still closes and drai
   assert.equal(drained, true);
   assert.equal(f.sessions.get(live.sessionId).recordSaved, true);
   assert.equal(f.connections(), 2);
+});
+
+test("a saved default remains unsent, explicit empty text is sent, and received binary and Unicode pages retain their evidence", async (t) => {
+  const f = await fixture(t);
+  f.project.protocols[0].message = "default";
+  const args = await f.start();
+  const read = () => f.service.call("get", f.owner, args);
+  await wait(() => read().events.some((event) => event.data === "challenge"));
+  assert.deepEqual(f.messages, []);
+  await f.service.call("send", f.owner, {
+    ...args,
+    operationId: "empty",
+    message: "",
+  });
+  await wait(() => read().events.some((event) => event.data === "echo:"));
+  assert.deepEqual(f.messages, [""]);
+  const [socket] = f.server.clients;
+  const bytes = Buffer.from([0, 0xff, 0xc0, 0x01]);
+  const text = "界".repeat(4095) + "🙂tail";
+  const offset = read().nextAfterEvent;
+  socket.send(bytes);
+  socket.send(text);
+  const page = () =>
+    f.service.call("get", f.owner, { ...args, afterEvent: offset });
+  await wait(() => page().events.length === 2);
+  const [binary, preview] = page().events;
+  assert.equal(binary.encoding, "base64");
+  assert.deepEqual(Buffer.from(binary.data, "base64"), bytes);
+  assert.equal(preview.sequence, binary.sequence + 1);
+  assert.equal(preview.data, "界".repeat(4095));
+  assert.equal(preview.dataBytes, Buffer.byteLength(text));
+  assert.equal(
+    preview.dataHash,
+    createHash("sha256").update(text).digest("hex"),
+  );
+  assert.equal(preview.truncated, true);
+  assert.equal(page().hasMore, false);
 });

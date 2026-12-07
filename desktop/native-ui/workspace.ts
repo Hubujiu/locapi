@@ -1,24 +1,29 @@
-import { createProjectImportGuard } from "../../public/project-import-guard.js";
-import { workspaceDocumentById } from "../../public/workspace-document-model.js";
+import { createProjectImportGuard } from "../../src/shared/project-import-guard.js";
+import { workspaceDocumentById } from "../../src/shared/workspace-document-model.js";
 import {
   createHTTPPreWaitDrafts,
   waitDraftError,
-} from "../../public/http-pre-wait-model.js";
+} from "../../src/shared/http-pre-wait-model.js";
 import {
   provisionalQueryDefaults,
   changedProvisionalQuery,
-} from "../../public/design-query-model.js";
+} from "../../src/shared/design-query-model.js";
 import {
   usesDesignPathDraft,
   syncDesignPathRows,
-} from "../../public/design-path-model.js";
-import { expireLiteralURLQueryRows } from "../../public/debug-url-query-model.js";
+} from "../../src/shared/design-path-model.js";
+import { expireLiteralURLQueryRows } from "../../src/shared/debug-url-query-model.js";
 import { createCaseSession } from "./case-session";
-import { adoptVariableWrites } from "../../public/variable-write-receipt.js";
-import { mockDebugTarget } from "../../public/mock-target.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
+import { adoptVariableWrites } from "../../src/shared/variable-write-receipt.js";
+import { mockDebugTarget, workspaceMockURL } from "../../src/shared/mock-target.js";
+import { autoMockResponse, compileMockRules } from "../../src/shared/mock-workspace-model.js";
+import {
+  copyProjectData,
+  sameProjectData,
+} from "../../src/shared/project-data-copy.js";
 import {
   lifecycle as appLifecycle,
+  batch,
   Clipboard,
   computed,
   cleanup,
@@ -26,28 +31,28 @@ import {
   signal,
   Storage,
 } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import { caption } from "./controls";
-import { isMCPActivityReceipt } from "../../public/mcp-activity-model.js";
-import { interfaceDefaultStatus } from "../../public/interface-status-model.js";
-import { addWelcomeRequest, createRequest } from "./request-data";
-import { newGraphQLEditorRequest } from "../../public/graphql-editor.js";
-import { activeGraphQLRequest } from "../../public/graphql-named-queries.js";
+import { isMCPActivityReceipt } from "../../src/shared/mcp-activity-model.js";
+import { interfaceDefaultStatus, interfaceStatuses } from "../../src/shared/interface-status-model.js";
+import { createRequest } from "../../src/shared/request-data.js";
+import { newGraphQLEditorRequest } from "../../src/shared/graphql-editor.js";
+import { activeGraphQLRequest } from "../../src/shared/graphql-named-queries.js";
 import type { DirectoryListState } from "./directory-list-state";
 import {
   directoryScopeBasis,
   type DirectoryScopeDraft,
 } from "./directory-scopes";
-import type { readLocalGraphQLSchema } from "../../public/graphql-schema-model.js";
-import { readWorkbenchSettings } from "../../public/workbench-preference-model.js";
+import type { readLocalGraphQLSchema } from "../../src/shared/graphql-schema-model.js";
+import { readWorkbenchSettings } from "../../src/shared/workbench-preference-model.js";
 import {
   captureAfterSendExample,
   createDebugExampleDrafts,
-} from "../../public/http-debug-example-model.js";
-import { nativeRequestLifecycleOperation } from "../../public/native-request-lifecycle.js";
-import { recycleBinEntries } from "../../public/recycle-bin-model.js";
-import { activeFolderPaths } from "../../public/folder-tree.js";
-import { recentSavedTrashTargets } from "../../public/recent-saved-trash.js";
+} from "../../src/shared/http-debug-example-model.js";
+import { nativeRequestLifecycleOperation } from "../../src/shared/native-request-lifecycle.js";
+import { recycleBinEntries } from "../../src/shared/recycle-bin-model.js";
+import { activeFolderPaths } from "../../src/shared/folder-tree.js";
+import { recentSavedTrashTargets } from "../../src/shared/recent-saved-trash.js";
 import { localSession, serviceFetch } from "./session.js";
 import { createModelState } from "./model-state";
 export type RecordData = Record<string, any>;
@@ -57,8 +62,55 @@ type ProjectSaveStage = {
   error?: string;
   submitting?: () => void;
 };
+
+function projectSavePayload(project: RecordData) {
+  return {
+    ...project,
+    history: [],
+    runs: [],
+    requests: project.requests.map((request: RecordData) => {
+      const rules = request.mockConfig?.rules;
+      if (
+        !rules?.some(
+          (rule: RecordData) =>
+            rule.id === "initial" ||
+            (rule.enabled && !rule.kind && !rule.conditions.length) ||
+            rule.conditions.some((condition: RecordData) => condition.group !== undefined),
+        )
+      )
+        return request;
+      return {
+        ...request,
+        mockConfig: { ...request.mockConfig, rules: compileMockRules(rules) },
+      };
+    }),
+  };
+}
+
+function withSavedDraft(project: RecordData, source: RecordData, draft: RecordData) {
+  const hasDraft = project.requests.some((request: RecordData) => request.id === draft.id);
+  const updated: RecordData = {
+    ...project,
+    requests: hasDraft
+      ? project.requests.map((request: RecordData) => request.id === draft.id ? draft : request)
+      : [...project.requests, draft],
+  };
+  const entries = (project.literalQueryEditor?.entries || []).filter(
+    (entry: RecordData) => entry.requestId !== draft.id,
+  );
+  const entry = source.literalQueryEditor?.entries.find(
+    (item: RecordData) => item.requestId === draft.id,
+  );
+  if (entry) entries.push(entry);
+  if (entries.length)
+    updated.literalQueryEditor = { version: 1, projectId: project.id, entries };
+  else delete updated.literalQueryEditor;
+  return updated;
+}
+
 export type Pane =
   | "apis"
+  | "interfaces"
   | "directory"
   | "recent"
   | "protocols"
@@ -72,12 +124,55 @@ export type Pane =
 export function createWorkspace(session: string, desktop?: any) {
   const importGuard = createProjectImportGuard();
   const project = signal<RecordData | null>(null);
+  const savedSnapshots = signal<{
+    requests: Map<string, RecordData>;
+    documents: Map<string, RecordData>;
+  }>({ requests: new Map(), documents: new Map() });
+  function recordSavedSnapshot(data: RecordData | null | undefined) {
+    if (!data) {
+      savedSnapshots.set({ requests: new Map(), documents: new Map() });
+      return;
+    }
+    savedSnapshots.set({
+      requests: new Map(
+        (data.requests || []).map((r: RecordData) => [
+          r.id,
+          copyProjectData(r),
+        ]),
+      ),
+      documents: new Map(
+        (data.documents || []).map((d: RecordData) => [
+          d.id,
+          copyProjectData(d),
+        ]),
+      ),
+    });
+  }
+  function acceptSavedProject(data: RecordData) {
+    recordSavedSnapshot(data);
+    project.set(data);
+  }
   const modelState = createModelState();
   const projects = signal<RecordData[]>([]);
+  function updateProjectSummary(data: RecordData, registry = projects()) {
+    projects.set(
+      registry.map((item) =>
+        item.id === data.id
+          ? {
+              ...item,
+              name: data.name,
+              description: data.description,
+              updatedAt: data.updatedAt,
+            }
+          : item,
+      ),
+    );
+  }
   const selected = signal("");
   const tabs = signal<string[]>([]);
   const unlistedRequests = signal<string[]>([]);
   const directoryLists = new Map<string, DirectoryListState>();
+  const projectInterfacesOpen = signal(false);
   const directoryScopeDrafts = signal<Record<string, DirectoryScopeDraft>>({});
   const savingDirectoryScopes = signal(false);
   function editDirectoryScope(
@@ -158,14 +253,21 @@ export function createWorkspace(session: string, desktop?: any) {
   const projectEdited = signal(false),
     saving = signal(false),
     running = signal("");
+  const sendingRequest = signal("");
   const environment = signal(""),
     results = signal<Record<string, RecordData>>({});
   const responseFormats = signal<Record<string, string>>({});
   const theme = signal<"dark" | "light">("light");
   const mcp = signal<RecordData | null>(null),
-    mcpUnavailable = signal(false);
+    mcpUnavailable = signal(false),
+    mcpToggling = signal(false);
   let mcpPoll = 0;
   let mcpTimer: ReturnType<typeof setTimeout> | undefined;
+  function scheduleMcpPoll() {
+    if (disposed) return;
+    if (mcpTimer) clearTimeout(mcpTimer);
+    mcpTimer = setTimeout(() => void readMcpActivity(), 3500);
+  }
   function publishMcp(data: RecordData) {
     ++mcpPoll;
     const { token, ...status } = data;
@@ -173,23 +275,70 @@ export function createWorkspace(session: string, desktop?: any) {
     mcpUnavailable.set(!isMCPActivityReceipt(data));
   }
   async function readMcpActivity() {
+    if (appLifecycle() === "background" || mcpToggling()) {
+      scheduleMcpPoll();
+      return;
+    }
     const ticket = ++mcpPoll;
     try {
-      if (appLifecycle() === "background") return;
       const data = await api("/mcp/config");
       if (!isMCPActivityReceipt(data)) throw Error("状态不可用");
-      if (!disposed && ticket === mcpPoll) publishMcp(data);
+      if (!disposed && ticket === mcpPoll && !mcpToggling()) publishMcp(data);
     } catch {
-      if (!disposed && ticket === mcpPoll) mcpUnavailable.set(true);
+      if (!disposed && ticket === mcpPoll && !mcpToggling())
+        mcpUnavailable.set(true);
+    } finally {
+      scheduleMcpPoll();
+    }
+  }
+  async function toggleMcp(nextEnabled: boolean) {
+    if (disposed || mcpToggling()) return;
+    mcpToggling.set(true);
+    ++mcpPoll;
+    if (mcpTimer) clearTimeout(mcpTimer);
+    try {
+      const latest = await api("/mcp/config");
+      if (!isMCPActivityReceipt(latest)) {
+        if (!disposed) mcpUnavailable.set(true);
+        throw Error(caption("MCP · 状态不可用"));
+      }
+      if (disposed) return;
+      if (Boolean(latest.enabled) === nextEnabled) {
+        publishMcp(latest);
+        return;
+      }
+      const applied = await api("/mcp/config", "POST", {
+        enabled: nextEnabled,
+        write: !!latest.write,
+        execute: !!latest.execute,
+        remember: !!latest.remember,
+        projects: Array.isArray(latest.projects) ? [...latest.projects] : [],
+        rotate: false,
+      });
+      if (!isMCPActivityReceipt(applied)) throw Error("MCP 配置回执不完整");
+      if (disposed) return;
+      publishMcp(applied);
+      if (applied.enabled) {
+        say(
+          caption(
+            applied.projects?.length
+              ? "MCP 服务已开启"
+              : "MCP 服务已开启，请在 MCP 设置中授权项目并查看配置",
+          ),
+        );
+      } else {
+        say(caption("MCP 已关闭，令牌已撤销"));
+      }
     } finally {
       if (!disposed) {
-        if (mcpTimer) clearTimeout(mcpTimer);
-        mcpTimer = setTimeout(() => void readMcpActivity(), 3500);
+        mcpToggling.set(false);
+        scheduleMcpPoll();
       }
     }
   }
   const notice = signal(""),
     problem = signal(""),
+    starting = signal(true),
     version = signal("");
   const preferences = signal<RecordData>({});
   const serviceInstance = signal("");
@@ -295,8 +444,11 @@ export function createWorkspace(session: string, desktop?: any) {
       concurrency: string;
       csv: string;
       file: string;
+      dataEnabled: boolean;
+      logs: boolean;
     }
   >();
+  const loadDrafts = new Map<string, RecordData>();
   const loadRun = signal<{
     owner: string;
     id: string;
@@ -304,6 +456,7 @@ export function createWorkspace(session: string, desktop?: any) {
     stopping: boolean;
     result?: RecordData;
     error?: string;
+    logs?: boolean;
   } | null>(null);
   const designParameter = signal("headers");
   const settingsSection = signal("basic");
@@ -402,7 +555,7 @@ export function createWorkspace(session: string, desktop?: any) {
     }
     const path = await projectDirectory();
     if (project()?.id !== id) return;
-    const decision = await AlertDialog.show({
+    const decision = await confirmDialog.show({
       title: "本地项目位置",
       description: path,
       actions: [
@@ -552,6 +705,16 @@ export function createWorkspace(session: string, desktop?: any) {
     activeFolder.set(path);
     pane.set("directory");
   }
+  function openProjectInterfaces() {
+    if (!project()) return;
+    projectInterfacesOpen.set(true);
+    pane.set("interfaces");
+  }
+  function closeProjectInterfaces() {
+    projectInterfacesOpen.set(false);
+    directoryLists.delete("");
+    if (pane() === "interfaces") pane.set("apis");
+  }
   function newFolder(parent: string, name: string) {
     const owner = project();
     if (!owner || savingDirectoryScopes() || saving() || lifecycle()) return;
@@ -637,6 +800,20 @@ export function createWorkspace(session: string, desktop?: any) {
       request = current();
     if (!owner || !request) return;
     const next = { ...request, ...patch };
+    if (Array.isArray(patch.examples) && next.mockConfig &&
+        patch.examples.length !== (request.examples || []).length) {
+      const refresh = (response: RecordData | undefined) => {
+        if (response?.kind !== "example") return response;
+        const index = patch.examples.indexOf(request.examples?.[response.index]);
+        return index < 0 ? autoMockResponse : { ...response, index };
+      };
+      const config = next.mockConfig;
+      next.mockConfig = {
+        ...config,
+        ...(config.fallback && { fallback: refresh(config.fallback) }),
+        ...(config.rules && { rules: config.rules.map((rule: RecordData) => ({ ...rule, response: refresh(rule.response) })) }),
+      };
+    }
     const changes = {
       ...projectPatch,
       requests: owner.requests.map((r: RecordData) =>
@@ -727,14 +904,15 @@ export function createWorkspace(session: string, desktop?: any) {
     if (data?.id !== id || !Array.isArray(data.requests))
       throw Error("载入的项目身份不匹配");
     importGuard.acknowledgeReload(id, checkpoint);
-    if (creation) projects.set(creation.registry);
+    updateProjectSummary(data, creation?.registry);
     change = 0;
     exampleRevision.set(0);
     projectEdited.set(false);
-    project.set(data);
+    acceptSavedProject(data);
     tabs.set([]);
     unlistedRequests.set([]);
     folderTabs.set([]);
+    projectInterfacesOpen.set(false);
     directoryLists.clear();
     directoryScopeDrafts.set({});
     activeFolder.set("");
@@ -749,6 +927,7 @@ export function createWorkspace(session: string, desktop?: any) {
     unlistedDocuments.set([]);
     documentViews.clear();
     running.set("");
+    sendingRequest.set("");
     problem.set("");
     graphqlDrafts.set({});
     schemaInputs.set({});
@@ -774,6 +953,7 @@ export function createWorkspace(session: string, desktop?: any) {
     return true;
   }
   async function start() {
+    starting.set(true);
     try {
       const address = localSession(session);
       origin = address.url.origin;
@@ -808,9 +988,9 @@ export function createWorkspace(session: string, desktop?: any) {
         available.find((entry: RecordData) => entry.id === last) ||
         available[0];
       if (!first) {
-        first = await api("/projects", "POST", { name: "默认项目" });
-        addWelcomeRequest(first, address.url.origin);
-        await api("/projects/" + encodeURIComponent(first.id), "PUT", first);
+        if (disposed) return;
+        first = await api("/bootstrap-project", "POST");
+        if (disposed) return;
         projects.set(await api("/projects"));
       }
       if (!disposed) {
@@ -819,6 +999,8 @@ export function createWorkspace(session: string, desktop?: any) {
       }
     } catch (error) {
       if (!disposed) problem.set(String((error as Error).message || error));
+    } finally {
+      if (!disposed) starting.set(false);
     }
   }
   async function setTheme(
@@ -926,6 +1108,87 @@ export function createWorkspace(session: string, desktop?: any) {
     });
     return saveInProgress;
   }
+  async function saveRequestDraft(id: string) {
+    const owner = project();
+    const draft = requests().find((request) => request.id === id);
+    if (!owner || !draft || !unlistedRequests().includes(id))
+      throw Error("接口草稿已变化，请重新打开关闭提示");
+    if (lifecycle() || saving() || running())
+      throw Error("请等待当前项目操作完成");
+    checkDraft(id);
+    const epoch = generation, revision = change, path = projectPath();
+    const operation = importGuard.beginSave(owner.id);
+    let submitted = false;
+    lifecycle.set(true);
+    saving.set(true);
+    try {
+      const snapshot = await api(path);
+      if (
+        disposed || epoch !== generation || revision !== change ||
+        snapshot.id !== owner.id || snapshot.archived ||
+        configVersion(snapshot) !== configVersion(owner) ||
+        snapshot._diskFingerprint !== owner._diskFingerprint ||
+        snapshot.requests.some((request: RecordData) => request.id === id)
+      )
+        throw Error("项目或接口草稿已变化，请核对后重试");
+      if (draft.folder && !activeFolderPaths(snapshot).has(draft.folder))
+        throw Error("请先保存接口所在目录");
+      const candidate = projectSavePayload(withSavedDraft(snapshot, owner, draft));
+      const examples = exampleDrafts.pinSave(
+        { requests: [draft] },
+        { requests: candidate.requests.filter((request: RecordData) => request.id === id) },
+      );
+      let saved: RecordData;
+      let confirmed: RecordData;
+      try {
+        submitted = true;
+        saved = await api(path, "PUT", candidate);
+        checkReceipt(saved, snapshot);
+        const matches = saved.requests.filter((request: RecordData) => request.id === id && !request.deletedAt);
+        if (
+          matches.length !== 1 || matches[0].url !== draft.url ||
+          matches[0].folder !== draft.folder || matches[0].method !== draft.method
+        )
+          throw Error("服务未确认当前接口已保存");
+        confirmed = matches[0];
+        examples.confirm(saved);
+      } catch (error) {
+        examples.reject();
+        throw error;
+      }
+      if (disposed || epoch !== generation) return false;
+      const unchanged = revision === change;
+      const live = project()!;
+      const updated = {
+        ...(unchanged ? withSavedDraft(live, saved, confirmed) : live),
+        revision: saved.revision,
+        configRevision: saved.configRevision,
+        _diskFingerprint: saved._diskFingerprint,
+        updatedAt: saved.updatedAt,
+        history: saved.history,
+        runs: saved.runs,
+      };
+      batch(() => {
+        recordSavedSnapshot(saved);
+        unlistedRequests.set(unlistedRequests().filter((key) => key !== id));
+        project.set(updated);
+        projectEdited.set(!sameProjectData(updated, saved));
+      });
+      say(unchanged ? "接口已保存到本地" : "接口已保存，提交后的修改仍在当前标签");
+      return unchanged;
+    } catch (error) {
+      const failure = error as RecordData;
+      if (submitted && !failure.rejectedBeforeCommit && failure.projectCommit !== owner.id) {
+        operation.requireReconciliation();
+        throw Error("保存结果未确认，请保留草稿并重新加载原项目核对。 " + failure.message);
+      }
+      throw error;
+    } finally {
+      saving.set(false);
+      lifecycle.set(false);
+      operation.finish();
+    }
+  }
   async function persist(stage?: ProjectSaveStage) {
     const p = project();
     if (!p) return;
@@ -933,7 +1196,7 @@ export function createWorkspace(session: string, desktop?: any) {
     const epoch = generation,
       revision = change,
       patch = stage?.apply || ((live: RecordData) => live),
-      payload: RecordData = { ...patch(p), history: [], runs: [] };
+      payload = projectSavePayload(patch(p));
     const savedDrafts = new Set(
       unlistedDocuments().filter((id) => workspaceDocumentById(payload, id)),
     );
@@ -975,6 +1238,7 @@ export function createWorkspace(session: string, desktop?: any) {
         unlistedDocuments.set(
           unlistedDocuments().filter((id) => !savedDrafts.has(id)),
         );
+      recordSavedSnapshot(data);
       if (revision === change) {
         project.set(data);
         projectEdited.set(false);
@@ -1025,41 +1289,6 @@ export function createWorkspace(session: string, desktop?: any) {
       operation.finish();
     }
   }
-  async function saveMockRules(request: RecordData, rules: RecordData[]) {
-    if (
-      request.id !== current()?.id ||
-      pane() !== "apis" ||
-      mode() !== "Mock" ||
-      !sameProjectData(request.mockRules, current()?.mockRules)
-    )
-      throw Error("条件响应规则已变化，请重新打开");
-    if (saving() || running() || lifecycle())
-      throw Error("请等待当前项目操作完成");
-    checkDraft();
-    lifecycle.set(true);
-    try {
-      await persist({
-        apply: (live) => ({
-          ...live,
-          requests: live.requests.map((item: RecordData) =>
-            item.id === request.id &&
-            sameProjectData(item.mockRules, request.mockRules)
-              ? { ...item, mockRules: rules }
-              : item,
-          ),
-        }),
-        verify: (saved) =>
-          sameProjectData(
-            saved.requests.find((item: RecordData) => item.id === request.id)
-              ?.mockRules,
-            rules,
-          ),
-        error: "条件响应规则的保存回执不完整，请重新读取项目",
-      });
-    } finally {
-      lifecycle.set(false);
-    }
-  }
   async function useMock(index?: number) {
     const r = current(),
       owner = project(),
@@ -1069,7 +1298,11 @@ export function createWorkspace(session: string, desktop?: any) {
     if (saving() || lifecycle() || running())
       throw Error("请等待当前项目操作完成");
     checkDraft();
-    const target = mockDebugTarget(origin, owner.id, r, index);
+    const debugTarget = (owner: RecordData, request: RecordData) => ({
+      ...mockDebugTarget(origin, owner.id, request, index),
+      url: workspaceMockURL(origin, owner, request, index),
+    });
+    const target = debugTarget(owner, r);
     if (dirty()) await save();
     const live = current();
     if (
@@ -1080,13 +1313,20 @@ export function createWorkspace(session: string, desktop?: any) {
       dirty() ||
       !sameProjectData(
         target,
-        mockDebugTarget(origin, owner.id, live, index),
+        debugTarget(project()!, live),
       ) ||
       (index !== undefined &&
         !sameProjectData(r.examples[index], live.examples?.[index]))
     )
       throw Error("接口或示例已变化，请确认后再切换 Mock 地址");
-    edit(target);
+    const draft: RecordData = {
+      ...live,
+      ...target,
+      name: caption("Mock 调试") + " · " + live.name,
+      sourceOperationId: "",
+    };
+    delete draft.nativeMockRoute;
+    addDraft(draft, live.folder);
     mode.set("调试");
   }
   async function send() {
@@ -1107,6 +1347,7 @@ export function createWorkspace(session: string, desktop?: any) {
     const view = responseView,
       policy = preferences()["after-send-example"];
     const previousExamples = JSON.stringify(target.examples || []);
+    sendingRequest.set(id);
     running.set(runId);
     try {
       const reply = await api(path + "/execute", "POST", {
@@ -1132,6 +1373,7 @@ export function createWorkspace(session: string, desktop?: any) {
       }
       const latest = await api(path);
       if (disposed || epoch !== generation) return;
+      recordSavedSnapshot(latest);
       if (change === revision && !dirty()) project.set(latest);
       else if (project()?.configRevision === latest.configRevision)
         project.set({
@@ -1172,7 +1414,10 @@ export function createWorkspace(session: string, desktop?: any) {
           [id]: { error: (error as Error).message },
         });
     } finally {
-      if (running() === runId) running.set("");
+      if (running() === runId) {
+        running.set("");
+        sendingRequest.set("");
+      }
     }
   }
   function newRequest(folder: string, protocol = "HTTP") {
@@ -1198,7 +1443,7 @@ export function createWorkspace(session: string, desktop?: any) {
         : 10000;
     r.cookieEncoding = prefs.cookieEncoding;
     r.queryAddEqual = prefs.queryAddEqual;
-    r.statusId = interfaceDefaultStatus(p.settings?.statuses || [])?.id || "";
+    r.statusId = interfaceDefaultStatus(interfaceStatuses(p.settings))?.id || "";
     const id = r.id;
     unlistedRequests.set([...unlistedRequests(), id]);
     updateProject({ requests: [...(p.requests || []), r] });
@@ -1218,19 +1463,112 @@ export function createWorkspace(session: string, desktop?: any) {
     select(value.id);
     parameter.set(value.graphqlEditorVersion === 1 ? "graphql" : "body");
   }
-  function clone(id = selected()) {
+  function clone(
+    id = selected(),
+    asDraft = false,
+    activate: (id: string) => void = select,
+  ) {
     checkDraft(id);
     const owner = project(),
       source = requests().find((r) => r.id === id);
     if (!source || !owner) return;
-    const copy = {
+    if (owner.settings?.nativeInheritance)
+      throw Error("原生继承项目需通过支持继承关系的导入或目录粘贴添加接口");
+    const copy: RecordData = {
       ...JSON.parse(JSON.stringify(source)),
       id: crypto.randomUUID(),
       name: source.name + " 副本",
+      sourceOperationId: "",
     };
-    updateProject({ requests: [...owner.requests, copy] });
-    if (defaults().openClone) select(copy.id);
+    delete copy.nativeMockRoute;
+    batch(() => {
+      if (asDraft) unlistedRequests.set([...unlistedRequests(), copy.id]);
+      updateProject({ requests: [...owner.requests, copy] });
+      activate(copy.id);
+    });
     say("已创建接口副本");
+  }
+  async function changeRequestVersion(input: {
+    kind: "tag" | "restore";
+    requestId: string;
+    lineageId: string;
+    historyId: string;
+    configRevision: number;
+    tag?: string;
+  }) {
+    const owner = project();
+    const id = input.requestId;
+    if (!owner || selected() !== id || unlistedRequests().includes(id))
+      throw Error("请先保存接口");
+    if (lifecycle() || running() || saving()) throw Error("请等待当前项目操作完成");
+    if (input.kind === "restore" && requestUnsaved(id))
+      throw Error("请先保存当前接口的修改");
+    if (configVersion(owner) !== input.configRevision)
+      throw Error("项目已变化，请刷新历史记录");
+
+    const epoch = generation;
+    const path = projectPath();
+    const operation = importGuard.beginSave(owner.id);
+    let submitted = false;
+    lifecycle.set(true);
+    try {
+      const disk = await api(path);
+      if (
+        disposed ||
+        epoch !== generation ||
+        selected() !== id ||
+        configVersion(disk) !== input.configRevision ||
+        disk._diskFingerprint !== owner._diskFingerprint ||
+        (input.kind === "restore" && requestUnsaved(id))
+      )
+        throw Error("项目或接口已变化，请重新读取历史记录");
+      submitted = true;
+      const receipt = await api(path + "/definition-history", "POST", input);
+      if (
+        receipt.projectId !== owner.id ||
+        receipt.requestId !== id ||
+        receipt.lineageId !== input.lineageId ||
+        receipt.historyId !== input.historyId ||
+        receipt.kind !== input.kind ||
+        receipt.configRevision !== input.configRevision + 1 ||
+        (input.kind === "tag" && receipt.tag !== input.tag)
+      )
+        throw Error("接口版本操作回执不完整");
+      const saved = await api(path);
+      checkReceipt(saved, disk);
+      if (disposed || epoch !== generation) return;
+      const live = project()!;
+      const restored = saved.requests.find((request: RecordData) => request.id === id && !request.deletedAt);
+      if (input.kind === "restore" && (!restored || requestUnsaved(id)))
+        throw Error("请重新加载项目核对恢复结果");
+      recordSavedSnapshot(saved);
+      const next = {
+        ...live,
+        ...(input.kind === "restore"
+          ? { requests: live.requests.map((request: RecordData) => request.id === id ? restored : request) }
+          : {}),
+        revision: saved.revision,
+        configRevision: saved.configRevision,
+        _diskFingerprint: saved._diskFingerprint,
+        updatedAt: saved.updatedAt,
+        history: saved.history,
+        runs: saved.runs,
+      };
+      if (input.kind === "restore") {
+        clearResult(id);
+        expireLiteralURLQueryRows(next, restored);
+      }
+      project.set(next);
+      say(caption(input.kind === "restore" ? "已恢复接口版本" : "已更新 Tag"));
+    } catch (error) {
+      const failure = error as RecordData;
+      if (submitted && !failure.rejectedBeforeCommit && failure.projectCommit !== owner.id)
+        operation.requireReconciliation();
+      throw error;
+    } finally {
+      lifecycle.set(false);
+      operation.finish();
+    }
   }
   const trashEntries = (): RecordData[] =>
     project() ? recycleBinEntries(project(), projects()) : [];
@@ -1353,6 +1691,7 @@ export function createWorkspace(session: string, desktop?: any) {
       checkReceipt(saved, snapshot);
       if (!current() || !verify(saved, snapshot))
         throw Error("未收到所选目录的完整回执");
+      recordSavedSnapshot(saved);
       project.set(adopt ? adopt(owner, saved) : saved);
       return saved;
     } catch (error) {
@@ -1474,6 +1813,7 @@ export function createWorkspace(session: string, desktop?: any) {
       if (generation !== epoch || !sameProjectData(read(saved), value))
         throw Error("项目设置的保存回执不完整，请刷新核对");
       const live = project()!;
+      recordSavedSnapshot(saved);
       const adopted = sameProjectData(read(live), read(owner))
         ? patch(live, read(saved), saved)
         : live;
@@ -1486,13 +1826,7 @@ export function createWorkspace(session: string, desktop?: any) {
         history: saved.history,
         runs: saved.runs,
       });
-      projects.set(
-        projects().map((item) =>
-          item.id === saved.id
-            ? { ...item, name: saved.name, updatedAt: saved.updatedAt }
-            : item,
-        ),
-      );
+      updateProjectSummary(saved);
       say("项目设置已保存");
     } finally {
       lifecycle.set(false);
@@ -1593,6 +1927,7 @@ export function createWorkspace(session: string, desktop?: any) {
       )
         throw Error("用例保存回执不完整");
       if (disposed || epoch !== generation) return;
+      recordSavedSnapshot(saved);
       const live = project()!;
       if (change === version) project.set(saved);
       else if (sameProjectData(live.cases, disk.cases))
@@ -1618,6 +1953,7 @@ export function createWorkspace(session: string, desktop?: any) {
     if (epoch !== generation || live?.id !== owner || !live) return;
     if (latest.id !== owner || !Array.isArray(latest.history))
       throw Error("请求历史回执不完整");
+    recordSavedSnapshot(latest);
     if (!dirty()) {
       project.set(latest);
       return;
@@ -1814,6 +2150,7 @@ export function createWorkspace(session: string, desktop?: any) {
         item.deletedAt
     )
       throw Error("请重新加载以核对恢复状态");
+    recordSavedSnapshot(saved);
     project.set({
       ...live,
       requests: live.requests.map((r: RecordData) => {
@@ -1858,7 +2195,7 @@ export function createWorkspace(session: string, desktop?: any) {
     lifecycle.set(true);
     try {
       if (confirm) {
-        const answer = await AlertDialog.show({
+        const answer = await confirmDialog.show({
           title: restore ? "恢复接口" : "移到回收站",
           description: confirm,
           actions: [
@@ -1876,7 +2213,7 @@ export function createWorkspace(session: string, desktop?: any) {
         throw Error("项目已变化，请重新确认");
       if (intent) {
         if (dirty()) {
-          const answer = await AlertDialog.show({
+          const answer = await confirmDialog.show({
             title: "保存当前修改",
             description: "先保存当前修改，再执行回收或恢复？",
             actions: [
@@ -1910,6 +2247,7 @@ export function createWorkspace(session: string, desktop?: any) {
         );
         if (epoch !== generation || change !== version || data.id !== owner.id)
           throw Error("请重新加载以核对回收状态");
+        recordSavedSnapshot(data);
         project.set(data);
       } else if (
         !restore ||
@@ -1964,7 +2302,7 @@ export function createWorkspace(session: string, desktop?: any) {
       if (entry.kind !== "batch") throw Error("未知回收站项目");
       const version = change;
       if (dirty()) {
-        const choice = await AlertDialog.show({
+        const choice = await confirmDialog.show({
           title: "保存当前修改",
           description: "先保存当前项目修改，再恢复整批资源？",
           actions: [
@@ -2017,6 +2355,7 @@ export function createWorkspace(session: string, desktop?: any) {
           );
       if (!restored || generation !== epoch || change !== version)
         throw Error("请重新加载以核对批次恢复结果");
+      recordSavedSnapshot(saved);
       project.set(saved);
       say("已恢复到 APIs");
     } finally {
@@ -2097,6 +2436,7 @@ export function createWorkspace(session: string, desktop?: any) {
           },
         };
       }
+      recordSavedSnapshot(saved);
       project.set(next);
       say("已彻底删除所选资源");
     } finally {
@@ -2107,25 +2447,30 @@ export function createWorkspace(session: string, desktop?: any) {
     const value = text.trim(),
       target = project(),
       epoch = generation;
-    if (!target || !value) return;
+    if (!target || !value || !owns()) return false;
     if (/^curl(?:\s|$)/i.test(value)) {
       const draft = await api(projectPath() + "/curl-draft", "POST", {
         document: value,
       });
-      if (epoch === generation && target === project() && owns())
-        addDraft(draft, folder);
-      return;
+      if (epoch !== generation || target !== project() || !owns())
+        return false;
+      addDraft(draft, folder);
+      return true;
     }
     if (/^https?:\/\//i.test(value)) {
       addDraft({ url: value }, folder);
-      return;
+      return true;
     }
-    const parsed = JSON.parse(value);
-    if (typeof parsed?.url === "string") {
-      addDraft(parsed, folder);
-      return;
+    const formatHint = caption("请输入 cURL、HTTP URL 或单个接口的 JSON");
+    let parsed;
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      throw Error(formatHint);
     }
-    throw Error("请输入 cURL、HTTP URL 或单个接口的 JSON");
+    if (typeof parsed?.url !== "string") throw Error(formatHint);
+    addDraft(parsed, folder);
+    return true;
   }
   async function refresh() {
     const id = project()?.id,
@@ -2133,8 +2478,36 @@ export function createWorkspace(session: string, desktop?: any) {
       edit = change;
     if (!id || dirty()) return;
     const next = await api(projectPath());
-    if (!disposed && generation === epoch && change === edit && !dirty())
-      project.set(next);
+    if (!disposed && generation === epoch && change === edit && !dirty()) {
+      acceptSavedProject(next);
+    }
+  }
+  function requestUnsaved(id: string): boolean {
+    if (unlistedRequests().includes(id)) return true;
+    const req = (project()?.requests || []).find(
+      (r: RecordData) => r.id === id && !r.deletedAt,
+    );
+    if (!req) return false;
+    if (
+      graphqlDrafts()[id] ||
+      schemaInputs()[id] ||
+      Object.keys(designInputs()[id] || {}).length ||
+      (exampleRevision() > 0 && exampleDrafts.pending([req])) ||
+      (waitRevision() > 0 && waitDrafts.pending([req])) ||
+      (id === selected() && provisionalQueryChanged())
+    )
+      return true;
+    const baseline = savedSnapshots().requests.get(id);
+    if (!baseline) return true;
+    return !sameProjectData(req, baseline);
+  }
+  function documentUnsaved(id: string): boolean {
+    if (unlistedDocuments().includes(id)) return true;
+    const doc = documentById(id);
+    if (!doc) return false;
+    const baseline = savedSnapshots().documents.get(id);
+    if (!baseline) return true;
+    return !sameProjectData(doc, baseline);
   }
   async function generateBody() {
     const draft = current(),
@@ -2179,6 +2552,9 @@ export function createWorkspace(session: string, desktop?: any) {
     selected,
     tabs,
     directoryLists,
+    projectInterfacesOpen,
+    openProjectInterfaces,
+    closeProjectInterfaces,
     directoryScopeDrafts,
     editDirectoryScope,
     clearDirectoryScope,
@@ -2196,6 +2572,7 @@ export function createWorkspace(session: string, desktop?: any) {
     dirty,
     saving,
     running,
+    sendingCurrent: () => !!sendingRequest() && sendingRequest() === selected(),
     environment,
     current,
     requests,
@@ -2205,6 +2582,7 @@ export function createWorkspace(session: string, desktop?: any) {
     theme,
     notice,
     problem,
+    starting,
     version,
     serviceInstance,
     preferences,
@@ -2214,13 +2592,14 @@ export function createWorkspace(session: string, desktop?: any) {
     act,
     setTheme,
     choose,
+    acceptSavedProject,
     select,
     closeTab,
     updateProject,
     edit,
     save,
+    saveRequestDraft,
     send,
-    saveMockRules,
     useMock,
     checkDraft,
     caseSession,
@@ -2229,16 +2608,20 @@ export function createWorkspace(session: string, desktop?: any) {
     saveCase,
     refreshCaseRun,
     loadOptions,
+    loadDrafts,
     loadRun,
     newRequest,
     listedRequests,
     unlistedRequests,
+    requestUnsaved,
+    documentUnsaved,
     api,
     projectPath,
     projectDirectory,
     openLocation,
     saveMetadata,
     commitProjectField,
+    changeRequestVersion,
     commitDirectoryOperation,
     saveDirectoryProject,
     syncDirectoryTabs,
@@ -2255,7 +2638,9 @@ export function createWorkspace(session: string, desktop?: any) {
     importText,
     mcp,
     mcpUnavailable,
+    mcpToggling,
     publishMcp,
+    toggleMcp,
     clone,
     recycle,
     restoreEntry,

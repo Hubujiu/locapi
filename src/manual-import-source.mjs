@@ -8,7 +8,7 @@ import {
 import {
   socketIOCombinations,
   socketIOReferenceModelId,
-} from "../public/socketio-example-schema.js";
+} from "./shared/socketio-example-schema.js";
 
 const fail = (reason) => {
   throw Error("手动导入来源无效: " + reason);
@@ -913,12 +913,11 @@ function requestSchemaPositions(value, path, emit) {
   for (const [index] of (value.examples || []).entries())
     emit([...path, "examples", index, "schema"], "schema");
   emit([...path, "openapiOperation"], "operation");
-  emit([...path, "nativeMock", "fallback", "schema"], "schema");
-  for (const [index] of (value.nativeMock?.rules || []).entries())
-    emit(
-      [...path, "nativeMock", "rules", index, "response", "schema"],
-      "schema",
-    );
+  for (const key of ["nativeMock", "mockConfig"]) {
+    emit([...path, key, "fallback", "schema"], "schema");
+    for (const [index] of (value[key]?.rules || []).entries())
+      emit([...path, key, "rules", index, "response", "schema"], "schema");
+  }
 }
 
 // Reverse-reference guard for the planner. Only current definitions are scanned:

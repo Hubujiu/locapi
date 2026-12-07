@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   lifecycle as appLifecycle,
   Clipboard,
@@ -8,12 +9,34 @@ import {
 } from "nsh";
 import { Button, Choice, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
+import { ProjectMCPDatabase } from "./ProjectMCPDatabase";
 import { SettingRow, Toggle } from "./SettingRow";
+import { InlineSkeleton } from "./Skeleton";
 import {
   clientConfiguration,
   mcpClients,
-} from "../../public/mcp-client-config.js";
+} from "../../src/shared/mcp-client-config.js";
 import type { RecordData, Workspace } from "./workspace";
+
+function recentActivity(config: RecordData | null) {
+  if (!config) return "读取中…";
+  let latest = -Infinity;
+  const records = Array.isArray(config.activities) ? config.activities : [];
+  for (const record of [config.lastActivity, ...records]) {
+    const values =
+      record && typeof record === "object"
+        ? [record.finishedAt, record.startedAt]
+        : [record];
+    for (const value of values) {
+      if (typeof value !== "string" && typeof value !== "number") continue;
+      const time = new Date(value).getTime();
+      if (time > latest) latest = time;
+    }
+  }
+  return Number.isFinite(latest)
+    ? new Date(latest).toLocaleString()
+    : "暂无记录";
+}
 
 export function ProjectMCP(p: { w: Workspace }) {
   const w = p.w,
@@ -27,6 +50,7 @@ export function ProjectMCP(p: { w: Workspace }) {
     loading = signal(false);
   let live = true,
     seq = 0,
+    pendingKeyRead = false,
     opener: any,
     openedStamp = "";
   cleanup(() => {
@@ -64,11 +88,17 @@ export function ProjectMCP(p: { w: Workspace }) {
     ]);
   async function read(action: "status" | "reveal" | "copy" | "edit") {
     const ticket = ++seq;
+    pendingKeyRead = action === "reveal" || action === "copy";
     problem.set("");
     loading.set(true);
     try {
       const data = await w.api("/mcp/config");
       if (!active() || ticket !== seq) return;
+      if (
+        (action === "reveal" || action === "copy") &&
+        appLifecycle() === "background"
+      )
+        return;
       const previous = shown();
       publish(data);
       if (action === "edit") {
@@ -110,11 +140,19 @@ export function ProjectMCP(p: { w: Workspace }) {
         problem.set((e as Error).message);
       }
     } finally {
-      if (active() && ticket === seq) loading.set(false);
+      if (active() && ticket === seq) {
+        pendingKeyRead = false;
+        loading.set(false);
+      }
     }
   }
   void read("status");
   effect(() => {
+    if (appLifecycle() === "background" && pendingKeyRead) {
+      seq++;
+      pendingKeyRead = false;
+      loading.set(false);
+    }
     const status = w.mcp();
     if (status) config.set(status);
     if (
@@ -175,7 +213,7 @@ export function ProjectMCP(p: { w: Workspace }) {
     gap: 10,
     borderWidth: 1,
     borderColor: colors().line,
-    borderRadius: 7,
+    borderRadius: cornerRadius,
   });
   return (
     <View style={{ gap: 15 }}>
@@ -187,9 +225,18 @@ export function ProjectMCP(p: { w: Workspace }) {
           <Label bold size={16}>
             本机 MCP 服务
           </Label>
-          <Label color={config()?.enabled ? colors().green : colors().muted}>
-            {config() ? (config()!.enabled ? "已开启" : "已关闭") : "读取中…"}
-          </Label>
+          <If
+            when={config()}
+            else={<InlineSkeleton width={72} height={14} label="读取中…" />}
+          >
+            {() => (
+              <Label
+                color={config()?.enabled ? colors().green : colors().muted}
+              >
+                {config()!.enabled ? "已开启" : "已关闭"}
+              </Label>
+            )}
+          </If>
         </View>
         <Label wrap color={colors().muted}>
           {config()?.projects?.length
@@ -213,6 +260,10 @@ export function ProjectMCP(p: { w: Workspace }) {
           }}
           onPress={() => void read("edit")}
         />
+        <Label wrap color={colors().muted}>
+          {"最近活动 · " +
+            (w.mcpUnavailable() ? "状态不可用" : recentActivity(config()))}
+        </Label>
       </View>
       <View style={card()}>
         <Label bold size={16}>
@@ -223,6 +274,7 @@ export function ProjectMCP(p: { w: Workspace }) {
           value={client()}
           options={mcpClients.map((value) => ({ value, label: value }))}
           change={client.set}
+          popupMinWidth={152}
           style={{ alignSelf: "flex-start" }}
         />
         <Label
@@ -241,11 +293,13 @@ export function ProjectMCP(p: { w: Workspace }) {
           <Button
             label={shown() ? "隐藏配置" : "查看本机配置"}
             outline
-            disabled={!config()?.enabled || loading()}
+            disabled={!config()?.enabled || (loading() && !shown())}
             onPress={() => {
               if (shown()) {
                 seq++;
+                pendingKeyRead = false;
                 shown.set(null);
+                loading.set(false);
               } else void read("reveal");
             }}
           />
@@ -259,10 +313,17 @@ export function ProjectMCP(p: { w: Workspace }) {
       </View>
       <View style={card()}>
         <Label bold>stdio 独立授权方式</Label>
+        <If when={config()?.dataRoot}>
+          {() => <Label wrap>{"LOCAL_API_DATA · " + config()!.dataRoot}</Label>}
+        </If>
         <Label wrap style={{ fontFamily: "monospace" }}>
           {"node src/mcp.mjs --project " + owner}
         </Label>
+        <Label wrap color={colors().muted}>
+          需要写入时添加 --write，需要执行时同时添加 --write 和 --execute。
+        </Label>
       </View>
+      <ProjectMCPDatabase w={w} config={config()} />
       <If when={problem()}>
         {() => (
           <View style={{ gap: 4 }}>

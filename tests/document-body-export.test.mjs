@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import MarkdownIt from "markdown-it";
-import { exportDocumentation } from "../public/document-export.js";
+import { exportDocumentation } from "../src/shared/document-export.js";
 
 const project = () => ({
   name: "Docs",
@@ -197,7 +197,7 @@ test("documentation preserves empty body versus a single newline and preview use
     ["", "\n"],
   );
   const { requestDocumentationHTML } = await import(
-    "../public/document-export.js"
+    "../src/shared/document-export.js"
   );
   const form = project().requests[0];
   const preview = requestDocumentationHTML(form, 4);
@@ -216,7 +216,7 @@ test("empty response definitions remain an explicit section in shared and export
     assert(output.includes("未配置响应结构"));
   }
   const { requestDocumentationHTML } = await import(
-    "../public/document-export.js"
+    "../src/shared/document-export.js"
   );
   assert(
     requestDocumentationHTML(source.requests[0], 4).includes("未配置响应结构"),

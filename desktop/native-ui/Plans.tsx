@@ -1,14 +1,23 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, signal, windowSize, cleanup } from "nsh";
 import {
   isHTTPPlanStep,
   planStepSummary,
-} from "../../public/plan-step-types.js";
+} from "../../src/shared/plan-step-types.js";
 import { PlanHistory } from "./PlanHistory";
 import { PlanInspection, PlanPicker } from "./PlanSources";
 import { PlanStepEditor, PlanStructure } from "./PlanStepEditor";
 import { ShareWindow } from "./ShareWindow";
 import { ShareCheck } from "./SharePicker";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
+import {
+  Button,
+  Choice,
+  Field,
+  Label,
+  TooltipBubble,
+  colors,
+  row,
+} from "./controls";
 import type { NativePlans } from "./plan-state";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -21,7 +30,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
   const stepId = signal(""),
     inspection = signal(""),
     menuOwner = signal<RecordData | null>(null);
-  const compact = () => windowSize().width <= 700,
+  const compact = () => windowSize().width <= 820,
     locked = () => s.pending() || !!s.activeRun() || busy();
   const current = s.current,
     existing = () =>
@@ -37,7 +46,10 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
       ? colors().amber
       : colors().text;
   let nameField: any, focusTimer: ReturnType<typeof setTimeout> | undefined;
+  let mounted = true;
+  const ownsView = () => mounted;
   cleanup(() => {
+    mounted = false;
     if (focusTimer) clearTimeout(focusTimer);
   });
 
@@ -154,6 +166,30 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
       </View>
     );
   }
+  function feedback(inActionRow = false) {
+    return (
+      <If when={s.problem() || s.notice()}>
+        {(message) => (
+          <View
+            role={s.problem() ? "alert" : undefined}
+            accessibilityLiveRegion="polite"
+            style={{
+              flex: inActionRow ? 1 : undefined,
+              minWidth: inActionRow ? 124 : undefined,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: cornerRadius,
+              backgroundColor: s.problem() ? colors().redSoft : colors().bg,
+            }}
+          >
+            <Label wrap color={s.problem() ? colors().red : colors().muted}>
+              {message()}
+            </Label>
+          </View>
+        )}
+      </If>
+    );
+  }
   function workflow(plan: RecordData) {
     return (
       <View style={{ gap: 9 }}>
@@ -170,13 +206,13 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                 padding: 6,
                 borderWidth: 1,
                 borderColor: colors().line,
-                borderRadius: 6,
+                borderRadius: cornerRadius,
               }}
             >
               <View
                 style={{
                   ...row,
-                  flexWrap: compact() ? "wrap" : "nowrap",
+                  flexWrap: "wrap",
                   gap: 5,
                 }}
               >
@@ -246,9 +282,15 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                       else edit("step", step());
                     }}
                   />
-                  <Label color={colors().muted} size={12}>
-                    {planStepSummary(step()).detail}
-                  </Label>
+                  <View
+                    tooltip={
+                      <TooltipBubble text={planStepSummary(step()).detail} maxWidth={300} wrap />
+                    }
+                  >
+                    <Label color={colors().muted} size={12}>
+                      {planStepSummary(step()).detail}
+                    </Label>
+                  </View>
                 </View>
                 <Button
                   title={"上移步骤 " + (i() + 1)}
@@ -308,11 +350,12 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
             <Label color={colors().muted}>请添加需要按顺序执行的接口</Label>
           )}
         </If>
-        <View style={{ ...row, justifyContent: "flex-end" }}>
+        <View style={{ ...row, justifyContent: "flex-end", flexWrap: "wrap", gap: 8, marginTop: 5 }}>
+          {feedback(true)}
           <Button
             id="plan-save"
             label="保存计划"
-            style={{ width: 90, height: 32, marginTop: 5 }}
+            style={{ width: 90, height: 32 }}
             primary
             disabled={locked()}
             onPress={() => s.act(() => s.save())}
@@ -326,7 +369,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
     backgroundColor: "transparent",
     borderColor: colors().line,
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
   return (
     <Scroll
@@ -355,7 +398,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
             style={{
               ...row,
               padding: 2,
-              borderRadius: 4,
+              borderRadius: cornerRadius,
               backgroundColor: colors().panel,
             }}
           >
@@ -375,11 +418,11 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                   style={{
                     height: 28,
                     paddingHorizontal: 10,
-                    borderRadius: 3,
+                    borderRadius: cornerRadius,
                     backgroundColor:
                       s.tab() === t()[0] ? colors().hover : "transparent",
                   }}
-                  onPress={() => s.tab.set(t()[0])}
+                  onPress={() => s.act(() => s.selectTab(t()[0]))}
                 />
               )}
             </Each>
@@ -389,7 +432,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
               <Button
                 label="刷新执行记录"
                 disabled={s.reading() || locked()}
-                onPress={() => s.act(s.refresh)}
+                onPress={() => s.act(() => s.refresh(ownsView))}
               />
             )}
           </If>
@@ -404,7 +447,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                 disabled={s.reading()}
                 label="核对执行记录"
                 outline
-                onPress={() => s.act(s.reconcile)}
+                onPress={() => s.act(() => s.reconcile(ownsView))}
               />
               <If when={s.uncertain()?.service === w.serviceInstance()}>
                 {() => (
@@ -423,7 +466,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
         <View
           style={{
             backgroundColor: colors().panel,
-            borderRadius: 8,
+            borderRadius: cornerRadius,
             paddingVertical: 24,
             minHeight: s.tab() === "plans" ? 468 : 132,
           }}
@@ -691,13 +734,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
             {() => <PlanHistory w={w} s={s} />}
           </If>
         </View>
-        <If when={!!s.problem() || !!s.notice()}>
-          {() => (
-            <Label wrap color={s.problem() ? colors().red : colors().muted}>
-              {s.problem() || s.notice()}
-            </Label>
-          )}
-        </If>
+        <If when={s.tab() === "runs" || !current()}>{() => feedback()}</If>
         <If when={modal() === "env" && env()}>
           {() => (
             <ShareWindow

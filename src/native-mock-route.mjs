@@ -1,3 +1,4 @@
+import { mockRequestPath } from "./shared/mock-target.js";
 // Independent, bounded segment router. No filesystem access or dynamic regex.
 const plain = (x) => x && typeof x === "object" && !Array.isArray(x);
 const safeId = (x) =>
@@ -117,6 +118,42 @@ export function resolveNativeMockRoute(project, method, path, query) {
   });
   if (matches.length > 1) {
     const error = Error("Mock路径匹配多个接口，请指定唯一接口标识");
+    error.statusCode = 409;
+    throw error;
+  }
+  return matches[0];
+}
+
+export function resolveWorkbenchMockRoute(project, method, path) {
+  const incoming = segments(path);
+  const requests = project.requests || [];
+  if (requests.length > 5000) throw Error("Mock路由候选超过5000项");
+  const matches = requests.filter((request) => {
+    if (
+      request.deletedAt ||
+      request.method !== method ||
+      !request.url?.trim() ||
+      !["http", undefined].includes(request.protocol)
+    )
+      return false;
+    const current = mockRequestPath(request.url);
+    if (!current) return false;
+    let expected;
+    try {
+      expected = segments(current);
+    } catch {
+      return false;
+    }
+    return (
+      expected.length === incoming.length &&
+      expected.every(
+        (value, index) =>
+          /^\{[^{}]+\}$/.test(value) || value === incoming[index],
+      )
+    );
+  });
+  if (matches.length > 1) {
+    const error = Error("Mock路径匹配多个接口，请在 Mock 地址中显示接口 ID");
     error.statusCode = 409;
     throw error;
   }

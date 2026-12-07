@@ -1,9 +1,9 @@
 import {
   activeFolderPaths,
   directoryOptions,
-} from "../../public/folder-tree.js";
-import { directoryResourceList } from "../../public/protocol-organization.js";
-import { workspaceTreeItems } from "../../public/workspace-tree-items.js";
+} from "../../src/shared/folder-tree.js";
+import { directoryResourceList } from "../../src/shared/protocol-organization.js";
+import { workspaceTreeItems } from "../../src/shared/workspace-tree-items.js";
 import {
   batchResource,
   updateBatchResources,
@@ -124,7 +124,7 @@ export async function moveDirectorySelection(
   const staged = patch(owner);
   if (staged === owner) return;
   const preserveDrafts =
-    !binding && items.every((item) => item.kind === "http");
+    !binding && items.every((item) => item.kind === "http" || item.kind === "document");
   await w.commitDirectoryOperation(
     owner,
     current,

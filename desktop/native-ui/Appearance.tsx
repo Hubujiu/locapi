@@ -1,3 +1,5 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { httpMethodColor } from "./http-method-colors";
 import { Scroll, View, signal, windowSize, reduceMotion } from "nsh";
 import { Dialog } from "nsh/base";
 import {
@@ -8,25 +10,30 @@ import {
   Label,
   colors,
   caption,
+  dialogBackdrop,
+  dialogSurfaceStyle,
   locale,
+  points,
   row,
   textScale,
 } from "./controls";
+import { confirmDialogOpen } from "./ConfirmDialog";
 import { SettingRow, Toggle } from "./SettingRow";
 import { NetworkSettings } from "./NetworkSettings";
+import { OriginSpringSurface, SpringStage, SPRING_SNAPPY } from "./Motion";
 import {
   preferences as extensionSettings,
   settingsKey,
-} from "../../public/workbench-preference-model.js";
+} from "../../src/shared/workbench-preference-model.js";
 import type { Workspace } from "./workspace";
 
 const tabs = [
   ["appearance", "外观", "appearance"],
-  ["send", "发送设置", "↗"],
-  ["proxy", "代理", "⇄"],
-  ["certificate", "证书", "▧"],
-  ["after", "发送后设置", "⇄"],
-  ["extension", "扩展设置", "▤"],
+  ["send", "发送设置", "send"],
+  ["proxy", "代理", "proxy"],
+  ["certificate", "证书", "certificate"],
+  ["after", "发送后设置", "after-send"],
+  ["extension", "扩展设置", "extensions"],
   ["version", "版本信息", "info"],
 ] as const;
 const extensionEntries: [string, { label: string; options?: string[][] }][] =
@@ -34,8 +41,9 @@ const extensionEntries: [string, { label: string; options?: string[][] }][] =
 export function Appearance(p: { w: Workspace; close: () => void }) {
   const w = p.w,
     tab = signal<string>("appearance"),
-    problem = signal("");
+    sendFeedback = signal<{ message: string; error: boolean } | null>(null);
   let closeButton: any;
+  let timeoutInput: { focus(): void } | null = null;
   const compact = () => windowSize().width < 620;
   const pref = (key: string) => w.preferences()[key];
   const save = (key: string, value: string | null) =>
@@ -45,15 +53,27 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
     const value = timeout().trim(),
       ms = Number(value);
     if (!/^\d{1,5}$/.test(value) || ms < 100 || ms > 60000) {
-      problem.set("请输入 100 至 60000 毫秒的整数");
+      sendFeedback.set({
+        message: "请输入 100 至 60000 毫秒的整数",
+        error: true,
+      });
+      timeoutInput?.focus();
       return;
     }
-    problem.set("");
-    save("new-http-request-timeout-ms", ms === 10000 ? null : String(ms));
+    sendFeedback.set(null);
+    void w.act(async () => {
+      await w.prefer(
+        "new-http-request-timeout-ms",
+        ms === 10000 ? null : String(ms),
+      );
+      if (tab() === "send" && timeout().trim() === value) {
+        sendFeedback.set({ message: "已应用默认超时", error: false });
+      }
+    });
   }
   function select(id: string) {
     tab.set(id);
-    problem.set("");
+    sendFeedback.set(null);
   }
   function changeDefault(key: string, value: string | boolean) {
     save(settingsKey, JSON.stringify({ ...w.defaults(), [key]: value }));
@@ -69,8 +89,8 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
       </SettingRow>
     );
   }
-  const selectStyle = () => ({
-    minWidth: 112,
+  const selectStyle = (minWidth = 112) => ({
+    minWidth: Math.min(minWidth, windowSize().width - (compact() ? 120 : 280)),
     borderWidth: 1,
     borderColor: colors().edge,
     backgroundColor: colors().bg,
@@ -91,6 +111,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
         "send-jsonify",
       ];
       timeout.set("10000");
+      sendFeedback.set(null);
     } else if (id === "after")
       keys = [
         "after-send-open-response",
@@ -102,7 +123,9 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
       keys = [settingsKey, "desktop-close-mode", "desktop-close-remember"];
     else return;
     for (const key of keys) await w.prefer(key, null);
-    problem.set("");
+    if (id === "send" && tab() === id && timeout() === "10000") {
+      sendFeedback.set({ message: "已恢复默认发送设置", error: false });
+    }
   }
   const selected = () => tabs.find(([id]) => id === tab())!;
   return (
@@ -114,92 +137,100 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
       closeOnEscape
       onOpen={() => closeButton?.focus()}
       onOpenChange={(e) => {
-        if (!e.open) p.close();
+        if (!e.open && !confirmDialogOpen()) p.close();
       }}
-      backdropStyle={{ backgroundColor: "rgba(0,0,0,0.44)" }}
+      backdropStyle={dialogBackdrop()}
       style={{
         position: "absolute",
         left: Math.max(12, (windowSize().width - 880) / 2),
         top: Math.max(12, (windowSize().height - 600) / 2),
         width: Math.min(880, windowSize().width - 24),
         height: Math.min(600, windowSize().height - 24),
-        borderRadius: 12,
-        overflow: "hidden",
-        borderWidth: 1,
-        borderColor: colors().line,
-        backgroundColor: colors().surface,
-        boxShadow: colors().shadow,
+        ...dialogSurfaceStyle(),
       }}
     >
-      <View
+      <OriginSpringSurface
         testID="appearance-frame"
+        origin="top right"
+        fromScale={0.92}
+        offsetY={-10}
         style={{
           flex: 1,
           minHeight: 0,
           flexDirection: compact() ? "column" : "row",
         }}
       >
-        <View
-          style={{
-            width: compact() ? undefined : 200,
-            padding: compact() ? 9 : 16,
-            paddingRight: compact() ? 42 : 16,
-            gap: 10,
-            backgroundColor: colors().panel,
-            borderRightWidth: compact() ? 0 : 1,
-            borderBottomWidth: compact() ? 1 : 0,
-            borderColor: colors().line,
-          }}
-        >
-          <If when={!compact()}>
-            {() => (
+        <If
+          when={compact()}
+          else={
+            <View
+              style={{
+                width: 200,
+                padding: 16,
+                gap: 10,
+                backgroundColor: colors().panel,
+                borderRightWidth: 1,
+                borderColor: colors().line,
+              }}
+            >
               <Label bold size={18} style={{ marginLeft: 24, marginBottom: 6 }}>
                 {caption("全局设置")}
               </Label>
-            )}
-          </If>
-          <Scroll
-            horizontal={compact()}
-            scrollbar={false}
-            style={{
-              flex: compact() ? undefined : 1,
-              height: compact() ? 35 : undefined,
-            }}
-          >
-            <View
-              style={{ flexDirection: compact() ? "row" : "column", gap: 2 }}
-            >
-              <Each of={tabs} key={(t) => t[0]}>
-                {(t) => (
+              <Scroll scrollbar={false} style={{ flex: 1 }}>
+                <View style={{ gap: 2 }}>
+                  <Each of={tabs} key={(t) => t[0]}>
+                    {(t) => (
+                      <Button
+                        id={"settings-tab-" + t()[0]}
+                        label={caption(t()[1])}
+                        icon={t()[2]}
+                        selected={tab() === t()[0]}
+                        style={{ height: 36, justifyContent: "flex-start", paddingHorizontal: 22 }}
+                        onPress={() => select(t()[0])}
+                      />
+                    )}
+                  </Each>
+                </View>
+              </Scroll>
+              <If when={!["version", "proxy", "certificate"].includes(tab())}>
+                {() => (
                   <Button
-                    id={"settings-tab-" + t()[0]}
-                    label={caption(t()[1])}
-                    icon={t()[2]}
-                    selected={tab() === t()[0]}
-                    style={{
-                      height: 36,
-                      justifyContent: "flex-start",
-                      paddingHorizontal: compact() ? 8 : 22,
-                    }}
-                    onPress={() => select(t()[0])}
+                    label={caption("恢复默认" + selected()[1])}
+                    onPress={() => w.act(reset)}
                   />
                 )}
-              </Each>
+              </If>
             </View>
-          </Scroll>
-          <If
-            when={
-              !compact() && !["version", "proxy", "certificate"].includes(tab())
-            }
-          >
-            {() => (
-              <Button
-                label={caption("恢复默认" + selected()[1])}
-                onPress={() => w.act(reset)}
+          }
+        >
+          {() => (
+            <View
+              style={{
+                ...row,
+                gap: 10,
+                minHeight: 50,
+                paddingLeft: 14,
+                paddingRight: 50,
+                backgroundColor: colors().panel,
+                borderBottomWidth: 1,
+                borderColor: colors().line,
+              }}
+            >
+              <Label bold size={15} style={{ flex: 1, minWidth: 0 }}>
+                {caption("全局设置")}
+              </Label>
+              <Choice
+                id="settings-category"
+                label={caption("设置分类")}
+                value={tab()}
+                options={tabs.map(([value, label]) => ({ value, label: caption(label) }))}
+                change={select}
+                popupAlign="end"
+                style={{ ...selectStyle(126), width: 148, maxWidth: "58%" }}
               />
-            )}
-          </If>
-        </View>
+            </View>
+          )}
+        </If>
         <Scroll
           testID="appearance-content"
           style={{
@@ -209,6 +240,12 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
             paddingVertical: 18,
           }}
         >
+          <SpringStage
+            stageKey={() => tab()}
+            distance={10}
+            scale={0.99}
+            spring={SPRING_SNAPPY}
+          >
           <Label bold size={16} style={{ marginBottom: 18 }}>
             {caption(selected()[1])}
           </Label>
@@ -243,7 +280,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                             width: 60,
                             height: 40,
                             padding: 4,
-                            borderRadius: 4,
+                            borderRadius: cornerRadius,
                             borderWidth: w.theme() === scheme() ? 2 : 1,
                             borderColor:
                               w.theme() === scheme()
@@ -279,7 +316,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                                   right: 0,
                                   width: 15,
                                   height: 14,
-                                  borderRadius: 2,
+                                  borderRadius: cornerRadius,
                                   backgroundColor: colors().blue,
                                   alignItems: "center",
                                 }}
@@ -360,8 +397,18 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                       id="settings-timeout"
                       label={caption("新建 HTTP 接口的默认超时")}
                       value={timeout()}
-                      change={timeout.set}
-                      style={{ width: 78 }}
+                      change={(value) => {
+                        timeout.set(value);
+                        if (!sendFeedback()?.error) sendFeedback.set(null);
+                      }}
+                      bind={(input) => (timeoutInput = input)}
+                      submit={commitTimeout}
+                      style={{
+                        width: 78,
+                        backgroundColor: sendFeedback()?.error
+                          ? colors().redSoft
+                          : colors().bg,
+                      }}
                     />
                     <Label>ms</Label>
                     <Button
@@ -371,10 +418,15 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                     />
                   </View>
                 </SettingRow>
-                <If when={problem()}>
-                  {() => (
-                    <Label wrap color={colors().red}>
-                      {problem()}
+                <If when={sendFeedback()}>
+                  {(feedback) => (
+                    <Label
+                      wrap
+                      size={12}
+                      color={feedback().error ? colors().red : colors().secondary}
+                      style={{ paddingTop: 4 }}
+                    >
+                      {caption(feedback().message)}
                     </Label>
                   )}
                 </If>
@@ -426,7 +478,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                       value,
                       label: caption(label),
                     }))}
-                    style={selectStyle()}
+                    style={selectStyle(points(locale() === "en" ? 285 : 155))}
                     change={(v) =>
                       save("after-send-example", v === "off" ? null : v)
                     }
@@ -471,6 +523,11 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                               }),
                             )}
                             change={(v) => changeDefault(entry()[0], v)}
+                            valueColor={
+                              entry()[0] === "requestMethod"
+                                ? httpMethodColor
+                                : undefined
+                            }
                             style={selectStyle()}
                           />
                         )}
@@ -529,6 +586,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
               />
             )}
           </If>
+          </SpringStage>
         </Scroll>
         <Button
           id="appearance-close"
@@ -540,7 +598,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
           style={{ position: "absolute", top: 9, right: 9, width: 30 }}
           onPress={p.close}
         />
-      </View>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

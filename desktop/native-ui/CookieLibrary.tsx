@@ -1,7 +1,10 @@
-import { cleanup, signal, View, windowSize } from "nsh";
-import { AlertDialog, Input } from "nsh/base";
-import { Button, Field, Label, colors, points, row } from "./controls";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cleanup, reduceMotion, signal, View, windowSize, type ViewRef } from "nsh";
+import { Input } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
+import { Button, Field, Label, caption, colors, points, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
+import { TableRowsSkeleton } from "./Skeleton";
 import type { RecordData, Workspace } from "./workspace";
 
 function editableCookie(cookie: RecordData) {
@@ -49,10 +52,14 @@ export function CookieLibrary(p: {
     error = signal(""),
     source = signal(""),
     line = signal(""),
+    editing = signal(false),
     editOpen = signal(!p.grouped);
   let live = true,
     generation = 0,
     urlControl: any,
+    formControl: any,
+    editorView: ViewRef | undefined,
+    editTrigger: ViewRef | undefined,
     focusTimer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => {
     live = false;
@@ -113,7 +120,7 @@ export function CookieLibrary(p: {
     error.set("");
     try {
       if (confirmText) {
-        const { action } = await AlertDialog.show({
+        const { action } = await confirmDialog.show({
           title:
             input.operation === "clear" ? "清空当前环境Cookie" : "删除 Cookie",
           description: confirmText,
@@ -147,22 +154,64 @@ export function CookieLibrary(p: {
         input.operation === "set" &&
         source() === snapshot.url &&
         line() === snapshot.cookie
-      )
+      ) {
         line.set("");
+        editing.set(false);
+        editTrigger = undefined;
+      }
     } catch (e) {
-      if (seq === generation && owns()) error.set((e as Error).message);
+      if (seq === generation && owns()) {
+        const message = (e as Error).message;
+        error.set(
+          message === "Cookie has domain set to a public suffix"
+            ? caption(
+                "此 Domain 不能用于 Cookie。省略 Domain 可将 Cookie 限定在来源主机。",
+              )
+            : message,
+        );
+      }
     } finally {
       if (seq === generation && live) working.set("");
     }
   }
-  function edit(c: RecordData) {
+  function focusEditor() {
+    if (focusTimer) clearTimeout(focusTimer);
+    focusTimer = setTimeout(() => {
+      editorView?.reveal({
+        vertical: "nearest",
+        horizontal: "nearest",
+        animated: !reduceMotion(),
+      });
+      urlControl?.focus();
+    }, 30);
+  }
+  function edit(c: RecordData, trigger: ViewRef | undefined) {
     const value = editableCookie(c);
+    editTrigger = trigger;
     source.set(value.url);
     line.set(value.line);
+    editing.set(true);
     editOpen.set(true);
     error.set("");
+    focusEditor();
+  }
+  function cancelEdit() {
+    source.set("");
+    line.set("");
+    error.set("");
+    editing.set(false);
+    editOpen.set(!p.grouped);
     if (focusTimer) clearTimeout(focusTimer);
-    focusTimer = setTimeout(() => urlControl?.focus(), 30);
+    focusTimer = setTimeout(() => {
+      const control = editTrigger ?? (p.grouped ? formControl : urlControl);
+      editTrigger = undefined;
+      control?.reveal({
+        vertical: "nearest",
+        horizontal: "nearest",
+        animated: false,
+      });
+      control?.focus();
+    }, 0);
   }
   void read();
   const narrow = () => windowSize().width < 740;
@@ -175,7 +224,7 @@ export function CookieLibrary(p: {
     <ShareWindow
       title="Cookie管理器"
       width={760}
-      height={592}
+      height={editOpen() ? 712 : 592}
       framed
       form
       action="完成"
@@ -233,7 +282,7 @@ export function CookieLibrary(p: {
               label="清空当前环境Cookie"
               outline
               style={{ height: 35 }}
-              disabled={!!working()}
+              disabled={!!working() || cookies().length === 0}
               onPress={() =>
                 change({ operation: "clear" }, "清空当前环境的全部 Cookie？")
               }
@@ -241,14 +290,41 @@ export function CookieLibrary(p: {
           )}
         </If>
       </View>
+      <If when={!jar() && working() === "read"}>
+        {() => <TableRowsSkeleton label="正在读取Cookie…" rows={4} cols={4} />}
+      </If>
       <If when={jar()}>
         {() => (
           <View style={{ gap: 12 }}>
-            <Label>
-              状态：{jar()!.enabled ? "已开启" : "已关闭"} · {cookies().length}
-              /500
-            </Label>
-            <If when={!narrow()}>
+            <View
+              style={{
+                ...row,
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 8,
+              }}
+            >
+              <Label bold wrap style={{ minWidth: 0, flexShrink: 1 }}>
+                {caption("环境")} ·{" "}
+                {w.project()?.environments?.find((item: RecordData) => item.id === env)
+                  ?.name}
+              </Label>
+              <Label
+                size={12}
+                color={jar()!.enabled ? colors().green : colors().secondary}
+                style={{
+                  backgroundColor: colors().panel,
+                  borderRadius: cornerRadius,
+                  paddingHorizontal: 8,
+                  paddingVertical: 5,
+                }}
+              >
+                {caption("状态：{state} · {count}/500")
+                  .replace("{state}", caption(jar()!.enabled ? "已开启" : "已关闭"))
+                  .replace("{count}", String(cookies().length))}
+              </Label>
+            </View>
+            <If when={!narrow() && cookies().length > 0}>
               {() => (
                 <View
                   style={{
@@ -278,8 +354,12 @@ export function CookieLibrary(p: {
               of={cookies()}
               key={(c) => JSON.stringify([c.domain, c.path, c.key])}
             >
-              {(item) => (
-                <View
+              {(item) => {
+                let control: ViewRef | undefined;
+                cleanup(() => {
+                  if (editTrigger === control) editTrigger = undefined;
+                });
+                return <View
                   style={{
                     gap: 5,
                     padding: 6,
@@ -307,7 +387,7 @@ export function CookieLibrary(p: {
                         height: 29,
                         paddingHorizontal: 5,
                         borderWidth: 1,
-                        borderRadius: 4,
+                        borderRadius: cornerRadius,
                         borderColor: colors().edge,
                         color: colors().text,
                         fontSize: points(13),
@@ -342,9 +422,12 @@ export function CookieLibrary(p: {
                       <Button
                         label="编辑"
                         title={"编辑 Cookie " + item().key}
+                        bind={(view) => {
+                          control = view;
+                        }}
                         outline
                         disabled={!!working()}
-                        onPress={() => edit(item())}
+                        onPress={() => edit(item(), control)}
                       />
                       <Button
                         label="删除"
@@ -365,23 +448,28 @@ export function CookieLibrary(p: {
                       />
                     </View>
                   </View>
-                </View>
-              )}
+                </View>;
+              }}
             </Each>
             <If when={p.grouped}>
               {() => (
                 <Button
-                  label="添加 Cookie"
+                  label={editing() ? "编辑 Cookie" : "添加 Cookie"}
+                  bind={(v) => (formControl = v)}
                   icon={editOpen() ? "chevron-down" : "chevron-right"}
                   expanded={editOpen()}
                   style={{ alignSelf: "flex-start" }}
-                  onPress={() => editOpen.set(!editOpen())}
+                  onPress={() => {
+                    const open = !editOpen();
+                    editOpen.set(open);
+                    if (open) focusEditor();
+                  }}
                 />
               )}
             </If>
             <If when={editOpen()}>
               {() => (
-                <View style={{ gap: 8 }}>
+                <View ref={(view) => (editorView = view)} style={{ gap: 8 }}>
                   <Label wrap>来源URL（HTTP/HTTPS）</Label>
                   <Field
                     id="cookie-url"
@@ -410,20 +498,33 @@ export function CookieLibrary(p: {
                       fontFamily: "monospace",
                     }}
                   />
-                  <Button
-                    id="cookie-set"
-                    label="保存Cookie"
-                    outline
-                    disabled={!!working()}
-                    style={{ alignSelf: "flex-start", height: 35 }}
-                    onPress={() =>
-                      change({
-                        operation: "set",
-                        url: source(),
-                        cookie: line(),
-                      })
-                    }
-                  />
+                  <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+                    <Button
+                      id="cookie-set"
+                      label="保存Cookie"
+                      outline
+                      disabled={!!working()}
+                      style={{ height: 35 }}
+                      onPress={() =>
+                        change({
+                          operation: "set",
+                          url: source(),
+                          cookie: line(),
+                        })
+                      }
+                    />
+                    <If when={editing()}>
+                      {() => (
+                        <Button
+                          id="cookie-cancel-edit"
+                          label="取消编辑"
+                          disabled={!!working()}
+                          style={{ height: 35 }}
+                          onPress={cancelEdit}
+                        />
+                      )}
+                    </If>
+                  </View>
                 </View>
               )}
             </If>

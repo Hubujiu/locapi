@@ -1,22 +1,33 @@
-import { View, reduceMotion, signal, windowSize } from "nsh";
-import { Menu, MenuItem } from "nsh/base";
-import { Label, Glyph, caption, colors, row } from "./controls";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { View, reduceMotion, signal } from "nsh";
+import {
+  DropdownItem,
+  DropdownMenu,
+  Label,
+  Glyph,
+  TooltipBubble,
+  caption,
+  colors,
+  row,
+} from "./controls";
 
 export function ProjectTopMenu(p: {
-  compact: boolean;
+  compact?: boolean;
   disabled: boolean;
   expanded: (value: boolean) => void;
   create: (opener: any) => void;
   importProject: (opener: any) => void;
 }) {
   const open = signal(false);
+  const hintDismissed = signal(false);
   let trigger: any, first: any;
   function setOpen(value: boolean) {
     open.set(value);
+    if (value) hintDismissed.set(true);
     p.expanded(value);
   }
   return (
-    <Menu
+    <DropdownMenu
       align="start"
       offset={8}
       margin={8}
@@ -33,10 +44,17 @@ export function ProjectTopMenu(p: {
           accessibilityLabel={caption("新建/导入项目")}
           testID="new-project"
           accessibilityState={{ expanded: open() }}
+          tooltip={
+            !open() && !hintDismissed() ? (
+              <TooltipBubble text={caption("新建/导入项目")} />
+            ) : undefined
+          }
           disabled={p.disabled}
           focusable={!p.disabled}
           ref={(v) => (trigger = v)}
           captureKeys={["ArrowDown"]}
+          onMouseEnter={() => hintDismissed.set(false)}
+          onFocus={() => hintDismissed.set(false)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" && !p.disabled) {
               setOpen(true);
@@ -45,67 +63,58 @@ export function ProjectTopMenu(p: {
           }}
           style={{
             ...row,
-            height: 30,
-            minWidth: 30,
+            width: 26,
+            height: 26,
             justifyContent: "center",
-            paddingHorizontal:
-              windowSize().width > 530 && windowSize().width <= 1100 ? 6 : 8,
-            borderRadius: 5,
+            borderRadius: cornerRadius,
             backgroundColor: open() ? colors().blue : "transparent",
-            cursor: "pointer",
+            cursor: p.disabled ? "default" : "pointer",
             opacity: p.disabled ? 0.48 : 1,
-            transitionProperty: "background-color",
+            flexShrink: 0,
+            transitionProperty: reduceMotion()
+              ? "none"
+              : "background-color, opacity, transform",
             transitionDuration: reduceMotion() ? 0 : 120,
           }}
           hoverStyle={{
             backgroundColor: open() ? colors().blue : colors().hover,
           }}
-          focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
+          activeStyle={{
+            backgroundColor: open() ? colors().blueDown : colors().soft,
+            transform: reduceMotion() ? undefined : [{ scale: 0.96 }],
+          }}
+          focusVisibleStyle={{
+            outlineWidth: 2,
+            outlineOffset: 1,
+            outlineColor: colors().blue,
+          }}
         >
-          <If
-            when={!p.compact}
-            else={
-              <Glyph
-                name="add"
-                size={15}
-                color={open() ? "#ffffff" : colors().secondary}
-              />
-            }
-          >
-            {() => (
-              <Label
-                size={windowSize().width <= 1100 ? 11 : 13}
-                color={open() ? "#ffffff" : colors().secondary}
-              >
-                {caption("＋ 新建/导入项目")}
-              </Label>
-            )}
-          </If>
+          <Glyph
+            name="add"
+            size={14}
+            color={open() ? "#ffffff" : colors().secondary}
+          />
         </View>
       }
       popupStyle={{
-        width: 129,
-        padding: 6,
+        width: 146,
+        padding: 5,
         borderWidth: 1,
         borderColor: colors().line,
-        borderRadius: 10,
+        borderRadius: cornerRadius,
         backgroundColor: colors().surface,
         boxShadow: colors().shadow,
-        transitionProperty: "opacity",
-        transitionDuration: reduceMotion() ? 0 : 100,
       }}
-      popupStartingStyle={{ opacity: 0 }}
-      popupEndingStyle={{ opacity: 0 }}
     >
       <Each
         of={[
-          ["create", "新建项目", "copy-request"],
-          ["import", "导入项目", "folder"],
+          ["create", "新建项目", "add-circle"],
+          ["import", "导入项目", "import-project"],
         ]}
         key={(v) => v[0]}
       >
         {(item, i) => (
-          <MenuItem
+          <DropdownItem
             ref={(v) => {
               if (i() === 0) first = v;
             }}
@@ -119,15 +128,15 @@ export function ProjectTopMenu(p: {
               ...row,
               height: 32,
               gap: 9,
-              borderRadius: 6,
-              paddingHorizontal: 11,
+              borderRadius: cornerRadius,
+              paddingHorizontal: 10,
             }}
           >
-            <Glyph name={item()[2]} size={14} />
+            <Glyph name={item()[2]} size={14} color={colors().secondary} />
             <Label>{caption(item()[1])}</Label>
-          </MenuItem>
+          </DropdownItem>
         )}
       </Each>
-    </Menu>
+    </DropdownMenu>
   );
 }

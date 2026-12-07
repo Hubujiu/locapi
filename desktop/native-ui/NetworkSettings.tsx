@@ -7,7 +7,7 @@ import {
   signal,
   untracked,
 } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import { Button, Choice, Field, Label, caption, colors } from "./controls";
 import { SettingRow, Toggle } from "./SettingRow";
 import type { RecordData, Workspace } from "./workspace";
@@ -160,7 +160,7 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
     const prior = state(),
       seq = ticket,
       name = action === "reset" ? "重置代理和证书" : "删除客户端证书";
-    const answer = await AlertDialog.show({
+    const answer = await confirmDialog.show({
       title: caption(name),
       description: item
         ? item.host + ":" + item.port

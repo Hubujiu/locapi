@@ -1,8 +1,8 @@
-import { folderScopePaths } from "../public/folder-scopes.js";
+import { folderScopePaths } from "./shared/folder-scopes.js";
 import {
   validateSharedScriptSettings,
   scriptStages,
-} from "../public/shared-scripts.js";
+} from "./shared/shared-scripts.js";
 export { validateSharedScriptSettings };
 export function applySharedScripts(project, request) {
   const result = structuredClone(request);

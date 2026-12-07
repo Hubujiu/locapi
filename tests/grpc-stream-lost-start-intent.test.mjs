@@ -6,11 +6,9 @@ import { fileURLToPath } from "node:url";
 import * as grpc from "@grpc/grpc-js";
 import * as loader from "@grpc/proto-loader";
 import { createApp } from "../src/server.mjs";
-import {
-  createGrpcStreamState,
-  createGrpcStreamController,
-  invalidateGrpcStream,
-} from "../public/grpc-stream-workbench.js";
+import { createGrpcStreamState } from "../src/shared/grpc-stream-model.js";
+import { createGrpcStreamController } from "../src/shared/grpc-stream-model.js";
+import { invalidateGrpcStream } from "../src/shared/grpc-stream-model.js";
 
 test(
   "real gRPC entirely lost creation response recovers through retained intent without replay",

@@ -4,7 +4,7 @@ import path from "node:path";
 import {
   allowedDirectoryPath,
   readDirectoryEntries,
-} from "../public/apipost-directory-model.js";
+} from "../src/shared/apipost-directory-model.js";
 
 export async function chooseImportDirectory(dialogs) {
   const picked = await dialogs.pickDirectory();

@@ -219,3 +219,92 @@ test("dynamic value budgets measure serialized UTF-8 bytes across fixed and vari
   ])
     await assert.rejects(resolveDynamicValue(spec, variables), /64KiB/);
 });
+
+test("dynamic transforms stop between calls at the shared monotonic deadline", async () => {
+  const { performance } = await import("node:perf_hooks");
+  const prior = Object.getOwnPropertyDescriptor(performance, "now");
+  let clock = 0;
+  let resolve;
+  try {
+    Object.defineProperty(performance, "now", {
+      configurable: true,
+      value: () => clock,
+    });
+    ({ resolveDynamicValue: resolve } = await import(
+      "../src/dynamic-values.mjs?clock-boundary"
+    ));
+  } finally {
+    if (prior) Object.defineProperty(performance, "now", prior);
+    else delete performance.now;
+  }
+  const first = {
+    name: "advance",
+    kind: "transform",
+    get body() {
+      clock = 501;
+      return "return text + 1;";
+    },
+  };
+  const spec = { source: "fixed", value: 1, functions: ["advance", "missing"] };
+  await assert.rejects(resolve(spec, {}, [first], 500), /超过5秒总预算/);
+  clock = 0;
+  assert.equal(
+    await resolve({ ...spec, functions: ["advance"] }, {}, [first], 501),
+    2,
+  );
+});
+
+test("every dynamic transform result must fit 64 KiB UTF-8 before a downstream transform can shrink it", async () => {
+  const expand = {
+    name: "expand",
+    kind: "transform",
+    body: "return '中'.repeat(text);",
+  };
+  const shrink = {
+    name: "shrink",
+    kind: "transform",
+    body: "return text.length;",
+  };
+  const evaluate = (value) =>
+    resolveDynamicValue(
+      { source: "fixed", value, functions: ["expand", "shrink"] },
+      {},
+      [expand, shrink],
+    );
+  assert.equal(await evaluate(21844), 21844);
+  await assert.rejects(evaluate(21845), /64KiB/);
+});
+
+test("dynamic quotas count live row and body occurrences and reject excessive chains before lookup", async () => {
+  const fixed = { source: "fixed", value: 7 };
+  const request = (count) => ({
+    query: Array.from({ length: count }, (_, i) => ({
+      key: "q" + i,
+      value: "",
+      dynamic: fixed,
+    })),
+    body: "{{@value:x}}",
+    bodyDynamic: {
+      x: { ...fixed, format: "json" },
+      unused: { ...fixed, format: "text" },
+    },
+  });
+  const input = request(99);
+  assert.equal(
+    (await resolveDynamicRequest(input, {}, [], interpolate)).body,
+    "7",
+  );
+  assert.equal(input.bodyDynamic.unused.format, "text");
+  await assert.rejects(
+    resolveDynamicRequest(request(100), {}, [], interpolate),
+    /最多100个/,
+  );
+  const transform = (n) =>
+    resolveDynamicValue(
+      { ...fixed, functions: Array(n).fill("missing") },
+      {},
+      [],
+    );
+  await assert.rejects(transform(10), /函数不存在/);
+  await assert.rejects(transform(11), /10/);
+});

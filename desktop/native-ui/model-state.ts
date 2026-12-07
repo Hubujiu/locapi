@@ -1,13 +1,14 @@
 import { signal } from "nsh";
-import { AlertDialog } from "nsh/base";
-import { assertModelSchema, saveModel } from "../../public/model-edit.js";
-import { copyProjectData } from "../../public/project-data-copy.js";
+import { confirmDialog } from "./ConfirmDialog";
+import { assertModelSchema, saveModel } from "../../src/shared/model-edit.js";
+import { copyProjectData } from "../../src/shared/project-data-copy.js";
 import type { Workspace, RecordData } from "./workspace";
 
 type Draft = {
   owner: string;
   base: RecordData | null;
   name: string;
+  alias: string;
   folderId: string;
   schema: any;
   pending: { id: string; name: string }[];
@@ -52,12 +53,13 @@ export function createModelState() {
     const current = draft();
     if (!current) return true;
     if (current.changed) {
-      const result = await AlertDialog.show({
+      const result = await confirmDialog.show({
+        tone: "warning",
         title: "关闭模型草稿",
-        description: "放弃尚未应用的模型修改？",
+        description: "当前模型有未应用的修改，是否确认关闭？如果您选择不保存，这些更改将丢失。",
         actions: [
-          { id: "back", label: "继续编辑", role: "cancel" },
-          { id: "discard", label: "放弃修改", role: "destructive" },
+          { id: "discard", label: "放弃修改", tone: "secondary" },
+          { id: "back", label: "继续编辑", role: "cancel", tone: "primary" },
         ],
       });
       if (result.action !== "discard" || draft() !== current) return false;
@@ -81,6 +83,7 @@ export function createModelState() {
       owner,
       base: model,
       name: model?.name || "",
+      alias: typeof model?.alias === "string" ? model.alias : "",
       folderId: model?.folderId || "",
       schema: copyProjectData(
         model?.schema ?? { type: "object", properties: {} },

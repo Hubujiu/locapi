@@ -1,5 +1,5 @@
 import { inheritanceMode as resolveInheritanceMode } from "./native-inheritance.mjs";
-import { modelNameMode as resolveModelNameMode } from "./apipost-model-name-mode.mjs";
+import { modelNameMode as resolveModelNameMode } from "./apipost-models.mjs";
 import { importIntoProject } from "./core.mjs";
 import { apipostDocument } from "./apipost-import.mjs";
 import { isApipostDirectoryDocument } from "./apipost-directory.mjs";

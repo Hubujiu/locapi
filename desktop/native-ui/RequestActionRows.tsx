@@ -1,12 +1,13 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, colorScheme, windowSize, type InputRef } from "nsh";
-import { AlertDialog, Switch } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   isHTTPPreWait,
   supportsHTTPPreWait,
   validateHTTPPreWaits,
-} from "../../public/http-pre-wait-model.js";
-import { checkEnabledDatabaseOperation } from "../../public/database-operation-model.js";
-import { Button, Field, Label, colors, row } from "./controls";
+} from "../../src/shared/http-pre-wait-model.js";
+import { checkEnabledDatabaseOperation } from "../../src/shared/database-operation-model.js";
+import { Button, Field, Label, Toggle, colors, row } from "./controls";
 import type { Phase } from "./RequestScript";
 import type { Workspace, RecordData } from "./workspace";
 
@@ -30,7 +31,7 @@ export function RequestActionRows(p: {
       supportsHTTPPreWait(request()) &&
       isHTTPPreWait(item);
   const hasWait = () => items().some(isWait),
-    small = { height: 25, paddingHorizontal: 5, borderRadius: 3 };
+    small = { height: 25, paddingHorizontal: 5, borderRadius: cornerRadius };
   const owns = () =>
     w.pane() === "apis" &&
     w.project()?.id === owner &&
@@ -81,7 +82,7 @@ export function RequestActionRows(p: {
   async function remove(index: number) {
     const item = items()[index];
     if (!item || !owns()) return;
-    const result = await AlertDialog.show({
+    const result = await confirmDialog.show({
       title: isWait(item) ? "删除等待" : "移除此声明式操作",
       description: isWait(item)
         ? "删除此请求的前置等待？"
@@ -155,7 +156,7 @@ export function RequestActionRows(p: {
                   style={{
                     borderWidth: 1,
                     borderColor: colors().line,
-                    borderRadius: 4,
+                    borderRadius: cornerRadius,
                   }}
                 >
                   <If
@@ -230,35 +231,12 @@ export function RequestActionRows(p: {
                             flexWrap: narrow() ? "wrap" : "nowrap",
                           }}
                         >
-                          <Switch
-                            accessibilityLabel="启用等待"
+                          <Toggle
+                            compact
+                            label="启用等待"
                             checked={!!item().enabled}
                             hitSlop={4}
-                            onChange={() => w.act(() => toggle(i()))}
-                            style={{ width: 29, height: 16 }}
-                            trackStyle={{
-                              width: 29,
-                              height: 16,
-                              borderRadius: 8,
-                              padding: 2,
-                              backgroundColor: item().enabled
-                                ? colors().blue
-                                : colors().panel,
-                              borderWidth: 1,
-                              borderColor: item().enabled
-                                ? colors().blue
-                                : colors().line,
-                            }}
-                            thumbStyle={{
-                              width: 10,
-                              height: 10,
-                              borderRadius: 5,
-                              backgroundColor: colors().bg,
-                            }}
-                            focusVisibleStyle={{
-                              outlineWidth: 2,
-                              outlineColor: colors().blue,
-                            }}
+                            change={() => w.act(() => toggle(i()))}
                           />
                           <Label
                             color={

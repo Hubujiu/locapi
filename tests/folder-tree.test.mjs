@@ -6,7 +6,7 @@ import {
   moveFolderTree,
   reservedFolderPaths,
   setFolderDisplayName,
-} from "../public/folder-tree.js";
+} from "../src/shared/folder-tree.js";
 test("nested folders retain exact paths, implicit parents, and prefix isolation", () => {
   const roots = folderTree([
     "Orders/Recent/Today",

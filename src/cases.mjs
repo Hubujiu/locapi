@@ -1,8 +1,8 @@
 import { cloneRequestWithTaskSource } from "./imported-native-task-source.mjs";
-import { validatePostmanOAuth2Project } from "../public/postman-oauth2-model.js";
+import { validatePostmanOAuth2Project } from "./shared/postman-oauth2-model.js";
 import { randomUUID } from "node:crypto";
 import { normalizeRequest } from "./core.mjs";
-import { activeGraphQLRequest } from "../public/graphql-named-queries.js";
+import { activeGraphQLRequest } from "./shared/graphql-named-queries.js";
 import { rejectHTTPPreWait } from "./http-pre-wait.mjs";
 export function snapshotCase(input) {
   validatePostmanOAuth2Project({ cases: [input] });

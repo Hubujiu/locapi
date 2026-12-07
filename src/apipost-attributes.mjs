@@ -1,7 +1,7 @@
 import {
   validateAttributeDefinitions,
   validateAttributeValues,
-} from "../public/attribute-model.js";
+} from "./shared/attribute-model.js";
 const types = {
   1: "string",
   2: "number",

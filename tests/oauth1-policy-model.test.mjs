@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { oauth1ParameterPolicy } from "../public/oauth1-policy-model.js";
-import { validateAuth, authTypes } from "../public/auth-model.js";
-import { validateSharedAuthSettings } from "../public/shared-auth.js";
+import { oauth1ParameterPolicy } from "../src/shared/oauth1-policy-model.js";
+import { validateAuth, authTypes } from "../src/shared/auth-model.js";
+import { validateSharedAuthSettings } from "../src/shared/shared-auth.js";
 const policy = () => ({
   placement: "auto",
   includeBodyHash: true,

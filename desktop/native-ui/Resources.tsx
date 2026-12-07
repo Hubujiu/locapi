@@ -1,9 +1,11 @@
-import { Scroll, signal, type Bounds, type ViewRef } from "nsh";
+import { Scroll, View, signal, type Bounds, type ViewRef } from "nsh";
 import { DocumentWorkspace } from "./DocumentWorkspace";
 import { DocumentShares } from "./DocumentShares";
 import { colors } from "./controls";
 import { DictionaryWorkspace } from "./DictionaryWorkspace";
 import { Directory } from "./Directory";
+import { DirectoryList } from "./DirectoryList";
+import { createDirectoryListState } from "./directory-list-state";
 import type { DirectoryResourceControls } from "./DirectoryStructureDialog";
 import { Recent } from "./Recent";
 import type { RecordData, Workspace } from "./workspace";
@@ -14,7 +16,7 @@ type Props = {
   saveDirectory: () => Promise<void>;
   directoryControls: DirectoryResourceControls;
   protocolBusy?: () => boolean;
-  openProtocol?: (name: string, item: RecordData) => void;
+  openDirectoryResource: (item: RecordData) => void;
   openDebug: (id: string) => void;
 };
 export function Resources(p: Props) {
@@ -97,7 +99,7 @@ export function Resources(p: Props) {
       )}
     </If>
   );
-  return (
+  const directory = (
     <If when={w.pane() === "directory"} else={remaining}>
       {() => (
         <Each of={[w.activeFolder()]} key={(path) => path}>
@@ -107,11 +109,39 @@ export function Resources(p: Props) {
               path={path()}
               save={p.saveDirectory}
               controls={p.directoryControls}
-              openProtocol={p.openProtocol}
+              openResource={p.openDirectoryResource}
             />
           )}
         </Each>
       )}
+    </If>
+  );
+  return (
+    <If when={w.pane() === "interfaces"} else={directory}>
+      {() => {
+        const state = w.directoryLists.get("") ?? createDirectoryListState();
+        w.directoryLists.set("", state);
+        return (
+          <View
+            testID="project-interface-list"
+            style={{
+              flex: 1,
+              minHeight: 0,
+              minWidth: 0,
+              padding: 14,
+              backgroundColor: colors().bg,
+            }}
+          >
+            <DirectoryList
+              w={w}
+              path={null}
+              state={state}
+              controls={p.directoryControls}
+              openResource={p.openDirectoryResource}
+            />
+          </View>
+        );
+      }}
     </If>
   );
 }

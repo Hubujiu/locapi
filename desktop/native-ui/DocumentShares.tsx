@@ -1,12 +1,13 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, Scroll, cleanup, reduceMotion, signal, windowSize } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import { DocumentationPreview } from "./DocumentationPreview";
 import {
   documentShareTypes,
   sharePeriodLabel,
   readDocumentShares,
   documentShareConfigured,
-} from "../../public/document-share-model.js";
+} from "../../src/shared/document-share-model.js";
 import {
   Button,
   Choice,
@@ -64,7 +65,7 @@ export function DocumentShares(p: { w: Workspace }) {
   async function remove(items: RecordData[]) {
     if (!items.length || pending()) return;
     const previous = new Map(items.map((r) => [r.id, JSON.stringify(r)]));
-    const result = await AlertDialog.show({
+    const result = await confirmDialog.show({
       title: "删除文档分享",
       description:
         "删除选中的 " + items.length + " 条分享？原链接将停止提供文档。",
@@ -187,12 +188,12 @@ export function DocumentShares(p: { w: Workspace }) {
           websocket: "protocol-ws",
         }) as Record<string, string>
       )[item().kind] || "protocol-" + item().kind;
-    let editButton: any;
-    const edit = () =>
+    let nameButton: any, editButton: any;
+    const edit = (trigger: { focus: () => void } | undefined) =>
       w.shareEditor.set({
         project: owner,
         id: item().id,
-        restore: () => focusSoon(editButton),
+        restore: () => focusSoon(trigger),
       });
     const buttons = () => (
       <View
@@ -210,7 +211,7 @@ export function DocumentShares(p: { w: Workspace }) {
           {() => (
             <Button
               title={"打开 " + item().name + " 的链接"}
-              icon="↗"
+              icon="external-link"
               style={{ width: 28, height: 28, paddingHorizontal: 0 }}
               onPress={() => w.act(() => visitShare(w, owner, item()))}
             />
@@ -218,7 +219,7 @@ export function DocumentShares(p: { w: Workspace }) {
         </If>
         <Button
           title={"导出 " + item().name}
-          icon="arrow-down"
+          icon="export-project"
           style={{ width: 28, height: 28, paddingHorizontal: 0 }}
           onPress={() => w.act(() => exportDocs(w, owner, "html", item()))}
         />
@@ -230,10 +231,11 @@ export function DocumentShares(p: { w: Workspace }) {
           onPress={() => w.act(() => visitShare(w, owner, item(), true))}
         />
         <Button
+          bind={(v) => (editButton = v)}
           title={"编辑 " + item().name}
-          icon="protocol-markdown"
+          icon="edit"
           style={{ width: 28, height: 28, paddingHorizontal: 0 }}
-          onPress={edit}
+          onPress={() => edit(editButton)}
         />
         <Button
           title={"删除 " + item().name}
@@ -273,7 +275,7 @@ export function DocumentShares(p: { w: Workspace }) {
           minHeight: 58,
           paddingVertical: 7,
           paddingHorizontal: small() ? 6 : 10,
-          borderRadius: 8,
+          borderRadius: cornerRadius,
           gap: 4,
           borderWidth: 1,
           borderColor: selected()
@@ -300,7 +302,7 @@ export function DocumentShares(p: { w: Workspace }) {
               justifyContent: "center",
               width: small() ? 29 : 34,
               height: 34,
-              borderRadius: 8,
+              borderRadius: cornerRadius,
               backgroundColor: colors().soft,
             }}
           >
@@ -314,7 +316,7 @@ export function DocumentShares(p: { w: Workspace }) {
                 backgroundColor: hue() + "20",
                 paddingVertical: 2,
                 paddingHorizontal: 6,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
               }}
             >
               {password() ? "密码" : "公开"}
@@ -326,15 +328,15 @@ export function DocumentShares(p: { w: Workspace }) {
                 backgroundColor: colors().panel,
                 paddingVertical: 2,
                 paddingHorizontal: 6,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
               }}
             >
               {typeName(item().kind)}
             </Label>
             <Button
-              bind={(v) => (editButton = v)}
+              bind={(v) => (nameButton = v)}
               label={item().name}
-              onPress={edit}
+              onPress={() => edit(nameButton)}
               style={{ flexShrink: 1, minWidth: 0, paddingHorizontal: 4 }}
             />
           </View>
@@ -410,7 +412,7 @@ export function DocumentShares(p: { w: Workspace }) {
                 width: Math.min(310, windowSize().width - 100),
                 borderWidth: 1,
                 borderColor: colors().line,
-                borderRadius: 6,
+                borderRadius: cornerRadius,
                 paddingLeft: 9,
                 backgroundColor: colors().subtle,
               }}
@@ -543,7 +545,7 @@ export function DocumentShares(p: { w: Workspace }) {
                     style={{
                       width: 56,
                       height: 56,
-                      borderRadius: 16,
+                      borderRadius: cornerRadius,
                       backgroundImage:
                         "linear-gradient(150deg," +
                         colors().soft +

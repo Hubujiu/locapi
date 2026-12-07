@@ -1,9 +1,9 @@
-import { readGraphQLEditor } from "../public/graphql-editor.js";
-import { normalizeGraphQLNamedQueries } from "../public/graphql-named-queries.js";
+import { readGraphQLEditor } from "./shared/graphql-editor.js";
+import { normalizeGraphQLNamedQueries } from "./shared/graphql-named-queries.js";
 import {
   interfaceDefaultStatus,
   interfaceStatuses,
-} from "../public/resource-view.js";
+} from "./shared/resource-view.js";
 import { exportApipost } from "./apipost-export.mjs";
 import { prepareDefinitionExportScope } from "./definition-export-scope.mjs";
 import { pasteDirectoryClipboard } from "./directory-clipboard.mjs";

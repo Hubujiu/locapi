@@ -1,4 +1,5 @@
-import { View, cleanup, effect, lifecycle, signal, windowSize } from "nsh";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Scroll, View, cleanup, effect, lifecycle, signal, windowSize } from "nsh";
 import {
   defaultAPIDocumentShareName,
   documentSharePeriods,
@@ -6,10 +7,12 @@ import {
   documentShareConfigured,
   localShareAvailable,
   readDocumentShares,
-} from "../../public/document-share-model.js";
+} from "../../src/shared/document-share-model.js";
 import {
   Button,
   Choice,
+  DropdownArrow,
+  DropdownPopover,
   Field,
   Glyph,
   Label,
@@ -53,6 +56,7 @@ export function ShareEditor(p: {
     fields = signal(false),
     picker = signal(false),
     chosen = signal<string[]>([]);
+  const fieldsWidth = signal<number>();
   const busy = signal(false),
     failed = signal(""),
     ready = signal(false);
@@ -294,7 +298,7 @@ export function ShareEditor(p: {
     height: 36,
     borderColor: colors().line,
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
   return (
     <ShareWindow
@@ -330,7 +334,7 @@ export function ShareEditor(p: {
                 backgroundColor: colors().subtle,
                 borderWidth: 1,
                 borderColor: colors().line,
-                borderRadius: 6,
+                borderRadius: cornerRadius,
               }}
             >
               <View
@@ -339,7 +343,7 @@ export function ShareEditor(p: {
                   gap: 4,
                   paddingHorizontal: 8,
                   paddingVertical: 4,
-                  borderRadius: 4,
+                  borderRadius: cornerRadius,
                   backgroundColor: colors().soft,
                 }}
               >
@@ -518,27 +522,43 @@ export function ShareEditor(p: {
                 </If>
                 <View style={{ gap: 6 }}>
                   <Label>字段展示控制</Label>
-                  <Button
-                    title="字段展示控制"
-                    outline
-                    style={{
-                      justifyContent: "space-between",
-                      height: 34,
+                  <DropdownPopover
+                    align="start"
+                    margin={0}
+                    open={fields()}
+                    onOpenChange={(e) => fields.set(e.open)}
+                    popupStyle={{
+                      width: fieldsWidth(),
+                      padding: 5,
+                      borderWidth: 1,
                       borderColor: colors().line,
+                      borderRadius: cornerRadius,
+                      backgroundColor: colors().surface,
+                      boxShadow: colors().shadow,
                     }}
-                    onPress={() => fields.set(!fields())}
+                    trigger={
+                      <Button
+                        title="字段展示控制"
+                        expanded={fields()}
+                        outline
+                        onLayout={(e) => fieldsWidth.set(e.bounds.size.width)}
+                        style={{
+                          width: "100%",
+                          justifyContent: "space-between",
+                          height: 34,
+                          borderColor: colors().line,
+                        }}
+                      >
+                        <Label color={colors().muted} style={{ flex: 1, minWidth: 0 }}>
+                          {current().attributes.length
+                            ? "已选择 " + current().attributes.length + " 个字段"
+                            : "选择字段后，文档将展示其内容"}
+                        </Label>
+                        <DropdownArrow open={fields()} size={14} />
+                      </Button>
+                    }
                   >
-                    <Label color={colors().muted}>
-                      {current().attributes.length
-                        ? "已选择 " + current().attributes.length + " 个字段"
-                        : "选择字段后，文档将展示其内容"}
-                    </Label>
-                    <Glyph name="chevron-down" size={14} />
-                  </Button>
-                </View>
-                <If when={fields()}>
-                  {() => (
-                    <View>
+                    <Scroll style={{ maxHeight: 240, minHeight: 28 }}>
                       <Each
                         of={
                           (source()?.settings?.attributes || []) as RecordData[]
@@ -572,9 +592,9 @@ export function ShareEditor(p: {
                           <Label color={colors().muted}>暂无可选字段</Label>
                         )}
                       </If>
-                    </View>
-                  )}
-                </If>
+                    </Scroll>
+                  </DropdownPopover>
+                </View>
               </View>
               <If when={current().refs.length}>
                 {() => (
@@ -593,7 +613,7 @@ export function ShareEditor(p: {
                         backgroundColor: colors().subtle,
                         borderColor: colors().line,
                         borderWidth: 1,
-                        borderRadius: 7,
+                        borderRadius: cornerRadius,
                         gap: 8,
                       }}
                     >
@@ -604,7 +624,7 @@ export function ShareEditor(p: {
                           backgroundColor: colors().blue + "10",
                           borderColor: colors().soft,
                           borderWidth: 1,
-                          borderRadius: 7,
+                          borderRadius: cornerRadius,
                         }}
                       >
                         <View style={{ ...row, gap: 5 }}>

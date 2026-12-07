@@ -8,7 +8,7 @@ import {
   allowedDirectoryPath,
   nativeMockTargetId,
   directorySettings as settings,
-} from "../public/apipost-directory-input.js";
+} from "./shared/apipost-directory-input.js";
 // Read-only assembly of a bounded, explicitly selected original JSON file set.
 // This does not execute the original application or read paths from the host.
 const object = (x) => x && typeof x === "object" && !Array.isArray(x);

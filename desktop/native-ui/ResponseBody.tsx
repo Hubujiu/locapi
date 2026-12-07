@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
   Scroll,
@@ -7,30 +8,33 @@ import {
   signal,
   windowSize,
 } from "nsh";
-import { Editor, Menu, MenuItem } from "nsh/base";
+import { Editor } from "nsh/base";
 import {
   assertionCounts,
   assertionState,
-} from "../../public/assertion-state.js";
-import { debugExampleChoices } from "../../public/http-debug-example-model.js";
-import { readGraphQLNamedQueries } from "../../public/graphql-named-queries.js";
+} from "../../src/shared/assertion-state.js";
+import { debugExampleChoices } from "../../src/shared/http-debug-example-model.js";
+import { readGraphQLNamedQueries } from "../../src/shared/graphql-named-queries.js";
 import {
   detectedFormat,
   formats,
   lineNumbers,
-} from "../../public/http-response-presentation.js";
+} from "../../src/shared/http-response-presentation.js";
 import {
   responseEncodings,
   textPreviewBase64,
-} from "../../public/http-response-encodings.js";
-import { prettyResponseJSON, parseLimit } from "../../public/response-json.js";
+} from "../../src/shared/http-response-encodings.js";
+import { prettyResponseJSON, parseLimit } from "../../src/shared/response-json.js";
 import {
   Button,
+  DropdownItem,
+  DropdownMenu,
   Choice,
   Glyph,
   Label,
   caption,
   colors,
+  locale,
   options,
   points,
   row,
@@ -181,6 +185,17 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
         : item,
     );
   }
+  function copyResponse(text: string, status: string) {
+    w.act(async () => {
+      if (!owns()) return;
+      await Clipboard.write({ text });
+      if (owns()) w.say(status);
+    });
+  }
+  function toggleInspection() {
+    saved.inspection = !inspected();
+    inspected.set(saved.inspection);
+  }
   function toolbar() {
     return (
       <View
@@ -190,7 +205,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           ...row,
           minHeight: 56,
           paddingVertical: 5,
-          gap: 8,
+          gap: compact() ? 6 : 8,
           rowGap: 4,
           flexWrap: "wrap",
           alignContent: "center",
@@ -200,7 +215,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           style={{
             ...row,
             padding: 2,
-            borderRadius: 6,
+            borderRadius: cornerRadius,
             backgroundColor: colors().subtle,
           }}
         >
@@ -251,27 +266,39 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           change={(v) => void decode(v)}
           style={{
             height: 32,
-            width: 113,
+            width: compact() ? 100 : 113,
             borderWidth: 1,
             borderColor: colors().edge,
           }}
         />
         <Button
           title={caption("复制响应正文")}
+          description={
+            encoding() === "UTF-8" ? undefined : caption("复制初始响应正文")
+          }
           icon="copy-request"
           disabled={mode() === "visualize"}
           style={{ height: 32, width: 28, paddingHorizontal: 0 }}
           onPress={() =>
-            w.act(async () => {
-              if (owns()) {
-                await Clipboard.write({
-                  text: encoding() === "UTF-8" ? content() : r.body,
-                });
-                w.say("已复制响应正文");
-              }
-            })
+            copyResponse(
+              encoding() === "UTF-8" ? content() : r.body,
+              "已复制响应正文",
+            )
           }
         />
+        <If
+          when={encoding() !== "UTF-8" && raw() !== r.body && mode() !== "visualize"}
+        >
+          {() => (
+            <Button
+              id="response-copy-decoded"
+              label={caption("复制转码正文")}
+              color={colors().blue}
+              style={{ height: 32, paddingHorizontal: 8 }}
+              onPress={() => copyResponse(content(), "已复制转码正文")}
+            />
+          )}
+        </If>
         <Button
           id="response-wrap"
           title={caption("自动换行")}
@@ -284,8 +311,20 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             wrap.set(saved.wrap);
           }}
         />
-        <View style={{ flex: 1 }} />
-        <Menu
+        <If when={compact()} else={<View style={{ flex: 1 }} />}>
+          {() => (
+            <Button
+              id="response-inspection"
+              title={caption("断言与校验")}
+              icon="helper-rail-left"
+              expanded={inspected()}
+              selected={inspected()}
+              style={{ height: 32, width: 28, paddingHorizontal: 0 }}
+              onPress={toggleInspection}
+            />
+          )}
+        </If>
+        <DropdownMenu
           align="end"
           offset={4}
           trigger={
@@ -296,7 +335,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
                 ...row,
                 height: 30,
                 paddingHorizontal: 10,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
                 backgroundColor: colors().subtle,
               }}
               hoverStyle={{ backgroundColor: colors().soft }}
@@ -312,14 +351,14 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             padding: 7,
             borderWidth: 1,
             borderColor: colors().line,
-            borderRadius: 8,
+            borderRadius: cornerRadius,
             backgroundColor: colors().surface,
             boxShadow: colors().shadow,
           }}
         >
           <Each of={choices()} key={(item) => item.key}>
             {(item) => (
-              <MenuItem
+              <DropdownItem
                 testID={"capture-choice-" + item().key}
                 accessibilityLabel={item().name}
                 onSelect={() => w.act(() => capture(item().key))}
@@ -343,14 +382,15 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
                     </Label>
                   )}
                 </If>
-              </MenuItem>
+              </DropdownItem>
             )}
           </Each>
-        </Menu>
+        </DropdownMenu>
       </View>
     );
   }
   function inspection() {
+    const english = () => locale() === "en";
     return (
       <View
         style={{
@@ -360,32 +400,34 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           backgroundColor: colors().subtle,
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 7,
+          borderRadius: cornerRadius,
         }}
       >
-        <Button
-          id="response-inspection"
-          title={caption("断言与校验")}
-          expanded={inspected()}
-          style={{
-            flexDirection: compact() ? "row" : "column",
-            width: compact() ? 110 : 35,
-            height: compact() ? 28 : "100%",
-            gap: 4,
-            paddingHorizontal: 2,
-          }}
-          onPress={() => {
-            saved.inspection = !inspected();
-            inspected.set(saved.inspection);
-          }}
-        >
-          <Glyph name="helper-rail-left" size={15} />
-          <Label wrap color={colors().muted}>
-            {compact()
-              ? caption("断言与校验")
-              : [...caption("断言与校验")].join("\n")}
-          </Label>
-        </Button>
+        <If when={!compact()}>
+          {() => (
+            <Button
+              id="response-inspection"
+              title={caption("断言与校验")}
+              tooltip={caption("断言与校验")}
+              expanded={inspected()}
+              style={{
+                flexDirection: "column",
+                width: 35,
+                height: "100%",
+                gap: 4,
+                paddingHorizontal: 2,
+              }}
+              onPress={toggleInspection}
+            >
+              <Glyph name="helper-rail-left" size={15} />
+              <If when={!english()}>
+                {() => (
+                  <Label wrap color={colors().muted}>{"断\n言\n与\n校\n验"}</Label>
+                )}
+              </If>
+            </Button>
+          )}
+        </If>
         <If when={inspected()}>
           {() => (
             <Scroll
@@ -496,7 +538,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
               borderWidth: 1,
               borderColor: colors().line,
               padding: 10,
-              borderRadius: 6,
+              borderRadius: cornerRadius,
               backgroundColor: colors().subtle,
             }}
           >
@@ -558,7 +600,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
               style={{ minHeight: Math.max(300, height()), paddingBottom: 4 }}
             >
               {toolbar()}
-              {inspection()}
+              <If when={inspected()}>{inspection}</If>
               <View
                 style={{
                   minHeight: 170,

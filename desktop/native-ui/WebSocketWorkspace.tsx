@@ -1,8 +1,9 @@
-import { List, Scroll, View, windowSize } from "nsh";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { List, Scroll, View, computed, signal, windowSize } from "nsh";
 import {
   formatProtocolEventTime,
   wireEventName,
-} from "../../public/protocol-tab-model.js";
+} from "../../src/shared/protocol-tab-model.js";
 import {
   Button,
   Field,
@@ -58,6 +59,16 @@ export function WebSocketWorkspace(p: {
   const message = () => messages()[activeMessage()];
   const result = tab.output;
   const events = () => (result()?.events || []) as RecordData[];
+  const messageSearch = signal(""),
+    messageDirection = signal("all");
+  const visibleEvents = computed(() => {
+    const search = messageSearch().trim().toLowerCase(),
+      direction = messageDirection();
+    return events().filter(
+      (event) => (direction === "all" || event.direction === direction) &&
+        (!search || String(event.data ?? "").toLowerCase().includes(search)),
+    );
+  });
   const connected = () =>
     !state.refreshError() && result()?.state === "open" && !!tab.session();
   const status = () => {
@@ -285,54 +296,94 @@ export function WebSocketWorkspace(p: {
         )}
       >
         {() => (
-          <List
-            testID="websocket-events"
-            each={events()}
-            keyExtractor={(event) => event.id || event.direction + event.data}
-            style={{ height: Math.min(events().length * 55, 290) }}
-          >
-            {(event) => (
-              <View
-                style={{
-                  gap: 4,
-                  padding: 7,
-                  borderBottomWidth: 1,
-                  borderColor: colors().line,
-                  minHeight: 47,
-                }}
-              >
-                <View style={{ ...row, gap: 8 }}>
-                  <Label
-                    bold
-                    size={11}
-                    color={
-                      event().direction === "error"
-                        ? colors().red
-                        : colors().blue
-                    }
-                  >
-                    {caption(wireEventName(event()))}
-                  </Label>
-                  <If when={event().encoding === "base64"}>
-                    {() => (
-                      <Label size={11} color={colors().muted}>
-                        Base64
-                      </Label>
-                    )}
-                  </If>
-                  <Label color={colors().muted} size={11}>
-                    {formatProtocolEventTime(event().at)}
-                  </Label>
-                </View>
-                <Label
-                  wrap
-                  style={{ fontFamily: "monospace", userSelect: "text" }}
+          <View>
+            <View
+              style={{
+                ...row,
+                flexWrap: "wrap",
+                gap: 8,
+                padding: 8,
+                borderBottomWidth: 1,
+                borderColor: colors().line,
+              }}
+            >
+              <Field
+                id="ws-event-search"
+                label={caption("搜索消息")}
+                placeholder={caption("搜索消息")}
+                value={messageSearch()}
+                change={messageSearch.set}
+                style={{ flexGrow: 1, minWidth: 126, maxWidth: 272 }}
+              />
+              <MenuChoice
+                id="ws-event-direction"
+                label={caption("消息方向")}
+                value={messageDirection()}
+                change={messageDirection.set}
+                options={[
+                  { value: "all", label: caption("全部消息") },
+                  { value: "sent", label: caption("已发送") },
+                  { value: "received", label: caption("已接收") },
+                ]}
+                style={{ width: 105 }}
+              />
+              <Label size={11} color={colors().muted} style={{ marginLeft: "auto" }}>
+                {visibleEvents().length} / {events().length}
+              </Label>
+            </View>
+            <If when={visibleEvents().length} else={empty("没有匹配的消息")}>
+              {() => (
+                <List
+                  testID="websocket-events"
+                  each={visibleEvents()}
+                  keyExtractor={(event) => event.id || event.direction + event.data}
+                  style={{ height: Math.min(visibleEvents().length * 55, 290) }}
                 >
-                  {event().data}
-                </Label>
-              </View>
-            )}
-          </List>
+                  {(event) => (
+                    <View
+                      style={{
+                        gap: 4,
+                        padding: 7,
+                        borderBottomWidth: 1,
+                        borderColor: colors().line,
+                        minHeight: 47,
+                      }}
+                    >
+                      <View style={{ ...row, gap: 8 }}>
+                        <Label
+                          bold
+                          size={11}
+                          color={
+                            event().direction === "error"
+                              ? colors().red
+                              : colors().blue
+                          }
+                        >
+                          {caption(wireEventName(event()))}
+                        </Label>
+                        <If when={event().encoding === "base64"}>
+                          {() => (
+                            <Label size={11} color={colors().muted}>
+                              Base64
+                            </Label>
+                          )}
+                        </If>
+                        <Label color={colors().muted} size={11}>
+                          {formatProtocolEventTime(event().at)}
+                        </Label>
+                      </View>
+                      <Label
+                        wrap
+                        style={{ fontFamily: "monospace", userSelect: "text" }}
+                      >
+                        {event().data}
+                      </Label>
+                    </View>
+                  )}
+                </List>
+              )}
+            </If>
+          </View>
         )}
       </If>
     );
@@ -450,7 +501,7 @@ export function WebSocketWorkspace(p: {
         <View
           style={{
             borderWidth: 1,
-            borderRadius: 7,
+            borderRadius: cornerRadius,
             borderColor: colors().line,
             overflow: "hidden",
           }}

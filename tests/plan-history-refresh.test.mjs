@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlanHistoryRefresh } from "../public/plan-history-refresh.js";
-import { renderPlans } from "../public/plan-view.js";
+import { createPlanHistoryRefresh } from "../src/shared/plan-history-refresh.js";
+
 const record = (id) => ({ id, results: [], status: "passed" });
 const project = () => ({
   id: "p",
@@ -102,6 +102,9 @@ for (const receipt of [
   { id: "p", runs: [null] },
   { id: "p", runs: [record("a"), record("a")] },
   { id: "p", runs: [{ id: "a" }] },
+  { id: "p", runs: [{ ...record("a"), results: [null] }] },
+  { id: "p", runs: [{ ...record("a"), results: [{ assertions: {} }] }] },
+  { id: "p", runs: [{ ...record("a"), results: [{ assertions: [null] }] }] },
 ])
   test(
     "malformed or wrong-owner receipt leaves history intact " +
@@ -133,34 +136,4 @@ test("read error leaves cached evidence and draft intact", async () => {
     /offline/,
   );
   assert.deepEqual(owner, before);
-});
-test("refresh is explicitly read-only and only offered on records tab", () => {
-  const owner = project();
-  assert.match(
-    renderPlans({ project: owner, tab: "runs" }),
-    /id="refresh-plan-history"/,
-  );
-  assert.match(
-    renderPlans({ project: owner, tab: "runs" }),
-    /不运行计划或保存草稿/,
-  );
-  assert.doesNotMatch(
-    renderPlans({ project: owner, tab: "plans" }),
-    /id="refresh-plan-history"/,
-  );
-});
-test("unknown run outcome is neither failure nor success", () => {
-  const owner = project();
-  owner.runs = [{ ...record("uncertain"), status: "unknown" }];
-  const html = renderPlans({ project: owner, tab: "runs" });
-  assert.match(html, /class="plan-run-verdict subtle">结果待核对<\/span>/);
-});
-test("stable record ID is attribute encoded", () => {
-  const owner = project();
-  owner.runs = [record('record "one" & <two>')];
-  const html = renderPlans({ project: owner, tab: "runs" });
-  assert.match(
-    html,
-    /data-export-run="record &quot;one&quot; &amp; &lt;two&gt;"/,
-  );
 });

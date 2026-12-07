@@ -1,7 +1,8 @@
 import { isLoadNetworkBudgetFailure } from "./load-network-budget.mjs";
-import { isMessagePackResponseType } from "./response-media.mjs";
+import { isMessagePackResponseType } from "./shared/response-media.js";
 import { responseContentDecoder } from "./http-response-content.mjs";
 import { prepareConnection } from "./connection.mjs";
+import { generatedHTTP1Headers } from "./request-headers.mjs";
 import {
   throwIfInactive,
   interruptionKind,
@@ -264,6 +265,7 @@ function exchange(
             return;
           }
           res = incoming;
+          const transportHeaders = generatedHTTP1Headers(req, headers);
           response = {
             status: res.statusCode,
             protocol: res.httpVersion || "1.1",
@@ -277,6 +279,7 @@ function exchange(
               method,
               url: url.href,
               headers: { ...headers },
+              ...(transportHeaders && { transportHeaders }),
               body: body?.toString() || "",
             },
           };

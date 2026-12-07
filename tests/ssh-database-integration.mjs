@@ -9,11 +9,14 @@ import { queryRemoteDatabase } from "../src/remote-database.mjs";
 import { mutatePostgres } from "../src/postgres-write.mjs";
 import { createApp } from "../src/server.mjs";
 import { Store } from "../src/runtime.mjs";
-export async function verifySSHDatabaseFlows(common) {
+export async function verifySSHDatabaseFlows(
+  common,
+  { postgresPort = 5432, mysqlPort = 3306 } = {},
+) {
   const fixture = await startSSHFixture({
     targets: [
-      { host: "database.fixture", port: 5432 },
-      { host: "database.fixture", port: 3306 },
+      { host: "database.fixture", port: 5432, connectPort: postgresPort },
+      { host: "database.fixture", port: 3306, connectPort: mysqlPort },
     ],
   });
   const root = await mkdtemp(path.join(tmpdir(), "ssh-database-integration-"));
@@ -23,7 +26,7 @@ export async function verifySSHDatabaseFlows(common) {
     res.end(JSON.stringify({ value: req.headers["x-database"] }));
   });
   await new Promise((r) => echo.listen(0, "127.0.0.1", r));
-  const setup = new Client({ ...common, port: 5432 });
+  const setup = new Client({ ...common, port: postgresPort });
   await setup.connect();
   const table = "localapi_ssh_" + process.pid;
   try {

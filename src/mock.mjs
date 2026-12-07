@@ -1,4 +1,4 @@
-import { validateMockResponse } from "../public/response-example.js";
+import { validateMockResponse } from "./shared/response-example.js";
 import { createMockConditionBudget } from "./mock-condition-budget.mjs";
 export function validateMockRules(rules = []) {
   if (!Array.isArray(rules) || rules.length > 100)
@@ -41,27 +41,30 @@ export function selectMockResponse(request, input, fallback) {
   const budget = createMockConditionBudget();
   for (const rule of request.mockRules || []) {
     if (rule.enabled === false) continue;
-    const matches = rule.conditions.every((condition) => {
-      const actual = budget.read(source, condition.target);
-      switch (condition.op) {
-        case "eq":
-          return budget.json(actual) === budget.json(condition.value);
-        case "neq":
-          return budget.json(actual) !== budget.json(condition.value);
-        case "contains":
-          return budget
-            .string(actual ?? "")
-            .includes(budget.string(condition.value));
-        case "exists":
-          return budget.exists(actual);
-      }
-    });
-    if (matches) return { ...rule.response, ruleName: rule.name || "" };
+    if (matchesMockConditions(source, rule.conditions, budget))
+      return { ...rule.response, ruleName: rule.name || "" };
   }
   if (!examples.length && fallback) return validateMockResponse(fallback());
   return exampleResponse(
     examples.length ? examples[0] : { status: 200, body: "{}" },
   );
+}
+export function matchesMockConditions(source, conditions, budget) {
+  return conditions.every((condition) => {
+    const actual = budget.read(source, condition.target);
+    switch (condition.op) {
+      case "eq":
+        return budget.json(actual) === budget.json(condition.value);
+      case "neq":
+        return budget.json(actual) !== budget.json(condition.value);
+      case "contains":
+        return budget
+          .string(actual ?? "")
+          .includes(budget.string(condition.value));
+      case "exists":
+        return budget.exists(actual);
+    }
+  });
 }
 function exampleResponse(example) {
   if (!example || typeof example !== "object" || Array.isArray(example))
@@ -69,6 +72,7 @@ function exampleResponse(example) {
   return validateMockResponse({
     status: example.status ?? 200,
     body: example.body ?? "{}",
+    ...(example.bodyEncoding === undefined ? {} : { bodyEncoding: example.bodyEncoding }),
     headers: example.headers ?? { "content-type": "application/json" },
     delayMs: example.delayMs ?? 0,
   });

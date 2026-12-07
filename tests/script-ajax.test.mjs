@@ -16,6 +16,7 @@ async function fixture(t) {
     });
     res.setHeader("content-type", "application/json");
     if (req.url === "/fail") res.statusCode = 400;
+    if (req.url === "/unchanged") res.statusCode = 304;
     if (req.url === "/empty") {
       res.statusCode = 204;
       res.end();
@@ -122,6 +123,16 @@ test("ajax empty responses and text overrides retain their declared semantics", 
     { variables: {}, allowNetwork: true },
   );
   assert.deepEqual(empty.variables.result, ["undefined", "nocontent"]);
+  for (const [method, path, expected] of [
+    ["HEAD", "/head", "nocontent"],
+    ["GET", "/unchanged", "notmodified"],
+  ]) {
+    const observed = await runScript(
+      `$.ajax({url:${JSON.stringify(f.url + path)},method:${JSON.stringify(method)},dataType:'json',success:(data,status)=>apt.setVar('result',[typeof data,status])});`,
+      { variables: {}, allowNetwork: true },
+    );
+    assert.deepEqual(observed.variables.result, ["undefined", expected]);
+  }
   const text = await runScript(
     `$.ajax({url:${JSON.stringify(f.url + "/invalid")},dataType:'text',success:data=>apt.setVar('text',data)});`,
     { variables: {}, allowNetwork: true },

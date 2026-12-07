@@ -1,5 +1,5 @@
 import { View, windowSize } from "nsh";
-import { directoryOptions } from "../../public/folder-tree.js";
+import { directoryOptions } from "../../src/shared/folder-tree.js";
 import {
   Button,
   Field,

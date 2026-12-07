@@ -1,9 +1,9 @@
-import { applyStepEdits } from "../public/step-editor.js";
+import { applyStepEdits } from "../src/shared/step-snapshot-model.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runScript } from "../src/scripts.mjs";
 import { normalizeRequest } from "../src/core.mjs";
-import { snapshotInterfaceForPlan } from "../public/plan-snapshots.js";
+import { snapshotInterfaceForPlan } from "../src/shared/plan-snapshots.js";
 
 test("Apipost 8 dialect uses callable response JSON and request-local variables", async () => {
   const result = await runScript(
@@ -42,17 +42,6 @@ test("dialect is validated and frozen in request snapshots", () => {
   const snapshot = snapshotInterfaceForPlan(request);
   request.scriptDialect = "legacy";
   assert.equal(snapshot.scriptDialect, "apipost8");
-  const step = { name: "step", request: snapshot };
-  assert.equal(
-    applyStepEdits(step, { name: "step", scriptDialect: "legacy" }, {}).request
-      .scriptDialect,
-    "legacy",
-  );
-  assert.equal(step.request.scriptDialect, "apipost8");
-  assert.throws(
-    () => applyStepEdits(step, { name: "step", scriptDialect: "unknown" }, {}),
-    /脚本兼容模式/,
-  );
   for (const value of ["unknown", null, 1])
     assert.throws(
       () => normalizeRequest({ scriptDialect: value }),
@@ -78,4 +67,24 @@ test("modern pre/post stages preserve local variables without environment persis
   );
   assert.equal(after.tests[0].passed, true);
   assert.equal(after.variables.token, undefined);
+});
+
+test("plan step edits validate the selected script dialect without altering the source snapshot", () => {
+  const step = {
+    name: "fixture",
+    request: normalizeRequest({ scriptDialect: "legacy" }),
+  };
+  const saved = applyStepEdits(
+    step,
+    { name: step.name, scriptDialect: "apipost8" },
+    {},
+  );
+  assert.equal(saved.request.scriptDialect, "apipost8");
+  assert.equal(step.request.scriptDialect, "legacy");
+  assert.throws(
+    () =>
+      applyStepEdits(step, { name: step.name, scriptDialect: "unknown" }, {}),
+    /脚本兼容模式/,
+  );
+  assert.equal(step.request.scriptDialect, "legacy");
 });

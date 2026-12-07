@@ -16,7 +16,7 @@ import { protocolPayload } from "./protocol-payload.mjs";
 import { openWebSocket } from "./websocket-client.mjs";
 import {
   boundedSSEParser,
-  validSSEHandshake,
+  assertSSEHandshake,
   sseEventText,
 } from "./sse-parser.mjs";
 import { randomUUID, createHash } from "node:crypto";
@@ -323,8 +323,7 @@ export class ProtocolSessions {
           });
           session.status = response.status;
           session.responseHeaders = [...response.headers];
-          if (!validSSEHandshake(response))
-            throw Error("SSE 握手失败: " + response.status);
+          assertSSEHandshake(response);
           if (session.state !== "connecting") {
             session.controller.abort();
             return;

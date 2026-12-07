@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseErrorCodeList, validateErrorCodes } from "../src/error-codes.mjs";
-import { exportDocumentation } from "../public/document-export.js";
+import { exportDocumentation } from "../src/shared/document-export.js";
 test("error dictionary accepts business/string codes and preserves zero, negative and leading-zero identifiers", () => {
   const codes = parseErrorCodeList(
     '0: 成功\n-1: 未知错误\nAUTH_EXPIRED: 登录过期\n001: 保留前缀\n10001: "两行\\n说明"',

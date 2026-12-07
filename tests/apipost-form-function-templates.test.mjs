@@ -166,8 +166,8 @@ test("file and inactive source modes cannot discard function dependencies during
   }
 });
 test("form source snapshots retain mode and participate in the shared transformation budget", async () => {
-  const { parseDynamicEdits, dynamicEditor } = await import(
-    "../public/dynamic-editor.js"
+  const { parseDynamicEdits } = await import(
+    "../src/shared/dynamic-value-model.js"
   );
   const parsed = parseDynamicEdits({
     enabled: true,
@@ -176,10 +176,6 @@ test("form source snapshots retain mode and participate in the shared transforma
     functions: "",
   });
   assert.deepEqual(parsed, spec);
-  assert.match(
-    dynamicEditor(parsed),
-    /<option selected>apipost-form-function<\/option>/,
-  );
   await assert.rejects(
     resolveDynamicRequest(
       {

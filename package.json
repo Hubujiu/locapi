@@ -9,13 +9,13 @@
   "scripts": {
     "start": "node desktop/native-start.mjs",
     "start:server": "node src/server.mjs",
-    "test": "node --test --test-concurrency=2 tests/*.test.mjs",
-    "check": "node --check src/server.mjs && node --check src/core.mjs && node --check public/app.js",
-    "format": "prettier --write \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"public/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\"",
-    "format:check": "prettier --check \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"public/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\"",
+    "test": "node scripts/run-fast-tests.mjs",
+    "test:fast": "node scripts/run-fast-tests.mjs",
+    "check": "node --check src/server.mjs && node --check src/core.mjs",
+    "format": "prettier --end-of-line auto --write \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"src/shared/*.js\" \"src/share-reader/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\"",
+    "format:check": "prettier --end-of-line auto --check \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"src/shared/*.js\" \"src/share-reader/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\"",
     "build:dameng": "node scripts/build-dameng.mjs",
-    "build:icons": "node scripts/build-solar-icons.mjs",
-    "build:markdown": "node scripts/build-markdown.mjs",
+    "build:icons": "node scripts/build-kubai-icons.mjs && prettier --write --end-of-line auto src/shared/icons.js src/shared/workspace-markdown-icons.js",
     "build:sandbox": "node scripts/build-sandbox-libraries.mjs",
     "audit:ci": "node scripts/audit-dependencies.mjs"
   },
@@ -48,6 +48,8 @@
     "postman-url-encoder": "3.0.8",
     "protobufjs": "7.6.6",
     "quickjs-emscripten": "0.31.0",
+    "quicktype-core": "26.0.0",
+    "quicktype-dart-legacy": "npm:quicktype-core@23.2.6",
     "socket.io-client": "4.8.4",
     "socket.io-client-v2": "npm:socket.io-client@2.5.0",
     "ssh2": "1.17.0",
@@ -59,7 +61,6 @@
   },
   "devDependencies": {
     "@grpc/reflection": "1.0.4",
-    "@iconify-json/solar": "^1.2.18",
     "ajv": "8.20.0",
     "ajv-draft-04": "1.0.0",
     "ajv-formats": "3.0.1",
@@ -76,8 +77,8 @@
     "uuid": "14.0.3"
   },
   "overrides": {
-    "cross-spawn": "7.1.0",
-    "engine.io": "6.6.12",
+    "cross-spawn": "7.1.1",
+    "engine.io": "6.6.13",
     "parseuri": "3.0.2",
     "ws@7": "7.5.14",
     "ws@8": "8.23.0"

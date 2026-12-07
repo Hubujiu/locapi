@@ -32,7 +32,11 @@ export function validateErrorCodes(codes = []) {
   return codes;
 }
 export function parseErrorCodeList(source) {
-  if (typeof source !== "string" || Buffer.byteLength(source) > 1024 * 1024)
+  if (
+    typeof source !== "string" ||
+    source.length > 1024 * 1024 ||
+    new TextEncoder().encode(source).byteLength > 1024 * 1024
+  )
     throw Error("错误码批量文本最多1 MiB");
   const result = source
     .split(/\r?\n/)

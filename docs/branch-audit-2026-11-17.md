@@ -64,11 +64,11 @@
 
 相关生产实现、原测试和预算与原候选逐 blob 一致；原候选同 Node 24.22.2、Windows 镜像 20261103.298.1 的同名测试曾成功。新增测试改变了分片分配，但这些对照不足以证明宿主调度、CPU 或磁盘争用就是根因。新补回测试本身未出现失败；导出与进程清理回归所在的三平台分片均已通过，SDK 回归所在 Windows shard 4 则由另一个旧用例失败导致整体未通过。Windows 的 POSIX cURL 子例仍按平台限制跳过，由 Linux/macOS 执行，不声称所有子测试零 skip。
 
-后续只补充针对性测试诊断：XML 四个成功边界失败时输出固定案例标签，原 Error 与全部调用/断言不变；SQLite 独立写发生未知结果时，仅用既有有界只读查询记录 before/after/unexpected/read-failed，再原样抛出原失败。没有重放写入、放宽 250ms/2s/12s 预算或把失败当成功。诊断改进与后续绿色运行均不等于已修复上述根因。首轮结果与失败摘录见 [integration-ci-initial.json](branch-audit-2026-11-17/evidence/integration-ci-initial.json)。
+后续只补充针对性测试诊断：XML 四个成功边界失败时输出固定案例标签，原 Error 与全部调用/断言不变；SQLite 独立写发生未知结果时，仅用既有有界只读查询记录 before/after/unexpected/read-failed，再原样抛出原失败。没有重放写入、放宽 250ms/2s/12s 预算或把失败当成功。诊断改进与后续绿色运行均不等于已修复上述根因。首轮结果与失败摘录见 [integration-ci-initial.json](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/evidence/integration-ci-initial.json)。
 
 ### 继续排查并修复活动预算根因
 
-[第二轮 run 44107589801](https://github.com/Hubujiu/local-api-workbench/actions/runs/44107589801) 的 47 jobs 为 45 成功、2 失败；唯一实际失败是 macOS script-sequence 的跨阶段 timer 配额测试，另一个是 required 汇总拒绝。Windows 首轮 XML/SQLite 用例在此轮通过，但不能因此抹去旧失败。第二轮完整记录见 [integration-ci-second.json](branch-audit-2026-11-17/evidence/integration-ci-second.json)。
+[第二轮 run 44107589801](https://github.com/Hubujiu/local-api-workbench/actions/runs/44107589801) 的 47 jobs 为 45 成功、2 失败；唯一实际失败是 macOS script-sequence 的跨阶段 timer 配额测试，另一个是 required 汇总拒绝。Windows 首轮 XML/SQLite 用例在此轮通过，但不能因此抹去旧失败。第二轮完整记录见 [integration-ci-second.json](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/evidence/integration-ci-second.json)。
 
 后续定点故障注入确认了确定性的计费缺陷：兼容层的长 deadline 区间包含可信 CPU 诊断采样，序列化最终 activityMs 也会计入结束后的诊断采样。只延迟诊断、不增加 guest 工作，就能使正确的 60+60 timer 共享配额检查变成提前超时，也能使合法输出被误拒。原生断言证据的 getString/JSON.parse 又存在反向漏计，300ms 的真实宿主转换曾被报告成约 18–25ms 活动并成功返回。
 
@@ -76,21 +76,21 @@
 
 修复的 6 项故障注入/安全回归及相关 11 文件共 72/72 通过、0 skip，原 quota/XML 断言保留；两个诊断误拒回归在原代码 0/2 通过，先 RED 后 GREEN。预算修复通过第二位审阅者的独立复核。方法和归因边界见 [ADR-SCRIPT-SEQUENCE-BUDGETS.md](ADR-SCRIPT-SEQUENCE-BUDGETS.md)，原始输出见 evidence/script-accounting-red.tap 和 evidence/script-accounting-green.tap。此因果实验确认代码中的诊断计费耦合，不声称已从历史 CI 日志识别出某一次具体 OS 停顿来源。
 
-另已发现两轮 macOS 使用不同的 Node patch/runner image：24.22.3 与 24.22.2。全部七处 setup-node 现固定为已发布的 24.22.3，以消除补丁版本漂移；这不是性能根因证明。版本证据见 [CI-NODE-RUNTIME-PIN-20261117.md](CI-NODE-RUNTIME-PIN-20261117.md)。SQLite 旧 unknown 事件的具体底层 I/O/调度来源仍未确认；不重放该写入、不降低持久性或放宽期限。修复后的整合头仍须通过其自身完整 CI。
+另已发现两轮 macOS 使用不同的 Node patch/runner image：24.22.3 与 24.22.2。全部七处 setup-node 现固定为已发布的 24.22.3，以消除补丁版本漂移；这不是性能根因证明。版本证据见 [CI-NODE-RUNTIME-PIN-20261117.md](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/CI-NODE-RUNTIME-PIN-20261117.md)。SQLite 旧 unknown 事件的具体底层 I/O/调度来源仍未确认；不重放该写入、不降低持久性或放宽期限。修复后的整合头仍须通过其自身完整 CI。
 
 ### 第三轮真实执行开销与 XML 防护优化
 
-[第三轮 run 44116790576](https://github.com/Hubujiu/local-api-workbench/actions/runs/44116790576) 的完整 47 jobs 为 44 成功、3 失败：macOS shard 5 的 XML 比较器流程、macOS shard 7 的嵌套 HTTP/gRPC 流程，以及正确拒绝的 required。实际 checkout `16ac8bd2ad0bad757dbc2852d2f5d9e7df56995f` 与发布头 `84cf3d0a72df590ab1762e4eae7f71a54bdd7a52` 同树 `eeac2be2009a3b310c8fdded99250d49f8d6536e`。此前 XML/SQLite/timer 失败用例及新增六项诊断计费回归在本轮三平台均实际通过；不能因此忽略新的失败。完整记录见 [integration-ci-third.json](branch-audit-2026-11-17/evidence/integration-ci-third.json)。
+[第三轮 run 44116790576](https://github.com/Hubujiu/local-api-workbench/actions/runs/44116790576) 的完整 47 jobs 为 44 成功、3 失败：macOS shard 5 的 XML 比较器流程、macOS shard 7 的嵌套 HTTP/gRPC 流程，以及正确拒绝的 required。实际 checkout `16ac8bd2ad0bad757dbc2852d2f5d9e7df56995f` 与发布头 `84cf3d0a72df590ab1762e4eae7f71a54bdd7a52` 同树 `eeac2be2009a3b310c8fdded99250d49f8d6536e`。此前 XML/SQLite/timer 失败用例及新增六项诊断计费回归在本轮三平台均实际通过；不能因此忽略新的失败。完整记录见 [integration-ci-third.json](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/evidence/integration-ci-third.json)。
 
 shard 5 的 41 字节 XML/七条断言消耗 compatibility 85ms、user 171ms。独立分段观测定位完整 intrinsic guard 约占该小正文 XML 工作的 78%，而七次 DOM 解析仅约 2ms。现按捕获的原生描述符保证的完整 data/accessor 形状比较字段，保留每个任务对全部键、标志、值、原型、符号和嵌套对象的检查，将每个描述符十二次存在性检查降为两次。没有缓存检查或 DOM、改变 XPath、减少断言或提高预算。七次完整检查的交替样本墙钟中位数由约 27.20ms 降至 11.76ms；保留全部样本与冷启动限制，不把该比例外推成 CI 端到端保证。
 
-新增三十种实际 tracked QuickJS 描述符/污染场景，旧版和新版 A/B 共 60/60 符合预期、getter/setter 零调用；十个相关 XML/工作流/预算回归文件共 94/94 通过、零跳过。XML bundle 已重建并通过可复现构建核对。详见 [ADR-NATIVE-XML-GUARD-COST-20261117.md](ADR-NATIVE-XML-GUARD-COST-20261117.md)。
+新增三十种实际 tracked QuickJS 描述符/污染场景，旧版和新版 A/B 共 60/60 符合预期、getter/setter 零调用；十个相关 XML/工作流/预算回归文件共 94/94 通过、零跳过。XML bundle 已重建并通过可复现构建核对。详见 [ADR-NATIVE-XML-GUARD-COST-20261117.md](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/ADR-NATIVE-XML-GUARD-COST-20261117.md)。
 
 shard 7 是一个 HTTP 前置阶段的真实 utils 初始化：functionLibrary 246ms 墙钟、5.054ms CPU，加上 compatibility 28ms 后在用户脚本前耗尽预算。已核对 functions 为空，但仍有 33 字节的 const utils 初始化，不能删除其语义或移出计费。该路径不使用 XML guard；现有日志无法确定具体调度/原生等待来源，不宣称 XML 优化修复它。此轮所有失败保留，没有单独重跑失败作业；修订整树继续以自身完整 CI 为合并门槛。
 
 ### 第四轮 HTTP 后置断言证据缺口
 
-[第四轮 run 44121828186](https://github.com/Hubujiu/local-api-workbench/actions/runs/44121828186) 最终 45 个作业成功、2 个失败；唯一实际失败是 macOS 的恢复后 HTTP/CLI 用例缺少预期后置断言，另一项为 required 正确拒绝。旧失败目标与 XML 防篡改新增场景本轮三平台均通过，但这不能解释新失败。现只为原来的两条 after 断言接入已有有界执行诊断，保留错误身份、全部断言、执行次数和预算；目标两种 transport 流程 2/2 通过，注入确认缺失/失败仍会报原错。原日志不足以确定超时或恢复缺陷，未修改生产逻辑。详见 [CI-HTTP-AFTER-DIAGNOSTICS-20261117.md](CI-HTTP-AFTER-DIAGNOSTICS-20261117.md) 与 [第四轮完整记录](branch-audit-2026-11-17/evidence/integration-ci-fourth.json)。
+[第四轮 run 44121828186](https://github.com/Hubujiu/local-api-workbench/actions/runs/44121828186) 最终 45 个作业成功、2 个失败；唯一实际失败是 macOS 的恢复后 HTTP/CLI 用例缺少预期后置断言，另一项为 required 正确拒绝。旧失败目标与 XML 防篡改新增场景本轮三平台均通过，但这不能解释新失败。现只为原来的两条 after 断言接入已有有界执行诊断，保留错误身份、全部断言、执行次数和预算；目标两种 transport 流程 2/2 通过，注入确认缺失/失败仍会报原错。原日志不足以确定超时或恢复缺陷，未修改生产逻辑。详见 [CI-HTTP-AFTER-DIAGNOSTICS-20261117.md](CI-HTTP-AFTER-DIAGNOSTICS-20261117.md) 与 [第四轮完整记录](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/evidence/integration-ci-fourth.json)。
 
 ## 合并与后续分支管理
 
@@ -112,7 +112,7 @@ SQL Server 尚未产品注册，Oracle/达梦未完成；非空原生 automated_
 
 每个分支都固定 SHA、对应 PR/比较基线、差异文件与统计，核对祖先关系；对非祖先头继续做 stable patch-id、逐文件 blob 和当前实现/接线比对。对同一实现的依赖快照继承关联功能审查，不重复声称重新实现。下面每条记录保留手工检查的实现、重要路径和证据边界。
 
-本报告不声称逐行审完每个累计历史树的所有文件，也没有将 336 个历史头分别 checkout 运行全部测试；实际运行与固定 CI 引用在每组记录中区分。机器可读完整记录见 [branches.json](branch-audit-2026-11-17/branches.json)，本机回归原始输出在同目录 evidence 中。
+本报告不声称逐行审完每个累计历史树的所有文件，也没有将 336 个历史头分别 checkout 运行全部测试；实际运行与固定 CI 引用在每组记录中区分。机器可读完整记录见 [branches.json](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/branches.json)，本机回归原始输出在同目录 evidence 中。
 
 ## 全部分支逐项记录
 
@@ -6472,28 +6472,6 @@ POST plans-validate 走精确 owner 路径、projectConfigRevision 校验和规�
 
 **risk_boundaries**：只读预检与最终保存之间允许并发状态变化，最终保存仍可能因版本冲突失败。
 
-### 160. `feat/windows-first-install-candidate`
-
-**结论：提交历史已纳入。** SHA：[`e77bb59e5214`](https://github.com/Hubujiu/local-api-workbench/tree/e77bb59e52144c70afdd6a043d6f0653121b8fe9)；PR：[#257](https://github.com/Hubujiu/local-api-workbench/pull/257)。
-
-**范围：** build: add a Windows first-install candidate generator
-
-实际审查比较基线 `407d724d02a2`；比较增量：3 files changed, 190 insertions(+)。原 main 领先 1279 提交；原候选直接包含：是。
-
-原分支精确 head 的 CI：**success**。 [Validate Local API / success](https://github.com/Hubujiu/local-api-workbench/actions/runs/43719940901)
-
-**实际审查：**
-
-从固定 SHA 和独立 manifest hash 的载荷生成 NSIS 首装候选；current-user 固定目录、拒绝静默/覆盖、拒绝未知入口身份，生成过程不调用编译器、不运行安装器。
-
-**整合判断：** 功能是可编译候选生成器；升级、卸载、签名、公证和干净机器验收均未完成。保持名称与文档限制，不将其当发布版。
-
-**重点路径：** `scripts/prepare_windows_first_install.py`、`tests/test_portable_first_install.py`、`docs/WINDOWS-FIRST-INSTALL-CANDIDATE.md`
-
-**验证及限制：**
-
-功能是可编译候选生成器；升级、卸载、签名、公证和干净机器验收均未完成。保持名称与文档限制，不将其当发布版。
-
 ### 161. `feat/windows-first-install-inventory`
 
 **结论：提交历史已纳入。** SHA：[`19bd7cbd57c9`](https://github.com/Hubujiu/local-api-workbench/tree/19bd7cbd57c99804fb712430ea6f8ede498938b0)；PR：[#259](https://github.com/Hubujiu/local-api-workbench/pull/259)。
@@ -6516,28 +6494,6 @@ POST plans-validate 走精确 owner 路径、projectConfigRevision 校验和规�
 
 verify_first_install 显式启用遍历错误失败。来源中的 Windows 用户报告只是历史报告；本轮未操作用户电脑。
 
-### 162. `feat/windows-first-install-pending-promotion`
-
-**结论：提交历史已纳入。** SHA：[`7d7453b91a5c`](https://github.com/Hubujiu/local-api-workbench/tree/7d7453b91a5c12b4a731e08d6ecfa24a439306fb)；PR：[#258](https://github.com/Hubujiu/local-api-workbench/pull/258)。
-
-**范围：** build: stage Windows first install before no-replace promotion
-
-实际审查比较基线 `e77bb59e5214`；比较增量：3 files changed, 68 insertions(+), 14 deletions(-)。原 main 领先 1280 提交；原候选直接包含：是。
-
-原分支精确 head 的 CI：**success**。 [Validate Local API / success](https://github.com/Hubujiu/local-api-workbench/actions/runs/43725050099)
-
-**实际审查：**
-
-先排他创建 .pending，逐文件写入，再用 MoveFileExW(flags=0)无覆盖提升。目标存在、reparse ancestor、复制失败均拒绝；失败保留 pending 供明确处理。
-
-**整合判断：** 本轮静态核对拒绝覆盖与失败分支；既有 Python 生成器测试通过。NSIS 原生运行和竞态环境仍需要指定 Windows 场景验收，不以生成脚本测试替代。
-
-**重点路径：** `scripts/prepare_windows_first_install.py`、`tests/test_portable_first_install.py`
-
-**验证及限制：**
-
-本轮静态核对拒绝覆盖与失败分支；既有 Python 生成器测试通过。NSIS 原生运行和竞态环境仍需要指定 Windows 场景验收，不以生成脚本测试替代。
-
 ### 163. `feat/windows-install-record-lifecycle-evidence`
 
 **结论：提交历史已纳入。** SHA：[`2532d67136fb`](https://github.com/Hubujiu/local-api-workbench/tree/2532d67136fbc89000ecaf079f826ed229600e86)；PR：[#263](https://github.com/Hubujiu/local-api-workbench/pull/263)。
@@ -6554,7 +6510,7 @@ verify_first_install 显式启用遍历错误失败。来源中的 Windows 用�
 
 **整合判断：** 只读文件证据工具不会执行卸载、删目录或签署应用。操作结果包含 operationExecuted=false/nativeLifecycleVerified=false；保持这个真实边界。71 项 Python 回归通过。
 
-**重点路径：** `scripts/windows_install_record.py`、`scripts/verify_windows_lifecycle.py`、`scripts/verify_windows_first_install.py`、`scripts/prepare_windows_first_install.py`、`tests/test_portable_windows_lifecycle.py`、`tests/test_portable_install_record.py`
+**重点路径：** `scripts/windows_install_record.py`、`scripts/verify_windows_lifecycle.py`、`scripts/verify_windows_first_install.py`、`tests/test_portable_windows_lifecycle.py`、`tests/test_portable_install_record.py`
 
 **验证及限制：**
 
@@ -10366,7 +10322,7 @@ downloaded-portable 消费同一 workflow 的 desktop artifacts，先验证 mani
 
 **整合判断：** 这是拒绝边界的验证，不是成功导入/执行兼容的证据。本次边界回归通过，保持现有保守入口。
 
-**重点路径：** `tests/native-automation-boundaries.test.mjs`、`tests/native-automation-rejection.test.mjs`、`tests/fixtures/native-automation-boundaries.mjs`、`docs/native-automation-semantic-acceptance.md`
+**重点路径：** `tests/native-automation-boundaries.test.mjs`、`tests/native-automation-rejection.test.mjs`、`tests/fixtures/native-automation-boundaries.mjs`
 
 **验证及限制：**
 
@@ -11249,70 +11205,6 @@ tests/apipost-attribute-export.test.mjs
 tests/apipost-attribute-roundtrip.test.mjs
 
 **limits**：旧独立分支未逐一checkout运行；本轮验证当前整合候选，未声称逐行审完全部累计源码，也未声称外部数据库/各平台真实安装完成。
-
-### 317. `wip/oracle-lite-capability-probe`
-
-**结论：隔离保留，不并入主线。** SHA：[`a1b879e327f0`](https://github.com/Hubujiu/local-api-workbench/tree/a1b879e327f0308b936935c0bcaa6a0e31e70f28)；PR：无独立 PR。
-
-**范围：** 在未注册Oracle Thin客户端基础上增加精确Lite镜像的受限只读能力清单，不运行数据库或Oracle/Java工具。
-
-实际审查比较基线 `88f70bb515c4`；比较增量：34 files changed, 5852 insertions(+)。原 main 领先 402 提交；原候选直接包含：否。
-
-原分支精确 head 的 CI：**failure**。 [Oracle Lite Read-Only Capability Inventory / failure](https://github.com/Hubujiu/local-api-workbench/actions/runs/41466649833)
-
-**实际审查：**
-
-固定image digest、同库同ID且仅精确push分支、github-hosted Linux守卫；无PR/dispatch泛化入口。
-
-容器使用只读根、network none、非root、cap-drop、无健康检查/挂载宿主内容，校验真实inspect限制后才start。
-
-Python输出/时间/遍历上限与独立敏感路径分类，wallet只元数据不hash，cleanup要求唯一标签/ID和新匿名卷归属。
-
-**整合判断：** 保留WIP/归档，禁止当作可用Oracle功能直接并入本次main候选
-
-**发现/保留边界：**
-
-实际run41466649833失败：日志inspectionComplete=false, runtimeAcceptance=false, databaseStarted=false, cleanupComplete=false；无成功能力扫描。
-
-原Docker模板错误使用Id/NanoCpus而不是typed ID/NanoCPUs，回退raw map又触发缺省Mounts问题；后续inventory-code修复尚未验证。
-
-继承的Oracle真实TCPS门槛仍失败，且branch没有任何产品provider注册。
-
-**验证及限制：**
-
-高（未完成实验路径）；不得以metadata/fake-driver证据宣称Oracle可用。
-
-### 318. `wip/oracle-lite-inventory-code`
-
-**结论：隔离保留，不并入主线。** SHA：[`a1b6e29e80ec`](https://github.com/Hubujiu/local-api-workbench/tree/a1b6e29e80ec691aa10509db35d6b136d37fd2d8)；PR：无独立 PR。
-
-**范围：** 在probe上补typed Docker inspect模板、独立最小cleanup inspector及离线Go/Python模板前置门禁。
-
-实际审查比较基线 `88f70bb515c4`；比较增量：36 files changed, 6325 insertions(+)。原 main 领先 404 提交；原候选直接包含：否。
-
-原分支精确 head 的 CI：**no-exact-head-run**。 未找到运行，不以同功能其他头代替。
-
-**实际审查：**
-
-da36016把ID/NanoCPUs拼写修正，cleanup仅依赖归属/挂载，不再复用完整容器限制模板。
-
-a1b6e29要求runner既有Go、禁下载工具链/模块、临时缓存，并且preflight成功才容器操作；collector二次要求passed标记。
-
-workflow仍只由wip/oracle-lite-capability-probe触发，代码分支不会自动运行；无隐式新服务启用。
-
-**整合判断：** 保留为Oracle后续工作的唯一代码检查点，不随稳定主线整合启用
-
-**发现/保留边界：**
-
-head a1b6e29没有任何Actions run；纯模板逻辑/文档不能冒充Docker实际成功和cleanup确认。
-
-仍继承未注册Oracle模块及TCPS服务未验；Node child允许环境与trust-store的测试不是Oracle服务器验证。
-
-该分支比probe多两个提交，若以后推进应基于此处，避免从已知有模板缺陷的probe重启。
-
-**验证及限制：**
-
-高（真实服务/镜像运行证据欠缺）；可审阅保留，不能声明交付。
 
 ### 319. `wip/plan-step-type-integration`
 

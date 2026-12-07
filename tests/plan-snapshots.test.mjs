@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { snapshotInterfaceForPlan } from "../public/plan-snapshots.js";
+import { snapshotInterfaceForPlan } from "../src/shared/plan-snapshots.js";
 test("creating a plan step does not inherit interface-page scripts", () => {
   const source = {
     url: "http://localhost",

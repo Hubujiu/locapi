@@ -1,5 +1,5 @@
 import { readFile, rename, stat, writeFile } from "node:fs/promises";
-import { normalizeWorkbenchPreference } from "../public/workbench-storage.js";
+import { normalizeWorkbenchPreference } from "../src/shared/workbench-storage.js";
 
 export async function openWorkbenchPreferences(file) {
   let preferences = {};

@@ -2,11 +2,11 @@ import {
   dictionaryNumberRules,
   shownValue,
   typedDictionaryValue,
-} from "../../public/dictionary-parameter-model.js";
+} from "../../src/shared/dictionary-parameter-model.js";
 import {
   dictionaryParameterTypes,
   normalizeDictionaryHints,
-} from "../../public/dictionary-schema.js";
+} from "../../src/shared/dictionary-schema.js";
 import type { RecordData } from "./workspace";
 
 export const identity = (v: RecordData) => JSON.stringify([v.key, v.type]);

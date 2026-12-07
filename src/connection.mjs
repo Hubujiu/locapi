@@ -1,13 +1,149 @@
-import { http2Connection } from "./http2-connection.mjs";
-import {
-  openProxyTunnel,
-  proxyOptions,
-  unbracketHost,
-} from "./proxy-tunnel.mjs";
+import http2 from "node:http2";
 import http from "node:http";
 import https from "node:https";
 import tls from "node:tls";
 import net from "node:net";
+
+const unbracketHost = (host) => host.replace(/^\[|\]$/g, "");
+function proxyOptions(request) {
+  const proxy = new URL(request.proxy);
+  if (!["http:", "https:"].includes(proxy.protocol))
+    throw Error("仅支持 HTTP/HTTPS 代理");
+  const headers = {};
+  if (proxy.username || proxy.password)
+    headers["Proxy-Authorization"] =
+      "Basic " +
+      Buffer.from(
+        decodeURIComponent(proxy.username) +
+          ":" +
+          decodeURIComponent(proxy.password),
+      ).toString("base64");
+  proxy.username = "";
+  proxy.password = "";
+  const host = unbracketHost(proxy.hostname);
+  return {
+    proxy,
+    headers,
+    transport: proxy.protocol === "https:" ? https : http,
+    tlsOptions: {
+      rejectUnauthorized: true,
+      servername: net.isIP(host) ? "" : host,
+      ...(request.tls?.proxyCa ? { ca: request.tls.proxyCa } : {}),
+    },
+  };
+}
+async function openProxyTunnel(target, request, signal) {
+  const { proxy, headers, transport, tlsOptions } = proxyOptions(request);
+  const authority =
+    target.hostname +
+    ":" +
+    (target.port || (target.protocol === "https:" ? "443" : "80"));
+  return new Promise((resolve, reject) => {
+    const connection = transport.request(proxy, {
+      ...tlsOptions,
+      method: "CONNECT",
+      path: authority,
+      headers: { Host: authority, ...headers },
+      signal,
+    });
+    const timeout = setTimeout(
+      () => connection.destroy(Error("代理连接超时")),
+      request.timeout,
+    );
+    connection.once("connect", (response, socket, head) => {
+      clearTimeout(timeout);
+      if (response.statusCode !== 200) {
+        socket.destroy();
+        reject(Error("代理 CONNECT 失败: " + response.statusCode));
+        return;
+      }
+      if (head.length) socket.unshift(head);
+      resolve(socket);
+    });
+    connection.once("error", (error) => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+    connection.end();
+  });
+}
+
+function http2Connection(target, request, tlsOptions, tunnel) {
+  let session, transportSocket;
+  return {
+    url: target,
+    options: {},
+    cleanup: () => {
+      session?.destroy();
+      transportSocket?.destroy();
+      tunnel?.destroy();
+    },
+    client: {
+      request(url, options, callback) {
+        const headers = { ...options.headers };
+        const authority = headers.host || target.host;
+        delete headers.host;
+        for (const name of Object.keys(headers))
+          if (name.startsWith(":"))
+            throw Error("请使用URL和方法字段设置HTTP/2伪头");
+        const host = unbracketHost(target.hostname);
+        if (tunnel)
+          transportSocket =
+            target.protocol === "https:"
+              ? tls.connect({
+                  ...tlsOptions,
+                  socket: tunnel,
+                  host,
+                  servername: net.isIP(host) ? "" : host,
+                  ALPNProtocols: ["h2"],
+                })
+              : tunnel;
+        session = http2.connect(target.origin, {
+          ...tlsOptions,
+          servername: net.isIP(host) ? undefined : host,
+          ...(transportSocket
+            ? { createConnection: () => transportSocket }
+            : {}),
+        });
+        let stream,
+          responded = false;
+        session.on("error", (error) => stream?.destroy(error));
+        try {
+          stream = session.request(
+            {
+              ...headers,
+              ":method": options.method,
+              ":path": options.path ?? target.pathname + target.search,
+              ":authority": authority,
+            },
+            { endStream: false, signal: options.signal },
+          );
+        } catch (error) {
+          session.destroy();
+          throw error;
+        }
+        stream.once("response", (responseHeaders, _flags, rawHeaders) => {
+          stream.rawHeaders = rawHeaders;
+          responded = true;
+          stream.statusCode = Number(responseHeaders[":status"]);
+          stream.statusMessage = "";
+          stream.httpVersion = "2.0";
+          stream.headers = Object.fromEntries(
+            Object.entries(responseHeaders).filter(
+              ([key]) => !key.startsWith(":"),
+            ),
+          );
+          callback(stream);
+        });
+        stream.once("close", () => {
+          if (!responded)
+            stream.emit("error", Error("HTTP/2连接在返回响应前关闭"));
+        });
+        return stream;
+      },
+    },
+  };
+}
 export async function prepareConnection(target, request, headers, signal) {
   const certificates = request.tls || {};
   const tlsOptions = {

@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   type Signal,
   Scroll,
@@ -20,6 +21,7 @@ import {
 import { ProjectBasics } from "./ProjectBasics";
 import {
   ProjectResources,
+  importedDateClockHint,
   resourceDefinitions,
   type ResourceKey,
 } from "./ProjectResources";
@@ -30,6 +32,7 @@ import { ProjectMCP } from "./ProjectMCP";
 import { ProjectImport } from "./ProjectImport";
 import { DatabaseConnection, DatabaseManager } from "./Database";
 import { Toggle, SettingRow } from "./SettingRow";
+import { SpringStage, SPRING_SNAPPY } from "./Motion";
 import type { Workspace } from "./workspace";
 
 const groups = [
@@ -64,7 +67,7 @@ const groups = [
       ["export", "导出项目"],
     ],
   },
-  { id: "mcp", name: "MCP 连接", icon: "⇄", links: [] },
+  { id: "mcp", name: "MCP 连接", icon: "mcp", links: [] },
   {
     id: "more",
     name: "更多配置",
@@ -100,7 +103,7 @@ export function ProjectSettings(p: {
     gap: 8,
     minHeight: 32,
     height: narrowSidebar() ? ("auto" as const) : 32,
-    borderRadius: 6,
+    borderRadius: cornerRadius,
   });
   let exportTrigger: any;
   function go(id: string) {
@@ -165,7 +168,11 @@ export function ProjectSettings(p: {
                           if (g().id === "export") exportTrigger = v;
                         }}
                         title={caption(g().name)}
-                        selected={!g().links.length && section() === g().id}
+                        selected={
+                          !g().links.length
+                            ? section() === g().id
+                            : g().links.some((l) => l[0] === section())
+                        }
                         icon={g().icon}
                         style={{
                           ...navStyle(),
@@ -281,6 +288,12 @@ export function ProjectSettings(p: {
           </View>
         )}
       </If>
+      <SpringStage
+        stageKey={() => section()}
+        distance={10}
+        scale={0.992}
+        spring={SPRING_SNAPPY}
+      >
       <Each of={[section()]} key={(v) => v}>
         {() => (
           <Scroll
@@ -357,7 +370,7 @@ export function ProjectSettings(p: {
                     padding: 14,
                     borderWidth: 1,
                     borderColor: colors().line,
-                    borderRadius: 7,
+                    borderRadius: cornerRadius,
                   }}
                 >
                   <SettingRow label="启用本项目本地 Mock">
@@ -429,6 +442,7 @@ export function ProjectSettings(p: {
           </Scroll>
         )}
       </Each>
+      </SpringStage>
     </View>
   );
 }
@@ -473,6 +487,7 @@ function MockGeneration(p: {
           style={{ width: 125 }}
         />
       </SettingRow>
+      <Label wrap>{importedDateClockHint}</Label>
       <If when={problem()}>
         {() => <Label color={colors().red}>{problem()}</Label>}
       </If>

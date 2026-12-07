@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { VerticalResizeGrip } from "./VerticalResizeGrip";
 import {
   Scroll,
@@ -10,7 +11,6 @@ import {
   signal,
   windowSize,
 } from "nsh";
-import { Popover } from "nsh/base";
 import {
   debugExampleChoices,
   editableDebugExample,
@@ -18,10 +18,10 @@ import {
   editableMedia,
   ordinaryExampleDraft,
   prepareDebugExampleMetadata,
-} from "../../public/http-debug-example-model.js";
-import { validateMockResponse } from "../../public/response-example.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
-import { Button, Field, Label, colors, points, row } from "./controls";
+} from "../../src/shared/http-debug-example-model.js";
+import { validateMockResponse } from "../../src/shared/response-example.js";
+import { sameProjectData } from "../../src/shared/project-data-copy.js";
+import { DropdownPopover, Button, Field, Label, colors, points, row } from "./controls";
 import { adjacentTab } from "./DesignTabs";
 import { projectFormDepth } from "./ProjectDialog";
 import { ShareWindow } from "./ShareWindow";
@@ -212,7 +212,7 @@ function Metadata(p: {
     );
   });
   return (
-    <Popover
+    <DropdownPopover
       open={open()}
       onOpenChange={(e) => (e.open ? w.act(begin) : open.set(false))}
       align="start"
@@ -227,7 +227,7 @@ function Metadata(p: {
             paddingHorizontal: windowSize().width <= 760 ? 5 : 8,
             borderWidth: 1,
             borderColor: "transparent",
-            borderRadius: 4,
+            borderRadius: cornerRadius,
             cursor: "pointer",
           }}
           hoverStyle={{ backgroundColor: colors().hover }}
@@ -242,7 +242,7 @@ function Metadata(p: {
         padding: 12,
         borderWidth: 1,
         borderColor: colors().line,
-        borderRadius: 5,
+        borderRadius: cornerRadius,
         backgroundColor: colors().bg,
         boxShadow: colors().shadow,
       }}
@@ -292,7 +292,7 @@ function Metadata(p: {
           />
         </View>
       </View>
-    </Popover>
+    </DropdownPopover>
   );
 }
 

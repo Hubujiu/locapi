@@ -1,10 +1,7 @@
-import { validatePostmanOAuth2Project } from "../public/postman-oauth2-model.js";
+import { validatePostmanOAuth2Project } from "./shared/postman-oauth2-model.js";
 import { collectionScope } from "./postman-collection-scopes.mjs";
 import { captureDebugPublication } from "./debug-publication.mjs";
-import {
-  variableRows,
-  updateVariable,
-} from "../public/variable-definitions.js";
+import { variableRows, updateVariable } from "./shared/variable-definitions.js";
 import { applySharedScripts } from "./shared-scripts.mjs";
 import { applySharedAuth } from "./shared-auth.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";

@@ -159,14 +159,14 @@ test("password protected documentation grants access only to the selected live s
   const author = () =>
     app.url + "/api/projects/" + p.id + "/document-share-password/" + id;
   const secret = "Synthetic owner password 42";
-  const enroll = async () => {
+  const enroll = async (password = secret) => {
     const response = await fetch(author(), {
       method: "POST",
       headers: {
         "content-type": "application/json",
         "x-local-token": app.token,
       },
-      body: JSON.stringify({ password: secret }),
+      body: JSON.stringify({ password }),
     });
     assert.equal(response.status, 200);
     return response.json();
@@ -205,6 +205,32 @@ test("password protected documentation grants access only to the selected live s
   assert.equal(gate.headers.get("cache-control"), "no-store");
   const html = await gate.text();
   assert.match(html, /Protected &lt;read&gt;/);
+  for (const [tag, contentType] of [
+    ["link", "text/css"],
+    ["script", "text/javascript"],
+  ]) {
+    const match = html.match(
+      new RegExp(`<${tag}\\b[^>]*?(?:href|src)="([^"]+)"`),
+    );
+    assert.ok(match, tag);
+    const asset = await fetch(new URL(match[1], full()));
+    assert.equal(asset.status, 200);
+    assert.equal(asset.headers.get("content-type"), contentType);
+    assert.ok((await asset.text()).length > 0);
+  }
+  for (const path of [
+    "/",
+    "/app.js",
+    "/src/server.mjs",
+    "/share-reader/document-share-reader.js",
+  ]) {
+    assert.equal((await fetch(app.url + path)).status, 404, path);
+  }
+  assert.equal(
+    (await fetch(app.url + "/document-share-reader.js", { method: "POST" }))
+      .status,
+    404,
+  );
   for (const privateData of [
     secret,
     ...Object.values(credential),
@@ -271,9 +297,31 @@ test("password protected documentation grants access only to the selected live s
   assert.match(await (await fetch(originalURL)).text(), /立即查看/);
   assert.deepEqual(await localRead(), { password: secret });
   assert(!(await read()).includes("Protected example only"));
-  assert.equal((await post(secret)).status, 303);
+  const beforeRotation = await post(secret);
+  assert.equal(beforeRotation.status, 303);
+  const priorGrant = beforeRotation.headers.get("set-cookie").split(";")[0];
+  const readWithGrant = async (cookie) =>
+    (await fetch(full(), { headers: { cookie } })).text();
+  assert.match(await readWithGrant(priorGrant), /Protected example only/);
+
+  const rotated = "Rotated synthetic password";
+  const rotatedCredential = await enroll(rotated);
+  await persist([{ ...share, credential: rotatedCredential }]);
+  assert.doesNotMatch(
+    await readWithGrant(priorGrant),
+    /Protected example only/,
+  );
+  assert.equal((await post(secret)).status, 403);
+  const afterRotation = await post(rotated);
+  assert.equal(afterRotation.status, 303);
+  const latestGrant = afterRotation.headers.get("set-cookie").split(";")[0];
+  assert.match(await readWithGrant(latestGrant), /Protected example only/);
+
   await persist([]);
-  assert.equal((await fetch(full(), { headers: { cookie } })).status, 404);
+  assert.equal(
+    (await fetch(full(), { headers: { cookie: latestGrant } })).status,
+    404,
+  );
   assert.deepEqual(await localRead(), { password: null });
 });
 

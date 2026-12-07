@@ -10,13 +10,13 @@ import { link, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ignoreLocalDataFiles } from "./data-root-files.mjs";
 import { promisify } from "node:util";
-import { exportDocumentation } from "../public/document-export.js";
+import { exportDocumentation } from "./shared/document-export.js";
 import {
   localShareAvailable,
   readDocumentShares,
   selectedShareProject,
-} from "../public/document-share-model.js";
-import { workbenchText } from "../public/workbench-language.js";
+} from "./shared/document-share-model.js";
+import { workbenchText } from "./shared/workbench-language.js";
 
 const derive = promisify(scrypt);
 const readPolicy =

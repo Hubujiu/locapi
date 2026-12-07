@@ -114,3 +114,22 @@ test("OAuth1 installed normalization source matches the pinned public tag", asyn
   assert.equal(metadata.license, "Apache-2.0");
   assert.deepEqual(metadata.dependencies || {}, {});
 });
+
+test("OAuth1 distribution includes the complete Apache 2.0 text and Netflix attribution", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { createHash } = await import("node:crypto");
+  const notice = await readFile(
+    new URL("../src/licenses/node-oauth1.txt", import.meta.url),
+    "utf8",
+  );
+  assert.match(notice, /Copyright 2008 Netflix, Inc\./);
+  const license = notice
+    .slice(notice.indexOf("Apache License"))
+    .trim()
+    .replace(/\s+/g, " ");
+  // Digest of the published Apache-2.0 terms after whitespace normalization.
+  assert.equal(
+    createHash("sha256").update(license).digest("hex"),
+    "0ffddef9e48f8a09aed5caf2d44f7ba1c1be2d9b8e0a6f693b1635b2d5566645",
+  );
+});

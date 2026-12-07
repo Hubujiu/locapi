@@ -1,9 +1,11 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
   effect,
   colorScheme,
   Image,
   keymap,
+  platform,
   reduceMotion,
   signal,
   Text,
@@ -11,12 +13,34 @@ import {
   windowSize,
   type JSX,
   type PressEvent,
+  type TextProps,
+  type ViewProps,
   type ViewStyle,
 } from "nsh";
-import { Input, Menu, MenuItem, Select, Tooltip } from "nsh/base";
-import { icon } from "../../public/icons.js";
-import { workspaceMarkdownIcon } from "../../public/workspace-markdown-icons.js";
-import { english } from "../../public/workbench-english.js";
+import {
+  Checkbox,
+  Input,
+  Menu,
+  MenuItem,
+  Popover,
+  Select,
+  Switch,
+  Tooltip,
+  type MenuItemProps,
+  type MenuProps,
+  type PopoverProps,
+} from "nsh/base";
+import { hasFillVariant, icon } from "../../src/shared/icons.js";
+import { workspaceMarkdownIcon } from "../../src/shared/workspace-markdown-icons.js";
+import { english } from "../../src/shared/workbench-english.js";
+import { SPRING_BOUNCY_CSS } from "./Motion";
+import {
+  DropdownFocusProbe,
+  DropdownHighlightList,
+  SelectHighlightSlice,
+  createSelectHighlight,
+  dropdownHighlight,
+} from "./DropdownHighlight";
 
 export const textScale = signal(100);
 export const locale = signal("zh-CN");
@@ -35,6 +59,30 @@ const light = {
   shellGradient: "linear-gradient(145deg,#e5ebf8,#f4f6fa)",
   shellTint:
     "linear-gradient(145deg,rgba(225,234,252,0.75),rgba(245,248,254,0.64))",
+  chromeSurface: "rgba(255,255,255,0.78)",
+  chromeBorder: "rgba(196,207,228,0.85)",
+  chromeDivider: "rgba(182,193,214,0.62)",
+  chromeShadow: "0 1px 2px rgba(23,35,64,0.06)",
+  greenSoft: "rgba(14,159,118,0.11)",
+  greenBorder: "rgba(14,159,118,0.34)",
+  amberSoft: "rgba(217,119,6,0.10)",
+  amberBorder: "rgba(217,119,6,0.34)",
+  amberEdge: "rgba(217,119,6,0.52)",
+  amberDivider: "rgba(217,119,6,0.40)",
+  amberRing: "rgba(217,119,6,0.22)",
+  amberInk: "#b45309",
+  amberSurface:
+    "linear-gradient(180deg,rgba(217,119,6,0.04),rgba(217,119,6,0.10))",
+  amberHover: "rgba(217,119,6,0.12)",
+  amberDown: "rgba(217,119,6,0.18)",
+  amberShadow: "0 1px 3px rgba(217,119,6,0.14)",
+  primarySurface:
+    "linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0))",
+  primaryEdge: "rgba(39,65,176,0.32)",
+  primaryDivider: "rgba(255,255,255,0.42)",
+  primaryHoverOverlay: "rgba(0,0,0,0.10)",
+  primaryDownOverlay: "rgba(0,0,0,0.18)",
+  primaryShadow: "0 1px 2px rgba(59,91,219,0.28)",
   cardShadow: "0 3px 12px rgba(30,47,79,0.10)",
   line: "#e2e6ef",
   edge: "#cdd4e3",
@@ -49,6 +97,13 @@ const light = {
   green: "#0e9f76",
   amber: "#d97706",
   red: "#dc2626",
+  redHover: "#b91c1c",
+  redDown: "#991b1b",
+  redSoft: "rgba(220,38,38,0.10)",
+  redBorder: "rgba(220,38,38,0.28)",
+  redShadow: "0 1px 2px rgba(220,38,38,0.26)",
+  backdrop: "rgba(15,23,42,0.36)",
+  backdropStacked: "rgba(15,23,42,0.59)",
   shadow: "0 10px 28px rgba(15,23,42,0.10)",
 };
 const dark = {
@@ -60,6 +115,30 @@ const dark = {
   shellGradient: "linear-gradient(145deg,#1c2539,#10141c)",
   shellTint:
     "linear-gradient(145deg,rgba(24,34,54,0.83),rgba(11,16,25,0.78))",
+  chromeSurface: "rgba(27,33,48,0.82)",
+  chromeBorder: "rgba(56,69,98,0.78)",
+  chromeDivider: "rgba(68,82,112,0.60)",
+  chromeShadow: "0 1px 3px rgba(0,0,0,0.28)",
+  greenSoft: "rgba(52,211,153,0.13)",
+  greenBorder: "rgba(52,211,153,0.35)",
+  amberSoft: "rgba(251,191,36,0.12)",
+  amberBorder: "rgba(251,191,36,0.36)",
+  amberEdge: "rgba(251,191,36,0.50)",
+  amberDivider: "rgba(251,191,36,0.38)",
+  amberRing: "rgba(251,191,36,0.24)",
+  amberInk: "#fcd34d",
+  amberSurface:
+    "linear-gradient(180deg,rgba(251,191,36,0.12),rgba(251,191,36,0.06))",
+  amberHover: "rgba(251,191,36,0.14)",
+  amberDown: "rgba(251,191,36,0.20)",
+  amberShadow: "0 1px 4px rgba(0,0,0,0.32)",
+  primarySurface:
+    "linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0))",
+  primaryEdge: "rgba(255,255,255,0.14)",
+  primaryDivider: "rgba(255,255,255,0.42)",
+  primaryHoverOverlay: "rgba(255,255,255,0.10)",
+  primaryDownOverlay: "rgba(0,0,0,0.16)",
+  primaryShadow: "0 1px 3px rgba(0,0,0,0.34)",
   cardShadow: "0 3px 12px rgba(0,0,0,0.28)",
   line: "#232b3c",
   edge: "#323e56",
@@ -74,26 +153,40 @@ const dark = {
   green: "#34d399",
   amber: "#fbbf24",
   red: "#f87171",
+  redHover: "#ef4444",
+  redDown: "#dc2626",
+  redSoft: "rgba(248,113,113,0.14)",
+  redBorder: "rgba(248,113,113,0.32)",
+  redShadow: "0 1px 3px rgba(0,0,0,0.34)",
+  backdrop: "rgba(5,8,15,0.64)",
+  backdropStacked: "rgba(5,8,15,0.87)",
   shadow: "0 12px 32px rgba(0,0,0,0.40)",
 };
 export const colors = () => (colorScheme() === "dark" ? dark : light);
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
 const assets = new Map<string, string>();
-export function Glyph(p: { name: string; size?: number; color?: string }) {
-  const sideways = () =>
-    p.name === "chevron-right" || p.name === "chevron-left";
+export function Glyph(p: {
+  name: string;
+  size?: number;
+  color?: string;
+  variant?: "outline" | "fill";
+}) {
   const source = () => {
-    const name = sideways() ? "chevron-down" : p.name;
-    const key = name + "@" + (p.color || colors().muted);
+    const tone = p.color || colors().muted;
+    const variant = p.variant || "";
+    const key = p.name + ":" + variant + "@" + tone;
     let src = assets.get(key);
     if (!src) {
+      const opts = p.variant
+        ? { variant: p.variant, unique: false }
+        : { unique: false };
       const svg = (
-        name.startsWith("markdown/")
-          ? workspaceMarkdownIcon(name.slice(9))
-          : icon(name)
+        p.name.startsWith("markdown/")
+          ? workspaceMarkdownIcon(p.name.slice(9), opts)
+          : icon(p.name, opts)
       )
         .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')
-        .replace(/currentColor/g, p.color || colors().muted);
+        .replace(/currentColor/g, tone);
       src = "data:image/svg+xml;base64," + btoa(svg);
       assets.set(key, src);
     }
@@ -106,15 +199,492 @@ export function Glyph(p: { name: string; size?: number; color?: string }) {
         width: p.size || 16,
         height: p.size || 16,
         flexShrink: 0,
-        ...(sideways()
-          ? {
-              transform: [
-                { rotate: p.name === "chevron-left" ? "90deg" : "-90deg" },
-              ],
-            }
-          : {}),
       }}
     />
+  );
+}
+export function DropdownArrow(p: {
+  open: boolean;
+  size?: number;
+  color?: string;
+}) {
+  return (
+    <View
+      accessibilityElementsHidden
+      style={{
+        flexShrink: 0,
+        transform: [{ rotate: p.open ? "180deg" : "0deg" }],
+        transitionProperty: reduceMotion() ? "none" : "transform",
+        transitionTimingFunction: SPRING_BOUNCY_CSS,
+      }}
+    >
+      <Glyph name="chevron-down" size={p.size || 12} color={p.color} />
+    </View>
+  );
+}
+
+const dropdownGap = 6;
+const dropdownTransform = (
+  placement: NonNullable<MenuProps["placement"]> = "bottom",
+  travel = 0,
+  scale = 1,
+) => [
+  {
+    translateX:
+      placement === "left" ? travel : placement === "right" ? -travel : 0,
+  },
+  {
+    translateY:
+      placement === "top" ? travel : placement === "bottom" ? -travel : 0,
+  },
+  { scale },
+];
+const dropdownSurfaceMotion = (): ViewStyle => ({
+  opacity: 1,
+  transform: dropdownTransform(),
+  transitionProperty: reduceMotion() ? "none" : "opacity, transform",
+  transitionTimingFunction: SPRING_BOUNCY_CSS,
+});
+const dropdownStartingStyle = (placement?: MenuProps["placement"]): ViewStyle | undefined =>
+  reduceMotion()
+    ? undefined
+    : { opacity: 0, transform: dropdownTransform(placement, 4, 0.94) };
+export const dropdownSurface = (): ViewStyle => ({
+  borderRadius: cornerRadius,
+  borderWidth: 1,
+  borderColor: colors().line,
+  backgroundColor: colors().surface,
+  boxShadow: colors().shadow,
+});
+export const projectFormDepth = signal(0);
+export const blurredDialogs = signal(0);
+export function mountProjectDialog(blur = true) {
+  projectFormDepth.set(projectFormDepth() + 1);
+  if (blur) blurredDialogs.set(blurredDialogs() + 1);
+  cleanup(() => {
+    projectFormDepth.set(Math.max(0, projectFormDepth() - 1));
+    if (blur) blurredDialogs.set(Math.max(0, blurredDialogs() - 1));
+  });
+}
+export const dialogBackdrop = (opts?: {
+  blur?: boolean;
+  stacked?: boolean;
+  transparent?: boolean;
+}): ViewStyle => ({
+  backgroundColor: opts?.transparent
+    ? "transparent"
+    : opts?.stacked
+      ? colors().backdropStacked
+      : colors().backdrop,
+  // Windows leaves stale backdrop tiles when native dialogs redraw or resize.
+  backdropFilter:
+    opts?.blur === false || platform.os === "windows" ? undefined : "blur(3px)",
+});
+export const dialogSurfaceStyle = (opts?: {
+  borderColor?: string;
+  borderWidth?: number;
+  borderRadius?: number;
+  shadow?: string;
+}): ViewStyle => ({
+  backgroundColor: colors().surface,
+  borderWidth: opts?.borderWidth ?? 1,
+  borderColor: opts?.borderColor ?? colors().line,
+  borderRadius: opts?.borderRadius ?? cornerRadius,
+  boxShadow: opts?.shadow ?? colors().shadow,
+  overflow: "hidden",
+});
+export function TooltipBubble(p: {
+  text: string;
+  wrap?: boolean;
+  maxWidth?: number;
+  delay?: number;
+}) {
+  return (
+    <Tooltip
+      delay={p.delay}
+      style={{
+        paddingHorizontal: p.wrap ? 7 : 8,
+        paddingVertical: p.wrap ? 7 : 5,
+        maxWidth: p.maxWidth,
+        borderRadius: cornerRadius,
+        backgroundColor: colors().text,
+        transformOrigin: "bottom center",
+        transitionProperty: reduceMotion() ? "none" : "opacity, transform",
+        transitionTimingFunction: "spring(380, 26)",
+      }}
+      startingStyle={{ opacity: 0, transform: [{ scale: 0.9 }] }}
+      endingStyle={{ opacity: 0, transform: [{ scale: 0.94 }] }}
+    >
+      <Label size={12} wrap={p.wrap} color={colors().bg}>
+        {p.text}
+      </Label>
+    </Tooltip>
+  );
+}
+export function StatusDot(p: {
+  color?: string;
+  size?: number;
+  style?: ViewStyle;
+}) {
+  const s = p.size || 6;
+  return (
+    <View
+      accessibilityElementsHidden
+      style={{
+        width: s,
+        height: s,
+        borderRadius: s / 2,
+        backgroundColor: p.color || colors().muted,
+        flexShrink: 0,
+        ...p.style,
+      }}
+    />
+  );
+}
+export function DialogHeader(p: {
+  title: string;
+  onClose: () => void;
+  closeDisabled?: boolean;
+  closeTitle?: string;
+  closeSize?: number;
+  closeStyle?: ViewStyle;
+  height?: number;
+  titleSize?: number;
+  paddingHorizontal?: number;
+  paddingLeft?: number;
+  paddingRight?: number;
+  borderBottom?: boolean;
+  id?: string;
+  leading?: JSX.Element;
+  style?: ViewStyle;
+}) {
+  return (
+    <View
+      testID={p.id}
+      style={{
+        ...row,
+        height: p.height ?? 51,
+        flexShrink: 0,
+        paddingHorizontal:
+          p.paddingLeft !== undefined || p.paddingRight !== undefined
+            ? undefined
+            : (p.paddingHorizontal ?? 18),
+        paddingLeft: p.paddingLeft,
+        paddingRight: p.paddingRight,
+        justifyContent: "space-between",
+        borderBottomWidth: p.borderBottom === false ? 0 : 1,
+        borderColor: colors().line,
+        ...p.style,
+      }}
+    >
+      <View style={{ ...row, gap: 8, flex: 1, minWidth: 0 }}>
+        {p.leading}
+        <Label size={p.titleSize ?? 16} bold style={{ flexShrink: 1 }}>
+          {p.title}
+        </Label>
+      </View>
+      <Button
+        title={p.closeTitle ?? caption("关闭")}
+        icon="close"
+        size={p.closeSize}
+        style={p.closeStyle}
+        disabled={p.closeDisabled}
+        onPress={p.onClose}
+      />
+    </View>
+  );
+}
+export function Check(p: {
+  id?: string;
+  label?: string;
+  checked: boolean;
+  indeterminate?: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+  size?: number;
+  hoverable?: boolean;
+  hitSlop?: number;
+  bind?: (ref: any) => void;
+  style?: ViewStyle;
+  focusVisibleStyle?: ViewStyle;
+  children?: JSX.Element;
+}) {
+  const active = () => p.checked || !!p.indeterminate;
+  const boxSize = () => p.size ?? 14;
+  return (
+    <Checkbox
+      ref={(v) => p.bind?.(v)}
+      testID={p.id}
+      accessibilityLabel={p.label}
+      checked={p.checked}
+      indeterminate={p.indeterminate}
+      disabled={p.disabled}
+      hitSlop={p.hitSlop}
+      onChange={(event) => p.onChange(event.checked)}
+      style={{
+        ...row,
+        gap: 6,
+        minHeight: 28,
+        borderRadius: cornerRadius,
+        cursor: p.disabled ? "default" : "pointer",
+        opacity: p.disabled ? 0.56 : 1,
+        ...(p.hoverable ? { paddingHorizontal: 5 } : undefined),
+        ...p.style,
+      }}
+      hoverStyle={
+        p.hoverable && !p.disabled
+          ? { backgroundColor: colors().hover }
+          : undefined
+      }
+      indicatorStyle={{
+        width: boxSize(),
+        height: boxSize(),
+        borderRadius: cornerRadius,
+        borderWidth: 1,
+        borderColor: p.disabled
+          ? colors().edge
+          : active()
+            ? colors().blue
+            : colors().edge,
+        backgroundColor: p.disabled
+          ? active()
+            ? colors().edge
+            : colors().panel
+          : active()
+            ? colors().blue
+            : colors().bg,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+      indicator={
+        <>
+          <If when={p.indeterminate}>
+            {() => (
+              <View
+                style={{
+                  width: Math.max(6, boxSize() - 6),
+                  height: 2,
+                  borderRadius: 1,
+                  backgroundColor: "#ffffff",
+                }}
+              />
+            )}
+          </If>
+          <If when={!p.indeterminate && p.checked}>
+            {() => (
+              <Glyph
+                name="check"
+                size={Math.max(9, boxSize() - 4)}
+                color="#ffffff"
+              />
+            )}
+          </If>
+        </>
+      }
+      focusVisibleStyle={{
+        outlineWidth: 2,
+        outlineColor: colors().blue,
+        outlineOffset: p.hoverable ? -2 : 1,
+        borderRadius: cornerRadius,
+        ...p.focusVisibleStyle,
+      }}
+    >
+      {p.children}
+    </Checkbox>
+  );
+}
+export function Toggle(p: {
+  id?: string;
+  label: string;
+  checked: boolean;
+  change: (on: boolean) => void;
+  disabled?: boolean;
+  compact?: boolean;
+  activeColor?: string;
+  tooltip?: JSX.Element;
+  onMouseEnter?: () => void;
+  hitSlop?: any;
+  style?: ViewStyle;
+}) {
+  const trackW = () => (p.compact ? 28 : 34);
+  const trackH = () => (p.compact ? 16 : 20);
+  const thumb = () => (p.compact ? 12 : 16);
+  return (
+    <Switch
+      testID={p.id}
+      accessibilityLabel={caption(p.label)}
+      checked={p.checked}
+      disabled={p.disabled}
+      tooltip={p.tooltip}
+      onMouseEnter={p.onMouseEnter}
+      onChange={(e) => p.change(e.checked)}
+      hitSlop={p.hitSlop ?? 3}
+      style={{
+        ...row,
+        width: p.compact ? 30 : 42,
+        height: p.compact ? 24 : 30,
+        justifyContent: "center",
+        cursor: p.disabled ? "default" : "pointer",
+        opacity: p.disabled ? 0.48 : 1,
+        ...p.style,
+      }}
+      trackStyle={{
+        width: trackW(),
+        height: trackH(),
+        borderRadius: trackH() / 2,
+        justifyContent: "center",
+        paddingHorizontal: 2,
+        alignItems: p.checked ? "flex-end" : "flex-start",
+        backgroundColor: p.checked
+          ? p.activeColor || colors().blue
+          : colors().edge,
+        transitionProperty: reduceMotion() ? "none" : "background-color",
+        transitionDuration: reduceMotion() ? 0 : 140,
+      }}
+      thumbStyle={{
+        width: thumb(),
+        height: thumb(),
+        borderRadius: thumb() / 2,
+        backgroundColor: "#ffffff",
+      }}
+      focusVisibleStyle={{
+        outlineColor: p.activeColor || colors().blue,
+        outlineWidth: 2,
+        borderRadius: cornerRadius,
+      }}
+    />
+  );
+}
+const dropdownOrigin = {
+  bottom: "top center",
+  top: "bottom center",
+  left: "center right",
+  right: "center left",
+};
+
+export function DropdownMenu(p: MenuProps) {
+  const placement = signal(p.placement || "bottom");
+  return (
+    <Menu
+      {...p}
+      offset={Math.max(dropdownGap, p.offset ?? 0)}
+      onPosition={(e) => {
+        placement.set(e.placement);
+        p.onPosition?.(e);
+      }}
+      popupStyle={[
+        { padding: 6 },
+        p.popupStyle,
+        dropdownSurface(),
+        dropdownSurfaceMotion(),
+        { transformOrigin: dropdownOrigin[placement()] },
+      ]}
+      popupStartingStyle={dropdownStartingStyle(placement())}
+    >
+      <DropdownHighlightList color={colors().hover}>
+        {p.children}
+      </DropdownHighlightList>
+    </Menu>
+  );
+}
+
+export function DropdownPopover(p: PopoverProps) {
+  const placement = signal(p.placement || "bottom");
+  return (
+    <Popover
+      {...p}
+      offset={Math.max(dropdownGap, p.offset ?? 0)}
+      onPosition={(e) => {
+        placement.set(e.placement);
+        p.onPosition?.(e);
+      }}
+      popupStyle={[
+        p.popupStyle,
+        dropdownSurface(),
+        dropdownSurfaceMotion(),
+        { transformOrigin: dropdownOrigin[placement()] },
+      ]}
+      popupStartingStyle={dropdownStartingStyle(placement())}
+    />
+  );
+}
+
+export function DropdownItem(p: MenuItemProps) {
+  const highlight = dropdownHighlight();
+  const transparent = { backgroundColor: "transparent" };
+  return (
+    <MenuItem
+      {...p}
+      class={["group", p.class].filter(Boolean).join(" ")}
+      style={[p.style, { borderRadius: cornerRadius }]}
+      hoverStyle={[p.hoverStyle, transparent]}
+      focusStyle={[p.focusStyle, transparent]}
+      focusVisibleStyle={[p.focusVisibleStyle, transparent]}
+      activeStyle={[p.activeStyle, transparent]}
+    >
+      <DropdownFocusProbe onChange={(focused, node) => highlight?.(node, focused)} />
+      {p.children}
+    </MenuItem>
+  );
+}
+
+export function DualGlyph(p: {
+  name: string;
+  selected: boolean;
+  size?: number;
+  color?: string;
+  selectedColor?: string;
+}) {
+  const size = () => p.size || 16;
+  const dual = () => !p.name.startsWith("markdown/") && hasFillVariant(p.name);
+  const layer = (visible: boolean, hiddenScale: number): ViewStyle => ({
+    opacity: visible ? 1 : 0,
+    transform: [{ scale: visible ? 1 : hiddenScale }],
+    transitionProperty: reduceMotion() ? "none" : "opacity, transform",
+    transitionTimingFunction: "spring(320, 22)",
+  });
+  return (
+    <If
+      when={dual()}
+      else={
+        <Glyph
+          name={p.name}
+          size={size()}
+          color={p.selected ? p.selectedColor || p.color : p.color}
+        />
+      }
+    >
+      {() => (
+        <View
+          accessibilityElementsHidden
+          style={{ width: size(), height: size(), flexShrink: 0 }}
+        >
+          <View style={layer(!p.selected, 0.82)}>
+            <Glyph
+              name={p.name}
+              variant="outline"
+              size={size()}
+              color={p.color}
+            />
+          </View>
+          <View
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              ...layer(p.selected, 0.68),
+            }}
+          >
+            <Glyph
+              name={p.name}
+              variant="fill"
+              size={size()}
+              color={p.selectedColor || p.color || colors().blue}
+            />
+          </View>
+        </View>
+      )}
+    </If>
   );
 }
 export function Label(p: {
@@ -124,11 +694,13 @@ export function Label(p: {
   bold?: boolean;
   wrap?: boolean;
   id?: string;
+  onTextLayout?: TextProps["onTextLayout"];
   style?: any;
 }) {
   return (
     <Text
       testID={p.id}
+      onTextLayout={p.onTextLayout}
       style={{
         fontFamily: "sans-serif",
         fontWeight: p.bold ? "700" : "400",
@@ -147,10 +719,12 @@ export function Button(p: {
   label?: string;
   title?: string;
   description?: string;
-  tooltip?: string;
+  tooltip?: string | false;
+  tooltipMaxWidth?: number;
   icon?: string;
   size?: number;
   primary?: boolean;
+  danger?: boolean;
   gradient?: boolean;
   selected?: boolean;
   pressed?: boolean;
@@ -167,40 +741,43 @@ export function Button(p: {
   keys?: readonly string[];
   tabStop?: boolean;
   style?: ViewStyle;
+  hoverStyle?: ViewStyle;
+  activeStyle?: ViewStyle;
+  focusVisibleStyle?: ViewStyle;
   color?: string;
   children?: JSX.Element;
   bind?: (v: any) => void;
+  onLayout?: ViewProps["onLayout"];
+  desktop?: ViewProps["desktop"];
 }) {
   const ink = () =>
     p.color ||
-    (p.primary ? "#ffffff" : p.selected ? colors().blue : colors().secondary);
+    (p.primary || p.danger
+      ? "#ffffff"
+      : p.selected
+        ? colors().blue
+        : colors().secondary);
   const tooltip = () =>
-    p.tooltip || p.description || (p.icon ? p.title : undefined);
+    p.tooltip === false
+      ? undefined
+      : p.tooltip || p.description || (p.icon ? p.title : undefined);
+  const hintDismissed = signal(false);
   const pointerHighlight = () => !p.current && p.pointerHighlight !== false;
   return (
     <View
       ref={(v) => p.bind?.(v)}
+      onLayout={p.onLayout}
       testID={p.id}
+      desktop={p.desktop}
       accessibilityLabel={p.title || p.label}
       accessibilityDescription={p.description}
       tooltip={
-        tooltip() ? (
-          <Tooltip
-            style={{
-              paddingHorizontal: 8,
-              paddingVertical: 5,
-              borderRadius: 5,
-              backgroundColor: colors().text,
-              transitionProperty: "opacity",
-              transitionDuration: reduceMotion() ? 0 : 110,
-            }}
-            startingStyle={{ opacity: 0 }}
-            endingStyle={{ opacity: 0 }}
-          >
-            <Label size={12} color={colors().bg}>
-              {tooltip()}
-            </Label>
-          </Tooltip>
+        tooltip() && !hintDismissed() ? (
+          <TooltipBubble
+            text={tooltip()!}
+            wrap={p.tooltipMaxWidth !== undefined}
+            maxWidth={p.tooltipMaxWidth}
+          />
         ) : undefined
       }
       role={p.role || "button"}
@@ -222,8 +799,17 @@ export function Button(p: {
           : undefined
       }
       disabled={p.disabled}
-      onPress={p.onPress}
-      onFocus={p.onFocusChange ? () => p.onFocusChange!(true) : undefined}
+      onPress={
+        p.onPress && ((event) => {
+          hintDismissed.set(true);
+          p.onPress?.(event);
+        })
+      }
+      onMouseEnter={() => hintDismissed.set(false)}
+      onFocus={() => {
+        hintDismissed.set(false);
+        p.onFocusChange?.(true);
+      }}
       onBlur={p.onFocusChange ? () => p.onFocusChange!(false) : undefined}
       onKeyDown={p.onKey ? (e) => p.onKey!(e.key) : undefined}
       style={{
@@ -231,50 +817,94 @@ export function Button(p: {
         height: 30,
         paddingHorizontal: 8,
         gap: 5,
-        borderRadius: 5,
+        borderRadius: cornerRadius,
         justifyContent: "center",
         flexShrink: 0,
         borderWidth: p.outline || p.gradient ? 1 : 0,
-        borderColor: p.gradient ? colors().blue : colors().edge,
-        backgroundColor: p.primary
-          ? colors().blue
-          : p.selected
-            ? colors().soft
-            : "transparent",
+        borderColor: p.gradient
+          ? p.danger
+            ? colors().red
+            : colors().blue
+          : colors().edge,
+        backgroundColor: p.danger
+          ? colors().red
+          : p.primary
+            ? colors().blue
+            : p.selected
+              ? colors().soft
+              : "transparent",
         backgroundImage: p.gradient
           ? "linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0))"
           : undefined,
-        boxShadow: p.gradient ? "0 1px 2px rgba(59,91,219,0.32)" : undefined,
+        boxShadow: p.gradient
+          ? p.danger
+            ? colors().redShadow
+            : colors().primaryShadow
+          : undefined,
         opacity: p.disabled ? 0.48 : 1,
-        transitionProperty: "background-color, opacity",
+        transitionProperty: reduceMotion()
+          ? "none"
+          : "background-color, opacity, transform",
         transitionDuration: reduceMotion() ? 0 : 140,
-        transitionTimingFunction: "ease-out",
+        transitionTimingFunction: "spring(450, 28)",
         cursor: p.disabled ? "default" : "pointer",
         ...p.style,
       }}
       hoverStyle={{
         backgroundColor: !pointerHighlight()
           ? "transparent"
-          : p.primary
-            ? colors().blueHover
-            : colors().hover,
+          : p.danger
+            ? colors().redHover
+            : p.primary
+              ? colors().blueHover
+              : colors().hover,
+        ...p.hoverStyle,
       }}
       activeStyle={{
         backgroundColor: !pointerHighlight()
           ? "transparent"
-          : p.primary
-            ? colors().blueDown
-            : colors().soft,
+          : p.danger
+            ? colors().redDown
+            : p.primary
+              ? colors().blueDown
+              : colors().soft,
+        transform: reduceMotion() ? undefined : [{ scale: 0.97 }],
+        ...p.activeStyle,
       }}
       focusVisibleStyle={{
         outlineWidth: 2,
         outlineOffset: 1,
         outlineColor: colors().blue,
         opacity: p.revealOnKeyboardFocus ? 1 : undefined,
+        ...p.focusVisibleStyle,
       }}
     >
       <If when={p.icon}>
-        {() => <Glyph name={p.icon!} color={ink()} size={p.size} />}
+        {() => (
+          <If
+            when={
+              p.selected !== undefined ||
+              p.pressed !== undefined ||
+              p.current !== undefined ||
+              p.expanded !== undefined
+            }
+            else={<Glyph name={p.icon!} color={ink()} size={p.size} />}
+          >
+            {() => (
+              <DualGlyph
+                name={p.icon!}
+                selected={Boolean(
+                  p.selected || p.pressed || p.current || p.expanded,
+                )}
+                color={
+                  p.color || (p.primary ? "#ffffff" : colors().secondary)
+                }
+                selectedColor={ink()}
+                size={p.size}
+              />
+            )}
+          </If>
+        )}
       </If>
       <If when={p.label}>
         {() => (
@@ -306,6 +936,7 @@ export function Field(p: {
   submit?: () => void;
   cancel?: () => void;
   bind?: (v: any) => void;
+  onLayout?: ViewProps["onLayout"];
 }) {
   let control: any, timer: ReturnType<typeof setTimeout> | undefined;
   const focused = signal(false),
@@ -344,6 +975,7 @@ export function Field(p: {
         p.bind?.(v);
         reveal();
       }}
+      onLayout={p.onLayout}
       role="textbox"
       // GTK may focus a clipped native input behind the hit that NSH delivered.
       onPress={
@@ -385,7 +1017,7 @@ export function Field(p: {
         paddingHorizontal: 8,
         borderWidth: 1,
         borderColor: colors().edge,
-        borderRadius: 5,
+        borderRadius: cornerRadius,
         color: colors().text,
         backgroundColor: colors().bg,
         ...p.style,
@@ -400,22 +1032,41 @@ type ChoiceProps = {
   id?: string;
   label: string;
   value: string;
-  options: { value: string; label: string; disabled?: boolean }[];
+  options: { value: string; label: string; disabled?: boolean; help?: string }[];
   change: (v: string) => void;
   style?: any;
   color?: string;
+  valueColor?: (value: string) => string;
   disabled?: boolean;
-  menuWidth?: number;
+  leading?: JSX.Element;
+  fontSize?: number;
+  popupMinWidth?: number;
+  popupAlign?: "start" | "end";
+  valueTooltip?: string;
   bind?: (v: any) => void;
 };
 export function Choice(p: ChoiceProps) {
+  const open = signal(false);
+  const width = signal<number>();
+  const itemHeight = () => points(17) + 10;
+  const highlight = createSelectHighlight(itemHeight);
   const selected = () =>
     p.options.find((x) => x.value === p.value)?.label || p.value;
   return (
     <Select
       ref={p.bind}
+      onLayout={(e) => width.set(e.bounds.size.width)}
       testID={p.id}
       disabled={p.disabled}
+      cover={false}
+      align={p.popupAlign || "start"}
+      offset={dropdownGap}
+      margin={0}
+      open={open()}
+      onOpenChange={(e) => {
+        if (!e.open) highlight.reset();
+        open.set(e.open);
+      }}
       accessibilityLabel={p.label}
       items={p.options.map((x) => ({
         value: x.value,
@@ -430,37 +1081,111 @@ export function Choice(p: ChoiceProps) {
         ...row,
         height: 30,
         justifyContent: "center",
-        paddingHorizontal: 8,
-        gap: 5,
-        borderRadius: 4,
+        borderRadius: cornerRadius,
         ...p.style,
+        borderWidth: 0,
+        paddingHorizontal: 0,
       }}
-      focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
       popupStyle={{
-        ...(p.menuWidth ? { width: p.menuWidth, minWidth: p.menuWidth } : {}),
-        backgroundColor: colors().surface,
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: 5,
-        padding: 4,
+        width: p.popupMinWidth
+          ? Math.max(p.popupMinWidth, width() || 0)
+          : width(),
+        maxHeight: Math.min(340, windowSize().height * 0.6),
+        padding: 6,
+        ...dropdownSurface(),
+        ...dropdownSurfaceMotion(),
       }}
-      itemStyle={{
-        fontSize: points(13),
-        color: colors().text,
-        paddingHorizontal: 8,
-        paddingVertical: 5,
-      }}
+      popupStartingStyle={dropdownStartingStyle()}
+      itemClass="group"
+      itemStyle={{ height: itemHeight() }}
+      renderItem={(item) => (
+        <View
+          tooltip={
+            p.options[item.index]?.help ? (
+              <TooltipBubble
+                text={p.options[item.index].help!}
+                wrap
+                maxWidth={255}
+              />
+            ) : undefined
+          }
+          style={{
+            ...row,
+            width: "100%",
+            height: itemHeight(),
+            paddingHorizontal: 8,
+            justifyContent: "space-between",
+            overflow: "hidden",
+            opacity: item.disabled ? 0.48 : 1,
+          }}
+        >
+          <SelectHighlightSlice
+            highlight={highlight}
+            index={item.index}
+            height={itemHeight()}
+            color={colors().hover}
+          />
+          <DropdownFocusProbe
+            onChange={(focused) => highlight.track(item.index, focused)}
+          />
+          <Label
+            bold={!!p.valueColor && item.value === p.value}
+            style={{ flexShrink: 1, minWidth: 0 }}
+            color={
+              p.valueColor?.(item.value) ??
+              (item.value === p.value ? colors().blue : colors().text)
+            }
+          >
+            {item.title}
+          </Label>
+          <If when={p.options[item.index]?.help}>
+            {() => <Glyph name="info" size={13} color={colors().muted} />}
+          </If>
+          <If when={p.valueColor && item.value === p.value}>
+            {() => (
+              <Glyph name="check" size={12} color={p.valueColor?.(p.value)} />
+            )}
+          </If>
+        </View>
+      )}
       trigger={
         <View
+          accessibilityState={{ expanded: open(), hasPopup: true }}
+          focusVisibleStyle={{
+            outlineWidth: 2,
+            outlineOffset: -2,
+            outlineColor: colors().blue,
+          }}
+          tooltip={
+            p.valueTooltip && !open()
+              ? <TooltipBubble text={p.valueTooltip} wrap maxWidth={280} />
+              : undefined
+          }
           style={{
             ...row,
             justifyContent: "space-between",
             width: "100%",
+            height: "100%",
             gap: 6,
+            paddingHorizontal: p.style?.paddingHorizontal ?? 8,
+            borderWidth: p.style?.borderWidth,
+            borderColor: p.style?.borderColor,
+            borderRadius: cornerRadius,
           }}
         >
-          <Label color={p.color || colors().secondary}>{selected()}</Label>
-          <Glyph name="chevron-down" size={11} />
+          {p.leading}
+          <Label
+            size={p.fontSize}
+            style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}
+            color={p.valueColor?.(p.value) ?? p.color ?? colors().secondary}
+          >
+            {selected()}
+          </Label>
+          <DropdownArrow
+            open={open()}
+            size={11}
+            color={p.valueColor?.(p.value)}
+          />
         </View>
       }
     />
@@ -474,7 +1199,7 @@ export function MenuChoice(
   },
 ) {
   const open = signal(false),
-    width = signal(0);
+    width = signal<number>();
   const entries = new Map<string, any>();
   let trigger: any;
   effect(() => {
@@ -484,12 +1209,11 @@ export function MenuChoice(
         (entries.get(p.value) || entries.values().next().value)?.focus();
     });
   });
-  const ink = () => p.color || colors().secondary;
+  const ink = () => p.valueColor?.(p.value) ?? p.color ?? colors().secondary;
   return (
-    <Menu
-      align="start"
-      offset={2}
-      margin={5}
+    <DropdownMenu
+      align={p.popupAlign ?? "start"}
+      margin={0}
       open={open()}
       onOpenChange={(event) => {
         open.set(event.open);
@@ -510,8 +1234,12 @@ export function MenuChoice(
           accessibilityLabel={p.label}
           accessibilityState={{ expanded: open(), hasPopup: true }}
           captureKeys={["ArrowDown", "ArrowUp"]}
-          onKeyDown={() => {
-            if (!p.disabled) open.set(true);
+          onKeyDown={(event) => {
+            if (
+              !p.disabled &&
+              (event.key === "ArrowDown" || event.key === "ArrowUp")
+            )
+              open.set(true);
           }}
           onFocus={() => p.onFocusChange?.(true)}
           onBlur={() => p.onFocusChange?.(false)}
@@ -520,7 +1248,7 @@ export function MenuChoice(
             height: 30,
             paddingHorizontal: 8,
             gap: 5,
-            borderRadius: 4,
+            borderRadius: cornerRadius,
             cursor: "pointer",
             ...p.style,
             ...p.triggerStyle,
@@ -538,29 +1266,21 @@ export function MenuChoice(
           >
             {p.options.find((item) => item.value === p.value)?.label || p.value}
           </Label>
-          <Glyph name="chevron-down" color={ink()} size={12} />
+          <DropdownArrow open={open()} color={ink()} />
         </View>
       }
       popupStyle={{
-        width: Math.min(p.menuWidth || width(), windowSize().width - 12),
+        width: p.popupMinWidth ? Math.max(p.popupMinWidth, width() || 0) : width(),
         maxHeight: Math.min(340, windowSize().height * 0.6),
         padding: 4,
-        backgroundColor: colors().surface,
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: 5,
-        boxShadow: colors().shadow,
-        transitionProperty: "opacity",
-        transitionDuration: reduceMotion() ? 0 : 100,
+        ...dropdownSurface(),
       }}
-      popupStartingStyle={{ opacity: 0 }}
-      popupEndingStyle={{ opacity: 0 }}
     >
       <Each of={p.options} key={(option) => option.value}>
         {(option) => {
           const key = option().value;
           return (
-            <MenuItem
+            <DropdownItem
               ref={(v) => {
                 if (v) entries.set(key, v);
                 else entries.delete(key);
@@ -577,12 +1297,11 @@ export function MenuChoice(
               }}
               style={{
                 ...row,
-                height: 28,
+                minHeight: 28,
                 paddingHorizontal: 8,
+                paddingVertical: 4,
                 gap: 4,
-                borderRadius: 4,
-                backgroundColor:
-                  p.value === key ? colors().soft : "transparent",
+                borderRadius: cornerRadius,
               }}
               hoverStyle={{ backgroundColor: colors().hover }}
               focusVisibleStyle={{
@@ -592,17 +1311,28 @@ export function MenuChoice(
                 outlineOffset: -1,
               }}
             >
-              <Label size={13} style={{ flex: 1 }}>
+              <Label
+                wrap
+                size={13}
+                color={p.valueColor?.(key)}
+                style={{ flex: 1, minWidth: 0 }}
+              >
                 {option().label}
               </Label>
               <If when={p.value === key}>
-                {() => <Glyph name="check" size={12} color={colors().blue} />}
+                {() => (
+                  <Glyph
+                    name="check"
+                    size={12}
+                    color={p.valueColor?.(key) ?? colors().blue}
+                  />
+                )}
               </If>
-            </MenuItem>
+            </DropdownItem>
           );
         }}
       </Each>
-    </Menu>
+    </DropdownMenu>
   );
 }
 export const options = (items: readonly string[]) =>

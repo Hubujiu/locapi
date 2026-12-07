@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { oauth1ParameterPolicy } from "../public/oauth1-policy-model.js";
+import { oauth1ParameterPolicy } from "./shared/oauth1-policy-model.js";
 const MAX_BYTES = 65536;
 const methods = ["HMAC-SHA1", "HMAC-SHA256", "RSA-SHA1"];
 const flags = [

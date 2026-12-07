@@ -1,5 +1,6 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
-import { normalizeImportedScriptTasks } from "../../public/imported-script-source.js";
+import { normalizeImportedScriptTasks } from "../../src/shared/imported-script-source.js";
 import { Button, Label, colors } from "./controls";
 import type { RecordData } from "./workspace";
 
@@ -44,7 +45,7 @@ export function DesignImportNotes(p: { request: RecordData }) {
             style={{
               padding: 8,
               backgroundColor: colors().panel,
-              borderRadius: 4,
+              borderRadius: cornerRadius,
             }}
           >
             <Label wrap>

@@ -1,11 +1,20 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
-import { Checkbox } from "nsh/base";
-import { folderDisplayPath, folderTree } from "../../public/folder-tree.js";
+import { folderDisplayPath, folderTree } from "../../src/shared/folder-tree.js";
 import {
   documentShareTypes,
   shareAssets,
-} from "../../public/document-share-model.js";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+} from "../../src/shared/document-share-model.js";
+import {
+  Button,
+  Check,
+  Choice,
+  Field,
+  Glyph,
+  Label,
+  colors,
+  row,
+} from "./controls";
 import type { RecordData } from "./workspace";
 
 export function ShareCheck(p: {
@@ -17,43 +26,19 @@ export function ShareCheck(p: {
   disabled?: boolean;
 }) {
   return (
-    <Checkbox
-      accessibilityLabel={p.label}
+    <Check
+      label={p.label}
       checked={p.on}
       indeterminate={p.mixed}
       disabled={p.disabled}
-      onChange={p.change}
+      size={p.size ?? 14}
       hitSlop={3}
-      style={{ ...row, justifyContent: "center", width: 26, height: 27 }}
-      indicatorStyle={{
-        width: p.size ?? 14,
-        height: p.size ?? 14,
-        borderWidth: 1,
-        borderColor: p.disabled
-          ? colors().edge
-          : p.on || p.mixed
-            ? colors().blue
-            : colors().muted,
-        borderRadius: 3,
-        backgroundColor: p.disabled
-          ? colors().edge
-          : p.on || p.mixed
-            ? colors().blue
-            : colors().bg,
-        alignItems: "center",
+      onChange={() => p.change()}
+      style={{
         justifyContent: "center",
-      }}
-      indicator={
-        p.mixed ? (
-          <View style={{ width: 8, height: 2, backgroundColor: "#fff" }} />
-        ) : p.on ? (
-          <Glyph name="check" size={11} color="#ffffff" />
-        ) : undefined
-      }
-      focusVisibleStyle={{
-        outlineWidth: 2,
-        outlineColor: colors().blue,
-        borderRadius: 4,
+        width: 26,
+        height: 27,
+        minHeight: 27,
       }}
     />
   );
@@ -165,7 +150,7 @@ export function SharePicker(p: {
                 minHeight: 32,
                 paddingLeft: 4 + depth * 18,
                 backgroundColor: colors().subtle,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
               }}
             >
               {check(() => within(n().path), "选择目录 " + n().name)}
@@ -204,7 +189,7 @@ export function SharePicker(p: {
             flex: 1,
             borderColor: colors().line,
             borderWidth: 1,
-            borderRadius: 6,
+            borderRadius: cornerRadius,
             height: 34,
             paddingLeft: 9,
             backgroundColor: colors().subtle,
@@ -228,7 +213,7 @@ export function SharePicker(p: {
           style={{
             width: 104,
             height: 34,
-            borderRadius: 5,
+            borderRadius: cornerRadius,
             borderWidth: 1,
             borderColor: colors().line,
           }}

@@ -1,6 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
-import protobuf from "protobufjs";
+import { createRequire } from "node:module";
 import { compileGrpcSchema } from "./grpc-schema.mjs";
+const require = createRequire(import.meta.url);
+let protobufMod;
+const loadProtobuf = () => (protobufMod ??= require("protobufjs"));
 
 function splitProtoFile(text) {
   const separators = /\s+|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//y;
@@ -67,7 +70,7 @@ export function apipostGrpcSource(input) {
     const content = name === entry ? source.proto : source.files[name];
     return {
       ...splitProtoFile(content),
-      package: protobuf.parse(content).package,
+      package: loadProtobuf().parse(content).package,
     };
   });
   const first = parts[0];

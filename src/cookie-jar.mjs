@@ -1,10 +1,13 @@
 import { selectedEnvironment } from "./environments.mjs";
-import { Cookie, CookieJar } from "tough-cookie";
+import { createRequire } from "node:module";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { acquireFileLock } from "./file-lock.mjs";
 import { throwIfInactive } from "./request-control.mjs";
+const require = createRequire(import.meta.url);
+let toughCookieMod;
+const loadToughCookie = () => (toughCookieMod ??= require("tough-cookie"));
 const maximum = 500;
 function httpURL(value) {
   const u = new URL(value);
@@ -13,6 +16,7 @@ function httpURL(value) {
   return u.href;
 }
 function freshJar() {
+  const { CookieJar } = loadToughCookie();
   return new CookieJar(undefined, {
     prefixSecurity: "strict",
     allowSecureOnLocal: false,
@@ -39,7 +43,7 @@ function restore(cookies) {
   if (!Array.isArray(cookies) || cookies.length > maximum)
     throw Error("Cookie存储格式无效或超过500项");
   for (const row of cookies) {
-    const cookie = Cookie.fromJSON(row);
+    const cookie = loadToughCookie().Cookie.fromJSON(row);
     if (
       !cookie ||
       !cookie.domain ||
@@ -74,7 +78,9 @@ function restore(cookies) {
 function entries(jar) {
   return jar
     .serializeSync()
-    .cookies.filter((row) => Cookie.fromJSON(row).expiryTime() > Date.now());
+    .cookies.filter(
+      (row) => loadToughCookie().Cookie.fromJSON(row).expiryTime() > Date.now(),
+    );
 }
 /** Local-only cookie data, intentionally outside shareable project files/backups. */
 export class ProjectCookieJar {
@@ -253,7 +259,7 @@ export function projectCookieSession(store, project, environmentId) {
 /** Per-iteration copy for load tests; never writes the user's persistent jar. */
 export function memoryCookieSession(state) {
   if (!state) return undefined;
-  const jar = restore(structuredClone(state.cookies));
+  let jar = restore(structuredClone(state.cookies));
   return {
     async header(url, controls = {}) {
       throwIfInactive(controls);
@@ -265,14 +271,16 @@ export function memoryCookieSession(state) {
       url = httpURL(url);
       const rows = Array.isArray(headers) ? headers : [headers];
       if (rows.length > 100) return;
+      const next = restore(entries(jar));
       for (const line of rows) {
         if (typeof line !== "string" || Buffer.byteLength(line) > 4096)
           continue;
         try {
-          storeCookie(jar, line, url);
+          storeCookie(next, line, url);
         } catch {}
       }
-      if (entries(jar).length > maximum) throw Error("Cookie最多500项");
+      if (entries(next).length > maximum) throw Error("Cookie最多500项");
+      jar = next;
     },
   };
 }

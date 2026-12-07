@@ -121,6 +121,8 @@ test("ISO8583 payload snapshots its decode profile before a request can mutate i
 test("ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses", async (t) => {
   const sockets = new Set();
   let corrupt = false;
+  let leaveOpen = false;
+  let replies = 0;
   const server = net.createServer((s) => {
     sockets.add(s);
     s.on("close", () => sockets.delete(s));
@@ -128,8 +130,11 @@ test("ISO8583 real TCP echo reports decoded fields and preserves raw malformed r
     s.on("data", (chunk) => {
       chunks.push(chunk);
       const b = Buffer.concat(chunks);
-      if (b.length >= 2 && b.length === b.readUInt16BE(0) + 2)
-        s.end(corrupt ? b.subarray(0, -1) : b);
+      if (b.length >= 2 && b.length === b.readUInt16BE(0) + 2) {
+        replies++;
+        if (leaveOpen) s.write(b);
+        else s.end(corrupt ? b.subarray(0, -1) : b);
+      }
     });
   });
   server.listen(0, "127.0.0.1");
@@ -160,6 +165,12 @@ test("ISO8583 real TCP echo reports decoded fields and preserves raw malformed r
   assert.equal(invalid.decoded, undefined);
   assert.match(invalid.decodeError, /长度头/);
   assert(invalid.base64.length > 0);
+  leaveOpen = true;
+  const interrupted = await exchangeTCP({ ...input, duration: 150 });
+  assert.equal(interrupted.timedOut, true);
+  assert.equal(interrupted.partial, true);
+  assert.deepEqual(interrupted.decoded.fields, input.message.fields);
+  assert.equal(replies, 3);
 });
 test("ISO8583 HTTP execution and project backup restore reuse the exact packet definition", async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "iso8583-http-")),

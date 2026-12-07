@@ -27,7 +27,7 @@ It does not provide server verification, replay storage or clock synchronization
 OpenAPI exports a Bearer security scheme without credentials. cURL export refuses
 rather than emitting a stale signed token. Postman ASAP import remains unsupported.
 The native Apipost adapter now has a bounded canonical definition contract in
-[ADR-NATIVE-ASAP-CANONICAL-ROUNDTRIP.md](ADR-NATIVE-ASAP-CANONICAL-ROUNDTRIP.md):
+[ADR-NATIVE-ASAP-CANONICAL-ROUNDTRIP.md](../tests/native-asap-definition-roundtrip.test.mjs):
 static original evidence establishes native `exp` as a duration, and conversion
 uses explicit `ttlSeconds`. Adapter implementation is pending ordinary CI
 acceptance; it is not original execution or wire-equivalence validation. The

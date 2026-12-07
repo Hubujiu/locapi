@@ -151,3 +151,93 @@ test("native protocol capture refuses replay and accepts only the matching owned
     "GET /projects/owner/protocol-runs?type=sse",
   ]);
 });
+
+for (const action of ["connect", "send"] as const) {
+  for (const held of ["storage", "network"] as const) {
+    test(`native stop takes effect during ${action} with a held ${held} receipt`, async () => {
+      let release!: () => void, reached!: () => void;
+      const waiting = new Promise<void>((resolve) => (reached = resolve));
+      const hold = new Promise<void>((resolve) => (release = resolve));
+      const calls: string[] = [];
+      let intentId = "";
+      const phase = action === "connect" ? "starting" : "sending";
+      const snapshot = {
+        id: sessionId,
+        type: "tcp",
+        state: "open",
+        events: [],
+      };
+      const native = createNativeProtocolSession(
+        {
+          serviceInstance: () => instanceId,
+          async api(path: string) {
+            const operation = path.endsWith("/stop")
+              ? "stop"
+              : path.endsWith("/send")
+                ? "send"
+                : "connect";
+            calls.push(operation);
+            if (operation === action && held === "network") {
+              reached();
+              await hold;
+            }
+            if (operation === "send") return snapshot;
+            return {
+              instanceId,
+              intentId,
+              sessionId,
+              retry_safe: false,
+              phase: operation === "stop" ? "cancelled" : "started",
+              session: {
+                ...snapshot,
+                state: operation === "stop" ? "closed" : "open",
+              },
+            };
+          },
+        },
+        {
+          getItem: async () => null,
+          async setItem(_key: string, value: string) {
+            const marker = JSON.parse(value);
+            intentId = marker.intentId;
+            if (held === "storage" && marker.phase === phase) {
+              reached();
+              await hold;
+            }
+          },
+        },
+      );
+      let pending: Promise<void> | undefined;
+      try {
+        await native.initialize();
+        const start = native.connect({
+          type: "tcp",
+          host: "127.0.0.1",
+          port: 1234,
+        });
+        if (action === "send") await start;
+        pending = action === "send" ? native.send("one") : start;
+        await waiting;
+        expect(native.canStop()).toBe(true);
+        const stopped = native.stop();
+        expect(native.canStop()).toBe(false);
+        await native.stop();
+        await stopped;
+        expect(native.view()?.phase).toBe("closed");
+        release();
+        await pending;
+        expect(native.view()?.phase).toBe("closed");
+        expect(native.view()?.uncertainDelivery).toBe(action === "send");
+        expect(calls).toEqual([
+          ...(action === "send" ? ["connect"] : []),
+          ...(held === "network" ? [action] : []),
+          "stop",
+        ]);
+      } finally {
+        release();
+        await pending?.catch(() => {});
+        native.dispose();
+      }
+    });
+  }
+}

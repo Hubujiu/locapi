@@ -1,4 +1,4 @@
-import { cleanup, mount } from "nsh";
+import { cleanup, mount, platform } from "nsh";
 import { Application, Window } from "nsh/desktop";
 import { desktopServices } from "./desktop-services.js";
 import { Workbench } from "./Workbench";
@@ -12,15 +12,23 @@ mount(() => {
   });
   cleanup(offReopen);
   cleanup(offQuit);
+  const customWindowControls = platform.os === "windows";
+  const closeWindow = () => host.close();
   return (
     <Window
       id="main"
+      frame={customWindowControls ? "none" : "default"}
       titleBar={{ style: "hidden", height: 48 }}
       backdrop="popover"
       closeOnPress={false}
-      onClosePress={() => host.close()}
+      onClosePress={closeWindow}
     >
-      {() => <Workbench desktop={host.desktop} />}
+      {() => (
+        <Workbench
+          desktop={host.desktop}
+          onWindowClose={customWindowControls ? closeWindow : undefined}
+        />
+      )}
     </Window>
   );
 });

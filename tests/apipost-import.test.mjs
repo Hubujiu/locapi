@@ -2,6 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { importDocument } from "../src/core.mjs";
+test("first-party installation graphs exclude the historical fixture converter", async () => {
+  for (const filename of [
+    "../package-lock.json",
+    "../desktop/package-lock.json",
+  ]) {
+    const { packages } = JSON.parse(
+      await readFile(new URL(filename, import.meta.url), "utf8"),
+    );
+    for (const [installed, metadata] of Object.entries(packages)) {
+      assert.notEqual(
+        installed.split("node_modules/").at(-1),
+        "swagger2apipost",
+      );
+      assert.notEqual(metadata.name, "swagger2apipost");
+    }
+  }
+});
 test("imports an actual official swagger2apipost0.1.89 conversion fixture", async () => {
   const fixture = JSON.parse(
     await readFile(

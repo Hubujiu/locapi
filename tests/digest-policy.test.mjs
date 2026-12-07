@@ -6,7 +6,7 @@ import http from "node:http";
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { digestChallengePolicy, digestAuthorization } from "../src/digest.mjs";
-import { validateAuth, authTypes } from "../public/auth-model.js";
+import { validateAuth, authTypes } from "../src/shared/auth-model.js";
 import { executeRequest } from "../src/runtime.mjs";
 import { normalizeRequest, runPlan } from "../src/core.mjs";
 

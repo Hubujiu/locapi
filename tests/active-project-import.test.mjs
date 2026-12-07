@@ -597,3 +597,29 @@ test("authenticated source API uses real Basic/Bearer/API-key HTTP and forgets c
   );
   assert.equal(seen.length, 4);
 });
+
+test("ten sources and a 24-hour interval are accepted and only the latest twenty runs survive reload", async (t) => {
+  const f = await fixture(t);
+  const sources = Array.from({ length: 10 }, (_, index) => ({
+    ...f.definition,
+    id: "feed-" + index,
+    intervalSeconds: 86400,
+  }));
+  assert.deepEqual(normalizeAutoImports(sources), sources);
+  assert.throws(() =>
+    normalizeAutoImports([...sources, { ...sources[0], id: "feed-10" }]),
+  );
+  await f.manager.activate(f.project.id);
+  const completed = [];
+  for (let index = 0; index < 21; index++) {
+    f.advance(1);
+    completed.push(await f.manager.run(f.project.id, f.definition.id));
+  }
+  const persisted = await new Store(f.root).get(f.project.id);
+  assert.deepEqual(
+    persisted.settings.autoImportRuns,
+    completed.slice(1).reverse(),
+  );
+  assert.equal(persisted.requests.length, 1);
+  assert.equal(f.requests, 21);
+});

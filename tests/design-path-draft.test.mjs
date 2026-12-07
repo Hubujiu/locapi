@@ -1,14 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  createDesignPathDrafts,
+  boundDesignPathNames,
   designPathNames,
-  designPathTable,
-  usesDesignPathDraft,
-} from "../public/design-path-draft.js";
-import { requestParameterTabs } from "../public/http-request-parameter-tabs.js";
-import { serializeRequestPath } from "../src/path-serialization.mjs";
-import { exportOpenAPI, normalizeRequest } from "../src/core.mjs";
+} from "../src/shared/design-path-model.js";
 
 const absolute = "http://127.0.0.1:38982/verification";
 test("recognizes only whole braced path segments; handles duplicates without binding non-path/partial text", () => {
@@ -29,130 +24,27 @@ test("recognizes only whole braced path segments; handles duplicates without bin
   assert.deepEqual(designPathNames("ftp://example.invalid/{id}"), []);
 });
 
-test("prunes only untouched own rows; never loses authored examples, existing definitions, or loaded rows", () => {
-  const owner = { configRevision: 1 };
-  const authored = {
-    key: "manual",
-    value: "0001",
-    schema: { type: "string", minLength: 2 },
-  };
-  const request = { url: "/{manual}/{one}/{two}", path: [authored] };
-  const state = createDesignPathDrafts();
-  assert.equal(state.sync(owner, request), true);
-  assert.equal(state.isLinked(owner, request, authored), false);
-  assert.deepEqual(
-    request.path.map(({ key }) => key),
-    ["manual", "one", "two"],
-  );
-  const one = request.path[1],
-    two = request.path[2];
-  one.value = "0007";
-  assert.equal(state.isLinked(owner, request, one), true);
-  request.url = "/{three}";
-  assert.equal(state.sync(owner, request), true);
-  assert.equal(request.path.includes(one), true);
-  assert.equal(request.path.includes(two), false);
-  assert.equal(state.isLinked(owner, request, one), false);
-  assert.strictEqual(request.path[0], authored);
-  assert.equal(one.value, "0007");
-  owner.configRevision++;
-  request.url = "/";
-  assert.equal(state.sync(owner, request), false);
-  assert.deepEqual(
-    request.path.map(({ key }) => key),
-    ["manual", "one", "three"],
-  );
-  const other = { ...request, url: "/{id}", path: [] };
-  state.sync(owner, other);
-  const reloaded = structuredClone(other);
-  reloaded.url = "/";
-  assert.equal(state.sync(owner, reloaded), false);
-  assert.equal(reloaded.path[0].key, "id");
-});
-
-test("ownership-only detach repaints the same kept row and cannot relink it on reintroduction", () => {
-  const owner = { configRevision: 1 };
-  const request = { url: "/{id}/{same}", path: [] };
-  const state = createDesignPathDrafts();
-  assert.equal(state.isLinked(owner, request, {}), false);
-  assert.equal(state.sync(owner, request), true);
-  const array = request.path;
-  const [edited, unchanged] = array;
-  edited.value = "0007";
-  request.url = "/:id/{same}/{same}?x={ignored}#fragment";
-  assert.equal(state.sync(owner, request), true);
-  assert.strictEqual(request.path, array);
-  assert.equal(edited.value, "0007");
-  assert.equal(state.isLinked(owner, request, edited), false);
-  assert.equal(state.isLinked(owner, request, unchanged), true);
-  request.url = "/{id}/{same}";
-  assert.equal(state.sync(owner, request), false);
-  assert.strictEqual(request.path, array);
-  assert.equal(state.isLinked(owner, request, edited), false);
-});
-
-test("guards compatibility-owned path definitions and exports plain rows using the existing runtime contract", () => {
-  const request = normalizeRequest({
-    name: "Path fixture",
-    url: absolute + "/{id}",
-  });
-  assert.equal(
-    usesDesignPathDraft({ settings: { nativeInheritance: {} } }, request),
-    false,
-  );
-  for (const options of [
-    { graphqlEditorVersion: 1 },
-    { nativeInheritance: {} },
-    { scriptURLRuntime: {} },
-    { scriptURLMode: "sdk" },
-    { path: [{ key: "id", pathSerialization: { version: 1 } }] },
-  ]) {
-    assert.equal(usesDesignPathDraft({}, { ...request, ...options }), false);
-  }
-  const owner = { name: "Path fixture", requests: [request] };
-  createDesignPathDrafts().sync(owner, request);
-  request.path[0].value = "0007";
-  assert.equal(serializeRequestPath(request), absolute + "/0007");
-  assert.deepEqual(
-    exportOpenAPI(owner).paths["/verification/{id}"].get.parameters,
-    [
-      {
-        name: "id",
-        in: "path",
-        required: true,
-        description: "",
-        schema: { type: "string" },
-        example: "0007",
-      },
-    ],
-  );
-});
-
-test("Debug Path displays the same real row metadata and counts named rows only in the ordinary projection", () => {
+test("a loaded path row binds to one current placeholder without claiming ambiguous or imported parameters", () => {
   const request = {
-    url: "/{id}",
-    path: [{ key: "", value: "manual" }],
-    bodyType: "none",
+    url: absolute + "/{loaded}/{duplicate}/{again}/{again}?copy={query}",
+    path: [
+      { key: "loaded", value: "A42" },
+      { key: "duplicate", value: "first" },
+      { key: "duplicate", value: "second", enabled: false },
+      { key: "again", value: "repeated path segment" },
+      { key: "query", value: "outside the path" },
+    ],
   };
-  const owner = { configRevision: 1 };
-  const drafts = createDesignPathDrafts();
-  drafts.sync(owner, request);
-  const render = (debug) =>
-    designPathTable(
-      request.path,
-      (row) => drafts.isLinked(owner, request, row),
-      String,
-      { debug },
-    );
-  assert.match(render(true), /debug-path-pairs/);
-  assert.match(render(true), /data-pair="path:1:key"[^>]*readonly/);
-  assert.match(render(true), /role="img" aria-label="必填"[^>]*>\*/);
-  assert.match(render(true), /data-remove-pair="path:0"/);
-  assert.doesNotMatch(render(true), /data-remove-pair="path:1"/);
-  assert.doesNotMatch(render(false), /debug-path-/);
-  assert.match(
-    requestParameterTabs(request, "path", true),
-    />Path \(1\)<\/button>/,
+  const before = structuredClone(request);
+  assert.deepEqual([...boundDesignPathNames({}, request)], ["loaded", "again"]);
+  assert.deepEqual(
+    [...boundDesignPathNames({}, { ...request, url: absolute + "/{again}" })],
+    ["again"],
   );
-  assert.match(requestParameterTabs(request, "path"), />Path \(2\)<\/button>/);
+  assert.equal(boundDesignPathNames({}, { ...request, scriptURLMode: "sdk" }).size, 0);
+  assert.equal(
+    boundDesignPathNames({ settings: { nativeInheritance: {} } }, request).size,
+    0,
+  );
+  assert.deepEqual(request, before);
 });

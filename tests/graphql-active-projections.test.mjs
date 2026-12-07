@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { newGraphQLEditorRequest } from "../public/graphql-editor.js";
+import { newGraphQLEditorRequest } from "../src/shared/graphql-editor.js";
 import { snapshotPlan } from "../src/core.mjs";
 import { materializeLivePlan } from "../src/live-plan-materialize.mjs";
 import { createMCP } from "../src/mcp.mjs";

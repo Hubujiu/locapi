@@ -1,5 +1,5 @@
-import { Scroll, View, signal } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { Scroll, View, cleanup, signal, type ViewRef } from "nsh";
+import { confirmDialog, confirmDialogOpen } from "./ConfirmDialog";
 import {
   caption,
   Button,
@@ -19,6 +19,9 @@ export function RecycleBin(p: { w: Workspace }) {
     size = signal(10),
     selected = signal<string[]>([]),
     pending = signal(false);
+  let restoreSelectedButton: ViewRef | undefined;
+  let focusTimer: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(focusTimer));
   const key = (entry: RecordData) => entry.kind + ":" + entry.id;
   const matching = () =>
     w
@@ -31,6 +34,15 @@ export function RecycleBin(p: { w: Workspace }) {
   const rows = () => matching().slice((page() - 1) * size(), page() * size());
   const chosen = () =>
     w.trashEntries().filter((e) => selected().includes(key(e)));
+  function outsideCurrentPage(entries: RecordData[]) {
+    const visible = new Set(rows().map(key));
+    return entries.filter((entry) => !visible.has(key(entry))).length;
+  }
+  const outsidePage = () => outsideCurrentPage(chosen());
+  const selectionCount = (count: number) =>
+    caption("已选 {count} 项").replace("{count}", String(count));
+  const outsidePageCount = (count: number) =>
+    caption("其中 {count} 项不在当前页").replace("{count}", String(count));
   const removable = (list: RecordData[]) =>
     list.filter((e) => e.kind !== "project");
   function selection(entries: RecordData[], on: boolean) {
@@ -41,22 +53,29 @@ export function RecycleBin(p: { w: Workspace }) {
         : selected().filter((id) => !ids.includes(id)),
     );
   }
-  async function perform(action: "restore" | "purge", entries: RecordData[]) {
+  async function perform(
+    action: "restore" | "purge",
+    entries: RecordData[],
+    trigger?: ViewRef,
+  ) {
     const owner = w.project(),
       count = entries.length;
     if (!count || !owner || pending()) return;
     const restore = action === "restore",
       title = restore ? "恢复回收站资源" : "彻底删除回收站资源";
+    const hidden = outsideCurrentPage(entries);
+    clearTimeout(focusTimer);
     pending.set(true);
     try {
-      const answer = await AlertDialog.show({
+      const answer = await confirmDialog.show({
         title,
         description:
           (restore ? "确认恢复" : "永久删除") +
           (count === 1
             ? "「" + entries[0].name + "」"
             : "所选 " + count + " 项资源") +
-          (restore ? "？" : "？此操作无法撤销。"),
+          (restore ? "？" : "？此操作无法撤销。") +
+          (hidden ? "\n" + outsidePageCount(hidden) + "。" : ""),
         actions: [
           { id: "cancel", label: "取消", role: "cancel" },
           {
@@ -66,7 +85,13 @@ export function RecycleBin(p: { w: Workspace }) {
           },
         ],
       });
-      if (answer.action !== "ok") return;
+      if (answer.action !== "ok") {
+        if (trigger)
+          focusTimer = setTimeout(() => {
+            if (w.project() === owner && !confirmDialogOpen()) trigger.focus();
+          }, 35);
+        return;
+      }
       if (w.project() !== owner) throw Error("项目已变化，请重新确认");
       if (restore) {
         for (const entry of entries) {
@@ -127,7 +152,16 @@ export function RecycleBin(p: { w: Workspace }) {
                 )
               }
             />
-            <Label color={colors().muted}>已选 {chosen().length} 项</Label>
+            <Button
+              id="trash-clear-selection"
+              label={caption("清除选择")}
+              disabled={pending() || !chosen().length}
+              onPress={() => selected.set([])}
+            />
+            <Label id="trash-selection-count" wrap size={12} color={colors().secondary}>
+              {selectionCount(chosen().length)}
+              {outsidePage() ? " · " + outsidePageCount(outsidePage()) : ""}
+            </Label>
           </View>
           <Scroll style={{ flex: 1, minHeight: 0 }}>
             <Each of={rows()} key={key}>
@@ -248,10 +282,14 @@ export function RecycleBin(p: { w: Workspace }) {
               onPress={() => w.act(() => perform("purge", removable(chosen())))}
             />
             <Button
+              id="trash-restore-selected"
               label={caption("恢复所选")}
               primary
+              bind={(view) => (restoreSelectedButton = view)}
               disabled={pending() || !chosen().length}
-              onPress={() => w.act(() => perform("restore", chosen()))}
+              onPress={() =>
+                w.act(() => perform("restore", chosen(), restoreSelectedButton))
+              }
             />
           </View>
         </View>

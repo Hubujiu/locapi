@@ -1,9 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  parameterDefinitionsFromRequests,
   parseParameterImport,
   previewParameterImport,
 } from "../src/parameter-dictionary.mjs";
+import {
+  builtinParameterDescription,
+  builtinParameters,
+  effectiveParameterDictionary,
+  matchesDictionarySearch,
+} from "../src/shared/dictionary-parameter-model.js";
 test("parameter dictionary imports KV, JSON and bounded MySQL column definitions without executing SQL", () => {
   assert.equal(
     parseParameterImport("name: 姓名\nage: 年龄", "kv")[1].key,
@@ -26,6 +33,25 @@ test("parameter dictionary imports KV, JSON and bounded MySQL column definitions
     /CREATE TABLE/,
   );
 });
+test("KV naming styles normalize keys before dictionary duplicate detection", () => {
+  const source = "audit_HTTP_code: First\nauditHttpCode: Second\n用户_ID: Label: preserved";
+  assert.deepEqual(
+    parseParameterImport(source, "kv").map(({ key }) => key),
+    ["audit_HTTP_code", "auditHttpCode", "用户_ID"],
+  );
+  for (const [naming, key, mixedKey] of [
+    ["camel", "auditHttpCode", "用户Id"],
+    ["pascal", "AuditHttpCode", "用户Id"],
+    ["snake", "audit_http_code", "用户_id"],
+  ]) {
+    const entries = parseParameterImport(source, "kv", naming);
+    const preview = previewParameterImport(entries, [{ key, type: "string" }]);
+    assert.deepEqual(
+      preview.map(({ entry, duplicate }) => [entry.key, entry.description, duplicate]),
+      [[key, "First", true], [mixedKey, "Label: preserved", false]],
+    );
+  }
+});
 test("dictionary preview chooses complete source duplicates and flags existing key/type conflicts", () => {
   const preview = previewParameterImport(
     [
@@ -41,9 +67,65 @@ test("dictionary preview chooses complete source duplicates and flags existing k
   assert.equal(preview[1].duplicate, false);
 });
 
+test("built-in dictionary includes telephone aliases and preserves custom priority and opt-in", () => {
+  assert.equal(new Set(builtinParameters.map(({ id }) => id)).size, 22);
+  assert.deepEqual(
+    builtinParameters.filter((entry) => matchesDictionarySearch(entry, "电话号码")).map(({ key }) => key),
+    ["telephone", "tel"],
+  );
+  const custom = { key: "tel", type: "string", description: "Work number" };
+  const project = { parameterDictionary: [custom], settings: { builtinDictionary: false } };
+  assert.deepEqual(effectiveParameterDictionary(project), [custom]);
+  project.settings.builtinDictionary = true;
+  const entries = effectiveParameterDictionary(project);
+  assert.deepEqual(entries.filter(({ key }) => key === "tel"), [custom]);
+  assert.equal(entries.find(({ key }) => key === "page").default, 1);
+  assert.equal(entries.find(({ key }) => key === "password").example, undefined);
+  assert.equal(builtinParameterDescription(project, { key: "telephone" }), "电话号码");
+  assert.equal(builtinParameterDescription(project, { key: "tele" }), "");
+  assert.equal(builtinParameterDescription(project, { key: "tel" }), "");
+  assert.equal(builtinParameterDescription(project, { key: "telephone", description: "Office" }), "");
+  project.settings.builtinDictionary = false;
+  assert.equal(builtinParameterDescription(project, { key: "telephone" }), "");
+});
+
+test("dictionary search includes notes and keeps name and description matches", () => {
+  const entry = { key: "auditSeed", note: "Audit note", description: "Review ID" };
+  assert.equal(matchesDictionarySearch(entry, " audit NOTE "), true);
+  assert.equal(matchesDictionarySearch(entry, "Seed"), true);
+  assert.equal(matchesDictionarySearch(entry, "review"), true);
+  assert.equal(matchesDictionarySearch(entry, "missing note"), false);
+  assert.equal(matchesDictionarySearch({ key: "legacy" }, ""), true);
+});
+
+test("request dictionary extraction reads enabled definitions without copying request values", () => {
+  const requests = [
+    { id: "empty", query: [] },
+    {
+      id: "first",
+      query: [{ key: "page", value: "12" }, { key: "inactive", enabled: false }],
+      headers: [{ key: "X-Sample", value: "value-only" }],
+      form: [{ key: "inactiveForm" }],
+    },
+    { id: "second", query: [{ key: "page", description: "Page index" }],
+      path: [{ key: "id", required: true, schema: { type: "integer", default: 7 } }] },
+    { id: "deleted", deletedAt: "2026-12-07", query: [{ key: "gone" }] },
+  ];
+  const entries = parameterDefinitionsFromRequests(requests, ["first", "second", "first"]);
+  const preview = previewParameterImport(entries, [{ key: "X-Sample", type: "string" }]);
+  assert.deepEqual(preview.map(({ entry, duplicate }) => [entry.key, entry.type, duplicate]), [
+    ["page", "string", false], ["X-Sample", "string", true], ["id", "integer", false],
+  ]);
+  assert.equal(preview[0].entry.description, "Page index");
+  assert.equal(preview[2].entry.required, true);
+  assert.ok(preview.every(({ entry }) => !("example" in entry) && !("default" in entry)));
+  assert.deepEqual(parameterDefinitionsFromRequests(requests, ["empty"]), []);
+  assert.throws(() => parameterDefinitionsFromRequests(requests, ["deleted"]), /所选接口已变化/);
+});
+
 test("body helper inserts typed dictionary fields without overwriting or prototype mutation", async () => {
   const { insertDictionaryField } = await import(
-    "../public/dictionary-view.js"
+    "../src/shared/dictionary-parameter-model.js"
   );
   assert.deepEqual(
     JSON.parse(
@@ -83,8 +165,11 @@ test("body helper inserts typed dictionary fields without overwriting or prototy
 });
 
 test("explicit null dictionary defaults and enums are preserved rather than replaced by examples", async () => {
-  const { dictionaryValue, insertDictionaryField } = await import(
-    "../public/dictionary-view.js"
+  const { dictionaryValue } = await import(
+    "../src/shared/dictionary-parameter-model.js"
+  );
+  const { insertDictionaryField } = await import(
+    "../src/shared/dictionary-parameter-model.js"
   );
   assert.equal(
     dictionaryValue({ type: "string", default: null, example: "wrong" }),

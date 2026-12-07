@@ -1,4 +1,4 @@
-import { schemaChildMode } from "../public/schema-positions.js";
+import { schemaChildMode } from "./shared/schema-positions.js";
 const referenceModes = new Set([
   "generic",
   "schema",

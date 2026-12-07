@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { computed, Scroll, signal, View } from "nsh";
 import {
   TextView,
@@ -234,7 +235,7 @@ export function StaticResponse(p: { source: string }) {
       style={{
         padding: 16,
         backgroundColor: "#ffffff",
-        borderRadius: 5,
+        borderRadius: cornerRadius,
         minHeight: 200,
       }}
     >

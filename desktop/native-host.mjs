@@ -10,13 +10,14 @@ import { pipeline } from "node:stream/promises";
 import {
   readDocumentShares,
   selectedShareProject,
-} from "../public/document-share-model.js";
-import { exportDocumentation } from "../public/document-export.js";
+} from "../src/shared/document-share-model.js";
+import { exportDocumentation } from "../src/shared/document-export.js";
 import { systemPickers } from "./system-pickers.mjs";
 import { chooseImportDirectory } from "./native-import-directory.mjs";
 import { DOMParser } from "@xmldom/xmldom";
-import { inferSchemaFromXML } from "../public/schema-inference.js";
+import { inferSchemaFromXML } from "../src/shared/schema-inference.js";
 import { terminalLaunch } from "./terminal.mjs";
+import { generateJavaScriptModel, generateModelFiles, generatePythonModel } from "./model-code-languages.mjs";
 
 // These actions belong to the desktop window. The project service and its API
 // stay usable independently, including when several browsers share a project.
@@ -25,10 +26,12 @@ export async function openNativeHost({
   preferences,
   fileDialogs,
   pickerDirectory,
+  pickerOwnerProcess,
 }) {
   const key = randomBytes(32).toString("hex");
   let address;
-  const dialogs = fileDialogs ?? systemPickers(pickerDirectory);
+  const dialogs =
+    fileDialogs ?? systemPickers(pickerDirectory, pickerOwnerProcess);
   const pickerPaths = new Set(
     [
       "save-file",
@@ -133,6 +136,21 @@ export async function openNativeHost({
       if (url.pathname === "/api/desktop/infer-xml") {
         const { source } = await readArgs(req, 512 * 1024);
         reply(res, 200, inferSchemaFromXML(source, DOMParser));
+        return;
+      }
+      if (url.pathname === "/api/desktop/generate-python") {
+        const args = await readArgs(req, 1024 * 1024 + 8192);
+        reply(res, 200, await generatePythonModel(args));
+        return;
+      }
+      if (url.pathname === "/api/desktop/generate-javascript") {
+        const args = await readArgs(req, 1024 * 1024 + 8192);
+        reply(res, 200, await generateJavaScriptModel(args));
+        return;
+      }
+      if (url.pathname === "/api/desktop/generate-model-files") {
+        const args = await readArgs(req, 1024 * 1024 + 8192);
+        reply(res, 200, await generateModelFiles(args));
         return;
       }
       if (url.pathname === "/api/desktop/save-file") {

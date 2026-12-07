@@ -3,9 +3,175 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { generateModelFiles } from "./model-code-languages.mjs";
 import { openNativeHost } from "./native-host.mjs";
 import { openWorkbenchPreferences } from "./workbench-preferences.mjs";
 import { localSession } from "./native-ui/session.js";
+
+test("C, C# and C++ model files include their expected entry points", async () => {
+  const schema = {
+    type: "object",
+    properties: {
+      id: { type: "string" },
+      result: { anyOf: [{ type: "string" }, { type: "integer" }] },
+    },
+    required: ["id"],
+  };
+  const generate = (format, options) =>
+    generateModelFiles({ schema, name: "AuditEnvelope", format, options });
+
+  const c = await generate("cjson", { "source-style": "multi-source" });
+  assert.equal(c[0].name, "AuditEnvelope.h");
+  assert.ok(c.some((file) => file.name === "AuditEnvelope.c"));
+
+  const [csharp] = await generate("csharp", { framework: "SystemTextJson" });
+  assert.match(csharp.text, /Settings = new JsonSerializerOptions\(/);
+  await assert.rejects(generate("csharp", {
+    framework: "SystemTextJson",
+    "csharp-version": "6",
+  }), /C# 8/);
+  const [types] = await generate("csharp", { features: "types" });
+  assert.doesNotMatch(types.text, /^namespace\s/m);
+
+  const cpp = await generate("cpp", { boost: false, "source-style": "multi-source" });
+  assert.equal(cpp[0].name, "Generators.hpp");
+  assert.match(cpp[0].text, /#include "AuditEnvelope.hpp"/);
+  const cppTypes = await generate("cpp", { boost: false, "source-style": "multi-source", "just-types": true });
+  assert.equal(cppTypes[0].name, "AuditEnvelope.hpp");
+  assert.match(cppTypes[0].text, /#include <string>/);
+  assert.doesNotMatch(cppTypes[0].text, /using nlohmann::json/);
+});
+
+test("Crystal, Dart and Elixir preserve model export options and file names", async () => {
+  const schema = {
+    type: "object",
+    properties: { "wire-id": { type: "string" }, state: { enum: ["ready", "queued"] } },
+    required: ["wire-id", "state"],
+  };
+  const generate = async (format, options) => (await generateModelFiles({
+    schema, name: "AuditEnvelope", format, options,
+  }))[0];
+
+  const crystal = await generate("crystal");
+  assert.equal(crystal.name, "AuditEnvelope.cr");
+  assert.match(crystal.text, /JSON::Field\(key: "wire-id"\)/);
+
+  const dart = await generate("dart", { "use-freezed": true, "part-name": "WireAudit" });
+  assert.equal(dart.name, "wire_audit.dart");
+  assert.match(dart.text, /part 'wire_audit\.freezed\.dart'/);
+  const oldDart = await generate("dart", { "null-safety": false });
+  assert.match(oldDart.text, /^\/\/ @dart=2\.9\b/);
+  assert.doesNotMatch(oldDart.text, /late Map<T, String>/);
+
+  const elixir = await generate("elixir", { namespace: "Audit.Wire", "just-types": true });
+  assert.equal(elixir.name, "AuditEnvelope.ex");
+  assert.match(elixir.text, /defmodule Audit\.Wire\.AuditEnvelope do/);
+  assert.match(elixir.text, /@type t :: :queued \| :ready/);
+  assert.doesNotMatch(elixir.text, /Jason\./);
+});
+
+test("Elm and Haskell export standalone modules and Flow exports checked converters", async () => {
+  const schema = {
+    type: "object",
+    properties: {
+      rows: { type: "array", items: { type: "object", properties: { wire_id: { type: "string" } }, required: ["wire_id"] } },
+      state: { enum: ["ready", "queued"] },
+    },
+    required: ["rows", "state"],
+  };
+  const generate = async (format, options) => (await generateModelFiles({
+    schema, format, options, name: "AuditEnvelope",
+  }))[0];
+  const elm = await generate("elm", { module: "Audit.Wire", "just-types": true });
+  assert.equal(elm.name, "Wire.elm");
+  assert.match(elm.text, /^module Audit\.Wire exposing \(\.\.\)/);
+  assert.match(elm.text, /import Array exposing \(Array\)/);
+  const hs = await generate("haskell", { module: "Audit.Wire", "just-types": true });
+  assert.equal(hs.name, "Wire.hs");
+  assert.match(hs.text, /module Audit\.Wire where/);
+  assert.doesNotMatch(hs.text, /decodeTopLevel|instance FromJSON/);
+  const hsFull = await generate("haskell");
+  assert.match(hsFull.text, /parseText _ = fail/);
+  const flow = await generate("flow", { readonly: true, converters: "all-objects" });
+  assert.match(flow.text, /\+wire_id:/);
+  assert.match(flow.text, /Object\.hasOwn\(/);
+  assert.match(flow.text, /module\.exports = \{\n(?:[^}]*\n)?\s+to\w+,[^}]*\n\s+to\w+,/);
+  await assert.rejects(generate("flow", { "nice-property-names": true, "runtime-typecheck": false }), /运行时转换/);
+});
+
+test("Objective-C headers and implementation match and PHP and Pike retain model conversion", async () => {
+  const schema = {
+    type: "object",
+    properties: {
+      result: { anyOf: [{ type: "string" }, { type: "integer" }] },
+      entry: { type: "object", properties: { count: { type: "integer" } }, required: ["count"] },
+    },
+    required: ["entry"],
+  };
+  const generate = (format, options) => generateModelFiles({
+    schema, format, options, name: "AuditEnvelope",
+  });
+  const objc = await generate("objc", { "class-prefix": "API", functions: true });
+  assert.deepEqual(objc.map(({ name }) => name), ["APIAuditEnvelope.h", "APIAuditEnvelope.m"]);
+  assert.match(objc[1].text, /#import "APIAuditEnvelope.h"/);
+  assert.match(objc[1].text, /if \(error == NULL\) error = &localError/);
+  const [php] = await generate("php", { "fast-get": true, "with-set": true });
+  assert.match(php.text, /private int\|string\|null \$result/);
+  assert.match(php.text, /\$obj->\{'result'\} \?\? null/);
+  assert.doesNotMatch(php.text, /::validate\w+\(\$this->\w+, true\)/);
+  const [pike] = await generate("pike");
+  assert.equal(pike.name, "AuditEnvelope.pmod");
+  assert.match(pike.text, /result\.entry = \w+_from_JSON\(json\["entry"\]\);/);
+});
+
+test("Scala 3 frameworks and Smithy generate named artifacts with intact field names", async () => {
+  const schema = {
+    type: "object",
+    properties: {
+      "wire-id": { type: "string" },
+      matrix: { type: "array", items: { type: "array", items: { type: "integer" } } },
+      result: { anyOf: [{ type: "string" }, { type: "integer" }] },
+    },
+    required: ["wire-id", "matrix"],
+  };
+  const generate = (format, options) => generateModelFiles({
+    schema, format, options, name: "AuditEnvelope",
+  });
+  const [types] = await generate("scala3", { package: "audit.wire" });
+  assert.equal(types.name, "AuditEnvelope.scala");
+  assert.match(types.text, /^package audit\.wire/m);
+  assert.doesNotMatch(types.text, /derives/);
+  const [circe] = await generate("scala3", { framework: "circe" });
+  const [upickle] = await generate("scala3", { framework: "upickle" });
+  assert.match(circe.text, /derives Encoder\.AsObject, Decoder/);
+  assert.match(upickle.text, /derives OptionPickler\.ReadWriter/);
+  const [smithy] = await generate("smithy4a", { package: "audit.wire" });
+  assert.equal(smithy.name, "AuditEnvelope.smithy");
+  assert.match(smithy.text, /@jsonName\("wire-id"\)\n    @required/);
+  assert.match(smithy.text, /@alloy#untagged\nunion /);
+  assert.match(smithy.text, /list _Collection1 \{\n    member: _Collection2\n\}/);
+  await assert.rejects(generate("smithy4a", { package: "audit..wire" }), /命名空间/);
+});
+
+test("Swift exports separate sources, preserves wire keys, and guards legacy Sendable conformance", async () => {
+  const schema = {
+    type: "object",
+    properties: {
+      http_api_id: { type: "string" },
+      state: { enum: ["ready", "queued"] },
+    },
+    required: ["http_api_id", "state"],
+  };
+  const files = await generateModelFiles({ schema, name: "AuditEnvelope", format: "swift", options: {
+    "multi-file-output": true, "type-prefix": "Wire", "coding-keys": false,
+    "coding-keys-protocol": "CaseIterable", "optional-enums": true, "swift5-compatibility": true, sendable: true,
+  } });
+  assert.equal(files[0].name, "WireAuditEnvelope.swift");
+  assert.match(files[0].text, /case httpAPIID = "http_api_id"/);
+  assert.match(files[0].text, /enum CodingKeys: String, CodingKey, CaseIterable/);
+  assert.match(files[0].text, /#if compiler\(>=5\.5\)\nextension WireAuditEnvelope: Sendable/);
+  assert.equal(files.filter((file) => file.text.includes("struct OptionallyDecodable")).length, 1);
+});
 
 test("desktop exports respect the user's destination and cancellation, and preferences survive restart", async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "native-window-"));
@@ -90,6 +256,35 @@ test("desktop exports respect the user's destination and cancellation, and prefe
   assert.deepEqual(schema.example, {
     order: { $: { code: "A" }, item: ["one", "two"] },
   });
+  const pythonOptions = {
+    version: "3.7",
+    classesOnly: false,
+    pythonNames: true,
+    pydantic: true,
+  };
+  const pythonArgs = {
+    name: "AuditModel",
+    schema: {
+      type: "object",
+      properties: { wireField: { type: "string" } },
+      required: ["wireField"],
+    },
+    options: pythonOptions,
+  };
+  const python = await call("generate-python", JSON.stringify(pythonArgs));
+  assert.equal(python.status, 200);
+  const pythonCode = await python.json();
+  assert.match(pythonCode, /class AuditModel\(BaseModel\):/);
+  assert.match(pythonCode, /return AuditModel\(wire_field=wire_field\)/);
+  assert.match(pythonCode, /result\["wireField"\]/);
+  const unsupportedPython = await call(
+    "generate-python",
+    JSON.stringify({
+      ...pythonArgs,
+      options: { ...pythonOptions, version: "3.5" },
+    }),
+  );
+  assert.equal(unsupportedPython.status, 400);
   assert.notEqual(
     (
       await call(

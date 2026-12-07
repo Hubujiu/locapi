@@ -1,5 +1,8 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { endpointMethods } from "../../src/shared/http-methods.js";
+import { httpMethodColor } from "./http-method-colors";
 import { Picker, View, cleanup, signal, windowSize, type JSX } from "nsh";
-import { scriptDialectNotice } from "../../public/script-dialect-model.js";
+import { scriptDialectNotice } from "../../src/shared/script-dialect-model.js";
 import { Button, Choice, Field, Label, colors, options, row } from "./controls";
 import { AuthScope } from "./ProjectParameters";
 import { ShareCheck } from "./SharePicker";
@@ -36,7 +39,8 @@ function Line(p: {
   label: string;
   value: any;
   change: (v: string) => void;
-  values?: string[];
+  values?: readonly string[];
+  valueColor?: (value: string) => string;
   long?: boolean;
   secret?: boolean;
   bind?: (v: any) => void;
@@ -66,6 +70,7 @@ function Line(p: {
             label={p.label}
             value={String(p.value ?? "")}
             options={options(p.values!)}
+            valueColor={p.valueColor}
             change={p.change}
             style={{
               justifyContent: "flex-start",
@@ -333,7 +338,7 @@ function Rules(p: { f: HTTPForm; kind: "assertions" | "extract" }) {
                     padding: 7,
                     borderWidth: 1,
                     borderColor: colors().line,
-                    borderRadius: 4,
+                    borderRadius: cornerRadius,
                   }}
                 >
                   {assert ? (
@@ -397,13 +402,14 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
     k: string,
     label: string,
     fallback = "",
-    values?: string[],
+    values?: readonly string[],
     long = false,
   ) => (
     <Line
       label={label}
       value={f.field(k, fallback)}
       values={values}
+      valueColor={k === "method" ? httpMethodColor : undefined}
       long={long}
       change={(v) => f.set(k, v)}
     />
@@ -414,15 +420,7 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
         仅编辑此步骤快照。变量使用 {"{{name}}"}。
       </Label>
       {field("name", "步骤名称")}
-      {field("method", "快照请求方法", "GET", [
-        "GET",
-        "POST",
-        "PUT",
-        "PATCH",
-        "DELETE",
-        "HEAD",
-        "OPTIONS",
-      ])}
+      {field("method", "快照请求方法", "GET", endpointMethods)}
       {field("url", "快照请求 URL")}
       <Each
         of={[
@@ -446,80 +444,89 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
               "binary",
               "msgpack",
             ])}
-            <Line
-              label="快照请求体"
-              long
-              bind={(v) => (editor = v)}
-              value={f.field("body", "")}
-              change={(v) => f.set("body", v)}
-            />
-            <Section label="Raw Body 动态值">
+            <If
+              when={f.field("bodyType", "none") !== "none"}
+              else={<Label color={colors().muted}>当前请求未包含 Body</Label>}
+            >
               {() => (
                 <View style={{ gap: 8 }}>
-                  <Each of={Object.keys(f.body())} key={(id) => id}>
-                    {(id) => {
-                      const token = () => "{{@value:" + id() + "}}",
-                        set = (v: RecordData) =>
-                          f.bodyValues({ ...f.body(), [id()]: v });
-                      return (
-                        <View style={{ gap: 5 }}>
-                          <Label wrap>{token()}</Label>
-                          <Line
-                            label="输出格式"
-                            values={["json", "text"]}
-                            value={f.body()[id()].format}
-                            change={(v) =>
-                              set({ ...f.body()[id()], format: v })
-                            }
-                          />
-                          <DynamicFields value={f.body()[id()]} change={set} />
-                          <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
-                            <Button
-                              label="插入正文光标处"
-                              onPress={() => {
-                                editor?.focus();
-                                editor?.insertText(token());
-                              }}
-                            />
-                            <Button
-                              label="移除定义和占位符"
-                              onPress={() => {
-                                const next = { ...f.body() };
-                                delete next[id()];
-                                f.bodyValues(next);
-                                f.set(
-                                  "body",
-                                  f.field("body", "").split(token()).join(""),
-                                );
-                              }}
-                            />
-                          </View>
-                        </View>
-                      );
-                    }}
-                  </Each>
-                  <Button
-                    label="添加 Body 动态值"
-                    disabled={Object.keys(f.body()).length >= 100}
-                    onPress={() =>
-                      f.bodyValues({
-                        ...f.body(),
-                        [crypto.randomUUID()]: dynamicFields({
-                          source: "fixed",
-                          value: null,
-                          format: "json",
-                        }),
-                      })
-                    }
+                  <Line
+                    label="快照请求体"
+                    long
+                    bind={(v) => (editor = v)}
+                    value={f.field("body", "")}
+                    change={(v) => f.set("body", v)}
+                  />
+                  <Section label="Raw Body 动态值">
+                    {() => (
+                      <View style={{ gap: 8 }}>
+                        <Each of={Object.keys(f.body())} key={(id) => id}>
+                          {(id) => {
+                            const token = () => "{{@value:" + id() + "}}",
+                              set = (v: RecordData) =>
+                                f.bodyValues({ ...f.body(), [id()]: v });
+                            return (
+                              <View style={{ gap: 5 }}>
+                                <Label wrap>{token()}</Label>
+                                <Line
+                                  label="输出格式"
+                                  values={["json", "text"]}
+                                  value={f.body()[id()].format}
+                                  change={(v) =>
+                                    set({ ...f.body()[id()], format: v })
+                                  }
+                                />
+                                <DynamicFields value={f.body()[id()]} change={set} />
+                                <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
+                                  <Button
+                                    label="插入正文光标处"
+                                    onPress={() => {
+                                      editor?.focus();
+                                      editor?.insertText(token());
+                                    }}
+                                  />
+                                  <Button
+                                    label="移除定义和占位符"
+                                    onPress={() => {
+                                      const next = { ...f.body() };
+                                      delete next[id()];
+                                      f.bodyValues(next);
+                                      f.set(
+                                        "body",
+                                        f.field("body", "").split(token()).join(""),
+                                      );
+                                    }}
+                                  />
+                                </View>
+                              </View>
+                            );
+                          }}
+                        </Each>
+                        <Button
+                          label="添加 Body 动态值"
+                          disabled={Object.keys(f.body()).length >= 100}
+                          onPress={() =>
+                            f.bodyValues({
+                              ...f.body(),
+                              [crypto.randomUUID()]: dynamicFields({
+                                source: "fixed",
+                                value: null,
+                                format: "json",
+                              }),
+                            })
+                          }
+                        />
+                      </View>
+                    )}
+                  </Section>
+                  <Pairs
+                    f={f}
+                    group="form"
+                    label="表单字段（form-data / urlencoded）"
                   />
                 </View>
               )}
-            </Section>
-            <Pairs
-              f={f}
-              group="form"
-              label="表单字段（form-data / urlencoded）"
-            />
+            </If>
           </View>
         )}
       </Section>

@@ -52,7 +52,7 @@ test("native directory rejects traversal, duplicate paths, missing or stale inde
 
 test("directory selection rejects unknown files and aggregate size before reading bytes", async () => {
   const { selectedDirectoryDocument } = await import(
-    "../public/apipost-directory-input.js"
+    "../src/shared/apipost-directory-input.js"
   );
   let reads = 0;
   const file = (path, text) => ({
@@ -212,7 +212,7 @@ test("native subset retains model and sample group links through existing atomic
 
 test("cancelled directory selection stops before reading remaining files", async () => {
   const { selectedDirectoryDocument } = await import(
-    "../public/apipost-directory-input.js"
+    "../src/shared/apipost-directory-input.js"
   );
   let stop = false,
     reads = 0;

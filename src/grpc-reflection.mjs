@@ -1,14 +1,19 @@
 import { performance } from "node:perf_hooks";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import protobuf from "protobufjs";
-import descriptor from "protobufjs/ext/descriptor/index.js";
+import { createRequire } from "node:module";
 import { executeGrpc } from "./grpc.mjs";
 import { inspectGrpcSchema, normalizeGrpcSource } from "./grpc-schema.mjs";
-// Internal elapsed deadlines are independent of civil-clock adjustments.
-const monotonicNow = performance.now.bind(performance);
-const protocols = Object.fromEntries(
-  await Promise.all(
+const require = createRequire(import.meta.url);
+let protoLibs, protocolsPromise;
+function loadProtoLibs() {
+  return (protoLibs ??= {
+    protobuf: require("protobufjs"),
+    descriptor: require("protobufjs/ext/descriptor/index.js"),
+  });
+}
+function loadProtocols() {
+  protocolsPromise ??= Promise.all(
     ["v1", "v1alpha"].map(async (version) => [
       version,
       await readFile(
@@ -19,8 +24,11 @@ const protocols = Object.fromEntries(
         "utf8",
       ),
     ]),
-  ),
-);
+  ).then(Object.fromEntries);
+  return protocolsPromise;
+}
+// Internal elapsed deadlines are independent of civil-clock adjustments.
+const monotonicNow = performance.now.bind(performance);
 const unsafe = new Set(["__proto__", "prototype", "constructor"]);
 const symbol = (value) =>
   typeof value === "string" &&
@@ -116,7 +124,7 @@ export async function reflectGrpc(input, signal) {
     const call = await executeGrpc(
       {
         target: input.target,
-        proto: protocols[version],
+        proto: (await loadProtocols())[version],
         service: "grpc.reflection." + version + ".ServerReflection",
         method: "ServerReflectionInfo",
         messages: [request],
@@ -189,7 +197,8 @@ export async function reflectGrpc(input, signal) {
           throw Error("gRPC反射描述符编码无效");
         totalBytes += bytes.length;
         if (totalBytes > 262144) throw Error("gRPC反射描述符超过256KiB");
-        const file = descriptor.FileDescriptorProto.decode(bytes),
+        const file =
+            loadProtoLibs().descriptor.FileDescriptorProto.decode(bytes),
           name = fileName(file.name),
           hash = createHash("sha256").update(bytes).digest("hex");
         validateDeclaredNames(file);
@@ -214,7 +223,7 @@ export async function reflectGrpc(input, signal) {
       admit(parsed.value);
       if (!files.has(missing)) throw Error("gRPC反射没有返回请求的依赖文件");
     }
-    const root = protobuf.Root.fromDescriptor({
+    const root = loadProtoLibs().protobuf.Root.fromDescriptor({
       file: [...files.values()].map((x) => x.file),
     });
     const { schema } = normalizeGrpcSource({ schema: root.toJSON() });

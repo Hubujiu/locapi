@@ -1,11 +1,25 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { httpMethodColor } from "./http-method-colors";
 import { computed, effect, reduceMotion, signal, View } from "nsh";
-import { Menu, MenuItem, Tooltip } from "nsh/base";
 import {
   workspaceTreeGroups,
   workspaceTreeItems,
-} from "../../public/workspace-tree-items.js";
-import { folderDisplayPath } from "../../public/folder-tree.js";
-import { Button, Glyph, Label, caption, colors, row } from "./controls";
+} from "../../src/shared/workspace-tree-items.js";
+import { folderDisplayPath } from "../../src/shared/folder-tree.js";
+import { interfaceStatuses, resolveInterfaceStatus } from "../../src/shared/interface-status-model.js";
+import {
+  DropdownItem,
+  DropdownMenu,
+  Button,
+  DualGlyph,
+  Glyph,
+  Label,
+  StatusDot,
+  TooltipBubble,
+  caption,
+  colors,
+  row,
+} from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 type TreeRow = {
@@ -23,11 +37,8 @@ function treeBadge(item: RecordData) {
     kind = item.kind;
   const blue = light ? "#2563eb" : "#60a5fa",
     green = colors().green,
-    amber = colors().amber,
-    red = colors().red,
     purple = light ? "#7c3aed" : "#a78bfa";
-  const bg = (color: string, lightAlpha = "1c") =>
-    color + (light ? lightAlpha : "29");
+  const bg = (color: string) => color + (light ? "1c" : "29");
   let ink = green,
     fill = bg(green);
   if (kind === "document" || kind === "sse" || kind === "tcp") {
@@ -41,15 +52,9 @@ function treeBadge(item: RecordData) {
   } else if (kind === "websocket" || item.graphqlEditorVersion === 1) {
     ink = purple;
     fill = bg(purple);
-  } else if (kind === "http" && item.method === "POST") {
-    ink = amber;
-    fill = bg(amber);
-  } else if (kind === "http" && ["PUT", "PATCH"].includes(item.method)) {
-    ink = blue;
-    fill = bg(blue);
-  } else if (kind === "http" && item.method === "DELETE") {
-    ink = red;
-    fill = bg(red, "1a");
+  } else if (kind === "http") {
+    ink = httpMethodColor(item.method);
+    fill = bg(ink);
   }
   return { ink, fill, text: kind === "socketio" ? "IO" : item.label };
 }
@@ -101,7 +106,7 @@ function TreeRowMenu(p: {
         height,
       }}
     >
-      <Menu
+      <DropdownMenu
         open={p.open}
         align="end"
         offset={-9}
@@ -125,15 +130,20 @@ function TreeRowMenu(p: {
                 : caption("更多操作") + "：" + p.name
             }
             accessibilityState={{ expanded: p.open }}
+            tooltip={
+              p.open ? undefined : <TooltipBubble text={caption("更多操作")} />
+            }
             captureKeys={["ArrowDown"]}
-            onKeyDown={openAtFirst}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") openAtFirst();
+            }}
             onFocus={() => p.focus(true)}
             onBlur={() => p.focus(false)}
             style={{
               ...row,
               width: size,
               height,
-              borderRadius: 5,
+              borderRadius: cornerRadius,
               justifyContent: "center",
               cursor: "pointer",
               opacity: p.visible || p.open ? 1 : 0,
@@ -153,14 +163,10 @@ function TreeRowMenu(p: {
           padding: 4,
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 4,
+          borderRadius: cornerRadius,
           backgroundColor: colors().bg,
-          boxShadow: "0 8px 20px #00000022",
-          transitionProperty: "opacity",
-          transitionDuration: reduceMotion() ? 0 : 100,
+          boxShadow: "0 10px 24px #00000024",
         }}
-        popupStartingStyle={{ opacity: 0 }}
-        popupEndingStyle={{ opacity: 0 }}
       >
         <Each of={actions} key={(v) => v[0]}>
           {(action, index) => (
@@ -176,7 +182,7 @@ function TreeRowMenu(p: {
                   />
                 )}
               </If>
-              <MenuItem
+              <DropdownItem
                 ref={(v) => {
                   if (index() === 0) first = v;
                 }}
@@ -196,11 +202,11 @@ function TreeRowMenu(p: {
               >
                 <Glyph name={action()[1]} size={15} />
                 <Label size={13}>{caption(action()[2])}</Label>
-              </MenuItem>
+              </DropdownItem>
             </View>
           )}
         </Each>
-      </Menu>
+      </DropdownMenu>
     </View>
   );
 }
@@ -220,7 +226,7 @@ export function WorkspaceTree(p: {
   chooseHTTP: (id: string) => void;
   chooseDocument: (id: string) => void;
   chooseWire: (kind: string, id: string) => void;
-  bindLocate: (fn: (id: string) => void) => void;
+  bindLocate: (fn: (kind: string, id: string) => void) => void;
   bindFolderFocus: (fn: (path: string) => void) => void;
 }) {
   const w = p.w,
@@ -304,10 +310,7 @@ export function WorkspaceTree(p: {
     requestAnimationFrame(() => {
       if (pendingLocate !== key || refs.get(key) !== control) return;
       pendingLocate = "";
-      if (
-        key.startsWith("http/") &&
-        (p.search || p.type !== "all" || key !== "http/" + w.selected())
-      )
+      if (!key.startsWith("folder/") && !visible().some((r) => r.key === key && isSelected(r)))
         return;
       control.reveal({
         horizontal: "nearest",
@@ -317,8 +320,8 @@ export function WorkspaceTree(p: {
       control.focus();
     });
   }
-  p.bindLocate((id) => {
-    pendingLocate = "http/" + id;
+  p.bindLocate((kind, id) => {
+    pendingLocate = kind + "/" + id;
     focusLocated(pendingLocate);
   });
   p.bindFolderFocus((path) => {
@@ -337,6 +340,9 @@ export function WorkspaceTree(p: {
             depth = () => value().depth * p.indent;
           const key = value().key;
           const badge = () => treeBadge(item());
+          const status = () => item().kind === "document"
+            ? undefined
+            : resolveInterfaceStatus(interfaceStatuses(w.project()?.settings), item().statusId);
           const text = () => value().name || caption("未命名");
           const label = () =>
             item().graphqlEditorVersion === 1
@@ -357,7 +363,7 @@ export function WorkspaceTree(p: {
               style={{
                 height: 30,
                 minWidth: 0,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
                 backgroundColor: isSelected(value())
                   ? colors().soft
                   : "transparent",
@@ -383,22 +389,16 @@ export function WorkspaceTree(p: {
                       }}
                       role="button"
                       accessibilityLabel={label()}
+                      accessibilityDescription={status() ? caption(status()!.name) : undefined}
                       accessibilityState={{ current: isSelected(value()) }}
                       tooltip={
-                        p.sidebarWidth <= 200 ? (
-                          <Tooltip
-                            delay={500}
-                            style={{
-                              maxWidth: 296,
-                              padding: 7,
-                              borderRadius: 5,
-                              backgroundColor: colors().text,
-                            }}
-                          >
-                            <Label size={12} wrap color={colors().bg}>
-                              {text()}
-                            </Label>
-                          </Tooltip>
+                        !menuOpen() ? (
+                          <TooltipBubble
+                            text={text()}
+                            wrap
+                            maxWidth={296}
+                            delay={p.sidebarWidth <= 200 ? 500 : 650}
+                          />
                         ) : undefined
                       }
                       focusable
@@ -423,7 +423,7 @@ export function WorkspaceTree(p: {
                         minWidth: 0,
                         paddingLeft: 28 + depth(),
                         paddingRight: httpMenu() ? 32 : 8,
-                        borderRadius: 5,
+                        borderRadius: cornerRadius,
                         cursor: "pointer",
                       }}
                       hoverStyle={{ backgroundColor: colors().hover }}
@@ -434,13 +434,13 @@ export function WorkspaceTree(p: {
                         outlineColor: colors().blue,
                       }}
                     >
-                      <View style={{ width: 43, alignItems: "flex-start" }}>
+                      <View style={{ minWidth: 43, alignItems: "flex-start" }}>
                         <View
                           testID={"tree-badge-" + value().key}
                           style={{
                             height: 18,
                             paddingHorizontal: 5,
-                            borderRadius: 4,
+                            borderRadius: cornerRadius,
                             justifyContent: "center",
                             backgroundColor: badge().fill,
                           }}
@@ -466,6 +466,13 @@ export function WorkspaceTree(p: {
                       >
                         {text()}
                       </Label>
+                      <If when={status()}>
+                        {() => (
+                          <View testID={"tree-status-" + value().key} style={{ marginLeft: 6, flexShrink: 0 }}>
+                            <StatusDot color={status()!.color} />
+                          </View>
+                        )}
+                      </If>
                     </View>
                     <If when={httpMenu()}>
                       {() => (
@@ -482,7 +489,8 @@ export function WorkspaceTree(p: {
                               !w.listedRequests().some((r) => r.id === id)
                             )
                               return;
-                            if (action === "clone") w.act(() => w.clone(id));
+                            if (action === "clone")
+                              w.act(() => w.clone(id, false, p.chooseHTTP));
                             else w.act(() => w.recycle(id));
                           }}
                         />
@@ -514,11 +522,23 @@ export function WorkspaceTree(p: {
                         style={{ width: 20, height: 30, paddingHorizontal: 0 }}
                         onPress={() => p.toggleFolder(path())}
                       >
-                        <Glyph
-                          name={value().open ? "chevron-down" : "chevron-right"}
-                          size={12}
-                          color={colors().text}
-                        />
+                        <View
+                          style={{
+                            transform: [
+                              { rotate: value().open ? "90deg" : "0deg" },
+                            ],
+                            transitionProperty: reduceMotion()
+                              ? "none"
+                              : "transform",
+                            transitionTimingFunction: "spring(340, 24)",
+                          }}
+                        >
+                          <Glyph
+                            name="chevron-right"
+                            size={12}
+                            color={colors().text}
+                          />
+                        </View>
                       </Button>
                       <View
                         role="button"
@@ -543,7 +563,10 @@ export function WorkspaceTree(p: {
                         }}
                         onContextMenu={() => menuOpen.set(true)}
                         captureKeys={["Shift+F10"]}
-                        onKeyDown={() => menuOpen.set(true)}
+                        onKeyDown={(event) => {
+                          if (event.key === "F10" && event.modifiers.shift)
+                            menuOpen.set(true);
+                        }}
                         style={{
                           ...row,
                           height: 30,
@@ -553,7 +576,7 @@ export function WorkspaceTree(p: {
                           paddingLeft: 4,
                           paddingRight:
                             actionVisible(value()) || menuOpen() ? 51 : 0,
-                          borderRadius: 5,
+                          borderRadius: cornerRadius,
                           cursor: "pointer",
                         }}
                         hoverStyle={{ backgroundColor: colors().hover }}
@@ -563,7 +586,13 @@ export function WorkspaceTree(p: {
                           outlineColor: colors().blue,
                         }}
                       >
-                        <Glyph name="folder" size={14} color={colors().blue} />
+                        <DualGlyph
+                          name="folder"
+                          selected={isSelected(value()) || !!value().open}
+                          size={14}
+                          color={colors().secondary}
+                          selectedColor={colors().blue}
+                        />
                         <Label
                           size={14}
                           style={{ marginLeft: 4, flexShrink: 1 }}
@@ -617,14 +646,14 @@ export function WorkspaceTree(p: {
           );
         }}
       </Each>
-      <If when={!visible().length}>
+      <If when={!!w.project() && !visible().length}>
         {() => (
           <Label
             wrap
             color={colors().muted}
             style={{ marginVertical: 6, padding: 8 }}
           >
-            {caption("没有匹配的项目内容。")}
+            {caption(p.search || p.type !== "all" ? "没有匹配的项目内容。" : "项目暂无接口或文档。")}
           </Label>
         )}
       </If>

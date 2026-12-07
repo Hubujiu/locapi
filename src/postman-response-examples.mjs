@@ -1,4 +1,4 @@
-import { validateMockResponse } from "../public/response-example.js";
+import { validateMockResponse } from "./shared/response-example.js";
 import { appendResponseExamples } from "./openapi-response-examples.mjs";
 const object = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);

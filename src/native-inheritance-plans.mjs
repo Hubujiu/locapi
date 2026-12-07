@@ -1,6 +1,6 @@
 import { normalizeRequest } from "./core.mjs";
 import { createHash } from "node:crypto";
-import { variableRows } from "../public/variable-definitions.js";
+import { variableRows } from "./shared/variable-definitions.js";
 import { isDeepStrictEqual } from "node:util";
 import { semanticRequest } from "./apipost-sample-export.mjs";
 import { apipostResourceFactory } from "./apipost-modern.mjs";

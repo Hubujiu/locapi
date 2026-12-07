@@ -1,5 +1,5 @@
 import { cleanup, signal, View } from "nsh";
-import { parseDynamicEdits } from "../../public/dynamic-value-model.js";
+import { parseDynamicEdits } from "../../src/shared/dynamic-value-model.js";
 import { dynamicFields } from "./plan-http-form";
 import { Button, Choice, Field, Label, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";

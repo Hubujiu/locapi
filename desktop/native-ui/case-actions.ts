@@ -1,7 +1,7 @@
-import { AlertDialog } from "nsh/base";
-import { caseRunOrder } from "../../public/case-folder-model.js";
-import { caseEvidence, runCaseBatch } from "../../public/case-batch.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
+import { confirmDialog } from "./ConfirmDialog";
+import { caseRunOrder } from "../../src/shared/case-folder-model.js";
+import { caseEvidence, runCaseBatch } from "../../src/shared/case-batch.js";
+import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import type { RecordData, Workspace } from "./workspace";
 
 export function createCaseActions(
@@ -19,7 +19,8 @@ export function createCaseActions(
     w.checkDraft();
     if (w.dirty()) {
       if (confirmDraft) {
-        const { action } = await AlertDialog.show({
+        const { action } = await confirmDialog.show({
+          tone: "info",
           title: "保存当前改动",
           description: "当前有未保存修改，先保存再保存用例？",
           actions: [

@@ -566,3 +566,48 @@ test("a frozen request attribute named liveRequestId is not a live API reference
     ),
   );
 });
+
+test("manual clear uses the existing trash budget and never evicts previous batches", async () => {
+  const { deleteAPIResources } = await import(
+    "../src/api-resource-lifecycle.mjs"
+  );
+  let project = target();
+  project.folders = ["Archive", "A"];
+  project.requests = Array.from({ length: 101 }, (_, i) => ({
+    id: "previous-" + i,
+    name: "Previous " + i,
+    method: "GET",
+    folder: i === 100 ? "A" : "Archive",
+    url: "https://example.invalid/" + i,
+  }));
+  const clear = input({
+    policies: { api: "clear" },
+    clearScope: { folder: "A" },
+  });
+  for (let i = 0; i < 100; i++) {
+    if (i === 99) {
+      const accepted = buildManualImportPlan(
+        project,
+        apiGraph(),
+        clear,
+        context,
+      );
+      assert.deepEqual(accepted.blockers, []);
+      assert.equal(accepted.project.apiResourceTrash.batches.length, 100);
+      assert.deepEqual(
+        accepted.project.apiResourceTrash.batches.slice(0, 99),
+        project.apiResourceTrash.batches,
+      );
+    }
+    project = deleteAPIResources(project, ["previous-" + i]).project;
+  }
+  const before = structuredClone(project);
+  const blocked = buildManualImportPlan(project, apiGraph(), clear, context);
+  assert.ok(
+    blocked.blockers.some(
+      (item) => item.code === "clear_recovery_capacity_or_identity",
+    ),
+  );
+  assert.deepEqual(blocked.project, before);
+  assert.deepEqual(project, before);
+});

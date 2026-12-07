@@ -1,60 +1,80 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createScriptDraft, applyScriptDraft } from "../public/script-draft.js";
+import {
+  createScriptDraft,
+  scriptDraftPatch,
+} from "../src/shared/script-draft.js";
 
-test("script draft does not mutate until applied and preserves the other stage", () => {
-  const project = {},
-    request = { beforeScript: "old", afterScript: "after" };
+test("applying a draft produces an edit to just one stage; dismissal and no-op edits change nothing", () => {
+  const project = { id: "project" };
+  const request = {
+    id: "request",
+    beforeScript: "before",
+    afterScript: "after",
+  };
   const draft = createScriptDraft(project, request, "before");
-  assert.equal(draft.text, "old");
-  assert.equal(request.beforeScript, "old");
+  assert.equal(draft.text, "before");
   assert.equal(
-    applyScriptDraft(draft, project, request, "before", "old"),
-    false,
+    scriptDraftPatch(draft, project, request, "before", "before"),
+    null,
   );
-  assert.equal(
-    applyScriptDraft(
-      draft,
-      project,
-      request,
-      "before",
-      "throw Error('not executed')",
-    ),
-    true,
+  const patch = scriptDraftPatch(
+    draft,
+    project,
+    request,
+    "before",
+    "throw Error('inert')",
   );
-  assert.equal(request.beforeScript, "throw Error('not executed')");
-  assert.equal(request.afterScript, "after");
+  assert.deepEqual(patch, { beforeScript: "throw Error('inert')" });
+  assert.deepEqual(request, {
+    id: "request",
+    beforeScript: "before",
+    afterScript: "after",
+  });
+  assert.equal({ ...request, ...patch }.afterScript, "after");
 });
-test("script draft rejects stale projects, requests, stages and changed source", () => {
-  for (const variant of ["project", "request", "stage", "changed"]) {
-    const project = {},
-      request = { beforeScript: "old" };
-    const draft = createScriptDraft(project, request, "before");
-    if (variant === "changed") request.beforeScript = "newer";
+
+test("a same-ID replacement, a different phase or modified original source cannot receive the draft", () => {
+  const project = { id: "p" },
+    request = { id: "r", beforeScript: "original" };
+  const draft = createScriptDraft(project, request, "before");
+  for (const [owner, target, phase] of [
+    [{ ...project }, request, "before"],
+    [project, { ...request }, "before"],
+    [project, request, "after"],
+  ])
     assert.throws(
-      () =>
-        applyScriptDraft(
-          draft,
-          variant === "project" ? {} : project,
-          variant === "request" ? { ...request } : request,
-          variant === "stage" ? "after" : "before",
-          "draft",
-        ),
+      () => scriptDraftPatch(draft, owner, target, phase, "edit"),
       /已变更/,
     );
-    assert.equal(request.beforeScript, variant === "changed" ? "newer" : "old");
-  }
+  request.beforeScript = "newer";
+  assert.throws(
+    () => scriptDraftPatch(draft, project, request, "before", "edit"),
+    /已变更/,
+  );
+  assert.equal(request.beforeScript, "newer");
 });
-test("script draft accepts an empty script but rejects invalid stages and non-text values", () => {
+
+test("the draft supports an empty script, rejects invalid stages and rejects non-text inputs", () => {
   const project = {},
     request = {};
   assert.throws(() => createScriptDraft(project, request, "body"), /阶段/);
-  const draft = createScriptDraft(project, request, "after");
-  assert.equal(draft.text, "");
+  const empty = createScriptDraft(project, request, "after");
+  assert.equal(empty.text, "");
+  assert.equal(scriptDraftPatch(empty, project, request, "after", ""), null);
   assert.throws(
-    () => applyScriptDraft(draft, project, request, "after", {}),
+    () => scriptDraftPatch(empty, project, request, "after", {}),
     /文本/,
   );
-  assert.equal(applyScriptDraft(draft, project, request, "after", ""), false);
-  assert.deepEqual(request, {});
+  const existing = { afterScript: "previous" };
+  assert.deepEqual(
+    scriptDraftPatch(
+      createScriptDraft(project, existing, "after"),
+      project,
+      existing,
+      "after",
+      "",
+    ),
+    { afterScript: "" },
+  );
 });

@@ -252,11 +252,11 @@ function installScriptCompatibility({
     if (
       typeof options !== "object" ||
       Array.isArray(options) ||
-      Object.entries(options).some(
-        ([key, value]) =>
+      Reflect.ownKeys(options).some(
+        (key) =>
           !["enabled", "ignoreCase", "multiValue", "sanitizeKeys"].includes(
             key,
-          ) || typeof value !== "boolean",
+          ) || typeof options[key] !== "boolean",
       )
     )
       throw Error(
@@ -281,13 +281,15 @@ function installScriptCompatibility({
       if (size > 262144) throw Error("Header读取合计超过256KiB限制");
       const name = options.ignoreCase ? key.toLowerCase() : key;
       const value = JSON.parse(encoded);
-      if (result.has(name)) {
-        const previous = result.get(name);
-        if (Array.isArray(previous)) previous.push(value);
-        else result.set(name, [previous, value]);
-      } else result.set(name, value);
+      if (!result.has(name)) result.set(name, []);
+      result.get(name).push(value);
     }
-    return Object.fromEntries(result);
+    return Object.fromEntries(
+      [...result].map(([name, values]) => [
+        name,
+        values.length === 1 ? values[0] : values,
+      ]),
+    );
   };
   Object.defineProperties(request, {
     request_headers: { get: headerObject },

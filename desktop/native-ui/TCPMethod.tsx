@@ -1,5 +1,6 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, computed, signal, windowSize } from "nsh";
-import { prettyResponseJSON } from "../../public/response-json.js";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import {
   Button,
   Field,
@@ -183,7 +184,7 @@ export function TCPMethod(p: {
     minWidth: 0,
     borderWidth: 1,
     borderColor: colors().line,
-    borderRadius: 7,
+    borderRadius: cornerRadius,
     backgroundColor: colors().surface,
     overflow: "hidden" as const,
   });

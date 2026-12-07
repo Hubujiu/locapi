@@ -1,6 +1,5 @@
 import { queryEnterpriseDatabase } from "./enterprise-database.mjs";
 import { querySQLServerPreview } from "./sqlserver-provider.mjs";
-import { validateMySQLConnectionText } from "./mysql-connection-text.mjs";
 import { Socket } from "node:net";
 import {
   databaseCancelled,
@@ -17,6 +16,7 @@ import {
   databaseParameters,
   databaseRows,
   databaseQueryError,
+  validateMySQLConnectionText,
 } from "./database-values.mjs";
 import { queryClickHouse } from "./clickhouse.mjs";
 import { queryMongo } from "./mongodb.mjs";

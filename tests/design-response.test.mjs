@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  designResponsePanel,
-  editDesignResponseHeader,
-  addDesignResponseStringHeader,
-  editDesignResponseRoot,
-  scopedResponseExamples,
-  supportsDesignExamples,
+  designExampleLanguage,
   designExampleTarget,
+  editDesignResponseHeader,
   prepareDesignExampleBody,
   responseSelection,
-} from "../public/design-response.js";
+  scopedResponseExamples,
+  supportsDesignExamples,
+} from "../src/shared/design-response-model.js";
+import {
+  appendResponseExamples,
+  importResponseExamples,
+} from "../src/openapi-response-examples.mjs";
+import { previewWorkspaceMock } from "../src/mock-workspace-runtime.mjs";
 
 const definitions = [
   {
@@ -41,23 +44,6 @@ test("select by status identity and keep only an existing media choice", () => {
     "text/plain",
   );
   assert.deepEqual(definitions, unchanged);
-});
-
-test("do not invent statuses for a new request; preserve the editable raw area", () => {
-  const html = designResponsePanel([]);
-  assert.doesNotMatch(html, /200|404|role="tabpanel"/);
-  assert.match(html, /new-response-schema/);
-  assert.match(html, /response-definitions/);
-});
-
-test("preview safely escapes names and supports boolean JSON Schema without replacing it", () => {
-  const html = designResponsePanel(
-    [{ ...definitions[1], description: "<svg>" }],
-    { status: "404", media: "application/json" },
-  );
-  assert.match(html, /&lt;svg&gt;（404）/);
-  assert.match(html, /design-response-kind">false</);
-  assert.doesNotMatch(html, /<svg>/);
 });
 
 test("response Header edits preserve other header identities, media and raw contract data", () => {
@@ -114,58 +100,6 @@ test("response Header edits preserve other header identities, media and raw cont
   );
 });
 
-test("inline response header preserves literal strings and advanced siblings", () => {
-  const original = {
-    ...definitions[1],
-    headers: {
-      "X-Advanced": { $ref: "#/components/headers/Example" },
-    },
-  };
-  const next = addDesignResponseStringHeader(original, {
-    name: "  X-Fixture ",
-    example: "0",
-    description: "<header>",
-  });
-  assert.deepEqual(next.headers["X-Fixture"], {
-    schema: { type: "string" },
-    example: "0",
-    description: "<header>",
-  });
-  assert.equal(next.headers["X-Advanced"], original.headers["X-Advanced"]);
-  assert.equal(next.content, original.content);
-  assert.equal(Object.hasOwn(original.headers, "X-Fixture"), false);
-  assert.deepEqual(
-    addDesignResponseStringHeader(original, { name: "X-Blank" }).headers[
-      "X-Blank"
-    ],
-    { schema: { type: "string" } },
-  );
-  for (const [input, error] of [
-    [{ name: "x-ADVANCED" }, /同名响应头/],
-    [{ name: "bad name" }, /有效的响应头/],
-    [{ name: "Content-Type" }, /媒体类型/],
-    [{ name: "X-Fixture", example: 0 }, /无效/],
-  ])
-    assert.throws(() => addDesignResponseStringHeader(original, input), error);
-  const html = designResponsePanel(
-    [next],
-    { status: "404", view: "headers" },
-    false,
-    [],
-    null,
-    {
-      kind: "header",
-      index: 0,
-      status: "404",
-      name: "<synthetic>",
-      example: '"x"',
-    },
-  );
-  assert.match(html, /&lt;synthetic&gt;/);
-  assert.match(html, /&quot;x&quot;/);
-  assert.doesNotMatch(html, /<synthetic>/);
-});
-
 test("Design examples respect status, media, and managed versus raw inline definitions", () => {
   const list = [
     { status: 200 },
@@ -201,7 +135,7 @@ test("Design examples respect status, media, and managed versus raw inline defin
     supportsDesignExamples(response, "application/json", true),
     true,
   );
-  assert.equal(supportsDesignExamples(response, "text/plain", true), false);
+  assert.equal(supportsDesignExamples(response, "text/plain", true), true);
   assert.equal(
     supportsDesignExamples(response, "application/problem+json", false),
     true,
@@ -216,20 +150,60 @@ test("Design examples respect status, media, and managed versus raw inline defin
   );
 });
 
+test("edited XML stays exact through scoped examples, Mock preview, and OpenAPI round-trip", async () => {
+  const media = "application/problem+xml; charset=utf-8";
+  const xml = "<error>\n  <message>未找到 &amp; 保留空格</message>\n</error>\n";
+  const response = {
+    status: "404",
+    description: "Missing",
+    content: {
+      [media]: {},
+      "application/xml": {},
+      "text/html": {},
+      "application/octet-stream": {},
+    },
+  };
+  assert.equal(supportsDesignExamples(response, "text/html", false), true);
+  assert.equal(
+    supportsDesignExamples(response, "application/octet-stream", false),
+    false,
+  );
+  const example = prepareDesignExampleBody(response, media, false, undefined, xml);
+  const examples = [
+    example,
+    { status: 404, headers: { "Content-Type": "application/xml" }, body: "<other/>" },
+  ];
+  assert.deepEqual(
+    scopedResponseExamples(examples, "404", media).map((v) => v.index),
+    [0],
+  );
+  assert.throws(
+    () => prepareDesignExampleBody(response, "application/xml", false, example, xml),
+    /示例不属于当前响应/,
+  );
+  const preview = await previewWorkspaceMock(
+    {},
+    { examples, responses: [response] },
+    { kind: "example", index: 0 },
+  );
+  assert.equal(preview.status, 404);
+  assert.equal(preview.headers["content-type"], media);
+  assert.equal(preview.body, xml);
+  const exported = { 404: structuredClone(response) };
+  appendResponseExamples(exported, examples);
+  const reopened = importResponseExamples(exported).examples.find(
+    (v) => v.headers["content-type"] === media,
+  );
+  assert.equal(reopened.body, xml);
+});
+
 test("JSON recognition does not flatten parameterized profile identity", () => {
   const plain = "application/problem+json";
   const profile =
     'application/problem+json; profile="https://example.invalid/errors"';
   const response = { status: "404", content: { [plain]: {}, [profile]: {} } };
   assert.equal(supportsDesignExamples(response, profile, false), true);
-  assert.equal(
-    supportsDesignExamples(
-      { status: "404", content: { "text/plain; note=json": {} } },
-      "text/plain; note=json",
-      false,
-    ),
-    false,
-  );
+  assert.equal(designExampleLanguage("text/plain; note=json"), "text");
   const examples = [
     { status: 404, headers: { "content-type": plain } },
     { status: 404, headers: { "Content-Type": profile } },
@@ -260,211 +234,4 @@ test("inline example targeting is explicit for same-name rows and stable under r
   assert.deepEqual(designExampleTarget(rows, { ...one }), { key: "" });
   assert.deepEqual(designExampleTarget(rows, "new"), { key: "new" });
   assert.deepEqual(designExampleTarget([]), { key: "new" });
-});
-
-test("example body edit accepts JSON roots without rewriting source bytes or unrelated metadata", () => {
-  const definition = definitions[1];
-  const media = "application/json";
-  const original = {
-    name: "Fixture",
-    status: 404,
-    headers: { "content-type": media, "x-fixture": "v" },
-    body: "{}",
-    openapiExampleSource: { key: "bound" },
-  };
-  for (const body of [
-    "null",
-    " false ",
-    "0",
-    '""',
-    '"<x>"',
-    "[1]",
-    '{"i":9007199254740993}',
-    "\n  [0]\n",
-  ]) {
-    const result = prepareDesignExampleBody(
-      definition,
-      media,
-      true,
-      original,
-      body,
-    );
-    assert.deepEqual(result, { ...original, body });
-    assert.equal(result.openapiExampleSource, original.openapiExampleSource);
-    assert.equal(Object.hasOwn(result, "delayMs"), false);
-  }
-  assert.deepEqual(
-    prepareDesignExampleBody(definition, media, true, undefined, "null"),
-    {
-      name: "响应示例",
-      status: 404,
-      headers: { "content-type": media },
-      body: "null",
-    },
-  );
-  for (const body of ["", " ", "{", "NaN", "undefined"]) {
-    assert.throws(
-      () => prepareDesignExampleBody(definition, media, true, original, body),
-      /JSON 响应示例正文无效/,
-    );
-  }
-  assert.throws(
-    () =>
-      prepareDesignExampleBody(
-        definition,
-        "text/plain",
-        true,
-        original,
-        "null",
-      ),
-    /不属于/,
-  );
-  assert.throws(
-    () =>
-      prepareDesignExampleBody(
-        { ...definition, status: "4XX" },
-        media,
-        true,
-        undefined,
-        "null",
-      ),
-    /不属于/,
-  );
-  assert.equal(original.body, "{}");
-  const html = designResponsePanel(
-    [definition],
-    { status: "404", media, bodyView: "examples" },
-    true,
-    [{ ...original, body: '"</textarea>"' }],
-  );
-  assert.match(html, /&lt;\/textarea&gt;/);
-});
-
-test("root description and field edits preserve media, examples, constraints and sibling responses", () => {
-  const json = {
-    schema: {
-      type: "object",
-      description: "old",
-      properties: { first: { type: "string", minLength: 4 } },
-      required: ["first"],
-      additionalProperties: false,
-      "x-opaque": { sample: 1 },
-    },
-    example: { first: "safe" },
-  };
-  const response = {
-    status: "404",
-    description: "response-level",
-    headers: { "X-Trace": { schema: { type: "string" } } },
-    content: { "application/json": json, "text/plain": { schema: false } },
-  };
-  const saved = structuredClone(response);
-  const described = editDesignResponseRoot(
-    response,
-    "application/json",
-    "description",
-    "<svg>\n各媒体独立",
-  );
-  const added = editDesignResponseRoot(
-    described,
-    "application/json",
-    "add",
-    "__proto__",
-  );
-  assert.deepEqual(added, {
-    ...response,
-    content: {
-      ...response.content,
-      "application/json": {
-        ...json,
-        schema: {
-          ...json.schema,
-          description: "<svg>\n各媒体独立",
-          properties: {
-            ...json.schema.properties,
-            ["__proto__"]: { type: "string" },
-          },
-        },
-      },
-    },
-  });
-  assert.deepEqual(response, saved);
-  assert.equal(
-    editDesignResponseRoot(response, "application/json", "description", "old"),
-    response,
-  );
-  assert.throws(
-    () => editDesignResponseRoot(added, "application/json", "add", "first"),
-    /已存在/,
-  );
-  assert.throws(
-    () => editDesignResponseRoot(response, "text/plain", "description", "no"),
-    /没有可编辑/,
-  );
-  assert.throws(
-    () =>
-      editDesignResponseRoot(response, "Application/JSON", "description", "no"),
-    /没有可编辑/,
-  );
-  const html = designResponsePanel([added], {
-    status: "404",
-    media: "application/json",
-  });
-  assert.match(html, /&lt;svg&gt;/);
-  assert.doesNotMatch(html, /<svg>/);
-  assert.match(html, /aria-expanded="true"/);
-  assert.doesNotMatch(html, /id="design-response-root-type"/);
-});
-
-test("root type editing is explicit and only converts simple portable schemas", () => {
-  const response = definitions[0];
-  assert.equal(
-    editDesignResponseRoot(response, "application/json", "type", "object"),
-    response,
-  );
-  assert.deepEqual(
-    editDesignResponseRoot(response, "application/json", "type", "number")
-      .content["application/json"].schema,
-    { type: "number" },
-  );
-  for (const type of ["array", "null"])
-    assert.throws(
-      () => editDesignResponseRoot(response, "application/json", "type", type),
-      /响应定义 JSON/,
-    );
-  for (const content of [
-    { schema: { type: ["object", "null"] } },
-    { schema: { type: "object", additionalProperties: false } },
-    { schema: { type: "object", properties: { keep: false } } },
-    { schema: { type: "object", example: {} } },
-    { schema: { type: "object" }, examples: { original: { value: {} } } },
-  ])
-    assert.throws(
-      () =>
-        editDesignResponseRoot(
-          { status: "200", content: { "application/json": content } },
-          "application/json",
-          "type",
-          "array",
-        ),
-      /可能影响/,
-    );
-  for (const schema of [
-    false,
-    { $ref: "#/$defs/Original" },
-    { $dynamicRef: "#meta" },
-  ]) {
-    const definition = {
-      status: "200",
-      content: { "application/json": { schema } },
-    };
-    assert.doesNotMatch(
-      designResponsePanel([definition]),
-      /id="design-response-root-(type|description|add)"/,
-    );
-  }
-  const withManagedExample = designResponsePanel([response], {}, true, [
-    { status: 200, headers: { "Content-Type": "application/json" } },
-  ]);
-  assert.doesNotMatch(withManagedExample, /id="design-response-root-type"/);
 });

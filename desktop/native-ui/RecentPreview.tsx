@@ -1,33 +1,36 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { httpMethodColor } from "./http-method-colors";
 import {
-  Animated,
-  Easing,
   Scroll,
   Text,
   View,
-  cleanup,
   colorScheme,
   computed,
-  createAnimatedValue,
-  reduceMotion,
   signal,
-  windowSize,
   type Bounds,
-  type CompositeAnimation,
-  type ViewRef,
+  type JSX,
 } from "nsh";
-import { Dialog } from "nsh/base";
 import { Button, Glyph, Label, caption, colors, row } from "./controls";
-import { prettyResponseJSON } from "../../public/response-json.js";
-import { jsonTokens } from "../../public/code-format.js";
-import { httpResponseHeaderRows } from "../../public/http-response-headers.js";
-import { mockURL } from "../../public/mock-target.js";
+import { DesignTabs } from "./DesignTabs";
+import { SidePanel } from "./SidePanel";
+import { CookieTable } from "./ResponseEvidence";
+import { PreviewDetailSkeleton } from "./Skeleton";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
+import { jsonTokens } from "../../src/shared/code-format.js";
+import {
+  httpRequestHeaderRows,
+  httpResponseHeaderRows,
+} from "../../src/shared/http-response-headers.js";
+import { mockURL } from "../../src/shared/mock-target.js";
 import type { RecordData, Workspace } from "./workspace";
 
 export type Preview = {
+  ticket: number;
   kind: "saved" | "sent" | "protocol";
   data?: RecordData;
   error?: string;
 };
+export type RecentExportState = { busy?: boolean; message?: string; error?: boolean };
 function text(value: unknown) {
   if (typeof value !== "string")
     return value == null ? "" : JSON.stringify(value, null, 2);
@@ -110,7 +113,7 @@ function PairTable(p: { items: [string, any][]; columns?: [string, string] }) {
       style={{
         borderWidth: p.items.length ? 1 : 0,
         borderColor: colors().line,
-        borderRadius: 5,
+        borderRadius: cornerRadius,
         overflow: "hidden",
       }}
     >
@@ -178,63 +181,15 @@ function PreviewTabs(p: {
   index: number;
   choose: (index: number) => void;
 }) {
-  const refs: any[] = [];
   return (
-    <Scroll
-      horizontal
-      scrollbar={false}
-      style={{
-        flexShrink: 0,
-        minHeight: 35,
-        borderBottomWidth: 1,
-        borderColor: colors().line,
-      }}
-    >
-      <View
-        role="tablist"
-        accessibilityLabel={caption(p.label)}
-        style={{ ...row, gap: 7 }}
-        onKeyDown={(e) => {
-          const n = p.labels.length;
-          const next =
-            e.key === "ArrowLeft"
-              ? (p.index + n - 1) % n
-              : e.key === "ArrowRight"
-                ? (p.index + 1) % n
-                : e.key === "Home"
-                  ? 0
-                  : e.key === "End"
-                    ? n - 1
-                    : undefined;
-          if (next !== undefined && n) {
-            p.choose(next);
-            refs[next]?.focus();
-          }
-        }}
-      >
-        <Each of={p.labels}>
-          {(k, i) => (
-            <Button
-              label={k()}
-              role="tab"
-              selected={p.index === i()}
-              color={p.index === i() ? colors().blue : colors().muted}
-              bind={(v) => {
-                refs[i()] = v;
-              }}
-              style={{
-                height: 34,
-                borderRadius: 0,
-                borderBottomWidth: 2,
-                borderColor: p.index === i() ? colors().blue : "transparent",
-                backgroundColor: "transparent",
-              }}
-              onPress={() => p.choose(i())}
-            />
-          )}
-        </Each>
-      </View>
-    </Scroll>
+    <DesignTabs
+      id={"preview-tab-" + p.label}
+      label={caption(p.label)}
+      tabs={p.labels.map((title, i) => [String(i), title])}
+      value={String(p.index)}
+      change={(value) => p.choose(Number(value))}
+      height={35}
+    />
   );
 }
 function Payload(p: { request: RecordData }) {
@@ -275,7 +230,7 @@ function Saved(p: { w: Workspace; version: RecordData }) {
         <Label
           bold
           size={10}
-          color={d().method === "POST" ? colors().amber : colors().green}
+          color={httpMethodColor(d().method)}
           style={{ minWidth: 35 }}
         >
           {d().method}
@@ -314,7 +269,7 @@ function Saved(p: { w: Workspace; version: RecordData }) {
           color={colors().secondary}
           style={{
             backgroundColor: colors().panel,
-            borderRadius: 4,
+            borderRadius: cornerRadius,
             paddingHorizontal: 7,
             paddingVertical: 2,
           }}
@@ -390,14 +345,42 @@ function Saved(p: { w: Workspace; version: RecordData }) {
     </View>
   );
 }
+function SentSection(p: { id: string; label: string; children: () => JSX.Element }) {
+  const open = signal(true);
+  return (
+    <View style={{ gap: 6 }}>
+      <Button
+        id={p.id}
+        label={caption(p.label)}
+        icon={open() ? "chevron-down" : "chevron-right"}
+        expanded={open()}
+        color={colors().text}
+        style={{
+          justifyContent: "flex-start",
+          minHeight: 34,
+          backgroundColor: colors().panel,
+        }}
+        onPress={() => open.set(!open())}
+      />
+      <If when={open()}>{p.children}</If>
+    </View>
+  );
+}
+
 function Sent(p: { record: RecordData }) {
   const request = () => p.record.response?.request || p.record.request || {};
   const response = () => p.record.response || {};
   const headers = () =>
     (httpResponseHeaderRows(response()) as [string, string][] | null) ??
     pairs(response().headers);
+  const cookies = () =>
+    headers().filter(([name]) => name.toLowerCase() === "set-cookie");
   const requestTab = signal("Header"),
     responseTab = signal("Body");
+  const logs = () =>
+    Array.isArray(p.record.logs) && !p.record.logs.length
+      ? undefined
+      : p.record.logs;
   const section = (
     label: string,
     labels: string[],
@@ -434,42 +417,57 @@ function Sent(p: { record: RecordData }) {
           </Label>
         )}
       </If>
-      <Label bold>{caption("请求详情")}</Label>
-      {section("请求详情", ["Header", "Body"], requestTab)}
-      <If
-        when={requestTab() === "Header"}
-        else={<Payload request={request()} />}
-      >
-        {() => <PairTable items={pairs(request().headers)} />}
-      </If>
-      <Label bold>{caption("响应详情")}</Label>
-      {section(
-        "响应详情",
-        ["Body", "Header", "Cookies", "控制台"],
-        responseTab,
-      )}
-      <If
-        when={responseTab() === "Header" || responseTab() === "Cookies"}
-        else={
-          <Code
-            value={
-              responseTab() === "Body"
-                ? (response().body ?? response().rawBodyBase64)
-                : p.record.logs
-            }
-          />
-        }
-      >
+      <SentSection id="recent-request-details" label="请求详情">
         {() => (
-          <PairTable
-            items={
-              responseTab() === "Header"
-                ? headers()
-                : headers().filter(([k]) => k.toLowerCase() === "set-cookie")
-            }
-          />
+          <>
+            {section("请求详情", ["Header", "Body"], requestTab)}
+            <If
+              when={requestTab() === "Header"}
+              else={<Payload request={request()} />}
+            >
+              {() => (
+                <PairTable items={httpRequestHeaderRows(request()) ?? pairs(request().headers)} />
+              )}
+            </If>
+          </>
         )}
-      </If>
+      </SentSection>
+      <SentSection id="recent-response-details" label="响应详情">
+        {() => (
+          <>
+            {section("响应详情", ["Body", "Header", "Cookies", "控制台"], responseTab)}
+            <If
+              when={responseTab() === "Header" || responseTab() === "Cookies"}
+              else={
+                <Code
+                  value={
+                    responseTab() === "Body"
+                      ? (response().body ?? response().rawBodyBase64)
+                      : logs()
+                  }
+                />
+              }
+            >
+              {() => (
+                <If
+                  when={responseTab() === "Cookies"}
+                  else={<PairTable items={headers()} />}
+                >
+                  {() => {
+                    const rows = cookies();
+                    const lines = rows.flatMap(([, value]) =>
+                      Array.isArray(value) ? value : [value],
+                    );
+                    return lines.every((line) => typeof line === "string")
+                      ? <CookieTable lines={lines} />
+                      : <PairTable items={rows} />;
+                  }}
+                </If>
+              )}
+            </If>
+          </>
+        )}
+      </SentSection>
     </View>
   );
 }
@@ -477,192 +475,95 @@ export function RecentPreview(p: {
   w: Workspace;
   frame: Bounds;
   preview: Preview;
-  close: () => void;
-  onOutsidePress: () => void;
+  close: (reason: "dismiss" | "outside") => void;
+  exportState?: RecentExportState;
   exportRecord: () => void;
 }) {
-  let closeButton: ViewRef | undefined;
-  let motion: CompositeAnimation | undefined;
-  let closing = false;
-  const radius = 12;
-  const progress = createAnimatedValue(reduceMotion() ? 0 : 1);
-  const width = () =>
-    Math.min(p.frame.size.width, p.preview.kind === "saved" ? 800 : 600);
-  const offset = computed(() => Animated.multiply(progress, width() + radius));
-  const scrimOpacity = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 0],
-  });
   const title = () =>
     ({ saved: "已保存接口", sent: "发送记录", protocol: "完整协议记录" })[
       p.preview.kind
     ];
-  cleanup(() => motion?.stop());
-  function animate(toValue: number, duration: number) {
-    motion?.stop();
-    motion = Animated.timing(progress, {
-      toValue,
-      duration,
-      easing:
-        toValue === 0 ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
-    });
-    return motion.start();
-  }
-  async function dismiss() {
-    if (closing) return;
-    closing = true;
-    if (reduceMotion() || (await animate(1, 180)).finished) p.close();
-  }
   return (
-    <Dialog
-      testID="recent-preview"
-      accessibilityLabel={caption(title())}
-      closeOnBackdropPress={false}
-      closeOnEscape={false}
-      animation="none"
-      onOpen={() => {
-        if (closing) return;
-        if (!reduceMotion()) void animate(0, 240);
-        closeButton?.focus();
-      }}
-      onCancel={() => void dismiss()}
-      backdropStyle={{ backgroundColor: "transparent" }}
-      style={{
-        position: "absolute",
-        left: 0,
-        top: 0,
-        width: windowSize().width,
-        height: windowSize().height,
-      }}
+    <SidePanel
+      id="recent-preview-frame"
+      title="预览"
+      accessibilityLabel={title()}
+      frame={p.frame}
+      width={p.preview.kind === "saved" ? 800 : 600}
+      closePlacement="leading"
+      closeId="recent-preview-close"
+      closeLabel="关闭预览"
+      closeOnOutsidePress={!p.exportState?.busy}
+      close={p.close}
+      action={
+        <If when={p.preview.kind !== "saved" && p.preview.data}>
+          {() => (
+            <Button
+              id="recent-preview-export"
+              label={caption("导出记录")}
+              disabled={p.exportState?.busy}
+              onPress={p.exportRecord}
+            />
+          )}
+        </If>
+      }
     >
-      <View
-        testID="recent-preview-scrim"
-        onPress={() => {
-          p.onOutsidePress();
-          void dismiss();
-        }}
-        focusable={false}
+      <If when={p.exportState?.message}>
+        {(message) => (
+          <View
+            role={p.exportState?.error ? "alert" : undefined}
+            accessibilityLiveRegion="polite"
+            style={{
+              paddingHorizontal: 16,
+              paddingVertical: 8,
+              backgroundColor: p.exportState?.error ? colors().redSoft : colors().panel,
+            }}
+          >
+            <Label wrap color={p.exportState?.error ? colors().red : colors().secondary}>
+              {caption(message())}
+            </Label>
+          </View>
+        )}
+      </If>
+      <Scroll
         style={{
-          position: "absolute",
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0,
-        }}
-      />
-      <View
-        style={{
-          position: "absolute",
-          left: p.frame.origin.x,
-          top: p.frame.origin.y,
-          width: p.frame.size.width,
-          height: p.frame.size.height,
-          borderRadius: radius,
-          overflow: "hidden",
-          pointerEvents: "box-none",
+          flex: 1,
+          minHeight: 0,
+          padding: p.frame.size.width <= 600 ? 16 : 24,
         }}
       >
-        <View
-          testID="recent-preview-edge"
-          style={{
-            position: "absolute",
-            top: 0,
-            // Continue the gradient under the rounded corners.
-            right: width() - radius,
-            bottom: 0,
-            width: 224 + radius,
-            pointerEvents: "none",
-            backgroundImage:
-              colorScheme() === "dark"
-                ? "linear-gradient(90deg, #00000000, #00000022)"
-                : "linear-gradient(90deg, #18243a00, #18243a14)",
-            opacity: scrimOpacity,
-            transform: [{ translateX: offset() }],
-          }}
-        />
-        <View
-          testID="recent-preview-frame"
-          style={{
-            position: "absolute",
-            top: 0,
-            right: 0,
-            bottom: 0,
-            width: width(),
-            borderRadius: radius,
-            borderWidth: 1,
-            borderColor: colors().line,
-            backgroundColor: colors().surface,
-            boxShadow: colors().shadow,
-            overflow: "hidden",
-            transform: [{ translateX: offset() }],
-          }}
-        >
-          <View
-            style={{
-              ...row,
-              paddingHorizontal: 24,
-              height: 54,
-              borderBottomWidth: 1,
-              borderColor: colors().line,
-              gap: 7,
-            }}
-          >
-            <Button
-              id="recent-preview-close"
-              icon="close"
-              title={caption("关闭预览")}
-              style={{ width: 24, height: 26, paddingHorizontal: 0 }}
-              bind={(v) => {
-                closeButton = v;
-              }}
-              onPress={() => void dismiss()}
-            />
-            <Label bold size={14} style={{ flex: 1 }}>
-              {caption("预览")}
-            </Label>
-            <If when={p.preview.kind !== "saved" && p.preview.data}>
-              {() => (
-                <Button label={caption("导出记录")} onPress={p.exportRecord} />
-              )}
-            </If>
-          </View>
-          <Scroll
-            style={{
-              flex: 1,
-              minHeight: 0,
-              padding: p.frame.size.width <= 600 ? 16 : 24,
-            }}
-          >
+        <If
+          when={p.preview.data}
+          else={
             <If
-              when={p.preview.data}
-              else={
-                <Label
-                  wrap
-                  color={p.preview.error ? colors().red : colors().muted}
-                >
-                  {p.preview.error || caption("正在读取预览…")}
-                </Label>
-              }
+              when={p.preview.error}
+              else={<PreviewDetailSkeleton label="正在读取预览…" />}
             >
               {() => (
-                <If
-                  when={p.preview.kind === "saved"}
-                  else={
-                    <If
-                      when={p.preview.kind === "sent"}
-                      else={<Code value={p.preview.data} />}
-                    >
-                      {() => <Sent record={p.preview.data!} />}
-                    </If>
-                  }
-                >
-                  {() => <Saved w={p.w} version={p.preview.data!} />}
-                </If>
+                <Label wrap color={colors().red}>
+                  {p.preview.error}
+                </Label>
               )}
             </If>
-          </Scroll>
-        </View>
-      </View>
-    </Dialog>
+          }
+        >
+          {() => (
+            <If
+              when={p.preview.kind === "saved"}
+              else={
+                <If
+                  when={p.preview.kind === "sent"}
+                  else={<Code value={p.preview.data} />}
+                >
+                  {() => <Sent record={p.preview.data!} />}
+                </If>
+              }
+            >
+              {() => <Saved w={p.w} version={p.preview.data!} />}
+            </If>
+          )}
+        </If>
+      </Scroll>
+    </SidePanel>
   );
 }

@@ -133,6 +133,28 @@ test("custom, explicit-root and ordinary creation persist independently and abse
   assert.equal(restart.directory(p.id), path.join(root, p.id));
 });
 
+test("the owner project index returns each same-name project's stored description", async (t) => {
+  const { root } = await fixture(t);
+  const app = await createApp({ root, port: 0 });
+  t.after(() => app.close());
+  const first = await app.store.create("Audit Workspace", undefined, {
+    description: "North workspace",
+  });
+  const second = await app.store.create("Audit Workspace", undefined, {
+    description: "South workspace",
+  });
+  const response = await fetch(app.url + "/api/projects", {
+    headers: { "x-local-token": app.token },
+  });
+  assert.equal(response.status, 200);
+  const rows = await response.json();
+  assert.deepEqual(
+    new Map(rows.map((row) => [row.id, row.description])),
+    new Map([[first.id, first.description], [second.id, second.description]]),
+  );
+  assert.ok((await app.store.list()).every((row) => !Object.hasOwn(row, "description")));
+});
+
 test("a second Store cannot observe an incomplete registration during a fixed create interleaving", async (t) => {
   const { root, custom, store } = await fixture(t),
     other = new Store(root);
@@ -524,4 +546,136 @@ test("owner create preserves optional project description and rejects invalid va
   const oldClient = await create({ name: "without optional field" });
   assert.equal(oldClient.status, 201);
   assert.equal(Object.hasOwn(await oldClient.json(), "description"), false);
+});
+
+test("concurrent native startup requests share one atomically seeded project", async (t) => {
+  const { root } = await fixture(t);
+  const first = await createApp({ root, port: 0 });
+  t.after(() => first.close());
+  const second = await createApp({ root, port: 0 });
+  t.after(() => second.close());
+  const route = "/api/bootstrap-project";
+  assert.equal(
+    (await fetch(first.url + route, { method: "POST" })).status,
+    403,
+  );
+  const responses = await Promise.all(
+    [first, second].map((app) =>
+      fetch(app.url + route, {
+        method: "POST",
+        headers: { "x-local-token": app.token },
+      }),
+    ),
+  );
+  for (const response of responses) assert.equal(response.status, 200);
+  const [{ id }, other] = await Promise.all(responses.map((r) => r.json()));
+  assert.equal(other.id, id);
+  const store = new Store(root);
+  assert.deepEqual(
+    (await store.list()).map((p) => p.id),
+    [id],
+  );
+  const saved = await store.get(id);
+  assert.equal(saved.revision, 1);
+  assert.equal(saved.name, "默认项目");
+  assert.equal(saved.requests.length, 1);
+  const [request] = saved.requests;
+  const origin = saved.environments[0].variables.baseUrl;
+  assert([first.url, second.url].includes(origin));
+  assert.equal(request.url, origin + "/mock/" + id + "/" + request.id);
+  assert.equal(request.method, "POST");
+  assert.deepEqual(JSON.parse(request.examples[0].body), {
+    message: "欢迎使用 Local API",
+    local: true,
+  });
+  const mock = await fetch(request.url, { method: "POST" });
+  assert.equal(mock.status, 200);
+  assert.deepEqual(await mock.json(), JSON.parse(request.examples[0].body));
+
+  const explicit = await fetch(first.url + "/api/projects", {
+    method: "POST",
+    headers: {
+      "x-local-token": first.token,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ name: "User request", initialOrigin: first.url }),
+  });
+  assert.equal(explicit.status, 201);
+  assert.deepEqual((await explicit.json()).requests, []);
+});
+
+test("native bootstrap recovers after the owner loses a committed response", async (t) => {
+  const { root } = await fixture(t);
+  const first = await createApp({ root, port: 0 });
+  t.after(() => first.close());
+  const create = first.store.create.bind(first.store);
+  const committed = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  first.store.create = async (...args) => {
+    try {
+      const saved = await create(...args);
+      committed.resolve(saved.id);
+      await release.promise;
+      return saved;
+    } catch (error) {
+      committed.reject(error);
+      throw error;
+    }
+  };
+  const bootstrap = (app, signal) =>
+    fetch(app.url + "/api/bootstrap-project", {
+      method: "POST",
+      headers: { "x-local-token": app.token },
+      signal,
+    });
+  const controller = new AbortController();
+  const response = bootstrap(first, controller.signal);
+  let id;
+  try {
+    id = await Promise.race([
+      committed.promise,
+      response.then((result) => {
+        throw Error(
+          "Bootstrap replied before its response was released: " +
+            result.status,
+        );
+      }),
+    ]);
+    controller.abort();
+    await assert.rejects(response, { name: "AbortError" });
+  } finally {
+    release.resolve();
+  }
+  await first.close();
+  const restarted = await createApp({ root, port: 0 });
+  t.after(() => restarted.close());
+  const reopened = await bootstrap(restarted);
+  assert.equal(reopened.status, 200);
+  assert.deepEqual(await reopened.json(), { id });
+  assert.deepEqual(
+    (await restarted.store.list()).map((p) => p.id),
+    [id],
+  );
+  const persisted = await restarted.store.get(id);
+  assert.equal(persisted.revision, 1);
+  assert.equal(persisted.requests.length, 1);
+});
+
+test("native bootstrap does not mask an unresolved project with a new default", async (t) => {
+  const { root } = await fixture(t);
+  const app = await createApp({ root, port: 0 });
+  t.after(() => app.close());
+  const broken = path.join(root, "broken.json");
+  await writeFile(broken, "{");
+  const response = await fetch(app.url + "/api/bootstrap-project", {
+    method: "POST",
+    headers: { "x-local-token": app.token },
+  });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, "PROJECT_RECOVERY_REQUIRED");
+  assert.equal(await readFile(broken, "utf8"), "{");
+  assert.deepEqual(
+    (await app.store.list()).map((p) => p.id),
+    ["broken"],
+  );
 });

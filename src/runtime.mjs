@@ -7,8 +7,9 @@ import {
   validateLoadRuns,
   transitionLoadRun,
 } from "./load-report-evidence.mjs";
-import { graphQLEditorVersion } from "../public/graphql-editor.js";
-import { assertStoredGraphQLNamedQueries } from "../public/graphql-named-queries.js";
+import { graphQLEditorVersion } from "./shared/graphql-editor.js";
+import { addWelcomeRequest } from "./shared/request-data.js";
+import { assertStoredGraphQLNamedQueries } from "./shared/graphql-named-queries.js";
 import { rejectGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
 import { assertActiveFormFileEncoding } from "./form-wire-guard.mjs";
 import { loadNetworkBudget } from "./load-network-budget.mjs";
@@ -17,7 +18,7 @@ import { validateHeaderObjectRequest } from "./openapi-header-objects.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { appendNativeInheritance } from "./native-inheritance-append.mjs";
 import { pasteDirectoryClipboard } from "./directory-clipboard.mjs";
-import { isMessagePackResponseType } from "./response-media.mjs";
+import { isMessagePackResponseType } from "./shared/response-media.js";
 import {
   applyPostmanRawMedia,
   validatePostmanRawBodyRequest,
@@ -43,7 +44,7 @@ import {
   validatePlanDefinitionTypes,
   sameStoredPlan,
 } from "./plan-step-types.mjs";
-import { validatePostmanOAuth2Project } from "../public/postman-oauth2-model.js";
+import { validatePostmanOAuth2Project } from "./shared/postman-oauth2-model.js";
 import { applyPostmanOAuth2 } from "./postman-oauth2-token.mjs";
 import {
   restoreAPIResources,
@@ -80,8 +81,14 @@ import { validateProjectDatabaseWriteEvidence } from "./database-write-receipts.
 import { normalizeNativeTaskRequest } from "./script-database-tasks.mjs";
 
 import { normalizeNativeMock } from "./native-mock.mjs";
+import { normalizeMockConfig, normalizeMockProjectSettings } from "./mock-config.mjs";
 
-import { validateGrpcSessionHistory } from "./grpc-session-evidence.mjs";
+import {
+  validateGrpcSessionHistory,
+  validateGrpcSessionRecord,
+} from "./grpc-session-evidence.mjs";
+import { validateWireSessionRecord } from "./wire-session-evidence.mjs";
+import { validateWireRecord } from "./wire-evidence.mjs";
 import {
   ProjectCommitUncertain,
   ProjectRecoveryRequired,
@@ -93,9 +100,12 @@ import {
 } from "./http-redirect.mjs";
 import { executePreparedRedirect } from "./http-redirect-transport.mjs";
 import { validateQueryArrayRequest } from "./openapi-query-arrays.mjs";
-import { multipartPartMedia } from "./multipart-part-media.mjs";
+import { encodeMultipartBody } from "./multipart-body.mjs";
 import { applyNativeOAuth2 } from "./native-oauth2-token.mjs";
-import { normalizeGrpcDefinitions } from "./grpc.mjs";
+import {
+  normalizeGrpcDefinitions,
+  validateProtocolRuns as validateGrpcRuns,
+} from "./grpc.mjs";
 import {
   activeAPIFolders,
   apiResourceTargets,
@@ -103,19 +113,59 @@ import {
   validateAPIResourceTrash,
   validateResourceJSON,
 } from "./api-resource-lifecycle.mjs";
-import { validateProtocolRuns } from "./protocol-evidence.mjs";
-import { normalizeSocketIODefinitions } from "./socketio.mjs";
-import { validateCaseFolders } from "../public/case-folders.js";
+import {
+  normalizeSocketIODefinitions,
+  validateSocketIORecord,
+} from "./socketio.mjs";
+function validateProtocolRuns(values = []) {
+  if (!Array.isArray(values) || values.length > 50)
+    throw Error("协议执行记录最多50条");
+  const ids = new Set();
+  for (const record of values) {
+    if (
+      !record ||
+      typeof record.id !== "string" ||
+      !record.id ||
+      record.id.length > 200 ||
+      ids.has(record.id)
+    )
+      throw Error("协议执行记录ID无效或重复");
+    ids.add(record.id);
+    if (["tcp", "websocket", "sse"].includes(record.type)) {
+      if (record.mode === "session") validateWireSessionRecord(record);
+      else validateWireRecord(record);
+      continue;
+    }
+    if (record.type === "grpc") {
+      if (record.mode === "session") validateGrpcSessionRecord(record);
+      else validateGrpcRuns([record]);
+      continue;
+    }
+    if (
+      record.type !== "socketio" ||
+      !record.result ||
+      !["closed", "error"].includes(record.result.state) ||
+      !Array.isArray(record.result.events) ||
+      record.result.events.length > 200 ||
+      !["passed", "failed", "cancelled"].includes(record.status)
+    )
+      throw Error("协议执行记录格式无效");
+    validateSocketIORecord(record);
+    if (Buffer.byteLength(JSON.stringify(record)) > 3 * 1024 * 1024)
+      throw Error("协议执行记录超过3MiB");
+  }
+}
+import { validateCaseFolders } from "./shared/case-folders.js";
 import { requestCookieHeader } from "./request-cookies.mjs";
 import {
   appendRequestQuery,
   setURLQuery,
   setAPIKeyQuery,
 } from "./query-serialization.mjs";
-import { requestHeaderMap } from "./request-headers.mjs";
+import { generatedHTTP1Headers, requestHeaderMap } from "./request-headers.mjs";
 import { asapAuthorization } from "./asap-auth.mjs";
 import { jwtAuthorization } from "./jwt-auth.mjs";
-import { validateModelFolders } from "../public/model-folders.js";
+import { validateModelFolders } from "./shared/model-folders.js";
 import { validateSharedScriptSettings } from "./shared-scripts.mjs";
 import { validateSharedAuthSettings } from "./shared-auth.mjs";
 import {
@@ -126,10 +176,10 @@ import { ntlmType1, parseNtlmChallenge, ntlmType3 } from "./ntlm.mjs";
 import { edgegridAuthorization } from "./edgegrid-auth.mjs";
 import { hawkAuthorization } from "./hawk-auth.mjs";
 import { awsSignatureRequest, validateAWSQueryURL } from "./aws-signature.mjs";
-import { validateAuth } from "../public/auth-model.js";
+import { validateAuth } from "./shared/auth-model.js";
 import { oauth1Request, oauth1ParameterPolicy } from "./oauth1.mjs";
-import { validateAttributeValues } from "../public/attribute-model.js";
-import { validateMockFieldSettings } from "./mock-fields.mjs";
+import { validateAttributeValues } from "./shared/attribute-model.js";
+import { validateMockFieldSettings } from "./mock-field-rules.mjs";
 import { normalizeParameterEntry } from "./parameter-dictionary.mjs";
 import { normalizeProtocol } from "./protocol-definitions.mjs";
 import { existsSync } from "node:fs";
@@ -203,12 +253,37 @@ function validateStoredRuntimeRows(project) {
 }
 
 export class Store {
+  #readCache = new Map();
+  #lastRawFiles = new Map();
   constructor(root) {
     this.root = root;
     this.pending = Promise.resolve();
     this.locations = {};
     this.pendingLocations = {};
     this.creationErrors = {};
+  }
+  #putReadCache(directory, files, project) {
+    if (
+      !files ||
+      project.literalQueryEditor ||
+      project.literalQueryEditorIssue
+    ) {
+      this.#readCache.delete(directory);
+      return;
+    }
+    if (this.#readCache.size >= 32 && !this.#readCache.has(directory))
+      this.#readCache.delete(this.#readCache.keys().next().value);
+    this.#readCache.set(directory, {
+      files,
+      project: structuredClone(project),
+      summary: {
+        id: project.id,
+        name: project.name,
+        description: project.description,
+        updatedAt: project.updatedAt,
+        archived: !!project.archived,
+      },
+    });
   }
   async init() {
     await mkdir(this.root, { recursive: true });
@@ -349,11 +424,11 @@ export class Store {
     const metadata = path.join(this.directory(key), "project.json");
     return existsSync(metadata) ? metadata : this.legacyFile(key);
   }
-  async list() {
+  async list({ includeDescription = false } = {}) {
     await this.init();
-    return this.#listRegistered();
+    return this.#listRegistered(includeDescription);
   }
-  async #listRegistered() {
+  async #listRegistered(includeDescription = false) {
     const entries = await readdir(this.root, { withFileTypes: true });
     const keys = new Set([
       ...entries
@@ -378,24 +453,39 @@ export class Store {
       ...Object.keys(this.locations),
       ...Object.keys(this.pendingLocations),
     ]);
-    const out = [];
-    for (const key of keys) {
+    const listOne = async (key) => {
       try {
-        const p = await this.#getRegistered(key);
-        out.push({
+        const p = await this.#getRegistered(key, true);
+        return {
           id: p.id,
           name: p.name,
+          ...(includeDescription && typeof p.description === "string"
+            ? { description: p.description }
+            : {}),
           updatedAt: p.updatedAt,
           archived: !!p.archived,
-        });
+        };
       } catch (error) {
-        out.push({
+        return {
           id: key,
           name: key + "（文件无法读取）",
           error: error.message,
-        });
+        };
       }
-    }
+    };
+    const keyList = [...keys];
+    if (keyList.length <= 1)
+      return keyList.length ? [await listOne(keyList[0])] : [];
+    const out = new Array(keyList.length);
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(4, keyList.length) }, async () => {
+        while (next < keyList.length) {
+          const idx = next++;
+          out[idx] = await listOne(keyList[idx]);
+        }
+      }),
+    );
     return out;
   }
   async readUnlocked(key, base = this.base(key)) {
@@ -412,7 +502,12 @@ export class Store {
             !/^\.transaction\.json\.[a-f0-9-]{36}\.tmp$/i.test(entry.name),
         )
       ) {
-        const project = await readProject(directory, key);
+        const rawFiles = new Map();
+        const cached = this.#readCache.get(directory);
+        const readOptions = { cache: cached, rawFiles, hit: false };
+        const project = await readProject(directory, key, readOptions);
+        this.#lastRawFiles.set(directory, rawFiles);
+        if (readOptions.hit) return structuredClone(project);
         validateStoredRuntimeRows(project);
         validateNativeInheritanceProject(project);
         validateAPIResourceTrash(project);
@@ -422,9 +517,12 @@ export class Store {
           project.loadRuns === undefined ? [] : project.loadRuns,
         );
         validateRequestDefinitionHistory(project);
+        this.#putReadCache(directory, rawFiles, project);
         return project;
       }
     }
+    this.#readCache.delete(directory);
+    this.#lastRawFiles.delete(directory);
     const project = JSON.parse(
       await readFile(path.join(base, key + ".json"), "utf8"),
     );
@@ -448,12 +546,22 @@ export class Store {
     await this.init();
     return this.#getRegistered(key);
   }
-  async #getRegistered(key) {
+  async #getRegistered(key, summaryOnly = false) {
     const base = this.base(key);
     if (Object.hasOwn(this.creationErrors, key)) throw this.creationErrors[key];
     const release = await acquireFileLock(path.join(base, key + ".json.lock"));
     let primaryError;
     try {
+      if (summaryOnly && this.readUnlocked === Store.prototype.readUnlocked) {
+        const directory = path.join(base, key);
+        const cached = this.#readCache.get(directory);
+        if (cached && (await this.#pathExists(directory))) {
+          const rawFiles = new Map();
+          const readOptions = { cache: cached, rawFiles, hit: false };
+          await readProject(directory, key, readOptions);
+          if (readOptions.hit) return { ...cached.summary };
+        }
+      }
       return await this.readUnlocked(key, base);
     } catch (error) {
       primaryError = error;
@@ -466,7 +574,7 @@ export class Store {
       }
     }
   }
-  async create(name, directory, { description } = {}) {
+  async create(name, directory, { description, initialOrigin } = {}) {
     if (directory && !path.isAbsolute(directory))
       throw Error("存储位置必须是绝对路径");
     const p = {
@@ -493,7 +601,8 @@ export class Store {
       documents: [],
       settings: {},
     };
-    return this.#queueCreation(p, directory);
+    if (initialOrigin) addWelcomeRequest(p, initialOrigin);
+    return this.#queueCreation(p, directory, false, Boolean(initialOrigin));
   }
   async restore(document) {
     const p = restoreProject(document);
@@ -503,16 +612,18 @@ export class Store {
     delete p._diskFingerprint;
     return this.#queueCreation(p, undefined, true);
   }
-  #queueCreation(p, directory, restoring = false) {
+  #queueCreation(p, directory, restoring = false, onlyIfNoneActive = false) {
     this.#validateProject(p);
     validateRequestDefinitionHistory(p);
     const task = this.pending
       .catch(() => {})
-      .then(() => this.#createProject(p, directory, restoring));
+      .then(() =>
+        this.#createProject(p, directory, restoring, onlyIfNoneActive),
+      );
     this.pending = task;
     return task;
   }
-  async #createProject(p, directory, restoring = false) {
+  async #createProject(p, directory, restoring, onlyIfNoneActive) {
     await mkdir(this.root, { recursive: true });
     const releaseRegistry = await acquireFileLock(
       path.join(this.root, ".registry.lock"),
@@ -524,9 +635,14 @@ export class Store {
       // A backup must remain usable to create a separate healthy copy while an
       // unrelated/source project is damaged. Ordinary create keeps its guard.
       if (!restoring) {
-        const unresolved = (await this.#listRegistered()).filter(
-          (project) => project.error,
-        );
+        const list = await this.#listRegistered();
+        if (onlyIfNoneActive) {
+          const active = list.find(
+            (project) => !project.archived && !project.error,
+          );
+          if (active) return active;
+        }
+        const unresolved = list.filter((project) => project.error);
         if (unresolved.length)
           throw new ProjectRecoveryRequired(
             unresolved.map((project) => project.id),
@@ -1047,12 +1163,16 @@ export class Store {
         normalizeParameterEntry,
       );
     }
+    if (p.settings?.mockWorkspace !== undefined)
+      p.settings.mockWorkspace = normalizeMockProjectSettings(p.settings.mockWorkspace);
     for (const request of p.requests || []) {
       graphQLEditorVersion(request);
       assertStoredGraphQLNamedQueries(request);
       validateRequestTaskSource(request);
       validateAuth(request.auth);
       validateMockRules(request.mockRules || []);
+      if (request.mockConfig !== undefined)
+        request.mockConfig = normalizeMockConfig(request.mockConfig);
       if (request.nativeTasks !== undefined)
         request.nativeTasks = normalizeNativeTaskRequest(request);
       if (request.nativeMock !== undefined) {
@@ -1166,6 +1286,8 @@ export class Store {
     base,
     creating = false,
   ) {
+    const projectDir = path.join(base, p.id);
+    this.#lastRawFiles.delete(projectDir);
     let previous;
     try {
       previous = await this.readUnlocked(p.id, base);
@@ -1432,19 +1554,63 @@ export class Store {
       throw Object.assign(Error("项目保存已取消"), {
         code: "STORE_SAVE_ABORTED",
       });
-    await writeProject(path.join(base, p.id), next, {
-      signal,
-      beforePublish,
-      retainLiteralQueryFile,
-    });
+    const knownFiles = this.#lastRawFiles.get(projectDir) || new Map();
+    this.#lastRawFiles.delete(projectDir);
     try {
-      const saved = await readProject(path.join(base, p.id), p.id);
+      await writeProject(projectDir, next, {
+        signal,
+        beforePublish,
+        retainLiteralQueryFile,
+        knownFiles,
+        skipHistoryValidation: true,
+      });
+    } catch (error) {
+      this.#readCache.delete(projectDir);
+      throw error;
+    }
+    try {
+      const afterFiles = new Map();
+      const canFastReadback =
+        !retainLiteralQueryFile && !next.literalQueryEditor?.entries?.length;
+      const readbackOptions = { rawFiles: afterFiles, hit: false };
+      if (canFastReadback && knownFiles.size) {
+        const expected = {
+          ...next,
+          requests: next.requests || [],
+          environments: next.environments || [],
+          plans: next.plans || [],
+          cases: next.cases || [],
+          protocols: next.protocols || [],
+          settings: next.settings ?? {},
+          globalVariables: next.globalVariables ?? {},
+          servers: next.servers ?? [],
+          history: next.history ?? [],
+          runs: next.runs ?? [],
+          protocolRuns: next.protocolRuns ?? [],
+          documents: next.documents ?? [],
+          dictionary: next.dictionary ?? [],
+          parameterDictionary: next.parameterDictionary ?? [],
+          folders: next.folders ?? [],
+        };
+        if (next.loadRuns === undefined) delete expected.loadRuns;
+        delete expected.literalQueryEditor;
+        delete expected.loadReportFormat;
+        delete expected.storageFormat;
+        delete expected.collections;
+        delete expected.requestDefinitionHistoryFormat;
+        const roundtripped = JSON.parse(JSON.stringify(expected));
+        roundtripped._diskFingerprint = projectFingerprint(roundtripped);
+        readbackOptions.cache = { files: knownFiles, project: roundtripped };
+      }
+      const saved = await readProject(projectDir, p.id, readbackOptions);
       validateAPIResourceTrash(saved);
+      this.#putReadCache(projectDir, afterFiles, saved);
       // A readback may omit a private entry if an external file write races it.
       if (!Object.hasOwn(saved, "literalQueryEditor"))
         delete p.literalQueryEditor;
       Object.assign(p, saved);
     } catch (error) {
+      this.#readCache.delete(projectDir);
       throw new ProjectCommitUncertain(p.id, error);
     }
     return pasted ? { project: p, added: pasted } : p;
@@ -1627,31 +1793,8 @@ async function executeRequestWithinDeadline(
     ).toString();
     headers["content-type"] ??= "application/x-www-form-urlencoded";
   } else if (r.bodyType === "form-data") {
-    const boundary = "----localapi" + id(),
-      chunks = [];
-    for (const field of r.form.filter((f) => f.enabled !== false)) {
-      if (field.requiresFile)
-        throw Error("请重新选择导入的文件: " + field.filename);
-      const name = String(field.key).replace(/["\r\n]/g, "");
-      const filename =
-        field.type === "file"
-          ? String(field.filename || "file").replace(/["\r\n]/g, "")
-          : null;
-      const partMedia = multipartPartMedia(field, Boolean(filename));
-      chunks.push(
-        Buffer.from(
-          `--${boundary}\r\nContent-Disposition: form-data; name="${name}"${filename ? `; filename="${filename}"` : ""}\r\n${partMedia === undefined ? "" : "Content-Type: " + partMedia + "\r\n"}\r\n`,
-        ),
-      );
-      chunks.push(
-        filename
-          ? Buffer.from(field.value || "", "base64")
-          : Buffer.from(String(field.value ?? "")),
-      );
-      chunks.push(Buffer.from("\r\n"));
-    }
-    chunks.push(Buffer.from(`--${boundary}--\r\n`));
-    body = Buffer.concat(chunks);
+    const boundary = "----localapi" + id();
+    body = encodeMultipartBody(r.form, boundary);
     headers["content-type"] = "multipart/form-data; boundary=" + boundary;
   } else if (r.bodyType === "binary") {
     body = Buffer.from(r.body, "base64");
@@ -1744,6 +1887,7 @@ async function executeRequestWithinDeadline(
         { method: r.method, headers, signal, ...connection.options },
         (res) => {
           const chunks = [];
+          const transportHeaders = generatedHTTP1Headers(req, headers);
           let size = 0;
           const decoder = responseContentDecoder(
             r.method,
@@ -1815,6 +1959,7 @@ async function executeRequestWithinDeadline(
                   method: r.method,
                   url: u.href,
                   headers: { ...headers },
+                  ...(transportHeaders && { transportHeaders }),
                   body: body?.toString() || "",
                 },
               },

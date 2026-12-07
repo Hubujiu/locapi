@@ -1,4 +1,4 @@
-import { activeGraphQLRequest } from "../public/graphql-named-queries.js";
+import { activeGraphQLRequest } from "./shared/graphql-named-queries.js";
 import {
   renderGraphQLVariableTemplate,
   validateGraphQLVariableTemplate,
@@ -32,11 +32,11 @@ import {
   parseQueryArray,
   validateQueryArrayRequest,
 } from "./openapi-query-arrays.mjs";
-import { nativeOAuth2Definition } from "../public/native-oauth2-model.js";
+import { nativeOAuth2Definition } from "./shared/native-oauth2-model.js";
 import {
   postmanOAuth2Definition,
   resolvePostmanOAuth2,
-} from "../public/postman-oauth2-model.js";
+} from "./shared/postman-oauth2-model.js";
 import { resolveApipostFunctionTemplate } from "./apipost-function-templates.mjs";
 import {
   validateApipostTemplateRequest,
@@ -44,14 +44,91 @@ import {
   apipostTemplateStages,
   isApipostFunctionSource,
   apipostFunctionSourceGroups,
-} from "../public/apipost-function-template.js";
+} from "./shared/apipost-function-template.js";
 import { finalBodyLiteral } from "./script-final-body.mjs";
-import { resolveSDKURLRequest } from "./script-url-resolve.mjs";
-import { normalizeScriptURLMode } from "../public/script-url-mode.js";
+import {
+  initializeQueryRuntime,
+  validateQueryRuntime,
+  renderQueryRuntime,
+} from "./script-url-runtime.mjs";
+
+async function resolveSDKURLRequest(
+  request,
+  variables,
+  functions,
+  interpolate,
+  existingResolve,
+) {
+  if (request.scriptURLMode !== "sdk")
+    return existingResolve(request, variables, functions, interpolate);
+  const runtime = validateQueryRuntime(
+    request.scriptURLRuntime === undefined
+      ? initializeQueryRuntime(request)
+      : request.scriptURLRuntime,
+  );
+  const clone = structuredClone(request),
+    mapping = [],
+    variableMapping = [];
+  delete clone.scriptURLRuntime;
+  clone.url = "";
+  clone.query = [];
+  clone.path = [];
+  const components = {};
+  for (const key of ["protocol", "port", "hash", "host", "path", "auth"])
+    if (Object.hasOwn(runtime.state.url, key))
+      components[key] = structuredClone(runtime.state.url[key]);
+  runtime.state.url.variable.forEach((row, index) => {
+    const origin = runtime.variableOrigins[index];
+    if (typeof row.value !== "string" && !origin.dynamic) return;
+    clone.path.push({
+      key: row.key,
+      value: row.value,
+      ...(origin.dynamic ? { dynamic: origin.dynamic } : {}),
+    });
+    variableMapping.push(index);
+  });
+  clone.__sdkURLComponents = components;
+  runtime.state.url.query.forEach((row, index) => {
+    if (row.disabled) return;
+    const active = {};
+    for (const key of ["key", "value"])
+      if (Object.hasOwn(row, key)) active[key] = row[key];
+    if (runtime.origins[index].dynamic)
+      active.dynamic = structuredClone(runtime.origins[index].dynamic);
+    mapping.push(index);
+    clone.query.push(active);
+  });
+  const result = await existingResolve(
+    clone,
+    variables,
+    functions,
+    interpolate,
+  );
+  const resolved = result.__sdkURLComponents;
+  delete result.__sdkURLComponents;
+  for (const key of ["protocol", "port", "hash", "host", "path", "auth"])
+    if (Object.hasOwn(resolved, key)) runtime.state.url[key] = resolved[key];
+  result.path.forEach((row, index) => {
+    runtime.state.url.variable[variableMapping[index]].value = row.value;
+  });
+  result.query.forEach((row, index) => {
+    const original = runtime.state.url.query[mapping[index]];
+    for (const key of ["key", "value"])
+      if (Object.hasOwn(row, key)) original[key] = row[key];
+  });
+  for (const origin of [...runtime.origins, ...runtime.variableOrigins])
+    delete origin.dynamic;
+  const checked = validateQueryRuntime(runtime);
+  result.url = renderQueryRuntime(checked);
+  result.query = [];
+  result.path = [];
+  result.scriptURLRuntime = checked;
+  return result;
+}
+import { normalizeScriptURLMode } from "./shared/script-dialect-model.js";
 import { randomInt } from "node:crypto";
-import { sampleProjectSchema } from "./mock-fields.mjs";
 import { previewFunction } from "./custom-functions.mjs";
-import { assertHTTPPreWaitEligible } from "../public/http-pre-wait-contract.js";
+import { assertHTTPPreWaitEligible } from "./shared/http-pre-wait-contract.js";
 import { throwIfInactive } from "./request-control.mjs";
 // Elapsed execution budgets must not follow civil-clock adjustments.
 const monotonicNow = performance.now.bind(performance);
@@ -60,11 +137,12 @@ export async function resolveDynamicValue(
   spec,
   variables,
   functions = [],
-  deadline,
+  deadline = monotonicNow() + 5000,
   controls,
 ) {
   const check = () => {
     if (controls) throwIfInactive(controls);
+    if (monotonicNow() > deadline) throw Error("动态值处理超过5秒总预算");
   };
   check();
   if (
@@ -115,6 +193,7 @@ export async function resolveDynamicValue(
       )
     )
       throw Error("Mock动态值类型或表达式无效");
+    const { sampleProjectSchema } = await import("./mock-fields.mjs");
     value = sampleProjectSchema(
       { settings: { mockSeed: spec.seed ?? randomInt(0, 4294967296) } },
       { type: spec.type || "string", mock: spec.value },
@@ -158,10 +237,11 @@ export async function resolveDynamicValue(
       check();
       throw error;
     }
+    bounded(value);
     check();
   }
   check();
-  return bounded(value);
+  return value;
 }
 async function resolveDynamicRequestBase(
   request,

@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
-import * as grpc from "@grpc/grpc-js";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let grpcMod;
+const loadGrpc = () => (grpcMod ??= require("@grpc/grpc-js"));
+const grpc = {
+  get status() {
+    return loadGrpc().status;
+  },
+};
 import {
   GRPC_MAX_BYTES,
   normalizeGrpcDefinition,

@@ -1,3 +1,5 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { httpMethodColor } from "./http-method-colors";
 import { Scroll, View, windowSize } from "nsh";
 import { TextView } from "nsh/base";
 import {
@@ -5,7 +7,7 @@ import {
   documentationResponses,
   exampleDescription,
   hasSchema,
-} from "../../public/request-documentation-model.js";
+} from "../../src/shared/request-documentation-model.js";
 import { Button, Label, caption, colors, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -243,7 +245,7 @@ export function DocumentationPreview(p: {
     gap: 0,
     padding: 18,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: cornerRadius,
     borderColor: colors().line,
     backgroundColor: colors().bg,
   });
@@ -333,15 +335,7 @@ export function DocumentationPreview(p: {
                     marginTop: 9,
                     fontFamily: "monospace",
                   }}
-                  color={
-                    r().method === "POST"
-                      ? colors().amber
-                      : r().method === "GET"
-                        ? colors().green
-                        : r().method === "DELETE"
-                          ? colors().red
-                          : colors().blue
-                  }
+                  color={httpMethodColor(r().method)}
                 >
                   {r().method}
                 </Label>

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual, types } from "node:util";
-import { defaultInterfaceStatuses } from "../public/resource-view.js";
+import { defaultInterfaceStatuses } from "./shared/resource-view.js";
 import {
   referenceChildMode,
   referenceModeIsAllowed,
@@ -761,6 +761,9 @@ export function prepareDefinitionExportScope(source, input) {
     scanSchema(owner, request.nativeMock?.fallback?.schema);
     for (const rule of array(request.nativeMock?.rules, MAX_NODES))
       scanSchema(owner, rule.response?.schema);
+    scanSchema(owner, request.mockConfig?.fallback?.schema);
+    for (const rule of array(request.mockConfig?.rules, MAX_NODES))
+      scanSchema(owner, rule.response?.schema);
   };
   const environments = [...nodes.values()].filter(
     (node) => node.kind === "environment",
@@ -844,15 +847,20 @@ export function prepareDefinitionExportScope(source, input) {
         const schemaValue = copied.find(
           ({ path }) => path[0] === "openapiComponents",
         )?.value;
-        if (
-          dictionaryValue &&
-          (schemaValue === undefined ||
-            !isDeepStrictEqual(dictionaryValue.schema, schemaValue))
-        )
-          fail("模型与Schema定义不一致");
-        if (dictionaryValue)
+        if (dictionaryValue) {
+          if (
+            !isObject(dictionaryValue.schema) &&
+            typeof dictionaryValue.schema !== "boolean"
+          )
+            fail("模型Schema须为对象或布尔值");
+          if (
+            schemaValue !== undefined &&
+            !isDeepStrictEqual(dictionaryValue.schema, schemaValue)
+          )
+            fail("模型与Schema定义不一致");
           ref(node, "model-folder", dictionaryValue.folderId);
-        scanSchema(node, schemaValue);
+        }
+        scanSchema(node, schemaValue ?? dictionaryValue?.schema);
         break;
       }
       case "model-folder":
@@ -1077,6 +1085,11 @@ export function prepareDefinitionExportScope(source, input) {
       .filter((id) => Object.hasOwn(projected.openapiComponents.schemas, id))
       .map((id) => [id, projected.openapiComponents.schemas[id]]),
   );
+  // Local models can be saved independently of imported OpenAPI components.
+  // Mirror only selected, validated schemas in the portable projection.
+  for (const model of projected.dictionary)
+    if (!Object.hasOwn(projected.openapiComponents.schemas, model.id))
+      set(projected.openapiComponents.schemas, model.id, model.schema);
   // Account for shells and metadata as well as values, and detach every alias.
   const resultProject = copier()(projected);
   const requestedKeys = new Set(

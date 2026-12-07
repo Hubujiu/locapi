@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   View,
   cleanup,
@@ -10,11 +11,15 @@ import {
 import {
   httpScriptSnippets,
   scriptSnippetInsertion,
-} from "../../public/http-script-snippet-model.js";
+} from "../../src/shared/http-script-snippet-model.js";
 import { Button, Field, Glyph, Label, colors, points, row } from "./controls";
 import { BodyEditor } from "./BodyEditor";
 import { ShareWindow } from "./ShareWindow";
 import type { Workspace } from "./workspace";
+import {
+  createScriptDraft,
+  scriptDraftPatch,
+} from "../../src/shared/script-draft.js";
 
 export type Phase = "before" | "after";
 
@@ -24,28 +29,29 @@ export function ScriptDialog(p: {
   close: () => void;
 }) {
   const w = p.w,
-    id = w.selected(),
-    project = w.project()?.id,
-    key = p.phase + "Script";
-  const original = w.current()?.[key] || "",
-    draft = signal(original),
+    original = createScriptDraft(w.project(), w.current(), p.phase),
+    draft = signal(original.text),
     error = signal(""),
     focused = signal(false);
   let input: { focus(): void } | undefined;
   function apply() {
-    if (
-      w.project()?.id !== project ||
-      w.selected() !== id ||
-      w.pane() !== "apis" ||
-      w.mode() !== "调试" ||
-      w.parameter() !== p.phase ||
-      (w.current()?.[key] || "") !== original
-    ) {
+    if (w.pane() !== "apis" || w.mode() !== "调试") {
       error.set("接口或脚本已变更，请关闭并重新打开编辑器");
       return;
     }
-    if (draft() !== original) w.edit({ [key]: draft() });
-    p.close();
+    try {
+      const patch = scriptDraftPatch(
+        original,
+        w.project(),
+        w.current(),
+        w.parameter(),
+        draft(),
+      );
+      if (patch) w.edit(patch);
+      p.close();
+    } catch (e) {
+      error.set((e as Error).message);
+    }
   }
   return (
     <ShareWindow
@@ -89,7 +95,7 @@ export function ScriptDialog(p: {
             backgroundColor: colors().bg,
             borderWidth: 1,
             borderColor: focused() ? colors().blue : colors().edge,
-            borderRadius: 5,
+            borderRadius: cornerRadius,
           }}
           styles={{
             content: { color: colors().text, padding: 8 },
@@ -299,7 +305,7 @@ export function InlineScript(p: {
                   : Math.min(277, windowSize().width * 0.25),
               borderWidth: 1,
               borderColor: colors().line,
-              borderRadius: 4,
+              borderRadius: cornerRadius,
               overflow: "hidden",
             }}
           >

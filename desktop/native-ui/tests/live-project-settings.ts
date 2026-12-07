@@ -1,5 +1,5 @@
 import { expect, type App } from "nsh/test";
-export async function exerciseProjectSettings(app: App) {
+export async function exerciseProjectSettings(app: App, databaseFile: string) {
   await app.waitFor("id:page-settings");
   await app.press("id:page-settings");
   await app.waitFor("id:project-storage-path");
@@ -70,6 +70,8 @@ export async function exerciseProjectSettings(app: App) {
   await app.press("id:mcp-native-permissions");
   await app.waitFor("label:开启本机 MCP 服务");
   await app.press("label:开启本机 MCP 服务");
+  await app.press("label:允许写入项目");
+  await app.press("label:允许执行请求");
   await app.press("label:协议工作台");
   await app.press("id:project-form-submit");
   await app.waitFor("text:已保存 MCP 授权");
@@ -78,6 +80,17 @@ export async function exerciseProjectSettings(app: App) {
   await app.press("text:复制配置");
   await app.waitFor("text:已复制配置");
   expect(app.clipboard()?.includes("Authorization")).toBe(true);
+  await app.waitUntil(() => app.enabled("id:mcp-db-add"));
+  await app.press("id:mcp-db-add");
+  await app.type("id:mcp-db-name", "原生 MCP 数据库");
+  await app.type("id:mcp-db-filename", databaseFile);
+  expect(app.enabled("id:project-form-submit")).toBe(false);
+  await app.press("label:允许本项目 MCP 客户端读取查询结果");
+  await app.press("id:project-form-submit");
+  await app.waitFor("text:原生 MCP 数据库 · SQLite");
+  await app.press("label:撤销授权");
+  await app.waitFor("text:当前项目暂无 MCP 数据库授权。");
+  expect(app.shows("text:原生 MCP 数据库 · SQLite")).toBe(false);
   await app.press("id:mcp-native-permissions");
   await app.waitFor("label:开启本机 MCP 服务");
   await app.press("label:开启本机 MCP 服务");

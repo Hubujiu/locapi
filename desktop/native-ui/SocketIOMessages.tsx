@@ -1,8 +1,10 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, signal, windowSize } from "nsh";
-import { AlertDialog, Checkbox } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   Glyph,
   Button,
+  Check,
   Choice,
   Field,
   Label,
@@ -12,8 +14,8 @@ import {
 } from "./controls";
 
 import { ProjectDialog } from "./ProjectDialog";
-import { validateSocketIOExampleSchema } from "../../public/socketio-example-schema.js";
-import { prettyResponseJSON } from "../../public/response-json.js";
+import { validateSocketIOExampleSchema } from "../../src/shared/socketio-example-schema.js";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import type { Wire } from "./Protocols";
 import type { SocketMessage } from "./socketio";
 import type { Workspace } from "./workspace";
@@ -47,7 +49,7 @@ export function SocketIOMessages(p: {
     height: 37,
     borderWidth: 1,
     borderColor: colors().edge,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
   const narrow = () => windowSize().width < 830;
   const mark = () => p.tab.dirty.set(true);
@@ -74,7 +76,7 @@ export function SocketIOMessages(p: {
   async function remove(i: number) {
     const before = messages();
     if (before.length < 2) return;
-    const result = await AlertDialog.show({
+    const result = await confirmDialog.show({
       title: "删除消息",
       description: before[i].name,
       actions: [
@@ -137,7 +139,7 @@ export function SocketIOMessages(p: {
       const body = JSON.stringify(sample, null, 4);
       if (request) change({ body });
       else {
-        const result = await AlertDialog.show({
+        const result = await confirmDialog.show({
           title: "生成响应示例",
           description: body,
           actions: [
@@ -212,7 +214,7 @@ export function SocketIOMessages(p: {
         <Button
           label="新增"
           icon="add"
-          style={{ height: 35, borderRadius: 5 }}
+          style={{ height: 35, borderRadius: cornerRadius }}
           outline
           disabled={p.locked || messages().length >= 100}
           onPress={add}
@@ -271,42 +273,22 @@ export function SocketIOMessages(p: {
               change={(v) => p.edit("event", v)}
             />
           </View>
-          <Checkbox
-            accessibilityLabel="等待对端 Ack"
+          <Check
+            label="等待对端 Ack"
             checked={s().expectAck}
             disabled={p.locked}
-            onChange={(e) => p.edit("expectAck", e.checked)}
+            size={13}
+            hitSlop={3}
+            onChange={(checked) => p.edit("expectAck", checked)}
             style={{
               height: 43,
               paddingHorizontal: 2,
               gap: 5,
-              alignItems: "center",
               justifyContent: "flex-end",
-            }}
-            hitSlop={3}
-            indicatorStyle={{
-              height: 13,
-              width: 13,
-              borderWidth: 1,
-              borderColor: s().expectAck ? colors().blue : colors().muted,
-              borderRadius: 3,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: s().expectAck ? colors().blue : colors().bg,
-            }}
-            indicator={
-              s().expectAck ? (
-                <Glyph name="check" size={10} color="#ffffff" />
-              ) : undefined
-            }
-            focusVisibleStyle={{
-              outlineWidth: 2,
-              outlineColor: colors().blue,
-              borderRadius: 4,
             }}
           >
             <Label>Ack</Label>
-          </Checkbox>
+          </Check>
           <Button
             id="protocol-send"
             label="发送"

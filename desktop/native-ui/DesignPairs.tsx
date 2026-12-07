@@ -1,4 +1,6 @@
-import { View, effect, signal, windowSize } from "nsh";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { View, computed, effect, signal, windowSize } from "nsh";
+import { boundDesignPathNames } from "../../src/shared/design-path-model.js";
 import { formFileControls } from "./form-files";
 import {
   designQueryMetadata,
@@ -7,14 +9,25 @@ import {
   provisionalQueryDefaults,
   changedProvisionalQuery,
   provisionalQueryRow,
-} from "../../public/design-query-model.js";
-import { formFileRepresentation } from "../../public/form-field-types.js";
-import { Button, Choice, Field, Label, colors, options, row } from "./controls";
+} from "../../src/shared/design-query-model.js";
+import { formFileRepresentation } from "../../src/shared/form-field-types.js";
+import {
+  Button,
+  Choice,
+  Field,
+  Glyph,
+  Label,
+  TooltipBubble,
+  caption,
+  colors,
+  options,
+  row,
+} from "./controls";
 import { PairCommands, PairDialog, type PairCommand } from "./PairCommands";
 import { ShareCheck } from "./SharePicker";
 import type { RecordData, Workspace } from "./workspace";
 
-const smallButton = { height: 24, paddingHorizontal: 4, borderRadius: 3 };
+const smallButton = { height: 24, paddingHorizontal: 4, borderRadius: cornerRadius };
 const cell = { flex: 1, minWidth: 0 };
 type Group = "headers" | "query" | "path" | "form";
 export function DesignPairs(p: {
@@ -27,6 +40,7 @@ export function DesignPairs(p: {
     rows = (): RecordData[] => r()?.[p.group] || [];
   const compose = () => p.group === "headers" || p.group === "query",
     query = () => p.group === "query";
+  const boundPaths = computed(() => boundDesignPathNames(w.project(), r()));
   const narrow = () => windowSize().width < 760;
   const draft = w.queryOptions;
   const blank = signal(""),
@@ -99,7 +113,7 @@ export function DesignPairs(p: {
         )}
       </If>
       <View
-        style={{ borderWidth: 1, borderColor: colors().line, borderRadius: 4 }}
+        style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}
       >
         <View
           style={{
@@ -134,6 +148,13 @@ export function DesignPairs(p: {
                   title="空值 Query 参数添加等号"
                   label="="
                   selected={r().queryAddEqual !== false}
+                  pressed={r().queryAddEqual !== false}
+                  tooltip={
+                    r().queryAddEqual !== false
+                      ? "空值保留等号，例如 ?limit="
+                      : "空值省略等号，例如 ?limit"
+                  }
+                  tooltipMaxWidth={260}
                   style={{ ...smallButton, height: 20, width: 19 }}
                   onPress={() =>
                     w.edit({ queryAddEqual: r().queryAddEqual === false })
@@ -159,8 +180,17 @@ export function DesignPairs(p: {
             const i = () => index(),
               item = (): RecordData => rows()[i()] || {},
               pending = () => i() === rows().length;
-            const suggested = () => pending() && provisional(),
-              linked = () => p.group === "path" && w.linkedPath(r(), item());
+            const suggested = () => pending() && provisional();
+            const linked = () => p.group === "path" && boundPaths().has(item().key);
+            const generated = () => linked() && w.linkedPath(r(), item());
+            const bindingLabel = () => {
+              const type = item().schema?.type;
+              const kind = Array.isArray(type) ? type.join(" | ") : type;
+              const required = !p.debug && item().required === true;
+              return [kind, required ? caption("必填") : ""]
+                .filter(Boolean)
+                .join(" · ");
+            };
             const meta = () =>
               query() && !pending() ? designQueryMetadata(item()) : null;
             const file = () =>
@@ -191,7 +221,7 @@ export function DesignPairs(p: {
                   style={{ ...row, minHeight: 36, gap: 4, paddingVertical: 2 }}
                 >
                   <View style={{ width: 27, alignItems: "center" }}>
-                    <If when={!linked()}>
+                    <If when={!generated()}>
                       {() => (
                         <If
                           when={pending() && !suggested()}
@@ -262,6 +292,7 @@ export function DesignPairs(p: {
                       bind={(v) => nameRefs.set(i(), v)}
                       revealStart
                       disabled={linked()}
+                      placeholder={pending() ? "参数名" : undefined}
                       value={pending() ? blank() : String(item().key ?? "")}
                       change={(v) => name(i(), v)}
                       style={{
@@ -282,18 +313,40 @@ export function DesignPairs(p: {
                           }
                           value={suggested() ? draft().type : meta()!.type!}
                           options={options(designQueryTypes)}
-                          menuWidth={128}
                           color={colors().green}
                           style={{ height: 25, paddingHorizontal: 3 }}
+                          popupMinWidth={116}
+                          valueTooltip={suggested() ? draft().type : meta()!.type!}
                           change={(v) => w.act(() => setType(i(), v))}
                         />
                       )}
                     </If>
                     <If when={linked()}>
                       {() => (
-                        <Label size={11} color={colors().green}>
-                          {p.debug ? "string" : "string · 必填"}
-                        </Label>
+                        <View
+                          tooltip={
+                            <TooltipBubble
+                              text={item().key + " · " + caption("参数名跟随 URL 占位符")}
+                              wrap
+                              maxWidth={285}
+                            />
+                          }
+                          style={{
+                            ...row,
+                            gap: 3,
+                            minWidth: 0,
+                            maxWidth: "100%",
+                            paddingHorizontal: 4,
+                            height: 22,
+                            borderRadius: cornerRadius,
+                            backgroundColor: colors().soft,
+                          }}
+                        >
+                          <Glyph name="markdown/link" size={11} color={colors().blue} />
+                          <Label size={11} color={colors().blue}>
+                            {bindingLabel() || "URL"}
+                          </Label>
+                        </View>
                       )}
                     </If>
                   </View>
@@ -305,7 +358,7 @@ export function DesignPairs(p: {
                       flexWrap: narrow() ? "wrap" : "nowrap",
                     }}
                   >
-                    <If when={linked() && p.debug}>
+                    <If when={linked() && p.debug && item().required === true}>
                       {() => <Label color={colors().red}>*</Label>}
                     </If>
                     <If when={suggested() || !!meta()}>
@@ -317,6 +370,10 @@ export function DesignPairs(p: {
                               : "Query 参数必填"
                           }
                           label="*"
+                          tooltip="是否必填"
+                          pressed={
+                            suggested() ? draft().required : meta()!.required
+                          }
                           selected={
                             suggested() ? draft().required : meta()!.required
                           }
@@ -420,7 +477,7 @@ export function DesignPairs(p: {
                     <If
                       when={
                         !pending() &&
-                        !linked() &&
+                        !generated() &&
                         !narrow() &&
                         !separateActions()
                       }
@@ -436,7 +493,7 @@ export function DesignPairs(p: {
                     )}
                   </If>
                 </View>
-                <If when={!pending() && !linked() && narrow()}>{actions}</If>
+                <If when={!pending() && !generated() && narrow()}>{actions}</If>
               </View>
             );
           }}

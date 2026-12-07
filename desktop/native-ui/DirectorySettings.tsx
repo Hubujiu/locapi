@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
   computed,
@@ -9,17 +10,18 @@ import {
   type ScrollEvent,
   type WheelEvent,
 } from "nsh";
-import { Checkbox, Input } from "nsh/base";
-import { directoryOptions } from "../../public/folder-tree.js";
-import { markdownTools } from "../../public/design-markdown.js";
-import { documentCounts } from "../../public/workspace-document-model.js";
-import { mirroredScrollTop } from "../../public/workspace-scroll-model.js";
+import { Input } from "nsh/base";
+import { directoryOptions } from "../../src/shared/folder-tree.js";
+import { markdownTools } from "../../src/shared/design-markdown.js";
+import { documentCounts } from "../../src/shared/workspace-document-model.js";
+import { mirroredScrollTop } from "../../src/shared/workspace-scroll-model.js";
 import { documentTextEditor } from "./document-edit";
 import { DocumentPreview } from "./DocumentPreview";
 import { directoryDetails, editDirectoryDetails } from "./directory-scopes";
 import type { DirectoryListState } from "./directory-list-state";
 import {
   Button,
+  Check,
   Glyph,
   Label,
   MenuChoice,
@@ -100,7 +102,7 @@ export function DirectorySettings(p: {
     height: 39,
     borderWidth: 1,
     borderColor: colors().line,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
     paddingLeft: 12,
     paddingRight: 4,
     backgroundColor: colors().bg,
@@ -288,7 +290,7 @@ export function DirectorySettings(p: {
           minWidth: 0,
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 4,
+          borderRadius: cornerRadius,
           backgroundColor: colors().bg,
           overflow: "hidden",
         }}
@@ -476,35 +478,21 @@ export function DirectorySettings(p: {
             {documentCounts(value())}
           </Label>
           <View style={{ ...row, gap: 12 }}>
-            <Checkbox
-              testID="directory-description-link"
-              accessibilityLabel={caption("同步滚动")}
+            <Check
+              id="directory-description-link"
+              label={caption("同步滚动")}
               checked={linked()}
-              indicator={
-                linked() ? (
-                  <Glyph name="check" size={10} color="#ffffff" />
-                ) : undefined
-              }
+              size={13}
               onChange={() => {
                 linked.set(!linked());
                 mirror("source");
               }}
-              style={{ ...row, height: 24, gap: 5 }}
-              indicatorStyle={{
-                width: 13,
-                height: 13,
-                borderRadius: 3,
-                borderWidth: 1,
-                borderColor: linked() ? colors().blue : colors().edge,
-                backgroundColor: linked() ? colors().blue : colors().bg,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              style={{ height: 24, minHeight: 24, gap: 5 }}
             >
               <Label size={12} color={colors().muted}>
                 {caption("同步滚动")}
               </Label>
-            </Checkbox>
+            </Check>
             <Button
               id="directory-description-top"
               label={caption("回到顶部")}

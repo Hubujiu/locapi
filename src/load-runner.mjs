@@ -9,8 +9,8 @@ import {
   createLoadNetworkBudget,
 } from "./load-network-budget.mjs";
 import { denyNativeWrites } from "./native-redis-write-intent.mjs";
-import { loadTiming } from "../public/load-timing.js";
-import { parseLoadCSV } from "../public/load-data.js";
+import { loadTiming } from "./shared/load-timing.js";
+import { parseLoadCSV } from "./shared/load-data.js";
 import { memoryCookieSession } from "./cookie-jar.mjs";
 import { runPlan, snapshotPlan } from "./core.mjs";
 import {
@@ -71,7 +71,8 @@ export async function runLoad(project, request, options = {}) {
   );
   const results = [];
   let cursor = 0,
-    mainRequests = 0;
+    mainRequests = 0,
+    receivedBytes = 0;
   const started = monotonicNow();
   const controller = new AbortController();
   let stopReason, timer;
@@ -155,6 +156,7 @@ export async function runLoad(project, request, options = {}) {
               });
               continue;
             }
+            receivedBytes += record.response?.size || 0;
             const assertionFailures = (record.assertions || []).filter(
               (item) => !item.passed,
             );
@@ -193,6 +195,14 @@ export async function runLoad(project, request, options = {}) {
                 error: String(item.error || "断言未通过").slice(0, 500),
               })),
               subrequests,
+              ...(options.logs
+                ? {
+                    logs: (record.logs || []).slice(0, 20).map((item) => ({
+                      phase: item.phase,
+                      message: String(item.message ?? "").slice(0, 500),
+                    })),
+                  }
+                : {}),
               ...(record.redirectFailure
                 ? {
                     redirectFailure: {
@@ -260,6 +270,7 @@ export async function runLoad(project, request, options = {}) {
         Math.min(timings.length - 1, Math.floor(timings.length * 0.95))
       ] || 0,
     mainRequests,
+    receivedBytes,
     ...(networkBudget ? { networkBudget: networkBudget.snapshot() } : {}),
     scriptRequests: results.reduce(
       (sum, r) => sum + (r.subrequests?.length || 0),

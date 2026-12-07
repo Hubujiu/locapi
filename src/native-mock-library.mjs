@@ -1,83 +1,14 @@
-import { parseManualMockCall } from "./manual-mock-call.mjs";
+import {
+  parseManualMockCall,
+  parseNativeMockLibrary,
+} from "./manual-mock-call.mjs";
+export { parseNativeMockLibrary };
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { trackedQuickJS } from "./tracked-quickjs.mjs";
 // Host elapsed budgets are independent of civil-clock adjustments.
 const monotonicNow = performance.now.bind(performance);
-const zero = new Set([
-  "cfirst",
-  "clast",
-  "first",
-  "last",
-  "protocol",
-  "tld",
-  "ip",
-  "region",
-  "province",
-  "zip",
-  "hex",
-  "rgb",
-  "rgba",
-  "hsl",
-]);
-const flags = new Set(["name", "cname", "city", "county"]);
-const strings = new Set(["email", "domain", "url", "color"]);
-const colors = new Set([
-  "navy",
-  "blue",
-  "aqua",
-  "teal",
-  "olive",
-  "green",
-  "lime",
-  "yellow",
-  "orange",
-  "red",
-  "maroon",
-  "fuchsia",
-  "purple",
-  "silver",
-  "gray",
-  "black",
-  "white",
-]);
-export function parseNativeMockLibrary(value) {
-  if (typeof value !== "string") return null;
-  const match = /^@([A-Za-z]+)(?:\(([\s\S]*)\))?$/.exec(value);
-  if (!match || ![zero, flags, strings].some((set) => set.has(match[1])))
-    return null;
-  if (Buffer.byteLength(value) > 1024) throw Error("原版库Mock表达式最多1KiB");
-  let args;
-  try {
-    args = JSON.parse("[" + (match[2] || "") + "]");
-  } catch {
-    throw Error("原版库Mock参数必须是JSON字面量");
-  }
-  const name = match[1];
-  if (
-    (zero.has(name) && args.length) ||
-    (flags.has(name) &&
-      (args.length > 1 || args.some((x) => typeof x !== "boolean")))
-  )
-    throw Error("原版库Mock参数不支持");
-  if (
-    strings.has(name) &&
-    (args.length > (name === "url" ? 2 : 1) ||
-      args.some(
-        (x) =>
-          typeof x !== "string" ||
-          !x ||
-          Buffer.byteLength(x) > 256 ||
-          x.includes("@") ||
-          /[\u0000-\u001f\u007f]/.test(x),
-      ))
-  )
-    throw Error("原版库Mock仅支持有界字面字符串参数，不支持嵌套表达式");
-  if (name === "color" && args.length && !colors.has(args[0]))
-    throw Error("原版颜色名称不支持");
-  return { name, args };
-}
 const [code, manifestText] = await Promise.all([
   readFile(new URL("./vendor/native-mock-library.js", import.meta.url), "utf8"),
   readFile(

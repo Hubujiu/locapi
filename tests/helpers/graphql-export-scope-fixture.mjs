@@ -1,6 +1,6 @@
 import { normalizeRequest } from "../../src/core.mjs";
-import { newGraphQLEditorRequest } from "../../public/graphql-editor.js";
-import { prepareGraphQLNamedQueryChange } from "../../public/graphql-named-queries.js";
+import { newGraphQLEditorRequest } from "../../src/shared/graphql-editor.js";
+import { prepareGraphQLNamedQueryChange } from "../../src/shared/graphql-named-queries.js";
 
 export const inactiveBody =
   ' \n{ "query" : "query InactiveFixture { viewer }", "variables":{ "literal":"\\u0042", "minus":-0 } }\t';

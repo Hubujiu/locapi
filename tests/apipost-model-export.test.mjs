@@ -8,7 +8,7 @@ import { exportApipost } from "../src/apipost-export.mjs";
 import { exportApipostDirectory } from "../src/apipost-directory-export.mjs";
 import { importIntoProject, snapshotPlan } from "../src/core.mjs";
 import { createApp } from "../src/server.mjs";
-import { saveModel } from "../public/model-edit.js";
+import { saveModel } from "../src/shared/model-edit.js";
 import { modernApipostFixture } from "./fixtures/apipost-modern.mjs";
 import { nativeDirectoryFixture } from "./fixtures/apipost-directory.mjs";
 const exporters = [exportApipost, exportApipostDirectory];

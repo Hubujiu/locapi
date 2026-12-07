@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Scroll,
   View,
@@ -10,8 +11,8 @@ import {
 import {
   multipartSelection,
   newMultipartTextRow,
-} from "../../public/debug-pair-model.js";
-import { formFileRepresentation } from "../../public/form-field-types.js";
+} from "../../src/shared/debug-pair-model.js";
+import { formFileRepresentation } from "../../src/shared/form-field-types.js";
 import { Button, Choice, Field, Label, colors, points, row } from "./controls";
 import { formFileControls } from "./form-files";
 import { PairCommands, PairDialog, type PairCommand } from "./PairCommands";
@@ -25,9 +26,9 @@ const fieldStyle = {
   paddingHorizontal: 1,
   borderColor: "transparent",
   backgroundColor: "transparent",
-  borderRadius: 3,
+  borderRadius: cornerRadius,
 };
-const actionStyle = { height: 26, paddingHorizontal: 4, borderRadius: 4 };
+const actionStyle = { height: 26, paddingHorizontal: 4, borderRadius: cornerRadius };
 const automatic = "自动（content-type）";
 
 function FormCell(p: {
@@ -205,7 +206,7 @@ export function DebugForm(p: { w: Workspace }) {
               flexShrink: 0,
               borderWidth: 1,
               borderColor: colors().line,
-              borderRadius: 2,
+              borderRadius: cornerRadius,
               backgroundColor: colors().bg,
             }}
             focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
@@ -334,7 +335,6 @@ export function DebugForm(p: { w: Workspace }) {
                                       },
                                     ]}
                                     color={typeColor()}
-                                    menuWidth={110}
                                     style={{ height: 28, paddingHorizontal: 2 }}
                                     change={(v) =>
                                       w.act(() => files.change(i(), v))

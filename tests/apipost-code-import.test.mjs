@@ -162,3 +162,19 @@ test("previously empty dictionary placeholders remain importable", () => {
     assert.deepEqual(p.settings.statusCodes, []);
   }
 });
+
+test("the 2000-code limit applies to the deduplicated merged dictionary", async () => {
+  const { mergeApipostCodes } = await import("../src/apipost-codes.mjs");
+  const existing = Array.from({ length: 2000 }, (_, i) => ({
+    code: i,
+    label: "fixture",
+  }));
+  const row = { code_number: "100", code_msg: "fixture" };
+  assert.deepEqual(mergeApipostCodes([row], existing, "fixture"), existing);
+  assert.throws(
+    () =>
+      mergeApipostCodes([{ ...row, code_number: 2000 }], existing, "fixture"),
+    /2000/,
+  );
+  assert.equal(existing.length, 2000);
+});

@@ -1,7 +1,8 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, signal, windowSize } from "nsh";
-import { Popover } from "nsh/base";
-import { Button, Field, Glyph, Label, caption, colors, row } from "./controls";
+import { DropdownPopover, Button, Field, Glyph, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
+import { InlineSkeleton } from "./Skeleton";
 import type { Workspace } from "./workspace";
 
 export function ProjectBasics(p: {
@@ -75,7 +76,7 @@ export function ProjectBasics(p: {
         <Label id="project-basic-heading" size={20} bold>
           {caption("基本设置")}
         </Label>
-        <Popover
+        <DropdownPopover
           open={menu()}
           onOpenChange={(e) => menu.set(e.open)}
           placement="bottom"
@@ -85,7 +86,7 @@ export function ProjectBasics(p: {
           closeOnPressOutside
           popupStyle={{
             backgroundColor: colors().surface,
-            borderRadius: 6,
+            borderRadius: cornerRadius,
             borderWidth: 1,
             borderColor: colors().line,
             boxShadow: colors().shadow,
@@ -115,7 +116,7 @@ export function ProjectBasics(p: {
               });
             }}
           />
-        </Popover>
+        </DropdownPopover>
       </View>
       <View
         testID="project-identity"
@@ -125,7 +126,7 @@ export function ProjectBasics(p: {
           style={{
             width: 48,
             height: 48,
-            borderRadius: 8,
+            borderRadius: cornerRadius,
             backgroundColor:
               colors().bg === "#ffffff"
                 ? "rgba(59,91,219,0.10)"
@@ -148,7 +149,7 @@ export function ProjectBasics(p: {
         <Button
           id="project-edit-name"
           title={caption("编辑项目名称")}
-          icon="protocol-markdown"
+          icon="edit"
           style={{ width: 30, paddingHorizontal: 0 }}
           bind={(v) => {
             nameButton = v;
@@ -182,14 +183,27 @@ export function ProjectBasics(p: {
           <Label bold color={colors().secondary}>
             {caption("存储位置")}
           </Label>
-          <Label
-            id="project-storage-path"
-            wrap
-            color={colors().muted}
-            style={{ lineHeight: 20, minHeight: 22 }}
+          <If
+            when={locationError() || path()}
+            else={
+              <InlineSkeleton
+                id="project-storage-path"
+                width={220}
+                label="正在读取位置…"
+              />
+            }
           >
-            {locationError() || path() || caption("正在读取位置…")}
-          </Label>
+            {() => (
+              <Label
+                id="project-storage-path"
+                wrap
+                color={colors().muted}
+                style={{ lineHeight: 20, minHeight: 22 }}
+              >
+                {locationError() || path()}
+              </Label>
+            )}
+          </If>
           <If when={locationError()}>
             {() => (
               <Button

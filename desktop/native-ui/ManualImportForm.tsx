@@ -1,9 +1,22 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, keymap, reduceMotion, Scroll, View, windowSize } from "nsh";
 import { Dialog } from "nsh/base";
-import { localImportModes } from "../../public/local-import-modes.js";
-import { Button, Field, Label, caption, colors, points, row } from "./controls";
+import { localImportModes } from "../../src/shared/local-import-modes.js";
+import {
+  Button,
+  DialogHeader,
+  Field,
+  Label,
+  caption,
+  colors,
+  dialogBackdrop,
+  dialogSurfaceStyle,
+  mountProjectDialog,
+  points,
+  row,
+} from "./controls";
+import { confirmDialogOpen } from "./ConfirmDialog";
 import { ImportSources, ImportChooser } from "./ImportSources";
-import { mountProjectDialog } from "./ProjectDialog";
 
 export function ManualImportForm(p: {
   mode: string;
@@ -40,7 +53,7 @@ export function ManualImportForm(p: {
     );
   let focusSource: (() => void) | undefined;
   const close = () => {
-    if (!p.busy) p.close();
+    if (!p.busy && !confirmDialogOpen()) p.close();
   };
   mountProjectDialog();
   cleanup(
@@ -60,49 +73,25 @@ export function ManualImportForm(p: {
         if (!e.open) close();
       }}
       onOpen={() => setTimeout(() => focusSource?.(), 0)}
-      backdropStyle={{
-        backgroundColor:
-          colors().bg === "#ffffff"
-            ? "rgba(15,23,42,0.36)"
-            : "rgba(5,8,15,0.64)",
-        backdropFilter: "blur(3px)",
-      }}
+      backdropStyle={dialogBackdrop()}
       style={{
         position: "absolute",
         left: (size().width - width()) / 2,
         top: (size().height - height()) / 2,
         width: width(),
         height: height(),
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: 10,
-        overflow: "hidden",
-        backgroundColor: colors().surface,
-        boxShadow: colors().shadow,
+        ...dialogSurfaceStyle(),
       }}
     >
-      <View
-        testID="manual-import-header"
-        style={{
-          ...row,
-          height: 50,
-          paddingLeft: 20,
-          paddingRight: 12,
-          borderBottomWidth: 1,
-          borderColor: colors().line,
-          justifyContent: "space-between",
-        }}
-      >
-        <Label bold size={16}>
-          {caption("导入项目（手动）")}
-        </Label>
-        <Button
-          icon="close"
-          title={caption("关闭")}
-          disabled={p.busy}
-          onPress={close}
-        />
-      </View>
+      <DialogHeader
+        id="manual-import-header"
+        title={caption("导入项目（手动）")}
+        height={50}
+        paddingLeft={20}
+        paddingRight={12}
+        closeDisabled={p.busy}
+        onClose={close}
+      />
       <Scroll
         testID="manual-import-scroll"
         style={{

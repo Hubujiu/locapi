@@ -299,7 +299,7 @@ test("active IF fail-stops after durable scope write with lost acknowledgement",
   const { join } = await import("node:path");
   const { createServer } = await import("node:http");
   const root = await mkdtemp(join(tmpdir(), "if-durable-unknown-"));
-  const store = new Store(root);
+  let caseSeq = 0;
   let hits = 0;
   const peer = createServer((_req, res) => {
     hits++;
@@ -333,6 +333,7 @@ test("active IF fail-stops after durable scope write with lost acknowledgement",
           (mode === "until" && ["tcp", "websocket", "socketio"].includes(type))
         )
           await t.test(`${type}/${mode}/${kind}`, async () => {
+            const store = new Store(join(root, `c-${++caseSeq}`));
             const project = await store.create(
               "durable acknowledgement fixture",
             );
@@ -484,6 +485,7 @@ test("active IF fail-stops after durable scope write with lost acknowledgement",
           await t.test(
             `scripted/${type}/${phase}/active=${active}/${kind}`,
             async () => {
+              const store = new Store(join(root, `c-${++caseSeq}`));
               const project = await store.create(
                 "script durable acknowledgement fixture",
               );

@@ -6,14 +6,14 @@ import { DirectoryParameters } from "./DirectoryParameters";
 import { DirectorySettings } from "./DirectorySettings";
 import { directoryDetails, editDirectoryDetails } from "./directory-scopes";
 import { createDirectoryListState } from "./directory-list-state";
-import { adjacentTab } from "./DesignTabs";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { Button, Field, Label, caption, colors, row } from "./controls";
 import type { Workspace, RecordData } from "./workspace";
 
 const panels = [
-  ["description", "目录设置"],
-  ["parameters", "目录参数"],
-  ["list", "接口列表"],
+  { key: "description", label: "目录设置", id: "directory-settings-tab" },
+  { key: "parameters", label: "目录参数", id: "directory-parameters-tab" },
+  { key: "list", label: "接口列表", id: "directory-list-tab" },
 ];
 
 export function Directory(p: {
@@ -21,7 +21,7 @@ export function Directory(p: {
   path: string;
   save: () => Promise<void>;
   controls: DirectoryResourceControls;
-  openProtocol?: (name: string, item: RecordData) => void;
+  openResource: (item: RecordData) => void;
 }) {
   const { w, path } = p;
   const owner = () => w.project()!;
@@ -50,11 +50,6 @@ export function Directory(p: {
     );
   const busy = () => w.lifecycle() || w.saving() || w.savingDirectoryScopes();
   let shareButton: any;
-  const tabControls = new Map<string, any>();
-  function choose(key: string) {
-    tab.set(key);
-    requestAnimationFrame(() => tabControls.get(key)?.focus());
-  }
   return (
     <Scroll
       testID="directory-workspace"
@@ -181,59 +176,13 @@ export function Directory(p: {
             />
           </View>
         </View>
-        <View
-          style={{
-            ...row,
-            display: expanded() ? "none" : "flex",
-            alignSelf: "flex-start",
-            height: 35,
-            gap: 2,
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: 8,
-            paddingHorizontal: 3,
-            backgroundColor: colors().panel,
-          }}
-        >
-          <Each of={panels} key={(item) => item[0]}>
-            {(item) => (
-              <Button
-                id={
-                  "directory-" +
-                  (item()[0] === "description" ? "settings" : item()[0]) +
-                  "-tab"
-                }
-                role="tab"
-                label={caption(item()[1])}
-                selected={tab() === item()[0]}
-                tabStop={tab() === item()[0]}
-                bind={(v) => {
-                  if (v) tabControls.set(item()[0], v);
-                  else tabControls.delete(item()[0]);
-                }}
-                onPress={() => choose(item()[0])}
-                onKey={(key) => {
-                  const next = adjacentTab(
-                    panels.map((panel) => panel[0]),
-                    item()[0],
-                    key,
-                  );
-                  if (next) choose(next);
-                }}
-                style={{
-                  height: 27,
-                  paddingHorizontal: compact() ? 6 : 12,
-                  backgroundColor:
-                    tab() === item()[0] ? colors().surface : "transparent",
-                  boxShadow:
-                    tab() === item()[0]
-                      ? "0 1px 4px rgba(18,30,48,0.13)"
-                      : undefined,
-                }}
-              />
-            )}
-          </Each>
-        </View>
+        <SegmentedTabs
+          items={panels}
+          selected={tab()}
+          onSelect={tab.set}
+          label="目录设置"
+          style={{ display: expanded() ? "none" : "flex", alignSelf: "flex-start" }}
+        />
         <If when={tab() === "description"}>
           {() => (
             <DirectorySettings
@@ -260,7 +209,7 @@ export function Directory(p: {
             <DirectoryList
               w={w}
               path={path}
-              openProtocol={p.openProtocol}
+              openResource={p.openResource}
               state={state}
               controls={p.controls}
             />

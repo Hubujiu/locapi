@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { removeSchemaProperty } from "../public/schema-editor.js";
+import { removeSchemaProperty } from "../src/shared/schema-edit-model.js";
 
 test("literal identifier-shaped annotations do not prevent deleting a schema property", () => {
   const literal = {

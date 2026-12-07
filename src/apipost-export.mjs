@@ -46,12 +46,12 @@ import { exportApipostMock } from "./apipost-mock-export.mjs";
 import { exportApipostResponses } from "./apipost-response-export.mjs";
 import { createHash } from "node:crypto";
 import { normalizeRequest, importIntoProject } from "./core.mjs";
-import { variableRows } from "../public/variable-definitions.js";
+import { variableRows } from "./shared/variable-definitions.js";
 import {
   folderDisplayName,
   validateFolderDisplayName,
   validateFolderPath,
-} from "../public/folder-tree.js";
+} from "./shared/folder-tree.js";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
 
 // Independently written interchange adapter. No original code or runtime is used.
@@ -423,6 +423,7 @@ export function exportApipost(project, options = {}) {
       "assertions",
       "extract",
       "mockRules",
+      "mockConfig",
       "openapiOperation",
       "proxy",
       "tls",

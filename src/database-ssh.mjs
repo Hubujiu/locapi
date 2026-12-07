@@ -1,5 +1,7 @@
-import ssh2 from "ssh2";
-const { Client, utils } = ssh2;
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let ssh2Module;
+const loadSSH2 = () => (ssh2Module ??= require("ssh2"));
 import { timingSafeEqual } from "node:crypto";
 import { isIP, connect } from "node:net";
 import {
@@ -52,7 +54,10 @@ export function databaseSSHConfig(input) {
     throw Error("SSH 私钥必须是字符串");
   if (hasKey && !input.privateKey.trim()) throw Error("SSH 私钥为空");
   if (hasKey) {
-    const parsed = utils.parseKey(input.privateKey, input.passphrase);
+    const parsed = loadSSH2().utils.parseKey(
+      input.privateKey,
+      input.passphrase,
+    );
     if (parsed instanceof Error || !parsed?.isPrivateKey())
       throw Error("SSH 私钥或口令无效");
   }
@@ -109,6 +114,7 @@ export async function openDatabaseSSH(input, { signal } = {}) {
     );
   if (active >= 5) throw Error("SSH 数据库并发最多5个");
   active++;
+  const { Client } = loadSSH2();
   const client = new Client();
   // Public ssh2 sock option gives this invocation an actual close boundary.
   const socket = connect({ host: config.host, port: config.port });

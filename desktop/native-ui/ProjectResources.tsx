@@ -1,22 +1,37 @@
-import { View, signal, windowSize, cleanup } from "nsh";
-import { AlertDialog } from "nsh/base";
-import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { View, Scroll, signal, computed, windowSize, cleanup } from "nsh";
+import { BodyEditor } from "./BodyEditor";
+import { parseErrorCodeList } from "../../src/error-codes.mjs";
+import { confirmDialog } from "./ConfirmDialog";
+import {
+  Button,
+  Choice,
+  Field,
+  Glyph,
+  Label,
+  TooltipBubble,
+  caption,
+  colors,
+  row,
+} from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { SettingRow, Toggle } from "./SettingRow";
 import {
   attributeTypes,
   validateAttributeDefinitions,
   validateAttributeValues,
-} from "../../public/attribute-model.js";
-import { validateParameterDescriptions } from "../../public/parameter-description-model.js";
+} from "../../src/shared/attribute-model.js";
+import { validateParameterDescriptions } from "../../src/shared/parameter-description-model.js";
 import type { RecordData, Workspace } from "./workspace";
 
+export const importedDateClockHint =
+  "Apipost 日期规则使用系统时钟，本地日期格式还取决于系统时区。";
 export const resourceDefinitions = {
   functions: {
     title: "自定义函数",
     add: "新建函数",
     label: "名称",
-    detail: "类型",
+    detail: "类型 / 说明",
     help: "参数处理函数使用 text 作为输入。保存前请测试当前代码与输入。",
   },
   statusCodes: {
@@ -49,13 +64,31 @@ export const resourceDefinitions = {
   },
 } as const;
 export type ResourceKey = keyof typeof resourceDefinitions;
+const attributeTypeLabels: Record<string, string> = {
+  string: "文本",
+  number: "数字",
+  select: "单选",
+  multiselect: "多选",
+  date: "日期",
+  url: "链接",
+  email: "邮箱",
+  boolean: "布尔值",
+};
 function columns(key: ResourceKey, item: RecordData) {
   if (key === "functions")
-    return [item.name, item.kind === "transform" ? "参数处理" : "共享脚本"];
+    return [
+      item.name,
+      [item.kind === "transform" ? "参数处理" : "共享脚本", item.description ?? item.apipostSource?.description].filter(Boolean).join("\n"),
+    ];
   if (key === "statusCodes") return [String(item.code), item.label];
   if (key === "attributes") return [item.label, item.key + " · " + item.type];
   if (key === "parameterDescriptions") return [item.key, item.description];
-  return [item.name + " · " + item.pattern, item.mock];
+  return [
+    item.name && item.name !== item.pattern
+      ? item.name + " · " + item.pattern
+      : item.pattern,
+    item.mock,
+  ];
 }
 const formFields: Record<ResourceKey, string[][]> = {
   statusCodes: [
@@ -73,13 +106,8 @@ const formFields: Record<ResourceKey, string[][]> = {
     ["type", "类型", "select"],
     ["enabled", "在接口与文档中启用", "check"],
     ["description", "填写提示", "multi"],
-    ["options", "选项（JSON）", "multi"],
   ],
-  functions: [
-    ["name", "函数名称"],
-    ["body", "函数主体", "code"],
-    ["input", "测试输入（JSON）", "code"],
-  ],
+  functions: [],
   mockFieldRules: [
     ["name", "规则名称"],
     ["pattern", "字段通配符"],
@@ -95,6 +123,7 @@ function draft(key: ResourceKey, existing?: RecordData): RecordData {
       name: existing?.name || "",
       kind: existing?.kind || (existing ? "script" : "transform"),
       body: existing?.body ?? "return text;",
+      description: existing?.description ?? existing?.apipostSource?.description ?? "",
       input: '"示例"',
     };
   if (key === "attributes")
@@ -102,7 +131,7 @@ function draft(key: ResourceKey, existing?: RecordData): RecordData {
       type: "string",
       enabled: true,
       ...existing,
-      options: JSON.stringify(existing?.options || [], null, 2),
+      options: existing?.options || [],
     };
   if (key === "mockFieldRules")
     return {
@@ -122,13 +151,13 @@ function readRecord(key: ResourceKey, record: RecordData) {
   if (key === "functions") {
     delete r.input;
     r.name = r.name.trim();
+    r.description = r.description.trim();
+    if (!r.description && !r.apipostSource?.description) delete r.description;
   }
   if (key === "attributes") {
     r.key = String(r.key || "").trim();
     r.label = String(r.label || "").trim();
-    if (["select", "multiselect"].includes(r.type))
-      r.options = JSON.parse(r.options);
-    else delete r.options;
+    if (!["select", "multiselect"].includes(r.type)) delete r.options;
   }
   if (key === "statusCodes") {
     const code = String(r.code ?? "").trim(),
@@ -144,6 +173,12 @@ function readRecord(key: ResourceKey, record: RecordData) {
     r.key = String(r.key || "").trim();
     r.description = r.description || "";
   }
+  if (key === "mockFieldRules") {
+    if (!r.pattern) throw Error("请输入字段通配符");
+    const name = String(r.name ?? "").trim() || r.pattern;
+    if (name.length > 200) throw Error("规则名称须为 1 至 200 个字符");
+    r.name = name;
+  }
   return r;
 }
 export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
@@ -156,18 +191,34 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
     record = signal<RecordData>({}),
     source = signal(""),
     preview = signal(""),
+    previewFailed = signal(false),
     tested = signal(""),
     testing = signal(false);
+  const bulkPreview = computed(() => {
+    if (mode() !== "bulk") return { codes: [], error: "" };
+    try {
+      return { codes: parseErrorCodeList(source()), error: "" };
+    } catch (e) {
+      return { codes: [], error: (e as Error).message };
+    }
+  });
   let index = -1,
     baseline = "",
     first: any,
     opener: any,
     addButton: any,
+    bulkButton: any,
+    jsonButton: any,
     sequence = 0;
   const update = (name: string, value: any) => {
     record.set({ ...record(), [name]: value });
+    if (key === "functions") {
+      sequence++;
+      testing.set(false);
+    }
     tested.set("");
     preview.set("");
+    previewFailed.set(false);
   };
   function edit(which: "row" | "json" | "bulk", i = -1, from?: any) {
     baseline = JSON.stringify(rows());
@@ -176,6 +227,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
     sequence++;
     record.set(draft(key, rows()[i]));
     preview.set("");
+    previewFailed.set(false);
     tested.set("");
     testing.set(false);
     source.set(
@@ -234,15 +286,26 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
   async function testFunction() {
     const stamp = ++sequence,
       fingerprint = JSON.stringify(record());
+    const current = () =>
+      active(stamp) && JSON.stringify(record()) === fingerprint;
     tested.set("");
     preview.set("");
+    previewFailed.set(false);
     testing.set(true);
     try {
+      const definition = readRecord(key, record());
+      if (!definition.name) throw Error(caption("请输入函数名称"));
+      let input: unknown;
+      try {
+        input = JSON.parse(record().input);
+      } catch {
+        throw Error(caption("测试输入须为有效的 JSON"));
+      }
       const value = await w.api(w.projectPath() + "/function-preview", "POST", {
-        function: readRecord(key, record()),
-        value: JSON.parse(record().input),
+        function: definition,
+        value: input,
       });
-      if (!active(stamp) || JSON.stringify(record()) !== fingerprint) return;
+      if (!current()) return;
       if (
         !value ||
         !Object.hasOwn(value, "value") ||
@@ -255,7 +318,10 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
           (value.logs.length ? "\n" + value.logs.join("\n") : ""),
       );
     } catch (e) {
-      if (active(stamp)) preview.set((e as Error).message);
+      if (current()) {
+        previewFailed.set(true);
+        preview.set((e as Error).message);
+      }
     } finally {
       if (active(stamp)) testing.set(false);
     }
@@ -293,9 +359,11 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
   async function remove(i: number) {
     const existing = rows(),
       expected = JSON.stringify(existing);
-    const choice = await AlertDialog.show({
+    const choice = await confirmDialog.show({
       title: caption("确认删除"),
-      description: columns(key, existing[i]).join(" · "),
+      description: key === "functions"
+        ? existing[i].name + "\n" + caption("删除后，引用该函数的动态值将无法执行。")
+        : columns(key, existing[i]).join(" · "),
       actions: [
         { id: "cancel", label: caption("取消"), role: "cancel" },
         { id: "delete", label: caption("删除"), role: "destructive" },
@@ -332,9 +400,11 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
         <If when={key === "statusCodes"}>
           {() => (
             <Button
+              id="bulk-status-codes"
               label={caption("批量编辑")}
               outline
-              onPress={() => edit("bulk")}
+              bind={(v) => (bulkButton = v)}
+              onPress={() => edit("bulk", -1, bulkButton)}
             />
           )}
         </If>
@@ -347,7 +417,8 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
             <Button
               label={caption("JSON 高级编辑")}
               outline
-              onPress={() => edit("json")}
+              bind={(v) => (jsonButton = v)}
+              onPress={() => edit("json", -1, jsonButton)}
             />
           )}
         </If>
@@ -356,7 +427,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
         style={{
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 6,
+          borderRadius: cornerRadius,
           overflow: "hidden",
         }}
       >
@@ -379,6 +450,13 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
             {caption("操作")}
           </Label>
         </View>
+        <If when={!rows().length}>
+          {() => (
+            <View style={{ minHeight: 74, alignItems: "center", justifyContent: "center" }}>
+              <Label color={colors().muted}>{caption("暂无数据")}</Label>
+            </View>
+          )}
+        </If>
         <Each of={rows()}>
           {(item, i) => {
             let button: any;
@@ -425,7 +503,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
                 <Button
                   title={caption("编辑")}
                   label={narrow() ? undefined : caption("编辑")}
-                  icon={narrow() ? "protocol-markdown" : undefined}
+                  icon={narrow() ? "edit" : undefined}
                   bind={(v) => {
                     button = v;
                   }}
@@ -457,36 +535,73 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
             focus={() => first?.focus()}
             close={close}
             save={save}
+            canSave={!bulkPreview().error}
+            stableErrorLayout={key === "functions"}
+            footerError={key === "functions"}
+            errorKey={mode() !== "row" ? source() : key === "functions" ? tested() || record() : record()}
+            blurBackdrop={mode() !== "bulk"}
+            width={mode() === "bulk" ? 760 : key === "functions" ? 840 : undefined}
             height={
-              mode() === "row" && key === "parameterDescriptions" ? 310 : 470
+              mode() === "bulk"
+                ? (windowSize().width < 650 ? 578 : 444)
+                : key === "functions" ? (windowSize().width < 700 ? 588 : 490)
+                  : mode() === "row" && key === "attributes" &&
+                    ["select", "multiselect"].includes(record().type) ? 590
+                  : mode() === "row" && key === "parameterDescriptions" ? 310 : 470
             }
           >
             <If
-              when={mode() === "row"}
-              else={
-                <Field
-                  label={caption(
-                    mode() === "bulk" ? "批量编辑错误码" : "JSON 高级编辑",
-                  )}
-                  multiline
-                  bind={(v) => {
-                    first = v;
-                  }}
-                  value={source()}
-                  change={source.set}
-                  style={{ height: 260, fontFamily: "monospace", padding: 8 }}
-                />
+              when={
+                mode() === "row" &&
+                key === "mockFieldRules" &&
+                record().apipostSource
               }
             >
               {() => (
-                <Each
-                  of={formFields[key].filter(
-                    ([id]) =>
-                      id !== "options" ||
-                      ["select", "multiselect"].includes(record().type),
-                  )}
-                  key={(x) => x[0]}
+                <View>
+                  <Label wrap>
+                    {record().apipostSource.matchType === "wildcard"
+                      ? "Apipost 导入规则 · 通配符匹配"
+                      : "Apipost 导入规则 · 精确匹配"}
+                  </Label>
+                  <If when={/^@(date|time|datetime|now|isoTimestamp|timestamp)(?:\(|$)/i.test(record().mock || "")}>
+                    {() => <Label id="imported-date-clock" wrap>{importedDateClockHint}</Label>}
+                  </If>
+                </View>
+              )}
+            </If>
+            <If
+              when={mode() === "row" && key !== "functions"}
+              else={
+                <If
+                  when={mode() === "bulk"}
+                  else={
+                    <If when={key !== "functions"}>
+                      {() => <Field
+                      label={caption("JSON 高级编辑")}
+                      multiline
+                      bind={(v) => (first = v)}
+                      value={source()}
+                      change={source.set}
+                      style={{ height: 260, fontFamily: "monospace", padding: 8 }}
+                      />}
+                    </If>
+                  }
                 >
+                  {() => (
+                    <StatusCodeBatch
+                      text={source()}
+                      change={source.set}
+                      bind={(v) => (first = v)}
+                      codes={bulkPreview().codes}
+                      error={bulkPreview().error}
+                    />
+                  )}
+                </If>
+              }
+            >
+              {() => (
+                <Each of={formFields[key]} key={(x) => x[0]}>
                   {(f, i) => (
                     <View style={{ gap: 5 }}>
                       <If
@@ -515,7 +630,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
                             change={(v) => update(f()[0], v)}
                             options={options().map((value) => ({
                               value,
-                              label: value,
+                              label: key === "attributes" ? caption(attributeTypeLabels[value]) : value,
                             }))}
                           />
                         )}
@@ -525,6 +640,9 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
                           <Field
                             id={"resource-input-" + f()[0]}
                             label={caption(f()[1])}
+                            placeholder={key === "mockFieldRules" && f()[0] === "name"
+                              ? caption("留空时使用字段通配符")
+                              : undefined}
                             value={String(record()[f()[0]] ?? "")}
                             change={(v) => update(f()[0], v)}
                             bind={(v) => {
@@ -547,6 +665,15 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
                           />
                         )}
                       </If>
+                      <If when={key === "attributes" && f()[0] === "type" &&
+                        ["select", "multiselect"].includes(record().type)}>
+                        {() => (
+                          <AttributeOptions
+                            options={record().options}
+                            change={(options) => update("options", options)}
+                          />
+                        )}
+                      </If>
                     </View>
                   )}
                 </Each>
@@ -554,22 +681,289 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
             </If>
             <If when={key === "functions"}>
               {() => (
-                <View style={{ gap: 6 }}>
-                  <Button
-                    label={caption("测试函数")}
-                    outline
-                    disabled={testing()}
-                    onPress={() => void testFunction()}
+                  <FunctionForm
+                    record={record()}
+                    update={update}
+                    existing={index >= 0}
+                  bindFirst={(control) => (first = control)}
+                    test={() => void testFunction()}
+                    testing={testing()}
+                    preview={preview()}
+                    failed={previewFailed()}
+                    passed={Boolean(tested())}
                   />
-                  <Label wrap color={colors().secondary}>
-                    {preview() || caption("尚未测试")}
-                  </Label>
-                </View>
               )}
             </If>
           </ProjectDialog>
         )}
       </If>
+    </View>
+  );
+}
+
+type AttributeOption = string | { value: string; label?: string };
+
+function AttributeOptions(p: {
+  options: AttributeOption[];
+  change: (options: AttributeOption[]) => void;
+}) {
+  function update(index: number, field: "value" | "label", text: string) {
+    p.change(p.options.map((option, i) => {
+      if (i !== index) return option;
+      const next = typeof option === "string" ? { value: option } : { ...option };
+      if (field === "label" && text === "") delete next.label;
+      else next[field] = text;
+      return next;
+    }));
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      <Label bold>{caption("选项")}</Label>
+      <Each of={p.options.map((_, index) => index)} key={(index) => index}>
+        {(index) => {
+          const option = () => p.options[index()];
+          const value = () => {
+            const current = option();
+            return typeof current === "string" ? current : current?.value ?? "";
+          };
+          const label = () => {
+            const current = option();
+            return typeof current === "string" ? "" : current?.label ?? "";
+          };
+          return (
+            <View style={{ ...row, gap: 6 }}>
+              <Field
+                label={caption("选项值") + " " + (index() + 1)}
+                placeholder={caption("选项值")}
+                value={value()}
+                change={(text) => update(index(), "value", text)}
+                style={{ flex: 1, minWidth: 0, height: 32 }}
+              />
+              <Field
+                label={caption("显示文本（选填）") + " " + (index() + 1)}
+                placeholder={caption("显示文本（选填）")}
+                value={label()}
+                change={(text) => update(index(), "label", text)}
+                style={{ flex: 1, minWidth: 0, height: 32 }}
+              />
+              <Button
+                icon="×"
+                title={caption("移除选项") + " " + (index() + 1)}
+                onPress={() => p.change(p.options.filter((_, i) => i !== index()))}
+              />
+            </View>
+          );
+        }}
+      </Each>
+      <View style={row}>
+        <Button
+          label={caption("添加选项")}
+          disabled={p.options.length >= 200}
+          onPress={() => p.change([...p.options, { value: "" }])}
+        />
+      </View>
+    </View>
+  );
+}
+
+function FunctionForm(p: {
+  record: RecordData;
+  update: (key: string, value: string) => void;
+  existing: boolean;
+  bindFirst: (control: any) => void;
+  test: () => void;
+  testing: boolean;
+  preview: string;
+  failed: boolean;
+  passed: boolean;
+}) {
+  const compact = () => windowSize().width < 700;
+  const status = () => p.testing ? "测试中…" : p.failed ? "测试失败" : p.passed ? "测试通过" : "尚未测试";
+  const statusColor = () => p.failed ? colors().red : p.passed ? colors().green : colors().secondary;
+  const panel = () => ({ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius });
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ ...row, gap: 12 }}>
+        <View style={{ gap: 5, flex: 1, minWidth: 0 }}>
+          <Label color={colors().secondary}>{caption("函数名称")}</Label>
+          <Field id="resource-input-name" label={caption("函数名称")} disabled={p.existing}
+            value={p.record.name} change={(value) => p.update("name", value)} bind={p.existing ? undefined : p.bindFirst}
+            placeholder="fn_formatText" />
+        </View>
+        <View style={{ gap: 5, flex: 1.5, minWidth: 0 }}>
+          <Label color={colors().secondary}>{caption("说明")}</Label>
+          <Field id="resource-input-description" label={caption("说明")} maxLength={8000}
+            value={p.record.description} change={(value) => p.update("description", value)}
+            bind={p.existing ? p.bindFirst : undefined} />
+        </View>
+      </View>
+      <View style={{ flexDirection: compact() ? "column" : "row", gap: 12 }}>
+        <View style={{ ...panel(), flex: compact() ? undefined : 1, minWidth: 0, overflow: "hidden" }}>
+          <View style={{ ...row, gap: 8, paddingHorizontal: 11, height: 34, backgroundColor: colors().subtle }}>
+            <Label bold>{caption("函数主体")}</Label>
+            <Label size={11} color={colors().secondary}>JavaScript</Label>
+          </View>
+          <BodyEditor id="resource-input-body" label="函数主体" language="javascript" font={13} line={20}
+            value={p.record.body} decorations={[]} wrap style={{ height: compact() ? 112 : 252 }}
+            styles={{}} bind={() => {}} owner={() => p.record.name} onInput={(value) => p.update("body", value)} />
+        </View>
+        <View style={{ ...panel(), width: compact() ? undefined : 252, padding: 11, gap: 8 }}>
+          <View style={{ ...row, gap: 8, justifyContent: "space-between" }}>
+            <Label bold>{caption("函数验证")}</Label>
+            <Label size={11} color={statusColor()}>{caption(status())}</Label>
+          </View>
+          <Label size={12} color={colors().secondary}>{caption("测试输入（JSON）")}</Label>
+          <Field id="resource-input-input" label={caption("测试输入（JSON）")} multiline
+            value={p.record.input} change={(value) => p.update("input", value)}
+            style={{ height: 52, padding: 7, fontFamily: "monospace" }} />
+          <View style={{ ...row, gap: 8, justifyContent: "space-between" }}>
+            <Label size={12} color={colors().secondary}>{caption("测试输出")}</Label>
+            <Button label={caption("测试函数")} outline disabled={p.testing} onPress={p.test} />
+          </View>
+          <Scroll style={{ ...panel(), height: compact() ? 54 : 75, backgroundColor: colors().subtle }}>
+            <View accessibilityLiveRegion="polite" style={{ padding: 8 }}>
+              <Label id="function-test-result" wrap color={statusColor()}>
+                {p.preview || "—"}
+              </Label>
+            </View>
+          </Scroll>
+          <If when={p.record.apipostSource}>
+            {() => <Label size={11} wrap color={colors().secondary}>{caption("导入函数遇到同步异常时返回原输入。")}</Label>}
+          </If>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function StatusCodeBatch(p: {
+  text: string;
+  change: (text: string) => void;
+  bind: (control: any) => void;
+  codes: { code: string | number; label: string }[];
+  error: string;
+}) {
+  const stacked = () => windowSize().width < 650;
+  const height = () => stacked() ? 154 : 266;
+  const heading = () => ({ ...row, height: 34, paddingHorizontal: 10, gap: 6 });
+  const help = "每行输入一条，如 200: 请求成功。包含换行的说明可用 JSON 字符串。";
+  return (
+    <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14 }}>
+      <View style={{ flex: stacked() ? undefined : 1, minWidth: 0, gap: 6 }}>
+        <View style={heading()}>
+          <Label bold>{caption("输入文本")}</Label>
+          <View
+            testID="bulk-status-format-help"
+            focusable
+            accessibilityLabel={caption("批量格式说明")}
+            accessibilityDescription={caption(help)}
+            tooltip={<TooltipBubble text={caption(help)} wrap maxWidth={280} />}
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: 13,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+            hoverStyle={{ backgroundColor: colors().hover }}
+            focusVisibleStyle={{ outlineColor: colors().blue, outlineWidth: 2 }}
+          >
+            <Glyph name="info" size={15} />
+          </View>
+        </View>
+        <Field
+          id="bulk-status-source"
+          label={caption("批量编辑错误码")}
+          placeholder={caption("200: 请求成功")}
+          multiline
+          bind={p.bind}
+          value={p.text}
+          change={p.change}
+          style={{
+            height: height(),
+            fontFamily: "monospace",
+            padding: 12,
+            backgroundColor: colors().panel,
+          }}
+        />
+      </View>
+      <View style={{ flex: stacked() ? undefined : 1, minWidth: 0, gap: 6 }}>
+        <View style={{ ...heading(), justifyContent: "space-between" }}>
+          <Label bold>{caption("实时预览")}</Label>
+          <If when={p.codes.length > 0}>
+            {() => (
+              <Label size={12} color={colors().muted}>
+                {p.codes.length + " " + caption("条记录")}
+              </Label>
+            )}
+          </If>
+        </View>
+        <View
+          testID="bulk-status-preview"
+          style={{
+            height: height(),
+            borderRadius: cornerRadius,
+            borderWidth: 1,
+            borderColor: colors().edge,
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              ...row,
+              gap: 12,
+              height: 34,
+              paddingHorizontal: 12,
+              backgroundColor: colors().subtle,
+              flexShrink: 0,
+            }}
+          >
+            <Label bold style={{ flex: 1 }}>{caption("代码")}</Label>
+            <Label bold style={{ flex: 2 }}>{caption("说明")}</Label>
+          </View>
+          <If
+            when={p.codes.length > 0}
+            else={
+              <View accessibilityLiveRegion="polite" style={{ padding: 12 }}>
+                <Label
+                  id={p.error ? "bulk-status-error" : undefined}
+                  wrap
+                  color={p.error ? colors().red : colors().muted}
+                >
+                  {p.error || caption("输入后可在此核对错误码和说明。")}
+                </Label>
+              </View>
+            }
+          >
+            {() => (
+              <Scroll style={{ flex: 1, minHeight: 0 }}>
+                <Each of={p.codes} key={(entry) => String(entry.code)}>
+                  {(entry) => (
+                    <View
+                      style={{
+                        ...row,
+                        gap: 12,
+                        minHeight: 34,
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        borderBottomWidth: 1,
+                        borderColor: colors().line,
+                      }}
+                    >
+                      <Label wrap style={{ flex: 1, fontFamily: "monospace" }}>
+                        {String(entry().code)}
+                      </Label>
+                      <Label wrap style={{ flex: 2 }}>
+                        {entry().label}
+                      </Label>
+                    </View>
+                  )}
+                </Each>
+              </Scroll>
+            )}
+          </If>
+        </View>
+      </View>
     </View>
   );
 }

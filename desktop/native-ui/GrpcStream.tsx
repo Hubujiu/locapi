@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, effect, signal } from "nsh";
 import { Button, Field, Label, colors, row } from "./controls";
 import type { Wire } from "./Protocols";
@@ -5,7 +6,7 @@ import type { RecordData, Workspace } from "./workspace";
 import {
   grpcSchemaServices,
   grpcSchemaSource,
-} from "../../public/grpc-schema-model.js";
+} from "../../src/shared/grpc-schema-model.js";
 
 export function GrpcStream(p: {
   w: Workspace;
@@ -210,7 +211,7 @@ export function GrpcStream(p: {
               style={{
                 width: 7,
                 height: 7,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
                 backgroundColor:
                   session() && !terminal() ? colors().green : colors().muted,
               }}
@@ -278,13 +279,14 @@ export function GrpcStream(p: {
               style={{
                 padding: 10,
                 gap: 7,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
                 backgroundColor: colors().subtle,
               }}
             >
               <Label color={colors().secondary}>
                 临时凭据 · 离开面板时清除
               </Label>
+              <Label wrap color={colors().muted}>请求、响应和错误详情会写入执行记录。</Label>
               <Each of={["metadata", "ca", "cert", "key"] as const}>
                 {(field) => (
                   <View style={{ gap: 3 }}>
@@ -417,7 +419,7 @@ export function GrpcStream(p: {
                           gap: 3,
                           padding: 8,
                           backgroundColor: colors().subtle,
-                          borderRadius: 4,
+                          borderRadius: cornerRadius,
                         }}
                       >
                         <Label size={12} color={colors().muted}>

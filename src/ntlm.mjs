@@ -1,5 +1,8 @@
 import { createHmac, randomBytes } from "node:crypto";
-import md4 from "js-md4";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let md4Module;
+const loadMd4 = () => (md4Module ??= require("js-md4"));
 const signature = Buffer.from("NTLMSSP\0");
 const FLAGS = 0xa2888205;
 const hmac = (key, data) => createHmac("md5", key).update(data).digest();
@@ -152,7 +155,9 @@ export function ntlmV2Response(input, serverChallenge, targetInfo, fixed = {}) {
     throw Error("NTLM随机数/时间戳无效");
   if (!fixed.timestamp)
     timestamp.writeBigUInt64LE((BigInt(Date.now()) + 11644473600000n) * 10000n);
-  const hash = Buffer.from(md4.arrayBuffer(Buffer.from(c.password, "utf16le"))),
+  const hash = Buffer.from(
+      loadMd4().arrayBuffer(Buffer.from(c.password, "utf16le")),
+    ),
     key = hmac(
       hash,
       Buffer.from(c.username.toUpperCase() + c.domain, "utf16le"),

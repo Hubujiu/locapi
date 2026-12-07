@@ -159,7 +159,7 @@ test("pre-abort touches no input; abort during compilation discards candidate wi
   });
   assert.ok((await prepare(input())).plan);
 });
-test("default-disabled dispatch, session, MCP and CLI grants reject SQL Server; UI remains closed", async () => {
+test("default-disabled dispatch, session, MCP and CLI grants reject SQL Server", async () => {
   await assert.rejects(queryRemoteDatabase(input()), /数据库类型无效/);
   const sessions = new DatabaseSessions();
   assert.throws(
@@ -208,10 +208,6 @@ test("default-disabled dispatch, session, MCP and CLI grants reject SQL Server; 
       await readFile(new URL(`../src/${file}`, import.meta.url), "utf8"),
       /sqlserver-(?:input-contract|prep-process|read-prep|tedious-prep)/,
     );
-  assert.doesNotMatch(
-    await readFile(new URL("../public/app.js", import.meta.url), "utf8"),
-    /<option value="(?:sqlserver|mssql)"/,
-  );
 });
 
 test("default-disabled owner HTTP read/write/register and MCP stdio reject", async (t) => {

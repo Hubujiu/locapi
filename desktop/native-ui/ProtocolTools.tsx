@@ -1,9 +1,11 @@
-import { Scroll, View, cleanup, reduceMotion, signal, windowSize } from "nsh";
-import { Menu, MenuItem } from "nsh/base";
-import { protocolStatus } from "../../public/protocol-history-model.js";
-import { wireHTTPHeaders } from "../../public/wire-http-model.js";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Scroll, View, cleanup, signal, windowSize } from "nsh";
+import { protocolStatus } from "../../src/shared/protocol-history-model.js";
+import { wireHTTPHeaders } from "../../src/shared/wire-http-model.js";
 import {
   Button,
+  DropdownItem,
+  DropdownMenu,
   Field,
   Glyph,
   Label,
@@ -79,7 +81,7 @@ export function ProtocolToolsMenu(p: { select: (key: ProtocolTool) => void }) {
   const open = signal(false);
   let trigger: any;
   return (
-    <Menu
+    <DropdownMenu
       align="end"
       offset={5}
       margin={10}
@@ -100,14 +102,15 @@ export function ProtocolToolsMenu(p: { select: (key: ProtocolTool) => void }) {
           captureKeys={["ArrowDown"]}
           onKeyDown={() => open.set(true)}
           style={{
-            width: 23,
+            width: windowSize().width <= 650 ? 23 : 26,
             height: 26,
-            borderRadius: 5,
+            borderRadius: cornerRadius,
             alignItems: "center",
             justifyContent: "center",
             cursor: "pointer",
+            backgroundColor: open() ? colors().soft : "transparent",
           }}
-          hoverStyle={{ backgroundColor: colors().soft }}
+          hoverStyle={{ backgroundColor: colors().hover }}
           focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
         >
           <Glyph
@@ -122,18 +125,14 @@ export function ProtocolToolsMenu(p: { select: (key: ProtocolTool) => void }) {
         backgroundColor: colors().surface,
         borderWidth: 1,
         borderColor: colors().line,
-        borderRadius: 8,
+        borderRadius: cornerRadius,
         padding: 5,
         boxShadow: colors().shadow,
-        transitionProperty: "opacity",
-        transitionDuration: reduceMotion() ? 0 : 100,
       }}
-      popupStartingStyle={{ opacity: 0 }}
-      popupEndingStyle={{ opacity: 0 }}
     >
       <Each of={tools} key={(item) => item.key}>
         {(item) => (
-          <MenuItem
+          <DropdownItem
             testID={"protocol-tool-" + item().key}
             accessibilityLabel={caption(item().title)}
             onSelect={() => p.select(item().key)}
@@ -142,7 +141,7 @@ export function ProtocolToolsMenu(p: { select: (key: ProtocolTool) => void }) {
               minHeight: 32,
               paddingHorizontal: 8,
               gap: 8,
-              borderRadius: 5,
+              borderRadius: cornerRadius,
             }}
             hoverStyle={{ backgroundColor: colors().hover }}
             focusVisibleStyle={{
@@ -153,10 +152,10 @@ export function ProtocolToolsMenu(p: { select: (key: ProtocolTool) => void }) {
           >
             <Glyph name={item().icon} size={15} color={colors().blue} />
             <Label>{caption(item().title)}</Label>
-          </MenuItem>
+          </DropdownItem>
         )}
       </Each>
-    </Menu>
+    </DropdownMenu>
   );
 }
 
@@ -168,7 +167,7 @@ function card() {
     borderWidth: 1,
     borderColor: colors().line,
     backgroundColor: colors().surface,
-    borderRadius: 7,
+    borderRadius: cornerRadius,
   };
 }
 

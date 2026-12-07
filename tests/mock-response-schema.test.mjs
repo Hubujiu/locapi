@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { schemaMockResponse } from "../src/mock-fields.mjs";
 import { selectMockResponse } from "../src/mock.mjs";
 import { importDocument, exportOpenAPI } from "../src/core.mjs";
-import { editResponseDefinition } from "../public/schema-editor.js";
+import { editResponseDefinition } from "../src/shared/response-definition-model.js";
 const schema = {
   type: "object",
   properties: { source: { type: "string", enum: ["schema"] } },

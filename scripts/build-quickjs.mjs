@@ -46,8 +46,12 @@ if (
     manifest.unicodeScriptOOMPatchSha256
 )
   throw Error("Unicode Script OOM patch integrity mismatch");
+const gitOptions = ["-c", "core.autocrlf=false"];
 const git = (...args) =>
-  execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+  execFileSync("git", [...gitOptions, ...args], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
 if (mode === "prepare") {
   let exists = true;
   try {
@@ -61,6 +65,7 @@ if (mode === "prepare") {
   execFileSync(
     "git",
     [
+      ...gitOptions,
       "clone",
       "--depth",
       "1",
@@ -73,14 +78,14 @@ if (mode === "prepare") {
   );
   if (git("rev-parse", "HEAD") !== manifest.sourceCommit)
     throw Error("Runtime source revision mismatch");
-  git("apply", "--check", patch);
-  git("apply", patch);
-  git("apply", "--check", heapPatch);
-  git("apply", heapPatch);
-  git("apply", "--check", regexpPatch);
-  git("apply", regexpPatch);
-  git("apply", "--check", unicodePatch);
-  git("apply", unicodePatch);
+  for (const file of [patch, heapPatch, regexpPatch, unicodePatch]) {
+    const input = (await readFile(file, "utf8")).replace(/\r\n/g, "\n");
+    for (const flags of [["--check"], []])
+      execFileSync("git", [...gitOptions, "apply", ...flags, "-"], {
+        cwd: root,
+        input,
+      });
+  }
   const expected = [
     "c/interface.c",
     "packages/variant-quickjs-wasmfile-release-sync/Makefile",

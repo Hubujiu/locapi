@@ -132,8 +132,8 @@ test("modern Header templates import without execution and reach actual HTTP unc
 });
 
 test("Header and Query sources share budgets and stay distinct in snapshot editing", async () => {
-  const { parseDynamicEdits, dynamicEditor } = await import(
-    "../public/dynamic-editor.js"
+  const { parseDynamicEdits } = await import(
+    "../src/shared/dynamic-value-model.js"
   );
   const parsed = parseDynamicEdits({
     enabled: true,
@@ -142,10 +142,6 @@ test("Header and Query sources share budgets and stay distinct in snapshot editi
     functions: "",
   });
   assert.deepEqual(parsed, spec(expression));
-  assert.match(
-    dynamicEditor(parsed),
-    /<option selected>apipost-header-function<\/option>/,
-  );
   await assert.rejects(
     resolveDynamicRequest(
       {

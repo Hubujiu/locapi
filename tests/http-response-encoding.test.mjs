@@ -1,18 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { gzipSync } from "node:zlib";
+import { createApp } from "../src/server.mjs";
 import { executeRequest } from "../src/runtime.mjs";
 import {
-  captureTextPreviewBytes,
-  manualTextPreviewBytes,
+  captureManualResponseBytes,
+  manualResponsePreview,
   decodeResponseText,
 } from "../src/http-response-encoding.mjs";
 import {
   responseByteLimit,
   textPreviewBase64,
-} from "../public/http-response-encodings.js";
+} from "../src/shared/http-response-encodings.js";
 test("manual byte evidence uses final decompressed HTTP bytes and stays out of ordinary execution", async (t) => {
   const data = Buffer.from([0xd6, 0xd0, 0xce, 0xc4]);
   const peer = createServer((req, res) => {
@@ -37,33 +41,33 @@ test("manual byte evidence uses final decompressed HTTP bytes and stays out of o
     redirect: { mode: "same-origin" },
   };
   const plain = await executeRequest(target);
-  assert.equal(manualTextPreviewBytes(plain), undefined);
+  assert.equal(manualResponsePreview(plain), undefined);
   const response = await executeRequest(target, undefined, {
-    captureTextPreviewBytes,
+    captureTextPreviewBytes: captureManualResponseBytes,
   });
   assert.equal(response.body, data.toString("utf8"));
   assert.equal(response.size, data.length);
-  assert.equal(manualTextPreviewBytes(response), data.toString("base64"));
+  const preview = manualResponsePreview(response);
+  assert.deepEqual(preview, { textPreviewBytes: data.toString("base64") });
   assert.equal(Object.hasOwn(response, "textPreviewBytes"), false);
   assert.deepEqual(
     decodeResponseText({
       encoding: "GBK",
-      base64: manualTextPreviewBytes(response),
+      base64: preview.textPreviewBytes,
     }),
     { text: "中文" },
   );
 });
 test("binary codecs, old history, invalid inputs and oversize bodies never fabricate a text encoding", () => {
   for (const [type, bytes] of [
-    ["application/octet-stream", Buffer.from([0xff])],
     ["application/msgpack", Buffer.from([0xc0])],
     ["image/png", Buffer.from([0x89])],
     ["text/plain", Buffer.alloc(0)],
     ["text/plain", Buffer.alloc(responseByteLimit + 1)],
   ]) {
     const response = { headers: { "content-type": type } };
-    captureTextPreviewBytes(response, bytes);
-    assert.equal(manualTextPreviewBytes(response), undefined);
+    captureManualResponseBytes(response, bytes);
+    assert.equal(manualResponsePreview(response), undefined);
   }
   const utf8 = Buffer.from("樂");
   const response = {
@@ -71,8 +75,8 @@ test("binary codecs, old history, invalid inputs and oversize bodies never fabri
     size: utf8.length,
     body: utf8.toString(),
   };
-  captureTextPreviewBytes(response, utf8);
-  assert.equal(manualTextPreviewBytes(response), true);
+  captureManualResponseBytes(response, utf8);
+  assert.deepEqual(manualResponsePreview(response), { textPreviewBytes: true });
   assert.equal(
     textPreviewBase64({ ...response, textPreviewBytes: true }),
     utf8.toString("base64"),
@@ -94,4 +98,82 @@ test("binary codecs, old history, invalid inputs and oversize bodies never fabri
       base64: Buffer.alloc(responseByteLimit + 1).toString("base64"),
     }),
   );
+});
+
+test("manual execute returns complete binary download bytes without storing them in history", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "response-download-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const payload = Buffer.alloc(2_500_013);
+  for (let index = 0; index < payload.length; index++)
+    payload[index] = index % 251;
+  const peer = createServer((req, res) => {
+    if (req.url === "/start") {
+      res.writeHead(302, { location: "/file" });
+      res.end();
+      return;
+    }
+    if (req.url === "/empty") {
+      res.writeHead(200, {
+        "content-type": "application/x-example",
+        "content-disposition": 'attachment; filename="empty.bin"',
+      });
+      res.end();
+      return;
+    }
+    res.writeHead(200, { "content-type": "application/octet-stream" });
+    res.end(payload);
+  }).listen(0, "127.0.0.1");
+  await once(peer, "listening");
+  const app = await createApp({ root, port: 0 });
+  t.after(async () => {
+    await Promise.all(
+      [peer, app.server].map((server) => {
+        server.closeAllConnections();
+        return new Promise((done) => server.close(done));
+      }),
+    );
+  });
+  async function api(route, body) {
+    const response = await fetch(app.url + "/api" + route, {
+      method: body ? "POST" : "GET",
+      headers: {
+        "x-local-token": app.token,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    const result = await response.json();
+    assert.equal(response.ok, true, result.error);
+    return result;
+  }
+  const project = await api("/projects", { name: "Binary response download" });
+  const projectRoute = `/projects/${project.id}`;
+  const target = `http://127.0.0.1:${peer.address().port}`;
+  for (const [endpoint, bytes] of [
+    ["/file", payload],
+    ["/start", payload],
+    ["/empty", Buffer.alloc(0)],
+  ]) {
+    const result = await api(projectRoute + "/execute", {
+      request: {
+        method: "GET",
+        name: "Download",
+        url: target + endpoint,
+        redirect: endpoint === "/start" ? { mode: "same-origin" } : undefined,
+      },
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.size, bytes.length);
+    assert.equal(result.body, "");
+    assert.equal(result.binaryDownload, true);
+    assert.equal(result.textPreviewBytes, undefined);
+    assert(Buffer.from(result.rawBodyBase64, "base64").equals(bytes));
+  }
+  const stored = await api(projectRoute);
+  assert.equal(stored.history.length, 3);
+  for (const { response } of stored.history) {
+    assert.equal(response.binaryDownload, undefined);
+    assert.equal(response.rawBodyBase64, undefined);
+    assert.equal(response.textPreviewBytes, undefined);
+  }
 });

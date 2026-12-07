@@ -94,6 +94,6 @@
 - **接口、协议与传输：** 已对照的 HTTP、API 树、SSE 与测试面仅覆盖具体状态。仍需逐项核对其余编辑/响应和协议状态，尤其是真实成功的原生用例、实时流/取消、实库与已启用 MCP；GraphQL 已有显式本地编辑、类型目录和命名查询；原生保存与重开、公开定义无损往返、远程 Schema 获取和实时订阅仍不在当前验收范围。默认超时、重定向及其他发送策略以各自明确支持的范围为准，不因控件相近而视为一致。
 - **平台与交付：** 当前零散 Linux 包级验证和各平台 CI 不等于真实 Windows 桌面、安装、升级、失败恢复或卸载验收。未验证自动更新；不宣称完整 UI/UX、严格整屏像素或正式交付通过。
 
-更早证据：[HTTP 基线](HTTP-WORKBENCH-BASELINE.md)、[次级页面截图](APIPOST-NATIVE-SECONDARY-SCREENS.md)、[旧像素差异数据](SECONDARY-PIXEL-DIAGNOSTICS.json)。已实测原生 Git 导航在当前状态会打开项目目录终端（未运行命令），不能当成已验证的页面或 Git 同步流程。
+更早证据：[HTTP 基线](HTTP-WORKBENCH-BASELINE.md)、[次级页面截图](APIPOST-NATIVE-SECONDARY-SCREENS.md)、[旧像素差异数据](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/visual/SECONDARY-PIXEL-DIAGNOSTICS.json)。已实测原生 Git 导航在当前状态会打开项目目录终端（未运行命令），不能当成已验证的页面或 Git 同步流程。
 
 继续补证时，每行记录具体状态、原生版本、Workbench 精确提交、运行环境、合成数据、主题、视口/DPR、裁切和公开证据。分别注明是否实操、是否同态及严格结论；不调整尺寸掩盖差异，不公开密钥或设备识别信息。 [#375 的 Windows 核心测试分片](https://github.com/Hubujiu/local-api-workbench/actions/runs/44994086965/job/137121253114) 通过，只证明相关自动化测试，不是 Windows 安装包或原生视觉验收。

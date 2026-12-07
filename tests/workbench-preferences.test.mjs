@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { openWorkbenchPreferences } from "../desktop/workbench-preferences.mjs";
-import { restoreWorkbenchStorage } from "../public/workbench-storage.js";
+import { restoreWorkbenchStorage } from "../src/shared/workbench-storage.js";
 
 test("workbench preferences stay bounded and survive concurrent UI edits and restart", async () => {
   const fixtureRoot = await mkdtemp(join(tmpdir(), "workbench-preferences-"));

@@ -1,9 +1,10 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, signal } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   variableRows,
   variableMapsFromRows,
-} from "../../public/variable-definitions.js";
+} from "../../src/shared/variable-definitions.js";
 import { Button, Field, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { CookieLibrary } from "./CookieLibrary";
@@ -25,6 +26,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
   const envs = (): RecordData[] => w.project()?.environments || [],
     services = (): RecordData[] => w.project()?.servers || [];
   let snapshot = "",
+    definitionRevision: unknown,
     context: RecordData = {},
     generation = 0,
     alive = true,
@@ -35,6 +37,8 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     generation++;
   });
   const owns = () => alive && w.project()?.id === owner;
+  const projectRevision = () =>
+    w.project()?.configRevision ?? w.project()?.revision;
   const dataStamp = () =>
     JSON.stringify([
       envs(),
@@ -48,11 +52,13 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     gap: 7,
     padding: 12,
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: cornerRadius,
     borderColor: colors().line,
   });
-  const editRow = (i: number, k: string, v: any) =>
-    drafts.set(drafts().map((r, n) => (n === i ? { ...r, [k]: v } : r)));
+  const editRow = (index: number, patch: RecordData) =>
+    drafts.set(
+      drafts().map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    );
   async function open(mode: string, key = "", ref?: any) {
     const seq = ++generation;
     const env = envs().find((e) => e.id === key),
@@ -79,6 +85,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         ),
       );
     } else if (mode === "definitions") {
+      definitionRevision = projectRevision();
       const defs = env
         ? env.variableDefinitions
         : w.project()?.globalVariableDefinitions;
@@ -111,7 +118,12 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     }, 0);
   }
   function check() {
-    if (!owns() || dataStamp() !== snapshot || !kind())
+    if (
+      !owns() ||
+      !kind() ||
+      dataStamp() !== snapshot ||
+      (kind() === "definitions" && projectRevision() !== definitionRevision)
+    )
       throw Error("项目内容已变化，请重新打开设置");
   }
   function parseObject() {
@@ -212,7 +224,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
   async function remove(key: string, service = false) {
     if (!service && envs().length < 2) throw Error("至少保留一个环境");
     const stamp = dataStamp();
-    const reply = await AlertDialog.show({
+    const reply = await confirmDialog.show({
       title: service ? "删除共享服务" : "删除环境",
       description: service
         ? "绑定该服务的接口需要重新配置。"
@@ -269,6 +281,13 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     flexWrap: "wrap" as const,
     justifyContent: "space-between" as const,
   });
+  const actions = {
+    ...row,
+    flexWrap: "wrap" as const,
+    maxWidth: "100%" as const,
+    minWidth: 0,
+    gap: 5,
+  };
   const title = () =>
     ({
       runtime: "调试运行时变量",
@@ -283,7 +302,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         <Label bold size={16}>
           环境管理
         </Label>
-        <View style={{ ...row, gap: 4, flexWrap: "wrap" }}>
+        <View style={actions}>
           <Button
             label="清空调试临时变量"
             onPress={() =>
@@ -300,8 +319,10 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         {(env) => (
           <View style={card()}>
             <View style={header()}>
-              <Label bold>{env().name}</Label>
-              <View style={{ ...row, flexWrap: "wrap", gap: 5 }}>
+              <Label bold wrap style={{ maxWidth: "100%" }}>
+                {env().name}
+              </Label>
+              <View testID={"environment-actions-" + env().id} style={actions}>
                 {action("运行时变量", "runtime", env().id)}
                 {action("初始值 / 当前值", "definitions", env().id)}
                 {action("编辑变量", "environment", env().id)}
@@ -312,7 +333,6 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                   bind={(v) => cookieButtons.set(env().id, v)}
                   onPress={() => cookieEnv.set(env().id)}
                 />
-
                 <Button
                   label="删除"
                   color={colors().red}
@@ -330,7 +350,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         <Label bold size={16}>
           全局变量
         </Label>
-        <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
+        <View style={actions}>
           {action("初始值 / 当前值", "definitions")}
           {action("编辑全局变量", "globals")}
         </View>
@@ -451,6 +471,25 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                       page.set(Math.floor(i / 30));
                     }}
                   />
+                  <If when={drafts().length > 30}>
+                    {() => (
+                      <View style={header()}>
+                        <Button
+                          label="上一页"
+                          disabled={!page()}
+                          onPress={() => page.set(page() - 1)}
+                        />
+                        <Label>
+                          {page() + 1 + " / " + Math.ceil(drafts().length / 30)}
+                        </Label>
+                        <Button
+                          label="下一页"
+                          disabled={(page() + 1) * 30 >= drafts().length}
+                          onPress={() => page.set(page() + 1)}
+                        />
+                      </View>
+                    )}
+                  </If>
                   <Each
                     of={Array.from(
                       {
@@ -469,7 +508,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                           label="变量名"
                           placeholder="变量名"
                           value={drafts()[idx()].key}
-                          change={(v) => editRow(idx(), "key", v)}
+                          change={(v) => editRow(idx(), { key: v })}
                         />
                         <Each
                           of={[
@@ -488,7 +527,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                                   f()[0] === "current" &&
                                   !drafts()[idx()].currentSet
                                 }
-                                change={(v) => editRow(idx(), f()[0], v)}
+                                change={(v) => editRow(idx(), { [f()[0]]: v })}
                                 style={{ flex: 1 }}
                               />
                             </View>
@@ -499,7 +538,16 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                           <Toggle
                             label="设置当前值"
                             checked={drafts()[idx()].currentSet}
-                            change={(v) => editRow(idx(), "currentSet", v)}
+                            change={(v) => editRow(idx(), { currentSet: v })}
+                          />
+                          <Button
+                            label="从初始值恢复"
+                            onPress={() =>
+                              editRow(idx(), {
+                                current: drafts()[idx()].initial,
+                                currentSet: true,
+                              })
+                            }
                           />
                           <Button
                             label="删除"
@@ -521,25 +569,6 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                       </View>
                     )}
                   </Each>
-                  <If when={drafts().length > 30}>
-                    {() => (
-                      <View style={header()}>
-                        <Button
-                          label="上一页"
-                          disabled={!page()}
-                          onPress={() => page.set(page() - 1)}
-                        />
-                        <Label>
-                          {page() + 1 + " / " + Math.ceil(drafts().length / 30)}
-                        </Label>
-                        <Button
-                          label="下一页"
-                          disabled={(page() + 1) * 30 >= drafts().length}
-                          onPress={() => page.set(page() + 1)}
-                        />
-                      </View>
-                    )}
-                  </If>
                 </View>
               )}
             </If>

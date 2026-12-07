@@ -235,14 +235,17 @@ export function normalizeOpenAPI30Schemas(
     }
     return result;
   }
-  function map(value, visitor, depth) {
+  function map(value, visitor, depth, allowExtensions = false) {
     enter(depth);
     if (!object(value)) return value;
     return Object.fromEntries(
-      Object.entries(value).map(([key, child]) => [
-        key,
-        visitor(child, depth + 1),
-      ]),
+      Object.entries(value).map(([key, child]) => {
+        if (allowExtensions && key.startsWith("x-")) {
+          enter(depth + 1);
+          return [key, child];
+        }
+        return [key, visitor(child, depth + 1)];
+      }),
     );
   }
   function content(value, depth) {
@@ -295,7 +298,7 @@ export function normalizeOpenAPI30Schemas(
     return result;
   }
   function callback(value, depth) {
-    return map(value, pathItem, depth);
+    return map(value, pathItem, depth, true);
   }
   function operation(value, depth) {
     enter(depth);
@@ -306,7 +309,7 @@ export function normalizeOpenAPI30Schemas(
     if (value.requestBody)
       result.requestBody = body(value.requestBody, depth + 1);
     if (value.responses)
-      result.responses = map(value.responses, response, depth + 1);
+      result.responses = map(value.responses, response, depth + 1, true);
     if (value.callbacks)
       result.callbacks = map(value.callbacks, callback, depth + 1);
     return result;
@@ -330,7 +333,7 @@ export function normalizeOpenAPI30Schemas(
       if (value[method]) result[method] = operation(value[method], depth + 1);
     return result;
   }
-  const result = { ...document, paths: map(document.paths, pathItem, 0) };
+  const result = { ...document, paths: map(document.paths, pathItem, 0, true) };
   if (object(document.components)) {
     result.components = { ...document.components };
     for (const [category, visitor] of Object.entries({

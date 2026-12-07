@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { runPlan, normalizeRequest } from "../src/core.mjs";
 import { executeRequest } from "../src/runtime.mjs";
-import { validateApipostTemplateRequest } from "../public/apipost-function-template.js";
+import { validateApipostTemplateRequest } from "../src/shared/apipost-function-template.js";
 const request = (url) =>
   normalizeRequest({
     method: "POST",

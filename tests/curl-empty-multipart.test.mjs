@@ -65,6 +65,8 @@ test(
       server.closeAllConnections();
       server.close();
     });
+    const runtimeTypes = new Set();
+    const exportedTypes = new Set();
     for (const form of [
       [],
       [{ key: "ignored='中\\\r\n", value: "@ignored", enabled: false }],
@@ -95,6 +97,8 @@ test(
         const curl = JSON.parse(
           (await exec("sh", ["-c", command], { timeout: 5000 })).stdout,
         );
+        runtimeTypes.add(runtime.type);
+        exportedTypes.add(curl.type);
         for (const wire of [runtime, curl]) {
           checkEmpty(wire);
           assert.equal(wire.url, "/empty?encoded=%E4%B8%AD&x=%2f");
@@ -117,6 +121,16 @@ test(
         assert.deepEqual(request, before);
       }
     }
+    assert.equal(
+      runtimeTypes.size,
+      4,
+      "each runtime send needs a new boundary",
+    );
+    assert.equal(
+      exportedTypes.size,
+      1,
+      "empty form export uses a fixed boundary",
+    );
   },
 );
 
@@ -176,11 +190,41 @@ test("empty multipart rejects ambiguous framing after auth and retains existing 
     ["python", "python3"],
     ["go", "native"],
   ])
-    assert.throws(() => generateRequestCode(base, target, client), /multipart/);
+    assert.match(
+      generateRequestCode(base, target, client).code,
+      /multipart\/form-data; boundary=----localapi/,
+    );
   const nonempty = toCurl({
     ...base,
     form: [{ key: "safe", value: "@literal;'中" }],
   });
   assert.match(nonempty, /--form-string/);
   assert.doesNotMatch(nonempty, /--data-binary|boundary=|content-length/);
+});
+
+test("project backup keeps a disabled multipart row editable", async (t) => {
+  const { createApp } = await import("../src/server.mjs");
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const root = await mkdtemp(join(tmpdir(), "form-backup-"));
+  const app = await createApp({ root, port: 0 });
+  t.after(async () => {
+    await new Promise((resolve) => app.server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  });
+  const project = await app.store.create("Editable form");
+  const form = [{ key: "disabled", value: "original", enabled: false }];
+  project.requests = [{ ...base, id: "form", name: "Form", form }];
+  await app.store.save(project);
+  const response = await fetch(
+    app.url + "/api/projects/" + project.id + "/export?format=backup",
+    {
+      headers: { "x-local-token": app.token },
+    },
+  );
+  assert.equal(response.status, 200);
+  const [saved] = (await response.json()).requests;
+  assert.equal(saved.bodyType, "form-data");
+  assert.deepEqual(saved.form, form);
 });

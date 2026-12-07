@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { normalizeRequest } from "./core.mjs";
-import { validateCaseFolders, caseRunOrder } from "../public/case-folders.js";
+import { validateCaseFolders, caseRunOrder } from "./shared/case-folders.js";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
 
 const fail = (reason) => {

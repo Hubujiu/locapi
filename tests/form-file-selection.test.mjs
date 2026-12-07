@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applySelectedFormFile } from "../public/form-file-selection.js";
+import { applySelectedFormFile } from "../src/shared/form-file-selection.js";
 const deferred = () => {
   let resolve;
   const promise = new Promise((r) => (resolve = r));
@@ -89,4 +89,23 @@ test("clearing a newer selection invalidates a pending read", async () => {
   d.resolve(new Uint8Array([1]).buffer);
   assert.equal(await pending, false);
   assert.equal(field.value, "saved");
+});
+
+test("actual read length controls the file limit even when picker metadata understates it", async () => {
+  const limit = 6 * 1024 * 1024;
+  const field = { value: "old" };
+  let committed = 0;
+  const select = (length) =>
+    applySelectedFormFile(
+      file("selected.bin", Promise.resolve(new Uint8Array(length).buffer)),
+      field,
+      () => true,
+      () => committed++,
+    );
+  await assert.rejects(() => select(limit + 1), /6 MiB/);
+  assert.deepEqual(field, { value: "old" });
+  assert.equal(committed, 0);
+  assert.equal(await select(limit), true);
+  assert.equal(Buffer.from(field.value, "base64").byteLength, limit);
+  assert.equal(committed, 1);
 });

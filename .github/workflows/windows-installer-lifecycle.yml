@@ -12,7 +12,6 @@ on:
       - "scripts/windows_msi_registration.ps1"
       - "tests/windows-msi-registration-contract.ps1"
       - "tests/test_portable*.py"
-      - "docs/WINDOWS-LIFECYCLE-MSI-CANDIDATE.md"
   workflow_dispatch:
 permissions:
   contents: read

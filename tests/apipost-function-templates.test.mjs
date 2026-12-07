@@ -198,8 +198,8 @@ test("imported Query templates survive normalization and snapshots, reach real H
   assert.deepEqual(seen, ["{{literal}}"]);
 });
 test("Query template budgets, disabled values, VM authority and editor preservation are explicit", async () => {
-  const { parseDynamicEdits, dynamicEditor } = await import(
-    "../public/dynamic-editor.js"
+  const { parseDynamicEdits } = await import(
+    "../src/shared/dynamic-value-model.js"
   );
   const input = "{{$function.fn_wrap(unchanged)}}";
   const parsed = parseDynamicEdits({
@@ -209,10 +209,6 @@ test("Query template budgets, disabled values, VM authority and editor preservat
     functions: "",
   });
   assert.deepEqual(parsed, spec(input));
-  assert.match(
-    dynamicEditor(parsed),
-    /<option selected>apipost-function<\/option>/,
-  );
   assert.throws(
     () =>
       parseDynamicEdits({

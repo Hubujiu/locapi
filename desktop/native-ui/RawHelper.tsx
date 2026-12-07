@@ -1,14 +1,15 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, effect, Scroll, signal, View, windowSize } from "nsh";
-import { builtinVariableNames } from "../../public/builtin-variable-catalog.js";
+import { builtinVariableNames } from "../../src/shared/builtin-variable-catalog.js";
 import {
   effectiveParameterDictionary,
   insertDictionaryField,
-} from "../../public/dictionary-parameter-model.js";
+} from "../../src/shared/dictionary-parameter-model.js";
 import {
   bodyDynamicToken,
   matchesRawHelperEntry,
   rawHelperVariableNames,
-} from "../../public/raw-helper-model.js";
+} from "../../src/shared/raw-helper-model.js";
 import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
 import { adjacentTab } from "./DesignTabs";
 import {
@@ -228,7 +229,7 @@ export function RawHelper(p: {
                     gap: 9,
                     borderWidth: 1,
                     borderColor: "transparent",
-                    borderRadius: 8,
+                    borderRadius: cornerRadius,
                     backgroundColor: colors().subtle,
                     justifyContent: "flex-start",
                   }}
@@ -240,7 +241,7 @@ export function RawHelper(p: {
                       height: 32,
                       marginRight: 2,
                       backgroundColor: a()[5],
-                      borderRadius: 7,
+                      borderRadius: cornerRadius,
                       alignItems: "center",
                       justifyContent: "center",
                     }}
@@ -447,7 +448,7 @@ export function RawHelper(p: {
                         padding: 2,
                         borderWidth: 1,
                         borderColor: colors().line,
-                        borderRadius: 6,
+                        borderRadius: cornerRadius,
                         backgroundColor: colors().panel,
                       }}
                     >
@@ -470,7 +471,7 @@ export function RawHelper(p: {
                             style={{
                               height: 23,
                               paddingHorizontal: 9,
-                              borderRadius: 4,
+                              borderRadius: cornerRadius,
                               backgroundColor:
                                 tab() === v()[0] ? colors().bg : "transparent",
                             }}

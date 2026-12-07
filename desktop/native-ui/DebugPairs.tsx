@@ -1,11 +1,24 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, effect, signal } from "nsh";
-import { Menu, MenuItem } from "nsh/base";
 import {
   debugPairFromKey,
   debugPairSelection,
   headerNames,
-} from "../../public/debug-pair-model.js";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+} from "../../src/shared/debug-pair-model.js";
+import { builtinParameterDescription } from "../../src/shared/dictionary-parameter-model.js";
+import {
+  Button,
+  Choice,
+  DropdownArrow,
+  DropdownItem,
+  DropdownMenu,
+  Field,
+  Glyph,
+  Label,
+  caption,
+  colors,
+  row,
+} from "./controls";
 import { CookieLibrary } from "./CookieLibrary";
 import { PairCommands, PairDialog, type PairCommand } from "./PairCommands";
 import { LiteralQuery } from "./LiteralQuery";
@@ -17,7 +30,7 @@ const encoding = [
   { value: "apipost", label: "名称和值：避免重复编码" },
   { value: "apipost-name", label: "仅名称：避免重复编码" },
 ];
-const smallButton = { height: 26, paddingHorizontal: 5, borderRadius: 4 };
+const smallButton = { height: 26, paddingHorizontal: 5, borderRadius: cornerRadius };
 type Group = "headers" | "query" | "cookies";
 
 export function DebugPairs(p: { w: Workspace; group: Group }) {
@@ -48,7 +61,7 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
     w.project()?.id === owner &&
     w.selected() === id &&
     w.pane() === "apis" &&
-    w.mode() === "调试" &&
+    (w.mode() === "调试" || w.mode() === "一键压测") &&
     w.parameter() === group;
   effect(() => {
     if (jar() !== null && jar() !== w.environment()) jar.set(null);
@@ -117,7 +130,7 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
           style={{
             borderWidth: 1,
             borderColor: colors().line,
-            borderRadius: 4,
+            borderRadius: cornerRadius,
           }}
         >
           <View
@@ -177,6 +190,9 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
             key={(i) => i}
           >
             {(pos) => {
+              const headerMenuOpen = signal(false);
+              const headerWidth = signal<number>();
+              const editedName = signal(false);
               const i = () => pos(),
                 pending = () => i() === rows().length,
                 item = (): RecordData => rows()[i()] || {};
@@ -184,6 +200,13 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                 pending() ? blank() : String(item().key ?? "");
               const nameLabel = () =>
                 pending() ? "新" + label + "参数名" : "参数名";
+              const suggestedDescription = () =>
+                group === "query" &&
+                r()?.graphqlEditorVersion !== 1 &&
+                editedName() &&
+                !pending()
+                  ? builtinParameterDescription(w.project(), item())
+                  : "";
               const actions = () => (
                 <PairCommands
                   w={w}
@@ -253,21 +276,37 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                         label={nameLabel()}
                         value={value()}
                         bind={(v) => refs.set(i(), v)}
-                        change={(v) => name(i(), v)}
+                        change={(v) => {
+                          name(i(), v);
+                          editedName.set(true);
+                        }}
+                        blur={() => {
+                          const description = suggestedDescription();
+                          editedName.set(false);
+                          if (description) patch(i(), { description });
+                        }}
+                        onLayout={
+                          header
+                            ? (e) => headerWidth.set(e.bounds.size.width + 20)
+                            : undefined
+                        }
                         revealStart
                         style={fieldStyle}
                       />
                       <If when={header}>
                         {() => (
-                          <Menu
+                          <DropdownMenu
                             align="end"
+                            margin={0}
+                            open={headerMenuOpen()}
+                            onOpenChange={(e) => headerMenuOpen.set(e.open)}
                             popupStyle={{
-                              minWidth: 168,
+                              width: headerWidth(),
                               maxHeight: 250,
                               backgroundColor: colors().surface,
                               borderWidth: 1,
                               borderColor: colors().line,
-                              borderRadius: 5,
+                              borderRadius: cornerRadius,
                               padding: 4,
                             }}
                             trigger={
@@ -282,13 +321,16 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                                   justifyContent: "center",
                                 }}
                               >
-                                <Glyph name="chevron-down" size={10} />
+                                <DropdownArrow
+                                  open={headerMenuOpen()}
+                                  size={10}
+                                />
                               </View>
                             }
                           >
                             <Each of={headerNames}>
                               {(entry) => (
-                                <MenuItem
+                                <DropdownItem
                                   accessibilityLabel={entry()}
                                   onSelect={() => {
                                     name(i(), entry());
@@ -298,11 +340,11 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                                   }}
                                   style={{ padding: 5 }}
                                 >
-                                  <Label>{entry()}</Label>
-                                </MenuItem>
+                                  <Label wrap>{entry()}</Label>
+                                </DropdownItem>
                               )}
                             </Each>
-                          </Menu>
+                          </DropdownMenu>
                         )}
                       </If>
                     </View>
@@ -330,6 +372,13 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                               {() => (
                                 <Label wrap size={12}>
                                   {item().description}
+                                </Label>
+                              )}
+                            </If>
+                            <If when={!!suggestedDescription()}>
+                              {() => (
+                                <Label wrap size={12} color={colors().blue}>
+                                  {caption(suggestedDescription()) + " · " + caption("内置说明")}
                                 </Label>
                               )}
                             </If>
@@ -379,12 +428,11 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                   label="参数表 Cookie 编码"
                   value={r().cookieEncoding || "raw"}
                   options={encoding}
-                  menuWidth={203}
                   style={{
                     height: 36,
                     minWidth: 178,
                     borderWidth: 1,
-                    borderRadius: 5,
+                    borderRadius: cornerRadius,
                     borderColor: colors().edge,
                   }}
                   change={(cookieEncoding) => w.edit({ cookieEncoding })}

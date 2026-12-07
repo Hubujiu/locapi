@@ -1,5 +1,5 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal } from "nsh";
-import { Checkbox } from "nsh/base";
 import {
   activeFolderPaths,
   directoryOptions,
@@ -8,20 +8,19 @@ import {
   folderPathForWrite,
   moveFolderTree,
   setFolderDisplayName,
-} from "../../public/folder-tree.js";
+} from "../../src/shared/folder-tree.js";
 import {
   directoryClipboardField,
   directoryClipboardFields,
   isDirectoryClipboard,
-} from "../../public/directory-clipboard.js";
+} from "../../src/shared/directory-clipboard.js";
 import {
+  Check,
   Field,
-  Glyph,
   Label,
   MenuChoice,
   caption,
   colors,
-  row,
 } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import type { RecordData, Workspace } from "./workspace";
@@ -350,34 +349,20 @@ export function FolderActionDialog(p: {
                   <Label wrap color={colors().muted} style={{ marginTop: 6 }}>
                     {caption("目录服务用于未绑定服务的相对路径接口。")}
                   </Label>
-                  <Checkbox
+                  <Check
+                    id="folder-action-ungroup"
                     checked={ungroup()}
-                    testID="folder-action-ungroup"
                     disabled={pending()}
-                    onChange={(event) => ungroup.set(event.checked)}
-                    style={{ ...row, gap: 5, marginTop: 4, minHeight: 26 }}
-                    indicatorStyle={{
-                      width: 13,
-                      height: 13,
-                      borderRadius: 4,
-                      borderWidth: 1,
-                      borderColor: colors().edge,
-                      backgroundColor: ungroup()
-                        ? colors().blue
-                        : colors().surface,
-                    }}
-                    indicator={
-                      <If when={ungroup()}>
-                        {() => <Glyph name="check" size={11} color="#ffffff" />}
-                      </If>
-                    }
+                    size={13}
+                    onChange={(checked) => ungroup.set(checked)}
+                    style={{ gap: 5, marginTop: 4, minHeight: 26 }}
                   >
                     <Label wrap style={{ flex: 1 }}>
                       {caption(
                         "将此目录和子目录中的内容移至未分组，并移除目录共享配置",
                       )}
                     </Label>
-                  </Checkbox>
+                  </Check>
                 </>
               )}
             </If>

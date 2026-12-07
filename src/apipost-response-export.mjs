@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { validateMockResponse } from "../public/response-example.js";
+import { validateMockResponse } from "./shared/response-example.js";
 const formats = {
   "application/json": "json",
   "application/xml": "xml",

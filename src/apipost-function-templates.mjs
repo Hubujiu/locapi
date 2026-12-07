@@ -9,7 +9,7 @@ import {
   isApipostHashStage,
   isApipostBase64Stage,
   apipostTemplateStages,
-} from "../public/apipost-function-template.js";
+} from "./shared/apipost-function-template.js";
 import { validateResources } from "./resources.mjs";
 import { runScript } from "./scripts.mjs";
 const monotonicNow = performance.now.bind(performance);

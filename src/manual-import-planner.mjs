@@ -7,8 +7,8 @@ import {
   deleteAPIResources,
   validateAPIResourceTrash,
 } from "./api-resource-lifecycle.mjs";
-import { validateCaseFolders } from "../public/case-folders.js";
-import { validateModelFolders } from "../public/model-folders.js";
+import { validateCaseFolders } from "./shared/case-folders.js";
+import { validateModelFolders } from "./shared/model-folders.js";
 
 const at = (value, path) => path.reduce((item, key) => item?.[key], value);
 const own = (value, key) => Object.hasOwn(value, key);
@@ -520,6 +520,8 @@ export function buildManualImportPlan(
     if (!needed.has(node.key) && item.action !== "block") {
       item.action = "skip";
       item.reason ??= "unused_dependency";
+    } else if (needed.has(node.key) && !requested.has(node.key)) {
+      item.reason ??= "required_dependency";
     }
   }
   for (const node of selectedOrder) {

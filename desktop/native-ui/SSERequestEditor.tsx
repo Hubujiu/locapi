@@ -1,10 +1,11 @@
 import { View, windowSize } from "nsh";
+import { httpMethodColor } from "./http-method-colors";
 import {
   sseBodyHints,
   sseBodyTypes,
   sseMethods,
   sseRequestPanels,
-} from "../../public/wire-http-model.js";
+} from "../../src/shared/wire-http-model.js";
 import { WirePanelTabs } from "./WirePanelTabs";
 import {
   Button,
@@ -234,6 +235,7 @@ export function SSERequestEditor(p: {
           id="sse-method"
           label={caption("方法")}
           options={options(sseMethods)}
+          valueColor={httpMethodColor}
           value={method()}
           change={(method) => edit({ method })}
           disabled={tab.pending() || activeConnection()}

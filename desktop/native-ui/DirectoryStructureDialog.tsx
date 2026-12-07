@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal, View } from "nsh";
 import { ProjectDialog } from "./ProjectDialog";
 import {
@@ -87,7 +88,7 @@ export function DirectoryStructureDialog(p: {
                 borderWidth: 1,
                 borderColor: colors().line,
                 backgroundColor: colors().bg,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
               }}
             />
           }

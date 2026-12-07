@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { digestChallengePolicy } from "../public/digest-policy-model.js";
+import { digestChallengePolicy } from "./shared/digest-policy-model.js";
 
 const MAX_BYTES = 64 * 1024;
 const stateFields = ["realm", "nonce", "qop", "nc", "cnonce", "opaque"];

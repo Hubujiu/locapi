@@ -85,7 +85,7 @@ function tokenResponse(response) {
   const text = (value) =>
     typeof value === "string" &&
     value.trim() &&
-    value.length <= 8192 &&
+    Buffer.byteLength(value) <= 8192 &&
     !/[\r\n\0]/.test(value);
   if (
     !data ||
@@ -98,7 +98,7 @@ function tokenResponse(response) {
     (data.refresh_token !== undefined && !text(data.refresh_token)) ||
     (data.scope !== undefined &&
       (typeof data.scope !== "string" ||
-        data.scope.length > 8192 ||
+        Buffer.byteLength(data.scope) > 8192 ||
         /[\r\n\0]/.test(data.scope))) ||
     (data.expires_in !== undefined &&
       (!Number.isSafeInteger(data.expires_in) || data.expires_in < 0))

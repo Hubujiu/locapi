@@ -4,7 +4,7 @@ import { parseNativeGrpcMessage } from "./apipost-extended-protocols.mjs";
 import { readNativeGrpcMetadata } from "./apipost-grpc-metadata.mjs";
 import { apipostGrpcSource } from "./apipost-grpc-source.mjs";
 import { grpcSource, inspectGrpcSchema } from "./grpc-schema.mjs";
-import { socketIOListenerRows } from "../public/socketio-listeners.js";
+import { socketIOListenerRows } from "./shared/socketio-listener-model.js";
 import { validateExtendedProtocolEditor } from "./protocol-message-editors.mjs";
 
 function unsupported(condition) {

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   nativeDataArray,
   nativeDataObject,
@@ -8,16 +9,136 @@ import {
 } from "./apipost-database-import.mjs";
 import { nativeMockRouteFromSource } from "./native-mock-route.mjs";
 import { prepareNativeMock } from "./apipost-native-mock.mjs";
-import { assertNativeProtocolIdentities } from "./apipost-protocol-identities.mjs";
 import { prepareNativeProtocols } from "./apipost-native-protocols.mjs";
-import { mergeApipostMockRules } from "./apipost-mock-rules.mjs";
+import { normalizeMockFieldRules } from "./mock-field-rules.mjs";
+
+// Keep existing persisted IDs stable, but reject ambiguous legacy ':' tuples
+// before equal definitions can be deduplicated. This inspects identities only;
+// archived credential-redacted payloads are never converted or executed again.
+function assertNativeProtocolIdentities(source, archived = []) {
+  const seen = new Map();
+  function visit(node, projectId) {
+    if (
+      !["grpc", "socketio", "websocket2", "socket_method", "sse"].includes(
+        node?.target_type,
+      )
+    )
+      return;
+    function claim(kind, parts) {
+      if (parts.some((part) => typeof part !== "string"))
+        throw Error("原生协议身份字段无效");
+      const key = JSON.stringify([projectId, kind, parts.join(":")]);
+      const tuple = JSON.stringify([node.target_type, ...parts]);
+      if (seen.has(key) && seen.get(key) !== tuple)
+        throw Error("原生协议身份拼接歧义；不会合并不同来源定义或消息");
+      seen.set(key, tuple);
+    }
+    if (node.target_type === "websocket2") {
+      for (const message of node.message || [])
+        claim("protocol", [node.target_id, message.param_id]);
+    } else if (["socket_method", "sse"].includes(node.target_type)) {
+      claim("protocol", [node.target_id]);
+    } else if (node.target_type === "socketio") {
+      claim("socketio", [node.target_id]);
+      for (const message of node.message || []) {
+        claim("native-message-plan", [node.target_id, message.param_id]);
+        claim("native-message-step", [node.target_id, message.param_id]);
+      }
+    } else {
+      for (const proto of node.protos || [])
+        for (const service of proto.services || [])
+          for (const method of service.methods || []) {
+            const parts = [node.target_id, method.grpc_method_id];
+            claim("grpc", parts);
+            for (const message of method.request?.message || []) {
+              claim("native-message-plan", [...parts, message.param_id]);
+              claim("native-message-step", [...parts, message.param_id]);
+            }
+          }
+    }
+  }
+  // Different source projects already have independent resource namespaces.
+  for (const record of archived)
+    if (record.sourceProjectId === source.project_id)
+      visit(record.source, record.sourceProjectId);
+  for (const node of source.apis) visit(node, source.project_id);
+}
+
+function mergeApipostMockRules(rows, existing, projectId) {
+  if (!Array.isArray(rows) || rows.length > 100)
+    throw Error("Apipost自定义Mock规则最多100条");
+  const ids = new Set();
+  const incoming = rows.map((row) => {
+    const keys = [
+      "mock_custom_rule_id",
+      "project_id",
+      "field_type",
+      "match_type",
+      "match_rule",
+      "match_case",
+      "mock_type",
+      "mock_rule_content",
+      "intro",
+    ];
+    if (
+      !row ||
+      typeof row !== "object" ||
+      Array.isArray(row) ||
+      Object.keys(row).some((key) => !keys.includes(key)) ||
+      (row.project_id !== undefined && row.project_id !== projectId) ||
+      typeof row.mock_custom_rule_id !== "string" ||
+      !row.mock_custom_rule_id ||
+      row.mock_custom_rule_id.length > 200 ||
+      ids.has(row.mock_custom_rule_id)
+    )
+      throw Error("Apipost自定义Mock规则身份或字段无效");
+    ids.add(row.mock_custom_rule_id);
+    if (
+      !["exact", "wildcard"].includes(row.match_type) ||
+      ![-1, 1].includes(row.match_case) ||
+      row.mock_type !== 1 ||
+      typeof (row.intro ?? "") !== "string" ||
+      (row.intro ?? "").length > 200
+    )
+      throw Error(
+        "Apipost自定义Mock暂仅支持明确大小写选项的精确或星号数值规则",
+      );
+    return {
+      id:
+        "apipost-mock-" +
+        createHash("sha256")
+          .update(JSON.stringify([projectId, row.mock_custom_rule_id]))
+          .digest("hex")
+          .slice(0, 24),
+      name: row.intro || row.match_rule,
+      pattern: row.match_rule,
+      type: row.field_type,
+      mock: row.mock_rule_content,
+      enabled: true,
+      ignoreCase: row.match_case === -1,
+      apipostSource: {
+        projectId,
+        id: row.mock_custom_rule_id,
+        ...(row.match_type === "wildcard" ? { matchType: "wildcard" } : {}),
+      },
+    };
+  });
+  const result = normalizeMockFieldRules(existing || []);
+  for (const row of normalizeMockFieldRules(incoming)) {
+    const previous = result.find((item) => item.id === row.id);
+    if (previous && !isDeepStrictEqual(previous, row))
+      throw Error("Apipost自定义Mock同来源规则冲突，请导入新项目");
+    if (!previous) result.push(row);
+  }
+  return normalizeMockFieldRules(result);
+}
 import {
   parseApipostFunctionTemplate,
   apipostTemplateStages,
   isApipostBuiltinStage,
   isApipostTemplateCandidate,
   validateApipostTemplateRequest,
-} from "../public/apipost-function-template.js";
+} from "./shared/apipost-function-template.js";
 import { mergeApipostFunctions } from "./apipost-functions.mjs";
 import { prepareModernSamples } from "./apipost-samples.mjs";
 import { mergeApipostDescriptions } from "./apipost-descriptions.mjs";
@@ -26,10 +147,10 @@ import {
   mergeApipostAttributes,
 } from "./apipost-attributes.mjs";
 import { mergeApipostCodes } from "./apipost-codes.mjs";
-import { normalizeImportedScriptTasks } from "../public/imported-script-tasks.js";
-import { validateMockResponse } from "../public/response-example.js";
-import { variableRows } from "../public/variable-definitions.js";
-import { validateModelFolders } from "../public/model-folders.js";
+import { normalizeImportedScriptTasks } from "./shared/imported-script-source.js";
+import { validateMockResponse } from "./shared/response-example.js";
+import { variableRows } from "./shared/variable-definitions.js";
+import { validateModelFolders } from "./shared/model-folders.js";
 import { prepareApipostModels } from "./apipost-models.mjs";
 import { createHash } from "node:crypto";
 import { importApipost } from "./apipost-import.mjs";
@@ -357,6 +478,8 @@ export function importModernApipost(
     (global.servers ?? []).map((s, i) => [String(s.server_id), servers[i].id]),
   );
   if (serverMap.size !== servers.length) throw Error("Apipost服务ID重复");
+  const defaultServer = serverMap.get("1") ||
+    (servers.length === 1 ? servers[0].id : undefined);
   const environments = list(global.envs ?? [], "envs", 100).map((env) => {
     const urls = {};
     for (const item of list(env.server_list ?? [], "server_list", 100)) {
@@ -689,7 +812,7 @@ export function importModernApipost(
         },
       };
     }
-    let url = withoutMirroredQuery(
+    const url = withoutMirroredQuery(
       String(node.url ?? ""),
       parameterRows(request.query, "query"),
     );
@@ -698,34 +821,14 @@ export function importModernApipost(
     if (
       node.target_type === "api" &&
       !/^https?:\/\//i.test(url) &&
-      !url.includes("{{")
+      (url.startsWith("/") || !url.includes("{{"))
     ) {
-      if (!url.startsWith("/") || url.startsWith("//"))
-        throw Error("Apipost相对接口路径无效");
-      const sourceId =
-        node.server_id === undefined
-          ? serverMap.has("1")
-            ? "1"
-            : serverMap.size === 1
-              ? [...serverMap.keys()][0]
-              : ""
-          : String(node.server_id);
+      if (!url.startsWith("/")) throw Error("Apipost相对接口路径无效");
+      const sourceId = node.server_id === undefined ? undefined : String(node.server_id);
       serviceId = serverMap.get(sourceId);
-      if (!serviceId) throw Error("Apipost相对URL缺少明确服务");
-    } else if (
-      node.target_type === "api" &&
-      url.startsWith("/") &&
-      url.includes("{{")
-    ) {
-      const sourceId =
-        node.server_id === undefined
-          ? serverMap.has("1")
-            ? "1"
-            : serverMap.size === 1
-              ? [...serverMap.keys()][0]
-              : ""
-          : String(node.server_id);
-      serviceId = serverMap.get(sourceId);
+      if (!serviceId && (sourceId === undefined || sourceId === "0")) {
+        serviceId = defaultServer;
+      }
       if (!serviceId) throw Error("Apipost相对URL缺少明确服务");
     }
     if (node.protocol && !["http/1.1", "http/2"].includes(node.protocol))
@@ -948,9 +1051,7 @@ export function importModernApipost(
     if (!incoming || env.variableDefinitions !== undefined) return env;
     const withoutDefinitions = { ...incoming };
     delete withoutDefinitions.variableDefinitions;
-    return JSON.stringify(env) === JSON.stringify(withoutDefinitions)
-      ? incoming
-      : env;
+    return isDeepStrictEqual(env, withoutDefinitions) ? incoming : env;
   });
   const settings = {
     ...(project.settings ?? {}),

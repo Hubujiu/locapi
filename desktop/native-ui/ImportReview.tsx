@@ -1,9 +1,11 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { httpMethodColor } from "./http-method-colors";
 import { computed, signal, View, windowSize } from "nsh";
 import {
   importReviewPresentation,
   actionLabels,
   kindLabels,
-} from "../../public/import-review-model.js";
+} from "../../src/shared/import-review-model.js";
 import { Button, Label, caption, colors, row } from "./controls";
 import { ShareCheck } from "./SharePicker";
 import { ProjectDialog } from "./ProjectDialog";
@@ -17,6 +19,7 @@ export function ImportReview(p: {
   filename: string;
   scope: any;
   keys: string[];
+  current: boolean;
   ready: boolean;
   busy: boolean;
   problem: string;
@@ -53,25 +56,27 @@ export function ImportReview(p: {
           : "") +
         model().count(kind) +
         "）";
-  const action = (item: RecordData) =>
-    caption(
-      p.scope && !p.ready
-        ? "待更新"
-        : p.scope && item.action === "skip"
-          ? "未选"
-          : (actionLabels as RecordData)[item.action],
-    );
+  const action = ({ choice, row: item }: RecordData) => {
+    if (p.scope && !p.current) return caption("待更新");
+    if (p.scope && item.action === "skip" && item.reason === "not_selected")
+      return caption("未选");
+    const label = caption((actionLabels as RecordData)[item.action]);
+    return p.scope && choice && !p.keys.includes(item.key) &&
+      (item.action === "create" || item.action === "reuse")
+      ? caption("必需依赖") + " · " + label
+      : label;
+  };
   const note = () =>
     [
-      caption(model().notice),
+      p.current ? caption(model().notice) : "",
       caption("此预览不保存项目或发送请求。"),
-      p.plan.warnings?.length
+      p.current && p.plan.warnings?.length
         ? caption("有 {count} 条警告。").replace(
             "{count}",
             String(p.plan.warnings.length),
           )
         : "",
-      p.plan.blockers?.length
+      p.current && p.plan.blockers?.length
         ? caption("有 {count} 处阻止导入的冲突。").replace(
             "{count}",
             String(p.plan.blockers.length),
@@ -104,8 +109,7 @@ export function ImportReview(p: {
           style={{
             ...row,
             flexWrap: "wrap",
-            gap: 18,
-            paddingHorizontal: 8,
+            gap: 8,
             paddingTop: 10,
             paddingBottom: 14,
             borderBottomWidth: 1,
@@ -120,8 +124,17 @@ export function ImportReview(p: {
             }
             key={(v) => v}
           >
-            {(kind, i) => (
-              <Label color={i() === 0 ? colors().blue : colors().text}>
+            {(kind) => (
+              <Label
+                size={12}
+                color={colors().secondary}
+                style={{
+                  paddingHorizontal: 9,
+                  paddingVertical: 6,
+                  borderRadius: cornerRadius,
+                  backgroundColor: colors().panel,
+                }}
+              >
                 {summary(kind())}
               </Label>
             )}
@@ -165,25 +178,28 @@ export function ImportReview(p: {
                     </Label>
                   </View>
                 </View>
-                <Button
-                  id="import-review-refresh"
-                  outline
-                  label={caption("更新预览")}
-                  disabled={p.busy || p.ready || !p.keys.length}
-                  onPress={p.refresh}
-                />
+                <View style={{ ...row, gap: 8, flex: 1, minWidth: 0, justifyContent: "flex-end" }}>
+                  <If when={!p.current}>
+                    {() => (
+                      <Label
+                        wrap
+                        size={12}
+                        color={colors().secondary}
+                        style={{ flexShrink: 1, minWidth: 0 }}
+                      >
+                        {caption("请更新预览以核对实际导入的依赖。")}
+                      </Label>
+                    )}
+                  </If>
+                  <Button
+                    id="import-review-refresh"
+                    outline
+                    label={caption("更新预览")}
+                    disabled={p.busy || p.current || !p.keys.length}
+                    onPress={p.refresh}
+                  />
+                </View>
               </View>
-              <If when={!p.ready}>
-                {() => (
-                  <Label
-                    wrap
-                    color={colors().muted}
-                    style={{ marginVertical: 4 }}
-                  >
-                    {caption("请更新预览以核对实际导入的依赖。")}
-                  </Label>
-                )}
-              </If>
             </View>
           )}
         </If>
@@ -223,7 +239,7 @@ export function ImportReview(p: {
                 >
                   <If when={item().method}>
                     {() => (
-                      <Label bold color={colors().green}>
+                      <Label bold color={httpMethodColor(item().method)}>
                         {item().method}
                       </Label>
                     )}
@@ -233,14 +249,22 @@ export function ImportReview(p: {
                   </Label>
                 </View>
                 <Label
+                  color={
+                    p.current && item().row.action === "block"
+                      ? colors().red
+                      : colors().secondary
+                  }
                   style={{
                     paddingHorizontal: 7,
                     paddingVertical: 4,
-                    borderRadius: 4,
-                    backgroundColor: colors().panel,
+                    borderRadius: cornerRadius,
+                    backgroundColor:
+                      p.current && item().row.action === "block"
+                        ? colors().red + "14"
+                        : colors().panel,
                   }}
                 >
-                  {action(item().row)}
+                  {action(item())}
                 </Label>
               </View>
             )}

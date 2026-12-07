@@ -1,6 +1,6 @@
-import { signal, View, type ViewStyle } from "nsh";
-import { parseDynamicEdits } from "../../public/dynamic-value-model.js";
-import { formFileRepresentation } from "../../public/form-field-types.js";
+import { signal, View, type ViewRef, type ViewStyle } from "nsh";
+import { parseDynamicEdits } from "../../src/shared/dynamic-value-model.js";
+import { formFileRepresentation } from "../../src/shared/form-field-types.js";
 import { DynamicFields } from "./PlanHTTPFields";
 import { dynamicFields } from "./plan-http-form";
 import { Button, Label, colors, row } from "./controls";
@@ -12,6 +12,7 @@ type PairGroup = "query" | "headers" | "path" | "form" | "cookies";
 export type PairCommand = {
   mode: "choose" | "define" | "dynamic";
   index: number;
+  returnFocus?: () => void;
 };
 
 export function PairCommands(p: {
@@ -24,7 +25,8 @@ export function PairCommands(p: {
   open: (command: PairCommand) => void;
   remove: () => void;
 }) {
-  function open(mode: PairCommand["mode"]) {
+  let definition: ViewRef | undefined;
+  function open(mode: PairCommand["mode"], returnFocus?: () => void) {
     if (
       mode === "dynamic" &&
       p.group === "form" &&
@@ -33,7 +35,7 @@ export function PairCommands(p: {
       p.w.say("文件参数不能配置动态文本值");
       return;
     }
-    p.open({ mode, index: p.index });
+    p.open({ mode, index: p.index, returnFocus });
   }
   return (
     <View
@@ -63,10 +65,12 @@ export function PairCommands(p: {
       <Button
         title={"定义参数 " + (p.entry.key || p.index + 1)}
         label="定义"
+        tooltip="参数定义与约束"
         size={12}
         outline
         style={p.buttonStyle}
-        onPress={() => open("define")}
+        bind={(v) => (definition = v)}
+        onPress={() => open("define", () => definition?.focus())}
       />
       <Button
         title="删除参数"
@@ -86,6 +90,11 @@ export function PairDialog(p: {
   command: PairCommand;
   close: () => void;
 }) {
+  function close() {
+    const restore = p.command.returnFocus;
+    p.close();
+    if (restore) setTimeout(restore, 35);
+  }
   if (p.command.mode === "dynamic")
     return (
       <DynamicPair
@@ -101,7 +110,7 @@ export function PairDialog(p: {
       group={p.group}
       index={p.command.index}
       mode={p.command.mode}
-      close={p.close}
+      close={close}
     />
   );
 }

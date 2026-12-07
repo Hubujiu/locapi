@@ -1,5 +1,5 @@
 import { signal, Storage } from "nsh";
-import { projectCreateCheckpoint } from "../../public/project-creation-model.js";
+import { projectCreateCheckpoint } from "../../src/shared/project-creation-model.js";
 
 type Phase = "posting" | "checking" | "review";
 const attempt = (initial: Phase) => ({

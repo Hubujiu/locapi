@@ -1,6 +1,8 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
   keymap,
+  platform,
   reduceMotion,
   Scroll,
   signal,
@@ -11,12 +13,33 @@ import { Dialog } from "nsh/base";
 import {
   validateCreatedProject,
   validateProjectRegistry,
-} from "../../public/project-creation-model.js";
-import { Button, Field, Label, caption, colors, points, row } from "./controls";
+} from "../../src/shared/project-creation-model.js";
+import {
+  Button,
+  DialogHeader,
+  Field,
+  Label,
+  caption,
+  colors,
+  dialogBackdrop,
+  dialogSurfaceStyle,
+  mountProjectDialog,
+  points,
+  row,
+} from "./controls";
+import { confirmDialogOpen } from "./ConfirmDialog";
 import { VerticalResizeGrip } from "./VerticalResizeGrip";
-import { mountProjectDialog } from "./ProjectDialog";
 import type { projectCreationState } from "./project-creation";
 import type { Workspace } from "./workspace";
+
+function invalidProjectLocation(directory: string) {
+  if (!directory) return false;
+  if (platform.os === "windows") return !/^(?:[\\/]|[a-z]:[\\/])/i.test(directory);
+  return (
+    (platform.os === "linux" || platform.os === "macos") &&
+    !directory.startsWith("/")
+  );
+}
 
 export function ProjectCreation(p: {
   w: Workspace;
@@ -32,6 +55,7 @@ export function ProjectCreation(p: {
     directory = signal(""),
     description = signal("");
   const descriptionHeight = signal(71);
+  const rejectedLocation = signal(false);
   const loaded = signal(false),
     working = signal(false),
     picking = signal(false),
@@ -40,6 +64,7 @@ export function ProjectCreation(p: {
     problem = signal("");
   let alive = true,
     nameInput: any,
+    pathInput: any,
     dirButton: any,
     status: any;
   const projectId = w.project()?.id,
@@ -72,6 +97,8 @@ export function ProjectCreation(p: {
   }
   const frozen = () => !loaded() || working() || !!ledger.current();
   const width = () => Math.min(600, windowSize().width - 28);
+  const showPathError = () =>
+    rejectedLocation() && invalidProjectLocation(directory());
   const message = () => {
     const op = ledger.current();
     if (problem()) return problem();
@@ -93,6 +120,7 @@ export function ProjectCreation(p: {
         descriptionHeight() -
         71 +
         (message() ? (width() < 470 ? 66 : 42) : 0) +
+        (showPathError() ? (width() < 470 ? 40 : 26) : 0) +
         (reviewing() ? 40 : 0),
       windowSize().height - 28,
     );
@@ -152,6 +180,14 @@ export function ProjectCreation(p: {
   }
   async function submit() {
     if (frozen() || picking() || !ownsAction()) return;
+    if (invalidProjectLocation(directory())) {
+      problem.set("");
+      rejectedLocation.set(true);
+      setTimeout(() => {
+        if (active()) pathInput?.focus();
+      }, 0);
+      return;
+    }
     const input = {
       name: name(),
       directory: directory() || undefined,
@@ -259,7 +295,14 @@ export function ProjectCreation(p: {
   }
   cleanup(
     keymap.bind(
-      { escape: close, "mod+s": () => void submit() },
+      {
+        escape: () => {
+          if (!confirmDialogOpen()) close();
+        },
+        "mod+s": () => {
+          if (!confirmDialogOpen()) void submit();
+        },
+      },
       { scope: "app", when: "always", overFocused: true },
     ),
   );
@@ -269,7 +312,7 @@ export function ProjectCreation(p: {
     paddingVertical: 5,
     backgroundColor: colors().bg,
     borderColor: colors().line,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
   return (
     <Dialog
@@ -285,13 +328,7 @@ export function ProjectCreation(p: {
         if (ledger.current()) focusStatus();
         else focusName();
       }}
-      backdropStyle={{
-        backgroundColor:
-          colors().bg === "#ffffff"
-            ? "rgba(15,23,42,0.36)"
-            : "rgba(5,8,15,0.64)",
-        backdropFilter: "blur(3px)",
-      }}
+      backdropStyle={dialogBackdrop()}
       style={{
         position: "absolute",
         left:
@@ -300,29 +337,17 @@ export function ProjectCreation(p: {
         top: (windowSize().height - height()) / 2,
         width: width(),
         height: height(),
-        backgroundColor: colors().surface,
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: 8,
-        boxShadow: colors().shadow,
-        overflow: "hidden",
+        ...dialogSurfaceStyle(),
       }}
     >
-      <View
-        testID="create-project-header"
-        style={{
-          ...row,
-          height: 52,
-          flexShrink: 0,
-          paddingHorizontal: 19,
-          justifyContent: "space-between",
-        }}
-      >
-        <Label bold size={16}>
-          {caption("新建项目")}
-        </Label>
-        <Button icon="close" title={caption("关闭")} onPress={close} />
-      </View>
+      <DialogHeader
+        id="create-project-header"
+        title={caption("新建项目")}
+        height={52}
+        paddingHorizontal={19}
+        borderBottom={false}
+        onClose={close}
+      />
       <Scroll
         style={{ flex: 1, minHeight: 0, paddingHorizontal: 19, paddingTop: 13 }}
       >
@@ -332,7 +357,7 @@ export function ProjectCreation(p: {
         <Field
           id="create-project-name"
           label={caption("项目名称")}
-          placeholder={caption("请输入项目名称")}
+          placeholder={caption("留空使用默认项目名")}
           value={name()}
           change={name.set}
           maxLength={100}
@@ -355,7 +380,12 @@ export function ProjectCreation(p: {
             value={directory()}
             change={directory.set}
             disabled={frozen()}
-            style={{ ...fieldStyle(), flex: 1 }}
+            bind={(v) => (pathInput = v)}
+            style={{
+              ...fieldStyle(),
+              flex: 1,
+              ...(showPathError() ? { borderColor: colors().red } : {}),
+            }}
             submit={() => void submit()}
           />
           <Button
@@ -370,6 +400,19 @@ export function ProjectCreation(p: {
             onPress={() => void pick()}
           />
         </View>
+        <If when={showPathError()}>
+          {() => (
+            <View
+              role="alert"
+              accessibilityLiveRegion="polite"
+              style={{ marginTop: 6 }}
+            >
+              <Label id="create-project-path-error" wrap color={colors().red}>
+                {caption("请输入本机绝对路径，或选择位置。")}
+              </Label>
+            </View>
+          )}
+        </If>
         <Label
           size={14}
           style={{ lineHeight: points(18), marginTop: 29, marginBottom: 5 }}

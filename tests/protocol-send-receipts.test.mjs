@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import net from "node:net";
 import { ProtocolSessionIntents } from "../src/protocol-session-intents.mjs";
 import { ProtocolSessions } from "../src/protocol-sessions.mjs";
-import { createProtocolSessionController } from "../public/protocol-session-controller.js";
+import { createProtocolSessionController } from "../src/shared/protocol-session-controller.js";
 import { createApp } from "../src/server.mjs";
 const definition = { type: "tcp", host: "127.0.0.1", port: 1 };
 function fixture() {

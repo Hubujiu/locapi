@@ -105,6 +105,7 @@ async function commitLatest(app, root, projectId) {
       id: "fixture-latest-api",
       name: "B: new API",
       url: "http://127.0.0.1/latest",
+      examples: [{ status: 200, body: "fixture response" }],
     }),
   );
   project.settings.fixtureMarker = "B: latest settings";
@@ -116,7 +117,7 @@ async function commitLatest(app, root, projectId) {
     request: {
       name: "B: executed before archive",
       method: "GET",
-      url: app.url + "/",
+      url: app.url + "/mock/" + projectId + "/fixture-latest-api",
     },
   });
   assert.equal(response.status, 200);

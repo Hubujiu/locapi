@@ -1,5 +1,8 @@
-import protobuf from "protobufjs";
+import { createRequire } from "node:module";
 import { compileGrpcSchema } from "./grpc-schema.mjs";
+const require = createRequire(import.meta.url);
+let protobufMod;
+const loadProtobuf = () => (protobufMod ??= require("protobufjs"));
 
 // Deterministic, bounded, editable examples. This never invokes a business RPC.
 export function generateGrpcRequestExample(input) {
@@ -16,6 +19,7 @@ export function generateGrpcRequestExample(input) {
   )
     throw Error("gRPC服务和方法无效");
   const compiled = compileGrpcSchema(source);
+  const protobuf = loadProtobuf();
   const selected = compiled.methods.get(service + "/" + method);
   if (!selected) throw Error("gRPC方法不存在");
   let count = 0;

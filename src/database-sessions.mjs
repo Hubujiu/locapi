@@ -3,7 +3,7 @@ import {
   validateSQLServerSession,
 } from "./sqlserver-provider.mjs";
 import { validateSQLiteFilename } from "./sqlite-filename.mjs";
-import { validateMySQLConnectionText } from "./mysql-connection-text.mjs";
+import { validateMySQLConnectionText } from "./database-values.mjs";
 import { explicitPostgresOptions } from "./postgres-client.mjs";
 import { databaseSSHConfig } from "./database-ssh.mjs";
 import { randomUUID } from "node:crypto";

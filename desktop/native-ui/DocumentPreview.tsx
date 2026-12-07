@@ -5,8 +5,8 @@ import {
   type TextViewDocument,
   type TextViewInline,
 } from "nsh/base";
-import { inlineImagePixels } from "../../public/inline-image.js";
-import { colors, points } from "./controls";
+import { inlineImagePixels } from "../../src/shared/inline-image.js";
+import { caption, colors, points } from "./controls";
 
 const allowedLink = (url: string) =>
   /^(https?:\/\/|mailto:|#)/i.test(url) && !/[\u0000-\u0020\u007f]/.test(url);
@@ -95,6 +95,7 @@ export function DocumentPreview(p: {
 }) {
   const doc = computed(() => parseDocument(p.source));
   const wide = () => windowSize().width >= 1240;
+  const codeActions = () => [{ id: "copy", label: caption("复制代码") }];
   const nodes = new Map<string, any>();
   async function link(url: string) {
     if (!allowedLink(url)) return;
@@ -155,6 +156,7 @@ export function DocumentPreview(p: {
             <TextView
               document={{ blocks: [block()], footnotes: [] }}
               selectable
+              codeBlockActions={codeActions()}
               links="report"
               onLinkPress={(e) => void link(e.url)}
               styles={{
@@ -205,6 +207,7 @@ export function DocumentPreview(p: {
           <TextView
             document={{ blocks: [], footnotes: doc().footnotes }}
             selectable
+            codeBlockActions={codeActions()}
             links="report"
             onLinkPress={(e) => void link(e.url)}
           />

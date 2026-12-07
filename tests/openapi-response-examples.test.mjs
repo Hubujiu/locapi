@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { importDocument, exportOpenAPI } from "../src/core.mjs";
-import { editResponseExample } from "../public/response-example.js";
+import { editResponseExample } from "../src/shared/response-example.js";
 import { selectMockResponse } from "../src/mock.mjs";
 const source = () => ({
   openapi: "3.1.0",
@@ -219,7 +219,7 @@ test("raw source annotation conflicts are detected even when its flat example wa
 });
 test("visual status changes move managed bindings atomically without changing explicit per-example overrides", async () => {
   const { editRequestResponseDefinition } = await import(
-    "../public/schema-editor.js"
+    "../src/shared/response-definition-model.js"
   );
   const [request] = importDocument(source());
   request.examples[0].status = 202;

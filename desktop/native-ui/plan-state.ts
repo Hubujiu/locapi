@@ -1,10 +1,10 @@
 import { signal, Storage } from "nsh";
-import { AlertDialog } from "nsh/base";
-import { snapshotInterfaceForPlan } from "../../public/plan-snapshots.js";
-import { createPlanHistoryRefresh } from "../../public/plan-history-refresh.js";
+import { confirmDialog } from "./ConfirmDialog";
+import { snapshotInterfaceForPlan } from "../../src/shared/plan-snapshots.js";
+import { createPlanHistoryRefresh } from "../../src/shared/plan-history-refresh.js";
 import type { RecordData, Workspace } from "./workspace";
 
-import { copyProjectData } from "../../public/project-data-copy.js";
+import { copyProjectData } from "../../src/shared/project-data-copy.js";
 export const copyPlanData: <T>(value: T) => T = copyProjectData;
 type Draft = { data: RecordData; base: RecordData | null };
 type RunMarker = { id: string; project: string; plan: string; service: string };
@@ -25,8 +25,14 @@ export function createPlanState(w: Workspace, owner: string) {
   const currentOwner = () => w.project()?.id === owner;
   const saved = () =>
     (currentOwner() ? w.project()?.plans || [] : []) as RecordData[];
+  let tabGeneration = 0;
   let sending = false,
     cancelRequested = false;
+  function selectTab(next: string) {
+    if (tab() === next) return;
+    tabGeneration++;
+    tab.set(next);
+  }
   const ready = async () => {
     const raw = await Storage.getItem(key);
     if (!raw) return;
@@ -54,7 +60,7 @@ export function createPlanState(w: Workspace, owner: string) {
     );
   function select(id: string) {
     selected.set(id);
-    tab.set("plans");
+    selectTab("plans");
     problem.set("");
   }
   function edit(patch: RecordData) {
@@ -62,6 +68,8 @@ export function createPlanState(w: Workspace, owner: string) {
     if (!item || pending() || activeRun()) return;
     const id = item.id,
       existing = drafts()[id];
+    problem.set("");
+    notice.set("");
     drafts.set({
       ...drafts(),
       [id]: {
@@ -136,7 +144,7 @@ export function createPlanState(w: Workspace, owner: string) {
       local = drafts()[selected()];
     if (!item || pending() || activeRun()) return;
     if (!local || local.base) {
-      const result = await AlertDialog.show({
+      const result = await confirmDialog.show({
         title: "删除执行计划",
         description: "删除这个执行计划？已有执行记录仍保留。",
         actions: [
@@ -165,9 +173,10 @@ export function createPlanState(w: Workspace, owner: string) {
     selected.set("");
   }
   const refreshHistory = createPlanHistoryRefresh(copyPlanData);
-  async function refresh() {
-    if (!currentOwner() || reading()) return;
+  async function refresh(ownsView = () => true) {
+    if (!currentOwner() || !ownsView() || reading()) return;
     const project = w.project()!,
+      viewGeneration = tabGeneration,
       previous = last(),
       previousRuns = project.runs;
     reading.set(true);
@@ -176,7 +185,9 @@ export function createPlanState(w: Workspace, owner: string) {
         owner: project,
         read: () => w.api(route),
         isCurrent: () =>
-          currentOwner() &&
+          ownsView() &&
+          w.project() === project &&
+          viewGeneration === tabGeneration &&
           tab() === "runs" &&
           !activeRun() &&
           last() === previous &&
@@ -274,7 +285,7 @@ export function createPlanState(w: Workspace, owner: string) {
         throw Error("执行回执不匹配");
       if (currentOwner()) {
         last.set(result);
-        if (selected() === plan.id) tab.set("runs");
+        if (selected() === plan.id) selectTab("runs");
       }
       if (result.recordSaved !== true || result.recordId !== result.id) {
         throw Error(
@@ -332,13 +343,14 @@ export function createPlanState(w: Workspace, owner: string) {
       stopping.set("");
     }
   }
-  async function reconcile() {
+  async function reconcile(ownsView = () => true) {
     await initialized;
     const marker = uncertain();
     if (!marker || reading()) return;
-    tab.set("runs");
-    await refresh();
-    const result = await AlertDialog.show({
+    selectTab("runs");
+    await refresh(ownsView);
+    if (!ownsView()) return;
+    const result = await confirmDialog.show({
       title: "核对上次执行",
       description: "请先核对执行记录。确认后可手动启动下一次执行。",
       actions: [
@@ -363,7 +375,8 @@ export function createPlanState(w: Workspace, owner: string) {
   }
   return {
     owner,
-    tab,
+    tab: () => tab(),
+    selectTab,
     selected,
     drafts,
     rows,

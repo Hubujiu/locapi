@@ -218,7 +218,7 @@ test("extraction destination scopes control post-script visibility and persisten
 
 test("UI adopts only its verified scope-write receipt and preserves unrelated unsaved fields", async () => {
   const { adoptVariableWrites } = await import(
-    "../public/variable-write-receipt.js"
+    "../src/shared/variable-write-receipt.js"
   );
   const project = {
     configRevision: 2,

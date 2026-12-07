@@ -1,7 +1,7 @@
 import { MCPHTTPSessions } from "./mcp-http-sessions.mjs";
 import { MCPWebSocketSessions } from "./mcp-websocket-sessions.mjs";
 import { ProtocolSessions } from "./protocol-sessions.mjs";
-import { createWireSessionRecorder } from "./wire-session-recorder.mjs";
+import { createWireSessionRecorder } from "./wire-session-evidence.mjs";
 
 // One isolated WS/TCP stdio pool, not the owner's HTTP server. Neither live HTTP
 // config nor a client-supplied session/epoch can grant or revoke this identity.

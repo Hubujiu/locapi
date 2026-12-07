@@ -168,3 +168,33 @@ test("schema-based Mock and request sample API share field rules while explicit 
     explicit: true,
   });
 });
+
+test("field matching enforces per-pattern size, combined token count and a shared exact step budget", () => {
+  const make = (length) => ({
+    pattern: "x".repeat(length),
+    type: "string",
+    mock: '"value"',
+  });
+  const rules = Array.from({ length: 100 }, () => make(200));
+  assert.equal(normalizeMockFieldRules(rules).length, 100);
+  assert.throws(() => normalizeMockFieldRules([...rules, make(1)]), /100条/);
+  assert.throws(() => normalizeMockFieldRules([make(201)]), /200字符/);
+  rules[99] = { ...make(100), pattern: "x".repeat(100) + "{a,b}" };
+  assert.throws(() => normalizeMockFieldRules(rules), /复杂度/);
+  const evaluate = createFieldSampler({ mockFieldRules: rules.slice(0, 50) });
+  assert.equal(evaluate("z".repeat(200), { type: "string" }), undefined);
+  assert.throws(() => evaluate("z", { type: "string" }), /计算预算/);
+  const generate = createFieldSampler({ mockSeed: 17 });
+  assert.match(
+    generate("x", { type: "string", mock: "@url" }),
+    /^https:\/\/example\.test\//,
+  );
+  assert.match(
+    generate("x", { type: "string", mock: "@email" }),
+    /@example\.test$/,
+  );
+  assert.match(
+    generate("x", { type: "string", mock: "@ip" }),
+    /^192\.0\.2\.\d+$/,
+  );
+});

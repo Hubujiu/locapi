@@ -1,7 +1,7 @@
 import { Picker, cleanup } from "nsh";
-import { AlertDialog } from "nsh/base";
-import { prepareFormTypeChange } from "../../public/form-field-types.js";
-import { applySelectedFormFile } from "../../public/form-file-selection.js";
+import { confirmDialog } from "./ConfirmDialog";
+import { prepareFormTypeChange } from "../../src/shared/form-field-types.js";
+import { applySelectedFormFile } from "../../src/shared/form-file-selection.js";
 import type { RecordData, Workspace } from "./workspace";
 
 export function formFileControls(w: Workspace) {
@@ -38,7 +38,8 @@ export function formFileControls(w: Workspace) {
     const update = prepareFormTypeChange(t.field, type, t.bodyType);
     if (!update) return;
     if (update.confirm) {
-      const choice = await AlertDialog.show({
+      const choice = await confirmDialog.show({
+        tone: "warning",
         title: "更改字段类型",
         description: "切换类型将清除原字段值和文件。",
         actions: [

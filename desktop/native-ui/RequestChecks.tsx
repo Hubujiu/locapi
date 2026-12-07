@@ -1,6 +1,8 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, signal, View, windowSize, type JSX } from "nsh";
-import { sameProjectData } from "../../public/project-data-copy.js";
-import { Button, Choice, Field, Label, colors, options, row } from "./controls";
+import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
+import { sameProjectData } from "../../src/shared/project-data-copy.js";
+import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -187,7 +189,7 @@ export function RequestChecks(p: { w: Workspace; group: Group }) {
   const selectStyle = {
     borderWidth: 1,
     borderColor: colors().edge,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
     height: 37,
   };
   function cell(label: string, control: JSX.Element) {
@@ -263,7 +265,6 @@ export function RequestChecks(p: { w: Workspace; group: Group }) {
                             )}
                             change={(scope) => update({ scope })}
                             style={selectStyle}
-                            menuWidth={134}
                           />,
                         )}
                         {cell(
@@ -277,7 +278,6 @@ export function RequestChecks(p: { w: Workspace; group: Group }) {
                             )}
                             change={(source) => update({ source })}
                             style={selectStyle}
-                            menuWidth={170}
                           />,
                         )}
                         {cell(
@@ -323,19 +323,13 @@ export function RequestChecks(p: { w: Workspace; group: Group }) {
                             label="断言操作"
                             value={item().op || "eq"}
                             options={withOriginal(
-                              options([
-                                "eq",
-                                "neq",
-                                "contains",
-                                "exists",
-                                "lt",
-                                "gt",
-                              ]),
+                              Object.entries(assertionOperatorLabels).map(
+                                ([value, label]) => ({ value, label: caption(label) }),
+                              ),
                               item().op || "eq",
                             )}
                             change={(op) => update({ op })}
                             style={{ ...selectStyle, maxWidth: 100 }}
-                            menuWidth={110}
                           />,
                         )}
                         {cell(

@@ -88,7 +88,7 @@ def checked_build(build, digest, receipt_digest):
     require(receipt['directory'] in {'LocalAPI-Q-' + family, APP_DIR + '-Fixture-' + family}, 'Wrong isolated installation directory')
     require(receipt['upgradeCode'] == guid('fixture:' + family + ':upgrade') and receipt['productCode'] == guid('fixture:' + family + ':product:' + receipt['version']), 'Wrong package family identity')
     extracted = no_alias(build / 'extracted' / receipt['directory'])
-    inventory = inventory_directory(extracted, fail_on_walk_error=True)
+    inventory = inventory_directory(extracted)
     require(inventory.hashes == receipt['fileHashes'], 'Extracted payload differs from pinned receipt')
     inventory.verify(receipt['head'], 'win32'); windows_names(extracted, inventory=inventory)
     require(not inventory.links(), 'Linked payload forbidden')

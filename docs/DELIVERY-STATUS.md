@@ -2,7 +2,7 @@
 
 ## 主线交付入口
 
-运行 `node scripts/delivery-index.mjs` 获取此刻 main 的提交、源码树，以及同一次成功构建的三平台下载地址、外层 ZIP 摘要和到期时间。按索引返回的提交核对包内清单。[下载与校验](PORTABLE-QUICKSTART.md) · [main 构建记录](https://github.com/Hubujiu/local-api-workbench/actions/workflows/ci.yml?query=branch%3Amain)
+运行 `node scripts/delivery-index.mjs` 查询当前 main 的便携包。当前提交的同一次构建通过且三平台产物均有效时，命令返回提交、源码树、下载地址、外层 ZIP 摘要和到期时间。按索引返回的提交核对包内清单。[下载与校验](PORTABLE-QUICKSTART.md) · [main 构建记录](https://github.com/Hubujiu/local-api-workbench/actions/workflows/ci.yml?query=branch%3Amain)
 
 ## 0.1.1 功能与验收
 
@@ -13,7 +13,7 @@
 | 协议恢复 | TCP、WebSocket、gRPC 流和 Socket.IO 的创建、发送或确认可按项目重查回执。Socket.IO 的真实网络测试覆盖创建和发送响应丢失、重复提交拒绝。[最终候选三平台 CI](https://github.com/Hubujiu/local-api-workbench/actions/runs/44268568032) | 各平台的浏览器与便携包重启记录可在对应构建查看。 |
 | MCP 数据库 | 设置页支持按项目授予、列出和撤销临时权限。SQL Server 2022 CU22 验证了 TLS、精确 DECIMAL、时区偏移与只读限制，Oracle 26ai Free 23.26.4 验证了 TCPS、精确 NUMBER、撤权和证书拒绝。DM8 开发版在本机隔离环境通过双向 TLS、精确 DECIMAL、二进制、绑定顺序、撤权和错误 CA 实测。[SQL Server 与 Oracle 主线实库](https://github.com/Hubujiu/local-api-workbench/actions/runs/44273438063) | 平台、版本、达梦实测记录和复现命令见[整合 PR](https://github.com/Hubujiu/local-api-workbench/pull/280)及[企业数据库接入](ENTERPRISE-DATABASE-PREVIEW.md)。 |
 | Windows | 每用户 MSI 已在 Windows Server x64 和 Windows 11 ARM 普通账号（运行 x64 包）完成 0.1.0 首装、升级失败恢复、升级到 0.1.1、卸载和重装，保留原项目。[最终候选的安装记录](https://github.com/Hubujiu/local-api-workbench/actions/runs/44268567980) | 最终发布者签名介质和独立普通用户 x64 机器的正式发行验收。 |
-| 原生往返 | 冻结继承认证、仅 schema 响应定义、冻结数据库任务来源和顺序、Redis GET/HGET/EXISTS、MongoDB findone 已实现。两种导出格式均有跨两代重导入的回归测试。 | 原厂同版本运行证据及非空原生自动化图的设置、引用与调度语义 |
+| 原生往返 | 冻结继承认证、仅 schema 响应定义、冻结数据库任务来源和顺序、Redis GET/HGET/EXISTS、MongoDB findone 已实现。两种导出格式均有跨两代重导入的回归测试。 | [支持的原生格式](ADR-NATIVE-PROJECT-EXPORT.md) |
 
 数据库字段与实库复现步骤见[企业数据库接入](ENTERPRISE-DATABASE-PREVIEW.md)。签名和草稿入口见 [Windows 正式发行](WINDOWS-RELEASE.md)。
 
@@ -76,7 +76,7 @@
 | 已加载协议历史筛选        | 已实现且 #235 CI 验证。协议、原始状态/会话状态、完整保存 JSON 字面查询作 AND 筛选；只筛已加载记录，非服务端全历史搜索，不发送业务请求 | #235 原运行中的 `PROTOCOL_HISTORY_FILTER_BROWSER_PASS`                                                       |
 | 历史详情与单条导出        | 已实现且上述候选 CI 验证。稳定 ID 定位，先查看再显式确认；取消不下载、确认下载一条原始记录，不重发业务；不承诺脱敏                    | `PROTOCOL_HISTORY_BROWSER_PASS` / `PROTOCOL_HISTORY_EXPORT_BROWSER_PASS`；#234 与 #235 分别核验              |
 | 协议会话                  | 已有 gRPC unary/流式、Socket.IO 等限定界面旅程；不把一个协议的通过扩大为所有扩展/客户端兼容                                           | 对应功能 ADR、精确 PR 与浏览器日志；Socket.IO 入站 ack 只证明本地处理及 fixture 观察，不代表远端业务恰好一次 |
-| 桌面便携包                | 当前 main 三平台下载验证 jobs 通过；#247 / #235 历史证据保留。无安装器/正式签名保证，未验证人工 OS 模态按钮                           | 同一原运行的平台 jobs、构建 head、旅程日志及归档证据；上传成功本身不等于包内容验收                           |
+| 桌面便携包 | `main` 的同一合入提交已通过三平台下载校验、正常重启和强制停止恢复。[CI](https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797/attempts/1) | [逐场景回执](../audit/review/logs/followup-desktop-main-scenario-index.json) |
 | 完整 GUI / 原版全功能对照 | 待完整验收，局部真实旅程不能替代全流程；不是已交付                                                                                    | 按下方矩阵补齐场景、边界与精确证据                                                                           |
 
 协议未知结果不得自动重连或重发；“单实例单 intent 至多一次启动尝试”仅指 #226 支持的会话入口，不泛化到 Socket.IO/gRPC 或其他协议入口；该有限保证也不是远端业务恰好一次。临时凭据不因界面能力而自动持久化；历史与导出可能含敏感内容，分享前须检查。
@@ -85,8 +85,7 @@
 
 | 项目                        | 当前分类                       | 下一步与完成门槛                                                                                                                                                       |
 | --------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 最终集成验收                | 待验证                         | 冻结一个最终组合 head/tree；对项目创建、导入、编辑、保存冲突/恢复、计划执行、协议、历史、导出、重启和错误状态建立逐场景索引。不能以单支或部分成功代替完整产品          |
-| 原生非空 automated_testings | 当前非空入口不支持，且语义缺证 | 已有公开非空结构样本，但缺同版本图装配/设置/引用与往返执行证据；见[语义验收边界](native-automation-semantic-acceptance.md)，未闭合前保持原子拒绝                       |
+| 最终集成验收 | 同一候选的 CI 与 13 项场景索引已核验 | 继续补齐成品端的创建、导入、冲突恢复、计划证据、导出、错误态及跨项目流程。 |
 | SQL Server provider（历史） | 当时尚未注册       | `src/sqlserver-read-prep.mjs` 明确为 unregistered WIP；先明确合法运行条件，再完成注册/界面合同、边界测试和真实只读服务验收                                             |
 | Oracle / 达梦（历史）      | 当时尚未接入项目             | 确认合法驱动/运行条件，逐项实现并验证；SQLite 等额外能力不抵消这些缺口                                                                                                 |
 | 安装器、签名与公证          | 未实现安装发行闭环/未验        | 便携包不等于安装器；按[清洁机器安装发行协议](INSTALLER-RELEASE-ACCEPTANCE.md)分别核最终介质签名、首次安装、升级、卸载保留数据与重装。账号/证书/条款单独授权，无 bypass |

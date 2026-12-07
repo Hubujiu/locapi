@@ -2,7 +2,7 @@
 
 # 历史复刻进度盘点
 
-该阶段98项历史核验见 [PARITY-CURRENT.md](PARITY-CURRENT.md) / [parity-current.json](parity-current.json)。原始基线 PARITY-AUDIT.md / parity-matrix.json 不改写。
+该阶段98项历史核验见 [PARITY-CURRENT.md](PARITY-CURRENT.md) / [parity-current.json](https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/parity-current.json)。原始基线 PARITY-AUDIT.md / parity-matrix.json 不改写。
 
 ## 该阶段已核验
 

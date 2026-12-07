@@ -36,7 +36,7 @@ const filename = (id) => {
     throw Error("记录ID编码后的文件名过长");
   return name;
 };
-function validateLayout(project) {
+function validateLayout(project, skipHistoryValidation = false) {
   for (const key of Object.keys(groups)) {
     const values = project[key] || [];
     if (!Array.isArray(values)) throw Error("项目集合格式无效");
@@ -52,27 +52,67 @@ function validateLayout(project) {
   }
   // Preserve existing layout diagnostics, then validate history as part of the
   // same pre-publication/pre-recovery gate. Neither check may apply any bytes.
-  validateRequestDefinitionHistory(project);
+  if (!skipHistoryValidation) validateRequestDefinitionHistory(project);
   validateLoadRuns(project.loadRuns === undefined ? [] : project.loadRuns);
   validateLiteralQueryEditor(project);
 }
-function writeJSON(file, value, beforePublish, onPublicationPossible) {
+async function mapLimit(items, limit, fn) {
+  if (!items.length) return [];
+  const results = new Array(items.length);
+  let next = 0;
+  const workers = Array.from(
+    { length: Math.min(limit, items.length) },
+    async () => {
+      while (next < items.length) {
+        const index = next++;
+        results[index] = await fn(items[index], index);
+      }
+    },
+  );
+  await Promise.all(workers);
+  return results;
+}
+function writeJSON(
+  file,
+  value,
+  beforePublish,
+  onPublicationPossible,
+  knownFiles,
+  existingFiles,
+) {
   return writeText(
     file,
     JSON.stringify(value, null, 2) + "\n",
     beforePublish,
     onPublicationPossible,
+    knownFiles,
+    existingFiles,
   );
 }
-async function writeText(file, text, beforePublish, onPublicationPossible) {
-  try {
-    if ((await readFile(file, "utf8")) === text) {
-      onPublicationPossible?.();
-      beforePublish?.();
-      return;
+async function writeText(
+  file,
+  text,
+  beforePublish,
+  onPublicationPossible,
+  knownFiles,
+  existingFiles,
+) {
+  if (knownFiles && knownFiles.get(file) === text) {
+    onPublicationPossible?.();
+    beforePublish?.();
+    return;
+  }
+  if (!existingFiles || existingFiles.has(path.basename(file))) {
+    try {
+      if ((await readFile(file, "utf8")) === text) {
+        knownFiles?.set(file, text);
+        onPublicationPossible?.();
+        beforePublish?.();
+        return;
+      }
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
     }
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
   }
   await mkdir(path.dirname(file), { recursive: true });
   const temporary = file + "." + randomUUID() + ".tmp";
@@ -83,6 +123,7 @@ async function writeText(file, text, beforePublish, onPublicationPossible) {
     beforePublish?.();
     onPublicationPossible?.();
     await rename(temporary, file);
+    knownFiles?.set(file, text);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
     throw error;
@@ -140,7 +181,7 @@ async function ensureGitIgnore(directory) {
   );
 }
 
-async function historyManifest(directory, metadata) {
+async function historyManifest(directory, metadata, rawFiles) {
   if (metadata.storageFormat === 2) return metadata;
   if (historyFields.some((key) => Object.hasOwn(metadata, key)))
     throw Error("本地历史清单格式无效");
@@ -149,7 +190,9 @@ async function historyManifest(directory, metadata) {
     const file = path.join(directory, localHistoryFile);
     if (!(await lstat(file)).isFile())
       throw Error("本地历史清单必须是普通文件");
-    manifest = JSON.parse(await readFile(file, "utf8"));
+    const text = await readFile(file, "utf8");
+    rawFiles?.set(file, text);
+    manifest = JSON.parse(text);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
     // A definitions-only Git clone has neither this local manifest nor its
@@ -174,7 +217,35 @@ async function historyManifest(directory, metadata) {
   return manifest;
 }
 
-async function apply(directory, project, retainLiteralQueryFile = false) {
+const preHistorySidecars = {
+  settings: "settings/project.json",
+  globalVariables: "envs/globals.json",
+  servers: "envs/servers.json",
+};
+const historySidecars = {
+  history: "history/requests.json",
+  runs: "history/runs.json",
+  loadRuns: "history/load-reports.json",
+  protocolRuns: "history/protocols.json",
+};
+const postHistorySidecars = {
+  documents: "settings/documents.json",
+  dictionary: "settings/dictionary.json",
+  parameterDictionary: "settings/parameter-dictionary.json",
+  folders: "settings/folders.json",
+};
+const allSidecars = {
+  ...preHistorySidecars,
+  ...historySidecars,
+  ...postHistorySidecars,
+};
+
+async function apply(
+  directory,
+  project,
+  retainLiteralQueryFile = false,
+  knownFiles,
+) {
   const metadata = { ...project, storageFormat: 3, collections: {} };
   delete metadata._diskFingerprint;
   delete metadata.literalQueryEditor;
@@ -185,6 +256,7 @@ async function apply(directory, project, retainLiteralQueryFile = false) {
   if (project.loadRuns !== undefined) localHistory.loadReportFormat = 1;
   if (project.requestDefinitionHistory !== undefined)
     localHistory.requestDefinitionHistoryFormat = 1;
+  const groupTasks = [];
   for (const [key, folder] of Object.entries(groups)) {
     const values = project[key] || [];
     if (!Array.isArray(values)) throw Error("项目集合格式无效");
@@ -192,52 +264,77 @@ async function apply(directory, project, retainLiteralQueryFile = false) {
       throw Error("项目记录ID重复");
     metadata.collections[key] = values.map((item) => item.id);
     delete metadata[key];
-    const target = path.join(directory, folder);
-    await mkdir(target, { recursive: true });
-    const expected = new Set(
-      folder === "envs" ? ["globals.json", "servers.json"] : [],
-    );
-    for (const item of values) {
-      const name = filename(item.id);
-      expected.add(name);
-      await writeJSON(path.join(target, name), item);
-    }
-    for (const name of await readdir(target))
-      if (name.endsWith(".json") && !expected.has(name))
-        await rm(path.join(target, name));
+    groupTasks.push({ folder, values });
   }
-  for (const [key, file] of Object.entries({
-    settings: "settings/project.json",
-    globalVariables: "envs/globals.json",
-    servers: "envs/servers.json",
-    history: "history/requests.json",
-    runs: "history/runs.json",
-    loadRuns: "history/load-reports.json",
-    protocolRuns: "history/protocols.json",
-    documents: "settings/documents.json",
-    dictionary: "settings/dictionary.json",
-    parameterDictionary: "settings/parameter-dictionary.json",
-    folders: "settings/folders.json",
-  })) {
-    if (key === "loadRuns" && project.loadRuns === undefined) {
-      await rm(path.join(directory, file), { force: true });
-      delete metadata.loadRuns;
-      continue;
-    }
-    await writeJSON(
-      path.join(directory, file),
-      project[key] ?? (["settings", "globalVariables"].includes(key) ? {} : []),
-    );
+  await Promise.all(
+    groupTasks.map(async ({ folder, values }) => {
+      const target = path.join(directory, folder);
+      await mkdir(target, { recursive: true });
+      const existing = new Set(await readdir(target));
+      const expected = new Set(
+        folder === "envs" ? ["globals.json", "servers.json"] : [],
+      );
+      const itemEntries = values.map((item) => {
+        const name = filename(item.id);
+        expected.add(name);
+        return { file: path.join(target, name), item };
+      });
+      await mapLimit(itemEntries, 24, ({ file, item }) =>
+        writeJSON(file, item, undefined, undefined, knownFiles, existing),
+      );
+      const stale = [];
+      for (const name of existing)
+        if (name.endsWith(".json") && !expected.has(name)) stale.push(name);
+      if (stale.length)
+        await mapLimit(stale, 24, async (name) => {
+          const full = path.join(target, name);
+          await rm(full);
+          knownFiles?.delete(full);
+        });
+    }),
+  );
+  // Keep the established collection/settings-before-history and
+  // documents/folders-after-history apply order so partial-apply evidence
+  // remains exact while the complete journal stays the sole recovery authority.
+  const writeSidecar = (key, file) => {
+    const value =
+      project[key] ?? (["settings", "globalVariables"].includes(key) ? {} : []);
     delete metadata[key];
+    const full = path.join(directory, file);
+    const text = JSON.stringify(value, null, 2) + "\n";
+    return writeText(full, text).then(() => {
+      knownFiles?.set(full, text);
+    });
+  };
+  await Promise.all(
+    Object.entries(preHistorySidecars).map(([key, file]) =>
+      writeSidecar(key, file),
+    ),
+  );
+  await Promise.all(
+    Object.entries(historySidecars).map(async ([key, file]) => {
+      const full = path.join(directory, file);
+      if (key === "loadRuns" && project.loadRuns === undefined) {
+        await rm(full, { force: true });
+        knownFiles?.delete(full);
+        delete metadata.loadRuns;
+        return;
+      }
+      await writeSidecar(key, file);
+    }),
+  );
+  await Promise.all(
+    Object.entries(postHistorySidecars).map(([key, file]) =>
+      writeSidecar(key, file),
+    ),
+  );
+  if (project.requestDefinitionHistory !== undefined) {
+    const defFile = path.join(directory, "history/definitions.json");
+    const defText =
+      JSON.stringify(project.requestDefinitionHistory, null, 2) + "\n";
+    await writeText(defFile, defText);
+    knownFiles?.set(defFile, defText);
   }
-  // Keep the established collection/environment-before-history apply order.
-  // A history-directory fault still leaves the same partial-apply evidence;
-  // the complete journal remains the sole authority for roll-forward.
-  if (project.requestDefinitionHistory !== undefined)
-    await writeJSON(
-      path.join(directory, "history/definitions.json"),
-      project.requestDefinitionHistory,
-    );
   if (retainLiteralQueryFile) localHistory.literalQueryEditorFormat = 1;
   else if (project.literalQueryEditor?.entries.length) {
     const data = project.literalQueryEditor;
@@ -249,15 +346,25 @@ async function apply(directory, project, retainLiteralQueryFile = false) {
     );
     if (witnesses.some(({ identity }) => !identity))
       throw Error("URL 查询编辑状态的接口文件无效");
-    await writeJSON(path.join(directory, literalQueryFile), {
-      data,
-      witnesses,
-    });
+    const litFile = path.join(directory, literalQueryFile);
+    const litText = JSON.stringify({ data, witnesses }, null, 2) + "\n";
+    await writeText(litFile, litText);
+    knownFiles?.set(litFile, litText);
     localHistory.literalQueryEditorFormat = 1;
-  } else await rm(path.join(directory, literalQueryFile), { force: true });
+  } else {
+    const full = path.join(directory, literalQueryFile);
+    await rm(full, { force: true });
+    knownFiles?.delete(full);
+  }
   await ensureGitIgnore(directory);
-  await writeJSON(path.join(directory, localHistoryFile), localHistory);
-  await writeJSON(path.join(directory, "project.json"), metadata);
+  const localHistoryPath = path.join(directory, localHistoryFile);
+  const localHistoryText = JSON.stringify(localHistory, null, 2) + "\n";
+  const projectJsonPath = path.join(directory, "project.json");
+  const projectJsonText = JSON.stringify(metadata, null, 2) + "\n";
+  await writeText(localHistoryPath, localHistoryText);
+  knownFiles?.set(localHistoryPath, localHistoryText);
+  await writeText(projectJsonPath, projectJsonText);
+  knownFiles?.set(projectJsonPath, projectJsonText);
 }
 export async function recoverProject(directory, expectedId) {
   let journal;
@@ -266,7 +373,7 @@ export async function recoverProject(directory, expectedId) {
       await readFile(path.join(directory, ".transaction.json"), "utf8"),
     );
   } catch (error) {
-    if (error.code === "ENOENT") return;
+    if (error.code === "ENOENT") return false;
     throw error;
   }
   if (journal.id !== expectedId) throw Error("项目恢复日志ID不匹配");
@@ -287,6 +394,7 @@ export async function recoverProject(directory, expectedId) {
   try {
     await apply(directory, journal, retainLiteralQueryFile);
     await rm(path.join(directory, ".transaction.json"));
+    return true;
   } catch (error) {
     throw new ProjectCommitUncertain(expectedId, error);
   }
@@ -294,7 +402,13 @@ export async function recoverProject(directory, expectedId) {
 export async function writeProject(
   directory,
   project,
-  { signal, beforePublish, retainLiteralQueryFile = false } = {},
+  {
+    signal,
+    beforePublish,
+    retainLiteralQueryFile = false,
+    knownFiles,
+    skipHistoryValidation = false,
+  } = {},
 ) {
   const assertNotAborted = () => {
     if (signal?.aborted)
@@ -309,7 +423,7 @@ export async function writeProject(
     (retainLiteralQueryFile && Object.hasOwn(project, "literalQueryEditor"))
   )
     throw Error("URL 查询编辑状态不能写入该项目事务");
-  validateLayout(project);
+  validateLayout(project, skipHistoryValidation);
   await mkdir(directory, { recursive: true });
   // The complete journal is written before separate files. Reads recover it under the same lock.
   // This covers process interruption, not a promise of power-loss durability.
@@ -344,21 +458,23 @@ export async function writeProject(
     throw error;
   }
   try {
-    await apply(directory, project, retainLiteralQueryFile);
+    await apply(directory, project, retainLiteralQueryFile, knownFiles);
     await rm(path.join(directory, ".transaction.json"));
   } catch (error) {
     throw new ProjectCommitUncertain(project.id, error);
   }
 }
-export async function readProject(directory, expectedId) {
-  await recoverProject(directory, expectedId);
-  const metadata = JSON.parse(
-    await readFile(path.join(directory, "project.json"), "utf8"),
-  );
+export async function readProject(directory, expectedId, options = {}) {
+  const recovered = await recoverProject(directory, expectedId);
+  const rawFiles = options.rawFiles || (options.cache ? new Map() : undefined);
+  const metadataFile = path.join(directory, "project.json");
+  const metadataText = await readFile(metadataFile, "utf8");
+  rawFiles?.set(metadataFile, metadataText);
+  const metadata = JSON.parse(metadataText);
   if (metadata.id !== expectedId || ![2, 3].includes(metadata.storageFormat))
     throw Error("项目清单格式或ID无效");
   const project = { ...metadata };
-  const history = await historyManifest(directory, metadata);
+  const history = await historyManifest(directory, metadata, rawFiles);
   delete project.loadRuns;
   if (
     Object.hasOwn(metadata, "loadRuns") ||
@@ -372,51 +488,58 @@ export async function readProject(directory, expectedId) {
       history.requestDefinitionHistoryFormat !== 1)
   )
     throw Error("接口定义历史清单格式无效");
-  if (history.requestDefinitionHistoryFormat === 1)
-    project.requestDefinitionHistory = JSON.parse(
-      await readFile(path.join(directory, "history/definitions.json"), "utf8"),
-    );
+  const groupDefs = [];
   for (const [key, folder] of Object.entries(groups)) {
     const ids = metadata.collections?.[key] || [];
     if (!Array.isArray(ids) || ids.length > 10000)
       throw Error("项目集合清单无效");
-    project[key] = await Promise.all(
-      ids.map(async (id) => {
-        const item = JSON.parse(
-          await readFile(path.join(directory, folder, filename(id)), "utf8"),
-        );
-        if (item.id !== id) throw Error("项目记录ID与清单不一致");
-        return item;
+    for (let index = 0; index < ids.length; index++)
+      groupDefs.push({
+        key,
+        index,
+        id: ids[index],
+        file: path.join(directory, folder, filename(ids[index])),
+      });
+  }
+  const sidecarEntries = Object.entries(allSidecars).filter(
+    ([key]) => !(key === "loadRuns" && history.loadReportFormat !== 1),
+  );
+  const readDefinitionsPromise =
+    history.requestDefinitionHistoryFormat === 1
+      ? (async () => {
+          const defFile = path.join(directory, "history/definitions.json");
+          const text = await readFile(defFile, "utf8");
+          rawFiles?.set(defFile, text);
+          return text;
+        })()
+      : null;
+  const [defText, collectionTexts, sidecarResults] = await Promise.all([
+    readDefinitionsPromise,
+    mapLimit(groupDefs, 32, async (entry) => {
+      const text = await readFile(entry.file, "utf8");
+      rawFiles?.set(entry.file, text);
+      return text;
+    }),
+    Promise.all(
+      sidecarEntries.map(async ([key, file]) => {
+        const full = path.join(directory, file);
+        try {
+          const text = await readFile(full, "utf8");
+          rawFiles?.set(full, text);
+          return { key, text, missing: false };
+        } catch (error) {
+          if (
+            error.code === "ENOENT" &&
+            ["history", "runs", "protocolRuns", "parameterDictionary"].includes(
+              key,
+            )
+          )
+            return { key, text: null, missing: true };
+          throw error;
+        }
       }),
-    );
-  }
-  for (const [key, file] of Object.entries({
-    settings: "settings/project.json",
-    globalVariables: "envs/globals.json",
-    servers: "envs/servers.json",
-    history: "history/requests.json",
-    runs: "history/runs.json",
-    loadRuns: "history/load-reports.json",
-    protocolRuns: "history/protocols.json",
-    documents: "settings/documents.json",
-    dictionary: "settings/dictionary.json",
-    parameterDictionary: "settings/parameter-dictionary.json",
-    folders: "settings/folders.json",
-  })) {
-    if (key === "loadRuns" && history.loadReportFormat !== 1) continue;
-    try {
-      project[key] = JSON.parse(
-        await readFile(path.join(directory, file), "utf8"),
-      );
-    } catch (error) {
-      if (
-        error.code === "ENOENT" &&
-        ["history", "runs", "protocolRuns", "parameterDictionary"].includes(key)
-      )
-        project[key] = [];
-      else throw error;
-    }
-  }
+    ),
+  ]);
   if (
     Object.hasOwn(metadata, "literalQueryEditor") ||
     Object.hasOwn(metadata, "literalQueryEditorIssue") ||
@@ -425,6 +548,36 @@ export async function readProject(directory, expectedId) {
       (metadata.storageFormat !== 3 || history.literalQueryEditorFormat !== 1))
   )
     throw Error("URL 查询编辑状态清单无效");
+  if (
+    !recovered &&
+    options.cache &&
+    history.literalQueryEditorFormat !== 1 &&
+    rawFiles &&
+    rawFiles.size === options.cache.files.size
+  ) {
+    let exactMatch = true;
+    for (const [file, text] of rawFiles) {
+      if (options.cache.files.get(file) !== text) {
+        exactMatch = false;
+        break;
+      }
+    }
+    if (exactMatch) {
+      options.hit = true;
+      return options.cache.project;
+    }
+  }
+  if (defText !== null) project.requestDefinitionHistory = JSON.parse(defText);
+  for (const key of Object.keys(groups)) project[key] = [];
+  for (let i = 0; i < groupDefs.length; i++) {
+    const { key, id } = groupDefs[i];
+    const item = JSON.parse(collectionTexts[i]);
+    if (item.id !== id) throw Error("项目记录ID与清单不一致");
+    project[key].push(item);
+  }
+  for (const entry of sidecarResults) {
+    project[entry.key] = entry.missing ? [] : JSON.parse(entry.text);
+  }
   if (history.literalQueryEditorFormat === 1) {
     try {
       const sidecar = path.join(directory, literalQueryFile);
@@ -484,30 +637,65 @@ export async function readProject(directory, expectedId) {
   return project;
 }
 
+const fingerprintIgnoredKeys = new Set([
+  "_diskFingerprint",
+  "loadReportFormat",
+  "revision",
+  "updatedAt",
+  "history",
+  "runs",
+  "loadRuns",
+  "protocolRuns",
+]);
 export function projectFingerprint(project) {
-  const copy = { ...project };
-  for (const key of [
-    "_diskFingerprint",
-    "loadReportFormat",
-    "revision",
-    "updatedAt",
-    "history",
-    "runs",
-    "loadRuns",
-    "protocolRuns",
-  ])
-    delete copy[key];
-  const canonical = (value) =>
-    Array.isArray(value)
-      ? value.map(canonical)
-      : value && typeof value === "object"
-        ? Object.fromEntries(
-            Object.keys(value)
-              .sort()
-              .map((key) => [key, canonical(value[key])]),
-          )
-        : value;
-  return createHash("sha256")
-    .update(JSON.stringify(canonical(copy)))
-    .digest("hex");
+  const hash = createHash("sha256");
+  const chunks = [];
+  const push = (str) => {
+    chunks.push(str);
+    if (chunks.length >= 512) {
+      hash.update(chunks.join(""));
+      chunks.length = 0;
+    }
+  };
+  const write = (value, isRoot = false) => {
+    if (value === null || typeof value !== "object") {
+      push(JSON.stringify(value));
+      return;
+    }
+    if (Array.isArray(value)) {
+      push("[");
+      for (let i = 0; i < value.length; i++) {
+        if (i > 0) push(",");
+        const item = value[i];
+        if (
+          item === undefined ||
+          typeof item === "function" ||
+          typeof item === "symbol"
+        )
+          push("null");
+        else write(item);
+      }
+      push("]");
+      return;
+    }
+    const keys = Object.keys(value).sort();
+    push("{");
+    let first = true;
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      if (isRoot && fingerprintIgnoredKeys.has(key)) continue;
+      const v = value[key];
+      if (v === undefined || typeof v === "function" || typeof v === "symbol")
+        continue;
+      if (!first) push(",");
+      first = false;
+      push(JSON.stringify(key));
+      push(":");
+      write(v);
+    }
+    push("}");
+  };
+  write(project, true);
+  if (chunks.length) hash.update(chunks.join(""));
+  return hash.digest("hex");
 }

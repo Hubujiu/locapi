@@ -155,7 +155,7 @@ test("session write and PostgreSQL input contracts are not widened by read compa
 });
 
 test("UI Number conversion cannot turn an invalid port into a default connection", async () => {
-  // Mirrors public/app.js db-port Number(value), then API JSON serialization.
+  // Non-finite numbers arrive as null after a JSON round trip.
   for (const text of ["abc", "Infinity", "-Infinity"]) {
     const payload = JSON.parse(JSON.stringify({ ...base, port: Number(text) }));
     assert.equal(payload.port, null);

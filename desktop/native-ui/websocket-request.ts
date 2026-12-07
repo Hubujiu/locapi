@@ -1,6 +1,6 @@
 import { signal } from "nsh";
-import { wireMessage } from "../../public/protocol-tab-model.js";
-import { wireHTTPHeaders, wireHTTPURL } from "../../public/wire-http-model.js";
+import { wireMessage } from "../../src/shared/protocol-tab-model.js";
+import { wireHTTPHeaders, wireHTTPURL } from "../../src/shared/wire-http-model.js";
 import type { RecordData } from "./workspace";
 
 export const websocketFormats = ["Text", "JSON", "Hex", "Base64"] as const;

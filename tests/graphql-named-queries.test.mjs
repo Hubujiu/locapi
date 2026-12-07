@@ -6,14 +6,14 @@ import { join } from "node:path";
 import {
   newGraphQLEditorRequest,
   prepareGraphQLEdit,
-} from "../public/graphql-editor.js";
+} from "../src/shared/graphql-editor.js";
 import {
   assertStoredGraphQLNamedQueries,
   GRAPHQL_NAMED_QUERY_LIMIT,
   normalizeGraphQLNamedQueries,
   prepareGraphQLNamedQueryChange as change,
   readGraphQLNamedQueries,
-} from "../public/graphql-named-queries.js";
+} from "../src/shared/graphql-named-queries.js";
 import {
   interpolate,
   normalizeRequest,

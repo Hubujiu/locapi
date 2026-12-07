@@ -6,7 +6,7 @@ import {
   verifyApipostDescriptionDefinitions,
 } from "../src/apipost-description-export.mjs";
 import { mergeApipostDescriptions } from "../src/apipost-descriptions.mjs";
-import { validateParameterDescriptions } from "../public/parameter-descriptions.js";
+import { validateParameterDescriptions } from "../src/shared/parameter-descriptions.js";
 
 const id = (kind, value) =>
   kind + createHash("sha256").update(String(value)).digest("hex").slice(0, 24);

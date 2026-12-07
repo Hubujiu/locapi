@@ -1,7 +1,11 @@
-import { reduceMotion, View, windowSize } from "nsh";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { reduceMotion, signal, View, windowSize } from "nsh";
 import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
 
-import type { LocalImportSource } from "../../public/local-import-modes.js";
+import type { LocalImportSource } from "../../src/shared/local-import-modes.js";
+
+const cardGap = 16;
+const settingsCardWidth = 192;
 
 export function ImportSources(p: {
   items: LocalImportSource[];
@@ -13,7 +17,17 @@ export function ImportSources(p: {
 }) {
   const smallWindow = () => windowSize().width <= 640;
   const narrow = () => !p.settings && smallWindow();
-  const relaxed = () => (p.settings && windowSize().width < 900) || narrow();
+  const gridWidth = signal(0);
+  const stacked = () =>
+    p.settings && gridWidth() > 0 ? gridWidth() < 350 : smallWindow();
+  const relaxed = () => (p.settings && stacked()) || narrow();
+  const cardWidth = () => {
+    if (stacked()) return "100%";
+    if (!p.settings) return 178;
+    return gridWidth()
+      ? Math.min(settingsCardWidth, Math.floor((gridWidth() - cardGap) / 2))
+      : settingsCardWidth;
+  };
   const active = () => p.items.find((v) => v.value === p.mode)!;
   const refs = new Map<string, any>();
   p.bindFocus?.(() => refs.get(p.mode)?.focus());
@@ -46,11 +60,14 @@ export function ImportSources(p: {
         testID="import-source-grid"
         role="radiogroup"
         accessibilityLabel={caption("数据来源")}
+        onLayout={
+          p.settings ? (event) => gridWidth.set(event.bounds.size.width) : undefined
+        }
         style={{
-          flexDirection: smallWindow() ? "column" : "row",
-          flexWrap: p.settings && !smallWindow() ? "wrap" : "nowrap",
-          columnGap: 16,
-          rowGap: p.settings ? (smallWindow() ? 6 : 10) : narrow() ? 21 : 16,
+          flexDirection: stacked() ? "column" : "row",
+          flexWrap: p.settings && !stacked() ? "wrap" : "nowrap",
+          columnGap: cardGap,
+          rowGap: p.settings ? (stacked() ? 6 : 10) : narrow() ? 21 : 16,
           marginTop: p.settings ? 14 : 24,
           marginBottom: p.settings ? 16 : 21,
         }}
@@ -79,11 +96,11 @@ export function ImportSources(p: {
               ]}
               onKeyDown={(e) => step(e.key, item().value)}
               style={{
-                width: smallWindow() ? "100%" : p.settings ? 192 : 178,
+                width: cardWidth(),
                 maxWidth: "100%",
                 minHeight: narrow()
                   ? 92
-                  : smallWindow() && p.settings
+                  : stacked() && p.settings
                     ? 44
                     : 52,
                 paddingHorizontal: relaxed() ? 12 : 9,
@@ -93,7 +110,7 @@ export function ImportSources(p: {
                 justifyContent: "center",
                 gap: narrow() ? 0 : relaxed() ? 8 : 6,
                 borderWidth: 1,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
                 borderColor:
                   p.mode === item().value ? colors().blue : colors().line,
                 cursor: "pointer",
@@ -112,7 +129,7 @@ export function ImportSources(p: {
                 style={{
                   width: relaxed() ? 24 : 20,
                   height: relaxed() ? 24 : 20,
-                  borderRadius: 6,
+                  borderRadius: cornerRadius,
                   backgroundColor: colors().hover,
                   alignItems: "center",
                   justifyContent: "center",
@@ -123,15 +140,15 @@ export function ImportSources(p: {
               <View style={{ minWidth: 0, flex: narrow() ? undefined : 1 }}>
                 <Label
                   bold
-                  wrap={!!p.settings && relaxed()}
-                  style={{ lineHeight: points(relaxed() ? 19 : 16) }}
+                  wrap={p.settings}
+                  style={{ lineHeight: points(relaxed() ? 19 : p.settings ? 14 : 16) }}
                 >
                   {caption(item().title)}
                 </Label>
                 <Label
                   size={relaxed() ? 12 : 11}
-                  wrap={!!p.settings && relaxed()}
-                  style={{ lineHeight: points(relaxed() ? 16 : 14) }}
+                  wrap={p.settings}
+                  style={{ lineHeight: points(relaxed() ? 16 : p.settings ? 12 : 14) }}
                   color={colors().muted}
                 >
                   {caption(item().hint)}
@@ -223,7 +240,7 @@ export function ImportChooser(p: {
         borderWidth: 1,
         borderColor: colors().line,
         borderStyle: "dashed",
-        borderRadius: 4,
+        borderRadius: cornerRadius,
       }}
       bind={(v) => {
         picker = v;
@@ -238,7 +255,7 @@ export function ImportChooser(p: {
         style={{
           width: 40,
           height: 40,
-          borderRadius: 10,
+          borderRadius: cornerRadius,
           backgroundColor: colors().hover,
           alignItems: "center",
           justifyContent: "center",

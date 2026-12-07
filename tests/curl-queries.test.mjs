@@ -35,6 +35,7 @@ test("cURL query options preserve explicit methods, exact encoded query text and
         quoteCurl(origin + f.path),
     );
     const url = new URL(r.url);
+    assert.equal(url.hash, new URL(origin + f.path).hash);
     assert.equal(
       url.pathname + url.search,
       f.queryPath,
@@ -70,6 +71,8 @@ test("cURL query import refuses files, ambiguous mixed switches and unencoded or
     ["--url-query", ""],
     ["--url-query", "@file"],
     ["--url-query", "name@file"],
+    ["--url-query", "raw name=value"],
+    ["--url-query", "raw%ZZ=value"],
     ["-G", "--url-query", "a=1"],
     ["-G", "-F", "a=1"],
     ["--url-query", "q=" + "x".repeat(65536)],

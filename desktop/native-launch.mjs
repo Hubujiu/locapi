@@ -52,6 +52,7 @@ export async function launchWorkbench(
       store: service.store,
       preferences,
       pickerDirectory: helperDirectory,
+      pickerOwnerProcess: () => child?.pid,
     });
     if (stopping) return;
     // The renderer's network access is limited to the local service.

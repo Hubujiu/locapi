@@ -1,19 +1,19 @@
 import {
   cleanup,
   effect,
-  Image,
   keymap,
   Picker,
   signal,
   type InputRef,
 } from "nsh";
-import { markdownEdit } from "../../public/design-markdown.js";
+import { markdownEdit } from "../../src/shared/design-markdown.js";
 import {
   documentImageLimit,
   documentImageMime,
   documentImagePatch,
-} from "../../public/document-image-model.js";
-import { inlineImageURI } from "../../public/inline-image.js";
+} from "../../src/shared/document-image-model.js";
+import { inlineImageURI } from "../../src/shared/inline-image.js";
+import { decodeDocumentImage } from "./document-image-decode.js";
 
 type Range = { start: number; end: number };
 type Edit = { before: string; after: string; prior: Range; next: Range };
@@ -38,6 +38,9 @@ export function documentTextEditor(
   cleanup(() => {
     mounted = false;
     if (timer) clearTimeout(timer);
+  });
+  effect(() => {
+    if (!owns()) ticket++;
   });
   function select(start: number, end: number) {
     if (selection.start !== start || selection.end !== end) ticket++;
@@ -153,12 +156,10 @@ export function documentTextEditor(
       if (!item.file) throw Error("无法读取本地图片");
       const bytes = new Uint8Array(await item.file.arrayBuffer());
       if (!current()) return;
-      const uri = inlineImageURI(
-        bytes,
-        documentImageMime(bytes, item.file.type),
-      );
+      const mime = documentImageMime(bytes, item.file.type);
+      const uri = inlineImageURI(bytes, mime);
       try {
-        await Image.getSize(uri);
+        decodeDocumentImage(bytes, mime);
       } catch {
         throw Error("图片内容无法解码");
       }

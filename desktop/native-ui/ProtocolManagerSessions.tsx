@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Clipboard, View, cleanup, signal } from "nsh";
 import {
   Button,
@@ -150,7 +151,7 @@ export function ProtocolManagerSessions(p: {
         borderWidth: 1,
         borderColor: colors().line,
         backgroundColor: colors().surface,
-        borderRadius: 7,
+        borderRadius: cornerRadius,
       }}
     >
       <View

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveApipostFunctionTemplate } from "../src/apipost-function-templates.mjs";
-import { parseApipostFunctionTemplate } from "../public/apipost-function-template.js";
+import { parseApipostFunctionTemplate } from "../src/shared/apipost-function-template.js";
 
 test("source URI stages preserve Unicode, coercion and synchronous-error fallback", async () => {
   for (const [value, expected] of [

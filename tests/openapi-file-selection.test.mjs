@@ -4,36 +4,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp } from "../src/server.mjs";
-import {
-  assertOpenAPISubsetPlan,
-  bindOpenAPISelection,
-  openAPISelectionScope,
-  scopedOpenAPIInput,
-} from "../public/openapi-file-selection.js";
-import { assertOpenAPIReview } from "../public/openapi-file-review.js";
-
-test("an approved selection still matches when the preview groups resources by kind", () => {
-  const control = (properties = {}) =>
-    Object.assign(new EventTarget(), properties);
-  const checks = [
-    control({ value: "model:response", checked: true }),
-    control({ value: "protocol-bundle:socketio", checked: true }),
-  ];
-  const elements = new Map();
-  const root = {
-    querySelector(selector) {
-      if (!elements.has(selector)) elements.set(selector, control());
-      return elements.get(selector);
-    },
-    querySelectorAll: (selector) =>
-      selector === "[data-openapi-review-check]" ? checks : [],
-  };
-  const selection = bindOpenAPISelection(root, true, { apipost: true });
-  assert(selection.matches(["protocol-bundle:socketio", "model:response"]));
-  assert(!selection.matches(["model:response", "model:response"]));
-  checks[0].checked = false;
-  assert(!selection.matches(["protocol-bundle:socketio", "model:response"]));
-});
+import { assertOpenAPISubsetPlan } from "../src/shared/import-selection-model.js";
+import { openAPISelectionScope } from "../src/shared/import-selection-model.js";
+import { scopedOpenAPIInput } from "../src/shared/import-selection-model.js";
+import { assertOpenAPIReview } from "../src/shared/import-review-model.js";
 
 const doc = {
   openapi: "3.0.3",
@@ -151,6 +125,21 @@ test("actual owner preview accepts a frozen subset token, not the older all toke
   assert.throws(
     () => assertOpenAPISubsetPlan(scope, keys, corrupt),
     /回执不一致/,
+  );
+  const blocked = structuredClone(changed.result);
+  const blockedItem = blocked.items.find(({ key }) => key === keys[0]);
+  blockedItem.action = "block";
+  blockedItem.reason = "resource_conflict";
+  blocked.counts.created--;
+  assert.throws(
+    () => assertOpenAPISubsetPlan(scope, keys, blocked),
+    /回执不一致/,
+  );
+  blocked.blockers = [{ key: keys[0], code: "resource_conflict" }];
+  assert.deepEqual(assertOpenAPISubsetPlan(scope, keys, blocked), excluded);
+  assert.equal(
+    assertOpenAPIReview(blocked, baseline.configRevision, excluded),
+    false,
   );
   const wrongSkip = structuredClone(changed.result);
   wrongSkip.items.find(({ key }) => key === "api:requests/1").reason =

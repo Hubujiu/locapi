@@ -1,6 +1,19 @@
 # Apipost 单机版交互对齐交接
 
-## 接续位置
+## 当前复验入口
+
+在当前检出版本记录提交和工作树状态，按 [README](README.md) 启动隔离项目。原生桌面通过 NSH 运行。涉及剪贴板、通知区域和退出的检查需要在对应平台的原生窗口执行。
+
+```sh
+npm run check
+node --test tests/directory-clipboard.test.mjs tests/native-grpc-metadata.test.mjs tests/graphql-schema-directory.test.mjs tests/scoped-export-import-integration.test.mjs
+npm run check --prefix desktop
+npm test --prefix desktop
+```
+
+打包版验证入口见 [便携包校验与启动](docs/PORTABLE-QUICKSTART.md) 和 [CI 中的原生窗口检查](.github/workflows/ci.yml)。逐项对照时保留双方版本、临时项目、原始输入、接收端记录和界面观察，并在[应用逐项验收](docs/visual/APIPOST-UX-ACCEPTANCE.md)登记证据。
+
+## 历史交接位置
 
 - 仓库 `Hubujiu/local-api-workbench`
 - 分支 `codex/apipost-ui-ux-handoff`
@@ -32,7 +45,7 @@
 | 同名目录文件 | 工作台选区导出后，原版作为新项目导入并读回独立 ID、说明与子接口。原版实际导出的文件也已在工作台预览、取消及导入。只选择第二条接口时，保存结果只包含它的目录、说明和上级目录。 |
 | 项目基本设置 | 两侧复验名称、描述、取消及项目切换。工作台另复验拒绝空白名称、输入焦点、读取和复制当前项目位置，以及英语描述编辑。 |
 | 项目服务绑定 | 两侧为同一服务设置两个环境地址，使用相同的相对路径在两个回环服务读回。工作台复验取消、无效地址提示、焦点、项目隔离和保存后执行。原版在一次快速切换时沿用了前一个环境，稳定后到达所选地址。 |
-| 发送数据 JSON 化 | 两侧对同一回环服务核对有效 JSON 的长整数、转义、重复键和 JSON 字符串。原版两态均实际发送无效 JSON，合法双层 JSON 和脚本替换后的 JSON 也分别收到相同字节。工作台的 JSON 模式先校验语法，Raw 模式用 JSON MIME 可发送同样的原文。原版开关的实际转换条件待确认。 |
+| 发送数据 JSON 化 | 两侧对同一回环服务核对有效 JSON 的长整数、转义、重复键和 JSON 字符串。原版两态均实际发送无效 JSON，合法双层 JSON 和脚本替换后的 JSON 也分别收到相同字节。工作台的 JSON 模式先校验语法，Raw 模式用 JSON MIME 可发送同样的原文。 |
 | GraphQL Schema 与示例 | 工作台读入原版实际剪贴板的 Schema 与每条查询的响应示例，可展开、搜索和勾选字段。实测父字段选中子字段，取消参数修改保留 Query，确认后带上 `$id`。手动刷新 Schema 及取消、查询调用、按查询保存响应示例和重载均已在打包版复验。 |
 | GraphQL 单条回迁 | 工作台勾选一条 GraphQL 复制到系统剪贴板。原版在指定目录粘贴后打开两条查询，二次复制核对 Query、变量、Schema 和两条独立响应示例。工作台取消时保留原剪贴板、勾选和焦点。 |
 | MCP、回收站与桌面 | 两侧用标准 SDK 分别调用了 30 个本地 MCP 工具，并用两个项目复验撤权。永久删除和清空已接通。Linux 实测系统剪贴板、托盘、关闭取消、正常退出和重启。数据库各引擎的实库覆盖见专项记录。 |
@@ -45,9 +58,11 @@ Windows 11 x64 已完成候选 MSI、0.1.0 升级与通知区域实测。Socket.
 
 原版和工作台的 Socket.IO 模型选择器均禁选本次以 `allOf` 为根节点的模型。原版可空、必填覆盖的保存条件和「发送数据 JSON 化」的转换条件仍需核对。其他页面仍有少数英语动态诊断待补。[剩余范围](docs/visual/APIPOST-UX-ACCEPTANCE.md#仍需的证据与兼容差异)
 
-gRPC 原版预览页显示「开发中」。设计页测试并保存后，方法的剪贴板仍只有空白的成功和失败响应示例，编辑入口待确认。原版直接载入本机多文件依赖时报「云端参数错误」。同包本地依赖可经工作台合并为单文件，再从剪贴板回迁。跨包、文件级选项及内置依赖可保存在工作台项目，独立 Apipost 导出仍待接入。原版保留剪贴板中的 `uint64` 精确文本，实际调用 `9223372036854775807` 时接收端读到 `9223372036854775808`。[gRPC 编辑器](public/grpc-unary-workbench.js) · [Proto 转换](src/apipost-grpc-source.mjs)
+gRPC 原版预览页显示「开发中」。设计页测试并保存后，方法的剪贴板仍只有空白的成功和失败响应示例，编辑入口待确认。原版直接载入本机多文件依赖时报「云端参数错误」。同包本地依赖可经工作台合并为单文件，再从剪贴板回迁。跨包、文件级选项及内置依赖可保存在工作台项目，独立 Apipost 导出仍待接入。原版保留剪贴板中的 `uint64` 精确文本，实际调用 `9223372036854775807` 时接收端读到 `9223372036854775808`。[gRPC 编辑器](https://github.com/Hubujiu/local-api-workbench/blob/442961809c20ac1fc1b7109110319b3c201e8e3c/public/grpc-unary-workbench.js) · [Proto 转换](src/apipost-grpc-source.mjs)
 
-## 启动与回归
+## 历史启动与回归
+
+以下命令和计数对应上方交接提交及其后续历史快照。当前入口见页首。
 
 使用 Node.js 24 LTS。工作台的隔离数据目录可在启动时指定，桌面构建和安装步骤见 [README](README.md)。
 

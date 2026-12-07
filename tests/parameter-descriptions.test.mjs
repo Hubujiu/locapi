@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { importIntoProject } from "../src/core.mjs";
+import { exportApipost } from "../src/apipost-export.mjs";
 import { modernApipostFixture } from "./fixtures/apipost-modern.mjs";
 test("modern description-only library imports without inventing parameter types or values", () => {
   const source = modernApipostFixture();
@@ -59,12 +60,38 @@ test("description import conflicts and unsupported metadata are atomic", () => {
     assert.deepEqual(p, before);
   }
 });
+test("desktop export defaults the relative request service and retains description metadata", () => {
+  const source = modernApipostFixture();
+  const request = source.apis.find((row) => row.target_type === "api");
+  request.server_id = "0";
+  const fields = {
+    default_value: "7",
+    field_type: "string",
+    param_id: "parameter-1",
+    remarks: "",
+    schema: { default: "7", type: "string", enum: ["7", "8"], examples: ["7"] },
+    tmp_type: "new",
+    value: "7",
+  };
+  source.global.describe_library = [{ id: "d1", key: "count", description: "Count", ...fields }];
+  const project = {
+    id: "audit", name: "Audit", requests: [], folders: [], environments: [],
+    servers: [], globalVariables: {}, settings: { statuses: [] },
+  };
+  importIntoProject(project, source);
+  assert.equal(project.requests[0].url, request.url);
+  assert.equal(project.requests[0].serviceId, project.servers[0].id);
+  assert.deepEqual(project.settings.parameterDescriptions[0].apipostSource.fields, fields);
+  const [exported] = exportApipost(project).global.describe_library;
+  for (const [name, value] of Object.entries(fields)) assert.deepEqual(exported[name], value);
+});
+
 test("description rows and rendered choices are bounded inert data", async () => {
   const {
     validateParameterDescriptions,
     parameterDescriptionsPanel,
     parameterDescriptionChoices,
-  } = await import("../public/parameter-descriptions.js");
+  } = await import("../src/shared/parameter-descriptions.js");
   const { mergeApipostDescriptions } = await import(
     "../src/apipost-descriptions.mjs"
   );

@@ -1,5 +1,7 @@
 # Visual verification checkpoint — 2026-10-18
 
+This file records historical Chromium comparisons. Each screenshot, measurement, and finding applies to its named capture and build. For current NSH checks, use the [handoff test commands](HANDOFF.md#当前复验入口) and the [native window checks in CI](.github/workflows/ci.yml). The historical capture method and comparison requirements remain in the [HTTP workbench baseline](docs/visual/HTTP-WORKBENCH-BASELINE.md).
+
 final result: blocked
 
 ## Evidence and state

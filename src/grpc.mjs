@@ -1,7 +1,7 @@
 import {
   protocolOrganization,
   protocolOrganizationFields,
-} from "../public/protocol-organization.js";
+} from "./shared/protocol-organization.js";
 import {
   grpcMetadataName,
   normalizeRequiredMetadata,
@@ -13,10 +13,13 @@ import {
   grpcSource,
 } from "./grpc-schema.mjs";
 export { inspectGrpcSchema } from "./grpc-schema.mjs";
-import * as grpc from "@grpc/grpc-js";
-import protobuf from "protobufjs";
+import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
+const require = createRequire(import.meta.url);
+let grpcMod, protobufMod;
+const loadGrpc = () => (grpcMod ??= require("@grpc/grpc-js"));
+const loadProtobuf = () => (protobufMod ??= require("protobufjs"));
 const unsafe = new Set(["__proto__", "prototype", "constructor"]);
 export const GRPC_MAX_BYTES = 1024 * 1024;
 const MAX_BYTES = GRPC_MAX_BYTES;
@@ -153,6 +156,7 @@ function validateMessage(type, value, state = { nodes: 0 }, depth = 0) {
     }
     const scalar = (input) => {
       if (++state.nodes > 10000) throw Error("gRPC消息字段过多");
+      const protobuf = loadProtobuf();
       if (field.resolvedType instanceof protobuf.Type)
         return validateMessage(field.resolvedType, input, state, depth + 1);
       if (field.resolvedType instanceof protobuf.Enum) {
@@ -235,6 +239,7 @@ function validateMessage(type, value, state = { nodes: 0 }, depth = 0) {
 function inputMetadata(values = []) {
   if (!Array.isArray(values) || values.length > 100)
     throw Error("gRPC metadata须为至多100项数组");
+  const grpc = loadGrpc();
   const metadata = new grpc.Metadata();
   let bytes = 0;
   for (const row of values) {
@@ -290,6 +295,7 @@ export function grpcTransport(target, input = {}) {
       throw Error("gRPC证书须为有界PEM文本");
   if (Boolean(tls.key) !== Boolean(tls.cert))
     throw Error("gRPC双向TLS须同时提供证书和私钥");
+  const grpc = loadGrpc();
   const credentials = address.secure
     ? grpc.credentials.createSsl(
         tls.ca ? Buffer.from(tls.ca) : undefined,
@@ -317,6 +323,7 @@ export function prepareGrpcMessage(selected, message) {
   return { message: JSON.parse(json), jsonBytes, wireBytes };
 }
 export function createGrpcClient(address, credentials) {
+  const grpc = loadGrpc();
   return new grpc.Client(address.target, credentials, {
     "grpc.enable_retries": 0,
     "grpc.enable_http_proxy": 0,
@@ -326,6 +333,7 @@ export function createGrpcClient(address, credentials) {
   });
 }
 export async function executeGrpc(input, signal) {
+  const grpc = loadGrpc();
   if (
     !plain(input) ||
     Object.keys(input).some(

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateMockResponse } from "../public/response-example.js";
+import { validateMockResponse } from "../src/shared/response-example.js";
 import { createApp } from "../src/server.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -63,6 +63,13 @@ test("actual Mock HTML responses are sandboxed and never cacheable at the workbe
     response.headers.get("content-security-policy"),
     /default-src 'none'/,
   );
+  const policy = response.headers.get("content-security-policy").split(/;\s*/);
+  for (const directive of [
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ])
+    assert(policy.includes(directive), directive);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(await response.text(), project.requests[0].examples[0].body);

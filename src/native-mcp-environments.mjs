@@ -3,10 +3,7 @@ import {
   selectedEnvironment,
   validateEnvironmentModel,
 } from "./environments.mjs";
-import {
-  variableRows,
-  updateVariable,
-} from "../public/variable-definitions.js";
+import { variableRows, updateVariable } from "./shared/variable-definitions.js";
 const str = { type: "string" },
   any = {},
   project = { project_id: str },

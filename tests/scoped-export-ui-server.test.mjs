@@ -7,18 +7,17 @@ import path from "node:path";
 import { createApp } from "../src/server.mjs";
 import { normalizeRequest, importIntoProject } from "../src/core.mjs";
 import {
-  scopedExportResources,
   assertScopedExportPreview,
-  scopedExportConfirmationHTML,
   scopedExportRequest,
   assertScopedExportResult,
-} from "../public/scoped-export-view.js";
+  serializeScopedExportFile,
+} from "../src/shared/scoped-export-model.js";
 for (const format of [
   "apipost",
   "apipost-directory",
   "postman-collection-v2.1",
 ])
-  test(`UI receipt contract and roundtrip through real owner HTTP: ${format}`, async (t) => {
+  test(`Selection receipt contract and roundtrip through real owner HTTP: ${format}`, async (t) => {
     const root = await mkdtemp(path.join(tmpdir(), "scoped-ui-"));
     const app = await createApp({ root, port: 0 });
     t.after(async () => {
@@ -66,24 +65,14 @@ for (const format of [
     };
     const preview = await post("export-preview", input);
     assertScopedExportPreview(preview, input, before);
-    const html = scopedExportConfirmationHTML(
-      preview,
-      scopedExportResources(before),
-    );
-    assert(
-      !html.includes("selected-fixture-secret"),
-      "preview exposed selected fixture content",
-    );
-    assert(
-      !html.includes("unselected-fixture-secret"),
-      "preview exposed unselected fixture content",
-    );
-    assert(/非脱敏/.test(html), "non-redaction warning missing");
+    assert(!JSON.stringify(preview).includes("fixture-secret"));
     const result = await post(
       "export-selection",
       scopedExportRequest(input, preview),
     );
     const document = assertScopedExportResult(result, preview);
+    assert.equal(preview.fileBytes, Buffer.byteLength(serializeScopedExportFile(document)));
+    assert(preview.fileBytes > preview.documentBytes);
     assert(
       !JSON.stringify(document).includes("unselected-fixture-secret"),
       "unselected fixture content was exported",

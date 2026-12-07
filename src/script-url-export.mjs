@@ -1,7 +1,7 @@
 import { validatePathSerialization } from "./path-serialization.mjs";
 import { validateQueryArrayRequest } from "./openapi-query-arrays.mjs";
-import { normalizeScriptURLMode } from "../public/script-url-mode.js";
-import { scriptStages } from "../public/shared-scripts.js";
+import { normalizeScriptURLMode } from "./shared/script-dialect-model.js";
+import { scriptStages } from "./shared/shared-scripts.js";
 import {
   initializeQueryRuntime,
   validateQueryRuntime,

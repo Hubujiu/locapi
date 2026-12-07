@@ -1,11 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  assertOpenAPIApplyReceipt,
-  assertOpenAPIReview,
-  openAPIReviewMarkup,
-  readDefinitionFileReviewInput,
-} from "../public/openapi-file-review.js";
+import { assertOpenAPIApplyReceipt } from "../src/shared/import-review-model.js";
+import { assertOpenAPIReview } from "../src/shared/import-review-model.js";
+import { readDefinitionFileReviewInput } from "../src/shared/import-review-model.js";
 
 const preview = () => ({
   version: 1,
@@ -77,36 +74,5 @@ test("preview only admits coherent non-destructive plans and exact apply receipt
         ready,
       ),
     /版本不匹配/,
-  );
-});
-
-test("review displays only escaped safe labels, counts and honest all-items scope", () => {
-  const html = openAPIReviewMarkup({
-    projectName: "<owner>",
-    fileName: "selected<file>.json",
-    preview: preview(),
-    input: {
-      document: JSON.stringify({
-        openapi: "3.0.3",
-        paths: {
-          "/x": {
-            get: {
-              summary: "<inert> Label",
-              description: "hidden-response-secret",
-            },
-          },
-        },
-      }),
-    },
-    canApply: true,
-  });
-  assert.match(html, />GET</);
-  assert.match(html, /&lt;inert&gt; Label/);
-  assert.match(html, /selected&lt;file&gt;\.json/);
-  assert.match(html, /&lt;owner&gt;/);
-  assert.match(html, /不支持逐项选择/);
-  assert.doesNotMatch(
-    html,
-    /secret-token|hidden-response-secret|<input|tablist/,
   );
 });

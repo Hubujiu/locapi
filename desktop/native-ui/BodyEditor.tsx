@@ -17,6 +17,10 @@ type Props = {
   wrap?: boolean;
   line: number;
   decorations: NonNullable<EditorProps["decorations"]>;
+  search?: EditorProps["search"];
+  onSearchChange?: EditorProps["onSearchChange"];
+  onFind?: () => void;
+  bindNative?: (control: EditorRef) => void;
   style: EditorProps["style"];
   styles: EditorProps["styles"];
   bind: (control: {
@@ -45,6 +49,7 @@ export function BodyEditor(p: Props) {
   };
   const bind = (control: EditorRef) => {
     editor = control;
+    p.bindNative?.(control);
     p.bind({
       focus: () => control.focus(),
       setSelection: (start, end) =>
@@ -71,6 +76,7 @@ export function BodyEditor(p: Props) {
           if (text !== null && focused() && p.owner() === owner)
             editor?.insert(text);
         },
+        ...(p.onFind ? { "mod+f": p.onFind } : {}),
       },
       { scope: "app", when: "always", overFocused: true },
     );
@@ -83,6 +89,8 @@ export function BodyEditor(p: Props) {
       accessibilityLabel={caption(p.label || "请求正文")}
       defaultValue={p.value}
       language={p.language}
+      search={p.search}
+      onSearchChange={p.onSearchChange}
       lineNumbers={p.lineNumbers ?? true}
       softWrap={p.wrap}
       tabSize={2}

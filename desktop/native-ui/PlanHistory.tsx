@@ -1,8 +1,17 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal, type JSX } from "nsh";
-import { assertionState } from "../../public/assertion-state.js";
-import { Button, Label, colors, row } from "./controls";
+import { assertionState } from "../../src/shared/assertion-state.js";
+import { Button, Label, caption, colors, row } from "./controls";
 import type { NativePlans } from "./plan-state";
 import type { Workspace, RecordData } from "./workspace";
+
+const outcomes: Record<string, string> = {
+  passed: "通过",
+  failed: "失败",
+  cancelled: "已取消",
+  skipped: "跳过",
+};
+const outcome = (status: string) => caption(outcomes[status] || "结果待核对");
 
 function Disclosure(p: {
   label: string;
@@ -84,7 +93,7 @@ function StepResult(p: { item: RecordData; index: number }) {
         p.index +
         1 +
         ". " +
-        s.status +
+        outcome(s.status) +
         "  " +
         (s.name || "") +
         "  " +
@@ -169,13 +178,6 @@ function StepResult(p: { item: RecordData; index: number }) {
 export function PlanHistory(p: { w: Workspace; s: NativePlans }) {
   const { s, w } = p;
   const runs = (): RecordData[] => s.history() || w.project()?.runs || [];
-  const verdict = (v: string) =>
-    (
-      ({ passed: "通过", failed: "失败", cancelled: "已取消" }) as Record<
-        string,
-        string
-      >
-    )[v] || "结果待核对";
   async function saveRecord(r: RecordData) {
     if (w.project()?.id !== s.owner || !w.desktop?.saveFile)
       throw Error("系统保存服务不可用");
@@ -234,7 +236,7 @@ export function PlanHistory(p: { w: Workspace; s: NativePlans }) {
                   style={{
                     gap: 6,
                     padding: 10,
-                    borderRadius: 7,
+                    borderRadius: cornerRadius,
                     borderWidth: 1,
                     borderColor: colors().line,
                     backgroundColor: colors().bg,
@@ -269,7 +271,7 @@ export function PlanHistory(p: { w: Workspace; s: NativePlans }) {
                                 : colors().muted
                           }
                         >
-                          {verdict(r().status)}
+                          {outcome(r().status)}
                         </Label>
                       </View>
                     )}

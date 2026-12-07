@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { ProjectCookieJar } from "../src/cookie-jar.mjs";
+import { ProjectCookieJar, memoryCookieSession } from "../src/cookie-jar.mjs";
 async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), "local-api-cookie-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -272,4 +272,60 @@ test("cookie API is authenticated and keeps jar configuration out of portable pr
   assert.equal(portable.configRevision, project.configRevision);
   portable.name = "Unrelated edit after cookie write";
   await call("/projects/" + project.id, "PUT", portable);
+});
+
+test("Cookie admission checks exact line, batch, count and stored byte limits", async (t) => {
+  const jar = new ProjectCookieJar(await fixture(t), "review", "dev");
+  const url = "https://example.test/";
+  await jar.configure({ enabled: true, expectedRevision: 0 });
+  const line = "k=" + "x".repeat(4094);
+  await jar.setCookie(url, line, { expectedRevision: 1 });
+  await assert.rejects(
+    jar.setCookie(url, line + "x", { expectedRevision: 2 }),
+    /4KiB/,
+  );
+  await jar.capture(url, ["k=" + "n".repeat(4095), "control=bad\rvalue"]);
+  assert.equal(await jar.header(url), line);
+  const add = (start, count) =>
+    Array.from({ length: count }, (_, i) => "v" + (start + i) + "=y");
+  await jar.capture(url, add(0, 101));
+  assert.equal(await jar.header(url), line);
+  for (let start = 0; start < 400; start += 100)
+    await jar.capture(url, add(start, 100));
+  await jar.capture(url, add(400, 99));
+  const snapshot = await jar.inspect();
+  assert.equal(snapshot.cookies.length, 500);
+  for (const session of [jar, memoryCookieSession(snapshot)]) {
+    const before = await session.header(url);
+    await assert.rejects(session.capture(url, ["overflow=x"]), /500/);
+    assert.equal(await session.header(url), before);
+  }
+  const iteration = memoryCookieSession({ enabled: true, cookies: [] });
+  await iteration.capture("https://localhost/", ["private=sample; Secure"]);
+  assert.equal(await iteration.header("https://localhost/"), "private=sample");
+  assert.equal(await iteration.header("http://localhost/"), "");
+  const bytes = await readFile(jar.file);
+  const atLimit = Buffer.concat([
+    bytes,
+    Buffer.alloc(2 * 1024 * 1024 - bytes.length, 32),
+  ]);
+  await writeFile(jar.file, atLimit);
+  assert.equal((await jar.inspect()).cookies.length, 500);
+  await writeFile(jar.file, Buffer.concat([atLimit, Buffer.from(" ")]));
+  await assert.rejects(jar.inspect(), /2MiB/);
+});
+
+test("oversized Cookie publication preserves the previous on-disk bytes", async (t) => {
+  const jar = new ProjectCookieJar(await fixture(t), "review", "dev");
+  const url = "https://example.test/";
+  await jar.configure({ enabled: true, expectedRevision: 0 });
+  const lines = Array.from({ length: 500 }, (_, i) =>
+    ("c" + i + "=").padEnd(4096, "x"),
+  );
+  for (let i = 0; i < 400; i += 100)
+    await jar.capture(url, lines.slice(i, i + 100));
+  const previous = await readFile(jar.file);
+  await assert.rejects(jar.capture(url, lines.slice(400)), /2MiB/);
+  assert.deepEqual(await readFile(jar.file), previous);
+  assert.equal((await jar.inspect()).cookies.length, 400);
 });

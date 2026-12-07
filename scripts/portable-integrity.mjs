@@ -137,8 +137,15 @@ export async function portableChecksums(root) {
   return { files, links: inventory.links };
 }
 
-export async function verifyPortableManifest(root) {
+export async function verifyPortableManifest(root, { excludedHashes } = {}) {
   const actual = await portableChecksums(root);
+  if (excludedHashes) {
+    const forbidden = actual.files.find((file) =>
+      excludedHashes.has(file.sha256),
+    );
+    if (forbidden)
+      throw Error("Portable contains test TLS fixture: " + forbidden.path);
+  }
   const handle = await open(path.join(root, "build-manifest.json"), "r");
   let manifest;
   try {

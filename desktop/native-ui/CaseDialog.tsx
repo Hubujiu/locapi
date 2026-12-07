@@ -1,11 +1,13 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal, View, windowSize } from "nsh";
 import {
   caseFolderPath,
   saveCaseFolder,
-} from "../../public/case-folder-model.js";
-import { moveSelectedCases } from "../../public/case-selection.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
-import { Choice, Field, Label, colors, row } from "./controls";
+} from "../../src/shared/case-folder-model.js";
+import { moveSelectedCases } from "../../src/shared/case-selection.js";
+import { sameProjectData } from "../../src/shared/project-data-copy.js";
+import { Choice, Field, Label, caption, colors, row } from "./controls";
+import { httpMethodColor } from "./http-method-colors";
 import { ShareWindow } from "./ShareWindow";
 import type { CaseActions } from "./case-actions";
 import type { Workspace, RecordData } from "./workspace";
@@ -29,6 +31,7 @@ export function CaseDialog(p: {
     source = w.selected(),
     id = previous?.id || crypto.randomUUID(),
     owner = w.project()!.id,
+    snapshot = form.kind === "case" ? previous?.request || w.current() : null,
     name = signal(previous?.name || (form.kind === "case" ? "新用例" : "")),
     family = signal(
       String(
@@ -36,11 +39,7 @@ export function CaseDialog(p: {
           "",
       ),
     ),
-    raw = signal(
-      form.kind === "case"
-        ? JSON.stringify(previous?.request || w.current(), null, 2)
-        : "",
-    ),
+    raw = signal(snapshot ? JSON.stringify(snapshot, null, 2) : ""),
     writing = signal(false),
     error = signal(""),
     reconcile = signal(false),
@@ -64,9 +63,9 @@ export function CaseDialog(p: {
       if (form.kind === "case") {
         const n = name().trim(),
           folder = family(),
-          text = raw(),
-          request = JSON.parse(text);
+          text = raw();
         if (!n || n.length > 200) throw Error("用例名称须为 1 至 200 个字符");
+        const request = JSON.parse(text);
         if (!request || typeof request !== "object" || Array.isArray(request))
           throw Error("独立请求快照须为 JSON 对象");
         const currentForm = () =>
@@ -94,6 +93,9 @@ export function CaseDialog(p: {
           },
         );
       } else if (form.kind === "folder") {
+        const groupName = name().trim();
+        if (!groupName || groupName.length > 200)
+          throw Error(caption("分组名称须为 1 至 200 个字符"));
         await a.changeList("caseFolders", (project) => {
           if (
             !sameProjectData(
@@ -105,7 +107,7 @@ export function CaseDialog(p: {
           saveCaseFolder(
             project,
             previous?.id,
-            { name: name(), sourceRequestId: source, parentId: family() },
+            { name: groupName, sourceRequestId: source, parentId: family() },
             id,
           );
         });
@@ -178,11 +180,11 @@ export function CaseDialog(p: {
     <ShareWindow
       title={title}
       width={form.kind === "case" ? 720 : 525}
-      height={form.kind === "case" ? 600 : 328}
+      height={windowSize().width <= 460 ? 310 : form.kind === "move" ? 224 : 248}
       form
       drawer={form.kind === "case"}
       notice={
-        form.kind === "case" && error() ? (
+        error() ? (
           <View
             style={{
               paddingVertical: 8,
@@ -233,7 +235,10 @@ export function CaseDialog(p: {
                 style={{ height: 37 }}
                 label={form.kind === "case" ? "用例名称" : "分组名称"}
                 value={name()}
-                change={name.set}
+                change={(value) => {
+                  name.set(value);
+                  error.set("");
+                }}
                 disabled={writing() || reconcile()}
                 bind={(v) => (first = v)}
               />
@@ -266,7 +271,7 @@ export function CaseDialog(p: {
               height: 37,
               borderWidth: 1,
               borderColor: colors().edge,
-              borderRadius: 5,
+              borderRadius: cornerRadius,
             }}
           />
         </View>
@@ -282,7 +287,33 @@ export function CaseDialog(p: {
         }
       >
         {() => (
-          <View style={{ gap: 5 }}>
+          <View style={{ gap: 7 }}>
+            <View
+              style={{
+                gap: 4,
+                padding: 9,
+                borderRadius: cornerRadius,
+                backgroundColor: colors().subtle,
+              }}
+            >
+              <Label size={12} color={colors().muted}>
+                {caption("载入的请求")}
+              </Label>
+              <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+                <Label
+                  bold
+                  color={httpMethodColor(String(snapshot?.method || "GET"))}
+                >
+                  {snapshot?.method || "GET"}
+                </Label>
+                <Label
+                  wrap
+                  style={{ flexShrink: 1, minWidth: 0, userSelect: "text" }}
+                >
+                  {snapshot?.url || caption("尚未填写 URL")}
+                </Label>
+              </View>
+            </View>
             <Label>独立请求快照</Label>
             <Field
               id="case-snapshot"
@@ -293,21 +324,18 @@ export function CaseDialog(p: {
               disabled={writing() || reconcile()}
               style={{
                 height: Math.min(
-                  440,
-                  Math.max(170, windowSize().height * 0.42),
+                  780,
+                  Math.max(
+                    170,
+                    windowSize().height -
+                      (windowSize().width <= 460 ? 343 : 279),
+                  ),
                 ),
                 fontFamily: "monospace",
                 padding: 10,
               }}
             />
           </View>
-        )}
-      </If>
-      <If when={form.kind !== "case" && !!error()}>
-        {() => (
-          <Label wrap color={colors().red}>
-            {error()}
-          </Label>
         )}
       </If>
     </ShareWindow>

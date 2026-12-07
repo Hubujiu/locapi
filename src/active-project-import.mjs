@@ -1,5 +1,8 @@
 import { validateHeaderName, validateHeaderValue } from "node:http";
-import { parse as parseYAML } from "yaml";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let yamlMod;
+const loadYAML = () => (yamlMod ??= require("yaml"));
 import { syncMCPOpenAPI } from "./mcp-openapi-sync.mjs";
 
 export function normalizeAutoImports(value = []) {
@@ -442,7 +445,7 @@ export class ActiveProjectImports {
       if (response.status < 200 || response.status >= 300)
         throw Error("数据源HTTP状态不是2xx: " + response.status);
       this.current(projectId, epoch);
-      const document = parseYAML(response.body, {
+      const document = loadYAML().parse(response.body, {
         maxAliasCount: 100,
         uniqueKeys: true,
       });

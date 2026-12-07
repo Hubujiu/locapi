@@ -1,17 +1,19 @@
-import { computed, effect, Scroll, signal, View } from "nsh";
-import { Tooltip } from "nsh/base";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { httpMethodColor } from "./http-method-colors";
+import { computed, effect, Scroll, signal, View, type ScrollRef } from "nsh";
 import {
-  directoryColumns,
   directoryPage,
   directoryRows,
   filterDirectoryRows,
-} from "../../public/directory-list-model.js";
+} from "../../src/shared/directory-list-model.js";
 import {
   Button,
   Field,
   Glyph,
   Label,
   MenuChoice,
+  StatusDot,
+  TooltipBubble,
   caption,
   colors,
   row,
@@ -20,6 +22,7 @@ import {
   DirectoryCheckbox,
   DirectoryColumnsMenu,
   DirectoryFiltersMenu,
+  directoryFolderCaption,
 } from "./DirectoryListMenus";
 import type { DirectoryListState } from "./directory-list-state";
 import { DirectoryBatchMetadata } from "./DirectoryBatchMetadata";
@@ -72,35 +75,62 @@ const widths: Record<string, number> = {
 };
 const zero = "—";
 const cellText = (record: RecordData, key: string) => {
-  if (key === "folder") return caption("根目录") + "/" + record.folderLabel;
+  if (key === "folder")
+    return directoryFolderCaption(record.folderLabel);
   if (key === "tags") return record.tags.join("、") || zero;
   return record[key] || zero;
 };
-function methodColor(name: string) {
-  if (name === "POST") return colors().amber;
-  if (name === "DELETE" || name === "DEL") return colors().red;
-  if (["PUT", "PATCH", "SSE", "TCP"].includes(name)) return colors().blue;
-  return colors().green;
+
+function DirectoryPathCell(p: { url?: string; width: number; id: string }) {
+  const clipped = signal<string>();
+  const showFull = () => !!p.url && clipped() === p.url;
+  return (
+    <View
+      testID={"directory-path-" + p.id}
+      role="group"
+      focusable={showFull()}
+      accessibilityLabel={p.url ? caption("接口路径") + " " + p.url : undefined}
+      tooltip={showFull() ? <TooltipBubble text={p.url!} wrap maxWidth={330} /> : undefined}
+      style={{ ...row, width: p.width, minWidth: 0, height: 42, paddingHorizontal: 10 }}
+      focusVisibleStyle={{ outlineColor: colors().blue, outlineWidth: 2, outlineOffset: -2 }}
+    >
+      <Label
+        size={13}
+        style={{ minWidth: 0, flex: 1 }}
+        onTextLayout={({ lines }) => {
+          clipped.set(p.url && (lines.length !== 1 || lines[0].text !== p.url) ? p.url : undefined);
+        }}
+      >
+        {p.url || zero}
+      </Label>
+    </View>
+  );
 }
 
 export function DirectoryList(p: {
   w: Workspace;
-  path: string;
+  path: string | null;
   state: DirectoryListState;
   controls: DirectoryResourceControls;
-  openProtocol?: (kind: string, row: RecordData) => void;
+  openResource: (row: RecordData) => void;
 }) {
   const { w, state } = p;
+  const projectWide = p.path === null;
+  const listActive = () => projectWide
+    ? w.pane() === "interfaces"
+    : w.pane() === "directory" && w.activeFolder() === p.path;
   const viewport = signal(0),
     refreshing = signal(false),
     sharing = signal(false);
   const batch = signal<DirectoryActionIntent | null>(null);
-  let batchTrigger: any, refreshButton: any, shareButton: any;
+  let batchTrigger: any, refreshButton: any, shareButton: any, searchField: any;
+  let rowsScroll: ScrollRef | undefined;
   const records = computed(() => {
     const owner = w.project()!;
     return directoryRows(p.path, {
       ...owner,
       requests: w.listedRequests(),
+      documents: w.visibleDocuments(),
     }) as RecordData[];
   });
   const ordered = computed(
@@ -121,11 +151,16 @@ export function DirectoryList(p: {
       },
   );
   const shown = computed(() =>
-    directoryColumns.filter(([key]) => !state.hidden().has(key)),
+    state.columns().filter(([key]) => !state.hidden().has(key)),
   );
   const selected = computed(() =>
     records().filter((record) => state.selected().has(record.rowKey)),
   );
+  const tagsUnavailable = () => selected().some((record) => record.kind === "document");
+  const hasRows = () => page().rows.length > 0;
+  const rowHeight = () => page().rows.length * 42;
+  const hasFilters = () => state.filters().some(({ options }) => options.size > 0);
+  const hasSearch = () => !!state.search().trim();
   const keys = () => page().rows.map((record) => record.rowKey);
   const selectedOnPage = () =>
     keys().filter((key) => state.selected().has(key)).length;
@@ -174,10 +209,7 @@ export function DirectoryList(p: {
     )
       return;
     const items = selected() as DirectorySelection[];
-    const inDirectory = () =>
-      w.project()?.id === owner &&
-      w.pane() === "directory" &&
-      w.activeFolder() === p.path;
+    const inDirectory = () => w.project()?.id === owner && listActive();
     const ready = () =>
       inDirectory() &&
       selected().length === items.length &&
@@ -199,6 +231,8 @@ export function DirectoryList(p: {
     const items = selected() as DirectorySelection[];
     if (!owner || !items.length || batch() || w.saving() || w.lifecycle())
       return;
+    if ((action === "tag-add" || action === "tag-remove") && tagsUnavailable())
+      return;
     if (action === "export" && (w.dirty() || w.running())) {
       w.say(caption("请先保存项目草稿，再导出选中的定义"));
       return;
@@ -214,7 +248,7 @@ export function DirectoryList(p: {
       if (
         !batch() &&
         w.project()?.id === intent.owner.id &&
-        w.activeFolder() === p.path
+        listActive()
       )
         (selected().length ? opener : refreshButton)?.focus();
     });
@@ -227,6 +261,10 @@ export function DirectoryList(p: {
       state.selected.set(new Set(remaining));
     if (state.page() !== page().page) state.page.set(page().page);
   });
+  effect(() => {
+    void page();
+    if (projectWide) rowsScroll?.scrollTo({ y: 0, animated: false });
+  });
   async function refresh() {
     if (refreshing() || w.saving() || w.lifecycle()) return;
     if (w.dirty()) throw Error("请先保存当前项目草稿，再刷新接口列表");
@@ -234,11 +272,7 @@ export function DirectoryList(p: {
     refreshing.set(true);
     try {
       await w.refresh();
-      if (
-        w.project()?.id === owner &&
-        w.pane() === "directory" &&
-        w.activeFolder() === p.path
-      )
+      if (w.project()?.id === owner && listActive())
         w.say("已刷新接口列表");
     } finally {
       refreshing.set(false);
@@ -246,36 +280,40 @@ export function DirectoryList(p: {
   }
   function open(record: RecordData) {
     if (!records().some(({ rowKey }) => rowKey === record.rowKey)) return;
-    if (record.kind === "http") w.select(record.id);
-    else p.openProtocol?.(record.kind, record);
+    p.openResource(record);
   }
   function sortBy(key: string) {
     const current = state.sort();
-    state.sort.set({
-      key,
-      direction: current?.key === key ? -current.direction : 1,
-    });
+    state.sort.set(current?.key === key
+      ? current.direction === 1 ? { key, direction: -1 } : null
+      : { key, direction: 1 });
+    state.page.set(1);
+  }
+  function sortDirection(key: string) {
+    const current = state.sort();
+    return current?.key === key ? current.direction : 0;
   }
   return (
     <View
       testID="directory-list"
       role="group"
-      accessibilityLabel={caption("目录接口列表")}
-      style={{ gap: 12 }}
+      accessibilityLabel={caption(projectWide ? "全部接口" : "目录接口列表")}
+      style={{ gap: 12, minWidth: 0, ...(projectWide && { flex: 1, minHeight: 0 }) }}
     >
-      <View style={{ ...row, gap: 8, flexWrap: "wrap", minHeight: 37 }}>
+      <View style={{ ...row, gap: 8, flexWrap: "wrap", minHeight: 37, flexShrink: 0 }}>
         <View
           style={{
             ...row,
             height: 37,
             paddingLeft: 8,
-            width: 275,
-            maxWidth: "100%",
+            width: 210,
+            flexGrow: 1,
+            maxWidth: projectWide ? "100%" : 275,
             flexShrink: 1,
             gap: 4,
             borderWidth: 1,
             borderColor: colors().line,
-            borderRadius: 6,
+            borderRadius: cornerRadius,
           }}
         >
           <Glyph name="search" size={15} />
@@ -283,6 +321,7 @@ export function DirectoryList(p: {
             id="directory-search"
             label={caption("搜索接口名称或 URL")}
             placeholder={caption("搜索接口名称/URL")}
+            bind={(ref) => (searchField = ref)}
             value={state.search()}
             change={(query) => {
               state.search.set(query);
@@ -301,6 +340,7 @@ export function DirectoryList(p: {
         <DirectoryFiltersMenu
           rows={records()}
           settings={w.project()?.settings}
+          resultCount={ordered().length}
           items={state.filters()}
           update={state.updateFilter}
           add={state.addFilter}
@@ -338,7 +378,7 @@ export function DirectoryList(p: {
             title={caption("刷新接口列表")}
             icon="restart"
             size={15}
-            disabled={refreshing() || !!w.directoryScopeDrafts()[p.path]?.creating}
+            disabled={refreshing() || (p.path !== null && !!w.directoryScopeDrafts()[p.path]?.creating)}
             bind={(v) => (refreshButton = v)}
             onPress={() => w.act(refresh)}
             style={{ width: 31, height: 33, paddingHorizontal: 0 }}
@@ -359,13 +399,14 @@ export function DirectoryList(p: {
                 <Each of={batchOptions} key={(option) => option[0]}>
                   {(option) => {
                     let opener: any;
+                    const needsTags = option()[0] === "tag-add" || option()[0] === "tag-remove";
                     return (
                       <Button
                         id={"directory-batch-" + option()[0]}
                         title={caption(option()[1].title)}
                         icon={option()[1].icon}
                         size={15}
-                        disabled={w.saving() || w.lifecycle()}
+                        disabled={w.saving() || w.lifecycle() || (needsTags && tagsUnavailable())}
                         bind={(v) => (opener = v)}
                         style={{ width: 31, height: 33, paddingHorizontal: 0 }}
                         onPress={() => openBatch(option()[0], opener)}
@@ -377,8 +418,10 @@ export function DirectoryList(p: {
             )}
           </If>
           <DirectoryColumnsMenu
+          columns={state.columns()}
             hidden={state.hidden()}
             change={state.showColumn}
+          move={state.moveColumn}
           />
         </View>
       </View>
@@ -391,8 +434,7 @@ export function DirectoryList(p: {
             current: () =>
               batch() === intent &&
               w.project() === intent.owner &&
-              w.pane() === "directory" &&
-              w.activeFolder() === p.path &&
+              listActive() &&
               intent.items.every((record) =>
                 state.selected().has(record.rowKey),
               ),
@@ -435,7 +477,9 @@ export function DirectoryList(p: {
                         ? "api"
                         : kind === "grpc" || kind === "socketio"
                           ? kind
-                          : "protocol",
+                          : kind === "document"
+                            ? "document"
+                            : "protocol",
                     name,
                   })),
                 }}
@@ -462,9 +506,10 @@ export function DirectoryList(p: {
         style={{
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 8,
+          borderRadius: cornerRadius,
           overflow: "hidden",
           minWidth: 0,
+          ...(projectWide && hasRows() && { flex: 1, minHeight: 0, maxHeight: 46 + rowHeight() }),
         }}
       >
         <Scroll
@@ -475,7 +520,9 @@ export function DirectoryList(p: {
           accessibilityLabel={caption("接口表格")}
           style={{
             minWidth: 0,
-            height: 37 + Math.max(1, page().rows.length) * 42,
+            ...(hasRows()
+              ? projectWide ? { flex: 1, minHeight: 0 } : { height: 37 + rowHeight() }
+              : { height: 43 }),
           }}
           focusVisibleStyle={{
             outlineColor: colors().blue,
@@ -483,11 +530,12 @@ export function DirectoryList(p: {
             outlineOffset: -2,
           }}
         >
-          <View style={{ width: gridWidth(), minWidth: 0 }}>
+          <View style={{ width: gridWidth(), minWidth: 0, height: projectWide ? "100%" : undefined }}>
             <View
               style={{
                 ...row,
                 height: 37,
+                flexShrink: 0,
                 backgroundColor: colors().subtle,
                 borderBottomWidth: 1,
                 borderColor: colors().line,
@@ -508,6 +556,9 @@ export function DirectoryList(p: {
                   <Button
                     id={"directory-sort-" + col()[0]}
                     title={caption(col()[1])}
+                    description={caption(sortDirection(col()[0]) === 1
+                      ? "按降序排列"
+                      : sortDirection(col()[0]) === -1 ? "恢复默认顺序" : "按升序排列")}
                     onPress={() => sortBy(col()[0])}
                     selected={state.sort()?.key === col()[0]}
                     style={{
@@ -522,156 +573,184 @@ export function DirectoryList(p: {
                     <Label size={12} color={colors().secondary} bold>
                       {caption(col()[1])}
                     </Label>
-                    <Glyph
-                      size={12}
-                      color={colors().secondary}
-                      name={
-                        state.sort()?.key === col()[0]
-                          ? state.sort()?.direction === 1
-                            ? "arrow-up"
-                            : "arrow-down"
-                          : "sort-column"
+                    <If
+                      when={sortDirection(col()[0])}
+                      else={
+                        <View accessibilityElementsHidden style={{ flexShrink: 0 }}>
+                          <View style={{ transform: [{ rotate: "180deg" }] }}>
+                            <Glyph name="chevron-down" size={9} color={colors().muted} />
+                          </View>
+                          <Glyph name="chevron-down" size={9} color={colors().muted} />
+                        </View>
                       }
-                    />
+                    >
+                      {() => (
+                        <Glyph
+                          size={12}
+                          color={colors().blue}
+                          name={sortDirection(col()[0]) === 1 ? "arrow-up" : "arrow-down"}
+                        />
+                      )}
+                    </If>
                   </Button>
                 )}
               </Each>
             </View>
-            <If when={!page().rows.length}>
-              {() => (
-                <Label
-                  size={13}
-                  color={colors().muted}
-                  style={{ height: 42, padding: 11 }}
-                >
-                  {caption("暂无符合条件的接口")}
-                </Label>
-              )}
-            </If>
-            <Each of={page().rows} key={(record) => record.rowKey}>
-              {(record, index) => (
-                <View
-                  testID={"directory-row-" + record().rowKey}
-                  style={{
-                    ...row,
-                    height: 42,
-                    borderBottomWidth:
-                      index() + 1 === page().rows.length ? 0 : 1,
-                    borderColor: colors().line,
-                    backgroundColor: state.selected().has(record().rowKey)
-                      ? colors().soft
-                      : colors().bg,
-                  }}
-                  hoverStyle={{ backgroundColor: colors().hover }}
-                >
-                  <View style={{ width: 38, alignItems: "center" }}>
-                    <DirectoryCheckbox
-                      id={"directory-select-" + record().rowKey}
-                      name={caption("选择") + " " + record().name}
-                      selected={state.selected().has(record().rowKey)}
-                      change={(on) => state.chooseRows([record().rowKey], on)}
-                    />
-                  </View>
-                  <Each of={shown()} key={(col) => col[0]}>
-                    {(col) => {
-                      const key = col()[0];
-                      return (
-                        <If
-                          when={key === "name"}
-                          else={
-                            <View
-                              style={{
-                                ...row,
-                                width: cellWidth(key),
-                                gap: 6,
-                                height: 42,
-                                paddingHorizontal: 10,
-                                minWidth: 0,
-                              }}
-                              tooltip={
-                                <Tooltip
-                                  style={{
-                                    maxWidth: 330,
-                                    padding: 7,
-                                    borderRadius: 4,
-                                    backgroundColor: colors().text,
-                                  }}
-                                >
-                                  <Label wrap size={12} color={colors().bg}>
-                                    {cellText(record(), key)}
-                                  </Label>
-                                </Tooltip>
-                              }
-                            >
-                              <If
-                                when={
-                                  key === "status" &&
-                                  !!record().statusId &&
-                                  /^#[0-9a-f]{6}$/i.test(
-                                    record().statusColor || "",
-                                  )
-                                }
-                              >
-                                {() => (
-                                  <View
-                                    style={{
-                                      width: 8,
-                                      height: 8,
-                                      borderRadius: 4,
-                                      backgroundColor: record().statusColor,
-                                    }}
-                                  />
-                                )}
-                              </If>
-                              <Label
-                                size={key === "method" ? 11 : 13}
-                                bold={key === "method"}
-                                color={
-                                  key === "method"
-                                    ? methodColor(record().method)
-                                    : colors().text
-                                }
-                                style={{ minWidth: 0, flex: 1 }}
-                              >
-                                {cellText(record(), key)}
-                              </Label>
-                            </View>
-                          }
-                        >
-                          {() => (
-                            <Button
-                              id={
-                                "directory-" +
-                                (record().kind === "http"
-                                  ? ""
-                                  : record().kind + "-") +
-                                "request-" +
-                                record().id
-                              }
-                              title={record().name}
-                              onPress={() => open(record())}
-                              style={{
-                                width: cellWidth(key),
-                                height: 42,
-                                paddingHorizontal: 16,
-                                justifyContent: "flex-start",
-                                borderRadius: 0,
-                              }}
-                            >
-                              <Label size={13} style={{ flex: 1, minWidth: 0 }}>
-                                {record().name}
-                              </Label>
-                            </Button>
-                          )}
-                        </If>
-                      );
+            <Scroll
+              ref={(ref) => (rowsScroll = ref)}
+              testID="directory-grid-rows"
+              style={projectWide ? { flex: 1, minHeight: 0 } : { height: rowHeight() }}
+            >
+              <Each of={page().rows} key={(record) => record.rowKey}>
+                {(record, index) => (
+                  <View
+                    testID={"directory-row-" + record().rowKey}
+                    style={{
+                      ...row,
+                      height: 42,
+                      borderBottomWidth:
+                        index() + 1 === page().rows.length ? 0 : 1,
+                      borderColor: colors().line,
+                      backgroundColor: state.selected().has(record().rowKey)
+                        ? colors().soft
+                        : colors().bg,
                     }}
-                  </Each>
-                </View>
-              )}
-            </Each>
+                    hoverStyle={{ backgroundColor: colors().hover }}
+                  >
+                    <View style={{ width: 38, alignItems: "center" }}>
+                      <DirectoryCheckbox
+                        id={"directory-select-" + record().rowKey}
+                        name={caption("选择") + " " + record().name}
+                        selected={state.selected().has(record().rowKey)}
+                        change={(on) => state.chooseRows([record().rowKey], on)}
+                      />
+                    </View>
+                    <Each of={shown()} key={(col) => col[0]}>
+                      {(col) => {
+                        const key = col()[0];
+                        if (key === "url")
+                          return <DirectoryPathCell url={record().url} width={cellWidth(key)} id={record().rowKey} />;
+                        return (
+                          <If
+                            when={key === "name"}
+                            else={
+                              <View
+                                style={{
+                                  ...row,
+                                  width: cellWidth(key),
+                                  gap: 6,
+                                  height: 42,
+                                  paddingHorizontal: 10,
+                                  minWidth: 0,
+                                }}
+                                tooltip={
+                                  <TooltipBubble
+                                    text={cellText(record(), key)}
+                                    wrap
+                                    maxWidth={330}
+                                  />
+                                }
+                              >
+                                <If
+                                  when={
+                                    key === "status" &&
+                                    /^#[0-9a-f]{6}$/i.test(
+                                      record().statusColor || "",
+                                    )
+                                  }
+                                >
+                                  {() => (
+                                    <StatusDot
+                                      color={record().statusColor}
+                                      size={8}
+                                    />
+                                  )}
+                                </If>
+                                <Label
+                                  size={key === "method" ? 11 : 13}
+                                  bold={key === "method"}
+                                  color={
+                                    key === "method"
+                                        ? record().graphqlEditorVersion === 1
+                                          ? colors().blue
+                                          : record().kind === "http"
+                                        ? httpMethodColor(record().method)
+                                        : ["SSE", "TCP"].includes(record().method)
+                                          ? colors().blue
+                                          : colors().green
+                                      : colors().text
+                                  }
+                                  style={{ minWidth: 0, flex: 1 }}
+                                >
+                                  {cellText(record(), key)}
+                                </Label>
+                              </View>
+                            }
+                          >
+                            {() => (
+                              <Button
+                                id={
+                                  "directory-" +
+                                  (record().kind === "http"
+                                    ? ""
+                                    : record().kind + "-") +
+                                  "request-" +
+                                  record().id
+                                }
+                                title={record().name}
+                                onPress={() => open(record())}
+                                style={{
+                                  width: cellWidth(key),
+                                  height: 42,
+                                  paddingHorizontal: 16,
+                                  justifyContent: "flex-start",
+                                  borderRadius: 0,
+                                }}
+                              >
+                                <Label size={13} style={{ flex: 1, minWidth: 0 }}>
+                                  {record().name}
+                                </Label>
+                              </Button>
+                            )}
+                          </If>
+                        );
+                      }}
+                    </Each>
+                  </View>
+                )}
+              </Each>
+            </Scroll>
           </View>
         </Scroll>
+        <If when={!hasRows()}>
+          {() => (
+            <View
+              testID="directory-grid-empty"
+              style={{ alignItems: "center", justifyContent: "center", gap: 8, padding: 16 }}
+            >
+              <Label color={colors().secondary} bold>
+                {caption(hasFilters() || hasSearch() ? "暂无符合条件的接口" : "暂无接口")}
+              </Label>
+              <If when={hasFilters() || hasSearch()}>
+                {() => (
+                  <Button
+                    id="directory-reset-results"
+                    label={caption(hasFilters()
+                      ? hasSearch() ? "清除搜索和筛选" : "清除筛选"
+                      : "清空搜索")}
+                    outline
+                    onPress={() => {
+                      if (hasSearch()) state.search.set("");
+                      if (hasFilters()) state.clearFilters();
+                      state.page.set(1);
+                      requestAnimationFrame(() => searchField?.focus());
+                    }}
+                  />
+                )}
+              </If>
+            </View>
+          )}
+        </If>
       </View>
       <View
         testID="directory-pagination"
@@ -682,6 +761,7 @@ export function DirectoryList(p: {
           justifyContent: "center",
           flexWrap: "wrap",
           minHeight: 39,
+          flexShrink: 0,
           gap: 8,
           marginTop: 2,
         }}
@@ -737,7 +817,7 @@ export function DirectoryList(p: {
             height: 37,
             borderWidth: 1,
             borderColor: colors().line,
-            borderRadius: 6,
+            borderRadius: cornerRadius,
           }}
         />
       </View>

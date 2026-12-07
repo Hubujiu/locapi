@@ -1,11 +1,12 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, openUrl, signal, type JSX } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   debugAuthChoices,
   debugAuthChoice,
   updateDebugAuthChoice,
   usesDebugAuthChoice,
-} from "../../public/debug-auth-choice.js";
+} from "../../src/shared/debug-auth-choice.js";
 import {
   commonHTTPFields,
   authNotes,
@@ -14,8 +15,8 @@ import {
   httpMethodLabels,
   httpRequestMethodLabels,
   secret,
-} from "../../public/auth-field-model.js";
-import { authTypes } from "../../public/auth-model.js";
+} from "../../src/shared/auth-field-model.js";
+import { authTypes } from "../../src/shared/auth-model.js";
 import { Button, Choice, Field, Label, colors, row } from "./controls";
 import { authChoices } from "./ProjectParameters";
 import { ShareCheck } from "./SharePicker";
@@ -111,7 +112,8 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
     error.set("");
     try {
       if (one) {
-        const { action } = await AlertDialog.show({
+        const { action } = await confirmDialog.show({
+          tone: "warning",
           title: "OAuth1 授权",
           description:
             "将向填写的 OAuth1 端点请求临时令牌，并在授权后交换访问令牌。",
@@ -240,6 +242,16 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
                 const current = flow();
                 if (current && owns())
                   w.act(async () => {
+                    if (one) {
+                      const reply = await w.api(
+                        "/oauth1/status/" + encodeURIComponent(current.id),
+                      );
+                      if (flow() !== current || !owns()) return;
+                      if (reply.status !== "pending") {
+                        error.set("授权流程已结束，请重新授权");
+                        return;
+                      }
+                    }
                     if (!(await openUrl(current.url)).opened)
                       throw Error("未能打开授权页面");
                   });
@@ -288,7 +300,7 @@ export function RequestAuth(p: { w: Workspace }) {
     height: 32,
     borderWidth: 1,
     borderColor: colors().edge,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
   const change = (v: RecordData) => w.edit({ auth: v }),
     patch = (key: string, value: unknown) =>
@@ -360,7 +372,6 @@ export function RequestAuth(p: { w: Workspace }) {
           label="认证方式"
           value={choice()}
           style={selectStyle()}
-          menuWidth={210}
           options={(ordinary() ? debugAuthChoices : authTypes).map((value) => ({
             value,
             label:

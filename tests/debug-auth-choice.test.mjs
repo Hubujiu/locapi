@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { httpAuthPane, httpRequestAuthPane } from "../public/auth-view.js";
-import { authTypes } from "../public/auth-model.js";
+
 import {
   captureDebugAuthOperation,
   debugAuthChoice,
   debugAuthChoices,
   updateDebugAuthChoice,
   usesDebugAuthChoice,
-} from "../public/debug-auth-choice.js";
+} from "../src/shared/debug-auth-choice.js";
 import { normalizeRequest } from "../src/core.mjs";
 import { applySharedAuth } from "../src/shared-auth.mjs";
 import { openAPIAuthDefinition } from "../src/openapi-auth-definition.mjs";
@@ -24,47 +23,6 @@ const project = {
     folderAuth: { Accounts: { type: "basic", username: "fictional-folder" } },
   },
 };
-
-test("ordinary Design and Debug project the same available modes in native order", () => {
-  assert.deepEqual(debugAuthChoices, [
-    "inherit",
-    "none",
-    "apiKey",
-    "basic",
-    "bearer",
-    "jwt",
-    "digest",
-    "oauth1",
-    "oauth2",
-    "hawk",
-    "aws",
-    "ntlm",
-    "edgegrid",
-    "asap",
-  ]);
-  assert.deepEqual(
-    new Set(debugAuthChoices),
-    new Set(["inherit", ...authTypes]),
-  );
-  const html = httpRequestAuthPane(normalizeRequest(fixture));
-  assert.match(html, /value="inherit" selected>继承父级/);
-  assert.match(html, /value="none">无需认证/);
-  assert.doesNotMatch(html, /inherit-auth|data-auth=/);
-  assert.match(
-    httpRequestAuthPane({ auth: { type: "bearer", token: "<script>" } }),
-    /data-auth="token"[^>]*value="&lt;script&gt;"[^>]*type="password"/,
-  );
-  const design = httpRequestAuthPane(normalizeRequest(fixture), "design");
-  assert.match(design, /http-design-auth-pane/);
-  assert.doesNotMatch(design, /inherit-auth|data-auth=/);
-  assert.match(design, /value="inherit" selected>继承父级/);
-  assert.match(httpAuthPane({ type: "none" }), /id="inherit-auth"/);
-  assert.equal(
-    usesDebugAuthChoice({ settings: { nativeInheritance: {} } }, {}),
-    false,
-  );
-  assert.equal(usesDebugAuthChoice({}, { nativeInheritance: {} }), false);
-});
 
 test("inherit, explicit none and concrete override remain effective after normalization and definition export", () => {
   const request = normalizeRequest(fixture);
@@ -139,12 +97,34 @@ test("Debug drafts are isolated per auth type, retain source metadata, and never
   );
 });
 
+test("ordinary requests expose the native authentication modes in order", () => {
+  assert.deepEqual(debugAuthChoices, [
+    "inherit",
+    "none",
+    "apiKey",
+    "basic",
+    "bearer",
+    "jwt",
+    "digest",
+    "oauth1",
+    "oauth2",
+    "hawk",
+    "aws",
+    "ntlm",
+    "edgegrid",
+    "asap",
+  ]);
+  assert.equal(
+    usesDebugAuthChoice({ settings: { nativeInheritance: {} } }, {}),
+    false,
+  );
+  assert.equal(usesDebugAuthChoice({}, { nativeInheritance: {} }), false);
+});
+
 test("frozen none never inherits and in-flight authentication is fenced to the exact owner and policy", () => {
   const request = normalizeRequest({ ...fixture, authSnapshot: true });
   const drafts = new Map();
   assert.equal(debugAuthChoice(request), "none");
-  assert.match(httpRequestAuthPane(request), /value="inherit" disabled/);
-  assert.match(httpRequestAuthPane(request), /认证已固定/);
   assert.throws(
     () => updateDebugAuthChoice(request, "inherit", drafts),
     /认证已固定/,
@@ -175,28 +155,4 @@ test("frozen none never inherits and in-flight authentication is fenced to the e
     "a switch away and back replaces the auth owner even with identical data",
   );
   assert.equal(request.authSnapshot, true);
-});
-
-test("ordinary Key/Basic fields have associated labels and hide private values without rewriting imported options", () => {
-  const key = httpRequestAuthPane(
-    {
-      auth: {
-        type: "apiKey",
-        key: "X-Demo",
-        value: "<unsafe>",
-        in: "query",
-        queryEncoding: "apipost",
-      },
-    },
-    "design",
-  );
-  assert.match(key, /for="http-auth-api-key-key">Key/);
-  assert.match(key, /data-auth="value" value="&lt;unsafe&gt;" type="password"/);
-  assert.match(key, /value="header" disabled>Header/);
-  assert.match(key, /value="query" selected>Query Params/);
-  const basic = httpRequestAuthPane({ auth: { type: "basic" } });
-  assert.match(basic, /for="http-auth-basic-username">Username/);
-  assert.match(basic, /data-auth="password"[^>]*type="password"/);
-  assert.match(basic, /用户名（支持变量）/);
-  assert.match(basic, /密码（支持变量）/);
 });

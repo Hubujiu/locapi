@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Scroll,
   View,
@@ -10,7 +11,7 @@ import {
 } from "nsh";
 import { Input, TextView } from "nsh/base";
 import { documentTextEditor } from "./document-edit";
-import { markdownTools } from "../../public/design-markdown.js";
+import { markdownTools } from "../../src/shared/design-markdown.js";
 import {
   Button,
   Choice,
@@ -33,7 +34,7 @@ export function DesignHeading(p: { label: string; icon: string }) {
           width: 20,
           height: 20,
           borderWidth: 1,
-          borderRadius: 4,
+          borderRadius: cornerRadius,
           borderColor: colors().line,
           backgroundColor: colors().panel,
           alignItems: "center",
@@ -49,14 +50,21 @@ export function DesignHeading(p: { label: string; icon: string }) {
 
 export function DesignMetadata(p: {
   w: Workspace;
-  scrollCanvas: (dy: number) => void;
+  scrollCanvas?: (dy: number) => void;
+  height?: number;
+  bindInput?: (input: any) => void;
 }) {
   const w = p.w,
     r = () => w.current()!,
-    narrow = () => windowSize().width < 650;
+    standalone = () => p.height !== undefined,
+    narrow = () => windowSize().width < 650,
+    paneHeight = () =>
+      standalone()
+        ? Math.max(64, Math.floor(p.height! / (narrow() ? 2 : 1)))
+        : 100;
   const opened = signal(false),
     linked = signal(true),
-    inputHeight = signal(100);
+    inputHeight = signal(paneHeight());
   let id = "",
     input: any,
     selection = { start: 0, end: 0 },
@@ -68,7 +76,7 @@ export function DesignMetadata(p: {
       opened() &&
       w.current()?.id === id &&
       w.pane() === "apis" &&
-      w.mode() === "设计",
+      (standalone() || w.mode() === "设计"),
     selection,
     (range) => {
       selection = range;
@@ -91,12 +99,12 @@ export function DesignMetadata(p: {
     const next = r()?.id;
     if (!next || id === next) return;
     id = next;
-    const prior = w.descriptionViews.get(id);
-    opened.set(prior?.open ?? !!r().description);
+    const prior = standalone() ? undefined : w.descriptionViews.get(id);
+    opened.set(standalone() || (prior?.open ?? !!r().description));
     linked.set(prior?.linked ?? true);
     selection = { start: 0, end: 0 };
     markdown.reset(selection);
-    inputHeight.set(100);
+    inputHeight.set(paneHeight());
     for (const key of ["source", "preview"] as const) {
       const pane = panes[key];
       pane.wanted = null;
@@ -117,6 +125,7 @@ export function DesignMetadata(p: {
     }, 55);
   }
   function remember() {
+    if (standalone()) return;
     w.descriptionViews.set(id, {
       open: opened(),
       linked: linked(),
@@ -152,7 +161,7 @@ export function DesignMetadata(p: {
       pane.y = y;
       pane.ref?.scrollTo({ y, animated: false });
     }
-    if (Math.abs(remainder) > 1) p.scrollCanvas(remainder);
+    if (Math.abs(remainder) > 1) p.scrollCanvas?.(remainder);
   }
   function top() {
     for (const p of Object.values(panes)) {
@@ -186,54 +195,65 @@ export function DesignMetadata(p: {
     })),
   ];
   return (
-    <View style={{ gap: 24 }}>
-      <If when={r()?.importNotes?.length || r()?.importedScriptTasks}>
+    <View style={{ gap: standalone() ? 0 : 24 }}>
+      <If
+        when={
+          !standalone() &&
+          (r()?.importNotes?.length || r()?.importedScriptTasks)
+        }
+      >
         {() => (
           <Each of={[r()]} key={(v) => v.id}>
             {(v) => <DesignImportNotes request={v()} />}
           </Each>
         )}
       </If>
-      <View
-        style={{
-          ...row,
-          alignItems: "stretch",
-          gap: 12,
-          flexDirection: narrow() ? "column" : "row",
-        }}
-      >
-        <View style={{ flex: narrow() ? undefined : 1, gap: 6 }}>
-          <Label color={colors().muted}>目录</Label>
-          <Field
-            label="接口目录"
-            placeholder="根目录"
-            value={r().folder || ""}
-            change={(folder) => w.edit({ folder })}
-          />
-        </View>
-        <View style={{ flex: narrow() ? undefined : 1, gap: 6 }}>
-          <Label color={colors().muted}>绑定服务</Label>
-          <Choice
-            label="绑定服务"
-            options={servers()}
-            value={r().serviceId || ""}
-            change={(serviceId) => w.edit({ serviceId })}
+      <If when={!standalone()}>
+        {() => (
+          <View
             style={{
-              height: 32,
-              justifyContent: "space-between",
-              borderWidth: 1,
-              borderColor: colors().line,
+              ...row,
+              alignItems: "stretch",
+              gap: 12,
+              flexDirection: narrow() ? "column" : "row",
             }}
-          />
-        </View>
-      </View>
-      <View style={{ gap: 9 }}>
-        <DesignHeading label="详细说明" icon="▧" />
+          >
+            <View style={{ flex: narrow() ? undefined : 1, gap: 6 }}>
+              <Label color={colors().muted}>目录</Label>
+              <Field
+                label="接口目录"
+                placeholder="根目录"
+                value={r().folder || ""}
+                change={(folder) => w.edit({ folder })}
+              />
+            </View>
+            <View style={{ flex: narrow() ? undefined : 1, gap: 6 }}>
+              <Label color={colors().muted}>绑定服务</Label>
+              <Choice
+                label="绑定服务"
+                options={servers()}
+                value={r().serviceId || ""}
+                change={(serviceId) => w.edit({ serviceId })}
+                style={{
+                  height: 32,
+                  justifyContent: "space-between",
+                  borderWidth: 1,
+                  borderColor: colors().line,
+                }}
+              />
+            </View>
+          </View>
+        )}
+      </If>
+      <View style={{ gap: standalone() ? 0 : 9 }}>
+        <If when={!standalone()}>
+          {() => <DesignHeading label="详细说明" icon="▧" />}
+        </If>
         <View
           style={{
             borderWidth: 1,
             borderColor: colors().line,
-            borderRadius: 4,
+            borderRadius: cornerRadius,
             overflow: "hidden",
           }}
         >
@@ -279,12 +299,16 @@ export function DesignMetadata(p: {
                       </Each>
                     </View>
                   </Scroll>
-                  <Button
-                    label="收起"
-                    expanded={true}
-                    color={colors().blue}
-                    onPress={toggle}
-                  />
+                  <If when={!standalone()}>
+                    {() => (
+                      <Button
+                        label="收起"
+                        expanded={true}
+                        color={colors().blue}
+                        onPress={toggle}
+                      />
+                    )}
+                  </If>
                 </View>
                 <View style={{ flexDirection: narrow() ? "column" : "row" }}>
                   <Scroll
@@ -292,8 +316,8 @@ export function DesignMetadata(p: {
                     ref={(v) => (panes.source.ref = v)}
                     onScroll={(e) => onScroll("source", e)}
                     style={{
-                      height: 100,
-                      maxHeight: 100,
+                      height: paneHeight(),
+                      maxHeight: paneHeight(),
                       flex: narrow() ? undefined : 1,
                       minWidth: 0,
                       borderRightWidth: narrow() ? 0 : 1,
@@ -305,9 +329,14 @@ export function DesignMetadata(p: {
                       ref={(v) => {
                         input = v;
                         markdown.bind(v);
+                        p.bindInput?.(v);
                       }}
                       accessibilityLabel="接口详细说明"
-                      testID="design-description"
+                      testID={
+                        standalone()
+                          ? "request-description-input"
+                          : "design-description"
+                      }
                       autoCapitalize="none"
                       autoCorrect={false}
                       value={r().description || ""}
@@ -317,12 +346,15 @@ export function DesignMetadata(p: {
                       onSelectionChange={(e) => markdown.select(e.start, e.end)}
                       onWheel={sourceWheel}
                       onContentSizeChange={(e) => {
-                        const h = Math.max(100, Math.ceil(e.size.height) + 16);
-                        panes.source.max = Math.max(0, h - 100);
+                        const h = Math.max(
+                          paneHeight(),
+                          Math.ceil(e.size.height) + 16,
+                        );
+                        panes.source.max = Math.max(0, h - paneHeight());
                         if (h !== inputHeight()) inputHeight.set(h);
                       }}
                       style={{
-                        minHeight: inputHeight(),
+                        minHeight: paneHeight(),
                         flexShrink: 0,
                         height: inputHeight(),
                         fontFamily: "monospace",
@@ -340,8 +372,8 @@ export function DesignMetadata(p: {
                     focusable
                     onScroll={(e) => onScroll("preview", e)}
                     style={{
-                      height: 100,
-                      maxHeight: 100,
+                      height: paneHeight(),
+                      maxHeight: paneHeight(),
                       minWidth: 0,
                       flex: narrow() ? undefined : 1,
                       borderTopWidth: narrow() ? 1 : 0,
@@ -353,7 +385,7 @@ export function DesignMetadata(p: {
                       onLayout={(e) => {
                         panes.preview.max = Math.max(
                           0,
-                          e.bounds.size.height + 16 - 100,
+                          e.bounds.size.height + 16 - paneHeight(),
                         );
                       }}
                     >

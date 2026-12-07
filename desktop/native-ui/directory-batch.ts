@@ -1,10 +1,10 @@
 import {
   copyProjectData,
   sameProjectData,
-} from "../../public/project-data-copy.js";
-import { directoryResourceList } from "../../public/protocol-organization.js";
-import { interfaceStatuses } from "../../public/interface-status-model.js";
-import { normalizeInterfaceTags } from "../../public/resource-view.js";
+} from "../../src/shared/project-data-copy.js";
+import { directoryResourceList } from "../../src/shared/protocol-organization.js";
+import { interfaceStatuses } from "../../src/shared/interface-status-model.js";
+import { normalizeInterfaceTags } from "../../src/shared/resource-view.js";
 import type { RecordData, Workspace } from "./workspace";
 
 export const directoryMetadataActions = {
@@ -89,6 +89,7 @@ export function updateBatchResources(
   return {
     ...project,
     requests: update(project.requests),
+    ...(project.documents && { documents: update(project.documents) }),
     protocols: update(project.protocols),
     settings,
   };
@@ -104,6 +105,8 @@ export async function saveDirectoryMetadata(
   if (!current() || !items.length || !values.length)
     throw Error("请重新选择要修改的接口和内容");
   const status = action === "status";
+  if (!status && items.some((item) => item.kind === "document"))
+    throw Error("文档不支持标签，请重新选择接口");
   const field = status ? "statusId" : "tags";
   const chosen = new Set(status ? values : normalizeInterfaceTags([...values]));
   const valuesFor = (value: unknown) => {

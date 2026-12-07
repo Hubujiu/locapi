@@ -1,17 +1,26 @@
 import {
   protocolOrganization,
   protocolOrganizationFields,
-} from "../public/protocol-organization.js";
-import { socketIOError, socketIODiagnostic } from "./socketio-errors.mjs";
-import { validateSocketIOEvent as eventName } from "./socketio-event-name.mjs";
+} from "./shared/protocol-organization.js";
+import {
+  socketIOError,
+  socketIODiagnostic,
+  validateSocketIOEvent as eventName,
+} from "./socketio-errors.mjs";
 import { performance } from "node:perf_hooks";
 import { normalizeHandshake, resolveHandshake } from "./protocol-handshake.mjs";
-import { legacySocket } from "./socketio-legacy.mjs";
-import { BoundedPolling, BoundedWebSocket } from "./socketio-polling.mjs";
+import { createRequire } from "node:module";
 import { validateHeaderName, validateHeaderValue } from "node:http";
-import { io } from "socket.io-client";
 import { randomUUID } from "node:crypto";
 import { createSecureContext } from "node:tls";
+const require = createRequire(import.meta.url);
+let socketioClient, socketioPolling, socketioLegacy;
+const loadSocketIOClient = () =>
+  (socketioClient ??= require("socket.io-client"));
+const loadSocketIOPolling = () =>
+  (socketioPolling ??= require("./socketio-polling.mjs"));
+const loadSocketIOLegacy = () =>
+  (socketioLegacy ??= require("./socketio-legacy.mjs"));
 // Internal elapsed deadlines are independent of civil-clock adjustments.
 const monotonicNow = performance.now.bind(performance);
 const MAX = 1024 * 1024;
@@ -273,12 +282,14 @@ function connection(input) {
       reconnection: false,
       timeout,
       path: definition.path,
-      transports:
-        transport === "websocket"
+      transports: (() => {
+        const { BoundedPolling, BoundedWebSocket } = loadSocketIOPolling();
+        return transport === "websocket"
           ? [BoundedWebSocket]
           : transport === "polling"
             ? [BoundedPolling]
-            : [BoundedPolling, BoundedWebSocket],
+            : [BoundedPolling, BoundedWebSocket];
+      })(),
       withCredentials: false,
       maxPayload: MAX,
       perMessageDeflate: false,
@@ -425,8 +436,8 @@ export class SocketIOSessions {
       throw socketIOError("最多同时打开5个Socket.IO会话，保留50个会话记录");
     const socket =
       definition.version === 2
-        ? legacySocket(definition.url, options)
-        : io(definition.url, options);
+        ? loadSocketIOLegacy().legacySocket(definition.url, options)
+        : loadSocketIOClient().io(definition.url, options);
     const s = {
       id: randomUUID(),
       projectId,
@@ -645,7 +656,7 @@ export function validateSocketIORecord(record) {
 export function validateSocketIOConnection(input) {
   connection(input);
 }
-export { validateSocketIOEvent } from "./socketio-event-name.mjs";
+export { validateSocketIOEvent } from "./socketio-errors.mjs";
 export function validateSocketIOArgs(value) {
   if (!Array.isArray(value) || value.length > 100)
     throw Error("Socket.IO参数必须为至多100项的数组");

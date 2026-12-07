@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  isPopulatedHTTPResponse,
-  prettyResponseJSON,
-} from "../public/http-success-response.js";
+import { isPopulatedHTTPResponse } from "../src/shared/http-response-presentation.js";
+import { prettyResponseJSON } from "../src/shared/response-json.js";
 
 test("plain text HTTP responses enter the viewer when transport evidence is available", () => {
   const result = { status: 201, body: '{"id":101}' };

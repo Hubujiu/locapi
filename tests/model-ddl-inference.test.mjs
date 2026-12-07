@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inferSchemaFromMySQL } from "../public/schema-inference.js";
+import { inferSchemaFromMySQL } from "../src/shared/schema-inference.js";
 import { sampleFromSchema } from "../src/core.mjs";
+import { parseMySQLColumns } from "../src/shared/mysql-ddl.js";
 
 test("DDL model inference reuses static column types and preserves notes without guessing API requiredness", () => {
   const schema = inferSchemaFromMySQL(
@@ -40,8 +41,50 @@ test("DDL model preview rejects ambiguity and unsupported inputs before creating
     "CREATE TABLE t (a INT, A INT)",
     "CREATE TABLE t (`__proto__` INT)",
     "CREATE TABLE t (value BIGINT DEFAULT 9007199254740993)",
+    "CREATE TABLE t (value INT DEFAULT 'text')",
+    "CREATE TABLE t (value UNKNOWN_COLUMN_TYPE)",
     "CREATE TABLE t (PRIMARY KEY(id))",
     "CREATE TABLE t (x INT)" + " ".repeat(65536),
   ])
     assert.throws(() => inferSchemaFromMySQL(source));
+});
+
+test("model DDL and dictionary parsing have independent byte budgets and bounded structure", () => {
+  const simple = "CREATE TABLE t (a INT)";
+  assert.equal(
+    inferSchemaFromMySQL(simple.padEnd(65536)).properties.a.type,
+    "integer",
+  );
+  assert.equal(parseMySQLColumns(simple.padEnd(1024 * 1024)).length, 1);
+  assert.throws(
+    () => parseMySQLColumns(simple.padEnd(1024 * 1024 + 1)),
+    /1MiB/,
+  );
+  const columns = (number) =>
+    Array.from({ length: number }, (_, i) => "c" + i + " INT").join(",");
+  assert.equal(
+    parseMySQLColumns("CREATE TABLE t (" + columns(1000) + ")").length,
+    1000,
+  );
+  assert.throws(
+    () => parseMySQLColumns("CREATE TABLE t (" + columns(1001) + ")"),
+    /1000/,
+  );
+  assert.throws(
+    () =>
+      parseMySQLColumns("CREATE TABLE t (a INT " + "x ".repeat(20001) + ")"),
+    /20000/,
+  );
+  assert.throws(() => parseMySQLColumns(simple + " /*! forbidden */"), /注释/);
+  assert.throws(
+    () =>
+      parseMySQLColumns(
+        "CREATE TABLE t (a INT DEFAULT " +
+          "(".repeat(33) +
+          "1" +
+          ")".repeat(33) +
+          ")",
+      ),
+    /32/,
+  );
 });

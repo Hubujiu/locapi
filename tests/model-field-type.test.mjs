@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  changeWorkspaceModelFieldType,
-  isModelTypeProperty,
-} from "../public/model-workspace-type.js";
+import { changeWorkspaceModelFieldType } from "../src/shared/model-field-type.js";
+import { isModelTypeProperty } from "../src/shared/model-field-type.js";
 
 const withField = (field) => ({
   type: "object",

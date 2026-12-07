@@ -43,7 +43,7 @@ def prepare(payload, output, head, version, manifest_sha256, fixture_family=None
     if fixture_family is not None:
         require(str(uuid.UUID(fixture_family)) == fixture_family, 'Canonical fixture family required')
         family = 'fixture:' + fixture_family
-    inv = inventory_directory(payload, fail_on_walk_error=True)
+    inv = inventory_directory(payload)
     require(inv.manifest is not None and hashlib.sha256(inv.manifest).hexdigest() == manifest_sha256, 'Manifest digest mismatch')
     evidence = inv.verify(head, 'win32'); identity(payload, version, 'x64'); windows_names(payload, inventory=inv)
     require(not inv.links(), 'MSI links forbidden')

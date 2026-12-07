@@ -3,7 +3,7 @@ import { draft7MetaPlugin } from "./precompile-schema-meta.mjs";
 import { createHash } from "node:crypto";
 import { quickJSURIRegex } from "./quickjs-uri-regex.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-await mkdir("src/vendor", { recursive: true });
+await mkdir("src/vendor/sandbox-libs", { recursive: true });
 await build({
   entryPoints: ["scripts/sandbox-library-entry.mjs"],
   outfile: "src/vendor/script-libraries.js",
@@ -15,6 +15,43 @@ await build({
   external: ["crypto"],
   legalComments: "inline",
 });
+for (const [name, contents] of [
+  [
+    "crypto-js",
+    'import CryptoJS from "crypto-js"; globalThis.CryptoJS = CryptoJS;',
+  ],
+  ["chai", 'import * as chai from "chai"; globalThis.chai = chai;'],
+  ["lodash", 'import lodash from "lodash"; globalThis._ = lodash;'],
+  [
+    "moment",
+    'import moment from "moment"; import "moment/locale/zh-cn.js"; moment.locale("en"); globalThis.moment = moment;',
+  ],
+  ["uuid", 'import * as uuid from "uuid"; globalThis.uuid = uuid;'],
+  [
+    "xml2json",
+    'import { xml2Json } from "./scripts/sandbox-xml.mjs"; globalThis.xml2Json = xml2Json;',
+  ],
+  [
+    "visualizer",
+    'import { renderVisualization } from "./scripts/sandbox-visualizer.mjs"; globalThis.__renderVisualization = renderVisualization;',
+  ],
+]) {
+  await build({
+    stdin: {
+      contents,
+      resolveDir: process.cwd(),
+      loader: "js",
+    },
+    outfile: `src/vendor/sandbox-libs/${name}.js`,
+    bundle: true,
+    minify: true,
+    format: "iife",
+    platform: "browser",
+    target: "es2022",
+    external: ["crypto"],
+    legalComments: "inline",
+  });
+}
 await build({
   entryPoints: ["scripts/sandbox-json5-entry.mjs"],
   outfile: "src/vendor/json5-library.js",

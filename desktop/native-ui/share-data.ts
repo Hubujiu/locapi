@@ -3,11 +3,11 @@ import {
   readDocumentShares,
   shareAssets,
   documentShareConfigured,
-} from "../../public/document-share-model.js";
+} from "../../src/shared/document-share-model.js";
 import {
   activeFolderPaths,
   folderDisplayName,
-} from "../../public/folder-tree.js";
+} from "../../src/shared/folder-tree.js";
 import { locale } from "./controls";
 import type { DirectorySelection } from "./directory-batch";
 import type { Workspace, RecordData } from "./workspace";

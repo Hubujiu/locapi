@@ -1,12 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createSocketIOState,
-  selectSocketIO,
-  invalidateSocketIO,
-  createSocketIOController,
-  renderSocketIO,
-} from "../public/socketio-workbench.js";
+import { createSocketIOState } from "../src/shared/socketio-session-model.js";
+import { selectSocketIO } from "../src/shared/socketio-session-model.js";
+import { invalidateSocketIO } from "../src/shared/socketio-session-model.js";
+import { createSocketIOController } from "../src/shared/socketio-session-model.js";
 const definition = {
   id: "d",
   name: "example",
@@ -393,16 +390,6 @@ test("read-only list and refresh do not POST", async () => {
   await f.controller.poll();
   assert.equal(f.requests.length, 0);
 });
-test("render escapes payload and states limitations", () => {
-  const f = fixture();
-  f.state.definition.name = '<img src=x onerror="bad">';
-  f.state.session = { ...snap(), events: [{ args: ["<script>bad</script>"] }] };
-  const html = renderSocketIO(f.state, [f.state.definition]);
-  assert.equal(html.includes("<script>bad"), false);
-  assert.match(html, /&lt;script&gt;/);
-  assert.match(html, /本地提交不代表远端业务成功/);
-  assert.match(html, /不会自动|不自动/);
-});
 
 test("same ID with changed target cannot send on stale session", async () => {
   const f = fixture();
@@ -414,29 +401,6 @@ test("same ID with changed target cannot send on stale session", async () => {
   assert.equal(f.requests.length, 0);
 });
 
-test("stop persistence failure survives a later send ack", async () => {
-  const held = deferred();
-  const f = fixture({
-    post: (path) =>
-      path.endsWith("/send")
-        ? held.promise
-        : Promise.resolve({ ...snap("closed"), recordSaved: false }),
-  });
-  f.state.session = snap();
-  f.state.event = "echo";
-  const p = f.controller.send();
-  await f.controller.stop();
-  held.resolve({
-    status: "acknowledged",
-    remoteOutcome: "acknowledged",
-    args: [],
-  });
-  await p;
-  assert.deepEqual(f.state.uncertainSessions, ["s"]);
-  assert.deepEqual(f.state.stopProblems, ["s"]);
-  assert.equal(f.state.stopReceipts.s.recordSaved, false);
-  assert.match(renderSocketIO(f.state), /停止或记录保存仍需核对/);
-});
 test("lost stop survives later send ack", async () => {
   const held = deferred();
   const f = fixture({
@@ -796,3 +760,26 @@ for (const kind of ["send", "ack"])
       assert.equal(f.state.session.recordSaved, true);
     },
   );
+
+test("stop persistence failure survives a later send ack", async () => {
+  const held = deferred();
+  const f = fixture({
+    post: (path) =>
+      path.endsWith("/send")
+        ? held.promise
+        : Promise.resolve({ ...snap("closed"), recordSaved: false }),
+  });
+  f.state.session = snap();
+  f.state.event = "echo";
+  const p = f.controller.send();
+  await f.controller.stop();
+  held.resolve({
+    status: "acknowledged",
+    remoteOutcome: "acknowledged",
+    args: [],
+  });
+  await p;
+  assert.deepEqual(f.state.uncertainSessions, ["s"]);
+  assert.deepEqual(f.state.stopProblems, ["s"]);
+  assert.equal(f.state.stopReceipts.s.recordSaved, false);
+});

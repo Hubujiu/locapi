@@ -26,6 +26,28 @@ test("getHeaders preserves duplicates and disabled rows with explicit case and e
   assert.deepEqual(result.variables.again, result.variables.all);
   assert.deepEqual(result.request.headers, headers);
 });
+test("getHeaders preserves individual JSON values when grouping duplicate keys", async () => {
+  const headers = [
+    { key: "x", value: ["one", "two"] },
+    { key: "x", value: { nested: true } },
+    { key: "single", value: [3] },
+    { key: "empty" },
+  ];
+  const result = await runScript(
+    `const snapshot = pm.request.getHeaders();
+     apt.setVar('original', snapshot);
+     snapshot.x[0].push('changed');
+     snapshot.x[1].nested = false;
+     apt.setVar('fresh', pm.request.getHeaders());`,
+    { variables: {}, request: { headers } },
+  );
+  assert.deepEqual(result.variables.fresh, {
+    x: [["one", "two"], { nested: true }],
+    single: [3],
+    empty: "",
+  });
+  assert.deepEqual(result.request.headers, headers);
+});
 test("getHeaders rejects unknown/nonboolean options and unbounded output without mutating input", async () => {
   for (const options of [{ enabled: "true" }, { unsupported: true }])
     await assert.rejects(
@@ -33,6 +55,14 @@ test("getHeaders rejects unknown/nonboolean options and unbounded output without
         variables: {},
         request: { headers: [] },
       }),
+      /Header选项/,
+    );
+  for (const key of ['"hidden"', 'Symbol("hidden")'])
+    await assert.rejects(
+      runScript(
+        `pm.request.getHeaders(Object.defineProperty({}, ${key}, { value: true }))`,
+        { variables: {}, request: { headers: [] } },
+      ),
       /Header选项/,
     );
   await assert.rejects(

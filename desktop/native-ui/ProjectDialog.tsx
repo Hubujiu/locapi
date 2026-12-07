@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
   keymap,
@@ -10,19 +11,23 @@ import {
   type JSX,
 } from "nsh";
 import { Dialog } from "nsh/base";
-import { Button, Label, caption, colors, row } from "./controls";
+import { confirmDialogOpen } from "./ConfirmDialog";
+import {
+  Button,
+  DialogHeader,
+  Label,
+  blurredDialogs,
+  caption,
+  colors,
+  dialogBackdrop,
+  dialogSurfaceStyle,
+  mountProjectDialog,
+  projectFormDepth,
+  row,
+} from "./controls";
+import { OriginSpringSurface } from "./Motion";
 
-export const projectFormDepth = signal(0);
-export const blurredDialogs = signal(0);
-
-export function mountProjectDialog(blur = true) {
-  projectFormDepth.set(projectFormDepth() + 1);
-  if (blur) blurredDialogs.set(blurredDialogs() + 1);
-  cleanup(() => {
-    projectFormDepth.set(Math.max(0, projectFormDepth() - 1));
-    if (blur) blurredDialogs.set(Math.max(0, blurredDialogs() - 1));
-  });
-}
+export { blurredDialogs, mountProjectDialog, projectFormDepth };
 
 export function ProjectDialog(p: {
   title: string;
@@ -33,8 +38,12 @@ export function ProjectDialog(p: {
   height?: number;
   width?: number;
   submitLabel?: string;
+  pendingLabel?: string;
+  submitOnSaveShortcut?: boolean;
   canSave?: boolean;
   errorKey?: unknown;
+  stableErrorLayout?: boolean;
+  footerError?: boolean;
   cancelDuringSubmit?: boolean;
   onEscape?: () => boolean;
   cancelFocus?: boolean;
@@ -42,6 +51,7 @@ export function ProjectDialog(p: {
   footerHeight?: number;
   titleSize?: number;
   fileReview?: boolean;
+  blurBackdrop?: boolean;
   bindSubmit?: (fn: () => void) => void;
   bindPending?: (pending: () => boolean) => void;
   bindScrollTop?: (fn: () => void) => void;
@@ -62,17 +72,22 @@ export function ProjectDialog(p: {
       if ((await p.save()) !== false) p.close();
     } catch (e) {
       error.set((e as Error).message);
+      if (p.stableErrorLayout) p.focus?.();
     } finally {
       pending.set(false);
     }
   }
-  mountProjectDialog();
+  const blur = p.blurBackdrop !== false;
+  mountProjectDialog(blur);
   cleanup(
     keymap.bind(
       {
-        "mod+s": () => void submit(),
+        "mod+s": () => {
+          if (p.submitOnSaveShortcut !== false && !confirmDialogOpen())
+            void submit();
+        },
         escape: () => {
-          if (canClose() && !p.onEscape?.()) p.close();
+          if (!confirmDialogOpen() && canClose() && !p.onEscape?.()) p.close();
         },
       },
       { scope: "app", when: "always", overFocused: true },
@@ -85,14 +100,14 @@ export function ProjectDialog(p: {
   const width = () => Math.min(p.width || 520, windowSize().width - 24);
   const height = () =>
     Math.min(
-      (p.height || 220) + (error() && !p.fileReview ? 40 : 0),
+      (p.height || 220) + (error() && !p.fileReview && !p.stableErrorLayout ? 40 : 0),
       windowSize().height - 24,
     );
   return (
     <Dialog
       testID="project-form"
       accessibilityLabel={caption(p.title)}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceMotion() || !blur ? "none" : "fade"}
       closeOnEscape={canClose() && !p.onEscape}
       closeOnBackdropPress={canClose()}
       onOpen={() => {
@@ -102,13 +117,7 @@ export function ProjectDialog(p: {
       onOpenChange={(e) => {
         if (!e.open && canClose()) p.close();
       }}
-      backdropStyle={{
-        backgroundColor:
-          colors().bg === "#ffffff"
-            ? "rgba(15,23,42,0.36)"
-            : "rgba(5,8,15,0.64)",
-        backdropFilter: "blur(3px)",
-      }}
+      backdropStyle={dialogBackdrop({ blur })}
       style={{
         position: "absolute",
         left: (windowSize().width - width()) / 2,
@@ -120,35 +129,25 @@ export function ProjectDialog(p: {
             : (windowSize().height - height()) / 2,
         width: width(),
         height: height(),
-        backgroundColor: colors().surface,
-        borderRadius: 9,
-        borderWidth: 1,
-        borderColor: colors().line,
-        boxShadow: colors().shadow,
-        overflow: "hidden",
+        ...(blur ? dialogSurfaceStyle() : {}),
       }}
     >
-      <View style={{ flex: 1, minHeight: 0 }} testID="project-form-frame">
-        <View
-          style={{
-            ...row,
-            height: p.fileReview ? 52 : 51,
-            paddingHorizontal: p.fileReview ? inset() : (p.padding ?? 18),
-            justifyContent: "space-between",
-            borderBottomWidth: p.fileReview ? 0 : 1,
-            borderColor: colors().line,
-          }}
-        >
-          <Label size={p.titleSize || 16} bold>
-            {caption(p.title)}
-          </Label>
-          <Button
-            title={caption("关闭")}
-            icon="close"
-            disabled={!canClose()}
-            onPress={p.close}
-          />
-        </View>
+      <OriginSpringSurface
+        origin="center center"
+        fromScale={blur ? 0.92 : 0.98}
+        offsetY={blur ? 12 : 8}
+        style={{ flex: 1, minHeight: 0, ...(!blur ? dialogSurfaceStyle() : {}) }}
+        testID="project-form-frame"
+      >
+        <DialogHeader
+          title={caption(p.title)}
+          titleSize={p.titleSize || 16}
+          height={p.fileReview ? 52 : 51}
+          paddingHorizontal={p.fileReview ? inset() : (p.padding ?? 18)}
+          borderBottom={!p.fileReview}
+          closeDisabled={!canClose()}
+          onClose={p.close}
+        />
         <Scroll
           ref={(v) => (scroller = v)}
           style={{
@@ -159,16 +158,13 @@ export function ProjectDialog(p: {
           }}
         >
           <View style={{ gap: 9 }}>{p.children}</View>
-          <If when={error()}>
+          <If when={error() && !p.footerError}>
             {() => (
-              <Label
-                id="project-form-error"
-                wrap
-                color={colors().red}
-                style={{ marginTop: 6 }}
-              >
-                {error()}
-              </Label>
+              <View accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>
+                <Label id="project-form-error" wrap color={colors().red}>
+                  {error()}
+                </Label>
+              </View>
             )}
           </If>
         </Scroll>
@@ -184,6 +180,17 @@ export function ProjectDialog(p: {
             borderColor: colors().line,
           }}
         >
+          <If when={error() && p.footerError}>
+            {() => (
+              <Scroll style={{ flex: 1, minWidth: 0, maxHeight: 42 }}>
+                <View accessibilityLiveRegion="polite">
+                  <Label id="project-form-error" wrap color={colors().red}>
+                    {error()}
+                  </Label>
+                </View>
+              </Scroll>
+            )}
+          </If>
           <Button
             label={caption("取消")}
             bind={(v) => (cancel = v)}
@@ -198,7 +205,9 @@ export function ProjectDialog(p: {
           />
           <Button
             id="project-form-submit"
-            label={caption(pending() ? "保存中…" : p.submitLabel || "确定")}
+            label={caption(
+              pending() ? p.pendingLabel || "保存中…" : p.submitLabel || "确定",
+            )}
             primary
             style={
               p.fileReview || p.footerHeight
@@ -209,7 +218,7 @@ export function ProjectDialog(p: {
             onPress={() => void submit()}
           />
         </View>
-      </View>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

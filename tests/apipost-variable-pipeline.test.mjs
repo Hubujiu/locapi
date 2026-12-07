@@ -165,7 +165,7 @@ test("native variable pipelines preserve total transform caps and custom-stage l
     "[VALUE]",
   );
   const { validateApipostTemplateRequest } = await import(
-    "../public/apipost-function-template.js"
+    "../src/shared/apipost-function-template.js"
   );
   const value = "{{token" + "|upper".repeat(10) + "}}";
   assert.doesNotThrow(() =>

@@ -3,7 +3,7 @@ import {
   assertHTTPPreWaitEligible,
   httpPreWaitUnsupported,
   maxHTTPPreWaitMilliseconds,
-} from "../public/http-pre-wait-contract.js";
+} from "./shared/http-pre-wait-contract.js";
 import { jsonPathSegments } from "./json-path.mjs";
 import {
   validateDatabaseOperationBinding,

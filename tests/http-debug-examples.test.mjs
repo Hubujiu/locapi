@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { importDocument } from "../src/core.mjs";
-import {
-  captureAfterSendExample,
-  createDebugExampleDrafts,
-  debugExampleChoices,
-  editableDebugExample,
-  editableDebugExamplePreset,
-  prepareDebugExampleMetadata,
-  validateDebugExampleBody,
-} from "../public/http-debug-examples.js";
+import { captureAfterSendExample } from "../src/shared/http-debug-example-model.js";
+import { createDebugExampleDrafts } from "../src/shared/http-debug-example-model.js";
+import { debugExampleChoices } from "../src/shared/http-debug-example-model.js";
+import { editableDebugExample } from "../src/shared/http-debug-example-model.js";
+import { editableDebugExamplePreset } from "../src/shared/http-debug-example-model.js";
+import { prepareDebugExampleMetadata } from "../src/shared/http-debug-example-model.js";
+import { validateDebugExampleBody } from "../src/shared/http-debug-example-model.js";
 
 test("presets remain virtual and current does not move when a real row of the same status appears", () => {
   const r = { examples: [] };

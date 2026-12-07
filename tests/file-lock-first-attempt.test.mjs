@@ -265,3 +265,68 @@ for (const scenario of [
     }
   });
 }
+
+test("idle legacy owners and transient Windows mkdir stop after exactly two seconds without progress", async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "idle-owner-"));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  for (const owner of [
+    "{",
+    "{}",
+    JSON.stringify({ pid: process.pid, nonce: "same" }),
+    null,
+  ]) {
+    const lock = path.join(
+      realpathSync.native(root + path.sep),
+      "project.lock",
+    );
+    if (owner !== null) {
+      await fs.mkdir(lock);
+      await fs.writeFile(path.join(lock, "owner.json"), owner);
+    }
+    const originalPlatform = Object.getOwnPropertyDescriptor(
+      process,
+      "platform",
+    );
+    let elapsed = 0;
+    const timeout = globalThis.setTimeout;
+    t.mock.method(performance, "now", () => elapsed);
+    t.mock.method(globalThis, "setTimeout", (callback, ms, ...args) => {
+      if (ms !== 20) return timeout(callback, ms, ...args);
+      elapsed += ms;
+      return timeout(callback, 0, ...args);
+    });
+    try {
+      if (owner === null) {
+        Object.defineProperty(process, "platform", {
+          ...originalPlatform,
+          value: "win32",
+        });
+        t.mock.method(fs, "mkdir", (directory, ...args) => {
+          if (directory !== lock) return nativeMkdir(directory, ...args);
+          throw Object.assign(Error("transient directory"), {
+            code: "EPERM",
+            syscall: "mkdir",
+          });
+        });
+        syncBuiltinESMExports();
+      }
+      await assert.rejects(
+        acquireFileLock(lock),
+        owner === null ? { code: "EPERM" } : /其他进程/,
+      );
+      assert.equal(elapsed, 2000);
+      if (owner !== null)
+        assert.equal(
+          await fs.readFile(path.join(lock, "owner.json"), "utf8"),
+          owner,
+        );
+    } finally {
+      t.mock.restoreAll();
+      Object.defineProperty(process, "platform", originalPlatform);
+      syncBuiltinESMExports();
+      if (owner !== null) await fs.rm(lock, { recursive: true });
+    }
+    const release = await acquireFileLock(lock);
+    await release();
+  }
+});

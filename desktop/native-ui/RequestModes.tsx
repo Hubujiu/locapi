@@ -2,9 +2,8 @@ import { Scroll, View } from "nsh";
 import { colors } from "./controls";
 import { CaseWorkspace } from "./CaseWorkspace";
 import { DesignResponses } from "./DesignResponses";
-import { DesignParameters } from "./DesignParameters";
+import { DesignParameters, designBodyOwnsSchema } from "./DesignParameters";
 import { DesignMetadata } from "./DesignMetadata";
-import { LoadWorkspace } from "./LoadWorkspace";
 import { MockWorkspace } from "./MockWorkspace";
 import { RequestOptions } from "./RequestOptions";
 import { RequestSchema } from "./RequestSchema";
@@ -32,6 +31,7 @@ function ModeCanvas(p: { w: Workspace; createPlan: () => void }) {
   }
   if (w.mode() === "接口用例")
     return <CaseWorkspace w={w} createPlan={p.createPlan} />;
+  if (w.mode() === "Mock") return <MockWorkspace w={w} />;
   return (
     <Scroll
       ref={(v) => (canvas = v)}
@@ -53,13 +53,13 @@ function ModeCanvas(p: { w: Workspace; createPlan: () => void }) {
             <DesignMetadata w={w} scrollCanvas={scrollCanvas} />
             <DesignParameters w={w} />
             <DesignResponses w={w} />
-            <RequestSchema w={w} />
+            <If when={!designBodyOwnsSchema(w)}>
+              {() => <RequestSchema w={w} />}
+            </If>
             <RequestOptions w={w} />
           </View>
         )}
       </If>
-      <If when={w.mode() === "一键压测"}>{() => <LoadWorkspace w={w} />}</If>
-      <If when={w.mode() === "Mock"}>{() => <MockWorkspace w={w} />}</If>
     </Scroll>
   );
 }

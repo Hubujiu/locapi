@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { randomUUID } from "node:crypto";
-import { globalParameterKinds } from "../public/global-parameters.js";
+import { globalParameterKinds } from "./shared/global-parameters.js";
 import {
   nativeSourceLayer,
   validateNativeInheritanceLayer,

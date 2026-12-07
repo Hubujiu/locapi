@@ -2,23 +2,23 @@ import {
   applyDirectoryChanges,
   directoryParameterBasis,
   nativeFolderLayer,
-} from "../../public/directory-parameter-model.js";
+} from "../../src/shared/directory-parameter-model.js";
 import {
   copyProjectData,
   sameProjectData,
-} from "../../public/project-data-copy.js";
+} from "../../src/shared/project-data-copy.js";
 import {
   activeFolderPaths,
   folderDisplayName,
   folderPathForWrite,
   moveFolderTree,
   setFolderDisplayName,
-} from "../../public/folder-tree.js";
+} from "../../src/shared/folder-tree.js";
 import {
   directoryClipboardFields,
   directoryClipboardFormat,
-} from "../../public/directory-clipboard.js";
-import { wireTabTitles } from "../../public/protocol-tab-model.js";
+} from "../../src/shared/directory-clipboard.js";
+import { wireTabTitles } from "../../src/shared/protocol-tab-model.js";
 import type { RecordData, Workspace } from "./workspace";
 
 type DirectoryDetails = {

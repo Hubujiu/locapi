@@ -1,4 +1,4 @@
-> 历史检查点。当前开发与 CI 状态请看 [CURRENT-PARITY.md](CURRENT-PARITY.md)。下文不代表最新提交。
+> 历史检查点。当前候选和待验收事项见[交付矩阵](DELIVERY-STATUS.md)，精确主线便携包见[下载与校验](PORTABLE-QUICKSTART.md)。
 
 # Delivery candidate checkpoint — 2026-10-17 13:48 UTC
 

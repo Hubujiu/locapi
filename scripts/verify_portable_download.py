@@ -154,7 +154,7 @@ class Inventory:
         return {"head": head, "platform": platform, "arch": manifest["arch"], "files": len(files), "links": len(links), "bytes": self.total}
 
 
-def inventory_directory(root, *, fail_on_walk_error=True):
+def inventory_directory(root):
     root = Path(root)
     require(root.is_dir() and not root.is_symlink(), "Invalid package directory")
     require(not (getattr(root.lstat(), "st_file_attributes", 0) & 0x400), "Windows reparse root")
@@ -162,7 +162,7 @@ def inventory_directory(root, *, fail_on_walk_error=True):
     def onerror(exc):
         raise exc
     for directory, dirs, files in os.walk(
-        root, followlinks=False, onerror=onerror if fail_on_walk_error else None,
+        root, followlinks=False, onerror=onerror,
     ):
         for name in sorted(dirs + files):
             path = Path(directory) / name

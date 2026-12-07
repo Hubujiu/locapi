@@ -2,13 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { snapshotPlan } from "../src/core.mjs";
 import { validatePlanCondition } from "../src/plan-condition.mjs";
-import {
-  applyVisualControls,
-  visualControlValues,
-  visualCondition,
-  controlEditor,
-  conditionOps,
-} from "../public/plan-control-editor.js";
+import { applyVisualControls } from "../src/shared/plan-control-model.js";
+import { visualControlValues } from "../src/shared/plan-control-model.js";
+
+import { conditionOps } from "../src/shared/plan-control-model.js";
 const group = () => ({
   id: "g",
   type: "repeat",
@@ -112,33 +109,7 @@ test("repeat until is only added or removed by explicit toggle; untouched childr
   assert.equal(Object.hasOwn(removed, "untilCondition"), false);
   assert.deepEqual(removed, raw);
 });
-test("unsupported condition or data-row fields are preserved rather than projected", () => {
-  const raw = group();
-  raw.steps[0].condition.agentRule = { version: 2 };
-  raw.rows = [{ key: 1 }, { key: 2 }];
-  assert.equal(visualCondition(raw.steps[0].condition), null);
-  assert.equal(Object.hasOwn(visualControlValues(raw), "root:count"), false);
-  const edited = applyVisualControls(raw, {
-    "root:name": "Renamed",
-    "0:op": "neq",
-    "root:count": "8",
-  });
-  assert.equal(edited.count, 2);
-  assert.deepEqual(edited.steps, raw.steps);
-  assert.deepEqual(edited.rows, raw.rows);
-  assert.match(controlEditor(raw), /当前表单不支持/);
-  const runtime = {
-    ...group(),
-    rowsFrom: { scope: "runtime", name: "rows" },
-    maxRows: 10,
-    maxRowBytes: 1234,
-  };
-  delete runtime.count;
-  const next = applyVisualControls(runtime, { "root:intervalMs": "20" });
-  assert.deepEqual(next.rowsFrom, runtime.rowsFrom);
-  assert.equal(next.maxRows, 10);
-  assert.equal(Object.hasOwn(next, "count"), false);
-});
+
 test("invalid numeric/type/source edits reject without changing source", () => {
   for (const patch of [
     { "root:count": "0" },
@@ -164,127 +135,29 @@ test("invalid numeric/type/source edits reject without changing source", () => {
     assert.deepEqual(raw, before);
   }
 });
-test("HTML escapes agent-controlled names and condition text; no structural edit is advertised", () => {
-  const raw = group();
-  raw.name = "<img src=x onerror=alert(1)>";
-  raw.steps[0].condition = {
-    op: "eq",
-    left: { literal: "</textarea><script>x</script>" },
-    right: { literal: "safe" },
-  };
-  const html = controlEditor(raw);
-  assert.ok(!html.includes("<script>"));
-  assert.ok(!html.includes("<img"));
-  assert.match(html, /&lt;img/);
-  assert.match(html, /尚不支持可视化新建/);
-});
 
-test("mode switches collect explicit edits, reject malformed JSON and preserve the active draft", async () => {
-  const { bindControlEditor } = await import(
-    "../public/plan-control-editor.js"
-  );
-  const raw = group(),
-    original = structuredClone(raw),
-    listeners = {};
-  const controls = Object.entries(visualControlValues(raw)).map(
-    ([controlKey, value]) => ({
-      dataset: { controlKey },
-      type: typeof value === "boolean" ? "checkbox" : "text",
-      value: String(value),
-      checked: value,
-    }),
-  );
-  const mode = {
-    value: "visual",
-    addEventListener(name, fn) {
-      listeners.mode = fn;
-    },
-  };
-  const fields = {
-    hidden: false,
-    innerHTML: "",
-    querySelectorAll() {
-      return controls;
-    },
-    addEventListener() {},
-  };
-  const json = { value: JSON.stringify(raw) },
-    holder = { hidden: true },
-    error = { hidden: true };
-  const map = {
-    "[data-control-mode]": mode,
-    "[data-control-fields]": fields,
-    "[data-step-json]": json,
-    "[data-control-json]": holder,
-    "[data-control-error]": error,
-  };
-  const collect = bindControlEditor({ querySelector: (key) => map[key] }, raw);
-  controls.find((x) => x.dataset.controlKey === "root:count").value = "0";
-  mode.value = "json";
-  listeners.mode();
-  assert.equal(mode.value, "visual");
-  assert.equal(error.hidden, false);
-  assert.throws(collect);
-  controls.find((x) => x.dataset.controlKey === "root:count").value = "3";
-  mode.value = "json";
-  listeners.mode();
-  assert.equal(JSON.parse(json.value).count, 3);
-  assert.equal(fields.hidden, true);
-  json.value = "{";
-  mode.value = "visual";
-  listeners.mode();
-  assert.equal(mode.value, "json");
-  assert.equal(json.value, "{");
-  assert.equal(error.hidden, false);
-  assert.throws(collect);
-  assert.deepEqual(raw, original);
-  const changed = { ...raw, count: 5, agentFuture: { x: 1 } };
-  changed.steps[0].condition.extra = "future";
-  json.value = JSON.stringify(changed);
-  mode.value = "visual";
-  listeners.mode();
-  assert.equal(mode.value, "visual");
-  assert.equal(error.hidden, true);
-  assert.match(fields.innerHTML, /当前表单不支持/);
-  assert.equal(fields.hidden, false);
-  assert.equal(holder.hidden, true);
-});
-
-test("browser-normalized initial text is not treated as a user edit", async () => {
-  const { bindControlEditor } = await import(
-    "../public/plan-control-editor.js"
-  );
+test("unsupported condition or data-row fields are preserved rather than projected", () => {
   const raw = group();
-  raw.name = "\r\nleading\rname";
-  raw.steps[0].condition = {
-    op: "eq",
-    left: { literal: "\r\nbody\rnext\n" },
-    right: { literal: "\r\nbody\rnext\n" },
-  };
-  snapshotPlan({ steps: [raw] });
-  const controls = Object.entries(visualControlValues(raw)).map(
-    ([controlKey, value]) => ({
-      dataset: { controlKey },
-      type: typeof value === "boolean" ? "checkbox" : "textarea",
-      value: String(value).replace(/\r\n?/g, "\n"),
-      checked: value,
-    }),
-  );
-  const nodes = {
-    "[data-control-mode]": { addEventListener() {} },
-    "[data-control-fields]": {
-      querySelectorAll: () => controls,
-      addEventListener() {},
-    },
-    "[data-step-json]": {},
-    "[data-control-json]": {},
-    "[data-control-error]": {},
-  };
-  const collect = bindControlEditor({ querySelector: (k) => nodes[k] }, raw);
-  assert.deepEqual(collect(), raw);
-  controls.find((x) => x.dataset.controlKey === "root:count").value = "3";
-  const edited = collect();
-  assert.equal(edited.count, 3);
-  assert.equal(edited.name, raw.name);
+  raw.steps[0].condition.agentRule = { version: 2 };
+  raw.rows = [{ key: 1 }, { key: 2 }];
+  assert.equal(Object.hasOwn(visualControlValues(raw), "root:count"), false);
+  const edited = applyVisualControls(raw, {
+    "root:name": "Renamed",
+    "0:op": "neq",
+    "root:count": "8",
+  });
+  assert.equal(edited.count, 2);
   assert.deepEqual(edited.steps, raw.steps);
+  assert.deepEqual(edited.rows, raw.rows);
+  const runtime = {
+    ...group(),
+    rowsFrom: { scope: "runtime", name: "rows" },
+    maxRows: 10,
+    maxRowBytes: 1234,
+  };
+  delete runtime.count;
+  const next = applyVisualControls(runtime, { "root:intervalMs": "20" });
+  assert.deepEqual(next.rowsFrom, runtime.rowsFrom);
+  assert.equal(next.maxRows, 10);
+  assert.equal(Object.hasOwn(next, "count"), false);
 });

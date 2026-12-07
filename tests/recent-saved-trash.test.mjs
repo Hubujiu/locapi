@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   recentSavedTrashAvailable,
   recentSavedTrashTargets,
-} from "../public/recent-saved-trash.js";
+} from "../src/shared/recent-saved-trash.js";
 
 const state = { dirty: false, busy: false, saving: false };
 const fixture = () => {

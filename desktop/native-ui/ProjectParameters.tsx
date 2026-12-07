@@ -1,22 +1,23 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
 import {
   fields,
   secret,
   hints,
   httpMethodLabels,
-} from "../../public/auth-field-model.js";
-import { authTypes } from "../../public/auth-model.js";
-import { asapAlgorithms } from "../../public/asap-auth-model.js";
-import { jwtAlgorithms } from "../../public/jwt-auth-model.js";
-import { AlertDialog } from "nsh/base";
+} from "../../src/shared/auth-field-model.js";
+import { authTypes } from "../../src/shared/auth-model.js";
+import { asapAlgorithms } from "../../src/shared/asap-auth-model.js";
+import { jwtAlgorithms } from "../../src/shared/jwt-auth-model.js";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   activeFolderPaths,
   folderDisplayPath,
-} from "../../public/folder-tree.js";
+} from "../../src/shared/folder-tree.js";
 import {
   globalParameterKinds,
   validateGlobalParameters,
-} from "../../public/global-parameters.js";
+} from "../../src/shared/global-parameters.js";
 import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { Toggle, SettingRow } from "./SettingRow";
 import type { RecordData, Workspace } from "./workspace";
@@ -116,10 +117,11 @@ export function ProjectParameters(p: {
                     if (
                       enabled &&
                       (
-                        await AlertDialog.show({
+                        await confirmDialog.show({
+                          tone: "warning",
                           title: "启用目录递归继承",
                           description:
-                            "祖先目录的参数、认证和脚本将用于后代接口。",
+                            "祖先目录的参数、认证和脚本将用于后代接口。请确认这些接口都值得信任。",
                           actions: [
                             { id: "cancel", label: "取消", role: "cancel" },
                             { id: "enable", label: "启用" },
@@ -146,7 +148,7 @@ export function ProjectParameters(p: {
                     gap: 4,
                     padding: 12,
                     borderWidth: 1,
-                    borderRadius: 6,
+                    borderRadius: cornerRadius,
                     borderColor: colors().line,
                   }}
                 >
@@ -260,7 +262,7 @@ export function ProjectParameters(p: {
                     value={scripts()?.[pair()[0]] || ""}
                     change={(value) =>
                       write("globalScripts", "folderScripts", {
-                        ...scripts(),
+                        ...(scripts() ?? { enabled: false }),
                         [pair()[0]]: value,
                       })
                     }

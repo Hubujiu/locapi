@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apipost × Local API 界面核对表</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172337;
+      --muted: #4b5d75;
+      --line: #dbe3f0;
+      --panel: #f2f5fb;
+      --paper: #fff;
+      --blue: #3052b3;
+      --blue-soft: #eaf0ff;
+      --green: #176647;
+      --green-soft: #e5f4ea;
+      --amber: #81541e;
+      --amber-soft: #fbf0df;
+      font: 15px/1.6 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--panel); }
+    a { color: var(--blue); }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    header { background: var(--paper); border-bottom: 1px solid var(--line); }
+    .intro { max-width: 1640px; padding: 36px clamp(16px, 4vw, 64px) 28px; margin: auto; }
+    h1 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 38px); line-height: 1.25; letter-spacing: -.025em; }
+    h2, h3, p { margin-top: 0; }
+    .intro p { margin: 6px 0 0; color: var(--muted); }
+    #totals { margin-top: 18px; color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+    .capture-info { max-width: 880px; margin: 15px 0 0; border: 0; background: transparent; }
+    .capture-info summary { padding: 0; color: var(--blue); font-size: 13px; }
+    .capture-info p { font-size: 13px; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; max-width: 1640px; margin: auto; padding: 24px clamp(16px, 4vw, 64px) 64px; }
+    aside { align-self: start; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; }
+    aside h2 { margin-bottom: 8px; font-size: 14px; color: var(--muted); }
+    nav { display: grid; gap: 2px; }
+    nav a { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; text-decoration: none; border-radius: 6px; color: var(--ink); }
+    nav a:hover { background: var(--blue-soft); }
+    nav small { color: var(--muted); white-space: nowrap; }
+    .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .filters label { display: grid; gap: 3px; color: var(--muted); font-size: 13px; }
+    .filters label:first-child { flex: 1 1 300px; }
+    .review-batches ul { margin: 0; padding: 0 24px 14px 36px; }
+    .review-batches li + li { margin-top: 8px; }
+    input, select { min-height: 42px; border: 1px solid #a9b9d1; border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; padding: 0 12px; }
+    details { margin-bottom: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; scroll-margin-top: 12px; }
+    summary { cursor: pointer; padding: 13px 16px; font-size: 16px; font-weight: 650; }
+    summary small { margin-left: 12px; color: var(--muted); font-weight: 400; }
+    .page-body { padding: 0 16px 12px; }
+    .route { color: var(--muted); margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+    thead { background: var(--panel); }
+    tbody th { width: 21%; }
+    td p, tbody th p { margin: 4px 0 0; color: var(--muted); font-weight: 400; }
+    td ul { padding-left: 16px; margin: 0; }
+    td li + li { margin-top: 4px; }
+    .photo { display: block; color: inherit; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); text-decoration: none; }
+    .photo + .photo { margin-top: 8px; }
+    .photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--panel); }
+    .photo span { display: block; padding: 4px 7px; color: var(--blue); font-size: 12px; }
+    .empty { color: var(--muted); }
+    .status { display: inline-block; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px; font-size: 12px; background: var(--panel); color: var(--muted); }
+    .status + .status { margin-inline-start: 5px; }
+    .status.paired { color: var(--blue); background: var(--blue-soft); }
+    .status.gap, .status.different { color: var(--amber); background: var(--amber-soft); }
+    .status.refined { color: var(--green); background: var(--green-soft); }
+    [hidden] { display: none !important; }
+    @media (max-width: 970px) {
+      aside { position: static; max-height: 150px; }
+      nav { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+      .layout { grid-template-columns: 1fr; }
+      tbody th { width: auto; }
+    }
+    @media (max-width: 690px) {
+      table, tbody { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+      tbody th, td:last-child { grid-column: 1 / -1; }
+      td, tbody th { display: block; padding: 8px 4px; border-top: 0; }
+      td[data-label]::before { display: block; content: attr(data-label); color: var(--muted); margin-bottom: 4px; }
+    }
+  </style>
+  <script src="checklist.js?v=117" defer></script>
+  <script src="report.js?v=5" defer></script>
+</head>
+<body>
+  <header>
+    <div class="intro">
+      <h1>Apipost × Local API 界面核对表</h1>
+      <p>2026 年 12 月 6 日 · Windows 原生实机 · Apipost 单机版 2.0.1 · Local API 0.1.1（从 <code>d3b193c8c51c</code> 的当前工作树构建）</p>
+      <p>首轮窗口分别为 1280 × 932 与 1440 × 960。照片保留用于核对的隔离测试目录，遮挡个人路径、设备序列号、分享地址与授权标识。点击缩略图可看原尺寸。</p>
+      <p id="totals" aria-live="polite"></p>
+      <p id="followup-total"></p>
+      <details class="capture-info">
+        <summary>截图与构建信息</summary>
+        <p>首遍照片记录该场景首次实拍，较晚取证的场景使用当时的工作树构建。二遍照片包含修整后或重开后的实拍。待核项列出尚需取证的条件。</p>
+        <p>数据模型列表二遍实拍使用界面资源包 <code>2FCBAD7CA4C9</code>，模型目录表单最终复验使用 <code>5DCAF4F46FBE</code>。HTTP 后置数据库入口使用 <code>F864328D43C2</code>，说明库和预置回收项使用 <code>B79EEE2CFED0</code>。</p>
+        <p>Cookie 编辑器的新版界面资源包为 <code>F51AD38558D44</code>，窄窗回焦复验使用 <code>E410B3206743</code>。原版目录中同名环境的复验使用 <code>7345465CB745</code>，响应 Cookie 窄窗复验使用 <code>3156F758DFB4</code> 和 <code>C046182646C8</code>。连接失败控制台复验使用 <code>9C2AF6C40768</code>。</p>
+        <p>局部数据模型导出使用界面资源包 <code>17D63B942482</code>，分别检查 Windows 保存的字节数、原版回读和同名模型的字段结构。</p>
+        <p>Postman 局部导出在 716 × 612 窗口中复验，使用界面资源包 <code>92442F879FE5</code>。两次实际保存的 Collection 2.1 文件逐字节一致。</p>
+        <p>项目列表的 Hover 和键盘复验使用界面资源包 <code>E21678A42A78</code>，通过独立的 14 项目样本检查滚动、长名称和选择。</p>
+        <p>创建项目的相对路径校验和实际写入使用界面资源包 <code>A46C01E3CCC7</code>，生成的数据保留在隔离测试目录。</p>
+        <p>同名项目二遍实拍使用界面资源包 <code>45356787C47E</code>，核对双项目目录、键盘激活及编辑描述后的即时搜索。</p>
+        <p>标签溢出菜单和 Hover 使用界面资源包 <code>7327B15F0600</code>。回焦、欢迎页、项目切换与用例抽屉复验使用 <code>B92D54AE20CD</code>。</p>
+        <p>HTTP 响应分隔条的宽窗实拍使用界面资源包 <code>202D745B1FCB</code>，最终短窗工具栏和 GBK 复制复验使用 <code>6AEDE51F1FB1</code>。两端均请求本机 75 字节的合成 GBK 响应。</p>
+        <p>全部接口的最终宽窄窗及批量状态键盘复验使用 Windows 运行包 SHA-256 前缀 <code>4948557B141D</code>。批量写入仅涉及两个隔离样本，复验后恢复可见状态。</p>
+        <p>筛选条件与空态复拍使用 Windows 运行包前缀 <code>FBA51C80D445</code>，目录内列表的最终窄窗复验使用 <code>5C14A095A7ED</code>。</p>
+        <p>请求参数和响应标签的窄窗溢出、更多菜单及键盘回焦使用 Windows 界面字节码 <code>AB453483168A</code> 复验。</p>
+        <p>窄窗字号、设置分类和矮响应区使用 Windows 界面字节码 <code>7A16D924C59D</code> 复验，Workbench 最窄复验窗口为 520 × 420。</p>
+        <p>系统动画开关、夜空对比主题与最终双色滑块使用 Windows 界面字节码 <code>B062885C9C91</code> 复拍。系统证据另附开关及还原画面。</p>
+        <p>真实 Apipost JSON 回读和 Windows 导入预览半选、必需依赖复验使用隔离项目，最终界面字节码 <code>976A980590D2</code>。</p>
+        <p>接口状态色板和深色对比度使用 Windows 界面字节码 <code>2606FC86EF59</code>，窄窗工具栏分别在 960 × 652 和 652 × 652 窗口取证。</p>
+        <p>配置状态与改名刷新取证使用独立项目副本及 Windows 运行包 <code>EA78AB762629</code>，拖动、键盘与关闭重开复验使用 <code>1DD70146CA53</code>。</p>
+        <p>HTTP 设计的搜索、模型引用和回焦实测使用 Windows 运行包 <code>F8F3FA968B18</code>。最后一版的窄窗、进程重启和 200／404 响应复验使用 <code>36F6F9EBC789</code>。两侧使用同名的本机合成接口与数据模型。</p>
+        <p>Path 绑定及 XML 展开首拍使用 Windows 运行包 <code>B6E565337791</code>。紧凑响应表单、404 XML 编辑、预览和项目重载复验使用 <code>92FB80B7FCB8</code>。两侧使用同一合成路径、A42 和 404 XML 样本。</p>
+        <p>响应格式、查找替换、命名示例和窄窗溢出复验使用 Windows 运行包 <code>8DE7CE7496CE</code>。回收站原版实拍使用隔离项目的 Audit Trash Fixture，拍摄后恢复并重新打开。</p>
+        <p>二进制响应示例使用 Windows 运行包 <code>97FE9789062C</code>，通过回环请求核对 HTTP 状态、媒体和原始响应字节。</p>
+        <p>二进制展开编辑复验使用 Windows 运行包 <code>0B88A27EEFB3</code>，Local API 窗口为 716 × 613。</p>
+        <p>二进制 Mock 预览与解除关联使用 Windows 运行包 <code>A2A9156C6465</code>，保存前后均以回环读取原始响应字节。</p>
+        <p>独立 Mock 调试标签和二进制下载复验使用 Windows 运行包 <code>9A180E5F2D19</code>。</p>
+        <p>回收站跨页恢复使用 Windows 运行包 <code>D8CFAF4FA10B</code>，两侧均在 960 × 640 窗口核对 12 条同名合成接口。</p>
+        <p>2026 年 12 月 7 日补拍数据字典导入。Local API 二遍使用 Windows 运行包 <code>D04A19354A0A</code>。</p>
+        <p>数据字典 JSON 校验和显式类型另用 Windows 界面字节码 <code>036035296B63</code> 复拍。</p>
+        <p>字典临时数据和复用使用 Windows 界面字节码 <code>4490195DE6B9</code> 复拍。</p>
+        <p>字典从已保存接口提取在宽窗完成确认保存，最终 Windows 界面字节码 <code>39C32DB7174A</code> 在 960 × 640 复拍重开、菜单悬停、跨筛选勾选和重复项。</p>
+        <p>GET Schema 提取范围与键盘回焦使用 Windows 界面字节码 <code>88D6E656DCB1</code> 复拍。</p>
+        <p>字典建表 SQL 预览与回焦使用 Windows 界面字节码 <code>9C637A2C417C</code> 复拍。</p>
+        <p>字典 MySQL 会话、表选择和保存使用 Windows 界面字节码 <code>FA4110CB21CB</code> 复拍。</p>
+        <p>字典 Key-Value 格式说明、命名和部分导入使用 Windows 界面字节码 <code>30A025DD98C2</code> 复拍。</p>
+        <p>系统内置字典的分页、搜索和项目开关使用 Windows 界面字节码 <code>0F7916907933</code> 复拍。接口字典空态使用 <code>96C65791EFC0</code> 复拍。</p>
+        <p>调试 Query 的内置说明预览和失焦补全使用 Windows 界面字节码 <code>2879C79B441E</code> 复拍。</p>
+        <p>字典搜索悬停及鼠标回焦使用 Windows 界面字节码 <code>84B3227403FA</code> 复拍。最终窄窗键盘和空态使用 <code>6C9C606D2442</code> 复拍。</p>
+        <p>字典导入动效使用 <code>6C9C606D2442</code> 拍摄系统开关对照，<code>A9972EE8FC19</code> 拍摄最终输入、预览和退出状态。</p>
+        <p>字典工作区入口使用 <code>6900C3E112EB</code> 复拍，模型草稿连续切页与数据库返回分别使用 <code>426E8D6F1D18</code> 和 <code>EE953EB494F0</code>。</p>
+        <p>抽屉进退场共用逻辑修整后，使用 Windows 界面字节码 <code>99580ECDF4D2</code> 复拍设置、用例、生成代码、状态管理和版本管理。测试后恢复 Windows 动画效果。</p>
+        <p>HTTP 历史记录第二遍使用 Windows 界面字节码 <code>FCAE06584122</code>，在 716 × 612 检查折叠、子页、回焦、搜索与保存。两端请求同一 127.0.0.1 合成接口。</p>
+        <p>HTTP 自动请求头使用 Windows 界面字节码 <code>A7F801901630</code>。从实际请求、历史预览和导出 JSON 对照回环服务收到的头，并保留原隔离项目复验旧历史。</p>
+        <p>历史 Cookie 与日志的最终 Windows 界面字节码为 <code>DA49CA66211C</code>。复验了 716 × 612 和 520 × 420、键盘滚动、原始值以及重启后读回与导出。</p>
+        <p>HTTP 生成代码的最窄窗口和键盘回焦使用 Windows 界面字节码 <code>C6F5A7E04EB1</code>。双端使用含 16 个查询参数的本机样本。</p>
+        <p>同一构建另在 520 × 436 逐项复验了 HTTP 生成代码的全部 35 个客户端。Apipost 使用 960 × 640。两侧均展示同一回环请求的生成预览。</p>
+        <p>HTTP 版本对比、标签及还原使用 Windows 界面字节码 <code>DBE178039043</code>。Local API 使用 960 × 640 和 520 × 420，Apipost 使用 960 × 640，两端均使用隔离的合成接口。</p>
+        <p>接口属性的选项编辑与校验回读使用 Windows 界面字节码 <code>F9BEF368505E</code>。Local API 使用 1440 × 960，Apipost 使用 960 × 640 及最大化窗口，宽窗的局部截图保留了被核对控件。</p>
+        <p>同一构建继续核对多选属性。Local API 从 1440 × 960 缩到约 722 × 578，Apipost 使用 960 × 640。双端在各自隔离接口保存并回读同一组选项。</p>
+        <p>Windows 可执行文件的 SHA-256 前缀为 <code>C657D3F0C7B1</code>、<code>18D015ACD0DA</code>、<code>10269B22AD08</code>、<code>C12868C9D348</code>、<code>74E1A02F5D0C</code>、<code>D04A19354A0A</code>。后续 Windows 界面资源包前缀为 <code>5CCE5474ACBA</code>、<code>3363FA353BAA</code>、<code>E8D3291DD117</code>、<code>486683F78F23</code>、<code>F2178EC6AA53</code>、<code>E81C3911BF36</code>、<code>81F575F083D1</code>、<code>D59FA0C82C30</code>、<code>50E197D68E6C</code>、<code>4BB2CAD508BA</code>、<code>15EBED6E0744</code>、<code>54B82DED3F3D9</code>、<code>5102869DAEAA</code>、<code>740C74D93252</code>、<code>BE15C714D7D7</code>、<code>BE13598388B5</code>、<code>6EF8E5E09C68</code>、<code>F1A408D0844E</code>、<code>7F9705D7AD36</code>、<code>58B8BB651BB1</code>、<code>58990919CDF3</code>。接口、用例及压测通信使用仅监听 127.0.0.1 的合成服务。</p>
+      </details>
+    </div>
+  </header>
+  <div class="layout">
+    <aside>
+      <h2>页面目录</h2>
+      <nav id="pages" aria-label="页面目录"></nav>
+    </aside>
+    <main aria-label="验收清单">
+      <details class="review-batches" id="review-batches" open>
+        <summary>按共享路径修复和复验</summary>
+        <ul>
+          <li><strong>抽屉、弹窗和回焦。</strong> 通用侧栏与用例抽屉各自管理进退场，动画中断时走不同的完成流程。现已共用关闭逻辑，系统关闭动画时直接到最终状态。最近记录补拍了双端预览。Local API 新增请求与响应折叠，已复验键盘回焦和重开。
+            <a href="#state-desktop-appearance">设置</a> · <a href="#state-http-cases-drawer">用例</a> · <a href="#state-http-debug-code">生成代码</a> · <a href="#state-project-interface-status-compact-toolbar">状态管理</a> · <a href="#state-http-debug-versions-motion">版本管理</a> · <a href="#state-http-debug-version-comparison">版本对比</a> · <a href="#state-recent-history-roundtrip-detail">最近记录预览</a></li>
+          <li><strong>窄窗、字号和溢出。</strong> 用 120% 字号和窄窗一起检查页签、工具栏、字段表格与弹层，记录隐藏项的可达性、键盘回焦和恢复宽窗后的布局。
+            <a href="#state-desktop-appearance-font-compact">字号与设置分类</a> · <a href="#state-http-debug-param-tabs-narrow-overflow">请求参数页签</a> · <a href="#state-http-debug-response-empty-compact">矮响应区</a> · <a href="#state-http-debug-code-keyboard">生成代码键盘操作</a> · <a href="#http-code-clients">35 个客户端配对实拍</a></li>
+          <li><strong>字段校验和文件回读。</strong> 用同一组合成字段检查输入、预览、保存和重开，再用相同文件对照双侧导入导出及无效值处理。
+            <a href="#http-design">HTTP 设计</a> · <a href="#models">数据模型</a> · <a href="#state-project-import">项目导入</a></li>
+          <li><strong>运行结果、取消和持久化。</strong> 用可重复的回环样本核对成功、失败、取消及重开历史。HTTP 自动请求头已对照服务回显复验实时视图、历史和导出。
+            <a href="#state-recent-history-transport-headers">HTTP 自动请求头</a> · <a href="#http-cases">HTTP 用例</a> · <a href="#plans">执行计划</a> · <a href="#state-websocket-live">WebSocket</a></li>
+        </ul>
+      </details>
+      <div class="filters">
+        <label>搜索页面、组件或交互
+          <input id="search" type="search" placeholder="例如 Hover、回焦、SSH">
+        </label>
+        <label>核对状态
+          <select id="status-filter">
+            <option value="all">全部</option>
+            <option value="followup">仍有待核状态</option>
+            <option value="unpaired">状态尚未对齐</option>
+            <option value="missing-photos">待补双侧实拍</option>
+            <option value="different">场景或结果有差异</option>
+            <option value="gap">有差异</option>
+            <option value="refined">二遍已复验</option>
+          </select>
+        </label>
+      </div>
+      <p id="no-matches" hidden>没有符合筛选条件的行。</p>
+      <div id="checklist"></div>
+      <noscript>请在启用 JavaScript 的浏览器中打开核对表。</noscript>
+    </main>
+  </div>
+</body>
+</html>
