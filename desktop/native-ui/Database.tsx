@@ -412,6 +412,7 @@ export function DatabaseConnectionFields(p: {
                       options={[
                         { value: "password", label: "密码" },
                         { value: "privateKey", label: "私钥" },
+                        { value: "both", label: "密码 + 私钥" },
                       ]}
                       change={(sshAuth) =>
                         change({
@@ -424,8 +425,16 @@ export function DatabaseConnectionFields(p: {
                     />
                   </Pair>
                   <If
-                    when={d().sshAuth === "privateKey"}
-                    else={input("sshPassword", "SSH 密码", "", false, true)}
+                    when={
+                      d().sshAuth === "password" || d().sshAuth === "both"
+                    }
+                  >
+                    {() => input("sshPassword", "SSH 密码", "", false, true)}
+                  </If>
+                  <If
+                    when={
+                      d().sshAuth === "privateKey" || d().sshAuth === "both"
+                    }
                   >
                     {() => (
                       <View style={{ gap: 8 }}>

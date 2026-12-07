@@ -151,12 +151,18 @@ export function readConnection(
       port,
       username: d.sshUser.trim(),
       hostKeySHA256: d.fingerprint.trim(),
-      ...(d.sshAuth === "privateKey"
+      ...(d.sshAuth === "both"
         ? {
+            password: d.sshPassword,
             privateKey: d.privateKey,
             ...(d.passphrase && { passphrase: d.passphrase }),
           }
-        : { password: d.sshPassword }),
+        : d.sshAuth === "privateKey"
+          ? {
+              privateKey: d.privateKey,
+              ...(d.passphrase && { passphrase: d.passphrase }),
+            }
+          : { password: d.sshPassword }),
     };
   }
   return config;

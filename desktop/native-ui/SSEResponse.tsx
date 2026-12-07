@@ -9,12 +9,15 @@ import {
   signal,
   type ListRef,
 } from "nsh";
-import { jsonPathSegments } from "../../src/json-path.mjs";
 import {
   formatProtocolEventTime,
   wireEventData,
   wireEventName,
 } from "../../src/shared/protocol-tab-model.js";
+import {
+  SSE_AGGREGATE_FORMATS,
+  aggregateSSEEvents,
+} from "../../src/shared/sse-aggregation.js";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import { WirePanelTabs } from "./WirePanelTabs";
 import { WireResponseCode as ResponseCode } from "./WireResponseCode";
@@ -41,22 +44,6 @@ const responsePanels: [string, string][] = [
 ];
 const bar = { ...row, gap: 7, minHeight: 36, paddingHorizontal: 8 };
 const encoder = new TextEncoder();
-const openAITextPath = ["choices", "0", "delta", "content"];
-
-function eventTextAtPath(data: string, segments: string[]) {
-  let value: unknown;
-  try {
-    value = JSON.parse(data);
-  } catch {
-    return "";
-  }
-  for (const segment of segments) {
-    if (!value || typeof value !== "object" || !Object.hasOwn(value, segment))
-      return "";
-    value = (value as Record<string, unknown>)[segment];
-  }
-  return typeof value === "string" ? value : "";
-}
 
 export function SSEResponse(p: { w: Workspace; tab: Wire }) {
   const { w, tab } = p;
@@ -88,29 +75,15 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
     events().filter((entry) => entry.direction === "received");
   const chosen = () =>
     events().find((entry) => entry.id === eventId()) || events().at(-1);
-  const lookup = computed(() => {
-    if (format() !== "path") return { segments: openAITextPath, error: "" };
-    const value = path().trim();
-    if (value) {
-      try {
-        return { segments: jsonPathSegments(value), error: "" };
-      } catch {
-        return { segments: [], error: caption("请输入有效的 JSON 路径") };
-      }
-    }
-    return { segments: [], error: caption("请输入要提取的 JSON 路径") };
-  });
+  const aggregated = computed(() =>
+    aggregateSSEEvents(successful(), { format: format(), path: path() }),
+  );
   const source = computed(() => {
     if (!aggregate()) {
       const event = chosen();
       return event ? wireEventData(event) : "";
     }
-    const data = successful().map(wireEventData);
-    if (format() === "raw") return data.join("");
-    const { segments, error } = lookup();
-    return error
-      ? ""
-      : data.map((frame) => eventTextAtPath(frame, segments)).join("");
+    return aggregated().text;
   });
   const pretty = computed(() =>
     aggregate() && format() !== "raw" ? null : prettyResponseJSON(source()),
@@ -118,8 +91,12 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
   const aggregateMessage = () =>
     format() === "raw"
       ? ""
-      : lookup().error || (source() ? "" : caption("当前事件中没有匹配的文本"));
-  const invalidPath = () => Boolean(lookup().error && path().trim());
+      : aggregated().pathError
+        ? caption(aggregated().pathError)
+        : !source() && !aggregated().errors.length
+          ? caption("当前事件中没有匹配的文本")
+          : "";
+  const invalidPath = () => Boolean(aggregated().pathError && path().trim());
   const responseHeaders = () =>
     (result()?.responseHeaders || []) as [string, string][];
   const status = () => {
@@ -363,11 +340,13 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
                   label={caption("聚合格式")}
                   value={format()}
                   change={format.set}
-                  options={[
-                    { value: "raw", label: caption("原始数据") },
-                    { value: "openai", label: "OpenAI" },
-                    { value: "path", label: caption("JSON 文本字段") },
-                  ]}
+                  options={SSE_AGGREGATE_FORMATS.map((item) => ({
+                    value: item.value,
+                    label:
+                      item.value === "raw" || item.value === "path"
+                        ? caption(item.label)
+                        : item.label,
+                  }))}
                   popupMinWidth={148}
                   fontSize={12}
                   style={{
@@ -408,6 +387,45 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
                   }
                 />
               </View>
+              <If when={format() !== "raw" && aggregated().done}>
+                {() => (
+                  <View
+                    testID="sse-aggregate-status"
+                    style={{ paddingHorizontal: 8, paddingBottom: 4 }}
+                  >
+                    <Label size={11} color={colors().green}>
+                      {caption(
+                        `流已结束（${aggregated().finishReason || "done"}）`,
+                      )}
+                    </Label>
+                  </View>
+                )}
+              </If>
+              <If when={format() !== "raw" && aggregated().errors.length > 0}>
+                {() => (
+                  <View
+                    testID="sse-aggregate-error"
+                    role="alert"
+                    style={{ paddingHorizontal: 8, paddingBottom: 6, gap: 2 }}
+                  >
+                    <Each
+                      of={
+                        aggregated().errors as Array<{
+                          eventId?: string;
+                          eventName: string;
+                          message: string;
+                        }>
+                      }
+                    >
+                      {(err) => (
+                        <Label wrap size={11} color={colors().red}>
+                          {caption("流式错误：") + err().message}
+                        </Label>
+                      )}
+                    </Each>
+                  </View>
+                )}
+              </If>
               <If when={aggregateMessage()}>
                 {(message) => (
                   <View

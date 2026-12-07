@@ -39,9 +39,11 @@ export function databaseSSHConfig(input) {
     /[\x00-\x1f]/.test(input.username)
   )
     throw Error("SSH 用户名无效");
-  const hasPassword = Object.hasOwn(input, "password"),
-    hasKey = Object.hasOwn(input, "privateKey");
-  if (hasPassword === hasKey) throw Error("SSH 必须且只能提供密码或私钥之一");
+  const hasPassword =
+      Object.hasOwn(input, "password") && input.password !== undefined,
+    hasKey =
+      Object.hasOwn(input, "privateKey") && input.privateKey !== undefined;
+  if (!hasPassword && !hasKey) throw Error("SSH 必须提供密码或私钥");
   for (const key of ["password", "privateKey", "passphrase"])
     if (
       input[key] !== undefined &&
@@ -50,6 +52,8 @@ export function databaseSSHConfig(input) {
       throw Error("SSH 认证字段无效");
   if (hasPassword && typeof input.password !== "string")
     throw Error("SSH 密码必须是字符串");
+  if (hasPassword && hasKey && !input.password.length)
+    throw Error("SSH 组合认证密码不能为空");
   if (hasKey && typeof input.privateKey !== "string")
     throw Error("SSH 私钥必须是字符串");
   if (hasKey && !input.privateKey.trim()) throw Error("SSH 私钥为空");
@@ -76,14 +80,60 @@ export function databaseSSHConfig(input) {
     port,
     username: input.username,
     hostKeySHA256: "SHA256:" + pin,
-    ...(hasPassword
-      ? { password: input.password }
-      : {
+    ...(hasPassword ? { password: input.password } : {}),
+    ...(hasKey
+      ? {
           privateKey: input.privateKey,
           ...(input.passphrase !== undefined
             ? { passphrase: input.passphrase }
             : {}),
-        }),
+        }
+      : {}),
+  };
+}
+
+function createCombinedSSHAuthHandler(config) {
+  let lastAttempt = null;
+  const succeeded = new Set();
+  const failed = new Set();
+  return (methodsLeft, partialSuccess, next) => {
+    if (lastAttempt !== null) {
+      if (partialSuccess) {
+        succeeded.add(lastAttempt);
+        failed.clear();
+      } else {
+        failed.add(lastAttempt);
+      }
+    }
+    const allowed =
+      Array.isArray(methodsLeft) && methodsLeft.length > 0
+        ? methodsLeft
+        : ["publickey", "password"];
+    for (const method of ["publickey", "password"]) {
+      if (
+        !allowed.includes(method) ||
+        succeeded.has(method) ||
+        failed.has(method)
+      )
+        continue;
+      lastAttempt = method;
+      if (method === "publickey") {
+        return next({
+          type: "publickey",
+          username: config.username,
+          key: config.privateKey,
+          ...(config.passphrase !== undefined
+            ? { passphrase: config.passphrase }
+            : {}),
+        });
+      }
+      return next({
+        type: "password",
+        username: config.username,
+        password: config.password,
+      });
+    }
+    return next(false);
   };
 }
 export async function openDatabaseSSH(input, { signal } = {}) {
@@ -207,8 +257,19 @@ export async function openDatabaseSSH(input, { signal } = {}) {
         );
       });
       const { hostKeySHA256, ...credentials } = config;
+      const combined =
+        credentials.password !== undefined &&
+        credentials.privateKey !== undefined;
+      const connectOptions = combined
+        ? {
+            host: credentials.host,
+            port: credentials.port,
+            username: credentials.username,
+            authHandler: createCombinedSSHAuthHandler(credentials),
+          }
+        : credentials;
       client.connect({
-        ...credentials,
+        ...connectOptions,
         sock: socket,
         readyTimeout: 3000,
         keepaliveInterval: 1000,

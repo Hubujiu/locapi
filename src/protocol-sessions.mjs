@@ -15,6 +15,7 @@ import { StringDecoder } from "node:string_decoder";
 import { protocolPayload } from "./protocol-payload.mjs";
 import { openWebSocket } from "./websocket-client.mjs";
 import {
+  boundedNDJSONParser,
   boundedSSEParser,
   assertSSEHandshake,
   sseEventText,
@@ -323,14 +324,16 @@ export class ProtocolSessions {
           });
           session.status = response.status;
           session.responseHeaders = [...response.headers];
-          assertSSEHandshake(response);
+          const framing = assertSSEHandshake(response);
           if (session.state !== "connecting") {
             session.controller.abort();
             return;
           }
           session.state = "open";
           const events = [];
-          const parser = boundedSSEParser(
+          const parser = (
+            framing === "ndjson" ? boundedNDJSONParser : boundedSSEParser
+          )(
             (event) => {
               if (session.state !== "open") return;
               const text = sseEventText(event);
