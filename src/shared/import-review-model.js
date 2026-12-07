@@ -10,6 +10,17 @@ export const kindLabels = {
   model: "数据模型",
   folder: "目录",
   environment: "环境",
+  globals: "项目服务与配置",
+};
+export const previewFormatTitles = {
+  openapi: "预览 Swagger / OpenAPI",
+  apipost: "预览 Apipost",
+  apifox: "预览 Apifox",
+  yapi: "预览 YApi",
+  har: "预览 HAR",
+  insomnia: "预览 Insomnia",
+  apidoc: "预览 Apidoc",
+  auto: "预览导入文件",
 };
 export const apipostImportKinds = {
   ...kindLabels,
@@ -34,18 +45,45 @@ export const actionLabels = {
 const validCount = (value) => Number.isSafeInteger(value) && value >= 0;
 const MAX_FILE = 1024 * 1024;
 
+const formatFileRules = {
+  apipost: {
+    pattern: /\.json$/i,
+    message: "请选择不超过 1 MiB 的本地 Apipost JSON 文件",
+  },
+  apifox: {
+    pattern: /\.json$/i,
+    message: "请选择不超过 1 MiB 的本地 Apifox JSON 文件",
+  },
+  yapi: {
+    pattern: /\.json$/i,
+    message: "请选择不超过 1 MiB 的本地 YApi JSON 文件",
+  },
+  har: {
+    pattern: /\.(har|json)$/i,
+    message: "请选择不超过 1 MiB 的本地 HAR 或 JSON 文件",
+  },
+  insomnia: {
+    pattern: /\.(json|ya?ml)$/i,
+    message: "请选择不超过 1 MiB 的本地 Insomnia JSON 或 YAML 文件",
+  },
+  apidoc: {
+    pattern: /\.json$/i,
+    message: "请选择不超过 1 MiB 的本地 Apidoc JSON 文件",
+  },
+  auto: {
+    pattern: /\.(json|ya?ml|har)$/i,
+    message: "请选择不超过 1 MiB 的本地 JSON、YAML 或 HAR 文件",
+  },
+  openapi: {
+    pattern: /\.(json|ya?ml)$/i,
+    message: "请选择不超过 1 MiB 的本地 Swagger / OpenAPI JSON 或 YAML 文件",
+  },
+};
+
 export async function readDefinitionFileReviewInput(file, format) {
-  const apipost = format === "apipost";
-  if (
-    !(apipost ? /\.json$/i : /\.(json|ya?ml)$/i).test(file.name) ||
-    file.size < 1 ||
-    file.size > MAX_FILE
-  )
-    throw Error(
-      apipost
-        ? "请选择不超过 1 MiB 的本地 Apipost JSON 文件"
-        : "请选择不超过 1 MiB 的本地 Swagger / OpenAPI JSON 或 YAML 文件",
-    );
+  const rule = formatFileRules[format] || formatFileRules.openapi;
+  if (!rule.pattern.test(file.name) || file.size < 1 || file.size > MAX_FILE)
+    throw Error(rule.message);
   const bytes = await file.arrayBuffer();
   if (bytes.byteLength !== file.size)
     throw Error("文件读取结果已变化，请重新选择");
@@ -175,7 +213,7 @@ export function importReviewPresentation(
   canApply,
   translate = (value) => value,
 ) {
-  const apipost = input.format === "apipost";
+  const apipost = input.format !== "openapi";
   const labels = apipost ? apipostImportKinds : kindLabels;
   const groups = new Map();
   for (const row of preview.items) {

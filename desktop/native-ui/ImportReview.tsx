@@ -5,6 +5,7 @@ import {
   importReviewPresentation,
   actionLabels,
   kindLabels,
+  previewFormatTitles,
 } from "../../src/shared/import-review-model.js";
 import { Button, Label, caption, colors, row } from "./controls";
 import { ShareCheck } from "./SharePicker";
@@ -19,6 +20,16 @@ export function ImportReview(p: {
   filename: string;
   scope: any;
   keys: string[];
+  serverCandidates?: RecordData[];
+  serverMode?: "inline" | "services" | "environments";
+  selectedServers?: number[];
+  defaultServer?: number;
+  changeServers?: (next: {
+    mode?: "inline" | "services" | "environments";
+    selected?: number[];
+    defaultIndex?: number;
+  }) => void;
+  canRefresh?: boolean;
   current: boolean;
   ready: boolean;
   busy: boolean;
@@ -46,6 +57,25 @@ export function ImportReview(p: {
     p.change(
       p.keys.includes(key) ? p.keys.filter((v) => v !== key) : [...p.keys, key],
     );
+  const candidates = () =>
+    p.format === "openapi" && Array.isArray(p.serverCandidates)
+      ? p.serverCandidates
+      : [];
+  const chosenServers = () => p.selectedServers || [];
+  const serverMode = () => p.serverMode || "inline";
+  const toggleServer = (index: number, bindable: boolean) => {
+    if (!p.changeServers || p.busy) return;
+    if (serverMode() === "inline") {
+      p.changeServers({ selected: [index], defaultIndex: index });
+      return;
+    }
+    if (!bindable) return;
+    const current = chosenServers();
+    const next = current.includes(index)
+      ? current.filter((v) => v !== index)
+      : [...current, index];
+    p.changeServers({ selected: next });
+  };
   const summary = (kind: string) =>
     kind === "selected"
       ? caption("资源") + "（" + p.keys.length + "/" + total() + "）"
@@ -57,7 +87,7 @@ export function ImportReview(p: {
         model().count(kind) +
         "）";
   const action = ({ choice, row: item }: RecordData) => {
-    if (p.scope && !p.current) return caption("待更新");
+    if ((p.scope || candidates().length) && !p.current) return caption("待更新");
     if (p.scope && item.action === "skip" && item.reason === "not_selected")
       return caption("未选");
     const label = caption((actionLabels as RecordData)[item.action]);
@@ -86,10 +116,12 @@ export function ImportReview(p: {
       .filter(Boolean)
       .join(" ");
   let heading: any;
+  const dialogTitle =
+    (previewFormatTitles as RecordData)[p.format] || "预览导入文件";
   return (
     <ProjectDialog
       fileReview
-      title={p.format === "apipost" ? "预览 Apipost" : "预览 Swagger / OpenAPI"}
+      title={dialogTitle}
       width={818}
       height={671}
       submitLabel="确认导入"
@@ -146,7 +178,122 @@ export function ImportReview(p: {
             (_, key) => (key === "file" ? p.filename : p.owner),
           )}
         </Label>
-        <If when={p.scope}>
+        <If when={candidates().length > 0 && !!p.changeServers}>
+          {() => (
+            <View
+              testID="import-openapi-servers"
+              style={{
+                marginTop: 8,
+                marginBottom: 8,
+                padding: 10,
+                borderWidth: 1,
+                borderColor: colors().line,
+                borderRadius: cornerRadius,
+                backgroundColor: colors().panel,
+                gap: 8,
+              }}
+            >
+              <View
+                style={{
+                  ...row,
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 8,
+                }}
+              >
+                <Label bold>{caption("OpenAPI 服务与环境（servers）")}</Label>
+                <View style={{ ...row, flexWrap: "wrap", gap: 6 }}>
+                  <Button
+                    id="openapi-server-mode-inline"
+                    outline={serverMode() !== "inline"}
+                    primary={serverMode() === "inline"}
+                    label={caption("仅展开地址")}
+                    disabled={p.busy}
+                    onPress={() => p.changeServers!({ mode: "inline" })}
+                  />
+                  <Button
+                    id="openapi-server-mode-services"
+                    outline={serverMode() !== "services"}
+                    primary={serverMode() === "services"}
+                    label={caption("保存为项目服务")}
+                    disabled={p.busy}
+                    onPress={() => p.changeServers!({ mode: "services" })}
+                  />
+                  <Button
+                    id="openapi-server-mode-environments"
+                    outline={serverMode() !== "environments"}
+                    primary={serverMode() === "environments"}
+                    label={caption("保存为项目环境")}
+                    disabled={p.busy}
+                    onPress={() => p.changeServers!({ mode: "environments" })}
+                  />
+                </View>
+              </View>
+              <View style={{ gap: 4 }}>
+                <Each of={candidates()} key={(item: any) => String(item.index)}>
+                  {(item: any) => (
+                    <View
+                      style={{
+                        ...row,
+                        gap: 8,
+                        minHeight: 28,
+                        alignItems: "center",
+                      }}
+                    >
+                      <ShareCheck
+                        size={16}
+                        label={item().name + " " + item().url}
+                        on={chosenServers().includes(item().index)}
+                        disabled={
+                          p.busy ||
+                          (serverMode() !== "inline" && !item().bindable)
+                        }
+                        change={() =>
+                          toggleServer(item().index, !!item().bindable)
+                        }
+                      />
+                      <View
+                        testID={"openapi-server-" + item().index}
+                        style={{ flex: 1, minWidth: 0, cursor: "pointer" }}
+                        onPress={() =>
+                          toggleServer(item().index, !!item().bindable)
+                        }
+                      >
+                        <Label wrap size={12}>
+                          {item().name + " · " + item().url}
+                        </Label>
+                      </View>
+                      <If
+                        when={
+                          serverMode() !== "inline" &&
+                          chosenServers().includes(item().index)
+                        }
+                      >
+                        {() => (
+                          <Button
+                            id={"openapi-server-default-" + item().index}
+                            outline={p.defaultServer !== item().index}
+                            primary={p.defaultServer === item().index}
+                            label={
+                              p.defaultServer === item().index
+                                ? caption("默认绑定")
+                                : caption("设为默认")
+                            }
+                            disabled={p.busy}
+                            onPress={() =>
+                              p.changeServers!({ defaultIndex: item().index })
+                            }
+                          />
+                        )}
+                      </If>
+                    </View>
+                  )}
+                </Each>
+              </View>
+            </View>
+          )}
+        </If>
+        <If when={p.scope || candidates().length > 0}>
           {() => (
             <View>
               <View
@@ -158,26 +305,30 @@ export function ImportReview(p: {
                   paddingTop: 4,
                 }}
               >
-                <View style={{ ...row, gap: 3 }}>
-                  <ShareCheck
-                    size={16}
-                    label={caption(model().apipost ? "全选资源" : "全选接口")}
-                    on={all()}
-                    mixed={p.keys.length > 0 && !all()}
-                    disabled={p.busy}
-                    change={toggleAll}
-                  />
-                  <View
-                    onPress={() => {
-                      if (!p.busy) toggleAll();
-                    }}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <Label>
-                      {caption(model().apipost ? "全选资源" : "全选接口")}
-                    </Label>
-                  </View>
-                </View>
+                <If when={!!p.scope} else={<View />}>
+                  {() => (
+                    <View style={{ ...row, gap: 3 }}>
+                      <ShareCheck
+                        size={16}
+                        label={caption(model().apipost ? "全选资源" : "全选接口")}
+                        on={all()}
+                        mixed={p.keys.length > 0 && !all()}
+                        disabled={p.busy}
+                        change={toggleAll}
+                      />
+                      <View
+                        onPress={() => {
+                          if (!p.busy) toggleAll();
+                        }}
+                        style={{ cursor: "pointer" }}
+                      >
+                        <Label>
+                          {caption(model().apipost ? "全选资源" : "全选接口")}
+                        </Label>
+                      </View>
+                    </View>
+                  )}
+                </If>
                 <View style={{ ...row, gap: 8, flex: 1, minWidth: 0, justifyContent: "flex-end" }}>
                   <If when={!p.current}>
                     {() => (
@@ -187,7 +338,7 @@ export function ImportReview(p: {
                         color={colors().secondary}
                         style={{ flexShrink: 1, minWidth: 0 }}
                       >
-                        {caption("请更新预览以核对实际导入的依赖。")}
+                        {caption("请更新预览以核对实际导入的资源与依赖。")}
                       </Label>
                     )}
                   </If>
@@ -195,7 +346,11 @@ export function ImportReview(p: {
                     id="import-review-refresh"
                     outline
                     label={caption("更新预览")}
-                    disabled={p.busy || p.current || !p.keys.length}
+                    disabled={
+                      p.canRefresh !== undefined
+                        ? !p.canRefresh
+                        : p.busy || p.current || !p.keys.length
+                    }
                     onPress={p.refresh}
                   />
                 </View>

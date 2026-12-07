@@ -387,7 +387,17 @@ function importPreservedNativeInheritance(project, source, options) {
   Object.assign(project, draft);
   return project.requests;
 }
-import { openAPIServerURL } from "./openapi-server.mjs";
+import {
+  openAPIServerURL,
+  openAPIServerCandidates,
+  normalizeOpenAPIServerImportOptions,
+  openAPIServerStableId,
+} from "./openapi-server.mjs";
+import {
+  EXTRA_IMPORT_FORMATS,
+  detectExtraImportFormat,
+  importExtraFormat,
+} from "./extra-format-import.mjs";
 import { urlQueryTools } from "./script-url-query.mjs";
 
 // OpenAPI describes logical parameters, not an exact raw URI byte stream.
@@ -2270,7 +2280,7 @@ export function applyOperation(op, vars) {
       throw Error("仅支持声明式 set/uuid/timestamp/delete 前后置操作");
   }
 }
-export function importDocument(doc) {
+export function importDocument(doc, options = {}) {
   if (typeof doc === "string") {
     if (doc.trim().startsWith("curl ")) return [importCurl(doc)];
     doc = parseImportDocumentText(doc);
@@ -2279,6 +2289,7 @@ export function importDocument(doc) {
   if (isApipostDirectoryDocument(doc))
     throw Error("原版目录须使用完整项目导入以保留环境及资源");
   if (doc.openapi || doc.swagger) {
+    const serverOverride = options?.openAPIServerBinding;
     doc = resolveLocalReferences(retainNullableSources(doc));
     swagger2SecurityDefinitions(doc);
     const base = doc.host
@@ -2320,6 +2331,19 @@ export function importDocument(doc) {
           const selectedSecurity = Object.hasOwn(op, "security")
             ? op.security
             : doc.security;
+          const localServer = openAPIServerURL(op.servers, item.servers);
+          const resolvedUrl =
+            localServer !== undefined
+              ? localServer + path
+              : serverOverride?.serviceId
+                ? path
+                : (serverOverride?.inlineBase ??
+                    openAPIServerURL(doc.servers) ??
+                    base) + path;
+          const boundServiceId =
+            localServer === undefined && serverOverride?.serviceId
+              ? serverOverride.serviceId
+              : "";
           return normalizeRequest({
             ...(Array.isArray(selectedSecurity) && selectedSecurity.length === 0
               ? { inheritAuth: false }
@@ -2327,9 +2351,8 @@ export function importDocument(doc) {
             name: op.summary || op.operationId || path,
             sourceOperationId: op.operationId || "",
             method,
-            url:
-              (openAPIServerURL(op.servers, item.servers, doc.servers) ??
-                base) + path,
+            url: resolvedUrl,
+            ...(boundServiceId ? { serviceId: boundServiceId } : {}),
             openapiOperation: structuredClone({
               ...(swagger ? swagger.operation : op),
               ...((op.security ?? doc.security)
@@ -2636,6 +2659,22 @@ export function importDocument(doc) {
     return imported.requests.map(normalizeRequest);
   }
   if (Array.isArray(doc.requests)) return doc.requests.map(normalizeRequest);
+  const extraDetected = detectExtraImportFormat(doc);
+  if (extraDetected) {
+    const imported = importExtraFormat(doc, {
+      format: options?.format,
+      normalizeRequest,
+    });
+    if (
+      imported.documents.length ||
+      imported.dictionary.length ||
+      imported.environments.length ||
+      imported.servers.length ||
+      Object.keys(imported.globalVariables).length
+    )
+      throw Error("该文件包含环境、模型或文档，请使用完整项目导入");
+    return imported.requests;
+  }
   throw Error("无法识别导入格式");
 }
 function curlEncodedLiteral(value) {
@@ -3572,9 +3611,12 @@ export function importIntoProject(
     modelNameMode,
     inheritanceMode,
     postmanVariableMode: mode,
+    format,
+    openAPIServers,
   } = {},
 ) {
   validatePostmanOAuth2Project(project);
+  const serverOption = normalizeOpenAPIServerImportOptions(openAPIServers);
   const variableMode = postmanVariableMode(mode);
   const preserveInheritance =
     resolveInheritanceMode(inheritanceMode) === "preserve";
@@ -3598,7 +3640,8 @@ export function importIntoProject(
       sync ||
       mode !== undefined ||
       modelNameMode !== undefined ||
-      inheritanceMode !== undefined
+      inheritanceMode !== undefined ||
+      serverOption !== undefined
     )
       throw Error("Postman独立环境不支持同步或其他导入模式选项");
     const environment = importPostmanEnvironment(original, id);
@@ -3607,6 +3650,110 @@ export function importIntoProject(
     return [];
   }
   original = retainNullableSources(original);
+  const explicitExtraFormat =
+    typeof format === "string" && EXTRA_IMPORT_FORMATS.includes(format)
+      ? format
+      : undefined;
+  const fromDirectory = isApipostDirectoryDocument(original);
+  const detectedExtraFormat =
+    explicitExtraFormat ||
+    (!fromDirectory &&
+    !original?.openapi &&
+    !original?.swagger &&
+    !apipostDocument(original) &&
+    !(original?.info && Array.isArray(original?.item)) &&
+    !Array.isArray(original?.requests)
+      ? detectExtraImportFormat(original)
+      : null);
+  if (detectedExtraFormat) {
+    if (
+      preserveInheritance ||
+      modelNameMode !== undefined ||
+      mode !== undefined ||
+      serverOption !== undefined
+    )
+      throw Error("该外部格式不支持原生继承、模型命名或 OpenAPI 服务选项");
+    const extra = importExtraFormat(original, {
+      format: explicitExtraFormat,
+      normalizeRequest,
+    });
+    const mergedServers = structuredClone(project.servers || []);
+    for (const srv of extra.servers) {
+      const existing = mergedServers.find((item) => item.id === srv.id);
+      if (existing && !isDeepStrictEqual(existing, srv))
+        throw Error("导入服务标识冲突，请导入新项目: " + srv.name);
+      if (!existing) mergedServers.push(structuredClone(srv));
+    }
+    const mergedEnvironments = structuredClone(project.environments || []);
+    for (const env of extra.environments) {
+      const existing = mergedEnvironments.find((item) => item.id === env.id);
+      if (existing && !isDeepStrictEqual(existing, env))
+        throw Error("导入环境标识冲突，请导入新项目: " + env.name);
+      if (!existing) mergedEnvironments.push(structuredClone(env));
+    }
+    const mergedGlobals = { ...(project.globalVariables || {}) };
+    for (const [k, v] of Object.entries(extra.globalVariables)) {
+      if (
+        Object.hasOwn(mergedGlobals, k) &&
+        !isDeepStrictEqual(mergedGlobals[k], v)
+      )
+        throw Error("导入全局变量冲突: " + k);
+      mergedGlobals[k] = v;
+    }
+    const mergedDocs = mergeImportedDocuments(project, extra.documents, {
+      sync,
+    });
+    const mergedDictionary = structuredClone(project.dictionary || []);
+    const mergedComponents = structuredClone(project.openapiComponents || {});
+    if (extra.dictionary.length) {
+      mergedComponents.schemas ??= {};
+      for (const model of extra.dictionary) {
+        const existingModel = mergedDictionary.find((m) => m.id === model.id);
+        const existingSchema = mergedComponents.schemas[model.id];
+        if (
+          (existingModel &&
+            !isDeepStrictEqual(existingModel.schema, model.schema)) ||
+          (existingSchema !== undefined &&
+            !isDeepStrictEqual(existingSchema, model.schema))
+        )
+          throw Error("导入数据模型同名冲突，请导入新项目: " + model.name);
+        if (!existingModel) mergedDictionary.push(structuredClone(model));
+        mergedComponents.schemas[model.id] = structuredClone(model.schema);
+      }
+    }
+    const output = [];
+    for (const request of extra.requests) {
+      const index = sync
+        ? project.requests.findIndex(
+            (old) =>
+              !old.deletedAt &&
+              old.method === request.method &&
+              old.url === request.url,
+          )
+        : -1;
+      const value = {
+        ...request,
+        id: index >= 0 ? project.requests[index].id : id(),
+      };
+      if (index >= 0) project.requests[index] = value;
+      else project.requests.push(value);
+      output.push(value);
+    }
+    if (extra.folders.length)
+      project.folders = [
+        ...new Set([...(project.folders || []), ...extra.folders]),
+      ];
+    if (extra.servers.length) project.servers = mergedServers;
+    if (extra.environments.length) project.environments = mergedEnvironments;
+    if (Object.keys(extra.globalVariables).length)
+      project.globalVariables = mergedGlobals;
+    if (mergedDocs) project.documents = mergedDocs;
+    if (extra.dictionary.length) {
+      project.dictionary = mergedDictionary;
+      project.openapiComponents = mergedComponents;
+    }
+    return output;
+  }
   if (variableMode === "collection") {
     if (sync)
       throw Error("collection 模式不支持隐式同步，请作为独立collection导入");
@@ -3627,7 +3774,6 @@ export function importIntoProject(
     return next.requests;
   }
   if (preserveInheritance) validateResourceJSON(original);
-  const fromDirectory = isApipostDirectoryDocument(original);
   const directoryDocument = fromDirectory ? original : null;
   if (fromDirectory) original = assembleApipostDirectory(original);
   if (preserveInheritance) {
@@ -3722,12 +3868,103 @@ export function importIntoProject(
       };
     }
   }
+  let openAPIServerBinding;
+  let mergedOpenAPIServers;
+  let mergedOpenAPIEnvironments;
+  if (serverOption !== undefined) {
+    if (!original?.openapi && !original?.swagger)
+      throw Error("openAPIServers 选项仅支持 Swagger / OpenAPI 定义");
+    const candidates = openAPIServerCandidates(original);
+    const selected = serverOption.selectedIndices.map((idx) => {
+      const candidate = candidates[idx];
+      if (!candidate) throw Error("所选 OpenAPI 服务序号超出范围");
+      return candidate;
+    });
+    const defaultCandidate = candidates[serverOption.defaultIndex];
+    if (serverOption.mode === "inline") {
+      openAPIServerBinding = { inlineBase: defaultCandidate.url };
+    } else {
+      if (selected.some((item) => !item.bindable))
+        throw Error(
+          "所选 OpenAPI 服务地址必须为有效的 HTTP/HTTPS URL，不能包含模板变量或内嵌凭据",
+        );
+      mergedOpenAPIServers = structuredClone(project.servers || []);
+      mergedOpenAPIEnvironments = structuredClone(project.environments || []);
+      if (serverOption.mode === "services") {
+        const createdServices = selected.map((candidate) => ({
+          id: openAPIServerStableId("srv", `${candidate.url}\0${candidate.name}`),
+          name: candidate.name,
+          url: candidate.url,
+          index: candidate.index,
+        }));
+        for (const srv of createdServices) {
+          const entry = { id: srv.id, name: srv.name };
+          const existing = mergedOpenAPIServers.find((s) => s.id === srv.id);
+          if (existing && !isDeepStrictEqual(existing, entry))
+            throw Error("OpenAPI 服务标识冲突，请导入新项目: " + srv.name);
+          if (!existing) mergedOpenAPIServers.push(entry);
+          for (const env of mergedOpenAPIEnvironments) {
+            const existingUrl = env.serverUrls?.[srv.id];
+            if (existingUrl && existingUrl !== srv.url)
+              throw Error(
+                "当前环境已为该 OpenAPI 服务配置不同地址: " + srv.name,
+              );
+            env.serverUrls = { ...(env.serverUrls || {}), [srv.id]: srv.url };
+          }
+        }
+        const defaultService = createdServices.find(
+          (item) => item.index === serverOption.defaultIndex,
+        );
+        openAPIServerBinding = { serviceId: defaultService.id };
+      } else {
+        const title =
+          typeof original.info?.title === "string" && original.info.title.trim()
+            ? original.info.title.trim()
+            : "";
+        const sharedName = (
+          serverOption.serviceName ||
+          (title ? `${title} 服务` : "OpenAPI 服务")
+        ).slice(0, 200);
+        const sharedId = openAPIServerStableId(
+          "srv",
+          `env-group\0${sharedName}\0${selected.map((c) => c.url).join("\0")}`,
+        );
+        const sharedEntry = { id: sharedId, name: sharedName };
+        const existingSrv = mergedOpenAPIServers.find((s) => s.id === sharedId);
+        if (existingSrv && !isDeepStrictEqual(existingSrv, sharedEntry))
+          throw Error("OpenAPI 共享服务标识冲突，请导入新项目: " + sharedName);
+        if (!existingSrv) mergedOpenAPIServers.push(sharedEntry);
+        const ordered = [
+          defaultCandidate,
+          ...selected.filter((c) => c.index !== defaultCandidate.index),
+        ];
+        for (const candidate of ordered) {
+          const envEntry = {
+            id: openAPIServerStableId(
+              "env",
+              `${candidate.url}\0${candidate.name}`,
+            ),
+            name: candidate.name,
+            variables: { baseUrl: candidate.url },
+            serverUrls: { [sharedId]: candidate.url },
+          };
+          const existingEnv = mergedOpenAPIEnvironments.find(
+            (e) => e.id === envEntry.id,
+          );
+          if (existingEnv && !isDeepStrictEqual(existingEnv, envEntry))
+            throw Error("OpenAPI 环境标识冲突，请导入新项目: " + candidate.name);
+          if (!existingEnv) mergedOpenAPIEnvironments.push(envEntry);
+        }
+        openAPIServerBinding = { serviceId: sharedId };
+      }
+    }
+  }
   const importedDocuments = mergeImportedDocuments(project, legacy?.documents, {
     sync,
   });
   const requests = legacy
     ? legacy.requests.map(normalizeRequest)
-    : importDocument(document);
+    : importDocument(document, { openAPIServerBinding });
   if (fromDirectory)
     for (const request of requests)
       request.importNotes = [
@@ -3870,6 +4107,8 @@ export function importIntoProject(
       ...importedCaseFolders,
     ];
   if (importedComponents) project.openapiComponents = mergedComponents;
+  if (mergedOpenAPIServers) project.servers = mergedOpenAPIServers;
+  if (mergedOpenAPIEnvironments) project.environments = mergedOpenAPIEnvironments;
   if (legacy)
     project.folders = [
       ...new Set([...(project.folders || []), ...legacy.folders]),

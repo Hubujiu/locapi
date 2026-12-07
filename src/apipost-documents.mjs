@@ -35,10 +35,25 @@ export function importApipostDocument(node, folder, sourceProjectId) {
     "response",
     "method",
     "url",
+    "attribute_info",
+    "tags",
   ];
   if (
     Object.keys(node).some((key) => !fields.includes(key)) ||
     node.target_type !== "doc"
+  )
+    throw Error("Apipost文档含尚未支持字段，不会丢弃来源");
+  if (
+    node.attribute_info !== undefined &&
+    (!node.attribute_info ||
+      typeof node.attribute_info !== "object" ||
+      Array.isArray(node.attribute_info) ||
+      Object.keys(node.attribute_info).length)
+  )
+    throw Error("Apipost文档含尚未支持字段，不会丢弃来源");
+  if (
+    node.tags !== undefined &&
+    (!Array.isArray(node.tags) || node.tags.length)
   )
     throw Error("Apipost文档含尚未支持字段，不会丢弃来源");
   for (const key of ["target_id", "name"])

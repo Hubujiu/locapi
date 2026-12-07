@@ -10,46 +10,50 @@
     h1 { margin: 0 0 .6rem; line-height: 1.25; }
     h2 { margin: 2rem 0 .5rem; }
     li { padding: .5rem 0; }
+    .done { opacity: .82; }
+    .badge { display: inline-block; padding: .05rem .45rem; border-radius: .25rem; font-size: .82em; margin-right: .4rem; font-weight: 600; }
+    .badge-done { background: #16a34a22; color: #15803d; }
+    .badge-open { background: #d9770622; color: #b45309; }
   </style>
 </head>
 <body>
 <main>
   <h1>Local API Workbench 剩余功能缺口</h1>
-  <p>基于工作树提交 <code>65a1b680</code> 和已有 Apipost 对照记录复核。共 12 项。</p>
+  <p>基线提交 <code>5bbdd1da</code>，原共 12 项；当前已完成 4 项（第 1 批），剩余 8 项待实现。</p>
 
   <section id="import">
-    <h2>导入</h2>
+    <h2>导入（第 1 批 · 4/4 已完成）</h2>
     <ol>
-      <li id="openapi-url"><strong>从 URL 导入 OpenAPI。</strong> Apipost 已用回环 URL 识别接口。Local API 目前从本地文件或粘贴内容读取定义。补齐从 URL 获取规范并进入导入预览的流程。</li>
-      <li id="openapi-servers"><strong>导入 OpenAPI 服务和环境。</strong> Local API 可以用适用的 <code>servers</code> 列表中的首个条目解析接口地址。现有导入不会把候选地址变成可选的项目服务或环境。补齐选择地址、保存到项目及接口绑定。</li>
-      <li id="extra-import-formats"><strong>导入其他工具的原生文件。</strong> Local API 缺少 Apifox、YApi、HAR、Insomnia 和 Apidoc 对应的格式适配。已有对照只确认 Apipost 提供这几个入口，实现范围应以各格式的真实文件为准。</li>
-      <li id="apipost-directory-sort"><strong>迁移含排序元数据冲突的 Apipost 完整项目目录。</strong> 已有完整目录样本因 Markdown 记录的外层和 <code>data.sort</code> 不一致而被拒绝，单接口目录可导入。补齐对已知排序差异的兼容处理，并继续校验资源身份和归属。</li>
+      <li id="openapi-url" class="done"><span class="badge badge-done">已完成</span><strong>从 URL 导入 OpenAPI。</strong> 已实现 <code>POST /api/projects/:id/import-url</code> 与桌面端 URL 入口，复用现有解析、<code>import-preview</code> 预览和 <code>import-apply</code> 原子提交。已通过回环 JSON/YAML URL、取消、错误响应及重启回读验收。</li>
+      <li id="openapi-servers" class="done"><span class="badge badge-done">已完成</span><strong>导入 OpenAPI 服务和环境。</strong> 已从 OpenAPI <code>servers</code> 与 Swagger <code>host</code> 提取候选服务，支持在预览中选择保存为项目服务、项目环境或仅展开地址，并自动绑定相对路径接口。已验证保存重开与切换服务／环境后实际请求到达目标地址。</li>
+      <li id="extra-import-formats" class="done"><span class="badge badge-done">已完成</span><strong>导入其他工具的原生文件。</strong> 已新增 Apifox、YApi、HAR 1.2、Insomnia v4/v5 与 Apidoc 原生解析适配，接入设置页卡片、统一预览、冲突校验与原子提交。五类代表性文件均通过预览、导入与重启回读验收。</li>
+      <li id="apipost-directory-sort" class="done"><span class="badge badge-done">已完成</span><strong>迁移含排序元数据冲突的 Apipost 完整项目目录。</strong> 已兼容 Apipost 目录中 Markdown 记录外层与 <code>data.sort</code> 差异、默认零排序及默认空 <code>attribute_info</code>/<code>tags</code>/属性空 <code>label</code>，同时继续严格拒绝资源 ID、项目归属、父级、名称、索引不一致及非零篡改排序冲突。</li>
     </ol>
   </section>
 
   <section id="http">
-    <h2>HTTP 调试与设计</h2>
+    <h2>HTTP 调试与设计（第 2 批 · 待实现）</h2>
     <ol start="5">
-      <li id="send-save-example"><strong>对单次请求执行「发送并保存响应」。</strong> Local API 已支持在响应返回后保存为示例，也有发送后自动采集的偏好。补齐一次性操作，将这一次的响应保存为示例，并保持后续发送偏好。</li>
-      <li id="network-timing"><strong>采集 HTTP 分阶段网络耗时。</strong> Local API 目前记录请求总耗时。补齐 DNS、连接、TLS、首字节和接收阶段的可用测量，并明确复用连接或无 TLS 时哪些阶段未发生。</li>
-      <li id="http-response-code"><strong>直接从 HTTP 响应结构生成多语言模型代码。</strong> HTTP 响应结构当前可生成 TypeScript 和 JSON Schema；更多生成器已用于数据模型。补齐从响应结构直接使用那些生成器的能力。</li>
-      <li id="cookie-capture"><strong>关闭自动发送时仍可收录响应 Cookie。</strong> 已有回环对照中，Apipost 不自动回发 Cookie，但仍收录服务器返回的 Cookie。Local API 的同一个开关同时控制读取和收录。补齐可独立启用的响应收录。</li>
+      <li id="send-save-example"><span class="badge badge-open">待实现</span><strong>对单次请求执行「发送并保存响应」。</strong> Local API 已支持在响应返回后保存为示例，也有发送后自动采集的偏好。补齐一次性操作，将这一次的响应保存为示例，并保持后续发送偏好。</li>
+      <li id="network-timing"><span class="badge badge-open">待实现</span><strong>采集 HTTP 分阶段网络耗时。</strong> Local API 目前记录请求总耗时。补齐 DNS、连接、TLS、首字节和接收阶段的可用测量，并明确复用连接或无 TLS 时哪些阶段未发生。</li>
+      <li id="http-response-code"><span class="badge badge-open">待实现</span><strong>直接从 HTTP 响应结构生成多语言模型代码。</strong> HTTP 响应结构当前可生成 TypeScript 和 JSON Schema；更多生成器已用于数据模型。补齐从响应结构直接使用那些生成器的能力。</li>
+      <li id="cookie-capture"><span class="badge badge-open">待实现</span><strong>关闭自动发送时仍可收录响应 Cookie。</strong> 已有回环对照中，Apipost 不自动回发 Cookie，但仍收录服务器返回的 Cookie。Local API 的同一个开关同时控制读取和收录。补齐可独立启用的响应收录。</li>
     </ol>
   </section>
 
   <section id="history">
-    <h2>用例报告与文档历史</h2>
+    <h2>用例报告与文档历史（第 3 批 · 待实现）</h2>
     <ol start="9">
-      <li id="case-run-reports"><strong>重启后查询历史用例批次报告。</strong> Local API 的用例卡片能展开当前批次，进程重启后该卡片恢复为待运行。补齐按执行时间、来源或结果查找既有批次，回读每条用例的执行证据。</li>
-      <li id="document-versions"><strong>按文档保存历史版本。</strong> 已在 Apipost 的 Markdown 文档查看历史并保存 Tag。Local API 的版本功能作用于接口定义。补齐 Markdown 文档的历史快照、版本查看和标签管理。</li>
+      <li id="case-run-reports"><span class="badge badge-open">待实现</span><strong>重启后查询历史用例批次报告。</strong> Local API 的用例卡片能展开当前批次，进程重启后该卡片恢复为待运行。补齐按执行时间、来源或结果查找既有批次，回读每条用例的执行证据。</li>
+      <li id="document-versions"><span class="badge badge-open">待实现</span><strong>按文档保存历史版本。</strong> 已在 Apipost 的 Markdown 文档查看历史并保存 Tag。Local API 的版本功能作用于接口定义。补齐 Markdown 文档的历史快照、版本查看和标签管理。</li>
     </ol>
   </section>
 
   <section id="connectors">
-    <h2>连接与流式响应</h2>
+    <h2>连接与流式响应（第 4 批 · 待实现）</h2>
     <ol start="11">
-      <li id="ssh-combined-auth"><strong>SSH 隧道同时使用密码和私钥。</strong> Apipost 提供组合认证。Local API 后端只接受密码或私钥之一；私钥解密口令属于已有能力。补齐对服务器要求两种认证方式的连接支持。</li>
-      <li id="sse-provider-aggregation"><strong>聚合非 OpenAI 格式的模型流。</strong> Local API 提供原始数据、OpenAI 和单一 JSON 文本字段提取。补齐 Gemini、Claude、Ollama 等不同事件结构的解析和聚合。按实际协议补齐能力，兼容 OpenAI 的实现可共用解析。</li>
+      <li id="ssh-combined-auth"><span class="badge badge-open">待实现</span><strong>SSH 隧道同时使用密码和私钥。</strong> Apipost 提供组合认证。Local API 后端只接受密码或私钥之一；私钥解密口令属于已有能力。补齐对服务器要求两种认证方式的连接支持。</li>
+      <li id="sse-provider-aggregation"><span class="badge badge-open">待实现</span><strong>聚合非 OpenAI 格式的模型流。</strong> Local API 提供原始数据、OpenAI 和单一 JSON 文本字段提取。补齐 Gemini、Claude、Ollama 等不同事件结构的解析和聚合。按实际协议补齐能力，兼容 OpenAI 的实现可共用解析。</li>
     </ol>
   </section>
 </main>

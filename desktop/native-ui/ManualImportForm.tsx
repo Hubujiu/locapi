@@ -26,6 +26,9 @@ export function ManualImportForm(p: {
   pick: () => Promise<void>;
   paste: string;
   edit: (input: string) => void;
+  url: string;
+  editUrl: (input: string) => void;
+  previewUrl: () => void;
   busy: boolean;
   previewing: boolean;
   error: string;
@@ -138,6 +141,41 @@ export function ManualImportForm(p: {
                     />
                   )}
                 </If>
+                <Button
+                  id="manual-preview-auto"
+                  outline
+                  label={caption("预览导入")}
+                  disabled={p.busy || p.previewing}
+                  onPress={() => p.preview("auto")}
+                />
+              </View>
+            )}
+          </If>
+          <If when={p.mode === "interfaces"}>
+            {() => (
+              <View style={{ gap: 5, marginTop: 10 }}>
+                <Label style={{ lineHeight: points(19) }}>
+                  {caption("或从 OpenAPI URL 导入")}
+                </Label>
+                <View style={{ ...row, gap: 8 }}>
+                  <Field
+                    id="manual-import-url"
+                    label={caption("OpenAPI URL")}
+                    placeholder="http://127.0.0.1:8080/openapi.json"
+                    value={p.url}
+                    change={p.editUrl}
+                    disabled={p.busy}
+                    style={{ flex: 1, minWidth: 0, height: 32 }}
+                  />
+                  <Button
+                    id="manual-preview-openapi-url"
+                    outline
+                    label={caption("从 URL 预览")}
+                    style={{ height: 32, paddingHorizontal: 12 }}
+                    disabled={p.busy || p.previewing || !p.url.trim()}
+                    onPress={p.previewUrl}
+                  />
+                </View>
               </View>
             )}
           </If>

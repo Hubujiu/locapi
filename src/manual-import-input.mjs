@@ -1,6 +1,8 @@
 import { requirePostmanEnvironmentText } from "./postman-environment-import.mjs";
 import { manualImportDigest } from "./manual-import-token.mjs";
 import { validateResourceFolder } from "./api-resource-lifecycle.mjs";
+import { EXTRA_IMPORT_FORMATS } from "./extra-format-import.mjs";
+import { normalizeOpenAPIServerImportOptions } from "./openapi-server.mjs";
 
 const fail = () => {
   throw Object.assign(Error("手动导入参数无效；请检查明确的格式、选择与策略"), {
@@ -69,12 +71,19 @@ export function normalizeManualImportInput(raw) {
     ["policies", "folderMap", "bindings", "options", "clearScope"],
   );
   if (
-    !["auto", "apipost", "apipost-directory", "openapi"].includes(value.format)
+    ![
+      "auto",
+      "apipost",
+      "apipost-directory",
+      "openapi",
+      ...EXTRA_IMPORT_FORMATS,
+    ].includes(value.format)
   )
     fail();
   if (
     !(typeof value.document === "string" && value.document.trim()) &&
-    !object(value.document)
+    !object(value.document) &&
+    !(Array.isArray(value.document) && value.document.length > 0)
   )
     fail();
   if (value.selection?.mode === "all") exact(value.selection, ["mode"]);
@@ -109,7 +118,11 @@ export function normalizeManualImportInput(raw) {
     }
   }
   if (!Object.hasOwn(value, "options")) value.options = {};
-  exact(value.options, [], ["modelNameMode", "postmanVariableMode"]);
+  exact(value.options, [], [
+    "modelNameMode",
+    "postmanVariableMode",
+    "openAPIServers",
+  ]);
   if (
     (Object.hasOwn(value.options, "modelNameMode") &&
       !["namespaced", "preserve"].includes(value.options.modelNameMode)) ||
@@ -119,6 +132,17 @@ export function normalizeManualImportInput(raw) {
       ))
   )
     fail();
+  if (Object.hasOwn(value.options, "openAPIServers")) {
+    if (!["auto", "openapi"].includes(value.format)) fail();
+    try {
+      value.options.openAPIServers = normalizeOpenAPIServerImportOptions(
+        value.options.openAPIServers,
+      );
+    } catch {
+      fail();
+    }
+    if (!value.options.openAPIServers) fail();
+  }
   if (value.policies.api === "clear") {
     exact(value.clearScope, ["folder"]);
     folder(value.clearScope.folder, true);

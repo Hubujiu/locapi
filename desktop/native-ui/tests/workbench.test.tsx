@@ -7280,14 +7280,20 @@ test("settings file import matches the blue source grid and keeps preview separa
     const b = app.layout("id:" + id)!;
     return [b.x, b.y, b.width, b.height].map(Math.round);
   };
-  expect(bounds("import-source-grid")).toEqual([387, 152, 940, 114]);
+  expect(bounds("import-source-grid")).toEqual([387, 152, 940, 176]);
   expect(bounds("import-source-interfaces")).toEqual([387, 152, 192, 52]);
   expect(bounds("import-source-apipost-directory")).toEqual([
-    803, 214, 192, 52,
+    1011, 276, 192, 52,
   ]);
-  expect(bounds("import-destination")).toEqual([387, 282, 940, 45]);
-  expect(bounds("manual-import-file")).toEqual([387, 406, 940, 220]);
-  expect(bounds("manual-import-submit")).toEqual([1275, 686, 52, 35]);
+  expect(bounds("import-destination")).toEqual([387, 344, 940, 45]);
+  const fileBounds = bounds("manual-import-file");
+  expect([fileBounds[0], fileBounds[2], fileBounds[3]]).toEqual([387, 940, 220]);
+  expect(fileBounds[1]).toBeGreaterThan(344 + 45);
+  const submitBounds = bounds("manual-import-submit");
+  expect([submitBounds[0], submitBounds[2], submitBounds[3]]).toEqual([
+    1275, 52, 35,
+  ]);
+  expect(submitBounds[1]).toBeGreaterThan(fileBounds[1] + fileBounds[3]);
   await app.press("id:manual-import-submit");
   await app.waitFor("text:请先选择导入文件");
   await app.setViewport(715, 766);

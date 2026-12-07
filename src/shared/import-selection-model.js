@@ -2,7 +2,11 @@ import { apipostImportKinds } from "./import-review-model.js";
 const record = (value) =>
   value && typeof value === "object" && !Array.isArray(value);
 const knownKind = (kind) =>
-  kind === "api" || kind === "model" || kind === "folder";
+  kind === "api" ||
+  kind === "model" ||
+  kind === "folder" ||
+  kind === "environment" ||
+  kind === "globals";
 const MAX_OPERATIONS = 100;
 
 // The converter sorts the parsed object keys and emits api:requests/<index>.
@@ -141,7 +145,8 @@ export function apipostFileSelectionScope(preview, text = (v) => v) {
     [...inventory.values()].flatMap(({ dependencies }) => dependencies),
   );
   const selectable = [...inventory.values()].filter(
-    ({ key, kind }) => kind !== "folder" || !required.has(key),
+    ({ key, kind }) =>
+      (kind !== "folder" && kind !== "globals") || !required.has(key),
   );
   const names = new Map();
   for (const { sourceName, kind } of selectable) {
@@ -161,9 +166,10 @@ export function apipostFileSelectionScope(preview, text = (v) => v) {
   return selectionScope(labels, inventory, preview, true);
 }
 
-export function scopedOpenAPIInput(input, keys) {
+export function scopedOpenAPIInput(input, keys, options) {
   return Object.freeze({
     ...input,
+    ...(options !== undefined ? { options } : {}),
     selection: Object.freeze({
       mode: "explicit",
       keys: Object.freeze([...keys]),

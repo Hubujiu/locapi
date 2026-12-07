@@ -73,7 +73,10 @@ async function plan(project, input, context, signal) {
       Object.keys(input.folderMap).length)
   )
     throw Error("独立环境导入不支持覆盖、清除或绑定已有资源");
-  return buildManualImportPlan(project, source, input, context);
+  const built = buildManualImportPlan(project, source, input, context);
+  if (source.serverCandidates?.length)
+    built.serverCandidates = source.serverCandidates;
+  return built;
 }
 export async function previewManualImport(
   project,
@@ -110,6 +113,9 @@ export async function previewManualImport(
       blockers: result.blockers,
       counts: result.counts,
       noOp: result.noOp,
+      ...(result.serverCandidates?.length
+        ? { serverCandidates: result.serverCandidates }
+        : {}),
       ...(impact ? { historyImpact: impact } : {}),
       ...(!result.blockers.length
         ? { token: tokens.sign(context, { ...bound, planDigest }) }

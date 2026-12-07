@@ -1,5 +1,5 @@
 import { Picker, View, cleanup, signal, windowSize } from "nsh";
-import { Button, Label, caption, colors, points, row } from "./controls";
+import { Button, Field, Label, caption, colors, points, row } from "./controls";
 import { ManualImportForm } from "./ManualImportForm";
 import { ImportSources, ImportChooser } from "./ImportSources";
 import { localImportFileModes } from "../../src/shared/local-import-modes.js";
@@ -7,6 +7,7 @@ import { ImportReview } from "./ImportReview";
 import {
   assertOpenAPIReview,
   assertOpenAPIApplyReceipt,
+  previewFormatTitles,
   readDefinitionFileReviewInput,
 } from "../../src/shared/import-review-model.js";
 import {
@@ -18,6 +19,15 @@ import {
 import type { Workspace, RecordData } from "./workspace";
 
 type Source = { name: string; file?: File; document?: RecordData };
+const previewFileFormat: Record<string, string> = {
+  "apipost-file": "apipost",
+  "apifox-file": "apifox",
+  "yapi-file": "yapi",
+  "har-file": "har",
+  "insomnia-file": "insomnia",
+  "apidoc-file": "apidoc",
+};
+
 export function ProjectImport(p: {
   w: Workspace;
   prepare: () => Promise<boolean>;
@@ -32,12 +42,18 @@ export function ProjectImport(p: {
     route = w.projectPath();
   const mode = signal("interfaces"),
     paste = signal(""),
+    openAPIUrl = signal(""),
     directorySource = signal<Source | null>(null),
     format = signal("openapi"),
     picked = signal<Source | null>(null),
+    reviewLabel = signal(""),
     review = signal<RecordData | null>(null),
     scope = signal<any>(null),
     keys = signal<string[]>([]),
+    serverCandidates = signal<RecordData[]>([]),
+    serverMode = signal<"inline" | "services" | "environments">("inline"),
+    selectedServers = signal<number[]>([]),
+    defaultServer = signal<number>(0),
     reviewState = signal<"stale" | "current" | "applicable">("stale"),
     busy = signal(""),
     problem = signal("");
@@ -46,6 +62,7 @@ export function ProjectImport(p: {
     base: any,
     pending: any,
     diskVersion = "",
+    appliedServerKey = "",
     previewButton: any,
     settingsPicker: any,
     settingsSubmit: any;
@@ -79,7 +96,13 @@ export function ProjectImport(p: {
   function clearReview() {
     seq++;
     review.set(null);
+    reviewLabel.set("");
     scope.set(null);
+    serverCandidates.set([]);
+    serverMode.set("inline");
+    selectedServers.set([]);
+    defaultServer.set(0);
+    appliedServerKey = "";
     pending = null;
     base = null;
     reviewState.set("stale");
@@ -97,6 +120,29 @@ export function ProjectImport(p: {
     problem.set("");
     paste.set(text);
   }
+  function editOpenAPIUrl(text: string) {
+    if (inputLocked() || openAPIUrl() === text) return;
+    clearReview();
+    problem.set("");
+    openAPIUrl.set(text);
+  }
+  function buildOpenAPIServerOption() {
+    if (format() !== "openapi" || !serverCandidates().length) return undefined;
+    const modeValue = serverMode();
+    const chosen = selectedServers().slice();
+    const def = defaultServer();
+    if (modeValue === "inline" && chosen.length === 1 && chosen[0] === 0 && def === 0)
+      return undefined;
+    if (!chosen.length) return undefined;
+    return {
+      mode: modeValue,
+      selectedIndices: chosen,
+      defaultIndex: chosen.includes(def) ? def : chosen[0],
+    };
+  }
+  function currentServerKey() {
+    return JSON.stringify(buildOpenAPIServerOption() ?? null);
+  }
   async function pick() {
     if (inputLocked()) return;
     clearReview();
@@ -113,7 +159,16 @@ export function ProjectImport(p: {
         const limit =
           (mode() === "restore"
             ? 64
-            : ["apipost-file", "curl-file", "markdown-file"].includes(mode())
+            : [
+                  "apipost-file",
+                  "apifox-file",
+                  "yapi-file",
+                  "har-file",
+                  "insomnia-file",
+                  "apidoc-file",
+                  "curl-file",
+                  "markdown-file",
+                ].includes(mode())
               ? 1
               : 12) *
           1024 *
@@ -129,7 +184,7 @@ export function ProjectImport(p: {
                   extensions:
                     mode() === "restore"
                       ? ["json"]
-                      : ["json", "yaml", "yml", "txt"],
+                      : ["json", "yaml", "yml", "har", "txt"],
                 }
               : {
                   name: sourceMode().title,
@@ -154,11 +209,76 @@ export function ProjectImport(p: {
     if (!own(ticket) || fingerprint() !== diskVersion || !projectReady())
       throw Error("项目、文件或草稿已变化，请重新预览");
   }
+  async function runPreview(
+    ticket: number,
+    kind: string,
+    subset: boolean,
+    label: string,
+  ) {
+    const broadKinds = kind !== "openapi";
+    assertCurrent(ticket);
+    const serverOpt = buildOpenAPIServerOption();
+    const serverKey = JSON.stringify(serverOpt ?? null);
+    const optionsChanged = subset && serverKey !== appliedServerKey;
+    const chosen = keys().slice();
+    const baseWithOptions = serverOpt
+      ? Object.freeze({ ...base, options: Object.freeze({ openAPIServers: serverOpt }) })
+      : base;
+    const useSubset = subset && !optionsChanged && !!scope();
+    const input = useSubset
+      ? scopedOpenAPIInput(baseWithOptions, chosen)
+      : baseWithOptions;
+    const plan = await w.api(route + "/import-preview", "POST", input);
+    assertCurrent(ticket);
+    const excluded = useSubset
+      ? assertOpenAPISubsetPlan(scope(), chosen, plan)
+      : undefined;
+    const allowed = assertOpenAPIReview(
+      plan,
+      w.project()?.configRevision ?? w.project()?.revision,
+      excluded,
+      broadKinds,
+    );
+    if (!subset) {
+      const candidates = Array.isArray(plan.serverCandidates)
+        ? plan.serverCandidates
+        : [];
+      serverCandidates.set(candidates);
+      serverMode.set("inline");
+      selectedServers.set(candidates.length ? [candidates[0].index] : []);
+      defaultServer.set(candidates.length ? candidates[0].index : 0);
+      appliedServerKey = JSON.stringify(null);
+      reviewLabel.set(label);
+    } else if (optionsChanged) {
+      appliedServerKey = serverKey;
+    }
+    if (!useSubset) {
+      const inventory = broadKinds
+        ? apipostFileSelectionScope(plan, caption)
+        : allowed
+          ? openAPISelectionScope(input.document, plan)
+          : null;
+      scope.set(inventory);
+      keys.set(
+        inventory ? (Array.from(inventory.labels.keys()) as string[]) : [],
+      );
+    }
+    review.set(plan);
+    const complete =
+      useSubset ||
+      !scope() ||
+      scope().selectedClosure(keys()).size === scope().inventory.size;
+    if (complete) {
+      if (allowed) pending = { input, plan };
+      reviewState.set(allowed ? "applicable" : "current");
+    }
+  }
   async function preview(subset = false, kind = subset ? format() : mode()) {
-    const source = picked();
-    if (!source?.file || busy()) return;
-    const ticket = ++seq,
-      apiPost = kind === "apipost";
+    if (!subset) {
+      const src = picked();
+      if (!src?.file || busy()) return;
+    } else if (!base || busy()) return;
+    const ticket = ++seq;
     format.set(kind);
     pending = null;
     reviewState.set("stale");
@@ -166,52 +286,63 @@ export function ProjectImport(p: {
     problem.set("");
     try {
       w.importGuard.assertCanStart(owner, "interfaces");
+      let label = reviewLabel();
       if (!subset) {
+        const src = picked()!;
         if (!(await p.prepare()) || !own(ticket)) return;
         const version = fingerprint();
-        const definition = await readDefinitionFileReviewInput(
-          source.file,
-          kind,
-        );
+        const definition = await readDefinitionFileReviewInput(src.file!, kind);
         if (!own(ticket)) return;
         diskVersion = version;
         assertCurrent(ticket);
         base = definition;
+        label = src.name;
       }
+      await runPreview(ticket, kind, subset, label);
+    } catch (e) {
+      if (own(ticket)) {
+        problem.set((e as Error).message);
+      }
+    } finally {
+      if (own(ticket)) busy.set("");
+    }
+  }
+  async function previewUrl() {
+    if (busy()) return;
+    const urlText = openAPIUrl().trim();
+    if (!urlText) {
+      problem.set("请输入 OpenAPI URL");
+      return;
+    }
+    const ticket = ++seq;
+    format.set("openapi");
+    pending = null;
+    reviewState.set("stale");
+    busy.set("preview");
+    problem.set("");
+    try {
+      w.importGuard.assertCanStart(owner, "interfaces");
+      if (!(await p.prepare()) || !own(ticket)) return;
+      const version = fingerprint();
+      const fetched = await w.api(route + "/import-url", "POST", {
+        url: urlText,
+      });
+      if (!own(ticket)) return;
+      if (typeof fetched?.document !== "string" || !fetched.document.trim())
+        throw Error("URL 返回的 OpenAPI 内容无效");
+      diskVersion = version;
       assertCurrent(ticket);
-      const chosen = keys().slice(),
-        input = subset ? scopedOpenAPIInput(base, chosen) : base;
-      const plan = await w.api(route + "/import-preview", "POST", input);
-      assertCurrent(ticket);
-      const excluded = subset
-        ? assertOpenAPISubsetPlan(scope(), chosen, plan)
-        : undefined;
-      const allowed = assertOpenAPIReview(
-        plan,
-        w.project()?.configRevision ?? w.project()?.revision,
-        excluded,
-        apiPost,
+      base = Object.freeze({
+        format: "openapi",
+        document: fetched.document,
+        selection: Object.freeze({ mode: "all" }),
+      });
+      await runPreview(
+        ticket,
+        "openapi",
+        false,
+        fetched.name || fetched.url || urlText,
       );
-      if (!subset) {
-        const inventory = apiPost
-          ? apipostFileSelectionScope(plan, caption)
-          : allowed
-            ? openAPISelectionScope(input.document, plan)
-            : null;
-        scope.set(inventory);
-        keys.set(
-          inventory ? (Array.from(inventory.labels.keys()) as string[]) : [],
-        );
-      }
-      review.set(plan);
-      const complete =
-        subset ||
-        !scope() ||
-        scope().selectedClosure(keys()).size === scope().inventory.size;
-      if (complete) {
-        if (allowed) pending = { input, plan };
-        reviewState.set(allowed ? "applicable" : "current");
-      }
     } catch (e) {
       if (own(ticket)) {
         problem.set((e as Error).message);
@@ -226,6 +357,47 @@ export function ProjectImport(p: {
     reviewState.set("stale");
     problem.set("");
   }
+  function changeServerConfig(next: {
+    mode?: "inline" | "services" | "environments";
+    selected?: number[];
+    defaultIndex?: number;
+  }) {
+    const candidates = serverCandidates();
+    const bindable = candidates
+      .filter((item) => item.bindable)
+      .map((item) => item.index as number);
+    let nextMode = next.mode ?? serverMode();
+    let nextSelected = next.selected ?? selectedServers();
+    let nextDefault = next.defaultIndex ?? defaultServer();
+    if (next.mode && next.mode !== serverMode()) {
+      if (nextMode === "inline") {
+        const pickOne = nextSelected[0] ?? candidates[0]?.index ?? 0;
+        nextSelected = [pickOne];
+        nextDefault = pickOne;
+      } else {
+        const valid =
+          serverMode() === "inline"
+            ? bindable.slice()
+            : nextSelected.filter((idx) => bindable.includes(idx));
+        nextSelected = valid.length ? valid : bindable.slice();
+        nextDefault = nextSelected.includes(nextDefault)
+          ? nextDefault
+          : (nextSelected[0] ?? 0);
+      }
+    } else if (nextMode === "inline" && nextSelected.length > 1) {
+      const pickOne = nextSelected.at(-1)!;
+      nextSelected = [pickOne];
+      nextDefault = pickOne;
+    } else if (nextSelected.length && !nextSelected.includes(nextDefault)) {
+      nextDefault = nextSelected[0];
+    }
+    serverMode.set(nextMode);
+    selectedServers.set(nextSelected);
+    defaultServer.set(nextDefault);
+    pending = null;
+    reviewState.set("stale");
+    problem.set("");
+  }
   function close() {
     clearReview();
     problem.set("");
@@ -234,7 +406,7 @@ export function ProjectImport(p: {
       setTimeout(
         () =>
           (picked()
-            ? format() === "apipost"
+            ? format() !== "openapi"
               ? settingsSubmit
               : previewButton
             : settingsPicker
@@ -303,7 +475,8 @@ export function ProjectImport(p: {
       );
       return;
     }
-    if (mode() === "apipost-file") return preview(false, "apipost");
+    const mappedPreview = previewFileFormat[mode()];
+    if (mappedPreview) return preview(false, mappedPreview);
     const ticket = ++seq,
       restore = mode() === "restore";
     let operation: ReturnType<typeof w.importGuard.begin> | undefined;
@@ -412,6 +585,12 @@ export function ProjectImport(p: {
       if (own(ticket)) busy.set("");
     }
   }
+  const settingsSubmitLabel = () => {
+    const mapped = previewFileFormat[mode()];
+    return mapped
+      ? (previewFormatTitles as RecordData)[mapped] || "预览导入"
+      : "导入";
+  };
   return (
     <>
       <If
@@ -465,13 +644,41 @@ export function ProjectImport(p: {
                 />
               )}
             </If>
+            <If when={mode() === "interfaces"}>
+              {() => (
+                <View style={{ gap: 6, marginTop: 12 }}>
+                  <Label style={{ lineHeight: points(19) }}>
+                    {caption("或从 OpenAPI URL 导入")}
+                  </Label>
+                  <View style={{ ...row, gap: 8 }}>
+                    <Field
+                      id="manual-import-url"
+                      label={caption("OpenAPI URL")}
+                      placeholder="http://127.0.0.1:8080/openapi.json"
+                      value={openAPIUrl()}
+                      change={editOpenAPIUrl}
+                      disabled={inputLocked()}
+                      style={{ flex: 1, minWidth: 0, height: 32 }}
+                    />
+                    <Button
+                      id="manual-preview-openapi-url"
+                      outline
+                      label={caption("从 URL 预览")}
+                      style={{ height: 32, paddingHorizontal: 12 }}
+                      disabled={!!busy() || !openAPIUrl().trim()}
+                      onPress={() => void previewUrl()}
+                    />
+                  </View>
+                </View>
+              )}
+            </If>
             <Label
               wrap
               size={12}
               color={colors().muted}
               style={{ marginTop: 14, lineHeight: points(16) }}
             >
-              {caption("仅从本机选择或粘贴内容，不发送其中的请求。")}
+              {caption("预览不会保存项目或发送其中的业务请求。")}
             </Label>
             <If when={problem() && !review()}>
               {() => (
@@ -495,9 +702,7 @@ export function ProjectImport(p: {
               <Button
                 id="manual-import-submit"
                 primary
-                label={caption(
-                  mode() === "apipost-file" ? "预览 Apipost" : "导入",
-                )}
+                label={caption(settingsSubmitLabel())}
                 bind={(v) => (settingsSubmit = v)}
                 style={{ height: 35, minWidth: 52, paddingHorizontal: 13 }}
                 disabled={!!busy()}
@@ -518,6 +723,9 @@ export function ProjectImport(p: {
                 pick={pick}
                 paste={paste()}
                 edit={editPaste}
+                url={openAPIUrl()}
+                editUrl={editOpenAPIUrl}
+                previewUrl={() => void previewUrl()}
                 busy={inputLocked()}
                 previewing={busy() === "preview"}
                 error={problem()}
@@ -536,9 +744,21 @@ export function ProjectImport(p: {
             document={base?.document || ""}
             format={format()}
             owner={w.project()?.name || ""}
-            filename={picked()?.name || ""}
+            filename={reviewLabel() || picked()?.name || ""}
             scope={scope()}
             keys={keys()}
+            serverCandidates={serverCandidates()}
+            serverMode={serverMode()}
+            selectedServers={selectedServers()}
+            defaultServer={defaultServer()}
+            changeServers={changeServerConfig}
+            canRefresh={
+              !busy() &&
+              reviewState() === "stale" &&
+              (currentServerKey() !== appliedServerKey
+                ? selectedServers().length > 0
+                : keys().length > 0)
+            }
             current={reviewState() !== "stale"}
             ready={reviewState() === "applicable"}
             busy={!!busy()}

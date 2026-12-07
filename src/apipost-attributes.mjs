@@ -83,7 +83,9 @@ export function prepareApipostAttributes(rows, resource, projectId) {
         throw Error("Apipost属性类型、启停或排序无效");
       const options = list(row.extra === undefined ? [] : row.extra, 200).map(
         (option) => {
-          plain(option, ["key", "value"]);
+          plain(option, ["key", "value", "label"]);
+          if (option.label !== undefined && option.label !== "")
+            throw Error("Apipost属性选项包含未知字段或访问器");
           return { value: option.key, label: option.value };
         },
       );

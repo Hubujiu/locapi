@@ -9,6 +9,7 @@ import {
 } from "./api-resource-lifecycle.mjs";
 import { validateCaseFolders } from "./shared/case-folders.js";
 import { validateModelFolders } from "./shared/model-folders.js";
+import { EXTRA_IMPORT_FORMATS } from "./extra-format-import.mjs";
 
 const at = (value, path) => path.reduce((item, key) => item?.[key], value);
 const own = (value, key) => Object.hasOwn(value, key);
@@ -156,7 +157,9 @@ export function buildManualImportPlan(
       const name =
         node.kind === "folder"
           ? (node.presentation?.folderDisplayNames ?? node.id.split("/").at(-1))
-          : node.value?.name;
+          : node.kind === "document"
+            ? node.value?.title
+            : node.value?.name;
       return [
         node.key,
         {
@@ -165,7 +168,9 @@ export function buildManualImportPlan(
           action: "skip",
           reason: "not_selected",
           dependencies: [...node.dependencies],
-          ...(input.format === "apipost" && typeof name === "string"
+          ...(["apipost", ...EXTRA_IMPORT_FORMATS].includes(input.format) &&
+          typeof name === "string" &&
+          name
             ? { sourceName: name }
             : {}),
         },
@@ -741,6 +746,31 @@ export function buildManualImportPlan(
           const merged = safeMerge(previous, incoming, path);
           changed ||= !isDeepStrictEqual(previous, merged);
           put(next, path, merged);
+        }
+        if (
+          node.kind === "globals" &&
+          graph.openAPIServiceUrls &&
+          Object.keys(graph.openAPIServiceUrls).length
+        ) {
+          next.environments ??= [];
+          for (const env of next.environments) {
+            const currentUrls = env.serverUrls || {};
+            let updatedUrls = null;
+            for (const [srvId, srvUrl] of Object.entries(
+              graph.openAPIServiceUrls,
+            )) {
+              if (currentUrls[srvId] && currentUrls[srvId] !== srvUrl)
+                fail("MANUAL_IMPORT_RESOURCE_CONFLICT");
+              if (currentUrls[srvId] !== srvUrl) {
+                updatedUrls ??= { ...currentUrls };
+                updatedUrls[srvId] = srvUrl;
+              }
+            }
+            if (updatedUrls) {
+              env.serverUrls = updatedUrls;
+              changed = true;
+            }
+          }
         }
         item.action = changed ? "create" : "reuse";
       }
