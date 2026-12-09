@@ -12,7 +12,8 @@ import { denyNativeWrites } from "./native-redis-write-intent.mjs";
 import { loadTiming } from "./shared/load-timing.js";
 import { parseLoadCSV } from "./shared/load-data.js";
 import { memoryCookieSession } from "./cookie-jar.mjs";
-import { runPlan, snapshotPlan } from "./core.mjs";
+import { runPlan } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 import {
   freezeServiceBinding,
   resolveServiceRequest,
@@ -24,7 +25,7 @@ import {
   collectionScope,
   validatePostmanCollections,
 } from "./postman-collection-scopes.mjs";
-import { executeRequest } from "./runtime.mjs";
+import { executeRequest } from "./http-transport.mjs";
 import { rejectHTTPPreWait } from "./http-pre-wait.mjs";
 
 // Elapsed execution budgets must not follow civil-clock adjustments.

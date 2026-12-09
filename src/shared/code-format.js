@@ -1,12 +1,6 @@
-export function escapeCode(value) {
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        character
-      ],
-  );
-}
+import { escapeHTML as escapeCode } from "./html-escape.js";
+export { escapeCode };
+
 export function* jsonTokens(source) {
   const expression =
     /"(?:\\.|[^"\\])*"(?=\s*:)|"(?:\\.|[^"\\])*"|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b(?:true|false|null)\b/g;

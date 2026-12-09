@@ -163,9 +163,9 @@ export async function openDatabaseSSH(input, { signal } = {}) {
       "SSH 上的数据库 TLS 当前要求可校验证书的 DNS 主机名，不能使用 IP 代替",
     );
   if (active >= 5) throw Error("SSH 数据库并发最多5个");
-  active++;
   const { Client } = loadSSH2();
   const client = new Client();
+  active++;
   // Public ssh2 sock option gives this invocation an actual close boundary.
   const socket = connect({ host: config.host, port: config.port });
   socket.on("error", () => {});

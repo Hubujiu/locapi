@@ -7,7 +7,7 @@ const requestForm = "./RequestForm";
 const expectationForm = "./ExpectationSettingsForm";
 const schemaTable = "./ResponseSchemaTable";
 const editorColumns = "./EditorColumns";
-const requestEditor = "./RequestEditor";
+const httpRequestParts = "./HTTPRequestParts";
 const contracts = {
   "DesignParameters.tsx": [
     ["RequestForm", requestForm, ["headers", "query", "path"]],
@@ -26,12 +26,12 @@ const contracts = {
   ],
   "FormCodeDialog.tsx": [["EditorColumns", editorColumns]],
   "RawRequestBody.tsx": [["RawHelper", "./RawHelper"]],
-  "RequestEditor.tsx": [
+  "HTTPRequestParts.tsx": [
     ["RequestForm", requestForm, ["headers", "query", "path"]],
   ],
   "CaseDialog.tsx": [
-    ["HTTPRequestParameters", requestEditor],
-    ["HTTPResponsePane", requestEditor],
+    ["HTTPRequestParameters", httpRequestParts],
+    ["HTTPResponsePane", httpRequestParts],
   ],
   "CaseWorkspace.tsx": [],
   "DesignResponses.tsx": [

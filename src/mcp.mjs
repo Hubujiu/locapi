@@ -158,26 +158,25 @@ import {
   EXECUTION_RESULT_CHUNK_DEFAULT_BYTES,
   EXECUTION_RESULT_CHUNK_MAX_BYTES,
 } from "./execution-result-chunk.mjs";
-import { freezeServiceBinding } from "./environments.mjs";
 import { projectCookieSession } from "./cookie-jar.mjs";
 import { MCPActivity } from "./mcp-activity.mjs";
 import { scopedExecution } from "./variable-scopes.mjs";
 import { versionPlan } from "./plan-version.mjs";
 import { fileURLToPath } from "node:url";
-import { executeRequest } from "./runtime.mjs";
-import { snapshotPlan, runPlan, normalizeRequest } from "./core.mjs";
+import { executeRequest } from "./http-transport.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
+import { runPlan } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
 import {
   environmentVariables,
   selectedEnvironment,
+  applyEnvironmentOperation,
+  freezeServiceBinding,
   debugEnvironment,
   createServiceRequestResolver,
   debugEnvironmentFingerprint,
 } from "./environments.mjs";
-import {
-  environmentTools,
-  isEnvironmentTool,
-  executeEnvironmentTool,
-} from "./mcp-environments.mjs";
+import { environmentTools, isEnvironmentTool } from "./mcp-environments.mjs";
 export const REQUEST_DEFINITION_HISTORY_MCP_MAX_BYTES = 2 * 1024 * 1024;
 export function requestDefinitionHistoryMCPJSON(value) {
   const text = JSON.stringify(value);
@@ -1377,7 +1376,12 @@ export function createMCP({
             nativeEnvironmentArgs,
           );
         else if (isEnvironmentTool(params.name)) {
-          output = await executeEnvironmentTool(store, p, params.name, args);
+          output = await applyEnvironmentOperation(
+            store,
+            p,
+            params.name.slice("localapi_".length),
+            args,
+          );
           if (params.name === "localapi_get_environment_variables")
             output.runtimeVariables = debugEnvironment(
               p,

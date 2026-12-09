@@ -1,4 +1,4 @@
-import { snapshotPlan } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 import { rejectHTTPPreWait } from "./http-pre-wait.mjs";
 import { activeGraphQLRequest } from "./shared/graphql-named-queries.js";
 import { freezeServiceBinding } from "./environments.mjs";

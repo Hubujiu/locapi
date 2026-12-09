@@ -38,6 +38,7 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
   const dataDir = await mkdtemp(path.join(os.tmpdir(), "law-batch3-cases-"));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
 
+  const receivedSlowRequest = Promise.withResolvers();
   const target = http.createServer((req, res) => {
     if (req.url === "/pass") {
       res.writeHead(200, { "content-type": "application/json" });
@@ -50,6 +51,7 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
       return;
     }
     if (req.url === "/slow") {
+      receivedSlowRequest.resolve();
       const timer = setTimeout(() => {
         if (!res.writableEnded) {
           res.writeHead(200, { "content-type": "text/plain" });
@@ -129,7 +131,12 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
       timeout: 5000,
     },
   });
-  await new Promise((r) => setTimeout(r, 80));
+  await Promise.race([
+    receivedSlowRequest.promise,
+    slowPromise.then(() =>
+      assert.fail("Cancellation fixture never received its request"),
+    ),
+  ]);
   const cancelRes = await wb.api("/api/cancel", "POST", { id: cancelRunId });
   assert.equal(cancelRes.status, 200);
   const cancelExec = await slowPromise;
@@ -444,7 +451,7 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
       },
     ],
   });
-  assert.equal(save1.status, 200);
+  assert.equal(save1.status, 200, JSON.stringify(save1.data));
   p1 = save1.data;
 
   // Save 2: Update doc-a body (v2) while doc-b stays untouched

@@ -17,7 +17,7 @@ import { freezeWireStep } from "./wire-plan.mjs";
 import { freezeSocketIOStep } from "./socketio-plan.mjs";
 import { freezeGrpcStep } from "./grpc-plan.mjs";
 import { freezeServiceBinding } from "./environments.mjs";
-import { snapshotPlan } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 export function versionPlan(previous, input, source = "manual", project) {
   const policy = readPlanFailurePolicy(input);
   const oldPolicy = previous ? readPlanFailurePolicy(previous) : undefined;

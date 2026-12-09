@@ -109,18 +109,47 @@ export const orderedCaseEntries = (values) =>
     )
     .map((x) => x.item);
 
+export function createCaseTree(project) {
+  const folders = validateCaseFolders(project);
+  const roots = new Map();
+  const newNode = () => ({ cases: [], children: [] });
+  const groups = new Map(folders.map((folder) => [folder.id, newNode()]));
+  const sorts = new Map();
+
+  function root(sourceRequestId) {
+    if (!roots.has(sourceRequestId)) roots.set(sourceRequestId, newNode());
+    return roots.get(sourceRequestId);
+  }
+  for (const folder of folders) {
+    const parent = folder.parentId
+      ? groups.get(folder.parentId)
+      : root(folder.sourceRequestId);
+    sorts.set(folder.id, folder.sort ?? parent.children.length);
+    parent.children.push(folder);
+  }
+  for (const item of project.cases || []) {
+    const parent = item.folderId
+      ? groups.get(item.folderId)
+      : root(item.sourceRequestId);
+    parent.cases.push(item);
+  }
+  for (const node of [...roots.values(), ...groups.values()]) {
+    node.cases = orderedCaseEntries(node.cases);
+    node.children = orderedCaseEntries(node.children);
+  }
+  function collect(node, cases) {
+    for (const item of node.cases) cases.push(item);
+    for (const child of node.children) collect(groups.get(child.id), cases);
+    return cases;
+  }
+  return {
+    entries: (requestId, folderId) =>
+      folderId ? groups.get(folderId) : root(requestId),
+    folderSort: (id) => sorts.get(id),
+    runOrder: (requestId) => collect(root(requestId), []),
+  };
+}
+
 export function caseRunOrder(project, sourceRequestId) {
-  const folders = validateCaseFolders(project).filter(
-    (f) => f.sourceRequestId === sourceRequestId,
-  );
-  const cases = (project.cases || []).filter(
-    (c) => c.sourceRequestId === sourceRequestId,
-  );
-  const group = (id) => [
-    ...orderedCaseEntries(cases.filter((c) => (c.folderId || "") === id)),
-    ...orderedCaseEntries(
-      folders.filter((f) => (f.parentId || "") === id),
-    ).flatMap((f) => group(f.id)),
-  ];
-  return group("");
+  return createCaseTree(project).runOrder(sourceRequestId);
 }

@@ -1,7 +1,13 @@
+import { selectedEnvironment } from "./environment-selection.mjs";
+export { selectedEnvironment };
 import { validatePostmanOAuth2Project } from "./shared/postman-oauth2-model.js";
 import { collectionScope } from "./postman-collection-scopes.mjs";
 import { captureDebugPublication } from "./debug-publication.mjs";
-import { variableRows, updateVariable } from "./shared/variable-definitions.js";
+import {
+  variableRows,
+  updateVariable,
+  variableName as checkedKey,
+} from "./shared/variable-definitions.js";
 import { applySharedScripts } from "./shared-scripts.mjs";
 import { applySharedAuth } from "./shared-auth.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";
@@ -27,24 +33,6 @@ function address(value) {
   )
     throw Error("服务地址必须是无内嵌凭据的 HTTP/HTTPS URL");
   return String(value).replace(/\/$/, "");
-}
-function key(value) {
-  if (
-    typeof value !== "string" ||
-    !value.trim() ||
-    value.length > 200 ||
-    ["__proto__", "prototype", "constructor"].includes(value)
-  )
-    throw Error("变量名无效");
-  return value;
-}
-export function selectedEnvironment(project, environmentId) {
-  const environments = project.environments || [];
-  const selected =
-    environmentId || project.currentEnvironmentId || environments[0]?.id;
-  const env = environments.find((e) => e.id === selected);
-  if (!env) throw Error("环境不存在");
-  return env;
 }
 export function environmentVariables(project, environmentId, collectionId) {
   const env = selectedEnvironment(project, environmentId);
@@ -133,6 +121,42 @@ export function createServiceRequestResolver(project, environmentId) {
   };
   return (request) => resolveServiceRequest(context, request, selectedId);
 }
+const operationAccess = new Map([
+  ["list_environments", "read"],
+  ["switch_environment", "write"],
+  ["create_environment", "write"],
+  ["update_environment", "write"],
+  ["delete_environment", "write"],
+  ["list_environment_servers", "read"],
+  ["create_environment_server", "write"],
+  ["update_environment_server", "write"],
+  ["delete_environment_server", "write"],
+  ["get_environment_variables", "read"],
+  ["upsert_environment_variable", "write"],
+  ["delete_environment_variable", "write"],
+  ["get_global_variables", "read"],
+  ["upsert_global_variable", "write"],
+  ["delete_global_variable", "write"],
+]);
+
+export function environmentOperationAccess(operation) {
+  const access = operationAccess.get(operation);
+  if (!access) throw Error("环境操作不存在");
+  return access;
+}
+
+export async function applyEnvironmentOperation(
+  store,
+  project,
+  operation,
+  args,
+) {
+  const access = environmentOperationAccess(operation);
+  const result = manageEnvironment(project, operation, args);
+  if (access === "write") await store.save(project);
+  return result;
+}
+
 export function manageEnvironment(project, operation, args = {}) {
   project.environments ??= [];
   project.servers ??= [];
@@ -274,7 +298,7 @@ export function manageEnvironment(project, operation, args = {}) {
       const map = operation.includes("global")
           ? project.globalVariables
           : (env.variables ??= {}),
-        variable = key(args.key);
+        variable = checkedKey(args.key);
       const definitions = operation.includes("global")
         ? project.globalVariableDefinitions
         : env.variableDefinitions;
@@ -359,7 +383,7 @@ export function validateEnvironmentModel(project) {
   )
     throw Error("目录服务绑定必须为最多1000项的映射");
   for (const [folder, service] of Object.entries(bindings)) {
-    key(folder);
+    checkedKey(folder);
     if (typeof service !== "string" || !service || service.length > 200)
       throw Error("目录服务标识无效");
   }
@@ -368,7 +392,7 @@ export function validateEnvironmentModel(project) {
     if (!map || typeof map !== "object" || Array.isArray(map))
       throw Error("变量必须是JSON对象");
     if (Object.keys(map).length > 10000) throw Error("变量数量超过限制");
-    for (const variable of Object.keys(map)) key(variable);
+    for (const variable of Object.keys(map)) checkedKey(variable);
   }
   if (project.globalVariables !== undefined) variables(project.globalVariables);
   if (project.globalVariableDefinitions !== undefined)
@@ -399,7 +423,7 @@ export function validateEnvironmentModel(project) {
       )
         throw Error("服务地址映射无效");
       for (const [id, url] of Object.entries(env.serverUrls)) {
-        key(id);
+        checkedKey(id);
         address(url);
       }
     }
@@ -411,7 +435,7 @@ export function validateEnvironmentModel(project) {
       throw Error("共享服务最多100个");
     const seen = new Set();
     for (const server of project.servers) {
-      key(server.id);
+      checkedKey(server.id);
       name(server.name);
       if (seen.has(server.id)) throw Error("服务ID重复");
       seen.add(server.id);

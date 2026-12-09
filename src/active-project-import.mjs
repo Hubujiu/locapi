@@ -188,6 +188,7 @@ const record = (p, entry) => {
 
 export class ActiveProjectImports {
   #owner = null;
+  #timer;
   #reads = new Set();
   constructor({ store, request, now = Date.now }) {
     this.store = store;
@@ -202,10 +203,6 @@ export class ActiveProjectImports {
     this.controller = null;
     this.closed = false;
     this.warning = "";
-    this.timer = setInterval(() => {
-      void this.poll();
-    }, 1000);
-    this.timer.unref();
   }
   async poll() {
     const projectId = this.active,
@@ -233,6 +230,8 @@ export class ActiveProjectImports {
   // still be cancelled by a targeted stop. Lease identities never leave this
   // controller except as opaque, single-use tokens returned by suspend().
   #reset(owner = null) {
+    clearInterval(this.#timer);
+    this.#timer = undefined;
     this.#owner = owner;
     this.epoch++;
     this.active = null;
@@ -260,6 +259,9 @@ export class ActiveProjectImports {
   #install(owner, sources, credentials) {
     this.credentials = credentials;
     this.active = owner.projectId;
+    // Active projects observe external config edits, including newly enabled sources.
+    this.#timer = setInterval(() => void this.poll(), 1000);
+    this.#timer.unref();
     owner.phase = "active";
     owner.lease = null;
     this.warning = "";
@@ -348,7 +350,6 @@ export class ActiveProjectImports {
   }
   async close() {
     this.closed = true;
-    clearInterval(this.timer);
     await this.deactivate();
     await Promise.allSettled([...this.#reads]);
   }

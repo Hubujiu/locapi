@@ -1,5 +1,5 @@
 import { randomBytes, createHash } from "node:crypto";
-import { executeRequest } from "./runtime.mjs";
+import { executeRequest } from "./http-transport.mjs";
 
 const exchangeTimeout = 15000;
 const flowLifetime = 5 * 60 * 1000;

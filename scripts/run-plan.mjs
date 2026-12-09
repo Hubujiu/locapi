@@ -23,7 +23,8 @@ import {
 } from "../src/environments.mjs";
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
-import { Store, executeRequest } from "../src/runtime.mjs";
+import { Store } from "../src/runtime.mjs";
+import { executeRequest } from "../src/http-transport.mjs";
 import { runPlan } from "../src/core.mjs";
 const args = process.argv.slice(2),
   option = (key) => args[args.indexOf(key) + 1];

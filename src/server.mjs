@@ -24,10 +24,6 @@ import {
 } from "./live-plan-materialize.mjs";
 import { prepareStagedLoad, runStagedLoad } from "./staged-load-plan.mjs";
 import {
-  assertCodeTarget,
-  generateRequestCode,
-} from "./request-code-generation.mjs";
-import {
   previewDefinitionExport,
   exportDefinitionSelection,
 } from "./scoped-definition-export.mjs";
@@ -211,7 +207,7 @@ import {
   freezeServiceBinding,
   debugEnvironment,
   debugEnvironmentFingerprint,
-  manageEnvironment,
+  applyEnvironmentOperation,
 } from "./environments.mjs";
 import {
   createMCP,
@@ -242,16 +238,17 @@ import {
   WorkbenchNetworkSettings,
   applyWorkbenchNetwork,
 } from "./workbench-network-settings.mjs";
-import { Store, executeRequest } from "./runtime.mjs";
+import { Store } from "./runtime.mjs";
+import { executeRequest } from "./http-transport.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
+import { interpolate } from "./builtin-variables.mjs";
 import {
   id,
-  normalizeRequest,
-  interpolate,
   importCurl,
   importDocument,
   importIntoProject,
   exportOpenAPI,
-  snapshotPlan,
   runPlan,
   toCurl,
 } from "./core.mjs";
@@ -3229,31 +3226,12 @@ export async function createApp({
           }
           if (action === "environments" && req.method === "POST") {
             const b = await body(req);
-            const allowedOperations = [
-              "list_environments",
-              "switch_environment",
-              "create_environment",
-              "update_environment",
-              "delete_environment",
-              "list_environment_servers",
-              "create_environment_server",
-              "update_environment_server",
-              "delete_environment_server",
-              "get_environment_variables",
-              "upsert_environment_variable",
-              "delete_environment_variable",
-              "get_global_variables",
-              "upsert_global_variable",
-              "delete_global_variable",
-            ];
-            if (!allowedOperations.includes(b.operation))
-              throw Error("环境操作不存在");
-            const result = manageEnvironment(p, b.operation, b.arguments || {});
-            if (
-              !b.operation.startsWith("list_") &&
-              !b.operation.startsWith("get_")
-            )
-              await store.save(p);
+            const result = await applyEnvironmentOperation(
+              store,
+              p,
+              b.operation,
+              b.arguments || {},
+            );
             return json(res, 200, { result, project: p });
           }
           if (action === "dynamic-preview" && req.method === "POST") {
@@ -3281,8 +3259,11 @@ export async function createApp({
             req.method === "POST"
           ) {
             const data = await body(req);
-            if (action === "code-generation")
-              assertCodeTarget(data.target, data.client);
+            const codeGeneration =
+              action === "code-generation"
+                ? await import("./request-code-generation.mjs")
+                : null;
+            codeGeneration?.assertCodeTarget(data.target, data.client);
             rejectHTTPPreWait(data.request, "cURL／代码导出");
             const inheritedRequest = resolveNativeInheritance(p, data.request);
             const exportRequest =
@@ -3319,9 +3300,14 @@ export async function createApp({
               200,
               action === "curl"
                 ? { curl: toCurl(resolved, { collectionResolved: true }) }
-                : generateRequestCode(resolved, data.target, data.client, {
-                    collectionResolved: true,
-                  }),
+                : codeGeneration.generateRequestCode(
+                    resolved,
+                    data.target,
+                    data.client,
+                    {
+                      collectionResolved: true,
+                    },
+                  ),
             );
           }
           if (action === "execute" && req.method === "POST") {

@@ -1,13 +1,6 @@
-export function variableName(name) {
-  if (
-    typeof name !== "string" ||
-    !name.trim() ||
-    name.length > 200 ||
-    ["__proto__", "prototype", "constructor"].includes(name)
-  )
-    throw Error("变量名无效");
-  return name;
-}
+import { variableName } from "./shared/variable-definitions.js";
+export { variableName };
+
 export function copyVariableValue(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 }

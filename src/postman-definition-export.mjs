@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { validateHeaderName, validateHeaderValue } from "node:http";
 import urlParser from "postman-url-encoder/parser/index.js";
-import { normalizeRequest } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
 import { validateMultipartPartMedia } from "./multipart-part-media.mjs";
 import { postmanRawBodyPolicy } from "./postman-raw-body.mjs";
 import { projectHistoryProjection } from "./request-definition-history.mjs";

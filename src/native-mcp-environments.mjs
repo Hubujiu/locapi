@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  environmentOperationAccess,
   selectedEnvironment,
   validateEnvironmentModel,
 } from "./environments.mjs";
@@ -9,46 +10,36 @@ const str = { type: "string" },
   project = { project_id: str },
   confirm = { type: "boolean", const: true };
 const operations = [
-  ["list_environments", {}, [], false],
-  ["switch_environment", { environment_id: str }, ["environment_id"], true],
-  ["create_environment", { name: str, base_url: str }, ["name"], true],
+  ["list_environments", {}, []],
+  ["switch_environment", { environment_id: str }, ["environment_id"]],
+  ["create_environment", { name: str, base_url: str }, ["name"]],
   [
     "update_environment",
     { environment_id: str, name: str, base_url: str },
     ["environment_id"],
-    true,
   ],
   [
     "delete_environment",
     { environment_id: str, confirm },
     ["environment_id", "confirm"],
-    true,
   ],
-  ["list_environment_servers", { environment_id: str }, [], false],
+  ["list_environment_servers", { environment_id: str }, []],
   [
     "create_environment_server",
     { name: str, environment_id: str, base_url: str },
     ["name"],
-    true,
   ],
   [
     "update_environment_server",
     { server_id: str, name: str, environment_id: str, base_url: str },
     ["server_id"],
-    true,
   ],
   [
     "delete_environment_server",
     { server_id: str, confirm },
     ["server_id", "confirm"],
-    true,
   ],
-  [
-    "get_environment_variables",
-    { environment_id: str },
-    ["environment_id"],
-    false,
-  ],
+  ["get_environment_variables", { environment_id: str }, ["environment_id"]],
   [
     "upsert_environment_variable",
     {
@@ -59,22 +50,19 @@ const operations = [
       description: str,
     },
     ["environment_id", "key"],
-    true,
   ],
   [
     "delete_environment_variable",
     { environment_id: str, key: str, confirm },
     ["environment_id", "key", "confirm"],
-    true,
   ],
-  ["get_global_variables", {}, [], false],
+  ["get_global_variables", {}, []],
   [
     "upsert_global_variable",
     { key: str, value: any, current_value: any, description: str },
     ["key"],
-    true,
   ],
-  ["delete_global_variable", { key: str, confirm }, ["key", "confirm"], true],
+  ["delete_global_variable", { key: str, confirm }, ["key", "confirm"]],
 ];
 const own = (o, k) => Object.hasOwn(o, k);
 const textName = (value) => {
@@ -155,7 +143,7 @@ export function isNativeEnvironmentTool(kind) {
 }
 export function nativeEnvironmentTools(write) {
   return operations
-    .filter(([, , , mutating]) => write || !mutating)
+    .filter(([name]) => environmentOperationAccess(name) === "read" || write)
     .map(([name, properties, required]) => ({
       name: "apipost_" + name,
       description:
@@ -171,12 +159,12 @@ export function nativeEnvironmentTools(write) {
     }));
 }
 export async function executeNativeEnvironmentTool(store, p, kind, args) {
-  const spec = operations.find(([name]) => name === kind);
-  if (!spec) throw Error("原版环境工具不存在");
+  if (!isNativeEnvironmentTool(kind)) throw Error("原版环境工具不存在");
+  const writes = environmentOperationAccess(kind) === "write";
   validateEnvironmentModel(p);
   if (kind.startsWith("delete_") && args.confirm !== true)
     throw Error("删除操作必须显式confirm:true");
-  const d = spec[3] ? ensureNativeDefaults(p) : defaults(p);
+  const d = writes ? ensureNativeDefaults(p) : defaults(p);
   let result;
   if (kind === "list_environments")
     return {
@@ -320,6 +308,6 @@ export async function executeNativeEnvironmentTool(store, p, kind, args) {
       result = { variable: variableView(updated.variable) };
     }
   }
-  if (spec[3]) await store.save(p);
+  if (writes) await store.save(p);
   return result;
 }

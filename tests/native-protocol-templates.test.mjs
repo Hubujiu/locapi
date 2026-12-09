@@ -715,13 +715,29 @@ test(
           bind ? JSON.stringify({ protocolCredentials: credentials }) : "",
         );
       });
+    function readSuccessfulRun({ code, stdout, stderr }) {
+      assert.ok(stdout, stderr);
+      const run = JSON.parse(stdout);
+      assert.equal(
+        code,
+        0,
+        JSON.stringify(
+          run.results?.map(({ protocolResult }) => ({
+            type: protocolResult?.type,
+            status: protocolResult?.status,
+            durationMs: protocolResult?.durationMs,
+            timedOut: protocolResult?.result?.timedOut,
+          })),
+        ) ?? stderr,
+      );
+      return run;
+    }
     let before = f.connections();
     const denied = await cli(p.id, false);
     assert.equal(denied.code, 2);
     assert.equal(f.connections(), before);
     const first = await cli(p.id, true);
-    assert.equal(first.code, 0, first.stderr);
-    const run = JSON.parse(first.stdout);
+    const run = readSuccessfulRun(first);
     assert.equal(run.status, "passed");
     assert.equal(run.recordSaved, true);
     assert.equal(f.connections(), before + 3);
@@ -748,11 +764,10 @@ test(
     assert.equal(f.connections(), before);
     await f.restart();
     const restarted = await cli(restore.value.id, true);
-    assert.equal(restarted.code, 0, restarted.stderr);
+    const restoredRun = readSuccessfulRun(restarted);
     assert.equal(f.connections(), before + 3);
     assert(f.seen.slice(-3).every((wire) => wire.body === expected("alpha")));
     stored = await f.app.store.get(restore.value.id);
-    const restoredRun = JSON.parse(restarted.stdout);
     assert(
       stored.runs.some(
         (record) => record.id === restoredRun.id && record.source === "cli",

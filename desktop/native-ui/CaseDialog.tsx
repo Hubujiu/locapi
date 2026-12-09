@@ -15,7 +15,7 @@ import {
   HTTPResponsePane,
   RequestEndpoint,
   RequestSplitButton,
-} from "./RequestEditor";
+} from "./HTTPRequestParts";
 import { ShareWindow } from "./ShareWindow";
 import { SidePanel } from "./SidePanel";
 import type { CaseActions } from "./case-actions";

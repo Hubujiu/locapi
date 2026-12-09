@@ -593,7 +593,7 @@ export function runScript(code, input, options = {}) {
           networkRequests.push(evidence);
           try {
             const { scriptHTTPRequest } = await import("./script-http.mjs");
-            const { executeRequest } = await import("./runtime.mjs");
+            const { executeRequest } = await import("./http-transport.mjs");
             if (settled) return;
             const payload = JSON.parse(message.payload);
             request = scriptHTTPRequest(payload.request, payload.variables);

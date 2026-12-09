@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import { normalizeRequest } from "./core.mjs";
-import { validateCaseFolders, caseRunOrder } from "./shared/case-folders.js";
+import { normalizeRequest } from "./request-definition.mjs";
+import { createCaseTree } from "./shared/case-folder-model.js";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
 
 const fail = (reason) => {
@@ -13,10 +13,10 @@ const populated = (value) =>
   (typeof value !== "object" || Object.keys(value).length > 0);
 // Preserve the original cross-bucket layout, but order each API/group bucket
 // using the same contract as explicit case execution (local fallback indices).
-const sortedCases = (project) => {
+const sortedCases = (project, tree) => {
   const buckets = new Map();
   for (const api of project.requests) {
-    for (const item of caseRunOrder(project, api.id)) {
+    for (const item of tree.runOrder(api.id)) {
       const key = JSON.stringify([api.id, item.folderId || ""]);
       if (!buckets.has(key)) buckets.set(key, []);
       buckets.get(key).push(item);
@@ -29,15 +29,6 @@ const sortedCases = (project) => {
         ?.shift() || item,
   );
 };
-const groupSort = (group, groups) =>
-  group.sort ??
-  groups
-    .filter(
-      (candidate) =>
-        candidate.sourceRequestId === group.sourceRequestId &&
-        (candidate.parentId || "") === (group.parentId || ""),
-    )
-    .findIndex((candidate) => candidate.id === group.id);
 const known = (object, keys, label) => {
   if (Object.keys(object).some((key) => !keys.includes(key)))
     fail(label + "未知字段");
@@ -48,7 +39,7 @@ export function prepareSampleExport(project, { projectId, id, encodeRequest }) {
     groups = project.caseFolders || [];
   validateResourceJSON(cases);
   validateResourceJSON(groups);
-  validateCaseFolders(project);
+  const tree = createCaseTree(project);
   if (cases.length + groups.length > 1000) fail("超过1000项的完整样例图");
   const requests = new Map(
     project.requests.filter((r) => !r.deletedAt).map((r) => [r.id, r]),
@@ -58,7 +49,7 @@ export function prepareSampleExport(project, { projectId, id, encodeRequest }) {
     known(group, ["id", "name", "parentId", "sourceRequestId", "sort"], "分组");
     if (!requests.has(group.sourceRequestId)) fail("分组关联的已删除接口");
   }
-  const rows = groups.map((group, index) => ({
+  const rows = groups.map((group) => ({
     sample_id: id("sample-group", group.id),
     parent_id: group.parentId ? id("sample-group", group.parentId) : "0",
     target_id: id("a", group.sourceRequestId),
@@ -67,9 +58,9 @@ export function prepareSampleExport(project, { projectId, id, encodeRequest }) {
     type: "sample_group",
     method: "",
     url: "",
-    sort: groupSort(group, groups),
+    sort: tree.folderSort(group.id),
   }));
-  for (const [index, item] of sortedCases(project).entries()) {
+  for (const [index, item] of sortedCases(project, tree).entries()) {
     known(
       item,
       [
@@ -232,7 +223,8 @@ export function semanticRequest(input, project) {
 }
 
 export function verifySampleDefinitions(project, check, targetId) {
-  const expected = sortedCases(project),
+  const tree = createCaseTree(project);
+  const expected = sortedCases(project, tree),
     actual = check.cases || [],
     groups = project.caseFolders || [],
     actualGroups = check.caseFolders || [];
@@ -253,7 +245,7 @@ export function verifySampleDefinitions(project, check, targetId) {
         api.get("apipost:" + targetId(group.sourceRequestId)) ||
       (found.parentId || "") !==
         (group.parentId ? actualGroupIds.get(group.parentId) : "") ||
-      found.sort !== groupSort(group, groups)
+      found.sort !== tree.folderSort(group.id)
     )
       fail("分组名称/排序/归属/父关系");
   }
@@ -277,12 +269,13 @@ export function verifySampleDefinitions(project, check, targetId) {
     )
       fail("冻结请求语义（可能被活动API继承配置重新注入）");
   }
+  const importedTree = createCaseTree(check);
   for (const request of project.requests.filter((r) => !r.deletedAt)) {
     const actualAPIId = api.get("apipost:" + targetId(request.id));
     if (
       !isDeepStrictEqual(
-        caseRunOrder(project, request.id).map((item) => caseIds.get(item.id)),
-        caseRunOrder(check, actualAPIId).map((item) => item.id),
+        tree.runOrder(request.id).map((item) => caseIds.get(item.id)),
+        importedTree.runOrder(actualAPIId).map((item) => item.id),
       )
     )
       fail("每接口/分组的实际执行顺序");

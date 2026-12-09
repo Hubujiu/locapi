@@ -8,14 +8,7 @@ import {
 import { renderMarkdown } from "../markdown-renderer.mjs";
 import { attributeHTML, attributeMarkdown } from "./attribute-view.js";
 import { uiText, workbenchText } from "./workbench-language.js";
-const escape = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
+import { escapeHTML as escape } from "./html-escape.js";
 function errorCodeHTML(codes = [], text = uiText) {
   if (!codes.length) return "";
   return (

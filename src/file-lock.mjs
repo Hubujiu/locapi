@@ -82,7 +82,9 @@ async function acquireDiskLock(directory, controls) {
     lastOwner: undefined,
   };
   throwIfInactive(controls);
-  const database = new DatabaseSync(directory + ".guard.sqlite", {
+  // SQLite also creates a journal beside the guard. Keep both paths usable on Windows.
+  const guard = path.toNamespacedPath(directory + ".guard.sqlite");
+  const database = new DatabaseSync(guard, {
     timeout: 0,
     allowExtension: false,
   });

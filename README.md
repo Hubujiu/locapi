@@ -33,6 +33,9 @@ node src/mcp.mjs --project <project-id>
 
 ## 检查
 
+服务、原生界面和依赖检查的说明见[当前架构边界](docs/ADR-ARCHITECTURE-BOUNDARIES.md)。
+
+
 ```sh
 npm run check
 npm test

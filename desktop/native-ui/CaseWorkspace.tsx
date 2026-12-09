@@ -5,7 +5,7 @@ import { cleanup, computed, Scroll, signal, View, windowSize, type JSX } from "n
 import { confirmDialog } from "./ConfirmDialog";
 import {
   caseFolderPath,
-  orderedCaseEntries,
+  createCaseTree,
   removeEmptyCaseFolder,
 } from "../../src/shared/case-folder-model.js";
 import { deleteSelectedCases } from "../../src/shared/case-selection.js";
@@ -120,6 +120,11 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
       ((w.project()?.cases || []) as RecordData[]).filter(
         (v) => v.sourceRequestId === source,
       );
+  const caseTree = computed(() => createCaseTree({
+    requests: [{ id: source }],
+    caseFolders: folders(),
+    cases: cases(),
+  }));
   const form = signal<CaseForm | null>(null),
     reportsOpen = signal(false),
     help = signal(false),
@@ -243,14 +248,9 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
     backgroundColor: selected ? colors().soft : colors().panel,
   });
   function group(parent: string, depth = 0): JSX.Element {
-    const direct = () =>
-        orderedCaseEntries(
-          cases().filter((v) => (v.folderId || "") === parent),
-        ) as RecordData[],
-      children = () =>
-        orderedCaseEntries(
-          folders().filter((v) => (v.parentId || "") === parent),
-        ) as RecordData[];
+    const siblings = () => caseTree().entries(source, parent);
+    const direct = () => (siblings()?.cases || []) as RecordData[],
+      children = () => (siblings()?.children || []) as RecordData[];
     return (
       <View style={{ gap: 10, minWidth: 0 }}>
         <Each of={direct()} key={(v) => v.id}>
