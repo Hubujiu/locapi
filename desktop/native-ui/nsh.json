@@ -1,12 +1,12 @@
 {
-  "name": "Local API",
+  "name": "Locapi",
   "id": "io.localapi.workbench",
   "version": "0.1.1",
   "build": 1,
   "icon": "icon.png",
   "singleInstance": true,
   "window": {
-    "title": "Local API · 本地接口工作台",
+    "title": "Locapi · 本地接口工作台",
     "titleBar": { "style": "hidden", "height": 48 },
     "backdrop": "popover",
     "defaultSize": {
@@ -14,8 +14,8 @@
       "height": 960
     },
     "minSize": {
-      "width": 400,
-      "height": 420
+      "width": 900,
+      "height": 600
     }
   },
   "capabilities": {

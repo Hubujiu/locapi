@@ -7,7 +7,7 @@ import { DirectorySettings } from "./DirectorySettings";
 import { directoryDetails, editDirectoryDetails } from "./directory-scopes";
 import { createDirectoryListState } from "./directory-list-state";
 import { SegmentedTabs } from "./SegmentedTabs";
-import { Button, Field, Label, caption, colors, row } from "./controls";
+import { Button, Field, caption, colors, row } from "./controls";
 import type { Workspace, RecordData } from "./workspace";
 
 const panels = [
@@ -79,13 +79,12 @@ export function Directory(p: {
               flex: stacked() ? undefined : 1,
               alignSelf: "stretch",
               minWidth: 0,
-              gap: 3,
             }}
           >
-            <Label>{caption("名称")}</Label>
             <Field
               id="directory-heading"
               label={caption("名称")}
+              inline
               value={details().name}
               change={(name) => editDirectoryDetails(w, path, { name })}
               disabled={busy()}
@@ -119,8 +118,6 @@ export function Directory(p: {
                 flexShrink: 1,
                 minWidth: 0,
                 height: 37,
-                paddingHorizontal: 8,
-                borderColor: colors().line,
                 fontSize: 14,
                 fontWeight: "600",
               }}

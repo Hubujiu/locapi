@@ -87,6 +87,41 @@ for (const [group, method, options] of Object.values(catalogue)) {
 }
 catalogue["$fakerjs.Internet.displayName"] = ["internet", "displayName"];
 catalogue["$fakerjs.Internet.password"] = ["internet", "password"];
+const formGenerators = {
+  airline: "aircraftType flightNumber recordLocator seat",
+  animal:
+    "bear bird cat cetacean cow crocodilia dog fish horse insect lion rabbit snake type",
+  book: "title author genre publisher format series",
+  color:
+    "human rgb hsl lch cmyk colorByCSSColorSpace cssSupportedFunction cssSupportedSpace space",
+  food: "dish description ingredient fruit vegetable meat spice ethnicCategory adjective",
+  git: "branch commitMessage commitSha commitDate commitEntry",
+  hacker: "abbreviation adjective noun verb ingverb phrase",
+  image: "url avatar avatarGitHub urlPicsumPhotos",
+  music: "artist genre songName album",
+  number: "int float binary octal hex",
+  phone: "number imei",
+  string:
+    "alpha alphanumeric binary hexadecimal numeric octal sample symbol uuid nanoid",
+  vehicle: "vehicle manufacturer model type fuel vin color bicycle vrm",
+  word: "adjective adverb conjunction interjection noun preposition verb words sample",
+};
+for (const [group, methods] of Object.entries(formGenerators)) {
+  const category = group[0].toUpperCase() + group.slice(1);
+  for (const method of methods.split(" "))
+    catalogue[`$fakerjs.${category}.${method}`] = [group, method];
+}
+for (const method of ["hsl", "lch", "cmyk", "colorByCSSColorSpace"])
+  catalogue[`$fakerjs.Color.${method}`] = ["color", method, { format: "css" }];
+for (const [name, method, field] of [
+  ["airlineName", "airline", "name"],
+  ["airlineIataCode", "airline", "iataCode"],
+  ["airplaneName", "airplane", "name"],
+  ["airplaneIataTypeCode", "airplane", "iataTypeCode"],
+  ["airportName", "airport", "name"],
+  ["airportIataCode", "airport", "iataCode"],
+])
+  catalogue[`$fakerjs.Airline.${name}`] = ["airline", method, undefined, field];
 Object.freeze(catalogue);
 export const fakerVariableNames = Object.freeze(Object.keys(catalogue));
 export function fakerVariable(name) {
@@ -101,11 +136,12 @@ export function fakerVariable(name) {
     }
   }
   const faker = provider;
-  const [group, method, options] = catalogue[name];
-  const result =
+  const [group, method, options, field] = catalogue[name];
+  const generated =
     options === undefined
       ? faker[group][method]()
       : faker[group][method](options);
+  const result = field === undefined ? generated : generated[field];
   const value = result instanceof Date ? result.toISOString() : result;
   if (
     !["string", "number", "boolean"].includes(typeof value) ||

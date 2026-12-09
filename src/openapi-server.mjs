@@ -97,7 +97,19 @@ export function isBindableOpenAPIServerURL(value) {
   }
 }
 
-export function openAPIServerCandidates(doc) {
+export function normalizeSwaggerPathOptions(value) {
+  if (value === undefined) return undefined;
+  if (
+    !record(value) ||
+    Object.keys(value).length !== 2 ||
+    typeof value.basePath !== "boolean" ||
+    typeof value.host !== "boolean"
+  )
+    throw Error("Swagger 路径选项无效");
+  return { basePath: value.basePath, host: value.host };
+}
+
+export function openAPIServerCandidates(doc, swaggerPath) {
   if (!record(doc)) return [];
   const title =
     typeof doc.info?.title === "string" && doc.info.title.trim()
@@ -128,7 +140,7 @@ export function openAPIServerCandidates(doc) {
         : ["https"];
     const effective = schemes.length ? schemes : ["https"];
     effective.forEach((scheme, index) => {
-      const resolved = `${scheme}://${doc.host.trim()}${doc.basePath || ""}`;
+      const resolved = `${scheme}://${doc.host.trim()}${swaggerPath ? "" : doc.basePath || ""}`;
       rawList.push({
         index,
         url: resolved.replace(/\/$/, ""),

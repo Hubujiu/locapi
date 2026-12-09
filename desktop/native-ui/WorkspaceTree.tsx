@@ -1,6 +1,6 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { httpMethodColor } from "./http-method-colors";
-import { computed, effect, reduceMotion, signal, View } from "nsh";
+import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
+import { computed, effect, signal, View } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import {
   workspaceTreeGroups,
   workspaceTreeItems,
@@ -18,8 +18,10 @@ import {
   TooltipBubble,
   caption,
   colors,
+  points,
   row,
 } from "./controls";
+import { MenuDivider, protocolBadgeColor } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 type TreeRow = {
@@ -33,30 +35,19 @@ type TreeRow = {
 };
 
 function treeBadge(item: RecordData) {
-  const light = colors().bg === "#ffffff",
-    kind = item.kind;
-  const blue = light ? "#2563eb" : "#60a5fa",
-    green = colors().green,
-    purple = light ? "#7c3aed" : "#a78bfa";
-  const bg = (color: string) => color + (light ? "1c" : "29");
-  let ink = green,
-    fill = bg(green);
-  if (kind === "document" || kind === "sse" || kind === "tcp") {
-    ink =
-      light && kind === "document"
-        ? "#087ac9"
-        : light && kind === "sse"
-          ? "#12869b"
-          : blue;
-    fill = bg(blue);
-  } else if (kind === "websocket" || item.graphqlEditorVersion === 1) {
-    ink = purple;
-    fill = bg(purple);
-  } else if (kind === "http") {
-    ink = httpMethodColor(item.method);
-    fill = bg(ink);
-  }
-  return { ink, fill, text: kind === "socketio" ? "IO" : item.label };
+  const kind = item.kind;
+  const ink = protocolBadgeColor(
+    item.graphqlEditorVersion === 1
+      ? "GQL"
+      : kind === "http"
+        ? item.method
+        : kind,
+  );
+  return {
+    ink,
+    fill: ink + (colors().bg === "#ffffff" ? "1c" : "29"),
+    text: kind === "socketio" ? "IO" : item.label,
+  };
 }
 
 const requestActions = [
@@ -73,6 +64,12 @@ const folderActions = [
   ["edit", "settings", "编辑", ""],
   ["trash", "♲", "删除", "divider"],
 ];
+
+const treeRowHeight = 30;
+const actionSize = 24;
+const actionInset = 6;
+const actionTop = (treeRowHeight - actionSize) / 2;
+const actionStep = actionSize + sidebarRowGap;
 
 function TreeRowMenu(p: {
   folder?: boolean;
@@ -94,16 +91,14 @@ function TreeRowMenu(p: {
         if (p.open) first?.focus();
       });
   });
-  const size = p.folder ? 24 : 28;
-  const height = p.folder ? 24 : 30;
   return (
     <View
       style={{
         position: "absolute",
-        right: p.folder ? 2 : 4,
-        top: p.folder ? 3 : 0,
-        width: size,
-        height,
+        right: actionInset,
+        top: actionTop,
+        width: actionSize,
+        height: actionSize,
       }}
     >
       <DropdownMenu
@@ -141,8 +136,8 @@ function TreeRowMenu(p: {
             onBlur={() => p.focus(false)}
             style={{
               ...row,
-              width: size,
-              height,
+              width: actionSize,
+              height: actionSize,
               borderRadius: cornerRadius,
               justifyContent: "center",
               cursor: "pointer",
@@ -159,28 +154,14 @@ function TreeRowMenu(p: {
           </View>
         }
         popupStyle={{
-          width: p.folder ? 172 : 133,
-          padding: 4,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: cornerRadius,
-          backgroundColor: colors().bg,
-          boxShadow: "0 10px 24px #00000024",
+          width: p.folder ? 172 : 140,
         }}
       >
         <Each of={actions} key={(v) => v[0]}>
           {(action, index) => (
             <View>
               <If when={action()[3] === "divider"}>
-                {() => (
-                  <View
-                    style={{
-                      marginVertical: 3,
-                      height: 1,
-                      backgroundColor: colors().line,
-                    }}
-                  />
-                )}
+                {() => <MenuDivider style={{ marginHorizontal: 0, marginVertical: 3 }} />}
               </If>
               <DropdownItem
                 ref={(v) => {
@@ -330,14 +311,24 @@ export function WorkspaceTree(p: {
   });
   const actionVisible = (r: TreeRow) =>
     hover() === r.key || focus() === r.key || (!!r.item && isSelected(r));
+  const compact = () => p.sidebarWidth <= 200;
+  const textInset = () => compact() ? 18 : 28;
+  const toggleWidth = () => compact() ? 14 : 20;
   return (
-    <View testID="workspace-tree" accessibilityLabel={caption("全部接口")}>
+    <View
+      testID="workspace-tree"
+      accessibilityLabel={caption("全部接口")}
+      style={{ gap: sidebarRowGap, paddingTop: sidebarRowGap }}
+    >
       <Each of={visible()} key={(v) => v.key}>
         {(entry) => {
           const value = () => entry(),
             item = () => value().item!,
             folder = () => !value().item,
-            depth = () => value().depth * p.indent;
+            depth = () => Math.min(
+              value().depth * (compact() ? Math.min(12, p.indent) : p.indent),
+              Math.max(0, p.sidebarWidth - 140),
+            );
           const key = value().key;
           const badge = () => treeBadge(item());
           const status = () => item().kind === "document"
@@ -361,7 +352,7 @@ export function WorkspaceTree(p: {
               onMouseEnter={() => hover.set(value().key)}
               onMouseLeave={() => hover.set("")}
               style={{
-                height: 30,
+                height: treeRowHeight,
                 minWidth: 0,
                 borderRadius: cornerRadius,
                 backgroundColor: isSelected(value())
@@ -418,11 +409,10 @@ export function WorkspaceTree(p: {
                       }}
                       style={{
                         ...row,
-                        height: 30,
-                        gap: 0,
+                        height: treeRowHeight,
                         minWidth: 0,
-                        paddingLeft: 28 + depth(),
-                        paddingRight: httpMenu() ? 32 : 8,
+                        paddingLeft: textInset() + depth(),
+                        paddingRight: actionInset + (httpMenu() ? actionStep : sidebarRowGap),
                         borderRadius: cornerRadius,
                         cursor: "pointer",
                       }}
@@ -434,7 +424,7 @@ export function WorkspaceTree(p: {
                         outlineColor: colors().blue,
                       }}
                     >
-                      <View style={{ minWidth: 43, alignItems: "flex-start" }}>
+                      <View style={{ minWidth: points(compact() ? 44 : 50), paddingRight: 6, flexShrink: 0, alignItems: "flex-start" }}>
                         <View
                           testID={"tree-badge-" + value().key}
                           style={{
@@ -505,9 +495,8 @@ export function WorkspaceTree(p: {
                     <View
                       style={{
                         ...row,
-                        height: 30,
-                        gap: 0,
-                        paddingLeft: 4 + depth(),
+                        height: treeRowHeight,
+                        paddingLeft: textInset() - toggleWidth() - 4 + depth(),
                         minWidth: 0,
                       }}
                     >
@@ -519,7 +508,7 @@ export function WorkspaceTree(p: {
                           folderDisplayPath(path(), w.project()?.settings)
                         }
                         expanded={value().open}
-                        style={{ width: 20, height: 30, paddingHorizontal: 0 }}
+                        style={{ width: toggleWidth(), height: treeRowHeight, paddingHorizontal: 0 }}
                         onPress={() => p.toggleFolder(path())}
                       >
                         <View
@@ -527,7 +516,7 @@ export function WorkspaceTree(p: {
                             transform: [
                               { rotate: value().open ? "90deg" : "0deg" },
                             ],
-                            transitionProperty: reduceMotion()
+                            transitionProperty: reduceAppMotion()
                               ? "none"
                               : "transform",
                             transitionTimingFunction: "spring(340, 24)",
@@ -569,13 +558,12 @@ export function WorkspaceTree(p: {
                         }}
                         style={{
                           ...row,
-                          height: 30,
+                          height: treeRowHeight,
                           flex: 1,
                           minWidth: 0,
                           gap: 4,
                           paddingLeft: 4,
-                          paddingRight:
-                            actionVisible(value()) || menuOpen() ? 51 : 0,
+                          paddingRight: actionInset + 2 * actionStep,
                           borderRadius: cornerRadius,
                           cursor: "pointer",
                         }}
@@ -595,7 +583,7 @@ export function WorkspaceTree(p: {
                         />
                         <Label
                           size={14}
-                          style={{ marginLeft: 4, flexShrink: 1 }}
+                          style={{ marginLeft: 4, minWidth: 0, flexShrink: 1 }}
                         >
                           {text()}
                         </Label>
@@ -618,10 +606,10 @@ export function WorkspaceTree(p: {
                         }
                         style={{
                           position: "absolute",
-                          right: 27,
-                          top: 3,
-                          width: 24,
-                          height: 24,
+                          right: actionInset + actionStep,
+                          top: actionTop,
+                          width: actionSize,
+                          height: actionSize,
                           paddingHorizontal: 0,
                           opacity: actionVisible(value()) || menuOpen() ? 1 : 0,
                         }}

@@ -5,7 +5,6 @@ import {
   effect,
   Scroll,
   View,
-  reduceMotion,
   signal,
   windowSize,
   type JSX,
@@ -25,7 +24,7 @@ import {
   projectFormDepth,
   row,
 } from "./controls";
-import { OriginSpringSurface } from "./Motion";
+import { reduceAppMotion, OriginSpringSurface } from "./Motion";
 
 export { blurredDialogs, mountProjectDialog, projectFormDepth };
 
@@ -39,6 +38,7 @@ export function ProjectDialog(p: {
   width?: number;
   submitLabel?: string;
   pendingLabel?: string;
+  danger?: boolean;
   submitOnSaveShortcut?: boolean;
   canSave?: boolean;
   errorKey?: unknown;
@@ -107,7 +107,7 @@ export function ProjectDialog(p: {
     <Dialog
       testID="project-form"
       accessibilityLabel={caption(p.title)}
-      animation={reduceMotion() || !blur ? "none" : "fade"}
+      animation={reduceAppMotion() || !blur ? "none" : "fade"}
       closeOnEscape={canClose() && !p.onEscape}
       closeOnBackdropPress={canClose()}
       onOpen={() => {
@@ -208,7 +208,8 @@ export function ProjectDialog(p: {
             label={caption(
               pending() ? p.pendingLabel || "保存中…" : p.submitLabel || "确定",
             )}
-            primary
+            primary={!p.danger}
+            danger={p.danger}
             style={
               p.fileReview || p.footerHeight
                 ? { height: 35, paddingHorizontal: 13 }

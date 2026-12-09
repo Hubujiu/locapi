@@ -12,6 +12,7 @@ import {
   Field,
   Label,
   MenuChoice,
+  StatusDot,
   caption,
   colors,
   options,
@@ -64,7 +65,7 @@ export function SSERequestEditor(p: {
   const choiceStyle = () => ({
     height: 36,
     borderWidth: 1,
-    borderColor: colors().line,
+    borderColor: colors().edge,
     backgroundColor: colors().bg,
   });
   function edit(patch: RecordData) {
@@ -214,6 +215,7 @@ export function SSERequestEditor(p: {
                 label={caption("分享")}
                 outline
                 disabled={tab.pending()}
+                style={{ height: 36 }}
                 onPress={() =>
                   w.act(() => openSavedShare(w, "sse", tab.id, p.current))
                 }
@@ -223,11 +225,15 @@ export function SSERequestEditor(p: {
           <Button
             id="sse-save"
             label={caption("保存")}
-            primary
-            gradient
+            outline
             disabled={tab.pending()}
+            style={{ height: 36, paddingHorizontal: 12 }}
             onPress={p.save}
-          />
+          >
+            <If when={tab.dirty()}>
+              {() => <StatusDot color={colors().amber} size={6} />}
+            </If>
+          </Button>
         </View>
       </View>
       <View style={{ ...row, gap: 7, flexWrap: stacked() ? "wrap" : "nowrap" }}>
@@ -239,7 +245,7 @@ export function SSERequestEditor(p: {
           value={method()}
           change={(method) => edit({ method })}
           disabled={tab.pending() || activeConnection()}
-          style={{ ...choiceStyle(), width: stacked() ? 66 : 84 }}
+          style={{ ...choiceStyle(), width: stacked() ? 78 : 92 }}
         />
         <Field
           id="protocol-url"

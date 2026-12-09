@@ -27,18 +27,20 @@ import { projectFormDepth } from "./ProjectDialog";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
-export function RequestExampleList(p: { w: Workspace }) {
+function ExampleArrayEditor(p: { w: Workspace }) {
   const w = p.w,
-    owner = w.project()!.id,
-    id = w.selected(),
     rows = (): RecordData[] => w.current()?.examples || [];
   const edit = signal(false),
     raw = signal(""),
     error = signal("");
   let original: RecordData[] = [],
+    owner = "",
+    id = "",
     opener: any,
     field: any;
   function begin() {
+    owner = w.project()!.id;
+    id = w.selected();
     original = rows();
     raw.set(JSON.stringify(original, null, 2));
     error.set("");
@@ -53,7 +55,8 @@ export function RequestExampleList(p: { w: Workspace }) {
       if (
         w.project()?.id !== owner ||
         w.selected() !== id ||
-        w.parameter() !== "examples" ||
+        w.mode() !== "调试" ||
+        w.responseTab() !== "响应示例" ||
         !sameProjectData(original, rows())
       )
         throw Error("响应示例已变化，请重新打开");
@@ -75,62 +78,50 @@ export function RequestExampleList(p: { w: Workspace }) {
     }
   }
   return (
-    <Scroll style={{ flex: 1 }}>
-      <View style={{ gap: 10, paddingVertical: 12 }}>
-        <Text
-          style={{
-            fontFamily: "monospace",
-            userSelect: "text",
-            fontSize: points(13),
-            color: colors().text,
-          }}
-        >
-          {JSON.stringify(rows(), null, 2)}
-        </Text>
-        <Button
-          label="编辑操作"
-          title="编辑响应示例数组"
-          outline
-          bind={(v) => (opener = v)}
-          style={{ alignSelf: "flex-start" }}
-          onPress={begin}
-        />
-        <If when={edit()}>
-          {() => (
-            <ShareWindow
-              title="编辑响应示例"
-              framed
-              form
-              height={505}
-              width={720}
-              close={close}
-              submit={apply}
-              action="确定"
-              focus={() => field?.focus()}
-            >
-              <Field
-                label="响应示例 JSON"
-                multiline
-                value={raw()}
-                change={raw.set}
-                bind={(v) => (field = v)}
-                style={{
-                  height: Math.min(302, windowSize().height * 0.46),
-                  fontFamily: "monospace",
-                }}
-              />
-              <If when={!!error()}>
-                {() => (
-                  <Label wrap color={colors().red}>
-                    {error()}
-                  </Label>
-                )}
-              </If>
-            </ShareWindow>
-          )}
-        </If>
-      </View>
-    </Scroll>
+    <>
+      <Button
+        id="response-example-array"
+        title="编辑响应示例数组"
+        icon="more"
+        bind={(v) => (opener = v)}
+        style={{ alignSelf: "flex-start", height: 26 }}
+        onPress={begin}
+      />
+      <If when={edit()}>
+        {() => (
+          <ShareWindow
+            title="编辑响应示例"
+            framed
+            form
+            height={505}
+            width={720}
+            close={close}
+            submit={apply}
+            action="确定"
+            focus={() => field?.focus()}
+          >
+            <Field
+              label="响应示例 JSON"
+              multiline
+              value={raw()}
+              change={raw.set}
+              bind={(v) => (field = v)}
+              style={{
+                height: Math.min(302, windowSize().height * 0.46),
+                fontFamily: "monospace",
+              }}
+            />
+            <If when={!!error()}>
+              {() => (
+                <Label wrap color={colors().red}>
+                  {error()}
+                </Label>
+              )}
+            </If>
+          </ShareWindow>
+        )}
+      </If>
+    </>
   );
 }
 
@@ -218,33 +209,22 @@ function Metadata(p: {
       align="start"
       offset={5}
       trigger={
-        <View
-          testID={p.add ? "example-add" : "example-edit"}
-          accessibilityLabel={p.add ? "新建期望" : "编辑响应示例"}
+        <Button
+          id={p.add ? "example-add" : "example-edit"}
+          title={p.add ? "新建期望" : "编辑响应示例"}
+          label={p.add ? "＋ 新建期望" : "编辑"}
+          color={p.add ? colors().green : colors().secondary}
+          expanded={open()}
+          hasPopup
           style={{
-            ...row,
             height: 26,
             paddingHorizontal: windowSize().width <= 760 ? 5 : 8,
-            borderWidth: 1,
-            borderColor: "transparent",
-            borderRadius: cornerRadius,
-            cursor: "pointer",
           }}
-          hoverStyle={{ backgroundColor: colors().hover }}
-        >
-          <Label color={p.add ? colors().green : colors().secondary}>
-            {p.add ? "＋ 新建期望" : "编辑"}
-          </Label>
-        </View>
+        />
       }
       popupStyle={{
         width: Math.min(280, windowSize().width - 16),
         padding: 12,
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: cornerRadius,
-        backgroundColor: colors().bg,
-        boxShadow: colors().shadow,
       }}
     >
       <View style={{ gap: 8 }}>
@@ -300,6 +280,7 @@ export function GraphQLExamples(p: { w: Workspace }) {
   return (
     <Scroll style={{ flex: 1 }}>
       <View style={{ gap: 12, paddingVertical: 13 }}>
+        <ExampleArrayEditor w={p.w} />
         <If when={!(p.w.current()?.examples || []).length}>
           {() => <Label color={colors().muted}>在 Mock 页添加响应示例</Label>}
         </If>
@@ -466,6 +447,7 @@ export function DebugExamples(p: { w: Workspace }) {
           <If when={author()}>
             {() => <Metadata w={w} add current={current} select={select} />}
           </If>
+          <ExampleArrayEditor w={w} />
           <If when={editable() && editableMedia(rowData())}>
             {() => (
               <Label color={colors().muted} size={12}>

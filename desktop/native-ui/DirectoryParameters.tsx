@@ -19,7 +19,7 @@ import {
 } from "./controls";
 import { AuthScope } from "./ProjectParameters";
 import { DirectoryCheckbox } from "./DirectoryListMenus";
-import { adjacentTab } from "./DesignTabs";
+import { UnderlineTabs } from "./UnderlineTabs";
 import type { RecordData, Workspace } from "./workspace";
 
 const blank: RecordData = { key: "", value: "", enabled: true };
@@ -97,47 +97,21 @@ export function DirectoryParameters(p: {
       accessibilityLabel={caption("目录参数")}
       style={{ gap: 11 }}
     >
-      <Scroll
-        horizontal
-        scrollbar={false}
-        style={{ height: 37, borderBottomWidth: 1, borderColor: colors().line }}
-      >
-        <View
-          role="tablist"
-          accessibilityLabel={caption("目录参数类型")}
-          style={{ ...row, height: 36, gap: 4 }}
-        >
-          <Each of={parameterTabs} key={(option) => option[0]}>
-            {(option) => (
-              <Button
-                id={"directory-parameter-tab-" + option()[0]}
-                role="tab"
-                label={caption(option()[1])}
-                selected={p.active === option()[0]}
-                tabStop={p.active === option()[0]}
-                bind={(v) => {
-                  if (v) tabRefs.set(option()[0], v);
-                  else tabRefs.delete(option()[0]);
-                }}
-                onPress={() => tab(option()[0])}
-                onKey={(key) => {
-                  const next = adjacentTab(tabKeys, option()[0], key);
-                  if (next) tab(next);
-                }}
-                style={{
-                  height: 36,
-                  borderRadius: 0,
-                  paddingHorizontal: 12,
-                  borderBottomWidth: 2,
-                  borderColor:
-                    p.active === option()[0] ? colors().blue : "transparent",
-                  backgroundColor: "transparent",
-                }}
-              />
-            )}
-          </Each>
-        </View>
-      </Scroll>
+      <UnderlineTabs
+        label="目录参数类型"
+        prefix="directory-parameter-tab-"
+        items={parameterTabs.map(([key, label]) => ({ key, label }))}
+        value={p.active}
+        onChange={tab}
+        height={37}
+        gap={4}
+        tabPadding={12}
+        fontSize={13}
+        onBindTab={(key, v) => {
+          if (v) tabRefs.set(key, v);
+          else tabRefs.delete(key);
+        }}
+      />
       <If when={p.active === "auth"}>
         {() => (
           <View style={{ gap: 13 }}>
@@ -212,6 +186,8 @@ export function DirectoryParameters(p: {
               style={{
                 borderWidth: 1,
                 borderColor: colors().line,
+                borderRadius: cornerRadius,
+                overflow: "hidden",
                 minWidth: 0,
               }}
             >
@@ -311,7 +287,6 @@ export function DirectoryParameters(p: {
                             }
                             style={{
                               width: cellWidth(0.11),
-                              maxWidth: 114,
                               height: 34,
                             }}
                           />

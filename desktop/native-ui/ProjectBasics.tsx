@@ -85,12 +85,7 @@ export function ProjectBasics(p: {
           closeOnEscape
           closeOnPressOutside
           popupStyle={{
-            backgroundColor: colors().surface,
-            borderRadius: cornerRadius,
-            borderWidth: 1,
-            borderColor: colors().line,
-            boxShadow: colors().shadow,
-            padding: 3,
+            padding: 5,
           }}
           trigger={
             <Button

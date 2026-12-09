@@ -1,6 +1,8 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal, type JSX } from "nsh";
+import { Collapsible } from "nsh/base";
 import { assertionState } from "../../src/shared/assertion-state.js";
+import { reduceAppMotion } from "./Motion";
 import { Button, Label, caption, colors, row } from "./controls";
 import type { NativePlans } from "./plan-state";
 import type { Workspace, RecordData } from "./workspace";
@@ -23,12 +25,18 @@ function Disclosure(p: {
 }) {
   const expanded = signal(!!p.initial);
   return (
-    <View style={{ gap: 4 }}>
+    <Collapsible
+      open={expanded()}
+      reveal={!reduceAppMotion()}
+      style={{ gap: 4 }}
+      content={p.children()}
+    >
       <Button
         expanded={expanded()}
         title={p.title || p.label}
         icon={expanded() ? "chevron-down" : "chevron-right"}
         color={p.color}
+        listItem
         style={{
           justifyContent: "flex-start",
           minHeight: 32,
@@ -41,32 +49,44 @@ function Disclosure(p: {
         {p.heading ? (
           p.heading()
         ) : (
-          <Label wrap color={p.color || colors().secondary} style={{ flex: 1 }}>
+          <Label
+            wrap
+            tabular
+            color={p.color || colors().secondary}
+            style={{ flex: 1 }}
+          >
             {p.label}
           </Label>
         )}
       </Button>
-      <If when={expanded()}>{p.children}</If>
-    </View>
+    </Collapsible>
   );
 }
 function Evidence(p: { label: string; value: unknown }) {
   return (
     <Disclosure label={p.label}>
       {() => (
-        <Label
-          wrap
+        <View
           style={{
             padding: 10,
+            borderRadius: cornerRadius,
+            borderWidth: 1,
+            borderColor: colors().line,
             backgroundColor: colors().subtle,
-            fontFamily: "monospace",
-            userSelect: "text",
           }}
         >
-          {typeof p.value === "string"
-            ? p.value
-            : JSON.stringify(p.value ?? null, null, 2)}
-        </Label>
+          <Label
+            wrap
+            mono
+            style={{
+              userSelect: "text",
+            }}
+          >
+            {typeof p.value === "string"
+              ? p.value
+              : JSON.stringify(p.value ?? null, null, 2)}
+          </Label>
+        </View>
       )}
     </Disclosure>
   );

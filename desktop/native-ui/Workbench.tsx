@@ -1,4 +1,4 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import { WorkspaceTree } from "./WorkspaceTree";
 import { directoryDetails, saveDirectoryScopes } from "./directory-scopes";
 import { directoryResourceList } from "../../src/shared/protocol-organization.js";
@@ -16,9 +16,9 @@ import { openSavedShare } from "./share-data";
 import { isDirectoryClipboard } from "../../src/shared/directory-clipboard.js";
 import {
   EnvironmentCapsule,
-  WorkspaceTabItem,
-  WorkspaceTabMenu,
-  workspaceTabBarHeight,
+  WorkspaceTabBar,
+  WorkspaceTabAdd,
+  type WorkspaceTabNavigation,
   type WorkspaceTab,
 } from "./WorkspaceTabs";
 import { ProjectCreation } from "./ProjectCreation";
@@ -39,14 +39,13 @@ import {
   effect,
   keymap,
   platform,
-  reduceMotion,
   setColorScheme,
   signal,
   windowSize,
   type ViewRef,
   type ViewStyle,
 } from "nsh";
-import { TextView } from "nsh/base";
+import { DocumentPreview } from "./DocumentPreview";
 import {
   ConfirmDialogHost,
   confirmDialog,
@@ -62,6 +61,7 @@ import {
   MenuChoice,
   caption,
   colors,
+  configureGlobalChrome,
   locale,
   row,
   textScale,
@@ -97,9 +97,13 @@ import { createProtocolCapture } from "./protocol-capture";
 import { Resources } from "./Resources";
 import { RecycleBin } from "./RecycleBin";
 import { CodeBlockSkeleton, WorkbenchShellSkeleton } from "./Skeleton";
+import { NoticeToast, SearchField } from "./primitives";
 import {
+  reduceAppMotion,
   OriginSpringSurface,
   SPRING_BOUNCY,
+  setAppMotionMode,
+  motionPreference,
   SPRING_SMOOTH,
   SpringStage,
 } from "./Motion";
@@ -119,7 +123,7 @@ function RailIcon(p: { page: Pane; selected: boolean }) {
   const layer = (visible: boolean, hiddenScale: number): ViewStyle => ({
     opacity: visible ? 1 : 0,
     transform: [{ scale: visible ? 1 : hiddenScale }],
-    transitionProperty: reduceMotion() ? "none" : "opacity, transform",
+    transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
     transitionTimingFunction: "spring(310, 22)",
   });
   return (
@@ -225,6 +229,7 @@ function CreateTile(p: {
 export function Workbench(
   p: { session?: string; desktop?: any; onWindowClose?: () => void } = {},
 ) {
+  configureGlobalChrome();
   const w = createWorkspace(
     p.session || globalThis.process?.env?.LOCAL_API_NATIVE_SESSION || "",
     p.desktop,
@@ -357,8 +362,7 @@ export function Workbench(
     });
   }
   const curlCode = signal(""),
-    curlError = signal(""),
-    tabScroll = signal({ x: 0, width: 0, total: 0 });
+    curlError = signal("");
   const collapsedByProject = signal<Record<string, string[]>>({}),
     folderTarget = signal(""),
     side = signal(0),
@@ -408,7 +412,6 @@ export function Workbench(
     refProject: ViewRef | undefined,
     refAdd: any,
     refSearch: any,
-    refStrip: any,
     refSeparator: any,
     refTabAdd: any,
     refTrash: any,
@@ -570,6 +573,7 @@ export function Workbench(
       requestAnimationFrame(() => createOpener?.focus());
     if (name === "trash") refTrash?.focus();
     if (name === "appearance") refAppearance?.focus();
+    if (name === "export") exportOpener?.focus();
   };
   async function positionProjectPicker(seq: number) {
     const layout = await refProject?.measure();
@@ -599,14 +603,14 @@ export function Workbench(
     cleanup(() => cancelAnimationFrame(frame));
   });
   function openExport(opener?: any) {
-    exportOpener = opener;
-    show("export");
-  }
-  function openScopedExport() {
     const owner = w.project();
     if (!owner) return;
-    popup.set("");
-    scopedExport.set({ owner, pane: w.pane(), opener: exportOpener });
+    scopedExport.set({ owner, pane: w.pane(), opener });
+  }
+  function openFullExport() {
+    exportOpener = scopedExport()?.opener;
+    scopedExport.set(null);
+    show("export");
   }
   function closeScopedExport() {
     const current = scopedExport();
@@ -651,7 +655,7 @@ export function Workbench(
       return;
     }
     const targetY = 8 + idx * step;
-    if (!railPillInit || reduceMotion()) {
+    if (!railPillInit || reduceAppMotion()) {
       railPillInit = true;
       railPillY.set(targetY);
       railPillOpacity.set(1);
@@ -889,7 +893,9 @@ export function Workbench(
                   ? wireActions?.save()
                   : w.pane() === "directory"
                     ? w.act(saveActiveDirectory)
-                    : w.act(w.save),
+                    : w.pane() === "dictionary"
+                      ? w.act(saveAll)
+                      : w.act(w.save),
           },
           { when: "always", scope: "app", overFocused: true },
         ),
@@ -911,6 +917,7 @@ export function Workbench(
   });
   effect(() => {
     const prefs = w.preferences();
+    setAppMotionMode(prefs[motionPreference]);
     const scale = Number(prefs["appearance-font-scale"]);
     textScale.set([80, 90, 100, 110, 120].includes(scale) ? scale : 100);
     locale.set(prefs["workbench-language"] === "en" ? "en" : "zh-CN");
@@ -926,7 +933,7 @@ export function Workbench(
     w.dirty() ||
     Object.keys(w.directoryScopeDrafts()).length > 0 ||
     !!planState()?.changed() ||
-    !!w.modelState.draft()?.changed ||
+    w.modelState.hasChanges() ||
     Boolean(Object.keys(w.graphqlDrafts()).length) ||
     Boolean(Object.keys(w.schemaInputs()).length) ||
     Boolean(Object.keys(w.designInputs()).length) ||
@@ -951,7 +958,7 @@ export function Workbench(
   }
   async function saveAll() {
     const id = w.project()?.id;
-    if (w.modelState.draft()?.changed) w.modelState.apply(w);
+    w.modelState.applyAll(w);
     if (!(await saveDirectories())) await w.save();
     for (const t of projectWires())
       if (t.dirty() && id === w.project()?.id) await saveWire(w, t);
@@ -1229,7 +1236,6 @@ export function Workbench(
   function focusWorkspaceTab() {
     setTimeout(() => {
       (tabSwitches.get(selectedTabKey()) || refTabAdd)?.focus();
-      revealTab();
     }, 0);
   }
   function moveWorkspaceTab(key: string, from: string) {
@@ -1270,7 +1276,6 @@ export function Workbench(
       );
     });
   }
-  const tabNodes = new Map<string, any>();
   const selectedTabKey = () =>
     w.pane() === "interfaces"
       ? "interfaces/all"
@@ -1283,69 +1288,7 @@ export function Workbench(
             ? "wire/" + activeWire()!.tabId
             : "http/" + w.selected()
           : "";
-  let revealTimer: ReturnType<typeof setTimeout> | undefined;
-  const stripWidth = signal(0),
-    tabZoneWidth = signal(0),
-    tabInlineWidth = signal(0),
-    tabContentWidth = signal(0);
-  const availableTabWidth = () => {
-    if (narrowWorkspace()) return stripWidth();
-    if (!tabZoneWidth()) return 220;
-    return Math.max(48, Math.floor(tabZoneWidth() - tabInlineWidth()));
-  };
-  const tabViewportWidth = () => stripWidth() || tabScroll().width;
-  const tabScrollTotal = () => tabContentWidth() || tabScroll().total;
-  const canScrollLeft = () =>
-    tabScrollTotal() > tabViewportWidth() + 2 && tabScroll().x > 2;
-  const canScrollRight = () =>
-    tabViewportWidth() > 0 &&
-    tabScrollTotal() > tabViewportWidth() + 2 &&
-    tabScroll().x + tabViewportWidth() < tabScrollTotal() - 2;
-  const tabFadeGradient = (direction: "90deg" | "270deg") =>
-    colors().bg === "#ffffff"
-      ? `linear-gradient(${direction},rgba(244,246,250,0.98) 0%,rgba(244,246,250,0.74) 46%,rgba(244,246,250,0) 100%)`
-      : `linear-gradient(${direction},rgba(16,20,28,0.98) 0%,rgba(16,20,28,0.74) 46%,rgba(16,20,28,0) 100%)`;
-  function revealTab() {
-    if (revealTimer) clearTimeout(revealTimer);
-    revealTimer = setTimeout(() => {
-      if (tabContentWidth() > 0 && tabContentWidth() <= stripWidth()) {
-        refStrip?.scrollTo({ x: 0, animated: false });
-        return;
-      }
-      tabNodes.get(selectedTabKey())?.reveal({
-        horizontal: "nearest",
-        vertical: "nearest",
-        animated: !reduceMotion(),
-      });
-    }, 0);
-  }
-  effect(() => {
-    void selectedTabKey();
-    void width();
-    void sideWidth();
-    revealTab();
-  });
-  cleanup(() => {
-    if (revealTimer) clearTimeout(revealTimer);
-    tabNodes.clear();
-    tabSwitches.clear();
-  });
-  function bindTab(key: string, node: any) {
-    if (!node) {
-      tabNodes.delete(key);
-      return;
-    }
-    tabNodes.set(key, node);
-    if (key === selectedTabKey()) revealTab();
-  }
-  const scrollTabs = (direction: number) => {
-    const pos = tabScroll();
-    const step = Math.max(100, tabViewportWidth() * 0.7);
-    refStrip?.scrollTo({
-      x: Math.max(0, pos.x + direction * step),
-      animated: !reduceMotion(),
-    });
-  };
+  cleanup(() => tabSwitches.clear());
   async function prepareImport() {
     if (
       w.lifecycle() ||
@@ -1444,7 +1387,7 @@ export function Workbench(
         )
           throw Error("请先断开正在使用的协议连接");
         planState()?.discard();
-        w.modelState.draft.set(null);
+        w.modelState.reset();
         wires.set(wires().filter((t) => !drafts.includes(t)));
       }
     }
@@ -1454,7 +1397,9 @@ export function Workbench(
     if (w.exampleDrafts.pending(w.project()?.requests || []))
       throw Error("请先修正或撤回无效的响应示例正文，再切换或重新加载项目");
     if (await allowLeave()) {
+      const before = w.project()?.id;
       await w.choose(id);
+      if (w.project()?.id !== before) w.modelState.reset();
       protocol.set("");
       dismiss();
     }
@@ -1736,58 +1681,17 @@ export function Workbench(
     revealFolderPath(String(resource.folder || ""));
     locateTreeRow?.(kind, id);
   }
-  function inlineTabActions(compact = false) {
+  function addWorkspaceTab(compact: boolean) {
     return (
-      <View
-        testID="workspace-tab-inline-actions"
-        onLayout={(event) => {
-          if (!compact) tabInlineWidth.set(event.bounds.size.width);
-        }}
-        style={{
-          ...row,
-          flexShrink: 0,
-          gap: compact ? 0 : 2,
-          paddingLeft: compact ? 0 : 4,
-        }}
-      >
-        <Button
-          title={caption("新建接口标签页")}
-          icon="add"
-          size={14}
-          style={{
-            width: compact ? 23 : 26,
-            height: 26,
-            paddingHorizontal: 0,
-          }}
-          bind={(v) => {
-            refTabAdd = v;
-          }}
-          onPress={() => openCreate("", refTabAdd)}
-        />
-        <WorkspaceTabMenu
-          align={compact ? "end" : "start"}
-          compact={compact}
-          tabs={workspaceTabs()}
-          selected={selectedTabKey()}
-          choose={activateWorkspaceTab}
-          action={tabAction}
-        />
-        <WorkspaceTabMenu
-          list
-          align={compact ? "end" : "start"}
-          compact={compact}
-          tabs={workspaceTabs()}
-          selected={selectedTabKey()}
-          choose={(t) => {
-            activateWorkspaceTab(t);
-            focusWorkspaceTab();
-          }}
-          action={tabAction}
-        />
-      </View>
+      <WorkspaceTabAdd
+        title={caption("新建接口标签页")}
+        compact={compact}
+        bind={(v) => { refTabAdd = v; }}
+        onPress={() => openCreate("", refTabAdd)}
+      />
     );
   }
-  function rightTabUtilities() {
+  function rightTabUtilities(navigation: WorkspaceTabNavigation) {
     return (
       <View
         testID="workspace-tab-right-tools"
@@ -1805,25 +1709,25 @@ export function Workbench(
                 title={caption("向左滚动标签")}
                 icon="chevron-left"
                 size={13}
-                disabled={!canScrollLeft()}
+                disabled={!navigation.canScrollLeft()}
                 style={{
                   width: 22,
                   height: 24,
                   paddingHorizontal: 0,
                 }}
-                onPress={() => scrollTabs(-1)}
+                onPress={() => navigation.scroll(-1)}
               />
               <Button
                 title={caption("向右滚动标签")}
                 icon="chevron-right"
                 size={13}
-                disabled={!canScrollRight()}
+                disabled={!navigation.canScrollRight()}
                 style={{
                   width: 22,
                   height: 24,
                   paddingHorizontal: 0,
                 }}
-                onPress={() => scrollTabs(1)}
+                onPress={() => navigation.scroll(1)}
               />
             </View>
           )}
@@ -1840,16 +1744,10 @@ export function Workbench(
       </View>
     );
   }
-  function narrowTabTools() {
+  function workspaceTabUtilities(compact: boolean, navigation: WorkspaceTabNavigation) {
+    if (!compact) return rightTabUtilities(navigation);
     return (
-      <View
-        style={{
-          ...row,
-          height: 28,
-          gap: 0,
-        }}
-      >
-        {inlineTabActions(true)}
+      <>
         <If when={w.project()}>
           {() => <ProtocolToolsMenu select={openProtocolTool} />}
         </If>
@@ -1860,7 +1758,7 @@ export function Workbench(
           onChange={w.chooseEnvironment}
           onOpenSettings={() => enterPage("settings", "env")}
         />
-      </View>
+      </>
     );
   }
   const popupTitle = () =>
@@ -1872,7 +1770,7 @@ export function Workbench(
         "curl-preview": "生成 cURL",
         env: "环境管理",
         status: "本地 MCP",
-        export: "导出项目",
+        export: "整项目导出",
         helpers: "参数助手",
       }) as Record<string, string>
     )[popup()] || popup();
@@ -1906,7 +1804,7 @@ export function Workbench(
         mcpToggling={w.mcpToggling()}
         onTopMenuOpen={topMenuOpen.set}
         onCreateProject={(opener) => show("newProject", opener)}
-        onImportProject={(opener) => show("file", opener)}
+        onImportProject={() => enterPage("settings", "import")}
         onOpenProjects={openProjects}
         onOpenLocation={() => w.act(() => w.openLocation())}
         onReloadProject={() => w.act(() => switchProject(w.project()!.id))}
@@ -2058,65 +1956,41 @@ export function Workbench(
                       gap: 4,
                     }}
                   >
-                    <View
+                    <SearchField
+                      id="tree-search"
+                      label="搜索接口"
+                      placeholder="关键字 / URL"
+                      fontSize={12}
+                      value={search()}
+                      change={search.set}
+                      focused={treeSearchFocused()}
+                      onFocusChange={treeSearchFocused.set}
                       style={{
-                        ...row,
                         flex: 1,
-                        minWidth: 0,
-                        height: 32,
-                        borderWidth: 1,
-                        borderColor: treeSearchFocused()
-                          ? colors().blue
-                          : colors().line,
-                        borderRadius: cornerRadius,
                         backgroundColor: colors().bg,
                         boxShadow: treeSearchFocused()
                           ? "0 0 0 3px " + colors().blue + "38"
                           : "0 1px 2px #0f172a0d",
-                        paddingLeft: 9,
                       }}
-                    >
-                      <Glyph
-                        name="search"
-                        size={14}
-                        color={
-                          treeSearchFocused() ? colors().blue : colors().muted
-                        }
-                      />
-                      <Field
-                        id="tree-search"
-                        label={caption("搜索接口")}
-                        placeholder={caption("关键字 / URL")}
-                        value={search()}
-                        change={search.set}
-                        focus={() => treeSearchFocused.set(true)}
-                        blur={() => treeSearchFocused.set(false)}
-                        style={{
-                          flex: 1,
-                          paddingHorizontal: 4,
-                          borderWidth: 0,
-                          backgroundColor: "transparent",
-                          height: 30,
-                          fontSize: 12,
-                        }}
-                      />
-                      <MenuChoice
-                        id="tree-type"
-                        label={caption("内容类型")}
-                        value={filter()}
-                        change={filter.set}
-                        onFocusChange={treeSearchFocused.set}
-                        fontSize={12}
-                        color={colors().muted}
-                        popupMinWidth={126}
-                        popupAlign="end"
-                        style={{ width: 72, paddingLeft: 8, paddingRight: 4 }}
-                        options={workspaceTreeTypes.map(([value, label]) => ({
-                          value,
-                          label: caption(label),
-                        }))}
-                      />
-                    </View>
+                      trailing={
+                        <MenuChoice
+                          id="tree-type"
+                          label={caption("内容类型")}
+                          value={filter()}
+                          change={filter.set}
+                          onFocusChange={treeSearchFocused.set}
+                          fontSize={12}
+                          color={colors().muted}
+                          popupMinWidth={126}
+                          popupAlign="end"
+                          style={{ width: 72, paddingLeft: 8, paddingRight: 4 }}
+                          options={workspaceTreeTypes.map(([value, label]) => ({
+                            value,
+                            label: caption(label),
+                          }))}
+                        />
+                      }
+                    />
                     <Button
                       id="add-request"
                       title={caption("新建接口")}
@@ -2214,7 +2088,7 @@ export function Workbench(
                       outline
                       style={{
                         height: 32,
-                        marginTop: 4,
+                        marginVertical: 2 * sidebarRowGap,
                         borderStyle: "dashed",
                         borderColor: colors().line,
                       }}
@@ -2246,7 +2120,13 @@ export function Workbench(
                       bottom: 0,
                       width: 5,
                       cursor: "col-resize",
+                      transitionProperty: reduceAppMotion()
+                        ? "none"
+                        : "background-color",
+                      transitionDuration: reduceAppMotion() ? 0 : 120,
                     }}
+                    hitSlop={{ left: 3, right: 3 }}
+                    hoverStyle={{ backgroundColor: colors().blue + "40" }}
                     focusVisibleStyle={{ backgroundColor: colors().blue }}
                     captureKeys={["ArrowLeft", "ArrowRight", "Home", "End"]}
                     onKeyDown={(e) => {
@@ -2280,177 +2160,29 @@ export function Workbench(
               )}
             </If>
             <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-              <View
-                testID="workspace-tabs-frame"
-                style={{
-                  ...row,
-                  display: [
-                    "recent",
-                    "settings",
-                    "shares",
-                    "plans",
-                    "dictionary",
-                    "protocols",
-                  ].includes(w.pane())
-                    ? "none"
-                    : "flex",
-                  height: workspaceTabBarHeight,
-                  paddingLeft: narrowWorkspace() ? 0 : 8,
-                  paddingRight: narrowWorkspace() ? 1 : 10,
-                  gap: 0,
-                  backgroundColor: colors().panel,
-                  borderBottomWidth: 1,
-                  borderColor: colors().line,
+              <WorkspaceTabBar
+                id="workspace-tabs-frame"
+                label="工作区标签"
+                visible={treePane()}
+                compact={narrowWorkspace()}
+                tabs={workspaceTabs()}
+                active={selectedTabKey()}
+                bindSwitch={(key, node) => {
+                  if (node) tabSwitches.set(key, node);
+                  else tabSwitches.delete(key);
                 }}
-              >
-                <View
-                  onLayout={(event) =>
-                    tabZoneWidth.set(event.bounds.size.width)
-                  }
-                  style={{
-                    ...row,
-                    flex: 1,
-                    minWidth: 0,
-                    height: "100%",
-                  }}
-                >
-                  <View
-                    style={
-                      narrowWorkspace()
-                        ? {
-                            position: "relative",
-                            flex: 1,
-                            minWidth: 0,
-                            height: "100%",
-                          }
-                        : {
-                            position: "relative",
-                            flexShrink: 1,
-                            flexGrow: 0,
-                            minWidth: 0,
-                            height: "100%",
-                          }
-                    }
-                  >
-                    <Scroll
-                      testID="workspace-tab-strip"
-                      onLayout={(event) => {
-                        stripWidth.set(event.bounds.size.width);
-                        revealTab();
-                      }}
-                      horizontal
-                      ref={(s) => {
-                        refStrip = s;
-                      }}
-                      onScroll={(e) =>
-                        tabScroll.set({
-                          x: e.offset.x,
-                          width: e.size.width,
-                          total: e.contentSize.width,
-                        })
-                      }
-                      scrollbar={false}
-                      style={{ flex: 1, minWidth: 0, height: "100%" }}
-                    >
-                      <View
-                        role="tablist"
-                        accessibilityLabel="工作区标签"
-                        onLayout={(event) => {
-                          tabContentWidth.set(event.bounds.size.width);
-                          revealTab();
-                        }}
-                        style={{
-                          ...row,
-                          height: workspaceTabBarHeight - 1,
-                          alignItems: "center",
-                          gap: 4,
-                        }}
-                      >
-                        <Each of={workspaceTabs()} key={(t) => t.key}>
-                          {(tab) => (
-                            <WorkspaceTabItem
-                              tab={tab()}
-                              active={selectedTabKey() === tab().key}
-                              availableWidth={availableTabWidth()}
-                              bind={(v) => bindTab(tab().key, v)}
-                              bindSwitch={(v) =>
-                                v
-                                  ? tabSwitches.set(tab().key, v)
-                                  : tabSwitches.delete(tab().key)
-                              }
-                              select={() => {
-                                activateWorkspaceTab(tab());
-                                focusWorkspaceTab();
-                              }}
-                              move={(key) => moveWorkspaceTab(key, tab().key)}
-                              close={(restoreFocus) =>
-                                w.act(() =>
-                                  closeWorkspaceTabs([tab()], { restoreFocus }),
-                                )
-                              }
-                            />
-                          )}
-                        </Each>
-                      </View>
-                    </Scroll>
-                    <If when={canScrollLeft()}>
-                      {() => (
-                        <View
-                          testID="tab-fade-left"
-                          accessibilityElementsHidden
-                          style={{
-                            position: "absolute",
-                            left: 0,
-                            top: 0,
-                            bottom: 0,
-                            width: 28,
-                            pointerEvents: "none",
-                            backgroundImage: tabFadeGradient("90deg"),
-                          }}
-                        />
-                      )}
-                    </If>
-                    <If when={canScrollRight()}>
-                      {() => (
-                        <View
-                          testID="tab-fade-right"
-                          accessibilityElementsHidden
-                          style={{
-                            position: "absolute",
-                            right: 0,
-                            top: 0,
-                            bottom: 0,
-                            width: 32,
-                            pointerEvents: "none",
-                            backgroundImage: tabFadeGradient("270deg"),
-                          }}
-                        />
-                      )}
-                    </If>
-                  </View>
-                  <If when={!narrowWorkspace()}>
-                    {() => inlineTabActions(false)}
-                  </If>
-                </View>
-                <If when={narrowWorkspace()} else={rightTabUtilities()}>
-                  {() => (
-                    <Scroll
-                      horizontal
-                      scrollbar={false}
-                      accessibilityLabel="标签工具"
-                      style={{
-                        width: "35%",
-                        minWidth: 94,
-                        height: 28,
-                        flexGrow: 0,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {narrowTabTools()}
-                    </Scroll>
-                  )}
-                </If>
-              </View>
+                select={(tab) => {
+                  activateWorkspaceTab(tab);
+                  focusWorkspaceTab();
+                }}
+                move={(key, tab) => moveWorkspaceTab(key, tab.key)}
+                close={(tab, restoreFocus) =>
+                  w.act(() => closeWorkspaceTabs([tab], { restoreFocus }))
+                }
+                add={addWorkspaceTab}
+                action={tabAction}
+                utilities={workspaceTabUtilities}
+              />
               <SpringStage
                 stageKey={() => w.pane() + "::" + selectedTabKey()}
                 direction={paneDirection}
@@ -2602,7 +2334,7 @@ export function Workbench(
                             {() => (
                               <WorkspaceWelcome
                                 settings={() => enterPage("settings", "mcp")}
-                                importProject={(opener) => show("file", opener)}
+                                importProject={() => enterPage("settings", "import")}
                                 create={() => {
                                   folderTarget.set("");
                                   make("HTTP");
@@ -2805,12 +2537,12 @@ export function Workbench(
                                 >
                                   {current()?.method} {current()?.url}
                                 </Label>
-                                <TextView
-                                  markdown={
+                                <DocumentPreview
+                                  source={
                                     current()?.description || "暂无详细说明"
                                   }
-                                  options={{ html: false }}
-                                  selectable
+                                  compact
+                                  error={w.say}
                                 />
                                 <GraphQLDesignPreview w={w} />
                                 <Each
@@ -2920,14 +2652,6 @@ export function Workbench(
                         <If when={popup() === "export"}>
                           {() => (
                             <View style={{ gap: 6 }}>
-                              <Button
-                                id="scoped-export-open"
-                                label={caption(
-                                  "选择资源导出定义（预览范围和依赖）",
-                                )}
-                                outline
-                                onPress={openScopedExport}
-                              />
                               <Each
                                 of={[
                                   ["backup", "项目备份"],
@@ -2937,7 +2661,7 @@ export function Workbench(
                               >
                                 {(fmt) => (
                                   <Button
-                                    label={fmt()[1]}
+                                    label={caption(fmt()[1])}
                                     outline
                                     onPress={() =>
                                       w.act(async () => {
@@ -3320,6 +3044,7 @@ export function Workbench(
               !w.saving()
             }
             close={closeScopedExport}
+            fullExport={openFullExport}
           />
         )}
       </If>
@@ -3364,27 +3089,7 @@ export function Workbench(
           );
         }}
       </Each>
-      <If when={w.notice()}>
-        {() => (
-          <View
-            accessibilityLiveRegion="polite"
-            style={{
-              position: "absolute",
-              bottom: 42,
-              alignSelf: "center",
-              paddingHorizontal: 14,
-              paddingVertical: 8,
-              backgroundColor: colors().surface,
-              borderWidth: 1,
-              borderColor: colors().line,
-              borderRadius: cornerRadius,
-              boxShadow: colors().shadow,
-            }}
-          >
-            <Label>{w.notice()}</Label>
-          </View>
-        )}
-      </If>
+      <NoticeToast message={w.notice()} onDismiss={() => w.notice.set("")} />
       <ConfirmDialogHost />
     </View>
   );

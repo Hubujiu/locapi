@@ -1,5 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { View, Scroll, cleanup, reduceMotion, signal, windowSize } from "nsh";
+import { View, Scroll, cleanup, signal, windowSize } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { confirmDialog } from "./ConfirmDialog";
 import { DocumentationPreview } from "./DocumentationPreview";
 import {
@@ -20,6 +21,8 @@ import {
 } from "./controls";
 import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
+import { SearchField } from "./primitives";
+import { UnderlineTabs } from "./UnderlineTabs";
 import { exportDocs, visitShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -204,7 +207,7 @@ export function DocumentShares(p: { w: Workspace }) {
           width: 148,
           opacity: actions() ? 1 : 0,
           transitionProperty: "opacity",
-          transitionDuration: reduceMotion() ? 0 : 100,
+          transitionDuration: reduceAppMotion() ? 0 : 100,
         }}
       >
         <If when={documentShareConfigured(item())}>
@@ -403,37 +406,22 @@ export function DocumentShares(p: { w: Workspace }) {
               backgroundColor: colors().bg,
             }}
           >
-            <View
+            <SearchField
+              label="搜索分享名称"
+              placeholder="请输入名称"
+              height={34}
+              iconSize={15}
+              value={query()}
+              change={(v) => {
+                query.set(v);
+                selected.set([]);
+              }}
               style={{
-                ...row,
                 marginHorizontal: small() ? 0 : 16,
                 marginBottom: 12,
-                height: 34,
                 width: Math.min(310, windowSize().width - 100),
-                borderWidth: 1,
-                borderColor: colors().line,
-                borderRadius: cornerRadius,
-                paddingLeft: 9,
-                backgroundColor: colors().subtle,
               }}
-            >
-              <Glyph name="search" size={15} />
-              <Field
-                label="搜索分享名称"
-                placeholder="请输入名称"
-                value={query()}
-                change={(v) => {
-                  query.set(v);
-                  selected.set([]);
-                }}
-                style={{
-                  height: 32,
-                  flex: 1,
-                  borderWidth: 0,
-                  backgroundColor: "transparent",
-                }}
-              />
-            </View>
+            />
             <If when={!selected().length} else={batch()}>
               {() => (
                 <View
@@ -445,57 +433,26 @@ export function DocumentShares(p: { w: Workspace }) {
                     borderColor: colors().line,
                   }}
                 >
-                  <Scroll
-                    horizontal
-                    scrollbar={false}
-                    style={{ flex: 1, minWidth: 0, height: 44 }}
-                  >
-                    <View
-                      role="tablist"
-                      accessibilityLabel="分享类型"
-                      style={{ ...row, gap: 0, minHeight: 44 }}
-                      onKeyDown={(e) => {
-                        const ids = documentShareTypes.map(([id]) => id),
-                          index = ids.indexOf(kind());
-                        const keys: Record<string, number> = {
-                          Home: 0,
-                          End: ids.length - 1,
-                          ArrowLeft: (index - 1 + ids.length) % ids.length,
-                          ArrowRight: (index + 1) % ids.length,
-                        };
-                        if (Object.hasOwn(keys, e.key)) {
-                          const next = ids[keys[e.key]];
-                          chooseKind(next);
-                          const button = tabs.get(next);
-                          button?.focus();
-                          button?.reveal();
-                        }
-                      }}
-                    >
-                      <Each of={documentShareTypes} key={(r) => r[0]}>
-                        {(t) => (
-                          <Button
-                            bind={(v) => tabs.set(t()[0], v)}
-                            role="tab"
-                            title={"分享类型 " + t()[1]}
-                            label={t()[1]}
-                            selected={t()[0] === kind()}
-                            onPress={() => {
-                              chooseKind(t()[0]);
-                            }}
-                            style={{
-                              height: 44,
-                              paddingHorizontal: 12,
-                              backgroundColor: "transparent",
-                              borderRadius: 0,
-                              borderColor: colors().blue,
-                              borderBottomWidth: t()[0] === kind() ? 2 : 0,
-                            }}
-                          />
-                        )}
-                      </Each>
-                    </View>
-                  </Scroll>
+                  <UnderlineTabs
+                    label="分享类型"
+                    items={documentShareTypes.map(([id, text]) => ({
+                      key: id,
+                      label: text,
+                      title: "分享类型 " + text,
+                    }))}
+                    value={kind()}
+                    onChange={chooseKind}
+                    height={44}
+                    gap={4}
+                    tabPadding={12}
+                    fontSize={13}
+                    borderBottom={false}
+                    style={{ flex: 1, minWidth: 0 }}
+                    onBindTab={(id, v) => {
+                      if (v) tabs.set(id, v);
+                      else tabs.delete(id);
+                    }}
+                  />
                   <View
                     style={{
                       ...row,

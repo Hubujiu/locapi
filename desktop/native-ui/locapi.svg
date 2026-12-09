@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Locapi</title>
+  <defs>
+    <linearGradient id="body" x2="100%" y2="100%" x1="0%" y1="0%">
+      <stop stop-color="#2B42BF"/>
+      <stop offset="1" stop-color="#162574"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="113" fill="url(#body)"/>
+  <path d="M153 139v222h202" fill="none" stroke="#FFF" stroke-width="49" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m229 281 55-55h55" fill="none" stroke="#7AF2D3" stroke-width="33" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="339" cy="226" r="22" fill="#7AF2D3"/>
+</svg>

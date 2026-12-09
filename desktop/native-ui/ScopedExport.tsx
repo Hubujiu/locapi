@@ -1,16 +1,18 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
+  Image,
   List,
   Scroll,
   View,
   signal,
   windowSize,
   cleanup,
-  reduceMotion,
   type JSX,
   type ViewRef,
 } from "nsh";
+import { Radio, RadioGroup } from "nsh/base";
+import { reduceAppMotion } from "./Motion";
 import {
   assertScopedExportPreview,
   assertScopedExportResult,
@@ -20,12 +22,14 @@ import {
   scopedExportKey,
   scopedExportLabels,
   scopedExportRequest,
-  scopedExportResourceGroups,
   scopedExportResources,
   serializeScopedExportFile,
 } from "../../src/shared/scoped-export-model.js";
 import { socketIOSchemaHasModels } from "../../src/shared/socketio-example-schema.js";
-import { adjacentTab } from "./DesignTabs";
+import { ProjectExportScope, projectExportScope, type ExportResource } from "./ProjectExportScope";
+import apipostIcon from "./import-icons/apipost.png";
+import swaggerIcon from "./import-icons/swagger.png";
+import postmanIcon from "./import-icons/postman.png";
 import {
   Button,
   Check,
@@ -37,9 +41,9 @@ import {
   row,
 } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
+import { Callout, RadioDot } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
-type ExportResource = { kind: string; id: string; name: string };
 type OpenAPIVersion = keyof typeof directoryOpenAPIVersions;
 type ExportFormat = keyof typeof scopedExportFormats | OpenAPIVersion;
 type FormatOption = ExportFormat | "apipost-clipboard";
@@ -48,16 +52,12 @@ type ClipboardResource = Pick<ExportResource, "id" | "name"> & {
 };
 type ResourceRef = Pick<ExportResource, "kind" | "id">;
 const formatLabels = { ...scopedExportFormats, ...directoryOpenAPIVersions };
-const formats = Object.entries(scopedExportFormats) as [
-  ExportFormat,
-  string,
-  string?,
-][];
-const directoryFormats: [ExportFormat, string, string?][] = [
-  ["apipost", "Apipost", "folder-badge"],
-  ["openapi", "Swagger", "protocol-http"],
-  ["postman-collection-v2.1", "Postman 2.1", "protocol-graphql"],
+const definitionFormats: [ExportFormat, string][] = [
+  ["apipost", "Apipost"],
+  ["openapi", "Swagger"],
+  ["postman-collection-v2.1", "Postman 2.1"],
 ];
+const formatIcons = { apipost: apipostIcon, openapi: swaggerIcon, "postman-collection-v2.1": postmanIcon };
 const clipboardFormat: [FormatOption, string, string] = [
   "apipost-clipboard",
   "Apipost 剪贴板",
@@ -83,8 +83,6 @@ const clipboardMismatch = "剪贴板内容与所选接口不一致";
 const openAPIVersions = Object.entries(directoryOpenAPIVersions).map(
   ([value, label]) => ({ value, label }),
 );
-const groups = scopedExportResourceGroups as [string, string, string[]][];
-const groupKeys = groups.map(([id]) => id);
 const kindLabel = (kind: string) =>
   caption(scopedExportLabels[kind as keyof typeof scopedExportLabels]);
 const acceptLabel =
@@ -116,20 +114,7 @@ function ExportCheck(p: {
 }
 
 function ExportNotice(p: { children: JSX.Element }) {
-  return (
-    <View
-      style={{
-        gap: 8,
-        padding: 13,
-        borderRadius: cornerRadius,
-        borderLeftWidth: 3,
-        borderColor: colors().blue,
-        backgroundColor: colors().blue + "12",
-      }}
-    >
-      {p.children}
-    </View>
-  );
+  return <Callout tone="info" icon="" style={{ borderWidth: 0, borderLeftWidth: 3, borderColor: colors().blue, paddingVertical: 11 }}>{p.children}</Callout>;
 }
 
 function ExportScopeRows(p: {
@@ -210,6 +195,7 @@ export function ScopedExport(p: {
   owner: RecordData;
   ready: () => boolean;
   close: () => void;
+  fullExport?: () => void;
   directory?: { selected: ExportResource[]; clipboard?: ClipboardResource };
 }) {
   const owner = p.owner,
@@ -219,36 +205,26 @@ export function ScopedExport(p: {
   const directoryHTTP =
     directory?.selected.filter((item) => item.kind === "api") || [];
   const available: [FormatOption, string, string?][] = directory?.clipboard
-    ? [...directoryFormats, clipboardFormat]
+    ? [...definitionFormats, clipboardFormat]
     : directory
-      ? directoryFormats
-      : formats;
+      ? definitionFormats
+      : [...definitionFormats, ["apipost-directory", "Apipost 目录 JSON", "folder-badge"]];
   const enabled = (format: FormatOption) =>
     !directory ||
     format === "apipost" ||
     (format === "apipost-clipboard" && !!directory.clipboard) ||
-    (format === "openapi" && directoryHTTP.length > 0);
-  const formatKeys = available.map(([id]) => id).filter(enabled);
+    ((format === "openapi" || format === "postman-collection-v2.1") &&
+      directoryHTTP.length > 0);
   const names = new Map(
     [...resources, ...(directory?.selected || [])].map((item) => [
       scopedExportKey(item),
       item.name,
     ]),
   );
-  const sections = new Map(
-    groups.map(([id, , kinds]) => [
-      id,
-      resources.filter((item) => kinds.includes(item.kind)),
-    ]),
-  );
-  const extra = resources.filter(
-    (item) => !groups.some(([, , kinds]) => kinds.includes(item.kind)),
-  );
   const format = signal<FormatOption>("apipost"),
     openAPIVersion = signal<OpenAPIVersion>("openapi"),
     directoryBodyHeight = signal(0),
-    clipboardBodyHeight = signal(0),
-    group = signal("interface");
+    clipboardBodyHeight = signal(0);
   const checked = signal(new Set<string>()),
     rebind = signal(false),
     accepted = signal(false),
@@ -261,8 +237,7 @@ export function ScopedExport(p: {
   } | null>(null);
   const graphPreview = signal<string | null>(null);
   const download = signal<"ready" | "reading" | "spent">("ready");
-  const formatRefs = new Map<string, any>(),
-    tabRefs = new Map<string, any>();
+  const formatRefs = new Map<string, any>();
   let pending = () => false;
   let reviewSummary: any;
   let acceptance: ViewRef | undefined;
@@ -295,37 +270,43 @@ export function ScopedExport(p: {
     return notices;
   };
   const compact = () => windowSize().width < 640;
-  const fourFormats = () => !!directory?.clipboard && !compact();
+  const fourFormats = () => available.length === 4 && !compact();
+  const scopes = directory
+    ? undefined
+    : {
+        native: projectExportScope(owner, resources, "native"),
+        swagger: projectExportScope(owner, resources, "swagger"),
+        postman: projectExportScope(owner, resources, "postman"),
+      };
+  const scope = () =>
+    scopes![
+      format() === "openapi"
+        ? "swagger"
+        : format() === "postman-collection-v2.1"
+          ? "postman"
+          : "native"
+    ];
+  const nativeFormat = () => format() === "apipost" || format() === "apipost-directory";
+  const postman = () => format() === "postman-collection-v2.1";
   const directoryHeight = () =>
     directoryBodyHeight()
       ? directoryBodyHeight() + 159
       : (compact() ? 428 + (directory?.clipboard ? 64 : 0) : 286) +
-        (format() === "openapi" ? 90 : 0);
+        (format() === "openapi" || postman() ? 90 : 0);
   const clipboardHeight = () =>
     (clipboardBodyHeight() || (compact() ? 124 : 92)) + 159;
-  const records = () => sections.get(group()) || [];
   const activeFormat = (key: FormatOption) => {
     if (pending() || !enabled(key)) return;
     format.set(key);
     requestAnimationFrame(() => formatRefs.get(key)?.focus());
   };
-  function activeGroup(key: string) {
-    group.set(key);
-    requestAnimationFrame(() => {
-      const tab = tabRefs.get(key);
-      tab?.focus();
-      tab?.reveal({
-        horizontal: "nearest",
-        vertical: "nearest",
-        animated: false,
-      });
-    });
-  }
-  function toggle(item: ExportResource, on: boolean) {
-    const next = new Set(checked()),
-      key = scopedExportKey(item);
-    if (on) next.add(key);
-    else next.delete(key);
+  function toggle(items: ExportResource[], on: boolean) {
+    const next = new Set(checked());
+    for (const item of items) {
+      const key = scopedExportKey(item);
+      if (on) next.add(key);
+      else next.delete(key);
+    }
     checked.set(next);
   }
   function requireOwner() {
@@ -383,10 +364,12 @@ export function ScopedExport(p: {
     if (!review) {
       const chosenFormat = format();
       const chosen = directory
-        ? chosenFormat === "openapi"
+        ? chosenFormat === "openapi" || postman()
           ? directoryHTTP
           : directory.selected
-        : resources.filter((item) => checked().has(scopedExportKey(item)));
+        : scope().flatMap(({ targets }) =>
+            targets.filter((item) => checked().has(scopedExportKey(item))),
+          );
       const input = makeScopedExportInput(
         chosenFormat === "apipost-clipboard"
           ? "apipost"
@@ -394,7 +377,7 @@ export function ScopedExport(p: {
             ? openAPIVersion()
             : chosenFormat,
         chosen,
-        rebind(),
+        nativeFormat() && rebind(),
       );
       const preview = await w.api(
         w.projectPath() + "/export-preview",
@@ -417,7 +400,7 @@ export function ScopedExport(p: {
         acceptance?.reveal({
           vertical: "nearest",
           horizontal: "nearest",
-          animated: !reduceMotion(),
+          animated: !reduceAppMotion(),
         });
         acceptance?.focus();
       });
@@ -458,50 +441,16 @@ export function ScopedExport(p: {
     )
       throw Error("下载大小与预览不匹配，请重新预览");
     const saved = await w.desktop!.saveFile!(
-      owner.name + ".selected." + review.input.format + ".json",
+      owner.name +
+        (review.input.format === "postman-collection-v2.1"
+          ? ".postman_collection.json"
+          : ".selected." + review.input.format + ".json"),
       file,
     );
     if (saved) w.say("已导出所选定义");
     return !!saved;
   }
 
-  function resourceRows(list: () => ExportResource[], id: string) {
-    return (
-      <List
-        testID={id}
-        each={list()}
-        keyExtractor={scopedExportKey}
-        style={{
-          height: Math.min(list().length * 28, compact() ? 202 : 244),
-          marginHorizontal: 8,
-        }}
-      >
-        {(item) => (
-          <ExportCheck
-            id={"scoped-export-resource-" + item().kind + "/" + item().id}
-            label={kindLabel(item().kind) + " " + item().name}
-            checked={checked().has(scopedExportKey(item()))}
-            change={(on) => toggle(item(), on)}
-            disabled={pending()}
-          >
-            <Label size={13} color={colors().muted}>
-              {kindLabel(item().kind)}
-            </Label>
-            <Label size={13} style={{ minWidth: 0, flexShrink: 1 }}>
-              {item().name}
-            </Label>
-            <Label
-              size={11}
-              color={colors().muted}
-              style={{ minWidth: 0, flexShrink: 1 }}
-            >
-              {item().id}
-            </Label>
-          </ExportCheck>
-        )}
-      </List>
-    );
-  }
   const review = () => approval()!.preview;
   const expandedFolders = () =>
     new Set<string>(
@@ -518,7 +467,7 @@ export function ScopedExport(p: {
             ? "确认导出范围与依赖"
             : directory
               ? "导出"
-              : "选择定义导出（不是完整备份）"
+              : "导出项目"
       }
       width={clipboardReview() ? 520 : approval() ? 640 : directory ? 620 : 972}
       height={
@@ -532,6 +481,7 @@ export function ScopedExport(p: {
       }
       titleSize={14}
       footerHeight={66}
+      footerError={!directory && !reviewing()}
       padding={20}
       save={submit}
       close={p.close}
@@ -751,65 +701,46 @@ export function ScopedExport(p: {
                 : undefined
             }
           >
-            <Label wrap>
-              {caption(
-                directory
-                  ? "导出文件可包含接口中保存的凭据。使用最新版 Apipost 导入可减少版本兼容问题。"
-                  : "只导出已保存的所选定义，不是完整备份；不包含执行记录、历史版本、回收站或执行计划。未保存修改请先保存，再重新打开。",
-              )}
-            </Label>
+            <ExportNotice>
+              <Label wrap color={colors().secondary}>
+                {caption("导出已保存的定义，文件可能含凭据。建议使用目标工具的最新版导入。")}
+              </Label>
+            </ExportNotice>
             <Label bold>{caption("导出类型")}</Label>
-            <View
-              role="radiogroup"
+            <RadioGroup
               accessibilityLabel={caption("导出类型")}
-              style={{ flexDirection: compact() ? "column" : "row", gap: 12 }}
+              style={{
+                flexDirection: compact() && directory ? "column" : "row",
+                flexWrap: compact() && !directory ? "wrap" : undefined,
+                gap: 12,
+              }}
             >
               <Each of={available} key={(option) => option[0]}>
                 {(option) => (
-                  <View
+                  <Radio
                     ref={(v) => {
                       if (v) formatRefs.set(option()[0], v);
                       else formatRefs.delete(option()[0]);
                     }}
                     testID={"scoped-export-format-" + option()[0]}
-                    role="radio"
                     accessibilityLabel={caption(option()[1])}
-                    accessibilityState={{ checked: format() === option()[0] }}
-                    focusable={
-                      format() === option()[0] &&
-                      !pending() &&
-                      enabled(option()[0])
-                    }
+                    checked={format() === option()[0]}
                     disabled={pending() || !enabled(option()[0])}
-                    onPress={() => activeFormat(option()[0])}
-                    captureKeys={[
-                      "ArrowLeft",
-                      "ArrowRight",
-                      "ArrowUp",
-                      "ArrowDown",
-                      "Home",
-                      "End",
-                    ]}
-                    onKeyDown={(event) => {
-                      const key =
-                        event.key === "ArrowDown"
-                          ? "ArrowRight"
-                          : event.key === "ArrowUp"
-                            ? "ArrowLeft"
-                            : event.key;
-                      const next = adjacentTab(formatKeys, option()[0], key) as
-                        | FormatOption
-                        | undefined;
-                      if (next) activeFormat(next);
+                    onChange={(e) => {
+                      if (e.checked) activeFormat(option()[0]);
                     }}
                     style={{
                       ...row,
-                      flex:
-                        fourFormats() &&
-                        (option()[0] === "postman-collection-v2.1" ||
-                          option()[0] === "apipost-clipboard")
-                          ? 1.25
-                          : 1,
+                      ...(compact() && !directory
+                        ? { width: Math.floor((windowSize().width - 76) / 2) }
+                        : {
+                            flex:
+                              fourFormats() &&
+                              (option()[0] === "postman-collection-v2.1" ||
+                                option()[0] === "apipost-clipboard")
+                                ? 1.25
+                                : 1,
+                          }),
                       minHeight: 52,
                       minWidth: 0,
                       padding: fourFormats() ? 8 : 11,
@@ -834,6 +765,14 @@ export function ScopedExport(p: {
                       outlineOffset: 2,
                     }}
                   >
+                    <If when={formatIcons[option()[0] as keyof typeof formatIcons]}>
+                      {() => (
+                        <Image
+                          src={formatIcons[option()[0] as keyof typeof formatIcons]}
+                          style={{ width: 20, height: 20, flexShrink: 0 }}
+                        />
+                      )}
+                    </If>
                     <If when={option()[2]}>
                       {() => (
                         <Glyph
@@ -846,38 +785,12 @@ export function ScopedExport(p: {
                     <Label size={13} wrap style={{ flex: 1 }}>
                       {caption(option()[1])}
                     </Label>
-                    <View
-                      style={{
-                        width: 15,
-                        height: 15,
-                        borderWidth: 1,
-                        borderRadius: cornerRadius,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderColor:
-                          format() === option()[0]
-                            ? colors().blue
-                            : colors().muted,
-                      }}
-                    >
-                      <If when={format() === option()[0]}>
-                        {() => (
-                          <View
-                            style={{
-                              width: 7,
-                              height: 7,
-                              borderRadius: cornerRadius,
-                              backgroundColor: colors().blue,
-                            }}
-                          />
-                        )}
-                      </If>
-                    </View>
-                  </View>
+                    <RadioDot checked={format() === option()[0]} />
+                  </Radio>
                 )}
               </Each>
-            </View>
-            <If when={directory && format() === "openapi"}>
+            </RadioGroup>
+            <If when={format() === "openapi"}>
               {() => (
                 <View style={{ gap: 6 }}>
                   <Label bold>{caption("Swagger 版本")}</Label>
@@ -897,7 +810,7 @@ export function ScopedExport(p: {
                       backgroundColor: colors().bg,
                     }}
                   />
-                  <If when={directory!.selected.length > directoryHTTP.length}>
+                  <If when={directory && directory.selected.length > directoryHTTP.length}>
                     {() => (
                       <Label wrap color={colors().muted}>
                         {caption(
@@ -916,148 +829,53 @@ export function ScopedExport(p: {
                 </View>
               )}
             </If>
+            <If when={postman()}>
+              {() => (
+                <Label wrap color={colors().muted}>
+                  {caption("Postman 2.1 导出 HTTP 请求和目录。环境、全局变量值和数据模型需在目标项目另行配置。")}
+                </Label>
+              )}
+            </If>
+            <If when={directory && postman() && directory.selected.length > directoryHTTP.length}>
+              {() => (
+                <Label wrap color={colors().muted}>
+                  {caption("Postman 将导出选区中的 {count} 个 HTTP 接口。").replace("{count}", String(directoryHTTP.length))}
+                </Label>
+              )}
+            </If>
             <If when={!directory}>
               {() => (
                 <>
-                  <ExportNotice>
-                    <Label wrap color={colors().secondary}>
-                      {caption(
-                        "文件不是脱敏文件：认证、URL、Header、脚本、请求体、示例及变量可能包含秘密。预览将列出必需依赖，下载前必须明确确认。无法保真的配置会明确拒绝。",
-                      )}
-                    </Label>
-                    <If when={format() === "postman-collection-v2.1"}>
+                  <ProjectExportScope
+                    groups={scope()}
+                    checked={checked()}
+                    toggle={toggle}
+                    pending={pending()}
+                  />
+                  <View style={{ ...row, flexWrap: "wrap", gap: 8, justifyContent: "space-between" }}>
+                    <If when={nativeFormat()}>
                       {() => (
-                        <Label wrap color={colors().secondary}>
-                          {caption(
-                            "Postman 仅支持接口/目录，不含环境和全局变量值，不能保证独立重放。切换格式不自动清除已选资源；若有不兼容的选项，请在预览前手动取消。",
-                          )}
-                        </Label>
-                      )}
-                    </If>
-                  </ExportNotice>
-                  <ExportCheck
-                    id="scoped-export-rebind"
-                    label={caption("允许数据库定义仅保留重绑定信息")}
-                    checked={rebind()}
-                    disabled={
-                      pending() ||
-                      (format() === "postman-collection-v2.1" && !rebind())
-                    }
-                    change={rebind.set}
-                  >
-                    <Label wrap style={{ flex: 1 }}>
-                      {caption(
-                        "允许数据库定义仅保留重绑定信息（不包含运行时授权；仅原生格式）",
-                      )}
-                    </Label>
-                  </ExportCheck>
-                  <View
-                    style={{
-                      borderColor: colors().line,
-                      borderWidth: 1,
-                      borderRadius: cornerRadius,
-                      paddingBottom: 6,
-                    }}
-                  >
-                    <Label bold style={{ paddingHorizontal: 9, paddingTop: 6 }}>
-                      {caption("导出范围（默认全不选）")}
-                    </Label>
-                    <Scroll
-                      horizontal
-                      scrollbar={false}
-                      style={{
-                        height: 40,
-                        borderBottomWidth: 1,
-                        borderColor: colors().line,
-                      }}
-                    >
-                      <View
-                        role="tablist"
-                        accessibilityLabel={caption("资源分组")}
-                        style={{
-                          ...row,
-                          height: 39,
-                          paddingHorizontal: 8,
-                          gap: 4,
-                        }}
-                      >
-                        <Each of={groups} key={(item) => item[0]}>
-                          {(item) => {
-                            const selection = () =>
-                              sections.get(item()[0]) || [];
-                            const text = () =>
-                              caption(item()[1]) +
-                              " (" +
-                              selection().filter((r) =>
-                                checked().has(scopedExportKey(r)),
-                              ).length +
-                              "/" +
-                              selection().length +
-                              ")";
-                            return (
-                              <Button
-                                id={"scoped-export-tab-" + item()[0]}
-                                role="tab"
-                                label={text()}
-                                selected={group() === item()[0]}
-                                bind={(v) => {
-                                  if (v) tabRefs.set(item()[0], v);
-                                  else tabRefs.delete(item()[0]);
-                                }}
-                                tabStop={group() === item()[0]}
-                                onPress={() => activeGroup(item()[0])}
-                                onKey={(key) => {
-                                  const next = adjacentTab(
-                                    groupKeys,
-                                    item()[0],
-                                    key,
-                                  );
-                                  if (next) activeGroup(next);
-                                }}
-                                style={{
-                                  height: 37,
-                                  borderRadius: 0,
-                                  borderBottomWidth: 2,
-                                  borderColor:
-                                    group() === item()[0]
-                                      ? colors().blue
-                                      : "transparent",
-                                  backgroundColor: "transparent",
-                                }}
-                              />
-                            );
-                          }}
-                        </Each>
-                      </View>
-                    </Scroll>
-                    <If
-                      when={records().length}
-                      else={
-                        <Label color={colors().muted} style={{ padding: 10 }}>
-                          {caption("此分组没有可选资源")}
-                        </Label>
-                      }
-                    >
-                      {() => resourceRows(records, "scoped-export-group")}
-                    </If>
-                    <If when={extra.length}>
-                      {() => (
-                        <View
-                          style={{
-                            borderTopWidth: 1,
-                            borderColor: colors().line,
-                            paddingTop: 8,
-                          }}
+                        <ExportCheck
+                          id="scoped-export-rebind"
+                          label={caption("允许数据库定义仅保留重绑定信息")}
+                          checked={rebind()}
+                          disabled={pending()}
+                          change={rebind.set}
                         >
-                          <Label
-                            size={13}
-                            bold
-                            style={{ paddingHorizontal: 10 }}
-                          >
-                            {caption("其他整组资源")}
+                          <Label wrap style={{ flexShrink: 1 }}>
+                            {caption("允许数据库定义仅保留重绑定信息")}
                           </Label>
-                          {resourceRows(() => extra, "scoped-export-extra")}
-                        </View>
+                        </ExportCheck>
+                      )}
+                    </If>
+                    <If when={p.fullExport}>
+                      {() => (
+                        <Button
+                          id="project-full-export"
+                          label={caption("整项目导出")}
+                          onPress={() => p.fullExport?.()}
+                          disabled={pending()}
+                        />
                       )}
                     </If>
                   </View>

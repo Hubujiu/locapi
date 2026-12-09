@@ -91,10 +91,12 @@ export function parseDocument(source: string): TextViewDocument {
 }
 export function DocumentPreview(p: {
   source: string;
-  error: (msg: string) => void;
+  error?: (msg: string) => void;
+  compact?: boolean;
+  testID?: string;
 }) {
   const doc = computed(() => parseDocument(p.source));
-  const wide = () => windowSize().width >= 1240;
+  const wide = () => !p.compact && windowSize().width >= 1240;
   const codeActions = () => [{ id: "copy", label: caption("复制代码") }];
   const nodes = new Map<string, any>();
   async function link(url: string) {
@@ -114,7 +116,7 @@ export function DocumentPreview(p: {
     try {
       if (!(await openUrl(url)).opened) throw Error("未能打开链接");
     } catch (e) {
-      p.error((e as Error).message);
+      p.error?.((e as Error).message);
     }
   }
   function level(block: TextViewBlock) {
@@ -123,14 +125,81 @@ export function DocumentPreview(p: {
   function gap(block: TextViewBlock, next?: TextViewBlock) {
     const h = level(block),
       upcoming = next ? level(next) : 0;
+    if (p.compact) return !next ? 0 : upcoming && upcoming <= 2 ? 12 : 8;
     if (wide()) return upcoming && upcoming <= 2 ? 24 : 16;
     return Math.max(
       h === 1 ? 13.5 : h === 2 ? 9.75 : 13,
       upcoming === 1 ? 27 : upcoming === 2 ? 19.5 : 13,
     );
   }
+  const textStyles = () => {
+    const c = colors(),
+      compact = !!p.compact,
+      bodySize = points(compact ? 13 : wide() ? 14 : 13),
+      bodyLine = points(compact ? 20 : wide() ? 21 : 22);
+    return {
+      root: { color: c.text, fontSize: bodySize, lineHeight: bodyLine },
+      heading1: {
+        color: c.text,
+        fontSize: points(compact ? 18 : wide() ? 28 : 27),
+        lineHeight: points(compact ? 24 : wide() ? 35 : 46),
+        fontWeight: "700" as const,
+      },
+      heading2: {
+        color: c.text,
+        fontSize: points(compact ? 15 : wide() ? 21 : 19.5),
+        lineHeight: points(compact ? 22 : wide() ? 26 : 33),
+        fontWeight: "700" as const,
+      },
+      heading3: {
+        color: c.text,
+        fontSize: points(compact ? 14 : 16),
+        lineHeight: points(compact ? 20 : 24),
+        fontWeight: "600" as const,
+      },
+      list: {
+        paddingLeft: compact ? 16 : wide() ? 7 : 19,
+        gap: compact ? 2 : wide() ? 4 : 0,
+      },
+      listMarker: { color: c.text },
+      paragraph: { margin: 0, fontSize: bodySize, lineHeight: bodyLine },
+      link: { color: c.blue },
+      code: {
+        backgroundColor: "transparent",
+        fontFamily: "monospace",
+        color: c.text,
+      },
+      codeBlock: {
+        backgroundColor: c.subtle,
+        borderColor: c.line,
+        borderWidth: 1,
+        borderRadius: 6,
+      },
+      codeBlockCode: {
+        fontFamily: "monospace",
+        color: c.text,
+        fontSize: points(12),
+        lineHeight: points(19),
+      },
+      blockquote: {
+        borderColor: c.edge,
+        borderLeftWidth: 3,
+        paddingLeft: 13,
+        opacity: 0.85,
+        color: c.text,
+      },
+      tableGrid: { borderColor: c.line },
+      tableHead: { backgroundColor: c.subtle },
+      tableCell: { borderColor: c.line, color: c.text },
+      tableHeaderCell: { borderColor: c.line, color: c.text, fontWeight: "600" as const },
+      rule: { borderColor: c.line },
+    };
+  };
   return (
-    <View testID="document-preview" style={{ minWidth: 0 }}>
+    <View
+      testID={p.testID ?? (p.compact ? undefined : "document-preview")}
+      style={{ minWidth: 0 }}
+    >
       <Each of={doc().blocks}>
         {(block, index) => (
           <View
@@ -146,11 +215,18 @@ export function DocumentPreview(p: {
               marginBottom: gap(block(), doc().blocks[index() + 1]),
               borderColor: colors().line,
               borderBottomWidth:
+                !p.compact &&
                 block().type === "heading" &&
                 (level(block()) === 1 || (wide() && level(block()) === 2))
                   ? 1
                   : 0,
-              paddingBottom: level(block()) === 1 ? 8 : 0,
+              paddingBottom: p.compact
+                ? 0
+                : level(block()) === 1
+                  ? 8
+                  : wide() && level(block()) === 2
+                    ? 6
+                    : 0,
             }}
           >
             <TextView
@@ -159,45 +235,7 @@ export function DocumentPreview(p: {
               codeBlockActions={codeActions()}
               links="report"
               onLinkPress={(e) => void link(e.url)}
-              styles={{
-                root: {
-                  color: colors().text,
-                  fontSize: points(wide() ? 14 : 13),
-                  lineHeight: points(wide() ? 21 : 22),
-                },
-                heading1: {
-                  color: colors().text,
-                  fontSize: points(wide() ? 28 : 27),
-                  lineHeight: points(wide() ? 35 : 46),
-                  fontWeight: "700",
-                },
-                heading2: {
-                  color: colors().text,
-                  fontSize: points(wide() ? 21 : 19.5),
-                  lineHeight: points(wide() ? 26 : 33),
-                  fontWeight: "700",
-                },
-                list: { paddingLeft: wide() ? 7 : 19, gap: wide() ? 4 : 0 },
-                listMarker: { color: colors().text },
-                paragraph: {
-                  margin: 0,
-                  fontSize: points(wide() ? 14 : 13),
-                  lineHeight: points(wide() ? 21 : 22),
-                },
-                link: { color: colors().blue },
-                code: {
-                  backgroundColor: "transparent",
-                  fontFamily: "monospace",
-                  color: colors().text,
-                },
-                blockquote: {
-                  borderColor: colors().text,
-                  borderLeftWidth: 3,
-                  paddingLeft: 13,
-                  opacity: 0.8,
-                  color: colors().text,
-                },
-              }}
+              styles={textStyles()}
             />
           </View>
         )}
@@ -210,6 +248,7 @@ export function DocumentPreview(p: {
             codeBlockActions={codeActions()}
             links="report"
             onLinkPress={(e) => void link(e.url)}
+            styles={textStyles()}
           />
         )}
       </If>

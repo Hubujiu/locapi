@@ -44,12 +44,9 @@ export async function buildNativeWindow(output, version) {
   const binDir =
     platform === "macos" ? path.join(bundle, "Contents", "MacOS") : bundle;
   const bins = await readdir(binDir, { withFileTypes: true });
+  const executableName = platform === "windows" ? "locapi.exe" : "locapi";
   const binary = bins.find(
-    (e) =>
-      e.isFile() &&
-      (platform === "windows" ? /^Local\s?API\.exe$/i : /^Local\s?API$/i).test(
-        e.name,
-      ),
+    (e) => e.isFile() && e.name.toLowerCase() === executableName,
   );
   if (!binary) throw Error("没有找到 Native Shell 可执行文件");
   const executable = path.join(binDir, binary.name);

@@ -10,20 +10,20 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-export const nativeShellVersion = "0.8.0";
+export const nativeShellVersion = "0.8.1";
 const checksums = {
   "linux-arm64":
-    "29f26339e41945a3b968b934db8cdfec41eb263d0f4a0d19e406423fcbe59160",
+    "abce29ca4316c14785978327860d378a9e44701bb3c91d1468073841166ba63e",
   "linux-x86_64":
-    "fe6790b05448eae72c31638d998022c11053e5eeca8d01f3a846088e8d266f8c",
+    "3c75ac3c33a3e1b589a920e7c13899b412e403387e4882f9ebca5d73a144b076",
   "macos-arm64":
-    "b1e2c66a6bc33ccfc46d32fddf1ff7c28afa4cb77634524b5e614a0cbb6d2dd9",
+    "9ecbf28fb7ecca8793c07adda622df5aaed51bf16bdd148c98738750f2f12c55",
   "macos-x86_64":
-    "3389b7a3ac5da147394370837928f2ce24ce5e2359230693af1368c719231587",
+    "a33ea6be3e9bfbdc15506d17cd7502d9b95a8c6df77be1808e84311c09f59b6d",
   "windows-arm64":
-    "723c940e0de555f531cd8907455e140cc5024668005cccb94ab63f6bf44bb15d",
+    "0ba46ef7462fd21d5492fd21f31f64c37d0a15e9b0cb5eeab748feac981f36ea",
   "windows-x86_64":
-    "fb6fcd2b3822572dfbfe55170c3b1013b41209948bc19a164e53e102bd5d5761",
+    "8f9f818b5fa36c576adc910689842fe241c919b59fe4fff51d45caacda79d274",
 };
 
 async function releaseStream(url, agent) {

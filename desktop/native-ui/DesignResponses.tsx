@@ -1,11 +1,14 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { View, cleanup, effect, keymap, signal, windowSize, type ViewRef } from "nsh";
+import { View, cleanup, computed, effect, keymap, signal, windowSize, type JSX, type ViewRef } from "nsh";
 import { binaryExampleSize } from "../../src/shared/response-example.js";
-import { isBinaryResponseType } from "../../src/shared/response-media.js";
+import { isBinaryResponseType, isJsonResponseType } from "../../src/shared/response-media.js";
 import {
+  defaultResponseExpectations,
   responseSelection,
   editDesignResponseHeader,
   addDesignResponseStringHeader,
+  designResponseHeaderRows,
+  writeDesignResponseHeaderRows,
   scopedResponseExamples,
   supportsDesignExamples,
   designExampleLanguage,
@@ -15,12 +18,16 @@ import {
 import {
   editRequestResponseDefinition,
   editRequestResponseSettings,
+  removeRequestResponseDefinition,
 } from "../../src/shared/response-definition-model.js";
 import { DesignHeading } from "./DesignMetadata";
+import { confirmDialog } from "./ConfirmDialog";
 import { DesignTabs } from "./DesignTabs";
+import { ResponseHeaderForm } from "./RequestForm";
 import { ResponseExampleDialog } from "./ResponseExampleDialog";
 import { ResponseExampleEditor } from "./ResponseExampleEditor";
-import { ResponsePresetField } from "./ResponsePresetField";
+import { ResponseExpectationSelect } from "./ResponsePresetField";
+import { ExpectationSettingsForm } from "./ExpectationSettingsForm";
 import { ShareWindow } from "./ShareWindow";
 import { SegmentedTabs } from "./SegmentedTabs";
 import {
@@ -30,13 +37,13 @@ import {
 import {
   ResponseBodyHeader,
   ResponseSchemaToolDialog,
-  type SchemaCodePreferences,
   type SchemaToolKind,
 } from "./ResponseSchemaTools";
-import { readResponseSchema } from "./mock-response-tools";
+import type { ModelCodePreferences } from "./FormCodeDialog";
 import {
   Button,
   Choice,
+  DropdownPopover,
   Field,
   Glyph,
   Label,
@@ -92,7 +99,13 @@ const emptySchema = () => ({ type: "object", properties: {} });
 export function DesignResponses(p: { w: Workspace }) {
   const w = p.w;
   const r = () => w.current()!;
-  const definitions = (): RecordData[] => r()?.responses || [];
+  const defaults = defaultResponseExpectations();
+  const fallbackSchema = emptySchema();
+  const definitions = (): RecordData[] =>
+    r()?.responses?.length || r()?.graphqlEditorVersion === 1
+      ? r()?.responses || []
+      : defaults;
+  const requestWithResponses = () => ({ ...r(), responses: definitions() });
 
   const revision = signal(0);
   const dialog = signal<DefinitionDialog | null>(null);
@@ -105,12 +118,9 @@ export function DesignResponses(p: { w: Workspace }) {
   const previewText = signal("");
   const previewBusy = signal(false);
   const error = signal("");
-  const schemaDraft = signal<any>();
-  const draftTableHeight = signal(0);
-  const dialogFieldPending = signal(false);
-  const codePreferences = signal<SchemaCodePreferences>();
+  const codePreferences = signal<ModelCodePreferences>();
   let newResponseButton: ViewRef | undefined;
-  let responseStatusInput: { focus: () => void } | undefined;
+  let responseNameInput: { focus: () => void } | undefined;
   let examplePreviewButton: ViewRef | undefined;
   let exampleExpandButton: ViewRef | undefined;
   let newExampleButton: ViewRef | undefined;
@@ -125,10 +135,10 @@ export function DesignResponses(p: { w: Workspace }) {
     if (target) focusTimer = setTimeout(() => target.focus(), 35);
   }
 
-  function closeNewResponse() {
+  function closeNewResponse(restore = true) {
     dialog.set(null);
     error.set("");
-    returnFocus(newResponseButton);
+    if (restore) returnFocus(newResponseButton);
   }
 
   function closeTool() {
@@ -168,6 +178,10 @@ export function DesignResponses(p: { w: Workspace }) {
   const item = (): RecordData => pick().definition || {};
   const media = (): string => pick().media || "";
   const schema = (): any => item().content?.[media()]?.schema;
+  const displaySchema = () =>
+    schema() === undefined && isJsonResponseType(media())
+      ? fallbackSchema
+      : schema();
   const inline = () => w.designInputs()[r()?.id]?.["response.inline"]?.data;
 
   const headerText = signal("");
@@ -271,15 +285,8 @@ export function DesignResponses(p: { w: Workspace }) {
       const index = newItem ? -1 : pick().index;
       const source = definitions()[index];
       const type = (!newItem && media()) || "application/json";
-      status.set(
-        String(
-          source?.status ??
-            (definitions().some((v) => String(v.status) === "200")
-              ? ""
-              : "200"),
-        ),
-      );
-      description.set(String(source?.description || ""));
+      status.set(String(source?.status ?? "200"));
+      description.set(newItem ? caption("成功") : String(source?.description || ""));
       mediaText.set(type);
       headerName.set(key || "");
       headerText.set(
@@ -289,11 +296,6 @@ export function DesignResponses(p: { w: Workspace }) {
           2,
         ),
       );
-      if (kind === "new") {
-        schemaDraft.set(emptySchema());
-        draftTableHeight.set(0);
-        dialogFieldPending.set(false);
-      }
       dialog.set({
         kind,
         id: r().id,
@@ -319,22 +321,28 @@ export function DesignResponses(p: { w: Workspace }) {
 
   function saveNewResponse() {
     run(() => {
-      if (dialogFieldPending()) throw Error(notes["schema-field"]);
-      const d = dialog()!;
+      const d = dialog();
+      if (d?.kind !== "new") return;
       owns(d);
-      const patch = editRequestResponseDefinition(r(), d.index, {
+      const name = description().trim();
+      if (!name) throw Error("请输入期望名称");
+      const mediaType = mediaText().trim();
+      const json = isJsonResponseType(mediaType);
+      const schema = json
+        ? emptySchema()
+        : { type: "string", ...(isBinaryResponseType(mediaType) ? { format: "binary" } : {}) };
+      const patch = editRequestResponseDefinition(requestWithResponses(), d.index, {
         status: status(),
-        description: description(),
-        mediaType: mediaText().trim(),
-        sourceMediaType: d.media,
-        schema: readResponseSchema(JSON.stringify(schemaDraft())),
+        description: name,
+        mediaType,
+        schema,
       });
       w.edit(patch);
       setView({
         status: status().trim(),
-        media: mediaText().trim(),
+        media: mediaType,
         view: "body",
-        bodyView: "schema",
+        bodyView: json ? "schema" : "examples",
         exampleKey: "",
       });
       closeNewResponse();
@@ -540,6 +548,7 @@ export function DesignResponses(p: { w: Workspace }) {
 
   async function loadPreview() {
     if (previewBusy()) return;
+    const opening = tool();
     const request = r();
     const source = item();
     const project = w.project()?.id;
@@ -547,6 +556,7 @@ export function DesignResponses(p: { w: Workspace }) {
     const sameSource = () =>
       w.project()?.id === project &&
       w.mode() === "设计" &&
+      tool() === opening &&
       r() === request &&
       item() === source &&
       (media() || "application/json") === targetMedia &&
@@ -596,8 +606,6 @@ export function DesignResponses(p: { w: Workspace }) {
     });
   }
 
-  const compact = () => windowSize().width < 700;
-  const fieldStyle = { height: 31 };
 
   function inlineActions(
     kind: InlineKind,
@@ -630,126 +638,40 @@ export function DesignResponses(p: { w: Workspace }) {
     );
   }
 
+  const headerRows = computed(() => designResponseHeaderRows(item()));
+  const emptyHeader = { key: "", value: "", description: "", schema: { type: "string" } };
   function headerPanel() {
-    const draft = () => (inline()?.kind === "header" ? inline()!.values : {});
+    const draft = (): RecordData => inline()?.kind === "header" ? inline()!.values : emptyHeader;
     return (
       <View style={{ gap: 8 }}>
-        <View
-          style={{
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: cornerRadius,
-            backgroundColor: colors().surface,
-            overflow: "hidden",
-          }}
-        >
-          <View
-            style={{
-              ...row,
-              paddingHorizontal: 12,
-              height: 34,
-              gap: 8,
-              backgroundColor: colors().subtle,
-              borderBottomWidth: 1,
-              borderColor: colors().line,
-            }}
-          >
-            <Each of={["参数名", "示例值", "描述"]}>
-              {(name) => (
-                <Label size={12} style={columns} color={colors().muted}>
-                  {caption(name())}
-                </Label>
-              )}
-            </Each>
-          </View>
-          <Each of={Object.keys(item().headers || {})} key={(v) => v}>
-            {(name) => {
-              const value = () => item().headers?.[name()] || {};
-              return (
-                <View
-                  style={{
-                    ...row,
-                    minHeight: 36,
-                    gap: 8,
-                    borderBottomWidth: 1,
-                    borderColor: colors().line,
-                    paddingHorizontal: 10,
-                  }}
-                >
-                  <View style={{ ...row, ...columns, gap: 6, flexWrap: "wrap" }}>
-                    <Button
-                      title={"编辑响应头 " + name()}
-                      label={name()}
-                      color={colors().blue}
-                      style={{ height: 26, paddingHorizontal: 4 }}
-                      onPress={() => open("header", false, name())}
-                    />
-                    <Label size={11} color={colors().green}>
-                      {value().$ref ? "$ref" : value().schema?.type || ""}
-                    </Label>
-                  </View>
-                  <Label size={12} wrap style={columns}>
-                    {Object.hasOwn(value(), "example")
-                      ? JSON.stringify(value().example)
-                      : ""}
-                  </Label>
-                  <Label size={12} wrap color={colors().secondary} style={columns}>
-                    {value().description || ""}
-                  </Label>
-                </View>
-              );
-            }}
-          </Each>
-          <View style={{ ...row, gap: 6, padding: 8 }}>
-            <Each
-              of={[
-                ["name", "响应头名称"],
-                ["example", "示例值"],
-                ["description", "描述"],
-              ]}
-            >
-              {(f) => (
-                <Field
-                  label={f()[1]}
-                  id={"response-header-" + f()[0]}
-                  placeholder={f()[1]}
-                  value={draft()[f()[0]] || ""}
-                  change={(v) => stage("header", { [f()[0]]: v })}
-                  style={{ ...columns, ...fieldStyle }}
-                />
-              )}
-            </Each>
-          </View>
-        </View>
-        <View
-          style={{
-            ...row,
-            gap: 6,
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-          }}
-        >
-          <Button
-            label="使用 JSON 添加响应头"
-            size={12}
-            onPress={() => open("header")}
-          />
-          {inlineActions(
-            "header",
-            "添加到草稿",
-            () =>
-              applyInline("header", (v) =>
-                setDefinition(
-                  addDesignResponseStringHeader(item(), {
-                    name: v.name,
-                    example: v.example || "",
-                    description: v.description || "",
-                  }),
-                ),
-              ),
-            !!draft().name?.trim(),
-          )}
-        </View>
+        <ResponseHeaderForm w={w} source={{
+          rows: headerRows(),
+          draft: draft(),
+          changeDraft: (next) => {
+            if (inline()?.kind === "header" && !next.schema && !next.key && !next.value && !next.description) {
+              restoreInline();
+            } else stage("header", next, emptyHeader);
+          },
+          write: (next) => run(() => {
+            guard();
+            setDefinition(writeDesignResponseHeaderRows(item(), next));
+          }),
+          editDefinition: (name) => open("header", false, name),
+        }} />
+        {inlineActions(
+          "header",
+          "添加到草稿",
+          () => applyInline("header", (entry) => setDefinition(
+            addDesignResponseStringHeader(item(), {
+              name: entry.key,
+              example: entry.value,
+              description: entry.description,
+              schema: entry.schema,
+              required: entry.required,
+            }),
+          )),
+          !!draft().key?.trim(),
+        )}
       </View>
     );
   }
@@ -759,67 +681,67 @@ export function DesignResponses(p: { w: Workspace }) {
     const defaults = () => ({
       status: String(item().status ?? ""),
       description: item().description || "",
+      delay: String(item()["x-local-mock-delay-ms"] ?? 0),
     });
-    const delays = () =>
-      examples()
-        .filter((ex) => String(ex.status) === String(item().status))
-        .map(
-          (ex) =>
-            (ex.name || "未命名") +
-            "：" +
-            (ex.delayMs == null ? "未单独设置" : ex.delayMs + " ms"),
-        )
-        .join(" · ");
+    const update = (fields: RecordData) => stage("settings", fields, defaults());
+    function apply() {
+      applyInline("settings", (values) => {
+        const sourceMedia = media();
+        w.edit(editRequestResponseSettings(requestWithResponses(), pick().index, {
+          ...values,
+          sourceMedia,
+        }));
+        setView({
+          status: values.status.trim(),
+          media: values.media?.trim() ?? sourceMedia,
+          exampleKey: undefined,
+        });
+      });
+    }
     return (
-      <View
-        style={{
-          gap: 10,
-          padding: 12,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: cornerRadius,
-          backgroundColor: colors().surface,
-        }}
+      <ExpectationSettingsForm id="response-settings" fields={{
+        name: draft().description ?? defaults().description,
+        status: draft().status ?? defaults().status,
+        media: draft().media ?? (media() || "application/json"),
+        delay: draft().delay ?? defaults().delay,
+      }}
+        change={({ name, ...fields }) => update(name === undefined ? fields : { description: name })}
+        submit={apply}
       >
-        <View style={{ flexDirection: compact() ? "column" : "row", gap: 12 }}>
-          <View style={{ flex: compact() ? undefined : 1, gap: 4 }}>
-            <Label size={12} color={colors().secondary}>
-              {caption("响应说明")}
-            </Label>
-            <Field
-              id="response-settings-description"
-              label="响应说明"
-              multiline
-              value={draft().description ?? defaults().description}
-              change={(v) => stage("settings", { description: v }, defaults())}
-              style={{ height: 45 }}
-            />
-          </View>
-          <ResponsePresetField
-            id="response-settings-status"
-            label="HTTP 状态"
-            kind="status"
-            value={draft().status ?? defaults().status}
-            change={(v) => stage("settings", { status: v }, defaults())}
-            style={{ flex: compact() ? undefined : 1 }}
-          />
-        </View>
-        <Label size={12} wrap color={colors().muted}>
-          {caption("内容格式") +
-            "　" +
-            (pick().mediaTypes.join(" · ") || "未定义")}
-        </Label>
-        <Label size={12} wrap color={colors().muted}>
-          {caption("示例延迟") + "　" + (delays() || "尚无响应示例")}
-        </Label>
-        {inlineActions("settings", "应用响应设置", () =>
-          applyInline("settings", (v) => {
-            w.edit(editRequestResponseSettings(r(), pick().index, v));
-            setView({ status: v.status.trim() });
-          }),
-        )}
-      </View>
+        {inlineActions("settings", "应用响应设置", apply)}
+      </ExpectationSettingsForm>
     );
+  }
+
+  const canDelete = () => pick().index >= 0 && String(item().status) !== "200";
+  async function deleteExpectation() {
+    if (!canDelete()) return;
+    const requestId = r().id, projectId = w.project()?.id, target = item();
+    const name = target.description ? caption(target.description) + " (" + target.status + ")" : String(target.status);
+    if (inline()) {
+      run(guard);
+      return;
+    }
+    const { action } = await confirmDialog.show({
+      title: "删除期望",
+      description: caption("删除此期望及其响应示例？") + " " + name,
+      actions: [
+        { id: "cancel", label: "取消", role: "cancel" },
+        { id: "delete", label: "删除", role: "destructive" },
+      ],
+    });
+    if (action !== "delete" || r()?.id !== requestId || w.project()?.id !== projectId || item() !== target) return;
+    run(() => {
+      guard();
+      const patch = removeRequestResponseDefinition(requestWithResponses(), pick().index);
+      if (!patch.responses.length && r().graphqlEditorVersion !== 1) patch.responses = [defaults[0]];
+      w.edit(patch);
+      setView({
+        status: String(patch.responses.find((entry: RecordData) => String(entry.status) === "200")?.status ?? patch.responses[0]?.status ?? ""),
+        media: "",
+        exampleKey: undefined,
+      });
+    });
   }
 
   function examplesPanel() {
@@ -985,7 +907,7 @@ export function DesignResponses(p: { w: Workspace }) {
   function bodyTree() {
     return (
       <If
-        when={schema() !== undefined}
+        when={displaySchema() !== undefined}
         else={
           <View style={{ padding: 16, gap: 10, alignItems: "flex-start" }}>
             <Label size={12} wrap color={colors().muted}>
@@ -1007,9 +929,11 @@ export function DesignResponses(p: { w: Workspace }) {
               <View testID="design-response-schema-table">
                 <ResponseSchemaTable
                   inline
-                  schema={schema()}
+                  designResponse
+                  schema={displaySchema()}
                   emptyLabel="点击上方 Raw 编辑或智能导入来编辑此结构。"
                   models={models()}
+                  modelFolders={w.project()?.modelFolders || []}
                   functions={functions()}
                   change={
                     !inline() || inline()?.kind === "schema-field"
@@ -1029,6 +953,64 @@ export function DesignResponses(p: { w: Workspace }) {
           </Each>
         )}
       </If>
+    );
+  }
+
+  function expectationRow(label: string, control: JSX.Element) {
+    return (
+      <View style={{ ...row, gap: 10, minHeight: 32 }}>
+        <View style={{ ...row, flex: 0.7, gap: 3, minWidth: 0 }}>
+          <Label size={12} color={colors().red}>*</Label>
+          <Label size={12} color={colors().secondary} wrap>{caption(label)}</Label>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>{control}</View>
+      </View>
+    );
+  }
+
+  function newExpectation() {
+    return (
+      <DropdownPopover
+        placement="top"
+        align="end"
+        offset={8}
+        open={dialog()?.kind === "new"}
+        onOpenChange={(event) => {
+          if (event.open) open("new", true);
+          else if (dialog()?.kind === "new") closeNewResponse(event.reason !== "pressOutside");
+        }}
+        onOpen={() => requestAnimationFrame(() => {
+          if (dialog()?.kind === "new") responseNameInput?.focus();
+        })}
+        popupStyle={{ width: Math.min(320, windowSize().width - 24), padding: 12 }}
+        trigger={
+          <Button
+            id="new-response-schema"
+            title={caption("新建期望")}
+            expanded={dialog()?.kind === "new"}
+            bind={(v) => (newResponseButton = v)}
+            style={{ height: 29, paddingHorizontal: 9, gap: 6 }}
+          >
+            <Glyph name="add-circle" size={14} color={colors().green} />
+            <Label size={13} color={colors().secondary}>{caption("新建期望")}</Label>
+          </Button>
+        }
+      >
+        <View testID="new-response-expectation" role="dialog" accessibilityLabel={caption("新建期望")} style={{ gap: 8 }}>
+          {expectationRow("期望名称", <Field id="response-schema-description"
+            label={caption("期望名称")} value={description()} change={description.set}
+            bind={(v) => (responseNameInput = v)} submit={saveNewResponse} />)}
+          {expectationRow("状态码", <ResponseExpectationSelect id="response-schema-status"
+            label="状态码" kind="status" value={status()} change={status.set} submit={saveNewResponse} />)}
+          {expectationRow("内容格式", <ResponseExpectationSelect id="response-schema-media"
+            label="内容格式" kind="media" value={mediaText()} change={mediaText.set} submit={saveNewResponse} />)}
+          <If when={!!error()}>
+            {() => <Label wrap size={12} color={colors().red}>{caption(error())}</Label>}
+          </If>
+          <Button id="confirm-response-expectation" label={caption("确定")} primary
+            style={{ height: 28, minWidth: 62, alignSelf: "flex-end" }} onPress={saveNewResponse} />
+        </View>
+      </DropdownPopover>
     );
   }
 
@@ -1056,12 +1038,12 @@ export function DesignResponses(p: { w: Workspace }) {
             <DesignTabs
               id="design-response"
               label="响应状态"
-              height={38}
+              height={40}
               variant="status"
               tabs={definitions().map((d, i) => [
                 String(i),
                 d.description
-                  ? d.description + " (" + d.status + ")"
+                  ? caption(d.description) + " (" + d.status + ")"
                   : String(d.status || "无效定义"),
               ])}
               value={String(pick().index)}
@@ -1074,27 +1056,16 @@ export function DesignResponses(p: { w: Workspace }) {
               }
             />
           </View>
-          <Button
-            id="new-response-schema"
-            title={caption("新建响应")}
-            bind={(v) => (newResponseButton = v)}
-            style={{
-              height: 30,
-              paddingHorizontal: 10,
-              gap: 6,
-              marginBottom: definitions().length ? 4 : 0,
-            }}
-            onPress={() => open("new", true)}
-          >
-            <Glyph name="add-circle" size={14} color={colors().green} />
-            <Label size={13} color={colors().secondary}>
-              {caption("新建响应")}
-            </Label>
-          </Button>
+          <If when={canDelete()}>
+            {() => <Button id="delete-response-expectation" title={caption("删除期望")}
+              icon="nav-trash-outline" size={13} style={{ height: 28, width: 28, paddingHorizontal: 0 }}
+              onPress={() => void deleteExpectation()} />}
+          </If>
+          {newExpectation()}
         </View>
         <View
           style={{
-            padding: 14,
+            padding: 12,
             gap: 10,
             borderWidth: 1,
             borderColor: colors().line,
@@ -1114,7 +1085,7 @@ export function DesignResponses(p: { w: Workspace }) {
             when={pick().index >= 0}
             else={
               <Label size={12} wrap color={colors().muted} style={{ padding: 12 }}>
-                {caption("尚未定义响应，可点击右上角新建响应。")}
+                {caption("尚未定义响应，可点击右上角新建期望。")}
               </Label>
             }
           >
@@ -1233,6 +1204,7 @@ export function DesignResponses(p: { w: Workspace }) {
               previewedExample() ? (previewedExample()!.body ?? "") : previewText()
             }
             previewHeading={previewedExample() ? "响应示例预览" : undefined}
+            previewExample={!!previewedExample()}
             previewMeta={
               previewedExample()
                 ? [
@@ -1273,82 +1245,6 @@ export function DesignResponses(p: { w: Workspace }) {
             </Label>
             <If when={binary()}>{() => binaryExampleDetails(expandedBody, true)}</If>
             {exampleEditor(true)}
-          </ShareWindow>
-        )}
-      </If>
-
-      <If when={dialog()?.kind === "new"}>
-        {() => (
-          <ShareWindow
-            title={caption("新建响应")}
-            form
-            width={820}
-            height={Math.min(
-              514,
-              186 + Math.max(54, draftTableHeight()) + (error() ? 36 : 0),
-            )}
-            action="确定"
-            close={closeNewResponse}
-            focus={() => responseStatusInput?.focus()}
-            submit={saveNewResponse}
-          >
-            <View style={{ ...row, gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
-              <ResponsePresetField
-                id="response-schema-status"
-                label="状态"
-                kind="status"
-                bind={(v) => (responseStatusInput = v)}
-                value={status()}
-                change={status.set}
-                style={{ flex: 1, minWidth: 115 }}
-              />
-              <ResponsePresetField
-                id="response-schema-media"
-                label="Content-Type"
-                kind="media"
-                value={mediaText()}
-                change={mediaText.set}
-                style={{ flex: 1, minWidth: 145 }}
-              />
-              <View style={{ flex: 1, minWidth: 100, gap: 4 }}>
-                <Label size={12} color={colors().secondary}>{caption("说明")}</Label>
-                <Field
-                  id="response-schema-description"
-                  label="说明"
-                  value={description()}
-                  change={description.set}
-                />
-              </View>
-            </View>
-            <View
-              onLayout={(event) =>
-                draftTableHeight.set(Math.ceil(event.bounds.size.height))
-              }
-              style={{
-                borderWidth: 1,
-                borderColor: colors().line,
-                borderRadius: cornerRadius,
-                overflow: "hidden",
-              }}
-            >
-              <ResponseSchemaTable
-                inline
-                schema={schemaDraft()}
-                emptyLabel="可点击根节点右侧加号添加字段。"
-                change={schemaDraft.set}
-                models={models()}
-                functions={functions()}
-                pendingChanged={(draft) => dialogFieldPending.set(!!draft)}
-                error={error.set}
-              />
-            </View>
-            <If when={!!error()}>
-              {() => (
-                <Label size={12} color={colors().red} wrap>
-                  {error()}
-                </Label>
-              )}
-            </If>
           </ShareWindow>
         )}
       </If>

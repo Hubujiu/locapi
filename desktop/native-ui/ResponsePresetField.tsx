@@ -1,5 +1,5 @@
-import { View, type ViewStyle } from "nsh";
-import { Choice, Field, Label, caption, colors, row } from "./controls";
+import { View, signal, type InputRef, type ViewStyle } from "nsh";
+import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 
 const statuses = [
   ["200", "成功", "请求成功并返回响应。"],
@@ -31,6 +31,86 @@ const mediaTypes = [
   ["application/octet-stream", "二进制"],
 ];
 
+function responsePresets(kind: "status" | "media", short = false) {
+  return kind === "status"
+    ? statuses.map(([value, label, help]) => ({
+        value,
+        label: value + "  " + caption(label),
+        help: caption(help),
+      }))
+    : mediaTypes.map(([value, label]) => ({
+        value,
+        label: caption(label) + (short ? "" : "  " + value),
+      }));
+}
+
+export function ResponseExpectationSelect(p: {
+  id: string;
+  label: string;
+  kind: "status" | "media";
+  value: string;
+  change: (value: string) => void;
+  submit?: () => void;
+  disabled?: boolean;
+}) {
+  const custom = signal(false);
+  let input: InputRef | undefined;
+  let choice: { focus(): void } | undefined;
+  const chooseCustom = "__custom__";
+  const options = () => {
+    const presets = responsePresets(p.kind, true);
+    return [
+      ...presets,
+      ...(p.value && !presets.some((item) => item.value === p.value)
+        ? [{ value: p.value, label: p.value }]
+        : []),
+      { value: chooseCustom, label: caption("自定义") + "…" },
+    ];
+  };
+  return (
+    <If
+      when={custom()}
+      else={
+        <Choice
+          id={p.id + "-presets"}
+          bind={(v) => (choice = v)}
+          label={caption(p.label)}
+          disabled={p.disabled}
+          value={p.value}
+          displayValue={p.kind === "status" ? p.value : undefined}
+          options={options()}
+          popupAlign="end"
+          popupMinWidth={p.kind === "status" ? 192 : undefined}
+          style={{ height: 32, borderWidth: 1, borderColor: colors().edge, backgroundColor: colors().bg }}
+          change={(value) => {
+            if (value !== chooseCustom) {
+              p.change(value);
+              return;
+            }
+            custom.set(true);
+            requestAnimationFrame(() => {
+              input?.focus();
+              input?.setSelection(0, p.value.length);
+            });
+          }}
+        />
+      }
+    >
+      {() => (
+        <View style={{ ...row, gap: 3 }}>
+          <Field id={p.id} label={caption(p.label)} bind={(v) => (input = v)} disabled={p.disabled}
+            value={p.value} change={p.change} submit={p.submit} style={{ flex: 1 }} />
+          <Button icon="chevron-down" title={caption("返回预设")} disabled={p.disabled}
+            onPress={() => {
+              custom.set(false);
+              requestAnimationFrame(() => choice?.focus());
+            }} />
+        </View>
+      )}
+    </If>
+  );
+}
+
 export function ResponsePresetField(p: {
   id: string;
   label: string;
@@ -42,16 +122,7 @@ export function ResponsePresetField(p: {
 }) {
   const isStatus = p.kind === "status";
   const menuLabel = caption(isStatus ? "常用状态码" : "常用内容格式");
-  const presets = isStatus
-    ? statuses.map(([value, label, help]) => ({
-        value,
-        label: value + "  " + caption(label),
-        help: caption(help),
-      }))
-    : mediaTypes.map(([value, label]) => ({
-        value,
-        label: caption(label) + "  " + value,
-      }));
+  const presets = responsePresets(p.kind);
   return (
     <View style={{ gap: 4, ...p.style }}>
       <Label size={12} color={colors().secondary}>{caption(p.label)}</Label>

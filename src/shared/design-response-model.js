@@ -9,6 +9,15 @@ import {
   editSchemaNode,
   schemaTypes,
 } from "./schema-edit-model.js";
+
+export function defaultResponseExpectations() {
+  return [["200", "成功"], ["404", "失败"]].map(([status, description]) => ({
+    status,
+    description,
+    content: { "application/json": { schema: { type: "object", properties: {} } } },
+  }));
+}
+
 export function responseSelection(definitions, selection = {}) {
   const index = definitions.findIndex(
     (entry) => entry && String(entry.status) === selection.status,
@@ -136,7 +145,7 @@ export function editDesignResponseHeader(definition, source, name, header) {
 
 export function addDesignResponseStringHeader(
   definition,
-  { name, example = "", description = "" },
+  { name, example = "", description = "", schema = { type: "string" }, required },
 ) {
   if (
     typeof name !== "string" ||
@@ -147,10 +156,47 @@ export function addDesignResponseStringHeader(
     description.length > 8192
   )
     throw Error("字符串响应头的名称、示例值或描述无效");
-  const header = { schema: { type: "string" } };
+  const header = { schema };
+  if (required === true) header.required = true;
   if (example !== "") header.example = example;
   if (description !== "") header.description = description;
   return editDesignResponseHeader(definition, null, name, header);
+}
+
+const headerExampleText = (example) =>
+  typeof example === "string" ? example : JSON.stringify(example) ?? "";
+
+export function designResponseHeaderRows(definition) {
+  return Object.entries(definition.headers || {}).map(([key, header]) => ({
+    key,
+    value: headerExampleText(header?.example),
+    description: header?.description ?? "",
+    schema: header?.schema ?? (header?.$ref ? { $ref: header.$ref } : undefined),
+    required: header?.required,
+    responseHeader: header,
+  }));
+}
+
+export function writeDesignResponseHeaderRows(definition, rows) {
+  return {
+    ...definition,
+    headers: Object.fromEntries(rows.map((row) => {
+      const original = row.responseHeader;
+      if (!record(original) || original.$ref) return [row.key, original];
+      const header = { ...original };
+      if (row.schema !== original.schema) header.schema = row.schema;
+      if (row.required !== original.required) header.required = row.required;
+      if (row.description !== (original.description ?? "")) {
+        if (row.description) header.description = row.description;
+        else delete header.description;
+      }
+      if (row.value !== headerExampleText(original.example)) {
+        if (row.value) header.example = row.value;
+        else delete header.example;
+      }
+      return [row.key, header];
+    })),
+  };
 }
 
 export function exampleMedia(headers) {

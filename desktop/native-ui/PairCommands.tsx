@@ -1,5 +1,6 @@
 import { signal, View, type ViewRef, type ViewStyle } from "nsh";
 import { parseDynamicEdits } from "../../src/shared/dynamic-value-model.js";
+import { clearFormDynamic } from "../../src/shared/form-dynamic-model.js";
 import { formFileRepresentation } from "../../src/shared/form-field-types.js";
 import { DynamicFields } from "./PlanHTTPFields";
 import { dynamicFields } from "./plan-http-form";
@@ -21,7 +22,6 @@ export function PairCommands(p: {
   index: number;
   entry: RecordData;
   buttonStyle: ViewStyle;
-  formTable?: boolean;
   open: (command: PairCommand) => void;
   remove: () => void;
 }) {
@@ -41,9 +41,9 @@ export function PairCommands(p: {
     <View
       style={{
         ...row,
-        gap: p.formTable ? 2 : 3,
-        flexWrap: p.formTable ? "nowrap" : "wrap",
-        justifyContent: p.formTable ? "flex-start" : "flex-end",
+        gap: 3,
+        flexWrap: "wrap",
+        justifyContent: "flex-end",
       }}
     >
       <Button
@@ -135,9 +135,7 @@ function DynamicPair(p: {
       )
         throw Error("参数草稿已经变化，请重新打开");
       const spec = parseDynamicEdits(fields(), entry.dynamic);
-      const next = { ...entry };
-      if (spec) next.dynamic = spec;
-      else delete next.dynamic;
+      const next = spec ? { ...entry, dynamic: spec } : clearFormDynamic(entry);
       p.w.replacePair(p.group, p.index, next);
       p.close();
     } catch (e) {

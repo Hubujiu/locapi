@@ -4,7 +4,10 @@ import { prepareFormTypeChange } from "../../src/shared/form-field-types.js";
 import { applySelectedFormFile } from "../../src/shared/form-file-selection.js";
 import type { RecordData, Workspace } from "./workspace";
 
-export function formFileControls(w: Workspace) {
+export function formFileControls(
+  w: Workspace,
+  draft?: { read: () => RecordData; write: (row: RecordData) => void },
+) {
   let mounted = true;
   cleanup(() => {
     mounted = false;
@@ -12,12 +15,14 @@ export function formFileControls(w: Workspace) {
   const latest = new WeakMap<RecordData, object>();
 
   function target(index: number) {
-    const request = w.current(),
-      field = request?.form?.[index];
+    const request = w.current();
+    const isDraft = !!draft && index === (request?.form?.length || 0);
+    const field = isDraft ? draft.read() : request?.form?.[index];
     if (!request || !field) return;
     const project = w.project()?.id,
       mode = w.mode(),
-      parameter = w.parameter();
+      activeParameter = mode === "设计" ? w.designParameter : w.parameter,
+      parameter = activeParameter();
     const ticket = {};
     latest.set(field, ticket);
     const current = () =>
@@ -26,13 +31,21 @@ export function formFileControls(w: Workspace) {
       w.pane() === "apis" &&
       w.project()?.id === project &&
       w.mode() === mode &&
-      w.parameter() === parameter &&
+      activeParameter() === parameter &&
       w.current()?.id === request.id &&
       w.current()?.bodyType === request.bodyType &&
-      w.current()?.form?.[index] === field;
-    return { field, bodyType: request.bodyType, current };
+      (isDraft
+        ? index === (w.current()?.form?.length || 0) && draft.read() === field
+        : w.current()?.form?.[index] === field);
+    const apply = (row: RecordData) =>
+      isDraft ? draft.write(row) : w.replacePair("form", index, row);
+    return { field, bodyType: request.bodyType, current, apply };
   }
-  async function change(index: number, type: string) {
+  async function change(
+    index: number,
+    type: string,
+    configure?: (field: RecordData) => RecordData,
+  ) {
     const t = target(index);
     if (!t) return;
     const update = prepareFormTypeChange(t.field, type, t.bodyType);
@@ -49,7 +62,7 @@ export function formFileControls(w: Workspace) {
       });
       if (choice.action !== "change") return;
     }
-    if (t.current()) w.replacePair("form", index, update.row);
+    if (t.current()) t.apply(configure ? configure(update.row) : update.row);
   }
   async function pick(index: number) {
     const t = target(index);
@@ -63,7 +76,7 @@ export function formFileControls(w: Workspace) {
     if (!picked.file) throw Error("未能读取文件");
     const next = { ...t.field };
     await applySelectedFormFile(picked.file, next, t.current, () =>
-      w.replacePair("form", index, next),
+      t.apply(next),
     );
   }
   return { change, pick };

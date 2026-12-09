@@ -280,3 +280,71 @@ test("Settings import exposes Apifox, YApi, HAR, Insomnia and Apidoc cards and r
   }
   expect(seenFormats).toEqual(["apifox", "yapi", "har", "insomnia", "apidoc"]);
 });
+
+test("Settings import sends the selected destination and opens the newly imported project", async () => {
+  const route = origin + "/api/projects/demo";
+  const imported = baseProject({
+    id: "imported",
+    name: "订单项目",
+    requests: [{
+      id: "orders", name: "订单列表", method: "GET",
+      url: "{{baseUrl}}/v2/orders", headers: [], query: [], cookies: [],
+      form: [], examples: [],
+    }],
+  });
+  let created = false;
+  const counts = { created: 1, updated: 0, reused: 0, skipped: 0, trashed: 0 };
+  const document = JSON.stringify({
+    swagger: "2.0", host: "example.invalid", basePath: "/v2",
+    paths: { "/orders": { get: { summary: "订单列表" } } },
+  });
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1363,
+    height: 1023,
+    platform: "linux",
+    network: {
+      ["GET " + origin + "/api/session"]: {
+        body: { token: "a".repeat(64), instanceId: "local-fixture", version: "0.1.1" },
+      },
+      ["GET " + origin + "/api/projects"]: () => ({
+        body: [{ id: "demo", name: "默认项目" }, ...(created ? [{ id: imported.id, name: imported.name }] : [])],
+      }),
+      ["GET " + route]: { body: baseProject() },
+      ["GET " + origin + "/api/projects/imported"]: { body: imported },
+      ["POST " + route + "/import-new-preview"]: {
+        body: {
+          version: 1, configRevision: 0,
+          sourceDigest: "swagger-source", optionsDigest: "swagger-options", planDigest: "swagger-plan",
+          expiresAt: Date.now() + 60000,
+          items: [{ key: "api:requests/0", kind: "api", action: "create", dependencies: [] }],
+          counts, warnings: [], blockers: [], noOp: false, token: "new-project-token",
+          historyImpact: { createdLineages: 1, addedSnapshots: 0, prunedSnapshots: 0 },
+        },
+      },
+      ["POST " + route + "/import-new-apply"]: () => {
+        created = true;
+        return { body: { revision: 1, configRevision: 1, noOp: false, counts, project: imported } };
+      },
+    },
+  });
+  await app.waitFor("id:new-project");
+  await app.press("id:new-project");
+  await app.press("id:project-menu-import");
+  await app.press("id:import-destination-new");
+  await app.type("id:settings-import-project-name", imported.name);
+  await app.type("id:settings-import-project-path", "/local/imports");
+  await app.press("id:import-path-basePath");
+  app.onPick(() => [{ name: "orders.json", type: "application/json", data: new TextEncoder().encode(document) }]);
+  await app.press("id:manual-import-file");
+  await app.waitFor("text:orders.json");
+  await app.press("id:manual-import-submit");
+  await app.waitFor("id:import-review-content");
+  expect(created).toBe(false);
+  const input = { format: "openapi", document, selection: { mode: "all" }, options: { swaggerPath: { basePath: true, host: false } } };
+  const destination = { name: imported.name, directory: "/local/imports", input };
+  expect(JSON.parse(app.requests().find((req) => req.url === route + "/import-new-preview")!.body!)).toEqual(destination);
+  await app.press("id:project-form-submit");
+  await app.waitFor("id:http-tab-orders");
+  expect(JSON.parse(app.requests().find((req) => req.url === route + "/import-new-apply")!.body!))
+    .toEqual({ ...destination, token: "new-project-token" });
+});

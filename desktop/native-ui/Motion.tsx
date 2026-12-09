@@ -3,11 +3,19 @@ import {
   cleanup,
   createMotion,
   effect,
-  reduceMotion,
+  reduceMotion as systemReduceMotion,
+  signal,
   type JSX,
   type MotionSpring,
   type ViewStyle,
 } from "nsh";
+
+export { motionPreference } from "../../src/shared/workbench-storage.js";
+const motionOff = signal(false);
+export function setAppMotionMode(value: unknown) {
+  motionOff.set(value === "off");
+}
+export const reduceAppMotion = () => motionOff() || systemReduceMotion();
 
 export const SPRING_SNAPPY: MotionSpring = {
   stiffness: 420,
@@ -51,7 +59,7 @@ export function SpringStage(p: {
 
   effect(() => {
     const nextKey = p.stageKey();
-    const reduced = reduceMotion();
+    const reduced = reduceAppMotion();
     if (!initialized) {
       initialized = true;
       lastKey = nextKey;
@@ -124,7 +132,7 @@ export function OriginSpringSurface(p: {
   const offsetY = p.offsetY ?? 8;
   const offsetX = p.offsetX ?? 0;
   const motion = createMotion(
-    reduceMotion()
+    reduceAppMotion()
       ? undefined
       : {
           initial: {
@@ -145,7 +153,7 @@ export function OriginSpringSurface(p: {
         },
   );
   effect(() => {
-    if (reduceMotion()) motion.reset();
+    if (reduceAppMotion()) motion.reset();
   });
   cleanup(() => motion.stop());
   return (
@@ -164,7 +172,7 @@ export function OriginSpringSurface(p: {
 }
 
 export function createDrawerMotion(enterDistance: number, exitDistance: () => number, duration: number) {
-  const motion = createMotion(reduceMotion() ? undefined : {
+  const motion = createMotion(reduceAppMotion() ? undefined : {
     initial: { translateX: enterDistance },
     enter: {
       keyframes: { translateX: [enterDistance, 0] },
@@ -181,7 +189,7 @@ export function createDrawerMotion(enterDistance: number, exitDistance: () => nu
   }
 
   effect(() => {
-    if (reduceMotion()) {
+    if (reduceAppMotion()) {
       motion.reset();
       finish();
     }
@@ -196,7 +204,7 @@ export function createDrawerMotion(enterDistance: number, exitDistance: () => nu
     closing: () => close !== undefined,
     dismiss(complete: () => void) {
       if (close) return;
-      if (reduceMotion()) {
+      if (reduceAppMotion()) {
         complete();
         return;
       }

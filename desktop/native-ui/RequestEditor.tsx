@@ -5,10 +5,9 @@ import { httpMethodColor } from "./http-method-colors";
 import { requestParameterItems } from "../../src/shared/http-request-tab-model.js";
 import { assumedHTTPSNote } from "../../src/shared/import-notes.js";
 import { BodySelector } from "./BodySelector";
-import { DebugForm } from "./DebugForm";
-import { DebugPairs } from "./DebugPairs";
+import { RequestForm } from "./RequestForm";
+import { CookiePairs } from "./CookiePairs";
 import {
-  RequestExampleList,
   DebugExamples,
   GraphQLExamples,
 } from "./RequestExamples";
@@ -17,16 +16,12 @@ import { ResponseBody } from "./ResponseBody";
 import { ResponseEvidence, PendingResponse } from "./ResponseEvidence";
 import { isPopulatedHTTPResponse } from "../../src/shared/http-response-presentation.js";
 import { httpResponseCookieLines, httpResponseHeaderRows } from "../../src/shared/http-response-headers.js";
-import { RequestChecks } from "./RequestChecks";
-import { DesignPairs } from "./DesignPairs";
 import { usesDesignPathDraft } from "../../src/shared/design-path-model.js";
-import { DictionaryParameter } from "./DictionaryParameter";
 import {
   cleanup,
   computed,
   effect,
   PanResponder,
-  reduceMotion,
   Scroll,
   Text,
   View,
@@ -35,8 +30,9 @@ import {
   type JSX,
   type ViewRef,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { BinaryBody, GraphQLBody } from "./BodyFields";
-import { adjacentTab } from "./DesignTabs";
+import { UnderlineTabs } from "./UnderlineTabs";
 import { RequestModes } from "./RequestModes";
 import { LoadWorkspace } from "./LoadWorkspace";
 import {
@@ -46,14 +42,14 @@ import {
 } from "./RequestToolbar";
 import { RequestPanels } from "./RequestPanels";
 import { RequestActions } from "./RequestActions";
-import { BodyEditor } from "./BodyEditor";
-import { RawHelper } from "./RawHelper";
+import { RawRequestBody } from "./RawRequestBody";
 import {
   Button,
   Choice,
   DropdownArrow,
   DropdownItem,
   DropdownMenu,
+  DropdownPopover,
   Field,
   Glyph,
   Label,
@@ -65,7 +61,6 @@ import {
   row,
 } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
-import { codeMarks } from "./code-colors";
 
 const responses = [
   "实时响应",
@@ -74,6 +69,8 @@ const responses = [
   "响应示例",
   "实际请求",
   "控制台",
+];
+const responseTools = [
   "可视化",
   "脚本视图",
   "断言结果",
@@ -88,369 +85,46 @@ export function Strip(p: {
   gap?: number;
   label?: string;
 }) {
-  const viewport = signal(0),
-    scrollWidth = signal(0),
-    scroll = signal(0),
-    widths = signal<Record<string, number>>({});
-  const gap = p.gap ?? 5;
-  const title = (item: (typeof p.items)[number]) =>
-    caption(item.label) + (item.count == null ? "" : " (" + item.count + ")");
-  const overflowLabel = () => caption(p.prefix === "response-" ? "更多响应标签" : "更多请求参数标签");
-  const refs = new Map<string, ViewRef>();
-  const overflowOpen = signal(false);
-  const focusRequest = signal<string>();
-  let scroller: import("nsh").ScrollRef | undefined;
-  let menuSelection: string | undefined;
-  const positions = computed(() => {
-    let start = 0;
-    return p.items.map((item) => {
-      const size = widths()[item.key] || 0;
-      const end = start + size;
-      const position = { item, start, end, size };
-      start = end + gap;
-      return position;
-    });
-  });
-  const total = () => positions().at(-1)?.end ?? 0;
-  const ready = () => scrollWidth() > 0 && positions().every(({ size }) => size > 0);
-  const more = () => viewport() > 0 && total() > viewport() + 1;
-  const trailingSpace = () => {
-    const last = positions().at(-1);
-    return more() && last ? Math.max(0, scrollWidth() - last.size - gap) : 0;
-  };
-  function reveal(key: string) {
-    if (!ready() || !scroller) return;
-    const tabs = positions();
-    const selected = tabs.findIndex(({ item }) => item.key === key);
-    let start = 0;
-    if (more() && selected >= 0) {
-      let first = selected;
-      while (first > 0 && tabs[selected].end - tabs[first - 1].start <= scrollWidth() + 1)
-        first--;
-      start = tabs[first].start;
-    }
-    scroller.scrollTo({ x: start, animated: false });
-  }
-  effect(() => {
-    const key = p.current;
-    if (!ready() || !viewport()) return;
-    const timer = setTimeout(() => reveal(key), 16);
-    cleanup(() => clearTimeout(timer));
-  });
-  function measure(key: string, size: number) {
-    if (widths()[key] !== size) widths.set({ ...widths(), [key]: size });
-  }
-  const clipped = computed(() => ready() && more()
-    ? positions().filter(({ start, end }) => start < scroll() - 1 || end > scroll() + scrollWidth() + 1)
-        .map(({ item }) => item)
-    : []);
-  const hidden = (key: string) => clipped().some((item) => item.key === key);
-  effect(() => {
-    const key = focusRequest();
-    if (!key || p.current !== key || !ready() || hidden(key)) return;
-    const timer = setTimeout(() => {
-      refs.get(key)?.focus();
-      focusRequest.set(undefined);
-    }, 24);
-    cleanup(() => clearTimeout(timer));
-  });
-  function select(key: string, focus = false) {
-    p.choose(key);
-    if (focus) {
-      focusRequest.set(key);
-      requestAnimationFrame(() => reveal(key));
-    }
-  }
-  function move(event: string, value: string) {
-    const target = adjacentTab(
-      p.items.map((item) => item.key),
-      value,
-      event,
-    );
-    if (target) select(target, true);
-  }
   return (
-    <View
-      onLayout={(e) => viewport.set(e.bounds.size.width)}
-      style={{
-        ...row,
-        height: p.height || 43,
-        borderBottomWidth: 1,
-        borderColor: colors().line,
-        minWidth: 0,
-      }}
-    >
-      <Scroll
-        ref={(v) => (scroller = v)}
-        onLayout={(e) => scrollWidth.set(e.bounds.size.width)}
-        horizontal
-        scrollbar={false}
-        onScroll={(e) => scroll.set(e.offset.x)}
-        style={{ flex: 1, minWidth: 0, height: "100%" }}
-      >
-        <View
-          role="tablist"
-          accessibilityLabel={
-            p.label || (p.prefix === "param-" ? "请求参数" : "响应视图")
-          }
-          style={{ ...row, height: "100%", gap }}
-        >
-          <Each of={p.items} key={(x) => x.key}>
-            {(item) => (
-              <View
-                onLayout={(e) => measure(item().key, e.bounds.size.width)}
-                accessibilityElementsHidden={hidden(item().key)}
-                style={{
-                  height: "100%",
-                  opacity: hidden(item().key) ? 0 : 1,
-                  pointerEvents: hidden(item().key) ? "none" : "auto",
-                  justifyContent: "center",
-                  borderBottomWidth: 2,
-                  borderBottomColor:
-                    p.current === item().key ? colors().blue : "transparent",
-                }}
-              >
-                <Button
-                  id={p.prefix + item().key}
-                  title={title(item())}
-                  role="tab"
-                  tabStop={p.current === item().key}
-                  selected={p.current === item().key}
-                  bind={(v) => refs.set(item().key, v)}
-                  onKey={(k) => move(k, item().key)}
-                  style={{
-                    paddingHorizontal: 8,
-                    backgroundColor: "transparent",
-                    maxWidth: viewport() > 0 ? Math.max(56, viewport() - 34) : undefined,
-                  }}
-                  onPress={() => select(item().key)}
-                >
-                  <Label
-                    size={14}
-                    bold={p.current === item().key}
-                    color={
-                      p.current === item().key
-                        ? colors().blue
-                        : colors().secondary
-                    }
-                  >
-                    {caption(item().label)}
-                    <If when={item().count != null}>
-                      {() => (
-                        <Text
-                          style={{
-                            color: colors().green,
-                            fontSize: points(12),
-                          }}
-                        >
-                          {" (" + item().count + ")"}
-                        </Text>
-                      )}
-                    </If>
-                  </Label>
-                </Button>
-              </View>
-            )}
-          </Each>
-          <If when={trailingSpace() > 0}>
-            {() => <View style={{ width: trailingSpace(), flexShrink: 0 }} />}
-          </If>
-        </View>
-      </Scroll>
-      <If when={more()}>
-        {() => (
-          <DropdownMenu
-            align="end"
-            offset={4}
-            margin={8}
-            onOpenChange={(event) => overflowOpen.set(event.open)}
-            onClose={() => {
-              const target = menuSelection;
-              menuSelection = undefined;
-              if (target) requestAnimationFrame(() => select(target, true));
-            }}
-            trigger={
-              <Button
-                id={p.prefix + "overflow"}
-                title={overflowLabel()}
-                icon="more"
-                tooltip={overflowOpen() ? false : undefined}
-                style={{ width: 34 }}
-              />
-            }
-            popupStyle={{
-              backgroundColor: colors().surface,
-              borderWidth: 1,
-              borderColor: colors().edge,
-              borderRadius: cornerRadius,
-              minWidth: 142,
-              padding: 4,
-            }}
-          >
-            <Each of={clipped()} key={(item) => item.key}>
-              {(item) => (
-                <DropdownItem
-                  testID={p.prefix + "more-" + item().key}
-                  role="menuitemradio"
-                  checked={p.current === item().key}
-                  accessibilityLabel={title(item())}
-                  onSelect={() => {
-                    menuSelection = item().key;
-                  }}
-                  style={{ paddingHorizontal: 9, paddingVertical: 6 }}
-                >
-                  <Label
-                    color={
-                      p.current === item().key ? colors().blue : colors().text
-                    }
-                  >
-                    {title(item())}
-                  </Label>
-                </DropdownItem>
-              )}
-            </Each>
-          </DropdownMenu>
-        )}
-      </If>
-    </View>
+    <UnderlineTabs
+      items={p.items}
+      value={p.current}
+      onChange={p.choose}
+      prefix={p.prefix}
+      label={p.label || (p.prefix === "param-" ? "请求参数" : "响应视图")}
+      height={p.height || 43}
+      gap={p.gap ?? 5}
+      fontSize={14}
+      tabPadding={8}
+      overflow
+      overflowLabel={
+        p.prefix === "response-" ? "更多响应标签" : "更多请求参数标签"
+      }
+    />
   );
 }
 
-function Pairs(p: {
-  w: Workspace;
-  group: string;
-  rows: RecordData[];
-  write: (next: RecordData[]) => void;
-  keyField?: string;
-  valueField?: string;
-}) {
-  const dialog = signal<{ mode: "define" | "choose"; index: number } | null>(
-    null,
-  );
-  const key = p.keyField || "key",
-    value = p.valueField || "value";
-  function patch(index: number, data: RecordData) {
-    const next = p.rows.slice();
-    next[index] = { ...next[index], ...data };
-    p.write(next);
-  }
-  return (
-    <Scroll style={{ flex: 1, backgroundColor: colors().bg, padding: 8 }}>
-      <View style={{ ...row, gap: 8, height: 30 }}>
-        <Label color={colors().muted} style={{ flex: 1 }}>
-          {caption("参数名")}
-        </Label>
-        <Label color={colors().muted} style={{ flex: 1 }}>
-          {caption("参数值")}
-        </Label>
-      </View>
-      <Each of={p.rows.map((_, i) => i)} key={(i) => i}>
-        {(i) => (
-          <View style={{ ...row, marginBottom: 5, gap: 6 }}>
-            <Button
-              title={p.rows[i()]?.enabled === false ? "启用参数" : "停用参数"}
-              label={p.rows[i()]?.enabled === false ? "□" : "✓"}
-              selected={p.rows[i()]?.enabled !== false}
-              style={{ width: 24, height: 24, paddingHorizontal: 0 }}
-              onPress={() =>
-                patch(i(), { enabled: p.rows[i()]?.enabled === false })
-              }
-            />
-            <Field
-              label={caption("参数名")}
-              value={String(p.rows[i()]?.[key] || "")}
-              change={(v) => patch(i(), { [key]: v })}
-              style={{ flex: 1 }}
-            />
-            <Field
-              label={caption("参数值")}
-              value={String(p.rows[i()]?.[value] ?? "")}
-              change={(v) => patch(i(), { [value]: v })}
-              style={{ flex: 1 }}
-            />
-            <Button
-              title={"定义参数 " + (p.rows[i()]?.[key] || i() + 1)}
-              icon="settings"
-              onPress={() => dialog.set({ mode: "define", index: i() })}
-            />
-            <Button
-              title={"为参数 " + (i() + 1) + " 选择字典项"}
-              icon="dictionary"
-              onPress={() => dialog.set({ mode: "choose", index: i() })}
-            />
-            <Button
-              title={caption("移除参数")}
-              icon="close"
-              onPress={() => p.write(p.rows.filter((_, j) => j !== i()))}
-            />
-          </View>
-        )}
-      </Each>
-      <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
-        <Button
-          label={caption("＋ 添加参数")}
-          outline
-          onPress={() =>
-            p.write([...p.rows, { [key]: "", [value]: "", enabled: true }])
-          }
-          style={{ alignSelf: "flex-start" }}
-        />
-        <Button
-          label="从字典添加"
-          icon="dictionary"
-          onPress={() => dialog.set({ mode: "choose", index: -1 })}
-        />
-      </View>
-      <If when={dialog()}>
-        {() => (
-          <DictionaryParameter
-            w={p.w}
-            group={p.group}
-            index={dialog()!.index}
-            mode={dialog()!.mode}
-            close={() => dialog.set(null)}
-          />
-        )}
-      </If>
-    </Scroll>
-  );
-}
-function RequestFields(p: { w: Workspace }) {
-  const current = () => p.w.current()!;
+function RequestFields(p: { w: Workspace; casePreview?: boolean }) {
   const kind = () => p.w.parameter();
-  if (kind() === "assertions" || kind() === "extract")
-    return <RequestChecks w={p.w} group={kind() as "assertions" | "extract"} />;
-  if (["headers", "query", "cookies"].includes(kind()))
-    return (
-      <DebugPairs w={p.w} group={kind() as "headers" | "query" | "cookies"} />
-    );
+  if (kind() === "headers") return <RequestForm w={p.w} group="headers" embedded={p.casePreview} />;
+  if (kind() === "query") return <RequestForm w={p.w} group="query" embedded={p.casePreview} />;
+  if (kind() === "cookies") return <CookiePairs w={p.w} />;
   if (kind() === "auth")
     return (
       <Scroll style={{ flex: 1 }}>
-        <RequestAuth w={p.w} />
+        <View style={{ paddingTop: 10, paddingBottom: 16 }}>
+          <RequestAuth w={p.w} />
+        </View>
       </Scroll>
     );
-  if (kind() === "path" && usesDesignPathDraft(p.w.project(), current()))
-    return (
-      <Scroll style={{ flex: 1, padding: 8 }}>
-        <DesignPairs w={p.w} group="path" debug />
-      </Scroll>
-    );
-  if (kind() === "path")
-    return (
-      <Pairs
-        w={p.w}
-        group="path"
-        rows={current().path || []}
-        write={(path) => p.w.edit({ path })}
-      />
-    );
-  return <RequestExampleList w={p.w} />;
+  if (kind() === "path") return <RequestForm w={p.w} group="path" />;
+  return null;
 }
-function Response(p: {
+export function HTTPResponsePane(p: {
   w: Workspace;
   split: boolean;
-  changeSplit: (value: boolean) => void;
+  changeSplit?: (value: boolean) => void;
+  casePreview?: boolean;
 }) {
   const selected = () => p.w.responseTab(),
     pending = () => p.w.sendingCurrent(),
@@ -482,27 +156,29 @@ function Response(p: {
   const parked = () =>
     idle() && selected() === "实时响应" &&
     windowSize().width >= 1000 && windowSize().height >= 830;
-  const tabs = () =>
-    [
-      ...responses,
-      ...(result()?.subrequests?.length ? ["脚本子请求"] : []),
-    ].map((k) => ({
+  const tabs = () => responses.filter((tab) => !p.casePreview || tab !== "响应示例")
+    .map((k) => ({
       key: k,
       label: k,
       count: k === "响应头"
         ? httpResponseHeaderRows(result())?.length
         : k === "Cookie"
           ? httpResponseCookieLines(result())?.length
-          : undefined,
+          : k === "响应示例" && (p.w.current()?.examples?.length || 0) > 0
+            ? p.w.current()!.examples.length
+            : undefined,
     }));
-  effect(() => {
-    if (selected() === "脚本子请求" && !result()?.subrequests?.length)
-      p.w.responseTab.set("实时响应");
-  });
+  const tools = () => [
+    ...responseTools,
+    ...(result()?.subrequests?.length ? ["脚本子请求"] : []),
+  ];
   const active = () =>
-    tabs().some((t) => t.key === selected()) ? selected() : "实时响应";
+    tabs().some((t) => t.key === selected()) || tools().includes(selected())
+      ? selected()
+      : "实时响应";
   const width = signal(850);
   const layoutMenu = signal(false);
+  const timingOpen = signal(false);
   function panel() {
     const section = active(),
       res = result();
@@ -514,7 +190,7 @@ function Response(p: {
       ) : (
         <DebugExamples w={p.w} />
       );
-    if (!res) return <PendingResponse w={p.w} section={section} compactLayout={compactIdle()} />;
+    if (!res) return <PendingResponse w={p.w} section={section} compactLayout={compactIdle()} minimal={p.casePreview} />;
     if (section === "实时响应" && isPopulatedHTTPResponse(res))
       return <ResponseBody w={p.w} result={res} />;
     return <ResponseEvidence w={p.w} result={res} section={section} />;
@@ -548,6 +224,18 @@ function Response(p: {
             height={result() ? 44 : 43}
           />
         </View>
+        <DropdownMenu align="end" popupStyle={{ width: 148 }} trigger={
+          <Button id="response-more-views" icon="more" title={caption("更多响应视图")}
+            tooltip={tools().includes(active()) ? caption(active()) : undefined}
+            selected={tools().includes(active())} style={{ width: 29, height: 28, paddingHorizontal: 0 }} />
+        }>
+          <Each of={tools()}>{(section) => (
+            <DropdownItem testID={"response-" + section()} accessibilityLabel={caption(section())}
+              role="menuitemradio" checked={active() === section()} onSelect={() => p.w.responseTab.set(section())}>
+              <Label size={12} style={{ paddingVertical: 6, paddingHorizontal: 8 }}>{caption(section())}</Label>
+            </DropdownItem>
+          )}</Each>
+        </DropdownMenu>
         <If when={!!result()}>
           {() => (
             <View
@@ -572,38 +260,34 @@ function Response(p: {
                 }}
                 focusVisibleStyle={{ outlineWidth: 2, outlineColor: statusInk() }}
               >
-                <Label bold size={12} color={statusInk()}>{statusLabel()}</Label>
+                <Label bold size={12} tabular color={statusInk()}>{statusLabel()}</Label>
               </View>
               <If when={Number.isFinite(result()!.duration)}>
                 {() =>
                   result()!.timing ? (
-                    <DropdownMenu
+                    <DropdownPopover
                       align="end"
+                      open={timingOpen()}
+                      onOpenChange={(event) => timingOpen.set(event.open)}
                       popupStyle={{ width: 270, padding: 10 }}
                       trigger={
-                        <View
-                          testID="http-response-timing"
-                          role="button"
-                          focusable
-                          accessibilityLabel={caption("查看分阶段网络耗时")}
+                        <Button
+                          id="http-response-timing"
+                          title={caption("查看分阶段网络耗时")}
+                          expanded={timingOpen()}
+                          hasPopup
+                          onPress={() => timingOpen.set(!timingOpen())}
                           style={{
-                            ...row,
+                            height: 22,
                             gap: 3,
-                            paddingHorizontal: 5,
-                            paddingVertical: 2,
-                            borderRadius: cornerRadius,
-                            cursor: "pointer",
-                          }}
-                          hoverStyle={{ backgroundColor: colors().subtle }}
-                          focusVisibleStyle={{
-                            outlineWidth: 2,
-                            outlineColor: colors().blue,
+                            paddingHorizontal: 6,
+                            paddingVertical: 0,
                           }}
                         >
-                          <Label size={11} color={colors().muted}>
+                          <Label size={11} tabular color={colors().muted}>
                             {result()!.duration} ms
                           </Label>
-                        </View>
+                        </Button>
                       }
                     >
                       <View testID="http-timing-breakdown" style={{ gap: 6 }}>
@@ -639,6 +323,7 @@ function Response(p: {
                               </Label>
                               <Label
                                 size={12}
+                                tabular
                                 color={
                                   item().status === "measured"
                                     ? colors().text
@@ -662,21 +347,21 @@ function Response(p: {
                           <Label bold size={12}>
                             {caption("总耗时")}
                           </Label>
-                          <Label bold size={12}>
+                          <Label bold size={12} tabular>
                             {result()!.timing.totalMs} ms
                           </Label>
                         </View>
                       </View>
-                    </DropdownMenu>
+                    </DropdownPopover>
                   ) : (
-                    <Label size={11} color={colors().muted}>
+                    <Label size={11} tabular color={colors().muted}>
                       {result()!.duration} ms
                     </Label>
                   )
                 }
               </If>
               <If when={Number.isFinite(result()!.size)}>
-                {() => <Label size={11} color={colors().muted}>{result()!.size} B</Label>}
+                {() => <Label size={11} tabular color={colors().muted}>{result()!.size} B</Label>}
               </If>
             </View>
           )}
@@ -695,7 +380,7 @@ function Response(p: {
       >
         {() => <Each of={[result() || null]}>{() => panel()}</Each>}
       </Each>
-      <View
+      <If when={p.changeSplit}>{() => <View
         style={
           compactIdle()
             ? { position: "absolute", right: 10, bottom: 4 }
@@ -716,40 +401,26 @@ function Response(p: {
           open={layoutMenu()}
           onOpenChange={(event) => layoutMenu.set(event.open)}
           trigger={
-            <View
-              role="button"
-              focusable
-              accessibilityLabel={caption("响应区布局")}
-              accessibilityState={{ expanded: layoutMenu(), hasPopup: true }}
-              tooltip={layoutMenu() ? undefined : <TooltipBubble text={caption("响应区布局")} />}
-              testID="response-layout"
+            <Button
+              id="response-layout"
+              title={caption("响应区布局")}
+              icon={p.split ? "workspace-split" : "workspace-stack"}
+              size={16}
+              expanded={layoutMenu()}
+              hasPopup
+              tooltip={layoutMenu() ? false : caption("响应区布局")}
+              outline
               style={{
                 width: 34,
                 height: 32,
-                borderWidth: 1,
+                paddingHorizontal: 0,
                 borderColor: colors().line,
-                borderRadius: cornerRadius,
                 backgroundColor: colors().panel,
-                alignItems: "center",
-                justifyContent: "center",
               }}
-              hoverStyle={{ backgroundColor: colors().hover }}
-              focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
-            >
-              <Glyph
-                name={p.split ? "workspace-split" : "workspace-stack"}
-                size={16}
-              />
-            </View>
+            />
           }
           popupStyle={{
-            width: 128,
-            padding: 4,
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: cornerRadius,
-            backgroundColor: colors().bg,
-            boxShadow: colors().shadow,
+            width: 136,
           }}
         >
           <Each of={["上下分屏", "左右分屏"]}>
@@ -759,7 +430,7 @@ function Response(p: {
                 role="menuitemradio"
                 checked={p.split === Boolean(i())}
                 disabled={i() === 1 && windowSize().width < 760}
-                onSelect={() => p.changeSplit(Boolean(i()))}
+                onSelect={() => p.changeSplit?.(Boolean(i()))}
                 style={{
                   ...row,
                   gap: 5,
@@ -783,7 +454,7 @@ function Response(p: {
             )}
           </Each>
         </DropdownMenu>
-      </View>
+      </View>}</If>
     </View>
   );
 }
@@ -833,7 +504,7 @@ function RequestButtonLabel(p: {
   );
 }
 
-function RequestSplitButton(p: {
+export function RequestSplitButton(p: {
   id: "send" | "save";
   label: string;
   title: string;
@@ -969,12 +640,6 @@ function RequestSplitButton(p: {
         }
         popupStyle={{
           width: p.width,
-          padding: 4,
-          backgroundColor: colors().surface,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: cornerRadius,
-          boxShadow: colors().shadow,
         }}
       >
         <Each of={p.actions} key={(action) => action.label}>
@@ -1033,10 +698,11 @@ function RequestSplitButton(p: {
   );
 }
 
-function RequestEndpoint(p: {
+export function RequestEndpoint(p: {
   w: Workspace;
   stacked?: boolean;
   disabled?: boolean;
+  showVersion?: boolean;
 }) {
   const w = p.w;
   const r = () => w.current() || {};
@@ -1085,7 +751,7 @@ function RequestEndpoint(p: {
           backgroundColor: "transparent",
         }}
       />
-      <If when={windowSize().width > 760}>
+      <If when={p.showVersion ?? windowSize().width > 760}>
         {() => (
           <Choice
             disabled={p.disabled}
@@ -1104,42 +770,21 @@ function RequestEndpoint(p: {
   );
 }
 
-function HTTPRequestParameters(p: {
+export function HTTPRequestParameters(p: {
   w: Workspace;
   split: boolean;
   expanded?: boolean;
   expand?: (v: boolean) => void;
   items?: { key: string; label: string; count?: number }[];
+  casePreview?: boolean;
 }): JSX.Element {
   const w = p.w;
   const r = () => w.current() || {};
   const split = () => p.split;
-  const wide = () => windowSize().width >= 1000 && !split();
-  const helper = signal(false);
-  let control:
-    | { focus(): void; setSelection(start: number, end: number): void }
-    | undefined;
-  let bodySelection = { start: 0, end: 0 };
-  effect(() => {
-    void w.selected();
-    bodySelection = { start: 0, end: 0 };
-  });
-  function focusBody(start: number, end = start) {
-    control?.focus();
-    control?.setSelection(start, end);
-    bodySelection = { start, end };
-  }
-  const toggle = () => {
-    p.expand?.(!p.expanded);
-    setTimeout(() => control?.focus(), 0);
-  };
-  const setBody = (v: string) => w.edit({ body: v });
   const raw = () => ["json", "raw", "msgpack"].includes(r().bodyType || "none");
   const form = () => ["form-data", "urlencoded"].includes(r().bodyType);
   const paramItems = () =>
     requestParameterItems(r(), usesDesignPathDraft(w.project(), r()), caption);
-  const config = () => r().bodyType === "json";
-  const resize = () => p.expanded || !wide();
   return (
     <>
       <If when={!p.expanded}>
@@ -1177,7 +822,7 @@ function HTTPRequestParameters(p: {
                           w.parameter() === "before" ||
                           w.parameter() === "after"
                         }
-                        else={<RequestFields w={w} />}
+                        else={<RequestFields w={w} casePreview={p.casePreview} />}
                       >
                         {() => (
                           <RequestActions
@@ -1232,160 +877,17 @@ function HTTPRequestParameters(p: {
                         </View>
                       }
                     >
-                      {() => (
-                        <Each
-                          of={[
-                            JSON.stringify([
-                              w.project()?.id,
-                              w.selected(),
-                              r().bodyType,
-                            ]),
-                          ]}
-                          key={(key) => key}
-                        >
-                          {() => <DebugForm w={w} />}
-                        </Each>
-                      )}
+                      {() => <RequestForm w={w} />}
                     </If>
                   }
                 >
                   {() => (
-                    <View style={{ flex: 1, minHeight: 0 }}>
-                      <View
-                        style={{
-                          ...row,
-                          height: 42,
-                          borderWidth: 1,
-                          borderColor: colors().line,
-                          borderTopLeftRadius: cornerRadius,
-                          borderTopRightRadius: cornerRadius,
-                          paddingHorizontal: 8,
-                        }}
-                      >
-                        <Button
-                          label={caption("基于数据结构生成")}
-                          outline
-                          size={12}
-                          style={{
-                            height: 28,
-                            backgroundColor: colors().subtle,
-                            minWidth: 153,
-                          }}
-                          onPress={() => w.act(w.generateBody)}
-                        />
-                        <View style={{ flex: 1 }} />
-                        <Button
-                          id="format-json"
-                          label={caption("美化")}
-                          onPress={() =>
-                            w.act(() =>
-                              setBody(
-                                JSON.stringify(
-                                  JSON.parse(r().body || ""),
-                                  null,
-                                  wide() && !p.expanded ? 4 : 2,
-                                ),
-                              ),
-                            )
-                          }
-                        />
-                        <View style={{ width: 80 }} />
-                      </View>
-                      <View
-                        style={{
-                          ...row,
-                          flex: 1,
-                          minHeight: 0,
-                          alignItems: "stretch",
-                        }}
-                      >
-                        <View
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            borderWidth: 1,
-                            borderTopWidth: 0,
-                            borderBottomWidth: 0,
-                            borderColor: colors().line,
-                          }}
-                        >
-                          <BodyEditor
-                            bind={(c) => {
-                              control = c;
-                            }}
-                            owner={() => w.selected()}
-                            value={r().body || ""}
-                            language={config() ? "json" : "text"}
-                            font={resize() ? 13 : 12}
-                            line={resize() ? 18 : 16}
-                            decorations={
-                              config()
-                                ? codeMarks(
-                                    r().body || "",
-                                    !resize() ? "debug" : "design",
-                                  )
-                                : []
-                            }
-                            onInput={setBody}
-                            onSelection={(start, end) => {
-                              bodySelection = { start, end };
-                            }}
-                            onFocus={() => {}}
-                            onBlur={() => {}}
-                            onLayout={() => {}}
-                            style={{
-                              flex: 1,
-                              backgroundColor: colors().bg,
-                            }}
-                            styles={{
-                              content: {
-                                backgroundColor: colors().bg,
-                                color: colors().text,
-                                padding: resize() ? 10 : 0,
-                              },
-                              gutter: {
-                                width: wide() ? 62 : 42,
-                                alignItems: "flex-end",
-                                paddingRight: wide() ? 24 : 9,
-                                borderRightWidth: 1,
-                                borderRightColor: colors().line,
-                                backgroundColor: colors().bg,
-                              },
-                              lineNumber: { color: colors().muted },
-                              activeLineNumber: { color: colors().muted },
-                            }}
-                          />
-                          <If when={!!p.expand}>
-                            {() => (
-                              <Button
-                                id="expand-body"
-                                title={p.expanded ? "收起编辑器" : "展开编辑器"}
-                                icon="editor-expand"
-                                size={14}
-                                onPress={toggle}
-                                style={{
-                                  position: "absolute",
-                                  top: 0,
-                                  right: 10,
-                                  width: 26,
-                                  height: 24,
-                                  paddingHorizontal: 0,
-                                }}
-                              />
-                            )}
-                          </If>
-                        </View>
-                        <RawHelper
-                          w={w}
-                          expanded={!!p.expanded}
-                          split={split()}
-                          open={helper()}
-                          toggle={() => helper.set(!helper())}
-                          selection={() => bodySelection}
-                          focus={focusBody}
-                        />
-                      </View>
-                    </View>
+                    <Each
+                      of={[JSON.stringify([w.project()?.id, w.selected()])]}
+                      key={(owner) => owner}
+                    >
+                      {() => <RawRequestBody w={w} split={split()} expanded={p.expanded} expand={p.expand} />}
+                    </Each>
                   )}
                 </If>
               </View>
@@ -1452,8 +954,8 @@ function ResponsePaneDivider(p: {
         justifyContent: "center",
         cursor: p.sideBySide ? "ew-resize" : "ns-resize",
         backgroundColor: dragging() ? colors().soft : colors().panel,
-        transitionProperty: reduceMotion() ? "none" : "background-color",
-        transitionDuration: reduceMotion() ? 0 : 120,
+        transitionProperty: reduceAppMotion() ? "none" : "background-color",
+        transitionDuration: reduceAppMotion() ? 0 : 120,
       }}
       hoverStyle={{ backgroundColor: colors().hover }}
       focusVisibleStyle={{
@@ -1508,6 +1010,14 @@ export function RequestEditor(p: {
     const active = panel();
     if (active && active.id !== w.selected()) panel.set(undefined);
   });
+  let mode = w.mode();
+  effect(() => {
+    const next = w.mode();
+    if (next !== mode) {
+      mode = next;
+      p.expand(false);
+    }
+  });
   const editorWidth = signal(0);
   const compactToolbar = () => editorWidth() > 0 && editorWidth() < 650;
   const stackedURL = () => editorWidth() > 0 && editorWidth() < 320;
@@ -1529,7 +1039,11 @@ export function RequestEditor(p: {
     if (split()) return clampRequest(sharedSize() * widthShare());
     const share = heightShare();
     if (share === undefined && windowSize().width >= 1000) {
-      return clampRequest(Math.max(185, Math.round(windowSize().height * 0.323)) + 43);
+      const rawBody = w.parameter() === "body" &&
+        ["json", "raw", "msgpack"].includes(r().bodyType);
+      return clampRequest(
+        Math.max(185, Math.round(windowSize().height * 0.323)) + 43 + (rawBody ? 48 : 0),
+      );
     }
     return clampRequest(sharedSize() * (share ?? 0.44));
   }
@@ -1708,7 +1222,7 @@ export function RequestEditor(p: {
         else={
           <If
             when={w.mode() === "一键压测"}
-            else={<RequestModes w={w} createPlan={p.createPlan} />}
+            else={<RequestModes w={w} createPlan={p.createPlan} expanded={p.expanded} expand={p.expand} />}
           >
             {() => (
               <Each
@@ -1781,7 +1295,7 @@ export function RequestEditor(p: {
                     max={requestMax()}
                     change={resizeRequest}
                   />
-                  <Response w={w} split={split()} changeSplit={p.changeSplit} />
+                  <HTTPResponsePane w={w} split={split()} changeSplit={p.changeSplit} />
                 </>
               )}
             </If>

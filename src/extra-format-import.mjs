@@ -11,6 +11,8 @@ export const EXTRA_IMPORT_FORMATS = Object.freeze([
   "har",
   "insomnia",
   "apidoc",
+  "apizza",
+  "eolink",
 ]);
 
 const HTTP_METHODS = new Set([
@@ -185,6 +187,13 @@ export function detectExtraImportFormat(doc) {
     return null;
   }
   if (!isObject(doc)) return null;
+  if (isObject(doc.project_info) && Array.isArray(doc.categorys))
+    return "apizza";
+  if (
+    isObject(doc.projectInfo) &&
+    (Array.isArray(doc.apiGroupList) || Array.isArray(doc.apiList))
+  )
+    return "eolink";
   if (
     typeof doc.apifoxProject === "string" ||
     doc.$schema?.app === "apifox" ||
@@ -1427,12 +1436,189 @@ function importApidoc(doc, { normalizeRequest }) {
   return out;
 }
 
+function exportRows(rows, key, value, description) {
+  if (rows === undefined) return [];
+  if (!Array.isArray(rows)) throw Error("接口参数列表无效");
+  return rows
+    .filter(
+      (item) =>
+        isObject(item) && typeof item[key] === "string" && item[key].trim(),
+    )
+    .map((item) => ({
+      key: item[key],
+      value: String(item[value] ?? ""),
+      description: String(item[description] ?? ""),
+      enabled: ![true, 1, "1"].includes(item.checked),
+      required: [true, 1, "1"].includes(item.require),
+    }));
+}
+
+function importProjectJSON(doc, format, normalizeRequest) {
+  const out = emptyBundle(format);
+  const apizza = format === "apizza";
+  const folders = new Set();
+  const label = apizza ? "Apizza" : "Eolink";
+  const eolinkMethods = [
+    "POST",
+    "GET",
+    "PUT",
+    "DELETE",
+    "HEAD",
+    "OPTIONS",
+    "PATCH",
+  ];
+  let count = 0;
+  function walk(items, parent, depth) {
+    if (depth > MAX_DEPTH || !Array.isArray(items))
+      throw Error(label + " 项目目录无效");
+    for (const item of items) {
+      if (++count > MAX_ITEMS || !isObject(item))
+        throw Error(label + " 项目内容无效或超出导入上限");
+      const base = apizza ? item : item.baseInfo;
+      const url = apizza ? base?.url : base?.apiURI;
+      if (typeof url !== "string" || !url.trim()) {
+        const lists = apizza
+          ? [item.api_list, item.sub_categorys]
+          : [item.apiList, item.apiGroupChildList];
+        if (
+          isObject(item.baseInfo) ||
+          Object.hasOwn(item, "url") ||
+          !lists.some(Array.isArray)
+        )
+          throw Error(label + " 文件包含无效的接口或目录");
+        const folder = joinFolder(
+          parent,
+          (apizza ? item.name : item.groupName) || "未命名目录",
+        );
+        if (folder) folders.add(folder);
+        for (const list of lists)
+          if (list != null) walk(list, folder, depth + 1);
+        continue;
+      }
+      const headerRows = apizza
+        ? exportRows(item.header_params, "key", "value", "desc")
+        : exportRows(
+            item.headerInfo,
+            "headerName",
+            "headerValue",
+            "headerDesc",
+          );
+      const query = apizza
+        ? exportRows(item.query_params, "key", "value", "desc")
+        : exportRows(item.urlParam, "paramKey", "paramInfo", "paramName");
+      const eolinkType = String(base.apiRequestParamType ?? "");
+      const type = apizza
+        ? base.body_type
+        : { 0: "form-data", 1: "raw" }[eolinkType];
+      const body = apizza ? base.body_raw : base.apiRequestRaw;
+      const mime =
+        headerRows.find((row) => row.key.toLowerCase() === "content-type")
+          ?.value || "";
+      const bodyType =
+        type === "raw"
+          ? mime.includes("json") ||
+            (!mime && parseJsonSafe(body) !== undefined)
+            ? "json"
+            : "raw"
+          : type === "x-www-form-urlencoded"
+            ? "urlencoded"
+            : type === "form-data"
+              ? "form-data"
+              : "none";
+      const params = apizza ? item.body_params : item.requestInfo;
+      const form =
+        bodyType === "form-data" || bodyType === "urlencoded"
+          ? (params ?? []).flatMap((param) => {
+              const [pair] = apizza
+                ? exportRows([param], "key", "value", "desc")
+                : exportRows([param], "paramKey", "paramInfo", "paramName");
+              if (!pair) return [];
+              const file =
+                bodyType === "form-data" &&
+                (apizza
+                  ? param.rtype === "File"
+                  : String(param.paramType) === "1");
+              return [
+                {
+                  ...pair,
+                  type: file ? "file" : "text",
+                  ...(file ? { value: "", requiresFile: true } : {}),
+                },
+              ];
+            })
+          : [];
+      const examples = apizza
+        ? []
+        : [
+            ["成功", base.apiSuccessStatusCode ?? 200, base.apiSuccessMock],
+            ["失败", base.apiFailureStatusCode ?? 400, base.apiFailureMock],
+          ].flatMap(([name, status, content]) => {
+            if (content == null || content === "") return [];
+            const example = safeExample(name, status, content);
+            return example ? [example] : [];
+          });
+      const path = expressPathToTemplate(url.trim());
+      out.requests.push(
+        normalizeRequest({
+          name: (apizza ? item.name : base.apiName) || path,
+          method: safeMethod(
+            apizza
+              ? item.method
+              : eolinkMethods[base.apiRequestType] || base.apiRequestType,
+          ),
+          url: path.startsWith("/") ? "{{baseUrl}}" + path : path,
+          folder: parent,
+          description: apizza
+            ? item.description
+            : base.apiNoteRaw || base.apiNote,
+          headers: headerRows,
+          query,
+          bodyType,
+          body:
+            type === "raw"
+              ? typeof body === "string"
+                ? body
+                : JSON.stringify(body ?? "")
+              : "",
+          form,
+          examples,
+        }),
+      );
+    }
+  }
+  walk(apizza ? doc.categorys : (doc.apiGroupList ?? doc.apiList), "", 0);
+  out.folders = [...folders].sort();
+  if (!apizza && Array.isArray(doc.env)) {
+    for (const [index, env] of doc.env.entries()) {
+      if (!isObject(env)) throw Error("Eolink 环境无效");
+      const name = String(env.envName || "未命名环境").slice(0, 200);
+      const variables = Object.fromEntries(
+        exportRows(env.globalVariable, "paramKey", "paramValue", "paramName")
+          .filter(({ key }) => !FORBIDDEN_KEYS.has(key))
+          .map(({ key, value }) => [key, value]),
+      );
+      const base = safeHttpBaseUrl(env.frontURI);
+      if (base) variables.baseUrl = base;
+      out.environments.push({
+        id: stableId(
+          "eolink-env",
+          `${doc.projectInfo.projectID ?? doc.projectInfo.projectName}:${index}:${name}`,
+        ),
+        name,
+        variables,
+      });
+    }
+  }
+  return out;
+}
+
 export function importExtraFormat(doc, { format, normalizeRequest } = {}) {
   const detected = detectExtraImportFormat(doc);
   if (format && EXTRA_IMPORT_FORMATS.includes(format) && detected !== format)
     throw Error(`文件内容与所选 ${format.toUpperCase()} 格式不匹配`);
-  const effective = format && EXTRA_IMPORT_FORMATS.includes(format) ? format : detected;
-  if (!effective) throw Error("无法识别为 Apifox、YApi、HAR、Insomnia 或 Apidoc 格式");
+  const effective =
+    format && EXTRA_IMPORT_FORMATS.includes(format) ? format : detected;
+  if (!effective) throw Error("无法识别导入文件格式");
   switch (effective) {
     case "apifox":
       return importApifox(doc, { normalizeRequest });
@@ -1444,6 +1630,9 @@ export function importExtraFormat(doc, { format, normalizeRequest } = {}) {
       return importInsomnia(doc, { normalizeRequest });
     case "apidoc":
       return importApidoc(doc, { normalizeRequest });
+    case "apizza":
+    case "eolink":
+      return importProjectJSON(doc, effective, normalizeRequest);
     default:
       throw Error("不支持的导入格式: " + effective);
   }

@@ -1,28 +1,12 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import {
-  cleanup,
-  computed,
-  effect,
-  keymap,
-  Scroll,
-  signal,
-  View,
-  type ScrollEvent,
-  type WheelEvent,
-} from "nsh";
-import { Input } from "nsh/base";
+import { cleanup, computed, effect, keymap, signal, View } from "nsh";
 import { directoryOptions } from "../../src/shared/folder-tree.js";
-import { markdownTools } from "../../src/shared/design-markdown.js";
-import { documentCounts } from "../../src/shared/workspace-document-model.js";
-import { mirroredScrollTop } from "../../src/shared/workspace-scroll-model.js";
 import { documentTextEditor } from "./document-edit";
-import { DocumentPreview } from "./DocumentPreview";
+import { MarkdownSplitEditor, createMarkdownSync } from "./MarkdownEditor";
 import { directoryDetails, editDirectoryDetails } from "./directory-scopes";
 import type { DirectoryListState } from "./directory-list-state";
 import {
   Button,
-  Check,
-  Glyph,
   Label,
   MenuChoice,
   caption,
@@ -32,9 +16,6 @@ import {
 } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
-const tools = markdownTools.flatMap((tool) =>
-  tool[0] === "link" ? [tool, ["image", "", "插入本地图片"]] : [tool],
-);
 const layouts = [
   { value: "source", label: "仅编辑", icon: "helper-pane-right" },
   { value: "both", label: "双栏", icon: "helper-rail-left" },
@@ -52,13 +33,12 @@ export function DirectorySettings(p: {
   const ownerId = w.project()?.id;
   const owner = () => w.project()!;
   const draft = () => w.directoryScopeDrafts()[path];
-  const details = computed(() =>
-    directoryDetails(owner(), path, draft()),
-  );
+  const details = computed(() => directoryDetails(owner(), path, draft()));
   const selectedService = computed(() => details().serviceId);
   const retained = computed(() => owner().settings?.nativeInheritance);
   const applicable = () =>
-    !retained() || draft()?.creating ||
+    !retained() ||
+    draft()?.creating ||
     retained().folders.some((node: RecordData) => node.path === path);
   const busy = () => w.savingDirectoryScopes() || w.saving() || w.lifecycle();
   const parentOptions = computed(() =>
@@ -112,9 +92,7 @@ export function DirectorySettings(p: {
     linked = state.descriptionLinked,
     position = state.descriptionPosition;
   const value = () => details().description;
-  const preview = signal(value()),
-    sourceHeight = signal(0),
-    contentHeight = signal(0);
+  const preview = signal(value());
   let mounted = true,
     zoom: any,
     image: any;
@@ -133,69 +111,14 @@ export function DirectorySettings(p: {
       position.selection = selection;
     },
   );
-  type Pane = "source" | "preview";
-  const scrollers: Record<
-    Pane,
-    { ref: any; height: number; total: number; expected?: number }
-  > = {
-    source: { ref: null, height: 0, total: 0 },
-    preview: { ref: null, height: 0, total: 0 },
-  };
-  const limit = (pane: Pane) =>
-    Math.max(0, scrollers[pane].total - scrollers[pane].height);
-  function jump(pane: Pane, y: number) {
-    position[pane] = y;
-    scrollers[pane].expected = y;
-    scrollers[pane].ref?.scrollTo({ y, animated: false });
-  }
-  function mirror(from: Pane) {
-    if (!linked() || mode() !== "both" || !limit(from)) return;
-    const to = from === "source" ? "preview" : "source";
-    const y = mirroredScrollTop(position[from], limit(from), limit(to));
-    if (Math.abs(y - position[to]) > 1) jump(to, y);
-  }
-  function scrolled(pane: Pane, event: ScrollEvent) {
-    if (!current() || mode() === (pane === "source" ? "preview" : "source"))
-      return;
-    const info = scrollers[pane],
-      expected = info.expected;
-    info.expected = undefined;
-    info.height = event.size.height;
-    info.total = event.contentSize.height;
-    position[pane] = event.offset.y;
-    if (expected === undefined || Math.abs(expected - position[pane]) > 1)
-      mirror(pane);
-  }
-  function wheel(event: WheelEvent) {
-    if (
-      event.modifiers.control ||
-      Math.abs(event.delta.x) > Math.abs(event.delta.y)
-    )
-      return;
-    const y = Math.max(
-      0,
-      Math.min(
-        limit("source"),
-        position.source +
-          event.delta.y * (event.deltaMode === "lines" ? points(21) * 3 : 1),
-      ),
-    );
-    if (y !== position.source) {
-      jump("source", y);
-      mirror("source");
-    }
-  }
-  function previewKey(key: string) {
-    const y = {
-      PageDown: position.preview + scrollers.preview.height * 0.875,
-      PageUp: position.preview - scrollers.preview.height * 0.875,
-      Home: 0,
-      End: limit("preview"),
-    }[key];
-    if (y === undefined) return;
-    jump("preview", Math.max(0, Math.min(limit("preview"), y)));
-    mirror("preview");
-  }
+  const sync = createMarkdownSync({
+    initialTop: { source: position.source, preview: position.preview },
+    active: current,
+    canMirror: () => linked() && mode() === "both",
+    onPosition: (pane, y) => {
+      position[pane] = y;
+    },
+  });
   cleanup(() => {
     mounted = false;
   });
@@ -224,14 +147,11 @@ export function DirectorySettings(p: {
   effect(() => {
     mode();
     expanded();
-    const saved = { source: position.source, preview: position.preview };
-    const timer = setTimeout(() => {
-      if (!current()) return;
-      if (mode() !== "preview") jump("source", saved.source);
-      if (mode() !== "source") jump("preview", saved.preview);
-      if (mode() === "both") mirror("source");
-    }, 65);
-    cleanup(() => clearTimeout(timer));
+    sync.restore({
+      source: mode() !== "preview",
+      preview: mode() !== "source",
+      mirrorAfter: mode() === "both",
+    });
   });
   function format(action: string) {
     const apply = () => {
@@ -282,10 +202,19 @@ export function DirectorySettings(p: {
           />
         </View>
       </View>
-      <View
+      <MarkdownSplitEditor
         testID="directory-description"
         accessibilityLabel={caption("目录说明")}
-        style={{
+        sync={sync}
+        editor={editor}
+        text={value()}
+        preview={preview()}
+        error={w.say}
+        mode={mode()}
+        stacked={p.compact}
+        includeImage
+        disabled={busy() || !applicable()}
+        containerStyle={{
           height: p.height,
           minWidth: 0,
           borderWidth: 1,
@@ -294,35 +223,19 @@ export function DirectorySettings(p: {
           backgroundColor: colors().bg,
           overflow: "hidden",
         }}
-      >
-        <View
-          testID="directory-description-tools"
-          role="group"
-          accessibilityLabel={caption("目录 Markdown 工具")}
-          style={{
-            ...row,
-            flexWrap: "wrap",
-            paddingHorizontal: 5,
-            backgroundColor: colors().top,
-          }}
-        >
-          <Each of={tools} key={(tool) => tool[0]}>
-            {(tool) => (
-              <Button
-                id={"directory-markdown-" + tool()[0]}
-                title={caption(tool()[2])}
-                icon={"markdown/" + tool()[0]}
-                size={16}
-                color={colors().secondary}
-                style={iconStyle}
-                disabled={busy() || !applicable()}
-                bind={(v) => {
-                  if (tool()[0] === "image") image = v;
-                }}
-                onPress={() => format(tool()[0])}
-              />
-            )}
-          </Each>
+        toolbarTestID="directory-description-tools"
+        toolbarRole="group"
+        toolbarLabel={caption("目录 Markdown 工具")}
+        toolbarStyle={{ paddingHorizontal: 5 }}
+        toolIdPrefix="directory-markdown-"
+        toolSize={16}
+        toolColor={colors().secondary}
+        toolButtonStyle={iconStyle}
+        bindImageButton={(v) => {
+          image = v;
+        }}
+        onAction={format}
+        toolbarRight={
           <View style={{ ...row, flexGrow: 1, justifyContent: "flex-end" }}>
             <Each of={layouts} key={(layout) => layout.value}>
               {(layout) => (
@@ -350,163 +263,31 @@ export function DirectorySettings(p: {
               onPress={() => expanded.set(!expanded())}
             />
           </View>
-        </View>
-        <View
-          style={{
-            flex: 1,
-            minWidth: 0,
-            minHeight: 0,
-            flexDirection: p.compact ? "column" : "row",
-          }}
-        >
-          <Scroll
-            testID="directory-description-source-pane"
-            ref={(v) => {
-              scrollers.source.ref = v;
-            }}
-            onLayout={(event) => {
-              const height = event.bounds.size.height;
-              if (height > 0) {
-                scrollers.source.height = height;
-                if (sourceHeight() !== height) sourceHeight.set(height);
-              }
-            }}
-            onScroll={(event) => scrolled("source", event)}
-            style={{
-              flex: 1,
-              minHeight: 0,
-              minWidth: 0,
-              display: mode() === "preview" ? "none" : "flex",
-              borderRightWidth: mode() === "both" && !p.compact ? 1 : 0,
-              borderBottomWidth: mode() === "both" && p.compact ? 1 : 0,
-              borderColor: colors().line,
-            }}
-          >
-            <Input
-              testID="directory-description-text"
-              accessibilityLabel={caption("目录 Markdown 正文")}
-              multiline
-              ref={editor.bind}
-              readonly={busy() || !applicable()}
-              autoCorrect={false}
-              autoCapitalize="none"
-              value={value()}
-              onChange={(event) => editor.change(event.value)}
-              onSelectionChange={(event) =>
-                editor.select(event.start, event.end)
-              }
-              onFocus={() => editor.focused.set(true)}
-              onBlur={() => editor.focused.set(false)}
-              onWheel={wheel}
-              onContentSizeChange={(event) => {
-                const height = Math.ceil(event.size.height) + 28;
-                if (contentHeight() !== height) contentHeight.set(height);
-                scrollers.source.total = Math.max(
-                  height,
-                  scrollers.source.height,
-                );
-              }}
-              style={{
-                flexShrink: 0,
-                height: Math.max(sourceHeight(), contentHeight(), 120),
-                color: colors().text,
-                backgroundColor: colors().bg,
-                paddingHorizontal: 16,
-                paddingVertical: 14,
-                fontFamily: "monospace",
-                fontSize: points(13),
-                lineHeight: points(21),
-              }}
-            />
-          </Scroll>
-          <Scroll
-            testID="directory-description-preview-pane"
-            accessibilityLabel={caption("说明预览")}
-            focusable={mode() !== "source"}
-            ref={(v) => {
-              scrollers.preview.ref = v;
-            }}
-            captureKeys={["PageDown", "PageUp", "Home", "End"]}
-            onKeyDown={(event) => {
-              if (
-                !event.modifiers.control &&
-                !event.modifiers.platform &&
-                !event.modifiers.shift &&
-                !event.modifiers.alt
-              )
-                previewKey(event.key);
-            }}
-            onLayout={(event) => {
-              scrollers.preview.height = event.bounds.size.height;
-            }}
-            onScroll={(event) => scrolled("preview", event)}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: 0,
-              display: mode() === "source" ? "none" : "flex",
-            }}
-          >
-            <View
-              style={{ paddingHorizontal: 12, paddingVertical: 8 }}
-              onLayout={(event) => {
-                scrollers.preview.total = event.bounds.size.height;
-                mirror("source");
-              }}
-            >
-              <DocumentPreview source={preview()} error={w.say} />
-            </View>
-          </Scroll>
-        </View>
-        <View
-          style={{
-            ...row,
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            minHeight: 26,
-            paddingHorizontal: 12,
-            paddingLeft: 16,
-            borderTopWidth: 1,
-            borderColor: colors().line,
-          }}
-        >
-          <Label
-            id="directory-description-count"
-            size={11}
-            color={colors().muted}
-          >
-            {documentCounts(value())}
-          </Label>
-          <View style={{ ...row, gap: 12 }}>
-            <Check
-              id="directory-description-link"
-              label={caption("同步滚动")}
-              checked={linked()}
-              size={13}
-              onChange={() => {
-                linked.set(!linked());
-                mirror("source");
-              }}
-              style={{ height: 24, minHeight: 24, gap: 5 }}
-            >
-              <Label size={12} color={colors().muted}>
-                {caption("同步滚动")}
-              </Label>
-            </Check>
-            <Button
-              id="directory-description-top"
-              label={caption("回到顶部")}
-              size={12}
-              color={colors().muted}
-              style={{ height: 22, paddingHorizontal: 4 }}
-              onPress={() => {
-                jump("source", 0);
-                jump("preview", 0);
-              }}
-            />
-          </View>
-        </View>
-      </View>
+        }
+        sourcePaneTestID="directory-description-source-pane"
+        inputTestID="directory-description-text"
+        inputLabel={caption("目录 Markdown 正文")}
+        inputPadding={28}
+        minInputHeight={120}
+        inputStyle={{
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          fontSize: points(13),
+          lineHeight: points(21),
+        }}
+        previewPaneTestID="directory-description-preview-pane"
+        previewLabel={caption("说明预览")}
+        previewContentStyle={{ paddingHorizontal: 12, paddingVertical: 8 }}
+        countId="directory-description-count"
+        countSize={11}
+        linkId="directory-description-link"
+        topId="directory-description-top"
+        linked={linked()}
+        onToggleLink={() => {
+          linked.set(!linked());
+          sync.mirror("source");
+        }}
+      />
     </>
   );
 }

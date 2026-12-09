@@ -8,6 +8,7 @@ import {
 import { Button, Field, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { CookieLibrary } from "./CookieLibrary";
+import { PagePagination } from "./primitives";
 import { Toggle } from "./SettingRow";
 import type { Workspace, RecordData } from "./workspace";
 
@@ -473,21 +474,13 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                   />
                   <If when={drafts().length > 30}>
                     {() => (
-                      <View style={header()}>
-                        <Button
-                          label="上一页"
-                          disabled={!page()}
-                          onPress={() => page.set(page() - 1)}
-                        />
-                        <Label>
-                          {page() + 1 + " / " + Math.ceil(drafts().length / 30)}
-                        </Label>
-                        <Button
-                          label="下一页"
-                          disabled={(page() + 1) * 30 >= drafts().length}
-                          onPress={() => page.set(page() + 1)}
-                        />
-                      </View>
+                      <PagePagination
+                        page={page() + 1}
+                        totalPages={Math.ceil(drafts().length / 30)}
+                        totalItems={drafts().length}
+                        compact
+                        onChange={(next) => page.set(next - 1)}
+                      />
                     )}
                   </If>
                   <Each

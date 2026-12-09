@@ -1,5 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Scroll, signal, View, windowSize, type JSX } from "nsh";
+import { signal, View, windowSize, type JSX } from "nsh";
 import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
@@ -34,7 +34,17 @@ const examples = {
     },
   ],
 };
-type Group = keyof typeof examples;
+export type CheckGroup = keyof typeof examples;
+export const checkLabels: Record<CheckGroup, string> = {
+  assertions: "断言",
+  extract: "提取变量",
+};
+export function appendRequestCheck(w: Workspace, group: CheckGroup) {
+  const rule = group === "assertions"
+    ? { target: "status", op: "eq", value: 200 }
+    : { name: "token", path: "$.token" };
+  w.edit({ [group]: [...(w.current()?.[group] || []), rule] });
+}
 const prefix = "debug-extract-group/";
 function withOriginal(
   choices: { value: string; label: string }[],
@@ -47,7 +57,7 @@ function withOriginal(
 
 function AdvancedChecks(p: {
   w: Workspace;
-  group: Group;
+  group: CheckGroup;
   apply: (rows: RecordData[]) => void;
   close: () => void;
 }) {
@@ -64,7 +74,7 @@ function AdvancedChecks(p: {
         w.project()?.id !== owner ||
         w.selected() !== id ||
         w.mode() !== "调试" ||
-        w.parameter() !== p.group ||
+        w.parameter() !== "after" ||
         !sameProjectData(w.current()?.[p.group] || [], original)
       )
         throw Error("接口或操作规则已变化，请重新打开编辑器");
@@ -127,7 +137,7 @@ function AdvancedChecks(p: {
     </ShareWindow>
   );
 }
-export function RequestChecks(p: { w: Workspace; group: Group }) {
+export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
   const w = p.w,
     id = w.selected(),
     group = p.group,
@@ -207,11 +217,12 @@ export function RequestChecks(p: { w: Workspace; group: Group }) {
     );
   }
   return (
-    <Scroll style={{ flex: 1, paddingVertical: 10 }}>
+    <View style={{ padding: 10, borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}>
       <View
         onLayout={(e) => width.set(e.bounds.size.width)}
         style={{ gap: 12 }}
       >
+        <Label bold>{checkLabels[group]}</Label>
         <View style={{ borderBottomWidth: 1, borderColor: colors().line }}>
           <If when={!small()}>
             {() => (
@@ -374,20 +385,7 @@ export function RequestChecks(p: { w: Workspace; group: Group }) {
         </View>
         <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
           <Button
-            id="add-debug-rule"
-            label={assertion ? "＋ 添加断言" : "＋ 提取变量"}
-            outline
-            style={{ height: 35 }}
-            onPress={() =>
-              edit([
-                ...rows(),
-                assertion
-                  ? { target: "status", op: "eq", value: 200 }
-                  : { name: "token", path: "$.token" },
-              ])
-            }
-          />
-          <Button
+            id={"advanced-" + group}
             label="JSON 高级编辑"
             outline
             style={{ height: 35 }}
@@ -435,6 +433,6 @@ export function RequestChecks(p: { w: Workspace; group: Group }) {
           )}
         </If>
       </View>
-    </Scroll>
+    </View>
   );
 }

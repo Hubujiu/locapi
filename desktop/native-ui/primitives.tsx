@@ -1,0 +1,739 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { View, colorScheme, signal, windowSize, type JSX, type ViewStyle } from "nsh";
+import {
+  DiffView,
+  MenuSeparator,
+  Pagination,
+  Radio,
+  RadioGroup,
+  Toast,
+  ToastStack,
+  type DiffViewProps,
+  type PaginationItemState,
+} from "nsh/base";
+import { reduceAppMotion } from "./Motion";
+import { httpMethodColor } from "./http-method-colors";
+import {
+  Button,
+  Field,
+  Glyph,
+  Label,
+  StatusDot,
+  caption,
+  colors,
+  points,
+  row,
+} from "./controls";
+
+export type SemanticTone = "neutral" | "info" | "success" | "warning" | "danger" | "accent" | "ai";
+
+function toneTokens(tone: SemanticTone) {
+  const c = colors(), dark = colorScheme() === "dark";
+  switch (tone) {
+    case "info":
+    case "accent":
+      return {
+        ink: c.blue,
+        bg: dark ? "rgba(99,128,255,0.16)" : "rgba(59,91,219,0.09)",
+        border: dark ? "rgba(99,128,255,0.34)" : "rgba(59,91,219,0.24)",
+      };
+    case "success":
+      return { ink: c.green, bg: c.greenSoft, border: c.greenBorder };
+    case "warning":
+      return { ink: c.amberInk, bg: c.amberSoft, border: c.amberBorder };
+    case "danger":
+      return { ink: c.red, bg: c.redSoft, border: c.redBorder };
+    case "ai":
+      return {
+        ink: dark ? "#c4b5fd" : "#6d28d9",
+        bg: dark ? "rgba(139,92,246,0.18)" : "rgba(109,40,217,0.09)",
+        border: dark ? "rgba(167,139,250,0.36)" : "rgba(109,40,217,0.25)",
+      };
+    default:
+      return { ink: c.secondary, bg: c.subtle, border: c.line };
+  }
+}
+
+export function MenuDivider(p: { style?: ViewStyle } = {}) {
+  return (
+    <MenuSeparator
+      style={{
+        height: 1,
+        marginVertical: 4,
+        marginHorizontal: 6,
+        backgroundColor: colors().line,
+        ...p.style,
+      }}
+    />
+  );
+}
+
+export function Badge(p: {
+  id?: string;
+  label: string;
+  tone?: SemanticTone;
+  icon?: string;
+  dot?: boolean;
+  dotColor?: string;
+  tabular?: boolean;
+  mono?: boolean;
+  size?: "sm" | "md";
+  style?: ViewStyle;
+}) {
+  const t = () => toneTokens(p.tone ?? "neutral"), sm = () => p.size !== "md";
+  return (
+    <View
+      testID={p.id}
+      style={{
+        ...row,
+        height: sm() ? 20 : 24,
+        paddingHorizontal: sm() ? 6 : 8,
+        gap: 4,
+        borderRadius: sm() ? 4 : cornerRadius,
+        borderWidth: 1,
+        borderColor: t().border,
+        backgroundColor: t().bg,
+        flexShrink: 0,
+        ...p.style,
+      }}
+    >
+      <If when={p.dot}>{() => <StatusDot color={p.dotColor || t().ink} size={5} />}</If>
+      <If when={Boolean(p.icon)}>
+        {() => <Glyph name={p.icon!} size={sm() ? 11 : 12} color={t().ink} />}
+      </If>
+      <Label
+        size={sm() ? 11 : 12}
+        color={t().ink}
+        tabular={p.tabular}
+        mono={p.mono}
+        style={{ fontWeight: "600" }}
+      >
+        {caption(p.label)}
+      </Label>
+    </View>
+  );
+}
+
+export function protocolBadgeColor(kindOrMethod: string) {
+  const key = (kindOrMethod || "").trim().toUpperCase();
+  const dark = colorScheme() === "dark";
+  if (key === "SSE" || key === "EVENT STREAM") return dark ? "#22d3ee" : "#0891b2";
+  if (key === "WS" || key === "WEBSOCKET" || key === "GQL" || key === "GRAPHQL")
+    return dark ? "#a78bfa" : "#7c3aed";
+  if (key === "GRPC") return dark ? "#c084fc" : "#7e22ce";
+  if (key === "IO" || key === "SIO" || key === "SOCKET.IO" || key === "SOCKETIO")
+    return colors().green;
+  if (key === "TCP" || key === "目录") return colors().blue;
+  if (key === "DOC" || key === "MD" || key === "MARKDOWN" || key === "DOCUMENT")
+    return dark ? "#60a5fa" : "#087ac9";
+  return httpMethodColor(key);
+}
+
+export function MethodBadge(p: {
+  id?: string;
+  method: string;
+  size?: "sm" | "md";
+  compact?: boolean;
+  style?: ViewStyle;
+}) {
+  const ink = () => protocolBadgeColor(p.method);
+  const fill = () => ink() + (colorScheme() === "dark" ? "26" : "1a");
+  const text = () => {
+    const raw = (p.method || "GET").trim().toUpperCase();
+    return raw === "DELETE" && p.compact ? "DEL" : raw;
+  };
+  const sm = () => p.size !== "md";
+  return (
+    <View
+      testID={p.id}
+      style={{
+        ...row,
+        justifyContent: "center",
+        height: sm() ? 19 : 22,
+        minWidth: p.compact ? 36 : undefined,
+        paddingHorizontal: sm() ? 5 : 7,
+        borderRadius: 4,
+        backgroundColor: fill(),
+        flexShrink: 0,
+        ...p.style,
+      }}
+    >
+      <Label size={sm() ? 11 : 12} bold tabular color={ink()}>
+        {text()}
+      </Label>
+    </View>
+  );
+}
+
+export function RadioDot(p: { checked: boolean; size?: number }) {
+  const s = () => p.size ?? 15, dot = () => Math.max(6, Math.round(s() * 0.48));
+  return (
+    <View
+      accessibilityElementsHidden
+      style={{
+        width: s(),
+        height: s(),
+        borderRadius: s() / 2,
+        borderWidth: p.checked ? 1.5 : 1,
+        borderColor: p.checked ? colors().blue : colors().edge,
+        backgroundColor: colors().bg,
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        transitionProperty: reduceAppMotion() ? "none" : "border-color",
+        transitionDuration: reduceAppMotion() ? 0 : 120,
+      }}
+    >
+      <View
+        style={{
+          width: dot(),
+          height: dot(),
+          borderRadius: dot() / 2,
+          backgroundColor: colors().blue,
+          opacity: p.checked ? 1 : 0,
+          transform: [{ scale: p.checked ? 1 : 0.35 }],
+          transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
+          transitionTimingFunction: "spring(420, 26)",
+        }}
+      />
+    </View>
+  );
+}
+
+export function RadioOptionGroup(p: {
+  id?: string;
+  label: string;
+  axis?: "horizontal" | "vertical";
+  style?: ViewStyle;
+  children?: JSX.Element;
+}) {
+  return (
+    <RadioGroup
+      testID={p.id}
+      accessibilityLabel={caption(p.label)}
+      axis={p.axis}
+      style={{
+        flexDirection: p.axis === "vertical" ? "column" : "row",
+        alignItems: p.axis === "vertical" ? "stretch" : "center",
+        flexWrap: p.axis === "vertical" ? "nowrap" : "wrap",
+        gap: p.axis === "vertical" ? 8 : 10,
+        ...p.style,
+      }}
+    >
+      {p.children}
+    </RadioGroup>
+  );
+}
+
+export function RadioOption(p: {
+  id?: string;
+  label: string;
+  description?: string;
+  checked: boolean;
+  disabled?: boolean;
+  card?: boolean;
+  onSelect: () => void;
+  style?: ViewStyle;
+  children?: JSX.Element;
+}) {
+  const cardBg = (hover = false) =>
+    p.checked
+      ? colorScheme() === "dark"
+        ? hover ? "rgba(99,128,255,0.16)" : "rgba(99,128,255,0.12)"
+        : hover ? "rgba(59,91,219,0.08)" : "rgba(59,91,219,0.05)"
+      : hover ? colors().subtle : colors().bg;
+  return (
+    <Radio
+      testID={p.id}
+      accessibilityLabel={caption(p.label)}
+      checked={p.checked}
+      disabled={p.disabled}
+      hitSlop={p.card ? 0 : 4}
+      onChange={(e) => {
+        if (e.checked && !p.disabled) p.onSelect();
+      }}
+      style={{
+        ...row,
+        gap: 8,
+        minHeight: p.card ? 44 : 28,
+        paddingHorizontal: p.card ? 12 : 4,
+        paddingVertical: p.card ? 8 : 2,
+        borderRadius: cornerRadius,
+        borderWidth: p.card ? 1 : 0,
+        borderColor: p.card ? (p.checked ? colors().blue : colors().line) : "transparent",
+        backgroundColor: p.card ? cardBg() : "transparent",
+        opacity: p.disabled ? 0.5 : 1,
+        cursor: p.disabled ? "default" : "pointer",
+        transitionProperty: reduceAppMotion() ? "none" : "border-color, background-color",
+        transitionDuration: reduceAppMotion() ? 0 : 140,
+        ...p.style,
+      }}
+      hoverStyle={
+        p.disabled ? undefined : { backgroundColor: p.card ? cardBg(true) : colors().hover }
+      }
+      focusVisibleStyle={{
+        outlineWidth: 2,
+        outlineOffset: 1,
+        outlineColor: colors().blue,
+        borderRadius: cornerRadius,
+      }}
+    >
+      <RadioDot checked={p.checked} />
+      <If
+        when={Boolean(p.children)}
+        else={
+          <View style={{ flexShrink: 1, minWidth: 0, gap: 2 }}>
+            <Label
+              size={13}
+              color={p.checked ? colors().text : colors().secondary}
+              style={{ fontWeight: p.checked ? "500" : "400" }}
+            >
+              {caption(p.label)}
+            </Label>
+            <If when={Boolean(p.description)}>
+              {() => (
+                <Label size={11} wrap color={colors().muted}>
+                  {caption(p.description!)}
+                </Label>
+              )}
+            </If>
+          </View>
+        }
+      >
+        {() => p.children}
+      </If>
+    </Radio>
+  );
+}
+
+export function PagePagination(p: {
+  id?: string;
+  page: number;
+  totalPages: number;
+  totalItems?: number;
+  compact?: boolean;
+  disabled?: boolean;
+  onChange: (page: number) => void;
+  style?: ViewStyle;
+}) {
+  const safeTotal = () => Math.max(1, p.totalPages);
+  const safePage = () => Math.min(Math.max(1, p.page), safeTotal());
+  return (
+    <View
+      testID={p.id}
+      style={{ ...row, justifyContent: "space-between", flexWrap: "wrap", gap: 8, ...p.style }}
+    >
+      <If when={p.totalItems !== undefined}>
+        {() => (
+          <Label size={12} tabular color={colors().muted}>
+            {caption("共") + " " + p.totalItems + " " + caption("条")}
+          </Label>
+        )}
+      </If>
+      <Pagination
+        page={safePage()}
+        totalPages={safeTotal()}
+        compact={p.compact}
+        disabled={p.disabled}
+        accessibilityLabel={caption("分页导航")}
+        previousAccessibilityLabel={caption("上一页")}
+        nextAccessibilityLabel={caption("下一页")}
+        onChange={(e) => p.onChange(e.page)}
+        style={{ ...row, gap: 4 }}
+        itemStyle={{
+          height: 28,
+          minWidth: 28,
+          paddingHorizontal: 6,
+          borderRadius: cornerRadius,
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: points(12),
+          fontVariant: ["tabular-nums"],
+        }}
+        renderItem={(item: PaginationItemState) => {
+          const disabled = () => item.disabled, active = () => item.current;
+          if (item.kind === "ellipsis") {
+            return (
+              <View style={{ ...row, height: 28, minWidth: 24, justifyContent: "center" }}>
+                <Label size={12} color={colors().muted}>…</Label>
+              </View>
+            );
+          }
+          if (item.kind === "previous" || item.kind === "next") {
+            return (
+              <View
+                style={{
+                  ...row,
+                  height: 28,
+                  paddingHorizontal: 8,
+                  borderRadius: cornerRadius,
+                  borderWidth: 1,
+                  borderColor: colors().line,
+                  backgroundColor: colors().bg,
+                  opacity: disabled() ? 0.42 : 1,
+                  cursor: disabled() ? "default" : "pointer",
+                }}
+              >
+                <Glyph
+                  name={item.kind === "previous" ? "chevron-left" : "chevron-right"}
+                  size={12}
+                  color={colors().secondary}
+                />
+              </View>
+            );
+          }
+          return (
+            <View
+              style={{
+                ...row,
+                height: 28,
+                minWidth: 28,
+                paddingHorizontal: 7,
+                justifyContent: "center",
+                borderRadius: cornerRadius,
+                borderWidth: 1,
+                borderColor: active() ? colors().blue : colors().line,
+                backgroundColor: active() ? colors().blue : colors().bg,
+                opacity: disabled() ? 0.48 : 1,
+                cursor: disabled() ? "default" : "pointer",
+              }}
+            >
+              <Label
+                size={12}
+                tabular
+                color={active() ? "#ffffff" : colors().secondary}
+                style={{ fontWeight: active() ? "600" : "400" }}
+              >
+                {String(item.page ?? "")}
+              </Label>
+            </View>
+          );
+        }}
+      >
+        <If when={p.compact}>
+          {() => (
+            <Label size={12} tabular color={colors().secondary} style={{ paddingHorizontal: 6 }}>
+              {safePage() + " / " + safeTotal()}
+            </Label>
+          )}
+        </If>
+      </Pagination>
+    </View>
+  );
+}
+
+export function SearchField(p: {
+  id?: string;
+  containerId?: string;
+  label: string;
+  value: string;
+  change: (value: string) => void;
+  placeholder?: string;
+  height?: number;
+  fontSize?: number;
+  iconSize?: number;
+  disabled?: boolean;
+  clearable?: boolean;
+  clearId?: string;
+  clearLabel?: string;
+  onClear?: () => void;
+  cancel?: () => void;
+  focused?: boolean;
+  onFocusChange?: (focused: boolean) => void;
+  trailing?: JSX.Element;
+  bind?: (v: any) => void;
+  style?: ViewStyle;
+}) {
+  const selfFocused = signal(false);
+  const isFocused = () => Boolean(p.focused || selfFocused());
+  const h = () => p.height ?? 32;
+  const canClear = () => (p.clearable ?? !p.trailing) && Boolean(p.value) && !p.disabled;
+  return (
+    <View
+      testID={p.containerId}
+      style={{
+        ...row,
+        height: h(),
+        paddingLeft: 9,
+        paddingRight: canClear() || p.trailing ? 4 : 8,
+        gap: 6,
+        borderWidth: 1,
+        borderRadius: cornerRadius,
+        backgroundColor: colors().subtle,
+        minWidth: 0,
+        ...p.style,
+        borderColor: isFocused() ? colors().blue : (p.style?.borderColor ?? colors().line),
+      }}
+    >
+      <Glyph
+        name="search"
+        size={p.iconSize ?? 14}
+        color={isFocused() ? colors().blue : colors().muted}
+      />
+      <Field
+        id={p.id}
+        label={caption(p.label)}
+        value={p.value}
+        change={p.change}
+        placeholder={p.placeholder ? caption(p.placeholder) : undefined}
+        disabled={p.disabled}
+        cancel={p.cancel}
+        bind={p.bind}
+        focus={() => {
+          selfFocused.set(true);
+          p.onFocusChange?.(true);
+        }}
+        blur={() => {
+          selfFocused.set(false);
+          p.onFocusChange?.(false);
+        }}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          height: h() - 2,
+          fontSize: p.fontSize,
+          paddingHorizontal: 0,
+          borderWidth: 0,
+          backgroundColor: "transparent",
+        }}
+      />
+      <If when={canClear()}>
+        {() => (
+          <Button
+            id={p.clearId}
+            title={caption(p.clearLabel ?? "清空搜索")}
+            icon="close"
+            size={12}
+            hitSlop={4}
+            style={{ width: 22, height: 22, paddingHorizontal: 0, flexShrink: 0 }}
+            onPress={() => (p.onClear ? p.onClear() : p.change(""))}
+          />
+        )}
+      </If>
+      {p.trailing}
+    </View>
+  );
+}
+
+export function EmptyState(p: {
+  id?: string;
+  icon?: string;
+  title: string;
+  description?: string;
+  compact?: boolean;
+  action?: JSX.Element;
+  style?: ViewStyle;
+}) {
+  const compact = () => Boolean(p.compact);
+  return (
+    <View
+      testID={p.id}
+      style={{
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: compact() ? 18 : 28,
+        paddingHorizontal: 20,
+        gap: compact() ? 6 : 9,
+        ...p.style,
+      }}
+    >
+      <If when={Boolean(p.icon)}>
+        {() => (
+          <View
+            accessibilityElementsHidden
+            style={{
+              width: compact() ? 36 : 44,
+              height: compact() ? 36 : 44,
+              borderRadius: compact() ? 18 : 22,
+              backgroundColor: colors().subtle,
+              borderWidth: 1,
+              borderColor: colors().line,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Glyph name={p.icon!} size={compact() ? 18 : 22} color={colors().muted} />
+          </View>
+        )}
+      </If>
+      <Label
+        size={compact() ? 13 : 14}
+        color={colors().secondary}
+        wrap
+        style={{ fontWeight: "500", textAlign: "center" }}
+      >
+        {caption(p.title)}
+      </Label>
+      <If when={Boolean(p.description)}>
+        {() => (
+          <Label size={12} color={colors().muted} wrap style={{ maxWidth: 360, textAlign: "center" }}>
+            {caption(p.description!)}
+          </Label>
+        )}
+      </If>
+      <If when={Boolean(p.action)}>
+        {() => <View style={{ ...row, gap: 8, marginTop: 4 }}>{p.action}</View>}
+      </If>
+    </View>
+  );
+}
+
+export function Callout(p: {
+  id?: string;
+  tone?: SemanticTone;
+  icon?: string;
+  title?: string;
+  message?: string;
+  action?: JSX.Element;
+  children?: JSX.Element;
+  style?: ViewStyle;
+}) {
+  const t = () => toneTokens(p.tone ?? "info");
+  return (
+    <View
+      testID={p.id}
+      accessibilityLiveRegion={p.tone === "danger" || p.tone === "warning" ? "polite" : undefined}
+      style={{
+        ...row,
+        alignItems: "flex-start",
+        gap: 9,
+        paddingHorizontal: 12,
+        paddingVertical: 9,
+        borderRadius: cornerRadius,
+        borderWidth: 1,
+        borderColor: t().border,
+        backgroundColor: t().bg,
+        ...p.style,
+      }}
+    >
+      <If when={p.icon !== ""}>
+        {() => (
+          <View style={{ paddingTop: 2, flexShrink: 0 }}>
+            <Glyph name={p.icon || "info"} size={14} color={t().ink} />
+          </View>
+        )}
+      </If>
+      <View style={{ flex: 1, minWidth: 0, gap: p.children ? 6 : 2 }}>
+        <If when={Boolean(p.title)}>
+          {() => <Label size={12} bold wrap color={t().ink}>{caption(p.title!)}</Label>}
+        </If>
+        <If when={Boolean(p.message)}>
+          {() => <Label size={12} wrap color={colors().secondary}>{caption(p.message!)}</Label>}
+        </If>
+        {p.children}
+      </View>
+      <If when={Boolean(p.action)}>
+        {() => <View style={{ flexShrink: 0 }}>{p.action}</View>}
+      </If>
+    </View>
+  );
+}
+
+export function TextDiff(p: {
+  id?: string;
+  oldValue: string;
+  newValue: string;
+  language?: string;
+  layout?: DiffViewProps["layout"];
+  softWrap?: boolean;
+  expandAll?: boolean;
+  style?: ViewStyle;
+}) {
+  const dark = () => colorScheme() === "dark";
+  return (
+    <DiffView
+      testID={p.id}
+      oldValue={p.oldValue}
+      newValue={p.newValue}
+      language={p.language}
+      layout={p.layout ?? "unified"}
+      softWrap={p.softWrap ?? true}
+      expandAll={p.expandAll ?? false}
+      lineNumbers
+      inline="word"
+      indicators="bars"
+      fontSize={points(12)}
+      lineHeight={20}
+      style={{
+        flex: 1,
+        minHeight: 160,
+        borderWidth: 1,
+        borderColor: colors().line,
+        borderRadius: cornerRadius,
+        backgroundColor: colors().bg,
+        overflow: "hidden",
+        ...p.style,
+      }}
+      styles={{
+        gutter: { backgroundColor: colors().subtle, borderRightWidth: 1, borderColor: colors().line },
+        lineNumber: { color: colors().muted, fontVariant: ["tabular-nums"] },
+        lineAdded: { backgroundColor: dark() ? "rgba(52,211,153,0.14)" : "rgba(14,159,118,0.11)" },
+        lineDeleted: { backgroundColor: dark() ? "rgba(248,113,113,0.15)" : "rgba(220,38,38,0.10)" },
+        wordAdded: { backgroundColor: dark() ? "rgba(52,211,153,0.28)" : "rgba(14,159,118,0.22)" },
+        wordDeleted: { backgroundColor: dark() ? "rgba(248,113,113,0.30)" : "rgba(220,38,38,0.22)" },
+        indicatorAdded: { backgroundColor: colors().green },
+        indicatorDeleted: { backgroundColor: colors().red },
+      }}
+    />
+  );
+}
+
+export function NoticeToast(p: { message: string; onDismiss?: () => void }) {
+  const tone = (): SemanticTone => {
+    const m = p.message || "";
+    if (/失败|错误|无效|无法|拒绝|取消|超时|冲突|未保存/.test(m)) return "danger";
+    if (/已保存|已复制|已恢复|已导入|已导出|已创建|已粘贴|已完成|已删除|已移|已切换|已更新|已清空/.test(m))
+      return "success";
+    return "info";
+  };
+  const t = () => toneTokens(tone());
+  return (
+    <If when={Boolean(p.message)}>
+      {() => (
+        <View
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 36,
+            alignItems: "center",
+            pointerEvents: "box-none",
+          }}
+        >
+          <ToastStack
+            placement="bottomCenter"
+            closeOnEscape={false}
+            style={{ width: Math.min(360, Math.max(220, windowSize().width - 32)), minHeight: 42 }}
+          >
+            <Toast
+              transitionStatus="present"
+              swipeDirection="down"
+              accessibilityLabel={p.message}
+              onDismissRequest={p.onDismiss}
+              style={{
+                ...row,
+                width: "100%",
+                justifyContent: "center",
+                gap: 8,
+                paddingHorizontal: 14,
+                paddingVertical: 9,
+                backgroundColor: colors().surface,
+                borderWidth: 1,
+                borderColor: t().border,
+                borderRadius: cornerRadius + 2,
+                boxShadow: colors().shadow,
+                transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
+                transitionTimingFunction: "spring(420, 28)",
+              }}
+              startingClass={reduceAppMotion() ? undefined : "opacity-0 translate-y-2 scale-95"}
+              endingClass={reduceAppMotion() ? undefined : "opacity-0 translate-y-1 scale-95"}
+            >
+              <StatusDot color={t().ink} size={7} />
+              <Label wrap style={{ flexShrink: 1 }}>{p.message}</Label>
+            </Toast>
+          </ToastStack>
+        </View>
+      )}
+    </If>
+  );
+}

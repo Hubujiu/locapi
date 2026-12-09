@@ -373,16 +373,26 @@ export function TCPMethod(p: {
                   label="响应正文"
                   text={pretty() ?? responseBody()}
                   json={pretty() !== null}
+                  copyable
                 />
                 <If when={result()?.decoded}>
                   {(decoded) => (
-                    <WireResponseCode
-                      id="tcp-decoded"
-                      label="解码结果"
-                      text={JSON.stringify(decoded(), null, 2)}
-                      json
-                      height={162}
-                    />
+                    <View
+                      style={{
+                        borderTopWidth: 1,
+                        borderColor: colors().line,
+                      }}
+                    >
+                      <WireResponseCode
+                        id="tcp-decoded"
+                        label="解码结果"
+                        title="解码结果"
+                        text={JSON.stringify(decoded(), null, 2)}
+                        json
+                        copyable
+                        height={162}
+                      />
+                    </View>
                   )}
                 </If>
               </View>
@@ -398,7 +408,7 @@ export function TCPMethod(p: {
       style={{
         flex: 1,
         minHeight: 0,
-        padding: 13,
+        padding: 16,
         backgroundColor: colors().bg,
       }}
     >

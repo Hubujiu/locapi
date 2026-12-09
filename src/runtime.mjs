@@ -30,7 +30,7 @@ import {
   manualImportReceipt,
   manualImportError,
 } from "./manual-import.mjs";
-import { manualImportID } from "./manual-import-token.mjs";
+import { manualImportDigest, manualImportID } from "./manual-import-token.mjs";
 import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
 import {
   validateRequestDefinitionHistory,
@@ -578,15 +578,20 @@ export class Store {
   async create(name, directory, { description, initialOrigin } = {}) {
     if (directory && !path.isAbsolute(directory))
       throw Error("存储位置必须是绝对路径");
-    const p = {
+    const p = this.#blankProject(id(), id(), name, description);
+    if (initialOrigin) addWelcomeRequest(p, initialOrigin);
+    return this.#queueCreation(p, directory, false, Boolean(initialOrigin));
+  }
+  #blankProject(projectId, environmentId, name, description) {
+    return {
       version: 1,
-      id: id(),
+      id: projectId,
       name: String(name || "新项目").slice(0, 100),
       ...(description === undefined ? {} : { description }),
       requests: [],
       environments: [
         {
-          id: id(),
+          id: environmentId,
           name: "默认环境",
           variables: { baseUrl: "http://127.0.0.1:4318" },
         },
@@ -602,8 +607,6 @@ export class Store {
       documents: [],
       settings: {},
     };
-    if (initialOrigin) addWelcomeRequest(p, initialOrigin);
-    return this.#queueCreation(p, directory, false, Boolean(initialOrigin));
   }
   async restore(document) {
     const p = restoreProject(document);
@@ -613,18 +616,36 @@ export class Store {
     delete p._diskFingerprint;
     return this.#queueCreation(p, undefined, true);
   }
-  #queueCreation(p, directory, restoring = false, onlyIfNoneActive = false) {
+  #queueCreation(
+    p,
+    directory,
+    restoring = false,
+    onlyIfNoneActive = false,
+    beforePublish,
+  ) {
     this.#validateProject(p);
     validateRequestDefinitionHistory(p);
     const task = this.pending
       .catch(() => {})
       .then(() =>
-        this.#createProject(p, directory, restoring, onlyIfNoneActive),
+        this.#createProject(
+          p,
+          directory,
+          restoring,
+          onlyIfNoneActive,
+          beforePublish,
+        ),
       );
     this.pending = task;
     return task;
   }
-  async #createProject(p, directory, restoring, onlyIfNoneActive) {
+  async #createProject(
+    p,
+    directory,
+    restoring,
+    onlyIfNoneActive,
+    beforePublish,
+  ) {
     await mkdir(this.root, { recursive: true });
     const releaseRegistry = await acquireFileLock(
       path.join(this.root, ".registry.lock"),
@@ -671,6 +692,7 @@ export class Store {
           (await this.#pathExists(path.join(base, p.id + ".json")))
         )
           throw Error("项目ID或存储目录已存在");
+        beforePublish?.();
         // Exclusive reservation: never initialize inside a pre-existing user directory.
         await mkdir(target);
         await this.#writeRegistryFile(".creations.json", {
@@ -905,56 +927,104 @@ export class Store {
     try {
       signal?.throwIfAborted();
       const current = await this.get(projectId);
-      return await previewManualImport(current, input, {
-        sessionId,
-        signal,
-        validate: (candidate, context) => {
-          this.#validateProject(candidate);
-          const simulated = structuredClone(candidate);
-          simulated.revision = (current.revision || 0) + 1;
-          simulated.configRevision =
-            (current.configRevision ?? current.revision ?? 0) + 1;
-          simulated.updatedAt = new Date(context.issuedAt).toISOString();
-          let index = 0;
-          const history = reconcileRequestDefinitionHistory(
-            current,
-            simulated,
-            {
-              now: simulated.updatedAt,
-              makeId: () =>
-                manualImportID(context, `history-simulation:${index++}`),
-            },
-          );
-          const before = current.requestDefinitionHistory?.entries || [];
-          const after = history?.entries || [];
-          const oldVersions = new Set(
-            before.flatMap((entry) => entry.versions.map((v) => v.id)),
-          );
-          const newVersions = new Set(
-            after.flatMap((entry) => entry.versions.map((v) => v.id)),
-          );
-          const oldLineages = new Set(before.map((entry) => entry.lineageId));
-          if (
-            current.settings?.nativeInheritance &&
-            [...oldVersions].some((id) => !newVersions.has(id))
-          )
-            throw Error("原生追加不能裁剪已有历史");
-          return {
-            createdLineages: after.filter(
-              (entry) => !oldLineages.has(entry.lineageId),
-            ).length,
-            addedSnapshots: [...newVersions].filter(
-              (id) => !oldVersions.has(id),
-            ).length,
-            prunedSnapshots: [...oldVersions].filter(
-              (id) => !newVersions.has(id),
-            ).length,
-          };
-        },
-      });
+      return await this.#previewImport(current, input, { sessionId, signal });
     } catch (error) {
       throw manualImportError(error);
     }
+  }
+  async importNewProject(projectId, raw, { apply, sessionId, signal } = {}) {
+    const fields = apply
+      ? ["name", "directory", "input", "token"]
+      : ["name", "directory", "input"];
+    if (
+      !raw ||
+      typeof raw !== "object" ||
+      Object.keys(raw).length !== fields.length ||
+      fields.some((key) => !Object.hasOwn(raw, key)) ||
+      typeof raw.name !== "string" ||
+      !raw.name.trim() ||
+      raw.name.length > 100 ||
+      /[\u0000-\u001f]/.test(raw.name) ||
+      typeof raw.directory !== "string" ||
+      raw.directory.length > 32768 ||
+      (raw.directory &&
+        (!path.isAbsolute(raw.directory) || raw.directory.includes("\0")))
+    )
+      throw Object.assign(Error("项目名称或存储位置无效"), {
+        code: "MANUAL_IMPORT_INPUT_INVALID",
+      });
+    const directory = raw.directory ? path.resolve(raw.directory) : undefined;
+    const options = {
+      signal,
+      sessionId: `${sessionId}:new:${manualImportDigest(directory ?? "")}`,
+    };
+    // The same blank project is reconstructed for both calls. No project is
+    // registered until the signed plan has been rebuilt and confirmed.
+    const target = this.#blankProject(
+      projectId,
+      "default-import-environment",
+      raw.name.trim(),
+    );
+    if (!apply) return this.#previewImport(target, raw.input, options);
+    const result = await materializeManualImport(
+      target,
+      { token: raw.token, input: raw.input },
+      options,
+    );
+    if (result.noOp) throw Error("没有可导入的项目内容");
+    const project = result.project;
+    project.id = "import-" + manualImportDigest(raw.token).slice(0, 32);
+    const saved = await this.#queueCreation(
+      project,
+      directory,
+      false,
+      false,
+      result.beforePublish,
+    );
+    return { ...manualImportReceipt(saved, result), project: saved };
+  }
+  async #previewImport(current, input, { sessionId, signal }) {
+    return previewManualImport(current, input, {
+      sessionId,
+      signal,
+      validate: (candidate, context) => {
+        this.#validateProject(candidate);
+        const simulated = structuredClone(candidate);
+        simulated.revision = (current.revision || 0) + 1;
+        simulated.configRevision =
+          (current.configRevision ?? current.revision ?? 0) + 1;
+        simulated.updatedAt = new Date(context.issuedAt).toISOString();
+        let index = 0;
+        const history = reconcileRequestDefinitionHistory(current, simulated, {
+          now: simulated.updatedAt,
+          makeId: () =>
+            manualImportID(context, `history-simulation:${index++}`),
+        });
+        const before = current.requestDefinitionHistory?.entries || [];
+        const after = history?.entries || [];
+        const oldVersions = new Set(
+          before.flatMap((entry) => entry.versions.map((v) => v.id)),
+        );
+        const newVersions = new Set(
+          after.flatMap((entry) => entry.versions.map((v) => v.id)),
+        );
+        const oldLineages = new Set(before.map((entry) => entry.lineageId));
+        if (
+          current.settings?.nativeInheritance &&
+          [...oldVersions].some((id) => !newVersions.has(id))
+        )
+          throw Error("原生追加不能裁剪已有历史");
+        return {
+          createdLineages: after.filter(
+            (entry) => !oldLineages.has(entry.lineageId),
+          ).length,
+          addedSnapshots: [...newVersions].filter((id) => !oldVersions.has(id))
+            .length,
+          prunedSnapshots: [...oldVersions].filter((id) => !newVersions.has(id))
+            .length,
+        };
+      },
+    });
   }
   async applyManualImport(projectId, input, { sessionId, signal } = {}) {
     // No detached preview candidate is accepted. The normal Store pending chain

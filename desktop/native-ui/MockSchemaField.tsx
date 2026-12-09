@@ -18,6 +18,11 @@ import {
 import { SegmentedTabs } from "./SegmentedTabs";
 import { mockChoices } from "./MockConditions";
 import { readResponseSchema } from "./mock-response-tools";
+import {
+  formFormats,
+  formSchemaTypes,
+  formTypeColor,
+} from "./form-presentation";
 import type { RecordData } from "./workspace";
 
 export const mockFieldTypes = [
@@ -313,11 +318,57 @@ export function MockValueMenu(p: {
   );
 }
 
+function FormExamplePicker(p: {
+  examples: unknown[];
+  select: (example: string) => void;
+}) {
+  const open = signal(false);
+  return (
+    <DropdownPopover
+      open={open()}
+      onOpenChange={(event) => open.set(event.open)}
+      align="end"
+      popupStyle={{ width: 200, padding: 5 }}
+      trigger={
+        <Button
+          title="选择示例值"
+          icon="chevron-down"
+          size={12}
+          style={{ width: 26, height: 28, paddingHorizontal: 0 }}
+        />
+      }
+    >
+      <Scroll style={{ maxHeight: 166 }}>
+        <If when={!p.examples.length}>
+          {() => (
+            <Label color={colors().muted} style={{ padding: 6 }}>
+              暂无示例
+            </Label>
+          )}
+        </If>
+        <Each of={p.examples}>
+          {(item) => (
+            <Button
+              label={dump(item())}
+              style={{ justifyContent: "flex-start" }}
+              onPress={() => {
+                p.select(dump(item()));
+                open.set(false);
+              }}
+            />
+          )}
+        </Each>
+      </Scroll>
+    </DropdownPopover>
+  );
+}
+
 export function MockFieldSettings(p: {
   id: string;
   node: RecordData | boolean;
   required: boolean;
   property: boolean;
+  formField?: "text" | "file";
   functions?: RecordData[];
   apply: (node: any, required: boolean) => void;
 }) {
@@ -328,6 +379,7 @@ export function MockFieldSettings(p: {
   const data = signal<RecordData>({}),
     required = signal(false);
   const texts = signal<Record<string, string>>({});
+  const customFormat = signal(false);
   const patch = (values: RecordData) => data.set({ ...data(), ...values });
   const keywords = [
     "const",
@@ -340,6 +392,7 @@ export function MockFieldSettings(p: {
   const optionalFields = ["const", "enum"];
   function loadBasic(node: RecordData) {
     data.set(node);
+    customFormat.set(false);
     texts.set(
       Object.fromEntries(
         keywords
@@ -453,6 +506,226 @@ export function MockFieldSettings(p: {
     );
   };
 
+  const typePicker = () => (
+    <Choice
+      label={p.formField ? "参数数据类型" : "字段类型"}
+      disabled={p.formField === "file"}
+      options={mockChoices(
+        (p.formField === "file"
+          ? ["file"]
+          : p.formField
+            ? formSchemaTypes
+            : mockFieldTypes
+        ).map((type) => [type, type]),
+      )}
+      value={p.formField === "file" ? "file" : modelType(data())}
+      valueColor={p.formField ? formTypeColor : undefined}
+      style={
+        p.formField
+          ? { backgroundColor: colors().bg, borderRadius: 4, height: 29 }
+          : undefined
+      }
+      change={(value) => {
+        data.set(changeMockFieldType(data(), value));
+        texts.set({});
+        customFormat.set(false);
+      }}
+    />
+  );
+  const presence = () => (
+    <View style={{ ...row, flexWrap: "wrap", gap: p.formField ? 9 : 5 }}>
+      <Label size={12}>{caption("必需")}</Label>
+      <Toggle
+        compact
+        label="必需"
+        disabled={!p.property}
+        checked={required()}
+        change={required.set}
+      />
+      <Label size={12}>{caption("是否为空")}</Label>
+      <Toggle
+        compact
+        label="是否为空"
+        disabled={!data().type || modelType(data()) === "null"}
+        checked={isNullable(data())}
+        change={(nullable) => data.set(setNullable(data(), nullable))}
+      />
+    </View>
+  );
+  const enumToggles = () => (
+    <View style={{ ...row, flexWrap: "wrap", gap: 12 }}>
+      <Each of={p.formField ? ["enum", "const"] : optionalFields}>
+        {(key) => (
+          <View style={{ ...row, gap: 4 }}>
+            <Label size={12}>
+              {caption(key() === "enum" ? "枚举" : "常量")}
+            </Label>
+            <Toggle
+              compact
+              label={key() === "enum" ? "枚举" : "常量"}
+              checked={Object.hasOwn(texts(), key())}
+              change={(checked) => {
+                const next = { ...texts() };
+                if (checked) next[key()] = key() === "enum" ? '[""]' : "null";
+                else delete next[key()];
+                texts.set(next);
+              }}
+            />
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+  const mockInput = () => (
+    <View style={{ ...row, gap: 5 }}>
+      <Field
+        label="字段 Mock 表达式"
+        placeholder={data()["x-local-mock-function"]?.name || "Mock"}
+        value={data()["x-schema-mock"] || ""}
+        change={(mock) => {
+          const next: RecordData = { ...data(), "x-schema-mock": mock };
+          delete next["x-local-mock-function"];
+          data.set(next);
+        }}
+        style={{ flex: 1, minWidth: 0, height: p.formField ? 29 : 32 }}
+      />
+      <MockValueMenu
+        type={modelType(data())}
+        functions={p.functions}
+        apply={(mock) => {
+          const next: RecordData = { ...data(), "x-schema-mock": mock };
+          delete next["x-local-mock-function"];
+          data.set(next);
+        }}
+        applyFunction={(spec) => {
+          const next: RecordData = { ...data(), "x-local-mock-function": spec };
+          delete next["x-schema-mock"];
+          data.set(next);
+        }}
+      />
+    </View>
+  );
+  const formatOptions = () => formFormats[modelType(data())] || [];
+  const customFormatOption = "__custom_format__";
+  const formOrder = [
+    "example",
+    "default",
+    "format",
+    "minLength",
+    "maxLength",
+    "pattern",
+    "minimum",
+    "maximum",
+    "multipleOf",
+    "minItems",
+    "maxItems",
+    "minProperties",
+    "maxProperties",
+    "enum",
+    "const",
+  ];
+  const formLabels: Record<string, string> = {
+    example: "示例值",
+    default: "默认值",
+    minLength: "最小长度",
+    maxLength: "最大长度",
+    format: "Format",
+    pattern: "Pattern",
+  };
+  const formKeywords = () =>
+    formOrder.filter(
+      (key) =>
+        visibleKeywords().includes(key) ||
+        (key === "format" && formatOptions().length),
+    );
+  const presetExamples = () => {
+    const stored = Array.isArray(data().examples) ? data().examples : [];
+    try {
+      const values = JSON.parse(texts().enum || "[]");
+      return Array.isArray(values) ? [...stored, ...values] : stored;
+    } catch {
+      return stored;
+    }
+  };
+  function formKeyword(key: string) {
+    return (
+      <View
+        style={{
+          gap: 3,
+          width: ["example", "pattern", "enum", "const"].includes(key)
+            ? "100%"
+            : "48%",
+        }}
+      >
+        <Label size={12} color={colors().muted}>
+          {caption(formLabels[key] || fields[key])}
+        </Label>
+        <If
+          when={key === "format"}
+          else={
+            <View style={{ ...row, gap: 2 }}>
+              <Field
+                label={fields[key]}
+                value={texts()[key] || ""}
+                change={(text) => changeText(key, text)}
+                placeholder={key === "pattern" ? "^[A-Za-z0-9_-]+" : undefined}
+                style={{ flex: 1, height: 29 }}
+              />
+              <If when={key === "example"}>
+                {() => (
+                  <FormExamplePicker
+                    examples={presetExamples()}
+                    select={(value) => changeText(key, value)}
+                  />
+                )}
+              </If>
+            </View>
+          }
+        >
+          {() => (
+            <>
+              <Choice
+                label="选择格式"
+                value={
+                  customFormat() ? customFormatOption : texts().format || ""
+                }
+                options={[
+                  { value: "", label: "请选择" },
+                  ...formatOptions().map((value) => ({ value, label: value })),
+                  ...(texts().format &&
+                  !formatOptions().includes(texts().format)
+                    ? [{ value: texts().format, label: texts().format }]
+                    : []),
+                  { value: customFormatOption, label: "自定义格式…" },
+                ]}
+                style={{
+                  height: 29,
+                  backgroundColor: colors().bg,
+                  borderRadius: 4,
+                }}
+                popupMinWidth={178}
+                change={(value) => {
+                  customFormat.set(value === customFormatOption);
+                  if (value !== customFormatOption) changeText("format", value);
+                }}
+              />
+              <If when={customFormat()}>
+                {() => (
+                  <Field
+                    label="自定义格式"
+                    value={texts().format || ""}
+                    change={(text) => changeText("format", text)}
+                    style={{ height: 29 }}
+                  />
+                )}
+              </If>
+            </>
+          )}
+        </If>
+      </View>
+    );
+  }
+
   return (
     <DropdownPopover
       open={open()}
@@ -461,10 +734,18 @@ export function MockFieldSettings(p: {
         open.set(e.open);
       }}
       align="end"
-      popupStyle={{ ...popup(), padding: 10 }}
+      popupStyle={{
+        ...(p.formField
+          ? { width: Math.min(414, windowSize().width - 24) }
+          : popup()),
+        padding: 10,
+      }}
       trigger={
         <Button
-          id={"mock-field-settings-" + p.id}
+          id={
+            (p.formField ? "debug-form-settings-" : "mock-field-settings-") +
+            p.id
+          }
           title={caption("高级设置")}
           icon="env-settings"
           size={12}
@@ -490,138 +771,100 @@ export function MockFieldSettings(p: {
       }
     >
       <View testID="mock-field-settings-popover" style={{ gap: 8 }}>
-        <SegmentedTabs
-          items={tabs}
-          selected={tab()}
-          onSelect={selectTab}
-          label="字段高级设置"
-        />
+        <If when={!p.formField}>
+          {() => (
+            <SegmentedTabs
+              items={tabs}
+              selected={tab()}
+              onSelect={selectTab}
+              label="字段高级设置"
+            />
+          )}
+        </If>
         <If
           when={tab() === "source"}
           else={
             <Scroll
-              style={{ height: Math.min(385, windowSize().height * 0.47) }}
+              style={
+                p.formField
+                  ? { maxHeight: Math.min(420, windowSize().height * 0.62) }
+                  : { height: Math.min(385, windowSize().height * 0.47) }
+              }
             >
               <View style={{ gap: 8, padding: 4 }}>
-                <Choice
-                  label="字段类型"
-                  options={mockChoices(
-                    mockFieldTypes.map((type) => [type, type]),
-                  )}
-                  value={modelType(data())}
-                  change={(value) => {
-                    data.set(changeMockFieldType(data(), value));
-                    texts.set({});
-                  }}
-                />
-                <View style={{ ...row, flexWrap: "wrap", gap: 5 }}>
-                  <Label size={12}>{caption("必需")}</Label>
-                  <Toggle
-                    compact
-                    label="必需"
-                    disabled={!p.property}
-                    checked={required()}
-                    change={required.set}
-                  />
-                  <Label size={12}>{caption("是否为空")}</Label>
-                  <Toggle
-                    compact
-                    label="是否为空"
-                    disabled={!data().type || modelType(data()) === "null"}
-                    checked={isNullable(data())}
-                    change={(nullable) =>
-                      data.set(setNullable(data(), nullable))
-                    }
-                  />
-                  <Each of={optionalFields}>
-                    {(key) => (
-                      <View style={row}>
-                        <Label size={12}>
-                          {caption(key() === "enum" ? "枚举" : "常量")}
-                        </Label>
-                        <Toggle
-                          compact
-                          label={key() === "enum" ? "枚举" : "常量"}
-                          checked={Object.hasOwn(texts(), key())}
-                          change={(checked) => {
-                            const next = { ...texts() };
-                            if (checked)
-                              next[key()] = key() === "enum" ? '[""]' : "null";
-                            else delete next[key()];
-                            texts.set(next);
-                          }}
-                        />
+                {typePicker()}
+                <If
+                  when={p.formField}
+                  else={
+                    <>
+                      <View style={{ ...row, flexWrap: "wrap", gap: 5 }}>
+                        {presence()}
+                        {enumToggles()}
                       </View>
-                    )}
-                  </Each>
-                </View>
-                <View style={{ ...row, gap: 5 }}>
-                  <Field
-                    label="字段 Mock 表达式"
-                    placeholder={
-                      data()["x-local-mock-function"]?.name || "Mock"
-                    }
-                    value={data()["x-schema-mock"] || ""}
-                    change={(mock) => {
-                      const next: RecordData = {
-                        ...data(),
-                        "x-schema-mock": mock,
-                      };
-                      delete next["x-local-mock-function"];
-                      data.set(next);
-                    }}
-                    style={{ flex: 1, minWidth: 0 }}
-                  />
-                  <MockValueMenu
-                    type={modelType(data())}
-                    functions={p.functions}
-                    apply={(mock) => {
-                      const next: RecordData = {
-                        ...data(),
-                        "x-schema-mock": mock,
-                      };
-                      delete next["x-local-mock-function"];
-                      data.set(next);
-                    }}
-                    applyFunction={(spec) => {
-                      const next: RecordData = {
-                        ...data(),
-                        "x-local-mock-function": spec,
-                      };
-                      delete next["x-schema-mock"];
-                      data.set(next);
-                    }}
-                  />
-                </View>
-                <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
-                  <Each of={visibleKeywords()} key={(key) => key}>
-                    {(key) => (
+                      {mockInput()}
+                      <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+                        <Each of={visibleKeywords()} key={(key) => key}>
+                          {(key) => (
+                            <View
+                              style={{
+                                gap: 3,
+                                width: optionalFields.includes(key())
+                                  ? "100%"
+                                  : "48%",
+                              }}
+                            >
+                              <Label size={12} color={colors().secondary}>
+                                {caption(fields[key()])}
+                              </Label>
+                              <Field
+                                label={fields[key()]}
+                                value={texts()[key()] || ""}
+                                change={(text) => changeText(key(), text)}
+                              />
+                            </View>
+                          )}
+                        </Each>
+                      </View>
+                      <Field
+                        label="字段描述"
+                        placeholder="字段描述"
+                        value={data().description || ""}
+                        change={(description) => patch({ description })}
+                      />
+                    </>
+                  }
+                >
+                  {() => (
+                    <>
+                      {presence()}
                       <View
                         style={{
-                          gap: 3,
-                          width: optionalFields.includes(key())
-                            ? "100%"
-                            : "48%",
+                          borderBottomWidth: 1,
+                          borderColor: colors().line,
+                        }}
+                      />
+                      {enumToggles()}
+                      <View style={{ gap: 3 }}>
+                        <Label size={12} color={colors().muted}>
+                          Mock
+                        </Label>
+                        {mockInput()}
+                      </View>
+                      <View
+                        style={{
+                          ...row,
+                          alignItems: "flex-start",
+                          flexWrap: "wrap",
+                          gap: 7,
                         }}
                       >
-                        <Label size={12} color={colors().secondary}>
-                          {caption(fields[key()])}
-                        </Label>
-                        <Field
-                          label={fields[key()]}
-                          value={texts()[key()] || ""}
-                          change={(text) => changeText(key(), text)}
-                        />
+                        <Each of={formKeywords()} key={(key) => key}>
+                          {(key) => formKeyword(key())}
+                        </Each>
                       </View>
-                    )}
-                  </Each>
-                </View>
-                <Field
-                  label="字段描述"
-                  placeholder="字段描述"
-                  value={data().description || ""}
-                  change={(description) => patch({ description })}
-                />
+                    </>
+                  )}
+                </If>
               </View>
             </Scroll>
           }
@@ -648,6 +891,18 @@ export function MockFieldSettings(p: {
           )}
         </If>
         <View style={{ ...row, justifyContent: "flex-end", gap: 7 }}>
+          <If when={p.formField}>
+            {() => (
+              <View style={{ flex: 1, alignItems: "flex-start" }}>
+                <Button
+                  label={tab() === "basic" ? "编辑源码" : "基础设置"}
+                  onPress={() =>
+                    selectTab(tab() === "basic" ? "source" : "basic")
+                  }
+                />
+              </View>
+            )}
+          </If>
           <Button label={caption("取消")} onPress={() => open.set(false)} />
           <Button
             id="mock-field-settings-apply"

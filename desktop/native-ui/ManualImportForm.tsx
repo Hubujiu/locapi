@@ -1,5 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { cleanup, keymap, reduceMotion, Scroll, View, windowSize } from "nsh";
+import { cleanup, keymap, Scroll, View, windowSize } from "nsh";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog } from "nsh/base";
 import { localImportModes } from "../../src/shared/local-import-modes.js";
 import {
@@ -69,7 +70,7 @@ export function ManualImportForm(p: {
     <Dialog
       testID="manual-import-dialog"
       accessibilityLabel={caption("导入项目（手动）")}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnEscape={false}
       closeOnBackdropPress={!p.busy}
       onOpenChange={(e) => {
@@ -83,9 +84,14 @@ export function ManualImportForm(p: {
         top: (size().height - height()) / 2,
         width: width(),
         height: height(),
-        ...dialogSurfaceStyle(),
       }}
     >
+      <OriginSpringSurface
+        origin="center center"
+        fromScale={0.94}
+        offsetY={10}
+        style={{ flex: 1, minHeight: 0, ...dialogSurfaceStyle() }}
+      >
       <DialogHeader
         id="manual-import-header"
         title={caption("导入项目（手动）")}
@@ -264,6 +270,7 @@ export function ManualImportForm(p: {
           onPress={p.submit}
         />
       </View>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

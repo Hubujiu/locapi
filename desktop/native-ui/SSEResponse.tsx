@@ -20,6 +20,7 @@ import {
 } from "../../src/shared/sse-aggregation.js";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import { WirePanelTabs } from "./WirePanelTabs";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { WireResponseCode as ResponseCode } from "./WireResponseCode";
 import {
   Button,
@@ -197,7 +198,7 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
           }}
         >
           <Label bold>{caption("事件列表")}</Label>
-          <Label size={11} color={colors().muted}>
+          <Label size={11} tabular color={colors().muted}>
             {events().length} {caption("条")}
           </Label>
         </View>
@@ -276,7 +277,7 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
                     >
                       <Glyph name="info" size={12} color={colors().muted} />
                     </View>
-                    <Label size={10} color={colors().muted}>
+                    <Label size={10} tabular color={colors().muted}>
                       {receivedAt()}
                     </Label>
                   </View>
@@ -303,28 +304,16 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
             borderColor: colors().line,
           }}
         >
-          <View
-            role="group"
-            accessibilityLabel={caption("正文视图")}
-            style={row}
-          >
-            <Button
-              id="sse-event-view"
-              label={caption("事件详情")}
-              pressed={!aggregate()}
-              selected={!aggregate()}
-              style={{ height: 26, paddingHorizontal: 6 }}
-              onPress={() => aggregate.set(false)}
-            />
-            <Button
-              id="sse-aggregate-view"
-              label={caption("消息聚合")}
-              pressed={aggregate()}
-              selected={aggregate()}
-              style={{ height: 26, paddingHorizontal: 6 }}
-              onPress={() => aggregate.set(true)}
-            />
-          </View>
+          <SegmentedTabs
+            compact
+            label="正文视图"
+            items={[
+              { key: "event", label: "事件详情", id: "sse-event-view" },
+              { key: "aggregate", label: "消息聚合", id: "sse-aggregate-view" },
+            ]}
+            selected={aggregate() ? "aggregate" : "event"}
+            onSelect={(key) => aggregate.set(key === "aggregate")}
+          />
           <Label size={11} color={colors().muted}>
             {pretty() === null ? caption("文本") : "JSON"}
           </Label>

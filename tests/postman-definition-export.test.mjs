@@ -72,10 +72,7 @@ function exported(p, args = input) {
     acceptedDependencies: preview.scope.dependencies,
   });
 }
-test("Postman definition passes official pinned schema while retaining literal request values", async () => {
-  const p = make(),
-    before = structuredClone(p),
-    output = exported(p).document;
+async function assertCollectionSchema(document) {
   const ajv = addFormats(new Ajv({ strict: false }));
   const schema = JSON.parse(
     await readFile(
@@ -86,7 +83,13 @@ test("Postman definition passes official pinned schema while retaining literal r
     ),
   );
   const validate = ajv.compile(schema);
-  assert.equal(validate(output), true, JSON.stringify(validate.errors));
+  assert.equal(validate(document), true, JSON.stringify(validate.errors));
+}
+test("Postman definition passes official pinned schema while retaining literal request values", async () => {
+  const p = make(),
+    before = structuredClone(p),
+    output = exported(p).document;
+  await assertCollectionSchema(output);
   assert.deepEqual(
     output.item[0].item.map((i) => i.name),
     ["One", "Two"],
@@ -107,15 +110,14 @@ test("Postman definition passes official pinned schema while retaining literal r
   );
   assert.equal(preview.omittedConfiguration.independentlyReplayable, false);
 });
-test("definition subset fails closed for nonrepresentable policies, unknown fields, media, duplicates and order", () => {
+test("definition subset fails closed for nonrepresentable policies, unknown fields, media and duplicates", () => {
   const changes = [
     (r) => (r.beforeScript = 'pm.test("x",()=>{})'),
     (r) => (r.after = [{ type: "script" }]),
-    (r) => (r.auth = { type: "bearer", token: "x" }),
+    (r) => (r.auth = { type: "oauth2", token: "x" }),
     (r) => (r.timeout = 30000),
     (r) => (r.proxy = "http://proxy.invalid"),
     (r) => (r.tls = { rejectUnauthorized: false }),
-    (r) => (r.bodyType = "json"),
     (r) => (r.bodyType = "form-data"),
     (r) => (r.bodyType = "binary"),
     (r) => (r.bodyDynamic = { x: { source: "value" } }),
@@ -151,10 +153,6 @@ test("definition subset fails closed for nonrepresentable policies, unknown fiel
     p.settings = settings;
     assert.throws(() => exported(p));
   }
-  const order = make();
-  order.requests.reverse();
-  order.requests[0].folder = "";
-  assert.throws(() => exported(order, { format, selection: { mode: "all" } }));
   assert.throws(() =>
     exported(make(), {
       format,
@@ -284,19 +282,6 @@ test("literal colon path has a real import wire mismatch and is now refused, whi
         ],
       }),
     );
-  assert.throws(() =>
-    exportPostmanDefinition({
-      name: "Refuse",
-      folders: [],
-      requests: [
-        normalizeRequest({
-          name: "Refuse",
-          url: "{{baseUrl}}/safe",
-          bodyType: "none",
-        }),
-      ],
-    }),
-  );
   assert.equal(paths.length, count);
   // An ordinary variable can introduce a new colon-leading segment after resolution;
   // the exporter does not resolve it and conservatively refuses the whole URL template.
@@ -325,5 +310,101 @@ test("literal colon path has a real import wire mismatch and is now refused, whi
     await executeRequest(restored.requests[0]);
     assert.equal(paths.at(-1), paths.at(-2));
     assert.equal(paths.at(-1), suffix);
+  }
+});
+
+test("exports ordinary JSON, form and auth requests with folder and URL structure", async () => {
+  const p = make();
+  p.settings.folderDisplayNames = { Accounts: "Customer accounts" };
+  p.settings.folderDescriptions = { Accounts: "Account requests" };
+  p.requests[0] = normalizeRequest({
+    ...p.requests[0],
+    url: "{{baseUrl}}/users/{user-id}.json",
+    query: [
+      { key: "filter", value: "a b" },
+      { key: "skip", value: "ignore", enabled: false },
+    ],
+    path: [{ key: "user-id", value: "sample" }],
+    bodyType: "json",
+    auth: { type: "bearer", token: "{{accessToken}}" },
+  });
+  p.requests.splice(
+    1,
+    0,
+    normalizeRequest({
+      id: "form",
+      name: "Form",
+      method: "POST",
+      url: "https://example.invalid/form",
+      bodyType: "urlencoded",
+      form: [{ key: "name", value: "Alice", type: "text" }],
+      auth: { type: "basic", username: "alice", password: "sample" },
+    }),
+  );
+  p.requests.push(
+    normalizeRequest({
+      id: "multipart",
+      name: "Multipart",
+      method: "POST",
+      url: "https://example.invalid/multipart",
+      bodyType: "form-data",
+      form: [
+        {
+          key: "metadata",
+          value: "{}",
+          type: "text",
+          contentType: "application/json",
+        },
+      ],
+      auth: { type: "apiKey", key: "X-Key", value: "sample", in: "header" },
+    }),
+  );
+  const { document } = exported(p, { format, selection: { mode: "all" } });
+  await assertCollectionSchema(document);
+  assert.deepEqual(
+    document.item.map((item) => item.name),
+    ["Customer accounts", "Form", "Multipart", "Empty"],
+  );
+  assert.equal(document.item[0].description, "Account requests");
+  assert.deepEqual(
+    document.item[0].item.map((item) => item.name),
+    ["One", "Two"],
+  );
+  assert.deepEqual(document.item[0].item[0].request.url, {
+    raw: "{{baseUrl}}/users/:user-id.json?filter=a+b",
+    host: ["{{baseUrl}}"],
+    path: ["users", ":user-id.json"],
+    query: [
+      { key: "filter", value: "a b" },
+      { key: "skip", value: "ignore", disabled: true },
+    ],
+    variable: [{ key: "user-id", value: "sample" }],
+  });
+  assert.equal(
+    document.item[0].item[0].request.body.options.raw.language,
+    "json",
+  );
+  assert.equal(document.item[1].request.body.mode, "urlencoded");
+  assert.equal(
+    document.item[2].request.body.formdata[0].contentType,
+    "application/json",
+  );
+  const restored = { requests: [], environments: [], settings: {} };
+  importIntoProject(restored, document);
+  for (const expected of p.requests) {
+    const actual = restored.requests.find(
+      (item) => item.name === expected.name,
+    );
+    for (const key of ["url", "bodyType", "body", "auth"])
+      assert.deepEqual(actual[key], expected[key]);
+    for (const key of ["path", "query", "form"]) {
+      const values = (item) =>
+        item[key].map(({ key, value, enabled }) => [
+          key,
+          value,
+          enabled !== false,
+        ]);
+      assert.deepEqual(values(actual), values(expected));
+    }
   }
 });

@@ -1,12 +1,15 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
+import { modelFolderPath, orderedModelItems } from "../../src/shared/model-folders.js";
+import { removeEmptyModelFolder } from "../../src/shared/model-folder-actions.js";
 import { Toggle } from "./SettingRow";
 import { DataModels } from "./DataModels";
+import { PagePagination, SearchField } from "./primitives";
 import {
   Scroll,
   View,
   cleanup,
-  effect,
+  computed,
   signal,
   windowSize,
   type JSX,
@@ -36,8 +39,11 @@ import { ShareWindow } from "./ShareWindow";
 import { DictionaryEntry } from "./DictionaryEntry";
 import { DatabaseConnection, DatabaseManager } from "./Database";
 import { identity } from "./dictionary-data";
+import { UnderlineTabs } from "./UnderlineTabs";
 import { adjacentTab } from "./DesignTabs";
-import { workspaceTabBarHeight } from "./WorkspaceTabs";
+import {
+  WorkspaceTabAdd, WorkspaceTabBar, type WorkspaceSectionTab,
+} from "./WorkspaceTabs";
 import type { Workspace, RecordData } from "./workspace";
 
 type Section =
@@ -52,12 +58,17 @@ const routes = [
   ["models", "数据模型", "model"],
 ] as const;
 
-export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
+export function DictionaryWorkspace(p: {
+  w: Workspace;
+  sidebarWidth?: number;
+  closeLibrary?: () => void;
+}) {
   const w = p.w,
     owner = w.project()!.id;
-  const folderCommand = signal(0);
+  const embedded = !!p.closeLibrary;
+  const folderCommand = signal<{ parentId?: string; edit?: RecordData } | null>(null);
   const section = signal<Section>("dictionary"),
-    menu = signal<"top" | "bottom" | null>(null),
+    menu = signal<"top" | "bottom" | "tabs" | null>(null),
     modelQuery = signal(""),
     tab = signal("custom"),
     search = signal<Record<string, string>>({ custom: "", builtin: "" });
@@ -97,6 +108,8 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
   const custom = (): RecordData[] => w.project()?.parameterDictionary || [],
     temp = (): RecordData[] => w.dictionaryCaptures()[owner] || [];
   const hasDraft = () => w.modelState.draft()?.owner === owner;
+  const modelTabs = () => w.modelState.tabs().filter((model) => model.owner === owner);
+  const collapsedFolders = signal<string[]>([]);
   const modelPage = () => section() === "models" || section() === "model-draft";
   let modelScroll:
     | { scrollTo: (options: { y: number; animated: boolean }) => void }
@@ -109,29 +122,17 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
     importButton: ViewRef | undefined,
     importField: ViewRef | undefined,
     requestSearchField: ViewRef | undefined;
-  const resourceTabs = new Map<Section, ViewRef>();
+  const resourceTabs = new Map<string, ViewRef>();
   const modelReturn = signal<Section>("models");
   const focusModelName = signal(true);
-  let revealTimer: ReturnType<typeof setTimeout> | undefined;
   let sourceFocusTimer: ReturnType<typeof setTimeout> | undefined;
-  function revealResourceTab() {
-    if (revealTimer) clearTimeout(revealTimer);
-    revealTimer = setTimeout(() => {
-      resourceTabs.get(activeSection())?.reveal({
-        horizontal: "nearest",
-        vertical: "nearest",
-        animated: false,
-      });
-    }, 0);
-  }
   cleanup(() => {
     alive = false;
-    if (revealTimer) clearTimeout(revealTimer);
     if (sourceFocusTimer) clearTimeout(sourceFocusTimer);
     ++revision;
   });
   const owns = () =>
-    alive && w.project()?.id === owner && w.pane() === "dictionary";
+    alive && w.project()?.id === owner && w.pane() === (embedded ? "apis" : "dictionary");
   function focusImportSource() {
     if (sourceFocusTimer) clearTimeout(sourceFocusTimer);
     const mode = format();
@@ -144,20 +145,21 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
     (tab() === "custom" ? custom() : builtinParameters).filter((e) =>
       matchesDictionarySearch(e, search()[tab()] || ""),
     );
-  const builtinPage = signal(1);
-  const builtinPageSize = signal(10);
+  const page = signal(1);
+  const pageSize = signal(10);
   const builtinEnabled = () => !!w.project()?.settings?.builtinDictionary;
-  const builtinPageCount = () => Math.max(1, Math.ceil(visible().length / builtinPageSize()));
-  const builtinStart = () => (builtinPage() - 1) * builtinPageSize();
-  const dictionaryRows = () => tab() === "builtin"
-    ? visible().slice(builtinStart(), builtinStart() + builtinPageSize())
+  const paginated = () => embedded || tab() === "builtin";
+  const pageCount = () => Math.max(1, Math.ceil(visible().length / pageSize()));
+  const currentPage = () => Math.min(page(), pageCount());
+  const pageStart = () => (currentPage() - 1) * pageSize();
+  const dictionaryRows = () => paginated()
+    ? visible().slice(pageStart(), pageStart() + pageSize())
     : visible();
   let dictionarySearchField: ViewRef | undefined;
-  const searchFocused = signal(false);
   const searchText = () => search()[tab()] || "";
   function searchDictionary(value: string) {
     search.set({ ...search(), [tab()]: value });
-    if (tab() === "builtin") builtinPage.set(1);
+    if (paginated()) page.set(1);
   }
   function clearDictionarySearch() {
     searchDictionary("");
@@ -204,55 +206,26 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
       input?.focus();
     };
     return (
-      <View
+      <SearchField
+        id="dictionary-model-search"
+        bind={(value) => (input = value)}
+        label="搜索模型名称、别名或目录"
+        placeholder="搜索名称、别名或目录"
+        value={modelQuery()}
+        change={(value) => {
+          modelQuery.set(value);
+          if (value.trim() && section() !== "models") move("models");
+        }}
+        cancel={modelQuery() ? clear : undefined}
+        clearId="dictionary-model-search-clear"
+        clearLabel="清空模型搜索"
+        onClear={clear}
         style={{
-          ...row,
           flex: small() ? undefined : 1,
-          minWidth: 0,
           maxWidth: small() ? 360 : undefined,
-          height: 32,
-          gap: 4,
-          paddingHorizontal: 8,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: cornerRadius,
           backgroundColor: colors().bg,
         }}
-      >
-        <Glyph name="search" size={14} color={colors().muted} />
-        <Field
-          id="dictionary-model-search"
-          bind={(value) => (input = value)}
-          label="搜索模型名称、别名或目录"
-          placeholder="搜索名称、别名或目录"
-          value={modelQuery()}
-          change={(value) => {
-            modelQuery.set(value);
-            if (value.trim() && section() !== "models") move("models");
-          }}
-          cancel={modelQuery() ? clear : undefined}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            height: 30,
-            paddingHorizontal: 0,
-            borderWidth: 0,
-            backgroundColor: "transparent",
-          }}
-        />
-        <If when={modelQuery()}>
-          {() => (
-            <Button
-              id="dictionary-model-search-clear"
-              title="清空模型搜索"
-              icon="close"
-              size={12}
-              onPress={clear}
-              style={{ width: 24, height: 24, paddingHorizontal: 0 }}
-            />
-          )}
-        </If>
-      </View>
+      />
     );
   }
   function edit(entry: RecordData = {}, temporary = false) {
@@ -429,36 +402,67 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
     modal.set("preview");
   }
   function switchTab(v: string, focus = false) {
+    if (embedded && v !== tab()) page.set(1);
     tab.set(v);
     if (focus) refs[v]?.focus();
   }
   const activeSection = () =>
     section() === "database" ? "database-manager" : section();
-  const resourcePages = (): Section[] => [
-    ...routes.map(([page]) => page),
-    ...(hasDraft() ? ["model-draft" as const] : []),
-  ];
+  const modelKey = (key: string) => "model:" + key;
+  const activeResourceKey = () => activeSection() === "model-draft"
+    ? modelKey(w.modelState.active()) : activeSection();
   function focusResource(page: Section) {
     move(page, false);
     requestAnimationFrame(() => {
-      if (owns() && activeSection() === page) resourceTabs.get(page)?.focus();
+      if (owns() && activeSection() === page) resourceTabs.get(activeResourceKey())?.focus();
+    });
+  }
+  function selectResource(key: string) {
+    if (key.startsWith("model:")) {
+      w.modelState.active.set(key.slice("model:".length));
+      focusResource("model-draft");
+    } else focusResource(key as Section);
+  }
+  function restoreModelTab() {
+    if (section() === "model-draft") focusResource(hasDraft() ? "model-draft" : "models");
+  }
+  async function closeModelTabs(keys: string[]) {
+    if (await w.modelState.close(w, keys) && owns()) restoreModelTab();
+  }
+  function tabAction(action: string) {
+    w.act(async () => {
+      if (action === "save") {
+        w.modelState.applyAll(w);
+        await w.save();
+        return;
+      }
+      const selectedKey = activeResourceKey();
+      const targets = modelTabs().filter((tab) => action !== "close-others" || modelKey(tab.key) !== selectedKey);
+      await closeModelTabs(targets.map((tab) => tab.key));
     });
   }
   function openModelDraft() {
     const current = activeSection();
     if (current !== "model-draft") modelReturn.set(current);
+    if (!w.modelState.draft()?.base) modelQuery.set("");
     move("model-draft");
+  }
+  async function openModel(model: RecordData | null = null, folderId = "") {
+    if (await w.modelState.begin(w, model, folderId) && owns()) {
+      if (folderId) collapsedFolders.set(collapsedFolders().filter((id) => id !== folderId));
+      openModelDraft();
+    }
+  }
+  function openModelFolder(command: { parentId?: string; edit?: RecordData } = {}) {
+    move("models");
+    if (!command.edit) modelQuery.set("");
+    if (command.parentId) collapsedFolders.set(collapsedFolders().filter((id) => id !== command.parentId));
+    folderCommand.set(command);
   }
   const modelBackLabel = () =>
     modelReturn() === "models" ? "返回数据模型"
       : modelReturn() === "database-manager" ? "返回数据库管理"
         : "返回数据字典";
-  effect(() => {
-    void activeSection();
-    void paneWidth();
-    void points(100);
-    revealResourceTab();
-  });
   const nav = (
     page: (typeof routes)[number][0],
     label: string,
@@ -478,7 +482,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
       }
     />
   );
-  function picker(where: "top" | "bottom") {
+  function picker(where: "top" | "bottom" | "tabs", compact = false) {
     const width = signal<number>();
     return (
       <DropdownMenu
@@ -486,10 +490,12 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
         open={menu() === where}
         onOpenChange={(e) => menu.set(e.open ? where : null)}
         trigger={
-          where === "top" ? (
+          where === "tabs" ? (
+            <WorkspaceTabAdd id="dictionary-tab-create" title="新建标签页" compact={compact} />
+          ) : where === "top" ? (
             <Button
               id="dictionary-create"
-              title="新建模型或目录"
+              title="新建字典工作区资源"
               icon="add"
               primary
               expanded={menu() === where}
@@ -497,52 +503,41 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
             />
           ) : (
             <Button
+              id="dictionary-create-bottom"
               label="＋ 新建"
               outline
               expanded={menu() === where}
               onLayout={(e) => width.set(e.bounds.size.width)}
-              style={{ height: 32, marginTop: 8, borderStyle: "dashed" }}
+              style={{ height: 32, marginTop: sidebarRowGap, borderStyle: "dashed" }}
             />
           )
         }
         popupStyle={{
-          width: where === "top" ? 136 : width(),
-          padding: 4,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: cornerRadius,
-          backgroundColor: colors().surface,
-          boxShadow: colors().shadow,
+          width: where === "bottom" ? width() : 180,
         }}
       >
         <Each
           of={[
-            [
-              "新建数据模型",
-              () => {
-                void w.modelState.begin(w).then((opened) => {
-                  if (opened && owns()) openModelDraft();
-                });
-              },
-            ],
-            [
-              "新建模型目录",
-              () => {
-                move("models");
-                folderCommand.set(folderCommand() + 1);
-              },
-            ],
+            ["新建数据模型", "model", () => w.act(() => openModel())],
+            ["新建模型目录", "folder", () => openModelFolder()],
+            ["新建数据字段", "dictionary", () => {
+              move("dictionary");
+              switchTab("custom");
+              edit();
+            }],
+            ["新建数据库连接", "▥", () => move("database")],
           ] as const}
           key={(action) => action[0]}
         >
           {(action) => (
             <DropdownItem
               accessibilityLabel={action()[0]}
-              onSelect={() => action()[1]()}
-              style={{ padding: 6, borderRadius: cornerRadius }}
+              onSelect={() => action()[2]()}
+              style={{ ...row, gap: 7, padding: 7, borderRadius: cornerRadius }}
               hoverStyle={{ backgroundColor: colors().hover }}
               focusVisibleStyle={{ backgroundColor: colors().soft }}
             >
+              <Glyph name={action()[1]} size={14} />
               <Label>{action()[0]}</Label>
             </DropdownItem>
           )}
@@ -552,24 +547,32 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
   }
   function table() {
     const stacked = () => compact() && tab() === "custom";
+    const customColumns = () => embedded && tab() === "custom" && !stacked();
     const columns = () => ({
       key: compact()
         ? { flex: 1, minWidth: 0 }
         : { width: points(200), flexShrink: 0 },
       description: { flex: 1.2, minWidth: 0 },
+      type: { width: points(90), flexShrink: 0 },
       value: { flex: 1, minWidth: 0 },
       actions: { width: points(92), flexShrink: 0 },
     });
     const cells = { ...row, paddingHorizontal: 8, gap: 8 };
     return (
       <View
-        style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}
+        style={{
+          borderWidth: 1,
+          borderColor: colors().line,
+          borderRadius: cornerRadius + 1,
+          backgroundColor: colors().bg,
+          overflow: "hidden",
+        }}
       >
         <View
           style={{
             ...cells,
             minHeight: 35,
-            backgroundColor: tab() === "builtin" ? colors().panel : undefined,
+            backgroundColor: colors().subtle,
             borderBottomWidth: 1,
             borderColor: colors().line,
           }}
@@ -577,14 +580,15 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
           <Label bold style={columns().key}>
             参数名称
           </Label>
-          <Label bold style={columns().description}>
-            参数描述
-          </Label>
+          <Label bold style={columns().description}>{customColumns() ? "备注名" : "参数描述"}</Label>
+          <If when={customColumns()}>
+            {() => <Label bold style={columns().type}>字段类型</Label>}
+          </If>
           <If when={tab() === "custom" && !stacked()}>
             {() => (
               <>
                 <Label bold style={columns().value}>
-                  参数值
+                  {customColumns() ? "默认值" : "参数值"}
                 </Label>
                 <Label bold style={columns().actions}>
                   操作
@@ -596,13 +600,13 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
         <Each of={dictionaryRows()} key={(v) => v.id}>
           {(v) => (
             <View
-              hoverStyle={tab() === "builtin" ? { backgroundColor: colors().hover } : undefined}
+              hoverStyle={embedded || tab() === "builtin" ? { backgroundColor: colors().hover } : undefined}
               style={{
                 gap: 4,
                 paddingVertical: 7,
                 borderBottomWidth: 1,
                 borderColor: colors().line,
-                minHeight: 42,
+                minHeight: embedded ? 36 : 42,
               }}
             >
               <View style={cells}>
@@ -618,7 +622,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
                     <Label wrap style={{ flexShrink: 1, minWidth: 0 }}>
                       {v().key}
                     </Label>
-                    <Label
+                    <If when={!customColumns()}>{() => <Label
                       size={11}
                       color={colors().blue}
                       style={{
@@ -628,9 +632,9 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
                       }}
                     >
                       {v().type}
-                    </Label>
+                    </Label>}</If>
                   </View>
-                  <If when={tab() === "custom" && v().note}>
+                  <If when={tab() === "custom" && !customColumns() && v().note}>
                     {() => (
                       <Label wrap size={12} color={colors().muted}>
                         {v().note}
@@ -639,13 +643,16 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
                   </If>
                 </View>
                 <Label wrap style={columns().description}>
-                  {v().description || ""}
+                  {customColumns() ? v().note || "" : v().description || ""}
                 </Label>
+                <If when={customColumns()}>
+                  {() => <Label style={columns().type} color={colors().muted}>{v().type}</Label>}
+                </If>
                 <If when={tab() === "custom" && !stacked()}>
                   {() => (
                     <>
                       <Label wrap style={columns().value}>
-                        {JSON.stringify(dictionaryValue(v()))}
+                        {customColumns() ? (JSON.stringify(v().default) ?? "") : JSON.stringify(dictionaryValue(v()))}
                       </Label>
                       <View style={columns().actions}>{actions(v())}</View>
                     </>
@@ -681,131 +688,222 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
       </View>
     );
   }
-  function resourceTab(page: Section, label: string, icon: string) {
+  function heading() {
+    const openTabs = (): WorkspaceSectionTab[] => modelTabs().map((model) => ({
+      key: modelKey(model.key),
+      id: "dictionary-resource-model-" + model.key,
+      kind: "section",
+      name: model.alias.trim() || model.name.trim() || "未命名模型",
+      icon: small() ? undefined : "model",
+      draft: model.changed,
+    }));
+    const items = (): WorkspaceSectionTab[] => [
+      ...routes.map(([page, label, icon]) => ({
+        key: page,
+        id: "dictionary-resource-" + page,
+        kind: "section" as const,
+        name: page === "models" ? "全部模型" : label,
+        title: "切换到" + (page === "models" ? "全部模型" : label),
+        icon: small() ? undefined : icon,
+      })),
+      ...openTabs(),
+    ];
     return (
-      <Button
-        id={"dictionary-resource-" + page}
-        bind={(node) => {
-          if (node) resourceTabs.set(page, node);
-          else resourceTabs.delete(page);
-          if (page === activeSection()) revealResourceTab();
+      <WorkspaceTabBar
+        id="dictionary-resource-tabs"
+        label="字典工作区"
+        compact={windowSize().width <= 650}
+        tabs={items()}
+        actionTabs={openTabs()}
+        active={activeResourceKey()}
+        bindSwitch={(key, node) => {
+          if (node) resourceTabs.set(key, node);
+          else resourceTabs.delete(key);
         }}
-        title={"切换到" + label}
-        role="tab"
-        tabStop={activeSection() === page}
-        selected={activeSection() === page}
-        icon={small() ? undefined : icon}
-        label={label}
-        style={{
-          height: 32,
-          paddingHorizontal: small() ? 8 : 12,
-          backgroundColor:
-            activeSection() === page ? colors().bg : "transparent",
-          borderBottomLeftRadius: 0,
-          borderBottomRightRadius: 0,
-          borderBottomWidth: 2,
-          borderColor: activeSection() === page ? colors().blue : "transparent",
+        select={(item) => selectResource(item.key)}
+        move={(key, item) => {
+          const target = adjacentTab(items().map((entry) => entry.key), item.key, key);
+          if (target) selectResource(target);
         }}
-        onKey={(key) => {
-          const target = adjacentTab(resourcePages(), page, key) as Section | null;
-          if (target) focusResource(target);
-        }}
-        onPress={() => focusResource(page)}
+        canClose={(item) => item.key.startsWith("model:")}
+        close={(item) => w.act(() => closeModelTabs([item.key.slice("model:".length)]))}
+        add={(compact) => picker("tabs", compact)}
+        action={tabAction}
+        actions={["close-all", "close-others", "save"]}
       />
     );
   }
-  function heading() {
-    return (
-      <Scroll
-        horizontal
-        scrollbar={false}
-        testID="dictionary-resource-tabs"
-        style={{
-          height: workspaceTabBarHeight,
-          flexShrink: 0,
-          backgroundColor: colors().panel,
-        }}
-      >
-        <View
-          role="tablist"
-          accessibilityLabel="字典工作区"
-          style={{
-            ...row,
-            height: workspaceTabBarHeight,
-            gap: 2,
-            alignItems: "flex-end",
-          }}
-        >
-          {resourceTab(...routes[0])}
-          {resourceTab(...routes[1])}
-          {resourceTab(...routes[2])}
-          <If when={hasDraft()}>
-            {() => resourceTab("model-draft", "模型草稿", "model")}
-          </If>
-        </View>
-      </Scroll>
-    );
+
+  async function deleteModelFolder(folder: RecordData) {
+    const result = await confirmDialog.show({
+      title: "删除空模型目录",
+      description: "删除「" + folder.name + "」？",
+      actions: [
+        { id: "cancel", label: "取消", role: "cancel" },
+        { id: "delete", label: "删除", role: "destructive" },
+      ],
+    });
+    if (result.action !== "delete" || !owns()) return;
+    if (modelTabs().some((model) => model.folderId === folder.id))
+      throw Error("目录中仍有打开的模型，请先移动模型或关闭草稿");
+    const next = { ...w.project()! };
+    removeEmptyModelFolder(next, folder.id);
+    w.updateProject({ modelFolders: next.modelFolders });
   }
-  function dictionary() {
-    return (
-      <View style={{ paddingHorizontal: inset() }}>
-        <View
-          role="tablist"
-          accessibilityLabel="数据字典"
-          testID="dictionary-parameter-tabs"
-          style={{
-            ...row,
-            height: 55,
-            gap: 8,
-            alignItems: "flex-end",
-            borderBottomWidth: 1,
-            borderColor: colors().line,
-          }}
-        >
-          <Each
-            of={[
-              ["custom", "自定义"],
-              ["builtin", "系统内置"],
-            ]}
-          >
-            {(v) => (
-              <View
-                onKeyDown={(e) => {
-                  if (
-                    ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)
-                  )
-                    switchTab(
-                      e.key === "Home"
-                        ? "custom"
-                        : e.key === "End"
-                          ? "builtin"
-                          : tab() === "custom"
-                            ? "builtin"
-                            : "custom",
-                      true,
-                    );
-                }}
-              >
-                <Button
-                  role="tab"
-                  id={"dictionary-tab-" + v()[0]}
-                  bind={(el) => (refs[v()[0]] = el)}
-                  selected={tab() === v()[0]}
-                  label={v()[1]}
-                  style={{
-                    height: 42,
-                    borderRadius: 0,
-                    backgroundColor: "transparent",
-                    borderBottomWidth: 2,
-                    borderColor:
-                      tab() === v()[0] ? colors().blue : "transparent",
-                  }}
-                  onPress={() => switchTab(v()[0])}
-                />
-              </View>
+
+  function modelTree() {
+    const folders = (): RecordData[] => w.project()?.modelFolders || [];
+    const rows = (): RecordData[] => {
+      const saved = (w.project()?.dictionary || []).map((model: RecordData) => {
+        const tab = modelTabs().find((item) => item.base &&
+          (model.id ? item.base.id === model.id : !item.base.id && item.base.name === model.name));
+        return { ...model, model, key: tab?.key ?? model.id ?? model.name,
+          ...(tab ? { open: true, name: tab.name, alias: tab.alias, folderId: tab.folderId } : {}) };
+      });
+      return [...saved, ...modelTabs().filter((item) => !item.base).map((item) => ({ ...item, open: true }))];
+    };
+    const data = computed(() => {
+      const term = modelQuery().trim().toLocaleLowerCase();
+      const allFolders = folders();
+      const allRows = rows();
+      if (!term) return { folders: allFolders, rows: allRows };
+      const includes = (value: unknown) => String(value ?? "").toLocaleLowerCase().includes(term);
+      const matching = allRows.filter((model) => includes(model.name) || includes(model.alias) ||
+        includes(model.folderId && modelFolderPath(allFolders, model.folderId)));
+      const byId = new Map(allFolders.map((folder) => [folder.id, folder]));
+      const visible = new Set<string>();
+      const addParents = (id: string) => {
+        while (id && !visible.has(id) && byId.has(id)) {
+          visible.add(id);
+          id = byId.get(id)!.parentId;
+        }
+      };
+      matching.forEach((model) => addParents(model.folderId));
+      allFolders.filter((folder) => includes(modelFolderPath(allFolders, folder.id)))
+        .forEach((folder) => addParents(folder.id));
+      return { folders: allFolders.filter((folder) => visible.has(folder.id)), rows: matching };
+    });
+    const toggle = (id: string) => collapsedFolders.set(
+      collapsedFolders().includes(id) ? collapsedFolders().filter((entry) => entry !== id) :
+        [...collapsedFolders(), id],
+    );
+    function branch(parent: string, indent: number): JSX.Element {
+      return (
+        <>
+          <Each of={orderedModelItems(data().folders.filter((folder) => (folder.parentId || "") === parent),
+            (folder: RecordData) => folder.sort) as RecordData[]} key={(folder) => folder.id}>
+            {(folder) => {
+              const expanded = () => !!modelQuery().trim() || !collapsedFolders().includes(folder().id);
+              return (
+                <>
+                  <View style={{ ...row, paddingLeft: indent, gap: 2 }}>
+                    <Button id={"dictionary-tree-folder-" + folder().id}
+                      label={folder().name} icon={expanded() ? "chevron-down" : "chevron-right"}
+                      expanded={expanded()} style={{ flex: 1, minWidth: 0, justifyContent: "flex-start" }}
+                      onPress={() => toggle(folder().id)} />
+                    <Button icon="add" title={"在 " + folder().name + " 新建数据模型"}
+                      style={{ width: 24, height: 25, paddingHorizontal: 0 }}
+                      onPress={() => w.act(() => openModel(null, folder().id))} />
+                    <DropdownMenu align="end" trigger={
+                      <Button icon="more" title={"目录操作 " + folder().name}
+                        style={{ width: 24, height: 25, paddingHorizontal: 0 }} />
+                    }>
+                      <DropdownItem onSelect={() => openModelFolder({ parentId: folder().id })}>
+                        <Label>新建模型目录</Label>
+                      </DropdownItem>
+                      <DropdownItem onSelect={() => openModelFolder({ edit: folder() })}>
+                        <Label>编辑目录</Label>
+                      </DropdownItem>
+                      <DropdownItem onSelect={() => w.act(() => deleteModelFolder(folder()))}>
+                        <Label color={colors().red}>删除空目录</Label>
+                      </DropdownItem>
+                    </DropdownMenu>
+                  </View>
+                  <If when={expanded()}>{() => branch(folder().id, Math.min(94, indent + 12))}</If>
+                </>
+              );
+            }}
+          </Each>
+          <Each of={orderedModelItems(data().rows.filter((model) => (model.folderId || "") === parent),
+            (model: RecordData) => model.sort) as RecordData[]} key={(model) => model.key}>
+            {(model) => (
+              <Button id={"dictionary-tree-model-" + model().key}
+                label={model().alias?.trim() || model().name?.trim() || "未命名模型"}
+                icon="model" selected={section() === "model-draft" && model().key === w.modelState.active()}
+                style={{ marginLeft: indent, justifyContent: "flex-start" }}
+                onPress={() => model().open ? selectResource(modelKey(model().key)) :
+                  w.act(() => openModel(model().model))} />
             )}
           </Each>
+        </>
+      );
+    }
+    return <View style={{ gap: sidebarRowGap }}>{branch("", 10)}</View>;
+  }
+  const pagination = () => (
+    <If when={paginated() && visible().length > 0}>
+      {() => (
+        <View
+          role="group"
+          accessibilityLabel={caption(
+            tab() === "builtin" ? "系统内置字典分页" : "自定义字典分页",
+          )}
+          style={{
+            ...row,
+            justifyContent: embedded ? "center" : "flex-end",
+            gap: 8,
+            flexWrap: "wrap",
+            minHeight: 44,
+            marginBottom: 4,
+          }}
+        >
+          <PagePagination
+            page={currentPage()}
+            totalPages={pageCount()}
+            totalItems={visible().length}
+            compact={embedded}
+            onChange={(next) => page.set(next)}
+          />
+          <Choice
+            label="每页条数"
+            value={String(pageSize())}
+            bordered
+            options={[10, 20, 50, 100].map((size) => ({
+              value: String(size),
+              label: size + " " + caption("条/页"),
+            }))}
+            style={{ width: 104, height: 28, borderColor: colors().line }}
+            change={(value) => {
+              pageSize.set(Number(value));
+              page.set(1);
+            }}
+          />
         </View>
+      )}
+    </If>
+  );
+  function dictionary() {
+    return (
+      <View style={{ paddingHorizontal: embedded ? 4 : inset() }}>
+        <UnderlineTabs
+          id="dictionary-parameter-tabs"
+          label="数据字典"
+          prefix="dictionary-tab-"
+          items={[
+            { key: "custom", label: "自定义" },
+            { key: "builtin", label: "系统内置" },
+          ]}
+          value={tab()}
+          onChange={(next) => switchTab(next)}
+          height={44}
+          gap={8}
+          fontSize={14}
+          tabPadding={10}
+          style={{ marginTop: 8 }}
+          onBindTab={(key, el) => {
+            refs[key] = el;
+          }}
+        />
         <View
           testID="dictionary-toolbar"
           style={{
@@ -817,58 +915,32 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
             marginBottom: 15,
           }}
         >
-          <View
-            testID="dictionary-search-box"
+          <SearchField
+            containerId="dictionary-search-box"
+            id="dictionary-parameter-search"
+            bind={(field) => {
+              dictionarySearchField = field;
+            }}
+            label={
+              tab() === "custom"
+                ? "搜索自定义参数名称或描述"
+                : "搜索系统内置参数名称或描述"
+            }
+            value={searchText()}
+            placeholder={
+              tab() === "builtin" ? "搜索名称或描述" : "搜索名称、备注或描述"
+            }
+            change={searchDictionary}
+            clearId="dictionary-parameter-search-clear"
+            clearLabel="清空搜索"
+            onClear={clearDictionarySearch}
             style={{
-              ...row,
-              gap: 3,
               width: compact() ? undefined : 220,
               flex: compact() ? 1 : undefined,
               minWidth: 142,
-              height: 32,
-              borderWidth: 1,
-              borderColor: searchFocused() ? colors().blue : colors().line,
-              borderRadius: cornerRadius,
-              paddingHorizontal: 6,
+              backgroundColor: colors().bg,
             }}
-          >
-            <Glyph name="search" size={14} />
-            <Field
-              id="dictionary-parameter-search"
-              bind={(field) => { dictionarySearchField = field; }}
-              label={
-                tab() === "custom"
-                  ? "搜索自定义参数名称或描述"
-                  : "搜索系统内置参数名称或描述"
-              }
-              value={searchText()}
-              placeholder={tab() === "builtin" ? "搜索名称或描述" : "搜索名称、备注或描述"}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                height: 30,
-                borderWidth: 0,
-                paddingHorizontal: 1,
-                backgroundColor: "transparent",
-              }}
-              change={searchDictionary}
-              focus={() => searchFocused.set(true)}
-              blur={() => searchFocused.set(false)}
-            />
-            <If when={!!searchText()}>
-              {() => (
-                <Button
-                  id="dictionary-parameter-search-clear"
-                  title="清空搜索"
-                  tooltip="清空搜索"
-                  icon="close"
-                  size={13}
-                  style={{ width: 24, height: 24, paddingHorizontal: 0, flexShrink: 0 }}
-                  onPress={clearDictionarySearch}
-                />
-              )}
-            </If>
-          </View>
+          />
           <If
             when={tab() === "custom"}
             else={
@@ -930,7 +1002,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
                 />
                 <Button
                   id="dictionary-add"
-                  label="新增参数"
+                  label={embedded ? "新建" : "新增参数"}
                   bind={(v) => (entryButton = v)}
                   primary
                   style={{ height: 32 }}
@@ -959,36 +1031,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
             </View>
           )}
         </If>
-        <If when={tab() === "builtin" && visible().length > 0}>
-          {() => (
-            <View role="group" accessibilityLabel={caption("系统内置字典分页")} style={{
-              ...row,
-              justifyContent: "flex-end",
-              gap: 8,
-              flexWrap: "wrap",
-              minHeight: 44,
-              marginBottom: 4,
-            }}>
-              <Label color={colors().muted}>
-                {builtinStart() + 1}–{Math.min(builtinStart() + builtinPageSize(), visible().length)} / {visible().length}
-              </Label>
-              <Button title="上一页" icon="chevron-left" disabled={builtinPage() === 1}
-                onPress={() => builtinPage.set(builtinPage() - 1)} />
-              <Button title="下一页" icon="chevron-right" disabled={builtinPage() >= builtinPageCount()}
-                onPress={() => builtinPage.set(builtinPage() + 1)} />
-              <Choice label="每页条数" value={String(builtinPageSize())}
-                options={[10, 20, 50, 100].map((size) => ({
-                  value: String(size),
-                  label: size + " " + caption("条/页"),
-                }))}
-                style={{ width: 104, borderWidth: 1, borderColor: colors().line }}
-                change={(value) => {
-                  builtinPageSize.set(Number(value));
-                  builtinPage.set(1);
-                }} />
-            </View>
-          )}
-        </If>
+        {embedded ? undefined : pagination()}
         <If
           when={visible().length}
           else={visibleTemporary().length ? undefined : (
@@ -1013,6 +1056,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
         >
           {table}
         </If>
+        {embedded ? pagination() : undefined}
         <If when={visibleTemporary().length}>
           {() => (
             <View style={{
@@ -1050,7 +1094,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
       </View>
     );
   }
-  return (
+  const workspace = () => (
     <View
       style={{
         flex: 1,
@@ -1062,6 +1106,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
         {() => (
           <Scroll
             testID="dictionary-sidebar"
+            contentStyle={{ gap: sidebarRowGap }}
             style={{
               width: p.sidebarWidth,
               flexShrink: 0,
@@ -1072,7 +1117,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
               borderColor: colors().line,
             }}
           >
-            <View style={{ ...row, gap: 4, marginBottom: 8 }}>
+            <View style={{ ...row, gap: sidebarRowGap, marginBottom: sidebarRowGap }}>
               {modelSearch()}
               {picker("top")}
             </View>
@@ -1087,6 +1132,7 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
                 move("models");
               }}
             />
+            <If when={modelPage()}>{modelTree}</If>
             {picker("bottom")}
           </Scroll>
         )}
@@ -1129,9 +1175,9 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
             showEditor={openModelDraft}
             backLabel={modelBackLabel()}
             back={() => focusResource(modelReturn())}
-            afterApply={() => focusResource("models")}
+            afterDelete={restoreModelTab}
             folderCommand={folderCommand()}
-            consume={() => folderCommand.set(0)}
+            consume={() => folderCommand.set(null)}
           />
         </Scroll>
         <If when={section() === "database-manager"}>
@@ -1166,6 +1212,26 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
           )}
         </If>
       </View>
+    </View>
+  );
+  return (
+    <>
+      {embedded ? (
+        <ShareWindow
+          title="字典库"
+          width={880}
+          height={714}
+          close={() => p.closeLibrary?.()}
+          locked={busy() || !!modal()}
+        >
+          <View onLayout={(e) => paneWidth.set(e.bounds.size.width)}>
+            {dictionary()}
+            <If when={error() && !modal()}>
+              {() => <Label wrap color={colors().red}>{error()}</Label>}
+            </If>
+          </View>
+        </ShareWindow>
+      ) : workspace()}
       <If when={modal() === "entry"}>
         {() => (
           <DictionaryEntry
@@ -1476,6 +1542,6 @@ export function DictionaryWorkspace(p: { w: Workspace; sidebarWidth: number }) {
           </ShareWindow>
         )}
       </If>
-    </View>
+    </>
   );
 }

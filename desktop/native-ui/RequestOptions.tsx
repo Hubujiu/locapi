@@ -1,12 +1,5 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, windowSize, type JSX } from "nsh";
-import { DatePicker } from "nsh/base";
-import {
-  attributeOptions,
-  validateAttributeValues,
-} from "../../src/shared/attribute-model.js";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
-import { DesignHeading } from "./DesignMetadata";
+import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { ShareCheck } from "./SharePicker";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -45,11 +38,7 @@ function Option(p: { label: string; children: JSX.Element }) {
 }
 export function RequestOptions(p: { w: Workspace }) {
   const w = p.w,
-    r = () => w.current()!,
-    fields = (): RecordData[] =>
-      (w.project()?.settings?.attributes || []).filter(
-        (f: RecordData) => f.enabled !== false,
-      );
+    r = () => w.current()!;
   const invalid = (key: string) => w.designInputs()[r().id]?.[key];
   function parse(key: string, text: string, edit: () => void) {
     try {
@@ -76,16 +65,24 @@ export function RequestOptions(p: { w: Workspace }) {
       </If>
     );
   }
-  function setAttribute(f: RecordData, value: any) {
-    validateAttributeValues({ [f.key]: value }, [f]);
-    const attributes = { ...r().attributes };
-    if (value === undefined) delete attributes[f.key];
-    else attributes[f.key] = value;
-    w.edit({ attributes });
-  }
   return (
     <View style={{ gap: 10 }}>
-      <DesignHeading label="请求选项" icon="⚙" />
+      <Option label={caption("绑定服务")}>
+        <Choice
+          id="request-option-service"
+          label={caption("绑定服务")}
+          options={[
+            { value: "", label: caption("完整 URL 直连 / 相对路径继承目录") },
+            ...(w.project()?.servers || []).map((server: RecordData) => ({
+              value: server.id,
+              label: server.name,
+            })),
+          ]}
+          value={r().serviceId || ""}
+          change={(serviceId) => w.edit({ serviceId })}
+          style={{ height: 32, borderWidth: 1, borderColor: colors().edge }}
+        />
+      </Option>
       <Option label="全局请求参数">
         <View style={row}>
           <ShareCheck
@@ -142,116 +139,6 @@ export function RequestOptions(p: { w: Workspace }) {
             />
           </Option>
         )}
-      </Each>
-      <Each of={fields()} key={(f) => f.key}>
-        {(f) => {
-          const key = () => "attribute." + f().key,
-            val = () => r().attributes?.[f().key];
-          const change = (v: any) => w.act(() => setAttribute(f(), v)),
-            opts = (): { value: string; label: string }[] =>
-              attributeOptions(f());
-          return (
-            <Option label={f().label}>
-              <If when={f().type === "boolean"}>
-                {() => (
-                  <ShareCheck
-                    label={f().label}
-                    on={val() === true}
-                    change={() => change(val() !== true)}
-                  />
-                )}
-              </If>
-              <If when={f().type === "select"}>
-                {() => (
-                  <Choice
-                    label={f().label}
-                    value={val() ?? ""}
-                    options={[{ value: "", label: "未选择" }, ...opts()]}
-                    change={(v) => change(v || undefined)}
-                  />
-                )}
-              </If>
-              <If when={f().type === "multiselect"}>
-                {() => (
-                  <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
-                    <Each of={opts()} key={(v) => v.value}>
-                      {(v) => (
-                        <View style={row}>
-                          <ShareCheck
-                            label={v().label}
-                            on={(val() || []).includes(v().value)}
-                            change={() => {
-                              const selected = new Set(val() || []);
-                              if (selected.has(v().value))
-                                selected.delete(v().value);
-                              else selected.add(v().value);
-                              change(
-                                opts()
-                                  .filter((o: { value: string }) =>
-                                    selected.has(o.value),
-                                  )
-                                  .map((o: { value: string }) => o.value),
-                              );
-                            }}
-                          />
-                          <Label>{v().label}</Label>
-                        </View>
-                      )}
-                    </Each>
-                  </View>
-                )}
-              </If>
-              <If when={f().type === "date"}>
-                {() => (
-                  <DatePicker
-                    accessibilityLabel={f().label}
-                    value={val() || null}
-                    cleanable
-                    onChange={(e) => change(e.value || undefined)}
-                    trigger={
-                      <View
-                        style={{
-                          height: 32,
-                          paddingHorizontal: 8,
-                          justifyContent: "center",
-                          borderRadius: cornerRadius,
-                          borderWidth: 1,
-                          borderColor: colors().edge,
-                        }}
-                      >
-                        <Label>{val() || "选择日期"}</Label>
-                      </View>
-                    }
-                  />
-                )}
-              </If>
-              <If
-                when={["string", "number", "url", "email"].includes(f().type)}
-              >
-                {() => (
-                  <Field
-                    label={f().label}
-                    value={invalid(key())?.text ?? String(val() ?? "")}
-                    placeholder={f().description || ""}
-                    change={(v) =>
-                      parse(key(), v, () =>
-                        setAttribute(
-                          f(),
-                          v === ""
-                            ? undefined
-                            : f().type === "number"
-                              ? Number(v)
-                              : v,
-                        ),
-                      )
-                    }
-                  />
-                )}
-              </If>
-              {issue(key())}
-            </Option>
-          );
-        }}
       </Each>
       <Label wrap color={colors().muted}>
         TLS 校验始终开启，可粘贴自定义

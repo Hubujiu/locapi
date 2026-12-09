@@ -155,7 +155,14 @@ export function SocketIOMessages(p: {
   }
   return (
     <View style={{ flexDirection: narrow() ? "column" : "row", gap: 10 }}>
-      <View style={{ width: narrow() ? undefined : "19.75%", gap: 6 }}>
+      <View
+        style={{
+          width: narrow() ? undefined : "22%",
+          minWidth: narrow() ? undefined : 148,
+          maxWidth: narrow() ? undefined : 220,
+          gap: 6,
+        }}
+      >
         <Scroll
           horizontal={narrow()}
           style={{ maxHeight: narrow() ? 35 : 220 }}

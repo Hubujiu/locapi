@@ -3,12 +3,12 @@ import {
   cleanup,
   effect,
   keymap,
-  reduceMotion,
   Scroll,
   signal,
   View,
   windowSize,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { Dialog, Input } from "nsh/base";
 import {
   bodyDynamicToken,
@@ -165,7 +165,7 @@ export function RawHelperPreset(p: {
     <Dialog
       testID="raw-helper-preset"
       accessibilityLabel={title}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnEscape={false}
       closeOnBackdropPress
       onOpen={() => setTimeout(() => first?.focus(), 40)}

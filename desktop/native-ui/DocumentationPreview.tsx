@@ -1,7 +1,7 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
 import { Scroll, View, windowSize } from "nsh";
-import { TextView } from "nsh/base";
+import { DocumentPreview } from "./DocumentPreview";
 import {
   documentationParameterRows,
   documentationResponses,
@@ -82,16 +82,11 @@ function Literal(p: { value: unknown }) {
     </Label>
   );
 }
-function Markdown(p: { value: string }) {
+function Markdown(p: { value: string; error?: (msg: string) => void }) {
   return (
-    <TextView
-      markdown={p.value}
-      options={{ html: false }}
-      selectable
-      links="report"
-      styles={{ root: { color: colors().text, fontSize: 13, lineHeight: 22 } }}
-      style={{ marginTop: 13 }}
-    />
+    <View style={{ marginTop: 13 }}>
+      <DocumentPreview source={p.value} compact error={p.error} />
+    </View>
   );
 }
 function DocHeading(p: { value: string }) {
@@ -312,7 +307,7 @@ export function DocumentationPreview(p: {
                   }}
                 />
               </View>
-              <Markdown value={d().content || ""} />
+              <Markdown value={d().content || ""} error={p.w.say} />
             </View>
           )}
         </Each>
@@ -344,7 +339,7 @@ export function DocumentationPreview(p: {
                 </Label>
               </View>
               <Literal value={r().url} />
-              <Markdown value={r().description || caption("暂无描述")} />
+              <Markdown value={r().description || caption("暂无描述")} error={p.w.say} />
               <RequestDetails req={r()} />
             </View>
           )}

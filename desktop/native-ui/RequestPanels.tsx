@@ -4,7 +4,6 @@ import {
   computed,
   effect,
   keymap,
-  reduceMotion,
   Scroll,
   signal,
   View,
@@ -13,6 +12,7 @@ import {
   type ScrollRef,
   type ViewRef,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { Dialog, Editor } from "nsh/base";
 import { confirmDialog, confirmDialogOpen } from "./ConfirmDialog";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -35,6 +35,7 @@ import { adjacentTab } from "./DesignTabs";
 import { InterfaceStatuses } from "./InterfaceStatuses";
 import { mountProjectDialog } from "./ProjectDialog";
 import { SidePanel } from "./SidePanel";
+import { EmptyState, TextDiff } from "./primitives";
 import { CodeBlockSkeleton } from "./Skeleton";
 import type { RequestPanel } from "./RequestToolbar";
 import type { RecordData, Workspace } from "./workspace";
@@ -289,6 +290,15 @@ function VersionChanges(p: {
       (key) => !sameVersionValue(p.source[key], p.target[key]),
     ),
   );
+  const isMultiline = (data: unknown) =>
+    data !== undefined &&
+    (typeof data === "object" || String(data).includes("\n") || String(data).length > 80);
+  const formatVal = (data: unknown) =>
+    data === undefined
+      ? caption("未设置")
+      : typeof data === "string"
+        ? data
+        : JSON.stringify(data, null, 2);
   function value(version: Version, data: unknown, previous: boolean) {
     return (
       <View style={{
@@ -297,12 +307,14 @@ function VersionChanges(p: {
         gap: 5,
         padding: 10,
         borderRadius: cornerRadius,
+        borderWidth: 1,
+        borderColor: previous ? colors().redBorder : colors().greenBorder,
         backgroundColor: previous ? colors().redSoft : colors().greenSoft,
       }}>
         <Label size={11} bold color={colors().secondary}>
           {comparisonVersionLabel(version)}
         </Label>
-        <Label wrap style={{ fontFamily: "monospace", userSelect: "text" }}>
+        <Label wrap mono style={{ userSelect: "text" }}>
           {data === undefined ? caption("未设置") : JSON.stringify(data, null, 2)}
         </Label>
       </View>
@@ -310,24 +322,51 @@ function VersionChanges(p: {
   }
   return (
     <Scroll testID="request-version-changes" style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 12, paddingVertical: 4 }}>
         <If when={!fields().length}>
-          {() => <Label color={colors().muted}>{caption("两个版本的接口定义相同")}</Label>}
+          {() => (
+            <EmptyState
+              compact
+              icon="check"
+              title="两个版本的接口定义相同"
+              description="当前对照的两个历史快照没有字段差异。"
+            />
+          )}
         </If>
         <Each of={fields()} key={(key) => key}>
-          {(field) => (
-            <View style={{ gap: 6 }}>
-              <Label bold>{caption(versionFieldNames[field()] ?? field())}</Label>
-              <View style={{
-                flexDirection: stacked() ? "column" : "row",
-                alignItems: "stretch",
-                gap: 8,
-              }}>
-                {value(p.sourceVersion, p.source[field()], true)}
-                {value(p.targetVersion, p.target[field()], false)}
+          {(field) => {
+            const left = () => p.source[field()];
+            const right = () => p.target[field()];
+            const useDiff = () => isMultiline(left()) || isMultiline(right());
+            return (
+              <View style={{ gap: 6 }}>
+                <Label bold>{caption(versionFieldNames[field()] ?? field())}</Label>
+                <If
+                  when={useDiff()}
+                  else={
+                    <View style={{
+                      flexDirection: stacked() ? "column" : "row",
+                      alignItems: "stretch",
+                      gap: 8,
+                    }}>
+                      {value(p.sourceVersion, left(), true)}
+                      {value(p.targetVersion, right(), false)}
+                    </View>
+                  }
+                >
+                  {() => (
+                    <TextDiff
+                      oldValue={formatVal(left())}
+                      newValue={formatVal(right())}
+                      language="json"
+                      layout={stacked() ? "unified" : "split"}
+                      style={{ minHeight: 120, maxHeight: 320 }}
+                    />
+                  )}
+                </If>
               </View>
-            </View>
-          )}
+            );
+          }}
         </Each>
       </View>
     </Scroll>
@@ -803,7 +842,7 @@ function DescriptionPanel(p: { w: Workspace; close: () => void }) {
     <Dialog
       testID="request-description-panel"
       accessibilityLabel={caption("接口说明")}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnBackdropPress
       closeOnEscape={false}
       onOpen={() => input?.focus()}

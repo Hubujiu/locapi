@@ -1,6 +1,7 @@
 import { normalizeScriptDialect } from "./script-dialect-model.js";
 import { validateAuth } from "./auth-model.js";
 import { copyProjectData } from "./project-data-copy.js";
+import { clearFormDynamic, formTemplateSource } from "./form-dynamic-model.js";
 export function applyStepEdits(step, fields, pairGroups, rules = {}) {
   const next = copyProjectData(step);
   next.name = String(fields.name || "").trim();
@@ -45,8 +46,11 @@ export function applyStepEdits(step, fields, pairGroups, rules = {}) {
         enabled: Boolean(row.enabled),
       };
       if (Object.hasOwn(row, "dynamic")) {
-        if (row.dynamic === null) delete result.dynamic;
-        else result.dynamic = copyProjectData(row.dynamic);
+        if (row.dynamic === null) {
+          if (key === "form" && result.dynamic?.source === formTemplateSource)
+            result.value = clearFormDynamic(result).value;
+          delete result.dynamic;
+        } else result.dynamic = copyProjectData(row.dynamic);
       }
       if (key === "form") {
         if (row.type === "file" && result.dynamic)

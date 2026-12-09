@@ -69,7 +69,7 @@ function baseProject(overrides: Record<string, any> = {}) {
   };
 }
 
-test("CaseReportsDialog queries historical pass/fail/cancel batches by result and opens single-case evidence", async () => {
+test("case reports stay in the workspace, filter results and open single-case evidence", async () => {
   const route = origin + "/api/projects/demo";
   const project = baseProject();
   const savedReports: any[] = [
@@ -130,7 +130,8 @@ test("CaseReportsDialog queries historical pass/fail/cancel batches by result an
             status: 500,
             duration: 42,
             body: '{"error":"internal-boom"}',
-            request: { method: "GET", url: "http://127.0.0.1:41000/orders/fail" },
+            headers: { "content-type": "application/json" },
+            request: { method: "GET", url: "http://127.0.0.1:41000/orders/fail", headers: { "X-Report-Case": "fixture" } },
             assertions: [{ name: "期望200", passed: false, message: "实际 500" }],
           },
         },
@@ -243,6 +244,11 @@ test("CaseReportsDialog queries historical pass/fail/cancel batches by result an
           : savedReports;
         return { body: { projectId: "demo", total: list.length, reports: list } };
       },
+      ["DELETE " + route + "/case-reports/batch-cancel-1"]: () => {
+        const index = savedReports.findIndex((report) => report.id === "batch-cancel-1");
+        if (index !== -1) savedReports.splice(index, 1);
+        return { body: { deleted: index !== -1 } };
+      },
     },
   });
 
@@ -254,8 +260,68 @@ test("CaseReportsDialog queries historical pass/fail/cancel batches by result an
   expect(postedReports[0].source).toBe("case-batch");
   expect(postedReports[0].items.length).toBe(2);
 
-  // Open historical reports dialog
   await app.press("id:case-reports-open");
+  await app.waitFor("id:case-reports-view");
+  expect(app.shows("id:share-window")).toBe(false);
+  expect(app.shows("id:run-all-cases")).toBe(false);
+  expect(app.shows("id:case-default-pool")).toBe(false);
+  await app.waitFor("id:case-report-dates");
+  await app.waitFor("id:case-report-batch-cancel-1");
+
+  const reportQueries = () => app.requests()
+    .filter((entry) => entry.method === "GET" && entry.url.startsWith(route + "/case-reports?"))
+    .map((entry) => new URL(entry.url).searchParams);
+  const initialQueries = reportQueries().length;
+  const today = new Date();
+  const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  const start = `${month}-10`;
+  const end = `${month}-17`;
+
+  const startPicker = "id:case-report-dates-start";
+  const endPicker = "id:case-report-dates-end";
+  await app.press(startPicker);
+  await app.waitFor(`${startPicker}-popup`);
+  await app.press(`id:date-time-day-${start}`);
+  await app.press(`${startPicker}-hour-03`);
+  await app.press(`${startPicker}-minute-04`);
+  await app.press(`${startPicker}-second-05`);
+  expect(reportQueries()).toHaveLength(initialQueries);
+  await app.press(`${startPicker}-confirm`);
+  await app.waitUntil(() => reportQueries().length > initialQueries);
+  const startQuery = reportQueries().length;
+  expect(reportQueries().at(-1)!.get("from")).toBe(String(new Date(`${start}T03:04:05`).getTime()));
+  expect(reportQueries().at(-1)!.has("to")).toBe(false);
+
+  // The opposite field opens its own date and time in one click, even if a picker is open.
+  await app.press(startPicker);
+  await app.waitFor(`${startPicker}-popup`);
+  await app.press(endPicker);
+  await app.waitFor(`${endPicker}-popup`);
+  await app.waitFor(`${startPicker}-popup`, { state: "gone" });
+  await app.press(`id:date-time-day-${end}`);
+  await app.scroll(`${endPicker}-minute`, -312);
+  await app.press(`${endPicker}-minute-43`);
+  expect(reportQueries()).toHaveLength(startQuery);
+  await app.press(`${endPicker}-confirm`);
+  await app.waitUntil(() => reportQueries().length > startQuery);
+  const applied = reportQueries().at(-1)!;
+  expect(applied.get("from")).toBe(String(new Date(`${start}T03:04:05`).getTime()));
+  expect(applied.get("to")).toBe(String(new Date(`${end}T23:43:59.999`).getTime()));
+
+  const confirmedQueries = reportQueries().length;
+  await app.press(endPicker);
+  await app.press(`id:date-time-day-${month}-09`);
+  await app.waitFor("text:结束时间不能早于开始时间");
+  await app.press(`${endPicker}-cancel`);
+  expect(reportQueries()).toHaveLength(confirmedQueries);
+  await app.press(startPicker);
+  await app.press(`${startPicker}-clear`);
+  await app.press(`${startPicker}-confirm`);
+  await app.waitUntil(() => reportQueries().length > confirmedQueries);
+  expect(reportQueries().at(-1)!.has("from")).toBe(false);
+  expect(reportQueries().at(-1)!.get("to")).toBe(applied.get("to"));
+
+  await app.press("id:case-report-more");
   await app.waitFor("id:case-report-result");
   await app.waitFor("id:case-report-batch-cancel-1");
 
@@ -263,15 +329,41 @@ test("CaseReportsDialog queries historical pass/fail/cancel batches by result an
   await app.press("id:case-report-result");
   await app.press("text:已取消 >> nth=1");
   await app.waitFor("id:case-report-batch-cancel-1");
-  expect(app.shows("id:case-report-batch-pass-1")).toBe(false);
+  await app.waitFor("id:case-report-batch-pass-1", { state: "gone" });
 
   // Open single-case evidence inside the cancelled mixed batch
+  await app.press("id:case-report-batch-cancel-1");
+  await app.waitFor("id:case-report-detail");
+  await app.waitFor("text:测试接口数");
+  await app.press("id:case-report-filter-failed");
+  expect(app.shows("id:case-report-item-c1")).toBe(false);
   await app.waitFor("id:case-report-item-c2");
   await app.press("id:case-report-item-c2");
-  await app.waitFor("text:/internal-boom/");
+  await app.press("label:断言结果");
   await app.waitFor("text:/期望200/");
+  await app.press("id:case-report-response-c2");
+  await app.waitFor("id:case-report-response-panel");
+  await app.waitFor("text:/internal-boom/");
+  await app.waitFor("text:X-Report-Case");
+  await app.press("id:case-report-response-panel >> label:关闭");
+  await app.waitFor("id:case-report-response-panel", { state: "gone" });
+  await app.press("id:case-report-filter-all");
   await app.press("id:case-report-item-c3");
   await app.waitFor("text:请求已取消");
+  await app.press("id:case-report-detail >> label:关闭");
+  await app.waitFor("id:case-report-detail", { state: "gone" });
+  const deletes = () => app.requests().filter((entry) => entry.method === "DELETE");
+  await app.press("id:case-report-delete-batch-cancel-1");
+  await app.press("id:confirm-dialog-action-cancel");
+  expect(deletes()).toHaveLength(0);
+  await app.press("id:case-report-delete-batch-cancel-1");
+  await app.press("id:confirm-dialog-action-delete");
+  await app.waitFor("id:case-report-row-batch-cancel-1", { state: "gone" });
+  await app.waitFor("text:暂无数据");
+  expect(deletes()).toHaveLength(1);
+  await app.press("id:case-test-data");
+  await app.press("id:case-default-pool");
+  await app.waitFor("id:run-all-cases");
 });
 
 test("DocumentVersionsDialog inspects per-version Markdown bodies and adds/persists tags", async () => {

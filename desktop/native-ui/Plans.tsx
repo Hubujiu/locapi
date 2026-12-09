@@ -8,10 +8,13 @@ import { PlanHistory } from "./PlanHistory";
 import { PlanInspection, PlanPicker } from "./PlanSources";
 import { PlanStepEditor, PlanStructure } from "./PlanStepEditor";
 import { ShareWindow } from "./ShareWindow";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { ShareCheck } from "./SharePicker";
+import { Badge, MethodBadge } from "./primitives";
 import {
   Button,
   Choice,
+  DragHandle,
   Field,
   Label,
   TooltipBubble,
@@ -218,6 +221,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
               >
                 <View
                   accessibilityLabel={"移动步骤 " + (i() + 1)}
+                  tooltip={<TooltipBubble text="拖动排序，或使用上下方向键" />}
                   role="button"
                   focusable={!locked()}
                   onPanEnd={(e) => {
@@ -233,13 +237,15 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                     height: 30,
                     alignItems: "center",
                     justifyContent: "center",
+                    cursor: locked() ? "default" : "grab",
                   }}
                   focusVisibleStyle={{
                     outlineWidth: 2,
                     outlineColor: colors().blue,
+                    borderRadius: cornerRadius,
                   }}
                 >
-                  <Label color={colors().muted}>⠿</Label>
+                  <DragHandle color={colors().muted} />
                 </View>
                 <ShareCheck
                   label={"启用步骤 " + (i() + 1)}
@@ -257,19 +263,19 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                     )
                   }
                 />
-                <Label color={colors().muted}>{String(i() + 1)}</Label>
-                <Label bold size={11} color={colors().blue}>
-                  {planStepSummary(step()).kind}
+                <Label tabular color={colors().muted}>
+                  {String(i() + 1)}
                 </Label>
+                <MethodBadge method={planStepSummary(step()).kind} compact />
+                <If when={plan.provenance?.steps?.[step().id] === "ai"}>
+                  {() => <Badge label="AI" tone="ai" />}
+                </If>
                 <View style={{ flex: 1, minWidth: 95 }}>
                   <Button
                     label={step().name || planStepSummary(step()).kind}
                     title={"查看步骤 " + (i() + 1)}
-                    color={
-                      plan.provenance?.steps?.[step().id] === "ai"
-                        ? colors().amber
-                        : colors().text
-                    }
+                    listItem
+                    color={colors().text}
                     style={{
                       justifyContent: "flex-start",
                       paddingHorizontal: 0,
@@ -297,6 +303,12 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                   label="↑"
                   disabled={i() === 0 || locked()}
                   onPress={() => move(i(), i() - 1)}
+                />
+                <Button
+                  title={"下移步骤 " + (i() + 1)}
+                  label="↓"
+                  disabled={i() === plan.steps.length - 1 || locked()}
+                  onPress={() => move(i(), i() + 1)}
                 />
                 <Button
                   label={
@@ -393,40 +405,15 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
           </Label>
         </View>
         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-          <View
-            role="tablist"
-            style={{
-              ...row,
-              padding: 2,
-              borderRadius: cornerRadius,
-              backgroundColor: colors().panel,
-            }}
-          >
-            <Each
-              of={[
-                ["plans", "执行计划"],
-                ["runs", "执行记录"],
-              ]}
-            >
-              {(t) => (
-                <Button
-                  id={"plan-tab-" + t()[0]}
-                  role="tab"
-                  label={t()[1]}
-                  selected={s.tab() === t()[0]}
-                  color={s.tab() === t()[0] ? colors().text : colors().muted}
-                  style={{
-                    height: 28,
-                    paddingHorizontal: 10,
-                    borderRadius: cornerRadius,
-                    backgroundColor:
-                      s.tab() === t()[0] ? colors().hover : "transparent",
-                  }}
-                  onPress={() => s.act(() => s.selectTab(t()[0]))}
-                />
-              )}
-            </Each>
-          </View>
+          <SegmentedTabs
+            label="执行计划视图"
+            items={[
+              { key: "plans", label: "执行计划", id: "plan-tab-plans" },
+              { key: "runs", label: "执行记录", id: "plan-tab-runs" },
+            ]}
+            selected={s.tab()}
+            onSelect={(next) => s.act(() => s.selectTab(next))}
+          />
           <If when={s.tab() === "runs"}>
             {() => (
               <Button
@@ -600,7 +587,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                         >
                           {() => (
                             <Label color={colors().amber} wrap>
-                              橙色内容由 AI 创建或修改；你可以检查并直接修改。
+                              带 AI 标记或橙色提示的内容由 AI 创建或修改；你可以检查并直接修改。
                             </Label>
                           )}
                         </If>

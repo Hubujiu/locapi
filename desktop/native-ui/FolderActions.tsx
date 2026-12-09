@@ -303,6 +303,7 @@ export function FolderActionDialog(p: {
       }
       canSave={supported && (action !== "paste" || !!text().trim())}
       cancelFocus={action === "trash"}
+      danger={action === "trash"}
       submitLabel={action === "edit" && graph ? "保存" : "确定"}
       focus={() => first?.focus()}
       bindSubmit={(fn) => (submit = fn)}

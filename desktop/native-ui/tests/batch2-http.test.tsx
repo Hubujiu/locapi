@@ -195,12 +195,14 @@ test("HTTP response schema opens multi-language model generator with $ref suppor
 
   await app.waitFor("text:设计 >> nth=0");
   await app.press("text:设计 >> nth=0");
+  await app.hover("id:design-response-body-card");
   await app.waitFor("id:design-response-code");
   await app.press("id:design-response-code");
   await app.waitFor("id:design-response-code-format");
 
   // TypeScript default renders nested response fields and resolves $ref to Money
   await app.waitFor("id:design-response-model-code");
+  await app.waitUntil(() => !!app.value("id:design-response-model-code"));
   expect(app.value("id:design-response-model-code")).toContain("orderId");
   expect(app.value("id:design-response-model-code")).toContain("currency");
 
@@ -210,7 +212,7 @@ test("HTTP response schema opens multi-language model generator with $ref suppor
   await app.waitUntil(() =>
     (app.value("id:design-response-model-code") || "").includes("total: Money"),
   );
-  expect(app.storage()["batch2-python-ref"]).toBe("true");
+  expect(JSON.parse(app.storage()["batch2-model-code-request"]!).schema.components.schemas.Money).toBeTruthy();
 
   // Switch to Go and export code file
   await app.press("id:design-response-code-format");
@@ -218,7 +220,7 @@ test("HTTP response schema opens multi-language model generator with $ref suppor
   await app.waitUntil(() =>
     (app.value("id:design-response-model-code") || "").includes("type ResponseModel struct"),
   );
-  expect(app.storage()["batch2-go-ref"]).toBe("true");
+  expect(JSON.parse(app.storage()["batch2-model-code-request"]!).schema.components.schemas.Money).toBeTruthy();
   await app.press("id:design-response-code-download");
   await app.waitUntil(() => Boolean(app.storage()["batch2-saved-file"]));
   const saved = JSON.parse(app.storage()["batch2-saved-file"]!);

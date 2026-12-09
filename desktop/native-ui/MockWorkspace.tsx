@@ -2,7 +2,6 @@ import {
   cleanup,
   Clipboard,
   createAnimatedValue,
-  reduceMotion,
   Scroll,
   signal,
   View,
@@ -10,6 +9,7 @@ import {
   type JSX,
   type ViewRef,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { workspaceMockURL } from "../../src/shared/mock-target.js";
 import {
   autoMockResponse,
@@ -23,6 +23,7 @@ import {
 import {
   Button,
   Choice,
+  DragHandle,
   Field,
   Label,
   Toggle,
@@ -31,6 +32,7 @@ import {
   row,
 } from "./controls";
 import { confirmDialog } from "./ConfirmDialog";
+import { Badge, type SemanticTone } from "./primitives";
 import {
   MockConditions,
   MockHoverAction,
@@ -76,31 +78,10 @@ const cardHeader = () => ({
   height: 37,
 });
 
-function BranchBadge(p: {
-  kind: "if" | "else if" | "else" | "默认";
-  dark: boolean;
-}) {
-  const palette = () =>
-    ({
-      默认: p.dark ? ["#27374c", "#b4cbea"] : ["#e8eff8", "#375a7c"],
-      if: p.dark ? ["#24365c", "#a4bcff"] : ["#e6edff", "#2449ac"],
-      "else if": p.dark ? ["#3a2b54", "#d0afff"] : ["#f1e8ff", "#713db2"],
-      else: p.dark ? ["#284644", "#97d4c9"] : ["#e1f2ef", "#24685e"],
-    })[p.kind];
-  return (
-    <View
-      style={{
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 4,
-        backgroundColor: palette()[0],
-      }}
-    >
-      <Label size={12} bold color={palette()[1]}>
-        {p.kind}
-      </Label>
-    </View>
-  );
+function BranchBadge(p: { kind: "if" | "else if" | "else" | "默认"; dark: boolean }) {
+  const tone = (): SemanticTone =>
+    p.kind === "if" ? "info" : p.kind === "else if" ? "ai" : p.kind === "else" ? "success" : "neutral";
+  return <Badge label={p.kind} tone={tone()} />;
 }
 
 function Setting(p: { label: string; hint?: string; children: JSX.Element }) {
@@ -333,7 +314,7 @@ export function MockWorkspace(p: { w: Workspace }) {
       rules: [...existing, { ...initial, id, enabled: true }],
     });
     requestAnimationFrame(() => {
-      headers.get(id)?.reveal({ vertical: "nearest", animated: !reduceMotion() });
+      headers.get(id)?.reveal({ vertical: "nearest", animated: !reduceAppMotion() });
     });
   }
   const updateRule = (id: string, patch: RecordData) =>
@@ -541,7 +522,7 @@ export function MockWorkspace(p: { w: Workspace }) {
       style={{ flex: 1, minHeight: 0, backgroundColor: colors().bg }}
       onLayout={(e) => width.set(e.bounds.size.width)}
     >
-      <View style={{ paddingHorizontal: 16 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
         <View style={{ ...row, gap: 6 }}>
           <Field
             id="mock-url"
@@ -702,7 +683,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                           },
                         ],
                         transitionProperty:
-                          !reduceMotion() && dragging() && dragging() !== id
+                          !reduceAppMotion() && dragging() && dragging() !== id
                             ? "transform"
                             : "none",
                         transitionDuration: 150,
@@ -746,7 +727,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                               offset.set(0);
                               dragging.set("");
                               moveBranch(id, target);
-                            } else if (!reduceMotion()) {
+                            } else if (!reduceAppMotion()) {
                               void offset
                                 .timing(0, { duration: 150 })
                                 .then(() => {
@@ -771,9 +752,14 @@ export function MockWorkspace(p: { w: Workspace }) {
                             opacity: canDrag() ? 1 : 0.45,
                           }}
                         >
-                          <Label size={17} color={colors().muted}>
-                            ⠿
-                          </Label>
+                          <DragHandle
+                            size="md"
+                            color={
+                              dragging() === id
+                                ? colors().blue
+                                : colors().muted
+                            }
+                          />
                         </View>
                         <Toggle
                           label="启用触发条件"
@@ -879,13 +865,9 @@ export function MockWorkspace(p: { w: Workspace }) {
                   >
                     <If when={rules().length > 0}>
                       {() => (
-                        <Label
-                          size={17}
-                          color={colors().muted}
-                          style={{ opacity: 0.45 }}
-                        >
-                          ⠿
-                        </Label>
+                        <View style={{ opacity: 0.45 }}>
+                          <DragHandle size="md" color={colors().muted} />
+                        </View>
                       )}
                     </If>
                   </View>

@@ -15,9 +15,10 @@ import {
   assertionState,
 } from "../../src/shared/assertion-state.js";
 import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
-import { adjacentTab } from "./DesignTabs";
+import { UnderlineTabs } from "./UnderlineTabs";
 import { StaticResponse } from "./StaticResponse";
 import { SkeletonStatusPill } from "./Skeleton";
+import { EmptyState } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 const cookieHeadings = [
@@ -53,22 +54,13 @@ export function ResultLiteral(p: { value: unknown }) {
     </Text>
   );
 }
-function EmptyData(p: { message?: string }) {
+export function EmptyData(p: { message?: string }) {
   return (
-    <View
-      style={{
-        minHeight: 178,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-        paddingBottom: 18,
-      }}
-    >
-      <View style={{ opacity: 0.5 }}>
-        <Glyph name="body-empty" size={50} />
-      </View>
-      <Label color={colors().muted}>{caption(p.message || "暂无数据")}</Label>
-    </View>
+    <EmptyState
+      icon="body-empty"
+      title={p.message || "暂无数据"}
+      style={{ minHeight: 178, paddingBottom: 18 }}
+    />
   );
 }
 function UnsentActual(p: { w: Workspace }) {
@@ -131,49 +123,23 @@ function UnsentActual(p: { w: Workspace }) {
         >
           {caption("请求参数")}
         </Label>
-        <Scroll
-          horizontal
-          scrollbar={false}
-          style={{ height: narrow() ? 36 : 43, marginTop: 2 }}
-        >
-          <View
-            role="tablist"
-            accessibilityLabel="实际请求参数"
-            style={{ ...row, height: "100%", gap: narrow() ? 4 : 12 }}
-          >
-            <Each of={unsentSections} key={(v) => v[0]}>
-              {(tab) => (
-                <Button
-                  id={"unsent-" + tab()[0]}
-                  role="tab"
-                  label={tab()[1]}
-                  selected={active() === tab()[0]}
-                  tabStop={active() === tab()[0]}
-                  bind={(v) => refs.set(tab()[0], v)}
-                  onPress={() => choose(tab()[0], true)}
-                  onKey={(k) => {
-                    const id = adjacentTab(
-                      unsentSections.map((v) => v[0]),
-                      tab()[0],
-                      k,
-                    );
-                    if (id) choose(id, true);
-                  }}
-                  style={{
-                    height: "100%",
-                    minWidth: narrow() ? 42 : 48,
-                    paddingHorizontal: narrow() ? 5 : 7,
-                    borderRadius: 0,
-                    backgroundColor: "transparent",
-                    borderBottomWidth: 2,
-                    borderBottomColor:
-                      active() === tab()[0] ? colors().blue : "transparent",
-                  }}
-                />
-              )}
-            </Each>
-          </View>
-        </Scroll>
+        <UnderlineTabs
+          label="实际请求参数"
+          prefix="unsent-"
+          items={unsentSections.map(([id, text]) => ({ key: id, label: text }))}
+          value={active()}
+          onChange={(id) => choose(id, true)}
+          height={narrow() ? 36 : 43}
+          gap={narrow() ? 4 : 12}
+          tabPadding={narrow() ? 6 : 8}
+          fontSize={13}
+          borderBottom={false}
+          style={{ marginTop: 2 }}
+          onBindTab={(id, v) => {
+            if (v) refs.set(id, v);
+            else refs.delete(id);
+          }}
+        />
         <View
           role="tabpanel"
           focusable
@@ -391,9 +357,10 @@ function Headers(p: { rows: string[][]; request?: boolean }) {
       accessibilityLabel={p.request ? caption("请求头") : "网络响应头"}
       style={{
         borderWidth: 1,
-        borderBottomWidth: 0,
+        borderBottomWidth: p.rows.length ? 0 : 1,
         borderColor: colors().line,
         borderRadius: cornerRadius,
+        overflow: "hidden",
         marginTop: p.request ? 0 : 12,
       }}
     >
@@ -401,9 +368,11 @@ function Headers(p: { rows: string[][]; request?: boolean }) {
       <Each of={p.rows}>{(v) => pair(v())}</Each>
       <If when={!p.rows.length}>
         {() => (
-          <Label color={colors().muted} style={{ padding: 8 }}>
-            {caption(p.request ? "未定义请求头" : "暂无响应头")}
-          </Label>
+          <View style={{ paddingHorizontal: 12, paddingVertical: 14, alignItems: "center" }}>
+            <Label size={12} color={colors().muted}>
+              {caption(p.request ? "未定义请求头" : "暂无响应头")}
+            </Label>
+          </View>
         )}
       </If>
     </View>
@@ -629,7 +598,7 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
   );
 }
 
-export function PendingResponse(p: { w: Workspace; section: string; compactLayout?: boolean }) {
+export function PendingResponse(p: { w: Workspace; section: string; compactLayout?: boolean; minimal?: boolean }) {
   const w = p.w;
   if (w.sendingCurrent()) return (
     <View testID="http-response-pending" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 11 }}>
@@ -670,7 +639,7 @@ export function PendingResponse(p: { w: Workspace; section: string; compactLayou
                 width: 88,
                 height: 88,
                 borderRadius: 44,
-                backgroundImage:
+                backgroundImage: p.minimal ? undefined :
                   "radial-gradient(circle, " + colors().blue + "20 0%, " +
                   colors().blue + "0b 52%, transparent 74%)",
                 justifyContent: "center",
@@ -682,11 +651,11 @@ export function PendingResponse(p: { w: Workspace; section: string; compactLayou
             <Label wrap color={colors().secondary}>
               {caption("输入 URL 后点击发送获取响应结果")}
             </Label>
-            <Label wrap color={colors().muted} size={11}>
+            <If when={!p.minimal}>{() => <Label wrap color={colors().muted} size={11}>
               {globalThis.process?.platform === "darwin"
                 ? "⌘ + Enter 发送请求 · ⌘ + S 保存接口"
                 : caption("Ctrl + Enter 发送请求 · Ctrl + S 保存接口")}
-            </Label>
+            </Label>}</If>
           </View>
         )}
       </If>
@@ -707,7 +676,7 @@ function assertionValue(value: unknown) {
   const text = JSON.stringify(value) ?? "";
   return text.length > 180 ? text.slice(0, 179) + "…" : text;
 }
-function AssertionResults(p: { checks: RecordData[] }) {
+export function AssertionResults(p: { checks: RecordData[] }) {
   const raw = signal(false);
   const counts = () => assertionCounts(p.checks);
   return (
@@ -984,8 +953,8 @@ export function ResponseEvidence(p: {
       <View
         style={{
           gap: 10,
-          paddingTop: section === "响应头" ? 0 : 12,
-          paddingBottom: 12,
+          paddingTop: 12,
+          paddingBottom: 14,
         }}
       >
         <If when={r.cancelled || !!error}>

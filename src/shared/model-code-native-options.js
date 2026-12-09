@@ -26,12 +26,11 @@ const functionalModuleOptions = (arrayLabel) => [
   { key: "just-types", label: "仅类型", initial: false },
 ];
 
-/** @type {Record<string, {label: string, extension: string, primary: string[], advancedHeight?: number, options: Array<{key: string, label: string, initial: string | boolean, choices?: string[][], limit?: number, pattern?: RegExp, placeholder?: string}>}>} */
+/** @type {Record<string, {label: string, extension: string, options: Array<{key: string, label: string, initial: string | boolean, choices?: string[][], limit?: number, pattern?: RegExp, placeholder?: string}>}>} */
 export const nativeModelFormats = {
   cjson: {
     label: "C (cJSON)",
     extension: "h",
-    primary: ["source-style", "integer-size"],
     options: [
       cSourceOption,
       { key: "integer-size", label: "整数类型", initial: "int64_t", choices: ["int8_t", "int16_t", "int32_t", "int64_t"].map((type) => [type, type]) },
@@ -44,7 +43,6 @@ export const nativeModelFormats = {
   csharp: {
     label: "C#",
     extension: "cs",
-    primary: ["framework", "namespace", "features"],
     options: [
       { key: "framework", label: "序列化框架", initial: "NewtonSoft", choices: [["NewtonSoft", "Newtonsoft.Json"], ["SystemTextJson", "System.Text.Json"]] },
       { key: "namespace", label: "命名空间", initial: "QuickType", limit: 120, pattern: /^@?[A-Za-z_]\w*(?:\.@?[A-Za-z_]\w*)*$/ },
@@ -63,7 +61,6 @@ export const nativeModelFormats = {
   cpp: {
     label: "C++",
     extension: "hpp",
-    primary: ["namespace", "source-style", "code-format"],
     options: [
       { key: "namespace", label: "命名空间", initial: "quicktype", limit: 120, pattern: /^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*$/ },
       sourceOption,
@@ -81,14 +78,11 @@ export const nativeModelFormats = {
   crystal: {
     label: "Crystal",
     extension: "cr",
-    primary: [],
     options: [],
   },
   dart: {
     label: "Dart",
     extension: "dart",
-    advancedHeight: 118,
-    primary: ["null-safety", "just-types", "coders-in-class"],
     options: [
       { key: "null-safety", label: "空安全", initial: true },
       { key: "just-types", label: "仅类型", initial: false },
@@ -106,7 +100,6 @@ export const nativeModelFormats = {
   elixir: {
     label: "Elixir",
     extension: "ex",
-    primary: ["namespace", "just-types"],
     options: [
       { key: "namespace", label: "模块命名空间", initial: "", limit: 120, placeholder: "例如 Audit.Wire", pattern: /^(?:[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*)?$/ },
       { key: "just-types", label: "仅类型", initial: false },
@@ -115,14 +108,11 @@ export const nativeModelFormats = {
   elm: {
     label: "Elm",
     extension: "elm",
-    primary: ["module", "array-type", "just-types"],
     options: functionalModuleOptions("Array"),
   },
   flow: {
     label: "Flow",
     extension: "js",
-    primary: ["just-types", "runtime-typecheck", "nice-property-names"],
-    advancedHeight: 118,
     options: [
       { key: "just-types", label: "仅类型", initial: false },
       { key: "runtime-typecheck", label: "运行时校验", initial: true },
@@ -139,14 +129,11 @@ export const nativeModelFormats = {
   haskell: {
     label: "Haskell",
     extension: "hs",
-    primary: ["module", "array-type", "just-types"],
     options: functionalModuleOptions("Vector"),
   },
   objc: {
     label: "Objective-C",
     extension: "m",
-    primary: ["class-prefix", "features", "just-types"],
-    advancedHeight: 50,
     options: [
       { key: "class-prefix", label: "类名前缀", initial: "QT", limit: 24, placeholder: "例如 QT", pattern: /^(?:[A-Za-z][A-Za-z0-9_]*)?$/ },
       { key: "features", label: "输出文件", initial: "all", choices: [["all", "接口与实现"], ["interface", "仅头文件"], ["implementation", "仅实现"]] },
@@ -158,8 +145,6 @@ export const nativeModelFormats = {
   php: {
     label: "PHP",
     extension: "php",
-    primary: ["with-get", "with-set", "acronym-style"],
-    advancedHeight: 50,
     options: [
       { key: "with-get", label: "生成 Getter", initial: true },
       { key: "with-set", label: "生成 Setter", initial: false },
@@ -171,13 +156,11 @@ export const nativeModelFormats = {
   pike: {
     label: "Pike",
     extension: "pmod",
-    primary: [],
     options: [],
   },
   ruby: {
     label: "Ruby",
     extension: "rb",
-    primary: ["strictness", "namespace", "just-types"],
     options: [
       { key: "strictness", label: "类型严格性", initial: "strict", choices: [["strict", "Strict"], ["coercible", "Coercible"], ["none", "None"]] },
       { key: "namespace", label: "包装命名空间", initial: "", limit: 120, placeholder: "例如 Audit::Wire", pattern: /^(?:[A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*)?$/ },
@@ -187,7 +170,6 @@ export const nativeModelFormats = {
   scala3: {
     label: "Scala 3",
     extension: "scala",
-    primary: ["framework", "package"],
     options: [
       { key: "framework", label: "序列化框架", initial: "types", choices: [["types", "仅类型"], ["circe", "Circe"], ["upickle", "uPickle"]] },
       { key: "package", label: "包名", initial: "quicktype", limit: 120, placeholder: "例如 audit.wire", pattern: /^[A-Za-z][\w]*(?:\.[A-Za-z][\w]*)*$/ },
@@ -196,7 +178,6 @@ export const nativeModelFormats = {
   smithy4a: {
     label: "Smithy",
     extension: "smithy",
-    primary: ["package"],
     options: [
       { key: "package", label: "命名空间", initial: "quicktype", limit: 120, placeholder: "例如 audit.wire", pattern: /^[A-Za-z][\w]*(?:\.[A-Za-z][\w]*)*$/ },
     ],
@@ -204,7 +185,6 @@ export const nativeModelFormats = {
   swift: {
     label: "Swift",
     extension: "swift",
-    primary: ["struct-or-class", "just-types", "multi-file-output"],
     options: [
       { key: "struct-or-class", label: "模型类型", initial: "struct", choices: [["struct", "Struct"], ["class", "Class"]] },
       { key: "just-types", label: "仅类型", initial: false },

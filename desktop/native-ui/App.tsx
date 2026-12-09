@@ -19,6 +19,7 @@ mount(() => {
       id="main"
       frame={customWindowControls ? "none" : "default"}
       titleBar={{ style: "hidden", height: 48 }}
+      minSize={{ width: 900, height: 600 }}
       backdrop="popover"
       closeOnPress={false}
       onClosePress={closeWindow}

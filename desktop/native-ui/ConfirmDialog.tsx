@@ -2,7 +2,6 @@ import {
   cleanup,
   colorScheme,
   keymap,
-  reduceMotion,
   Scroll,
   signal,
   View,
@@ -22,7 +21,7 @@ import {
   points,
   row,
 } from "./controls";
-import { OriginSpringSurface } from "./Motion";
+import { reduceAppMotion, OriginSpringSurface } from "./Motion";
 
 export type ConfirmTone = "warning" | "danger" | "info";
 export type ConfirmActionTone = "primary" | "secondary" | "danger";
@@ -257,7 +256,7 @@ function ConfirmDialogCard(p: { prompt: PendingPrompt }) {
       role="alertdialog"
       accessibilityLabel={title}
       accessibilityDescription={description || undefined}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnEscape={false}
       closeOnBackdropPress={allowBackdrop}
       onOpen={() => requestAnimationFrame(focusInitial)}

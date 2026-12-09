@@ -529,12 +529,7 @@ export function ShareEditor(p: {
                     onOpenChange={(e) => fields.set(e.open)}
                     popupStyle={{
                       width: fieldsWidth(),
-                      padding: 5,
-                      borderWidth: 1,
-                      borderColor: colors().line,
-                      borderRadius: cornerRadius,
-                      backgroundColor: colors().surface,
-                      boxShadow: colors().shadow,
+                      padding: 6,
                     }}
                     trigger={
                       <Button

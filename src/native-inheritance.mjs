@@ -22,6 +22,7 @@ import {
   validateGlobalParameters,
 } from "./shared/global-parameters.js";
 import { validateSharedAuthSettings } from "./shared/shared-auth.js";
+import { mergeParameterLayers } from "./shared/parameter-inheritance.js";
 import {
   validateSharedScriptSettings,
   scriptStages,
@@ -748,18 +749,10 @@ export function resolveNativeInheritance(
   }
   result.auth = structuredClone(effectiveAuth);
   for (const kind of kinds) {
-    const key = (row) => (kind === "headers" ? row.key.toLowerCase() : row.key);
-    let merged = [];
-    for (const current of layers) {
-      const active = new Set(
-        (current[kind] || []).filter((row) => row.enabled !== false).map(key),
-      );
-      merged = [
-        ...merged.filter((row) => !active.has(key(row))),
-        ...(current[kind] || []),
-      ];
-    }
-    result[kind] = structuredClone(merged);
+    const merged = mergeParameterLayers(kind, layers.map((layer) => ({
+      rows: layer[kind] || [], activeOverrides: true,
+    })));
+    result[kind] = structuredClone(merged.map(({ row }) => row));
   }
   delete result.nativeInheritance;
   result.inheritAuth =

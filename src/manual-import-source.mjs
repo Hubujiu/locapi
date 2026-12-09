@@ -1,6 +1,8 @@
 import { isPostmanEnvironmentDocument } from "./postman-environment-import.mjs";
 import { isDeepStrictEqual, types } from "node:util";
 import { manualImportDigest, manualImportID } from "./manual-import-token.mjs";
+import { manualImportFormats } from "./manual-import-input.mjs";
+import { validateResourceDocument } from "./api-resource-lifecycle.mjs";
 import {
   referenceChildMode,
   referenceModeIsAllowed,
@@ -16,6 +18,7 @@ import {
 import {
   openAPIServerCandidates,
   normalizeOpenAPIServerImportOptions,
+  normalizeSwaggerPathOptions,
   openAPIServerStableId,
 } from "./openapi-server.mjs";
 
@@ -1061,18 +1064,17 @@ export async function prepareManualImportSource(
   const checked = ordinaryCopy(input);
   exact(checked, ["format", "document", "options"]);
   if (
-    ![
-      "auto",
-      "apipost",
-      "apipost-directory",
-      "openapi",
-      ...EXTRA_IMPORT_FORMATS,
-    ].includes(checked.format) ||
+    !manualImportFormats.includes(checked.format) ||
     !Object.hasOwn(checked, "document")
   )
     fail("format/document");
   const options = checked.options ?? {};
-  exact(options, ["modelNameMode", "postmanVariableMode", "openAPIServers"]);
+  exact(options, [
+    "modelNameMode",
+    "postmanVariableMode",
+    "openAPIServers",
+    "swaggerPath",
+  ]);
   if (
     options.modelNameMode !== undefined &&
     !["namespaced", "preserve"].includes(options.modelNameMode)
@@ -1087,8 +1089,25 @@ export async function prepareManualImportSource(
     options.openAPIServers !== undefined
       ? normalizeOpenAPIServerImportOptions(options.openAPIServers)
       : undefined;
+  const swaggerPath = normalizeSwaggerPathOptions(options.swaggerPath);
+  if (swaggerPath && checked.format !== "openapi") fail("swaggerPath");
   manualImportID(context, "source-context-validation");
   let document = checked.document;
+  if (checked.format === "markdown" || checked.format === "curl") {
+    if (preserveNative || Object.keys(options).length) fail("文本导入选项");
+    if (checked.format === "markdown") {
+      exact(document, ["title", "content"]);
+      const markdown = { ...document, id: "markdown", folder: "" };
+      validateResourceDocument(markdown);
+      return buildManualImportSourceGraph({ documents: [markdown] }, context);
+    }
+    if (typeof document !== "string") fail("cURL 命令");
+    const { importCurl } = await import("./core.mjs");
+    return buildManualImportSourceGraph(
+      { requests: [importCurl(document.trim())] },
+      context,
+    );
+  }
   if (typeof document === "string") {
     const { parseImportDocumentText } = await import(
       "./import-document-parser.mjs"
@@ -1097,10 +1116,18 @@ export async function prepareManualImportSource(
   }
   const extraDetected = detectExtraImportFormat(document);
   if (!object(document) && !extraDetected) fail("文档须为JSON/YAML对象");
-  const postmanEnvironment = object(document) && isPostmanEnvironmentDocument(document);
+  const postmanEnvironment =
+    object(document) && isPostmanEnvironmentDocument(document);
+  const postmanCollection =
+    object(document) &&
+    !document.openapi &&
+    !document.swagger &&
+    object(document.info) &&
+    Array.isArray(document.item);
   const directory =
     object(document) && document.format === "apipost-offline-directory-v1";
-  const openapi = object(document) && Boolean(document.openapi || document.swagger);
+  const openapi =
+    object(document) && Boolean(document.openapi || document.swagger);
   const apipost =
     object(document) &&
     !openapi &&
@@ -1112,6 +1139,9 @@ export async function prepareManualImportSource(
     (checked.format === "apipost-directory" && !directory) ||
     (checked.format === "openapi" && !openapi) ||
     (checked.format === "apipost" && !apipost) ||
+    (checked.format === "postman" &&
+      !postmanEnvironment &&
+      !postmanCollection) ||
     (isDeclaredExtra && extraDetected !== checked.format)
   )
     fail("声明格式与文档不一致");
@@ -1154,13 +1184,15 @@ export async function prepareManualImportSource(
     !apipost &&
     !postmanEnvironment &&
     !extraDetected &&
-    !(object(document) && document.info && Array.isArray(document.item)) &&
+    !postmanCollection &&
     !(object(document) && Array.isArray(document.requests))
   )
     fail("无法识别文档格式");
   if (object(document) && Array.isArray(document.requests))
     exact(document, ["requests"]);
-  const serverCandidates = openapi ? openAPIServerCandidates(document) : [];
+  const serverCandidates = openapi
+    ? openAPIServerCandidates(document, swaggerPath)
+    : [];
   let openAPIServiceUrls;
   if (openapi && openAPIServers?.mode === "services") {
     openAPIServiceUrls = {};

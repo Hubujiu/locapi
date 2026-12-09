@@ -1,5 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { cleanup, reduceMotion, signal, View, windowSize, type ViewRef } from "nsh";
+import { cleanup, signal, View, windowSize, type ViewRef } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { Input } from "nsh/base";
 import { confirmDialog } from "./ConfirmDialog";
 import { Button, Field, Label, caption, colors, points, row } from "./controls";
@@ -186,7 +187,7 @@ export function CookieLibrary(p: {
       editorView?.reveal({
         vertical: "nearest",
         horizontal: "nearest",
-        animated: !reduceMotion(),
+        animated: !reduceAppMotion(),
       });
       urlControl?.focus();
     }, 30);

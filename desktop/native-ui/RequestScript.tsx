@@ -312,6 +312,7 @@ export function InlineScript(p: {
             <View
               testID="script-snippets"
               role="button"
+              focusable
               accessibilityLabel="常用脚本"
               accessibilityState={{ expanded: !p.folded }}
               onPress={() => p.fold(!p.folded)}

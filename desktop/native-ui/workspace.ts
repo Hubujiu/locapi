@@ -36,6 +36,7 @@ import { caption } from "./controls";
 import { isMCPActivityReceipt } from "../../src/shared/mcp-activity-model.js";
 import { interfaceDefaultStatus, interfaceStatuses } from "../../src/shared/interface-status-model.js";
 import { createRequest } from "../../src/shared/request-data.js";
+import { defaultResponseExpectations } from "../../src/shared/design-response-model.js";
 import { newGraphQLEditorRequest } from "../../src/shared/graphql-editor.js";
 import { activeGraphQLRequest } from "../../src/shared/graphql-named-queries.js";
 import type { DirectoryListState } from "./directory-list-state";
@@ -801,7 +802,7 @@ export function createWorkspace(session: string, desktop?: any) {
       request = current();
     if (!owner || !request) return;
     const next = { ...request, ...patch };
-    if (Array.isArray(patch.examples) && next.mockConfig &&
+    if (Array.isArray(patch.examples) && next.mockConfig && !Object.hasOwn(patch, "mockConfig") &&
         patch.examples.length !== (request.examples || []).length) {
       const refresh = (response: RecordData | undefined) => {
         if (response?.kind !== "example") return response;
@@ -1445,6 +1446,7 @@ export function createWorkspace(session: string, desktop?: any) {
     else {
       r.method = prefs.requestMethod;
       r.bodyType = prefs.requestBody;
+      r.responses = defaultResponseExpectations();
       const maxHops = Number(preferences()["new-http-redirect"]);
       if (Number.isInteger(maxHops) && maxHops >= 1 && maxHops <= 5)
         r.redirect = { mode: "same-origin", maxHops };

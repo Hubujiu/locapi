@@ -1,4 +1,4 @@
-import { View, signal } from "nsh";
+import { View, signal, windowSize } from "nsh";
 import { ColorArea, ColorField, ColorPicker, ColorSlider, ColorSwatch, type ColorFormat } from "nsh/base";
 import { isInterfaceStatusColor } from "../../src/shared/interface-status-model.js";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -39,7 +39,7 @@ export function StatusColorPicker(p: { value: string; disabled: boolean; change:
       open={open()}
       onCancel={close}
       onOpenChange={({ open: next }) => open.set(next)}
-      popupStyle={{ width: 302, padding: 12 }}
+      popupStyle={{ width: Math.min(302, Math.max(240, windowSize().width - 24)), padding: 12 }}
       trigger={<Button id="interface-status-palette" title={caption("选择状态颜色")} outline
         expanded={open()} keys={["ArrowDown", "ArrowUp"]} onKey={() => open.set(true)}
         bind={(control) => (trigger = control)} disabled={p.disabled}>
@@ -72,7 +72,7 @@ export function StatusColorPicker(p: { value: string; disabled: boolean; change:
             <View style={{ ...row, ...outline(), width: 52, height: 26, paddingRight: 6 }}>
               <ColorField testID="interface-status-alpha-value" accessibilityLabel={caption("不透明度")} channel="alpha"
                 style={{ ...fieldStyle(), height: 24, flex: 1, minWidth: 0, paddingRight: 0 }} />
-              <Label size={11} color={colors().secondary}>%</Label>
+              <Label size={11} tabular color={colors().secondary}>%</Label>
             </View>
           </View>
           <ColorSlider testID="interface-status-color-alpha" channel="alpha" accessibilityLabel={caption("不透明度")}

@@ -114,6 +114,7 @@ export async function exerciseSchemaMock(launch: () => Promise<any>) {
       },
     },
   };
+  await sender.press("id:design-tab-body");
   await sender.clear("id:request-schema-json");
   await sender.type("id:request-schema-json", JSON.stringify(schema));
   await sender.press("id:design-tab-body");

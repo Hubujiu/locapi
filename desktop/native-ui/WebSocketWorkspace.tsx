@@ -10,6 +10,7 @@ import {
   Glyph,
   Label,
   MenuChoice,
+  StatusDot,
   caption,
   colors,
   options,
@@ -83,7 +84,7 @@ export function WebSocketWorkspace(p: {
   const def = tab.def;
   const compact = () => windowSize().width <= 650;
   const stacked = () => windowSize().width <= 500;
-  const fieldStyle = () => ({ height: 36, borderColor: colors().line });
+  const fieldStyle = () => ({ height: 36, borderColor: colors().edge });
   const saved = () =>
     w
       .project()
@@ -178,7 +179,7 @@ export function WebSocketWorkspace(p: {
               options={options([...websocketFormats])}
               change={(format) => changeMessage({ format })}
               disabled={tab.pending()}
-              style={{ ...fieldStyle(), width: 85 }}
+              style={{ ...fieldStyle(), width: 104 }}
             />
             <Button
               id="protocol-send"
@@ -186,7 +187,7 @@ export function WebSocketWorkspace(p: {
               outline
               onPress={p.send}
               disabled={!connected() || tab.pending()}
-              style={{ height: 35 }}
+              style={{ height: 36, paddingHorizontal: 14 }}
             />
           </View>
         </View>
@@ -368,7 +369,7 @@ export function WebSocketWorkspace(p: {
                             </Label>
                           )}
                         </If>
-                        <Label color={colors().muted} size={11}>
+                        <Label color={colors().muted} size={11} tabular>
                           {formatProtocolEventTime(event().at)}
                         </Label>
                       </View>
@@ -394,7 +395,7 @@ export function WebSocketWorkspace(p: {
       style={{
         flex: 1,
         minHeight: 0,
-        padding: 13,
+        padding: 16,
         backgroundColor: colors().bg,
       }}
     >
@@ -439,6 +440,7 @@ export function WebSocketWorkspace(p: {
                   label={caption("分享")}
                   outline
                   disabled={tab.pending()}
+                  style={{ height: 36 }}
                   onPress={() =>
                     w.act(() =>
                       openSavedShare(w, "websocket", tab.id, p.current),
@@ -450,11 +452,15 @@ export function WebSocketWorkspace(p: {
             <Button
               id="ws-save"
               label={caption("保存")}
-              primary
-              gradient
+              outline
+              style={{ height: 36, paddingHorizontal: 12 }}
               onPress={p.save}
               disabled={tab.pending()}
-            />
+            >
+              <If when={tab.dirty()}>
+                {() => <StatusDot color={colors().amber} size={6} />}
+              </If>
+            </Button>
           </View>
         </View>
         <View style={{ ...row, gap: 7 }}>
@@ -533,11 +539,13 @@ export function WebSocketWorkspace(p: {
               <Label
                 id="ws-state"
                 color={
-                  state.refreshError()
-                    ? colors().amber
-                    : connected()
-                      ? colors().green
-                      : colors().muted
+                  result()?.error
+                    ? colors().red
+                    : state.refreshError()
+                      ? colors().amber
+                      : connected()
+                        ? colors().green
+                        : colors().muted
                 }
                 size={12}
               >

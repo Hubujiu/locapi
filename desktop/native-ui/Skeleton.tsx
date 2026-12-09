@@ -6,17 +6,20 @@ import {
   cleanup,
   colorScheme,
   createAnimatedValue,
-  reduceMotion,
-  type CompositeAnimation,
+  effect,
   type ViewStyle,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { Label, caption, colors, row } from "./controls";
 
 function useShimmer() {
   const phase = createAnimatedValue(0.46);
-  let loop: CompositeAnimation | undefined;
-  if (!reduceMotion()) {
-    loop = Animated.loop(
+  effect(() => {
+    if (reduceAppMotion()) {
+      phase.set(0.46);
+      return;
+    }
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(phase, {
           toValue: 0.94,
@@ -31,8 +34,8 @@ function useShimmer() {
       ]),
     );
     void loop.start();
-  }
-  cleanup(() => loop?.stop());
+    cleanup(() => loop.stop());
+  });
   return phase;
 }
 

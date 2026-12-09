@@ -16,6 +16,7 @@ import {
 } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { SettingRow, Toggle } from "./SettingRow";
+import { ShareWindow } from "./ShareWindow";
 import {
   attributeTypes,
   validateAttributeDefinitions,
@@ -181,7 +182,12 @@ function readRecord(key: ResourceKey, record: RecordData) {
   }
   return r;
 }
-export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
+export function ProjectResources(p: {
+  w: Workspace;
+  section: ResourceKey;
+  embeddedFunctions?: boolean;
+  closeManager?: () => void;
+}) {
   const w = p.w,
     key = p.section,
     spec = resourceDefinitions[key],
@@ -193,7 +199,9 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
     preview = signal(""),
     previewFailed = signal(false),
     tested = signal(""),
-    testing = signal(false);
+    testing = signal(false),
+    submitting = signal(false),
+    saveError = signal("");
   const bulkPreview = computed(() => {
     if (mode() !== "bulk") return { codes: [], error: "" };
     try {
@@ -219,17 +227,24 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
     tested.set("");
     preview.set("");
     previewFailed.set(false);
+    saveError.set("");
   };
   function edit(which: "row" | "json" | "bulk", i = -1, from?: any) {
     baseline = JSON.stringify(rows());
     index = i;
     opener = from || addButton;
     sequence++;
-    record.set(draft(key, rows()[i]));
+    const next = draft(key, rows()[i]);
+    if (p.embeddedFunctions) {
+      next.input = "";
+      if (i < 0) next.name = "fn_";
+    }
+    record.set(next);
     preview.set("");
     previewFailed.set(false);
     tested.set("");
     testing.set(false);
+    saveError.set("");
     source.set(
       which === "bulk"
         ? rows()
@@ -242,7 +257,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
   function close() {
     sequence++;
     mode.set("");
-    setTimeout(() => opener?.focus(), 0);
+    if (!p.embeddedFunctions) setTimeout(() => opener?.focus(), 0);
   }
   let live = true;
   cleanup(() => {
@@ -253,7 +268,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
     return (
       live &&
       w.project()?.id === owner &&
-      w.pane() === "settings" &&
+      w.pane() === (p.embeddedFunctions ? "apis" : "settings") &&
       sequence === stamp &&
       !!mode()
     );
@@ -294,12 +309,14 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
     testing.set(true);
     try {
       const definition = readRecord(key, record());
-      if (!definition.name) throw Error(caption("请输入函数名称"));
-      let input: unknown;
-      try {
-        input = JSON.parse(record().input);
-      } catch {
-        throw Error(caption("测试输入须为有效的 JSON"));
+      if (!definition.name || (p.embeddedFunctions && index < 0 && definition.name === "fn_")) throw Error(caption("请输入函数名称"));
+      let input: unknown = record().input;
+      if (!p.embeddedFunctions) {
+        try {
+          input = JSON.parse(record().input);
+        } catch {
+          throw Error(caption("测试输入须为有效的 JSON"));
+        }
       }
       const value = await w.api(w.projectPath() + "/function-preview", "POST", {
         function: definition,
@@ -314,7 +331,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
         throw Error("测试回执无效");
       tested.set(fingerprint);
       preview.set(
-        JSON.stringify(value.value, null, 2) +
+        (p.embeddedFunctions && typeof value.value === "string" ? value.value : JSON.stringify(value.value, null, 2)) +
           (value.logs.length ? "\n" + value.logs.join("\n") : ""),
       );
     } catch (e) {
@@ -356,6 +373,18 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
     }
     await write(next, baseline);
   }
+  async function saveEmbeddedFunction() {
+    submitting.set(true);
+    saveError.set("");
+    try {
+      await save();
+      close();
+    } catch (e) {
+      saveError.set((e as Error).message);
+    } finally {
+      submitting.set(false);
+    }
+  }
   async function remove(i: number) {
     const existing = rows(),
       expected = JSON.stringify(existing);
@@ -382,15 +411,28 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
         ? ["integer", "number", "string"]
         : ["any", "string", "integer", "number", "boolean", "object", "array"];
   const narrow = () => windowSize().width < 690;
-  return (
+  const functionForm = () => (
+    <FunctionForm
+      record={record()}
+      update={update}
+      existing={index >= 0}
+      bindFirst={(control) => (first = control)}
+      test={() => void testFunction()}
+      testing={testing()}
+      preview={preview()}
+      failed={previewFailed()}
+      passed={Boolean(tested())}
+      embedded={p.embeddedFunctions}
+    />
+  );
+  const list = () => (
     <View style={{ gap: 14 }}>
-      <Label wrap color={colors().secondary}>
-        {caption(spec.help)}
-      </Label>
-      <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+      <If when={!p.embeddedFunctions}>{() => <Label wrap color={colors().secondary}>{caption(spec.help)}</Label>}</If>
+      <View style={{ ...row, flexWrap: "wrap", gap: 8, justifyContent: p.embeddedFunctions ? "flex-end" : "flex-start" }}>
         <Button
           id={"new-" + key}
-          label={caption(spec.add)}
+          label={caption(p.embeddedFunctions ? "新建" : spec.add)}
+          title={p.embeddedFunctions ? "新建函数" : undefined}
           primary
           bind={(v) => {
             addButton = v;
@@ -444,7 +486,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
             {caption(spec.label)}
           </Label>
           <Label bold style={{ flex: 1 }}>
-            {caption(spec.detail)}
+            {caption(p.embeddedFunctions ? "说明" : spec.detail)}
           </Label>
           <Label size={12} color={colors().muted}>
             {caption("操作")}
@@ -452,7 +494,8 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
         </View>
         <If when={!rows().length}>
           {() => (
-            <View style={{ minHeight: 74, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ minHeight: p.embeddedFunctions ? 155 : 74, gap: 7, alignItems: "center", justifyContent: "center" }}>
+              <If when={p.embeddedFunctions}>{() => <Glyph name="body-empty" size={46} color={colors().edge} />}</If>
               <Label color={colors().muted}>{caption("暂无数据")}</Label>
             </View>
           )}
@@ -498,7 +541,7 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
                   color={colors().secondary}
                   style={{ flex: 1, minWidth: 0 }}
                 >
-                  {columns(key, item())[1]}
+                  {p.embeddedFunctions ? item().description ?? item().apipostSource?.description ?? "" : columns(key, item())[1]}
                 </Label>
                 <Button
                   title={caption("编辑")}
@@ -520,7 +563,49 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
           }}
         </Each>
       </View>
-      <If when={mode()}>
+    </View>
+  );
+  return (
+    <>
+      {p.embeddedFunctions ? (
+        <If when={!mode()}>
+          {() => (
+            <ShareWindow
+              title={caption(spec.title)}
+              width={630}
+              height={538}
+              action={caption("关闭")}
+              submit={p.closeManager}
+              close={() => p.closeManager?.()}
+              locked={w.lifecycle()}
+            >
+              {list()}
+            </ShareWindow>
+          )}
+        </If>
+      ) : list()}
+      <If when={p.embeddedFunctions && mode()}>
+        {() => (
+          <ShareWindow
+            title={caption(index < 0 ? spec.add : "编辑" + spec.title)}
+            width={752}
+            height={narrow() ? 588 : 488}
+            form
+            focus={() => first?.focus()}
+            close={close}
+            action={caption(submitting() ? "保存中…" : "确定")}
+            locked={submitting()}
+            submitDisabled={!tested()}
+            submit={() => void saveEmbeddedFunction()}
+          >
+            {functionForm()}
+            <If when={saveError()}>
+              {() => <Label id="project-form-error" wrap color={colors().red}>{saveError()}</Label>}
+            </If>
+          </ShareWindow>
+        )}
+      </If>
+      <If when={!p.embeddedFunctions && mode()}>
         {() => (
           <ProjectDialog
             title={
@@ -679,25 +764,11 @@ export function ProjectResources(p: { w: Workspace; section: ResourceKey }) {
                 </Each>
               )}
             </If>
-            <If when={key === "functions"}>
-              {() => (
-                  <FunctionForm
-                    record={record()}
-                    update={update}
-                    existing={index >= 0}
-                  bindFirst={(control) => (first = control)}
-                    test={() => void testFunction()}
-                    testing={testing()}
-                    preview={preview()}
-                    failed={previewFailed()}
-                    passed={Boolean(tested())}
-                  />
-              )}
-            </If>
+            <If when={key === "functions"}>{functionForm}</If>
           </ProjectDialog>
         )}
       </If>
-    </View>
+    </>
   );
 }
 
@@ -766,7 +837,7 @@ function AttributeOptions(p: {
   );
 }
 
-function FunctionForm(p: {
+type FunctionFormProps = {
   record: RecordData;
   update: (key: string, value: string) => void;
   existing: boolean;
@@ -776,7 +847,53 @@ function FunctionForm(p: {
   preview: string;
   failed: boolean;
   passed: boolean;
-}) {
+  embedded?: boolean;
+};
+
+function EmbeddedFunctionForm(p: FunctionFormProps) {
+  const compact = () => windowSize().width < 640;
+  const prefix = !p.existing;
+  return (
+    <View style={{ flexDirection: compact() ? "column" : "row", gap: 13 }}>
+      <View style={{ width: compact() ? undefined : 170, gap: 7 }}>
+        <Label size={12} color={colors().muted}>名称</Label>
+        <View style={{ ...row, gap: 4 }}>
+          <If when={prefix}>{() => <Label size={12} color={colors().muted} style={{ paddingHorizontal: 5 }}>fn_</Label>}</If>
+          <Field
+            id="resource-input-name" label="函数名称" disabled={p.existing}
+            value={prefix ? p.record.name.slice(3) : p.record.name}
+            change={(value) => p.update("name", "fn_" + value)}
+            bind={p.existing ? undefined : p.bindFirst}
+            style={{ flex: 1 }}
+          />
+        </View>
+        <Label size={12} color={colors().muted}>说明</Label>
+        <Field id="resource-input-description" label="说明" maxLength={8000} value={p.record.description} change={(value) => p.update("description", value)} bind={p.existing ? p.bindFirst : undefined} />
+        <Label style={{ marginTop: 4 }}>验证</Label>
+        <Label size={12} color={colors().muted}>输入</Label>
+        <View style={{ ...row, gap: 5 }}>
+          <Field id="resource-input-input" label="测试输入" value={p.record.input} change={(value) => p.update("input", value)} style={{ flex: 1 }} />
+          <Button label="测试" title="测试函数" disabled={p.testing} outline onPress={p.test} />
+        </View>
+        <Label size={12} color={colors().muted}>输出</Label>
+        <Scroll style={{ height: 55, borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}>
+          <Label id="function-test-result" wrap color={p.failed ? colors().red : colors().secondary} style={{ padding: 7 }}>{p.testing ? "测试中…" : p.preview || (p.passed ? "（空值）" : "—")}</Label>
+        </Scroll>
+      </View>
+      <View style={{ flex: compact() ? undefined : 1, minWidth: 0, gap: 6 }}>
+        <Label size={12} color={colors().muted}>JS 代码</Label>
+        <View style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius, backgroundColor: colors().subtle, overflow: "hidden" }}>
+          <Label size={12} color={colors().blue} style={{ padding: 9, fontFamily: "monospace" }}>function {p.record.name}(text) {"{"}</Label>
+          <BodyEditor id="resource-input-body" label="函数主体" language="javascript" font={13} line={20} value={p.record.body} decorations={[]} wrap style={{ height: compact() ? 107 : 248, backgroundColor: colors().bg }} styles={{}} bind={() => {}} owner={() => p.record.name} onInput={(value) => p.update("body", value)} />
+          <Label size={12} color={colors().blue} style={{ padding: 9, fontFamily: "monospace" }}>{"}"}</Label>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function FunctionForm(p: FunctionFormProps) {
+  if (p.embedded) return <EmbeddedFunctionForm {...p} />;
   const compact = () => windowSize().width < 700;
   const status = () => p.testing ? "测试中…" : p.failed ? "测试失败" : p.passed ? "测试通过" : "尚未测试";
   const statusColor = () => p.failed ? colors().red : p.passed ? colors().green : colors().secondary;

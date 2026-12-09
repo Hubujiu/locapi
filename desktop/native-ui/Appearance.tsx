@@ -1,7 +1,7 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
-import { Scroll, View, signal, windowSize, reduceMotion } from "nsh";
-import { Dialog } from "nsh/base";
+import { platform, Scroll, View, signal, windowSize } from "nsh";
+import { Dialog, Radio, RadioGroup } from "nsh/base";
 import {
   Button,
   Choice,
@@ -20,7 +20,14 @@ import {
 import { confirmDialogOpen } from "./ConfirmDialog";
 import { SettingRow, Toggle } from "./SettingRow";
 import { NetworkSettings } from "./NetworkSettings";
-import { OriginSpringSurface, SpringStage, SPRING_SNAPPY } from "./Motion";
+import { RequestOptions } from "./RequestOptions";
+import {
+  motionPreference,
+  OriginSpringSurface,
+  reduceAppMotion,
+  SpringStage,
+  SPRING_SNAPPY,
+} from "./Motion";
 import {
   preferences as extensionSettings,
   settingsKey,
@@ -41,7 +48,11 @@ const extensionEntries: [string, { label: string; options?: string[][] }][] =
 export function Appearance(p: { w: Workspace; close: () => void }) {
   const w = p.w,
     tab = signal<string>("appearance"),
+    override = signal<string>(),
     sendFeedback = signal<{ message: string; error: boolean } | null>(null);
+  const requestKey = () => w.pane() === "apis" && w.current()
+    ? JSON.stringify([w.project()?.id, w.selected()])
+    : undefined;
   let closeButton: any;
   let timeoutInput: { focus(): void } | null = null;
   const compact = () => windowSize().width < 620;
@@ -100,6 +111,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
     if (id === "appearance") {
       if (w.theme() !== "light") await w.setTheme("light");
       await w.prefer("appearance-font-scale", null);
+      await w.prefer(motionPreference, null);
       return;
     }
     let keys: string[];
@@ -132,7 +144,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
     <Dialog
       testID="appearance-dialog"
       accessibilityLabel={caption("全局应用设置")}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnBackdropPress
       closeOnEscape
       onOpen={() => closeButton?.focus()}
@@ -263,19 +275,21 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                   }}
                 >
                   <Label>{caption("背景")}</Label>
-                  <View style={{ ...row, gap: 18 }}>
+                  <RadioGroup
+                    axis="horizontal"
+                    accessibilityLabel={caption("背景")}
+                    style={{ ...row, gap: 18 }}
+                  >
                     <Each of={["light", "dark"] as const}>
                       {(scheme) => (
-                        <View
+                        <Radio
                           accessibilityLabel={caption(
                             scheme() === "dark" ? "深色" : "浅色",
                           )}
-                          role="radio"
-                          accessibilityState={{
-                            checked: w.theme() === scheme(),
+                          checked={w.theme() === scheme()}
+                          onChange={(e) => {
+                            if (e.checked) w.act(() => w.setTheme(scheme()));
                           }}
-                          focusable
-                          onPress={() => w.act(() => w.setTheme(scheme()))}
                           style={{
                             width: 60,
                             height: 40,
@@ -319,18 +333,17 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                                   borderRadius: cornerRadius,
                                   backgroundColor: colors().blue,
                                   alignItems: "center",
+                                  justifyContent: "center",
                                 }}
                               >
-                                <Label size={10} color="#ffffff">
-                                  ✓
-                                </Label>
+                                <Glyph name="check" size={9} color="#ffffff" />
                               </View>
                             )}
                           </If>
-                        </View>
+                        </Radio>
                       )}
                     </Each>
-                  </View>
+                  </RadioGroup>
                 </View>
                 <SettingRow label="字体缩放">
                   <View style={{ ...row, gap: 4 }}>
@@ -345,6 +358,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                     />
                     <Label
                       id="native-font-scale"
+                      tabular
                       style={{ width: 48, textAlign: "center" }}
                     >
                       {textScale()}%
@@ -372,6 +386,30 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                     style={selectStyle()}
                   />
                 </SettingRow>
+                <SettingRow label="动画效果">
+                  <Choice
+                    id="settings-motion"
+                    label="动画效果"
+                    value={pref(motionPreference) === "off" ? "off" : "system"}
+                    options={[
+                      { value: "system", label: "跟随系统" },
+                      { value: "off", label: "关闭动画" },
+                    ]}
+                    change={(value) =>
+                      save(motionPreference, value === "off" ? value : null)
+                    }
+                    style={selectStyle()}
+                  />
+                </SettingRow>
+                <If when={pref(motionPreference) !== "off" && reduceAppMotion()}>
+                  <Label wrap size={12} color={colors().muted} style={{ marginTop: 8 }}>
+                    {caption(
+                      platform.os === "windows"
+                        ? "在 Windows 的「设置 → 辅助功能 → 视觉效果」中开启动画效果。"
+                        : "系统已减少动态效果。",
+                    )}
+                  </Label>
+                </If>
                 <If when={locale() === "en"}>
                   {() => (
                     <Label
@@ -388,9 +426,29 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
               </View>
             )}
           </If>
-          <If when={tab() === "send"}>
+          <If when={tab() === "send" && requestKey() && override() === requestKey()}>
+            {() => (
+              <View testID="request-options-in-settings" style={{ gap: 12 }}>
+                <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
+                  <Button id="request-options-back" label={caption("返回发送设置")} icon="chevron-left"
+                    onPress={() => override.set(undefined)} />
+                  <Label bold style={{ flex: 1, minWidth: 0 }}>{w.current()?.name}</Label>
+                  <Button id="request-options-save" label={caption("保存接口")} outline disabled={w.saving()}
+                    onPress={() => w.act(w.save)} />
+                </View>
+                <RequestOptions w={w} />
+              </View>
+            )}
+          </If>
+          <If when={tab() === "send" && (!requestKey() || override() !== requestKey())}>
             {() => (
               <View>
+                <If when={requestKey()}>
+                  {() => <SettingRow label="当前接口">
+                    <Button id="request-options-open" label={caption("请求选项")} outline
+                      onPress={() => override.set(requestKey())} />
+                  </SettingRow>}
+                </If>
                 <SettingRow label="新建 HTTP 接口的默认超时">
                   <View style={{ ...row, gap: 5 }}>
                     <Field
@@ -565,7 +623,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
               >
                 <Glyph name="↗" color={colors().blue} size={34} />
                 <Label bold size={16}>
-                  {caption("Local API 单机版")}
+                  {caption("Locapi 单机版")}
                 </Label>
                 <Label color={colors().muted}>
                   {caption("版本信息")} · {w.version() || "—"}

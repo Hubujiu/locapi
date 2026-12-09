@@ -172,6 +172,19 @@ test("workspace tab bar follows inline-left actions and right-aligned utilities 
   });
   await app.press(closeSocket);
   await app.waitFor("id:wire-tab-websocket/echo", { state: "gone" });
+
+  await app.setViewport(1280, 820);
+  await app.press("id:page-dictionary");
+  await app.waitFor("id:dictionary-resource-tabs >> id:workspace-tab-models");
+  const dictionaryFrame = app.layout("id:dictionary-resource-tabs")!;
+  const dictionaryTab = app.layout("id:dictionary-resource-tabs >> id:workspace-tab-models")!;
+  const dictionaryActions = app.layout("id:dictionary-resource-tabs >> id:workspace-tab-inline-actions")!;
+  expect(dictionaryFrame.height).toBe(frame.height);
+  expect(dictionaryActions.width).toBe(inline.width);
+  expect(dictionaryActions.x - dictionaryTab.x - dictionaryTab.width)
+    .toBe(inline.x - tab.x - tab.width);
+  expect(app.shows("id:dictionary-resource-tabs >> id:environment-capsule")).toBe(false);
+  expect(app.shows("id:dictionary-resource-tabs >> id:workspace-tab-right-tools")).toBe(false);
 });
 
 test("environment picker distinguishes a project default from an Apipost environment with the same name", async () => {
@@ -226,14 +239,22 @@ test("workspace tabs keep unsaved red dots visible and scope Save styling to the
   const savedColor = saveColor();
   await app.type("id:url", "http://127.0.0.1:4318/mock/user/edited");
 
-  // Only the edited HTTP tab shows the red dot
+  // Only the edited HTTP tab shows the red dot inside the close button slot
   await app.waitFor("id:unsaved-dot-http/first");
   expect(app.shows("id:unsaved-dot-http/second")).toBe(false);
   expect(app.shows("id:unsaved-dot-doc/guide")).toBe(false);
   expect(app.accessibility("id:save")?.description).toBe("未保存");
   expect(saveColor()).not.toBe(savedColor);
+  const dotBounds = app.layout("id:unsaved-dot-http/first")!;
+  const closeBounds = app.layout("id:close-tab-http/first")!;
+  expect(dotBounds.x).toBeGreaterThanOrEqual(closeBounds.x);
+  expect(dotBounds.x + dotBounds.width).toBeLessThanOrEqual(
+    closeBounds.x + closeBounds.width,
+  );
+  expect(app.viewStyle("id:unsaved-dot-http/first")?.opacity).toBe(1);
   await app.hover("id:close-tab-http/first");
   expect(app.layout("id:unsaved-dot-http/first")?.clipped).toBe(false);
+  expect(app.viewStyle("id:unsaved-dot-http/first")?.opacity).toBe(0);
   await app.press("id:http-tab-second");
   expect(app.accessibility("id:save")?.description).toBe("已保存");
   expect(saveColor()).toBe(savedColor);

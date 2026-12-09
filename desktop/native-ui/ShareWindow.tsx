@@ -1,36 +1,36 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
-  colorScheme,
   keymap,
-  reduceMotion,
   Scroll,
   View,
   windowSize,
   type JSX,
+  type ViewStyle,
 } from "nsh";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog } from "nsh/base";
 import { confirmDialogOpen } from "./ConfirmDialog";
 import {
   Button,
-  Label,
+  DialogHeader,
   colors,
   dialogBackdrop,
   dialogSurfaceStyle,
   mountProjectDialog,
   row,
 } from "./controls";
-import { createDrawerMotion } from "./Motion";
 
 export function ShareWindow(p: {
   title: string;
   height: number;
   width?: number;
   splitEditor?: boolean;
-  drawer?: boolean;
+  splitStyle?: ViewStyle;
   framed?: boolean;
   notice?: JSX.Element;
   footerTools?: JSX.Element;
+  secondaryAction?: JSX.Element;
   form?: boolean;
   focus?: () => void;
   locked?: boolean;
@@ -38,18 +38,18 @@ export function ShareWindow(p: {
   close: () => void;
   submit?: () => void;
   submitDisabled?: boolean;
+  danger?: boolean;
   action?: string;
+  cancelLabel?: string;
   children: JSX.Element;
 }) {
-  mountProjectDialog(!!(p.drawer || p.framed));
-  const drawerMotion = p.drawer ? createDrawerMotion(48, () => width(), 220) : undefined;
+  mountProjectDialog(!!p.framed);
   const close = () => {
     if (p.locked || confirmDialogOpen()) return;
-    if (drawerMotion) drawerMotion.dismiss(p.close);
-    else p.close();
+    p.close();
   };
   const submit = () => {
-    if (!p.locked && !p.submitDisabled && !confirmDialogOpen() && !drawerMotion?.closing())
+    if (!p.locked && !p.submitDisabled && !confirmDialogOpen())
       p.submit?.();
   };
   cleanup(
@@ -61,16 +61,8 @@ export function ShareWindow(p: {
       { scope: "app", when: "always", overFocused: true },
     ),
   );
-  const width = () =>
-      p.drawer
-        ? windowSize().width <= 800
-          ? Math.min(windowSize().width, 560)
-          : Math.round(windowSize().width * 0.6)
-        : Math.min(p.width ?? (p.form ? 600 : 768), windowSize().width - 24),
-    height = () =>
-      p.drawer
-        ? windowSize().height
-        : Math.min(p.height, windowSize().height - 24);
+  const width = () => Math.min(p.width ?? (p.form ? 600 : 768), windowSize().width - 24);
+  const height = () => Math.min(p.height, windowSize().height - 24);
   let closeButton: any;
   let focusTimer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => {
@@ -80,13 +72,13 @@ export function ShareWindow(p: {
     <Dialog
       testID="share-window"
       accessibilityLabel={p.title}
-      animation={reduceMotion() || p.drawer ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       onOpen={() => {
         focusTimer = setTimeout(
           () => {
-            if (!drawerMotion?.closing()) p.focus ? p.focus() : closeButton?.focus();
+            p.focus ? p.focus() : closeButton?.focus();
           },
-          p.focus && !reduceMotion() ? 55 : 0,
+          p.focus && !reduceAppMotion() ? 55 : 0,
         );
       }}
       closeOnEscape={false}
@@ -95,138 +87,125 @@ export function ShareWindow(p: {
         if (!e.open) close();
       }}
       backdropStyle={dialogBackdrop({
-        blur: !!(p.drawer || p.framed),
+        blur: !!p.framed,
         stacked: p.stacked,
       })}
       style={{
         position: "absolute",
-        left: (windowSize().width - width()) / (p.drawer ? 1 : 2),
+        left: (windowSize().width - width()) / 2,
         top: (windowSize().height - height()) / 2,
         width: width(),
         height: height(),
-        ...dialogSurfaceStyle({
-          borderWidth: p.drawer ? 0 : 1,
-          borderRadius: p.drawer ? 0 : cornerRadius,
-        }),
-        ...drawerMotion?.style,
       }}
     >
-      <View
+      <OriginSpringSurface
+        origin="center center"
+        fromScale={0.94}
+        offsetY={10}
         style={{
-          ...row,
-          paddingLeft: p.drawer
-            ? 16
-            : p.framed || p.splitEditor
-              ? 20
-              : p.form
-                ? 24
-                : 20,
-          paddingRight: 12,
-          height: p.framed ? 51 : p.splitEditor ? 50 : p.form ? 46 : 55,
-          borderBottomWidth: p.splitEditor || p.drawer || p.framed ? 1 : 0,
-          borderColor: colors().line,
-          justifyContent: p.drawer ? "flex-end" : "space-between",
-          flexDirection: p.drawer ? "row-reverse" : "row",
-          gap: p.drawer ? 8 : 0,
+          flex: 1,
+          minHeight: 0,
+          ...dialogSurfaceStyle({
+            borderWidth: 1,
+            borderRadius: cornerRadius,
+          }),
         }}
       >
-        <Label bold size={16}>
-          {p.title}
-        </Label>
-        <Button
-          bind={(v) => (closeButton = v)}
-          title="关闭"
-          icon="close"
-          disabled={p.locked}
-          onPress={close}
+        <DialogHeader
+          title={p.title}
+          bindClose={(v) => (closeButton = v)}
+          height={p.framed ? 51 : p.splitEditor ? 50 : p.form ? 48 : 54}
+          paddingLeft={p.framed || p.splitEditor ? 20 : p.form ? 24 : 20}
+          paddingRight={12}
+          borderBottom={Boolean(p.splitEditor || p.framed)}
+          closeDisabled={p.locked}
+          onClose={close}
         />
-      </View>
-      <If
-        when={p.splitEditor}
-        else={
-          <Scroll
-            style={{
-              flex: 1,
-              minHeight: 0,
-              paddingHorizontal: p.drawer
-                ? 16
-                : p.framed
-                  ? 20
-                  : p.form
-                    ? 24
-                    : 20,
-              paddingTop: p.drawer ? 16 : p.framed ? 32 : p.form ? 8 : 0,
-              paddingBottom: p.framed ? 18 : p.form ? 0 : 16,
-            }}
-          >
-            <View style={{ gap: 12 }}>{p.children}</View>
-          </Scroll>
-        }
-      >
-        {() => (
-          <View style={{ flex: 1, minHeight: 0, padding: 20, gap: 10 }}>
-            {p.children}
-          </View>
-        )}
-      </If>
-      <If when={!!p.notice}>{() => p.notice}</If>
-      <If when={!!p.action}>
-        {() => (
-          <View
-            style={{
-              ...row,
-              justifyContent: "flex-end",
-              borderTopWidth: p.splitEditor || p.drawer || p.framed ? 1 : 0,
-              borderColor: colors().line,
-              paddingHorizontal: p.drawer
-                ? 16
-                : p.framed
-                  ? 20
-                  : p.form
-                    ? 24
-                    : 20,
-              paddingTop: p.drawer ? 10 : p.framed ? 15 : p.form ? 12 : 14,
-              paddingBottom: p.drawer ? 10 : p.framed ? 15 : p.form ? 20 : 14,
-              gap: 8,
-            }}
-          >
-            <If when={!!p.footerTools}>
-              {() => (
-                <View style={{ flex: 1, alignItems: "flex-start" }}>
-                  {p.footerTools}
-                </View>
-              )}
-            </If>
-            <If when={p.form}>
-              {() => (
-                <Button
-                  label="取消"
-                  outline
-                  disabled={p.locked}
-                  style={{
-                    height: p.framed ? 35 : 32,
-                    minWidth: p.framed ? 0 : 60,
-                    paddingHorizontal: 13,
-                  }}
-                  onPress={close}
-                />
-              )}
-            </If>
-            <Button
-              id="share-confirm"
-              primary
+        <If
+          when={p.splitEditor}
+          else={
+            <Scroll
               style={{
-                height: p.framed ? 35 : p.form ? 32 : 35,
-                minWidth: p.form && !p.framed ? 60 : undefined,
-                paddingHorizontal: 13,
+                flex: 1,
+                minHeight: 0,
+                paddingHorizontal: p.framed ? 20 : p.form ? 24 : 20,
+                paddingTop: p.framed ? 16 : p.form ? 12 : 10,
+                paddingBottom: p.framed ? 18 : p.form ? 12 : 16,
               }}
-              label={p.action}
-              disabled={p.locked || p.submitDisabled}
-              onPress={submit}
-            />
-          </View>
-        )}
-      </If>
+            >
+              <View style={{ gap: 12 }}>{p.children}</View>
+            </Scroll>
+          }
+        >
+          {() => (
+            <View
+              style={{
+                flex: 1,
+                minHeight: 0,
+                padding: 20,
+                gap: 10,
+                ...p.splitStyle,
+              }}
+            >
+              {p.children}
+            </View>
+          )}
+        </If>
+        <If when={!!p.notice}>{() => p.notice}</If>
+        <If when={!!p.action}>
+          {() => (
+            <View
+              style={{
+                ...row,
+                justifyContent: "flex-end",
+                borderTopWidth: p.splitEditor || p.framed ? 1 : 0,
+                borderColor: colors().line,
+                paddingHorizontal: p.framed ? 20 : p.form ? 24 : 20,
+                paddingTop: p.framed ? 14 : p.form ? 12 : 14,
+                paddingBottom: p.framed ? 14 : p.form ? 18 : 14,
+                gap: 8,
+              }}
+            >
+              <If when={!!p.footerTools}>
+                {() => (
+                  <View style={{ flex: 1, alignItems: "flex-start" }}>
+                    {p.footerTools}
+                  </View>
+                )}
+              </If>
+              <If when={p.form}>
+                {() => (
+                  <Button
+                    label={p.cancelLabel ?? "取消"}
+                    outline
+                    disabled={p.locked}
+                    style={{
+                      height: p.framed ? 35 : 32,
+                      minWidth: p.framed ? 0 : 60,
+                      paddingHorizontal: 13,
+                    }}
+                    onPress={close}
+                  />
+                )}
+              </If>
+              <If when={!!p.secondaryAction}>{() => p.secondaryAction}</If>
+              <Button
+                id="share-confirm"
+                primary={!p.danger}
+                danger={p.danger}
+                style={{
+                  height: p.framed ? 35 : p.form ? 32 : 35,
+                  minWidth: p.form && !p.framed ? 60 : undefined,
+                  paddingHorizontal: 13,
+                }}
+                label={p.action}
+                disabled={p.locked || p.submitDisabled}
+                onPress={submit}
+              />
+            </View>
+          )}
+        </If>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

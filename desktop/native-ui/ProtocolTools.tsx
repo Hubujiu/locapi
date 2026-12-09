@@ -92,42 +92,27 @@ export function ProtocolToolsMenu(p: { select: (key: ProtocolTool) => void }) {
           requestAnimationFrame(() => trigger?.focus());
       }}
       trigger={
-        <View
-          testID="protocol-tools-menu"
-          role="button"
-          focusable
-          ref={(element) => (trigger = element)}
-          accessibilityLabel={caption("协议工具")}
-          accessibilityState={{ expanded: open(), hasPopup: true }}
-          captureKeys={["ArrowDown"]}
-          onKeyDown={() => open.set(true)}
+        <Button
+          id="protocol-tools-menu"
+          bind={(element) => (trigger = element)}
+          title={caption("协议工具")}
+          icon="helper-variable"
+          size={15}
+          expanded={open()}
+          hasPopup
+          selected={open()}
+          tooltip={open() ? false : caption("协议工具")}
+          color={open() ? colors().blue : colors().muted}
           style={{
             width: windowSize().width <= 650 ? 23 : 26,
             height: 26,
-            borderRadius: cornerRadius,
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            backgroundColor: open() ? colors().soft : "transparent",
+            paddingHorizontal: 0,
           }}
-          hoverStyle={{ backgroundColor: colors().hover }}
-          focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
-        >
-          <Glyph
-            name="helper-variable"
-            size={15}
-            color={open() ? colors().blue : colors().muted}
-          />
-        </View>
+        />
       }
       popupStyle={{
         width: Math.min(236, windowSize().width - 24),
-        backgroundColor: colors().surface,
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: cornerRadius,
-        padding: 5,
-        boxShadow: colors().shadow,
+        padding: 6,
       }}
     >
       <Each of={tools} key={(item) => item.key}>

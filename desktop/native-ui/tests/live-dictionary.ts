@@ -54,8 +54,6 @@ export async function exerciseDictionary(app: App) {
   await app.press("id:share-window >> label:复制");
   expect(JSON.parse(app.clipboard()!).properties.total.type).toBe("integer");
   await app.keyboard.press("escape");
-  await app.press("label:保存模型");
-  await app.waitFor("label:编辑模型 本机订单模型");
-  await app.keyboard.press("mod+s");
+  await app.press("id:model-save");
   await app.waitFor("text:已保存到本地");
 }

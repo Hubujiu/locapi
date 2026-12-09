@@ -319,6 +319,15 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
   assert.equal(p2Reports.data.total, 0);
   const crossFetch = await wb.api(`/api/projects/${p2.id}/case-reports/batch-mixed`);
   assert.equal(crossFetch.status, 404);
+  const crossDelete = await wb.api(`/api/projects/${p2.id}/case-reports/batch-mixed`, "DELETE");
+  assert.deepEqual(crossDelete, { status: 200, data: { deleted: false } });
+  assert.equal((await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`)).status, 200);
+  const deleted = await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`, "DELETE");
+  assert.deepEqual(deleted, { status: 200, data: { deleted: true } });
+  await wb.app.close();
+  wb = await startWorkbench(dataDir);
+  assert.equal((await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`)).status, 404);
+  assert.equal((await wb.api(`/api/projects/${p1.id}/case-reports`)).data.total, 2);
   assert.equal(typeof saveCaseBatchReport, "function");
 });
 

@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { lintUIForms } from "../scripts/lint-ui-forms.mjs";
+
+const mockFile = "desktop/native-ui/MockExpectation.tsx";
+const shared = `
+  import { MockHeaderForm as Header } from './RequestForm';
+  import { ExpectationSettingsForm } from './ExpectationSettingsForm';
+  import { ResponseSchemaTable } from './ResponseSchemaTable';
+  const mock = <><Header /><ExpectationSettingsForm /><ResponseSchemaTable /></>;
+`;
+
+test("UI form lint accepts the shared Mock components and rejects a parallel local table", () => {
+  assert.deepEqual(lintUIForms(mockFile, shared), []);
+  for (const duplicate of [
+    '<View role="table" />',
+    '<View role={"columnheader"} />',
+    '<Field label="参数名" />',
+  ]) {
+    const errors = lintUIForms(
+      mockFile,
+      shared + `const duplicate = ${duplicate};`,
+    );
+    assert.match(errors.join("\n"), /参数及响应表格应使用/);
+  }
+});
+
+test("UI form lint rejects a local copy even with the expected component name", () => {
+  const copy = shared.replace(
+    "MockHeaderForm as Header } from './RequestForm'",
+    "MockHeaderForm as Header } from './LocalCopy'",
+  );
+  assert.match(
+    lintUIForms(mockFile, copy).join("\n"),
+    /使用 .+中的 MockHeaderForm/,
+  );
+  assert.match(
+    lintUIForms(
+      "FutureView.tsx",
+      "import Legacy from './DesignPathParameters';",
+    ).join("\n"),
+    /已退役/,
+  );
+});

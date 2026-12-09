@@ -14,12 +14,16 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
       file,
       JSON.stringify({
         theme: "light",
+        "appearance-tab-motion": "spring",
         "compact-ui": "true",
         "local-api-token": "fixture",
       }),
     );
     const disk = await openWorkbenchPreferences(file);
-    assert.deepEqual(disk.read(), { theme: "light" });
+    assert.deepEqual(disk.read(), {
+      theme: "light",
+      "appearance-tab-motion": "system",
+    });
     assert.throws(
       () => disk.write("local-api-token", "fixture"),
       /Invalid workbench preference/,
@@ -42,6 +46,7 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
     settings.setItem("workbench-language", "invalid");
     settings.setItem("compact-ui", "true");
     settings.setItem("appearance-font-scale", "110");
+    settings.setItem("appearance-tab-motion", "off");
     settings.setItem("api-sidebar-width", "336");
     settings.setItem("after-send-open-response", "on");
     settings.removeItem("after-send-open-response");
@@ -57,6 +62,7 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
     assert.equal(restored.read()["workbench-language"], "en");
     assert.equal(restored.read()["compact-ui"], undefined);
     assert.equal(restored.read()["appearance-font-scale"], "110");
+    assert.equal(restored.read()["appearance-tab-motion"], "off");
     assert.equal(restored.read()["api-sidebar-width"], "336");
     assert.equal(restored.read()["after-send-open-response"], undefined);
     assert.equal(restored.read()["new-http-redirect"], undefined);

@@ -1,10 +1,10 @@
-import { reduceMotion, signal, View, type ViewRef, type ViewStyle } from "nsh";
+import { Scroll, View, signal, type ViewRef, type ViewStyle } from "nsh";
+import { Tab, Tabs } from "nsh/base";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Label, caption, colors, points, row } from "./controls";
-import { adjacentTab } from "./DesignTabs";
-import { SPRING_BOUNCY_CSS } from "./Motion";
+import { reduceAppMotion } from "./Motion";
 
-const gap = 6;
+const gap = 4;
 const inset = 3;
 const labelWidth = (label: string) =>
   Math.ceil(
@@ -12,21 +12,29 @@ const labelWidth = (label: string) =>
       (width, char) => width + points(/[^\x00-\x7f]/.test(char) ? 13 : 7.75),
       0,
     ),
-  ) + 18;
+  ) + 20;
 
-export type Segment = { key: string; label: string; id?: string };
+export type Segment = {
+  key: string;
+  label: string;
+  id?: string;
+  disabled?: boolean;
+};
 
 export const segmentedTabsWidth = (items: readonly Segment[]) =>
   items.reduce((width, item) => width + labelWidth(item.label), 0) +
-  gap * (items.length - 1) +
+  gap * Math.max(0, items.length - 1) +
   inset * 2;
 
 export function SegmentedTabs(p: {
+  id?: string;
   items: readonly Segment[];
   selected: string;
   onSelect: (key: string) => void;
   label: string;
   highlightId?: string;
+  compact?: boolean;
+  scrollable?: boolean;
   style?: ViewStyle;
 }) {
   const hover = signal("");
@@ -36,126 +44,141 @@ export function SegmentedTabs(p: {
       0,
       p.items.findIndex((item) => item.key === p.selected),
     );
-  const selected = () => p.items[index()];
-  const left = () =>
-    p.items
-      .slice(0, index())
-      .reduce((width, item) => width + labelWidth(item.label) + gap, inset);
+  const selected = () => p.items[index()] ?? p.items[0];
+  const trackHeight = () =>
+    Math.max(p.compact ? 28 : 32, points(p.compact ? 12 : 13) + (p.compact ? 14 : 18));
+  const pillHeight = () => trackHeight() - inset * 2;
+
   function select(key: string) {
     p.onSelect(key);
     const button = buttons.get(key);
     button?.focus();
-    button?.reveal({
-      horizontal: "nearest",
-      vertical: "nearest",
-      animated: false,
+    requestAnimationFrame(() => {
+      const target = buttons.get(key);
+      target?.focus();
+      target?.reveal({
+        horizontal: "nearest",
+        vertical: "nearest",
+        animated: !reduceAppMotion(),
+      });
     });
   }
-  const ink = () => colors().text;
-  const tabStyle = (label: string) => ({
-    ...row,
-    width: labelWidth(label),
-    height: 26,
-    flexShrink: 0,
-    justifyContent: "center" as const,
-    borderRadius: cornerRadius - 1,
-  });
-  return (
-    <View
-      role="tablist"
+
+  const tabsEl = () => (
+    <Tabs
+      testID={p.id}
+      orientation="horizontal"
       accessibilityLabel={caption(p.label)}
+      indicatorStyle={{
+        top: inset,
+        bottom: inset,
+        borderRadius: cornerRadius - 1,
+        backgroundColor: colors().surface,
+        boxShadow: colors().chromeShadow,
+      }}
       style={{
         ...row,
-        width: segmentedTabsWidth(p.items),
-        height: 32,
+        height: trackHeight(),
         flexShrink: 0,
         paddingHorizontal: inset,
+        paddingVertical: inset,
         borderRadius: cornerRadius,
         backgroundColor: colors().panel,
         gap,
-        ...p.style,
+        ...(p.scrollable ? undefined : p.style),
       }}
     >
-      <Each of={p.items} key={(item) => item.key}>
-        {(item) => (
+      <If when={Boolean(p.highlightId)}>
+        {() => (
           <View
-            testID={item().id}
-            ref={(v) =>
-              v ? buttons.set(item().key, v) : buttons.delete(item().key)
-            }
-            role="tab"
-            accessibilityLabel={caption(item().label)}
-            accessibilityState={{ selected: selected().key === item().key }}
-            focusable={selected().key === item().key}
-            captureKeys={["ArrowLeft", "ArrowRight", "Home", "End"]}
-            onKeyDown={(e) => {
-              const target = adjacentTab(
-                p.items.map((tab) => tab.key),
-                item().key,
-                e.key,
-              );
-              if (target) select(target);
+            testID={p.highlightId}
+            accessibilityElementsHidden
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: 1,
+              height: 1,
+              opacity: 0,
+              pointerEvents: "none",
             }}
-            onPress={() => select(item().key)}
-            onMouseEnter={() => hover.set(item().key)}
-            onMouseLeave={() => {
-              if (hover() === item().key) hover.set("");
-            }}
-            style={{ ...tabStyle(item().label), cursor: "pointer" }}
-            focusVisibleStyle={{
-              outlineWidth: 2,
-              outlineColor: colors().blue,
-              outlineOffset: 1,
-              zIndex: 2,
-            }}
-          >
-            <Label
-              color={
-                hover() === item().key && selected().key !== item().key
-                  ? colors().secondary
-                  : colors().muted
+          />
+        )}
+      </If>
+      <Each of={p.items} key={(item) => item.key}>
+        {(item) => {
+          const isSelected = () => selected()?.key === item().key;
+          return (
+            <Tab
+              testID={item().id}
+              ref={(v) =>
+                v ? buttons.set(item().key, v) : buttons.delete(item().key)
               }
+              selected={isSelected()}
+              disabled={item().disabled}
+              hitSlop={{ top: 2, bottom: 2 }}
+              accessibilityLabel={caption(item().label)}
+              onPress={() => select(item().key)}
+              onMouseEnter={() => hover.set(item().key)}
+              onMouseLeave={() => {
+                if (hover() === item().key) hover.set("");
+              }}
               style={{
-                transitionProperty: reduceMotion() ? "none" : "color",
-                transitionDuration: 120,
+                ...row,
+                height: pillHeight(),
+                paddingHorizontal: p.compact ? 9 : 11,
+                flexShrink: 0,
+                justifyContent: "center",
+                borderRadius: cornerRadius - 1,
+                backgroundColor: "transparent",
+                cursor: item().disabled ? "default" : "pointer",
+                opacity: item().disabled ? 0.48 : 1,
+              }}
+              focusVisibleStyle={{
+                outlineWidth: 2,
+                outlineColor: colors().blue,
+                outlineOffset: 1,
+                borderRadius: cornerRadius - 1,
+                zIndex: 2,
               }}
             >
-              {caption(item().label)}
-            </Label>
-          </View>
-        )}
-      </Each>
-      {/* The same clip reveals the white surface and the darker copy of every label. */}
-      <View
-        testID={p.highlightId}
-        accessibilityElementsHidden
-        style={{
-          ...row,
-          position: "absolute",
-          left: 0,
-          right: 0,
-          top: 3,
-          height: 26,
-          paddingHorizontal: inset,
-          gap,
-          pointerEvents: "none",
-          backgroundColor: colors().surface,
-          boxShadow: colors().chromeShadow,
-          clipPath: `inset(0 ${segmentedTabsWidth(p.items) - left() - labelWidth(selected().label)}px 0 ${left()}px round ${cornerRadius - 1}px)`,
-          transitionProperty: reduceMotion() ? "none" : "clip-path",
-          transitionTimingFunction: SPRING_BOUNCY_CSS,
-        }}
-      >
-        <Each of={p.items} key={(item) => item.key}>
-          {(item) => (
-            <View style={tabStyle(item().label)}>
-              <Label color={ink()} style={{ fontWeight: "500" }}>
+              <Label
+                size={p.compact ? 12 : 13}
+                color={
+                  isSelected() || hover() === item().key
+                    ? colors().text
+                    : colors().muted
+                }
+                style={{
+                  fontWeight: isSelected() ? "500" : "400",
+                  transitionProperty: reduceAppMotion() ? "none" : "color",
+                  transitionDuration: reduceAppMotion() ? 0 : 140,
+                }}
+              >
                 {caption(item().label)}
               </Label>
-            </View>
-          )}
-        </Each>
-      </View>
-    </View>
+            </Tab>
+          );
+        }}
+      </Each>
+    </Tabs>
   );
+
+  if (p.scrollable) {
+    return (
+      <Scroll
+        horizontal
+        scrollbar={false}
+        style={{
+          maxWidth: "100%",
+          flexShrink: 1,
+          minWidth: 0,
+          ...p.style,
+        }}
+      >
+        {tabsEl()}
+      </Scroll>
+    );
+  }
+  return tabsEl();
 }

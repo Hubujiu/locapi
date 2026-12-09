@@ -63,12 +63,12 @@ try {
     const plist = path.join(layout.root, "LocalAPI.app/Contents/Info.plist");
     execFileSync("/usr/libexec/PlistBuddy", [
       "-c",
-      "Set :CFBundleDisplayName Local API",
+      "Set :CFBundleDisplayName Locapi",
       plist,
     ]);
     execFileSync("/usr/libexec/PlistBuddy", [
       "-c",
-      "Set :CFBundleName Local API",
+      "Set :CFBundleName Locapi",
       plist,
     ]);
     execFileSync(

@@ -90,13 +90,7 @@ export function NamedQueries(p: { w: Workspace }) {
           />
         }
         popupStyle={{
-          minWidth: 130,
-          padding: 4,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: cornerRadius,
-          backgroundColor: colors().surface,
-          boxShadow: colors().shadow,
+          minWidth: 144,
         }}
       >
         <Each

@@ -12,6 +12,8 @@ import { afterSendResponseKey } from "./after-send-settings.js";
 import { readWorkbenchSettings } from "./workbench-preference-model.js";
 
 const sidebarWidthKey = "api-sidebar-width";
+// Keep the existing key so selections made before this applied app-wide still work.
+export const motionPreference = "appearance-tab-motion";
 function normalizeSidebarWidth(value) {
   if (!/^\d{3}$/.test(value ?? "")) return;
   const width = Number(value);
@@ -25,6 +27,13 @@ const choice =
 const boolean = choice("true", "false");
 const switchValue = choice("on");
 const preferences = new Map([
+  [
+    motionPreference,
+    (value) => {
+      if (value === "off") return value;
+      if (value === "system" || value === "spring") return "system";
+    },
+  ],
   [workbenchLanguageKey, choice(...workbenchLanguages)],
   ["theme", choice("light", "dark")],
   ["send-recognize-mock", choice("off")],
@@ -32,6 +41,9 @@ const preferences = new Map([
   ["desktop-close-mode", choice("tray", "quit")],
   ["desktop-close-remember", boolean],
   ["response-layout", choice("stacked", "split")],
+  ["request-form-column-type", choice("hidden")],
+  ["request-form-column-description", choice("hidden")],
+  ["request-form-column-media", choice("hidden")],
   [sidebarWidthKey, normalizeSidebarWidth],
   [fontScaleKey, (value) => validatedFontScale(value)?.toString()],
   [newHTTPTimeoutKey, (value) => validateNewHTTPTimeout(value)?.toString()],

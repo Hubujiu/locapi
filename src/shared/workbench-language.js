@@ -9,8 +9,8 @@ export function applyWorkbenchLanguage(value, doc) {
   doc.documentElement.lang = language;
   doc.title =
     language === "en"
-      ? "Local API · API Workbench"
-      : "Local API · 本地接口工作台";
+      ? "Locapi · API Workbench"
+      : "Locapi · 本地接口工作台";
 }
 
 export function uiText(caption, fields) {

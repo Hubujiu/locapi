@@ -2,14 +2,16 @@ import {
   cleanup,
   computed,
   createAnimatedValue,
-  reduceMotion,
   Scroll,
   signal,
   View,
+  windowSize,
   type Bounds,
   type JSX,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { schemaKind } from "../../src/shared/design-response-model.js";
+import { orderedModelItems } from "../../src/shared/model-folders.js";
 import {
   addSchemaBranch,
   addSchemaProperty,
@@ -24,10 +26,12 @@ import {
 import {
   Button,
   Choice,
+  DragHandle,
   DropdownItem,
   DropdownMenu,
   DropdownPopover,
   Field,
+  Glyph,
   Label,
   TooltipBubble,
   caption,
@@ -44,6 +48,7 @@ import {
   modelType,
   setNullable,
 } from "./MockSchemaField";
+import { readResponseSchema } from "./mock-response-tools";
 import type { RecordData } from "./workspace";
 
 type Path = (string | number)[];
@@ -123,7 +128,7 @@ function TypeBadge(p: {
         justifyContent: "center",
         maxWidth: "100%",
         backgroundColor: palette().background,
-        transitionProperty: reduceMotion() ? "none" : "opacity",
+        transitionProperty: reduceAppMotion() ? "none" : "opacity",
         transitionDuration: 120,
       }}
       hoverStyle={p.interactive ? { opacity: 0.85 } : undefined}
@@ -152,7 +157,7 @@ function Marker(p: {
       when={p.action}
       else={
         <View
-          tooltip={caption(p.title)}
+          tooltip={<TooltipBubble text={caption(p.title)} />}
           style={{
             ...markerBaseStyle(),
             borderColor: borderColor(),
@@ -208,7 +213,11 @@ function CellText(p: {
       when={p.change}
       else={
         <View
-          tooltip={p.value || undefined}
+          tooltip={
+            p.value ? (
+              <TooltipBubble text={p.value} wrap maxWidth={320} />
+            ) : undefined
+          }
           style={{ flex: 1, minWidth: 0, paddingHorizontal: 4 }}
         >
           <Label
@@ -243,20 +252,103 @@ function CellText(p: {
 function TypePicker(p: {
   entry: SchemaRow;
   models: RecordData[];
+  folders: RecordData[];
   compact: boolean;
   change: (node: any) => void;
 }) {
-  const open = signal(false);
-  const models = signal(false);
+  const open = signal(false), references = signal(false);
+  const tab = signal("basic"), search = signal(""), source = signal("");
+  const error = signal(""), collapsed = signal<string[]>([]);
+  const types = ["string", "number", "integer", ...mockFieldTypes.filter(
+    (type) => !["string", "number", "integer"].includes(type),
+  )];
+  const rowStyle = { height: 27, justifyContent: "flex-start" as const };
   const close = () => {
     open.set(false);
-    models.set(false);
+    references.set(false);
   };
+  function select(node: any) {
+    p.change(node);
+    close();
+  }
+  function showReferences() {
+    tab.set("basic");
+    search.set("");
+    error.set("");
+    source.set(JSON.stringify(p.entry.schema, null, 2));
+    references.set(true);
+  }
+  const matchingModels = computed(() => {
+    const query = search().trim().toLowerCase();
+    return p.models.filter((model) =>
+      String(model.name || model.id).toLowerCase().includes(query),
+    );
+  });
+  const visibleFolders = computed(() => {
+    const visible = new Set<string>();
+    const parents = new Map(p.folders.map((folder) => [folder.id, folder.parentId]));
+    for (const model of matchingModels()) {
+      for (let id = model.folderId; id && !visible.has(id); id = parents.get(id)) visible.add(id);
+    }
+    return visible;
+  });
+  const folders = (parent: string): RecordData[] => orderedModelItems(
+    p.folders.filter((folder) => (folder.parentId || "") === parent &&
+      (!search().trim() || visibleFolders().has(folder.id))),
+    (folder: RecordData) => folder.sort,
+  );
+  const models = (parent: string): RecordData[] => orderedModelItems(
+    matchingModels().filter((model) => (model.folderId || "") === parent ||
+      (!parent && !p.folders.some((folder) => folder.id === model.folderId))),
+    (model: RecordData) => model.sort,
+  );
+  function ModelRows(props: { parent: string; depth: number }) {
+    const indent = () => 12 + Math.min(props.depth, 8) * 16;
+    return (
+      <View style={{ gap: 2 }}>
+        <Each of={folders(props.parent)} key={(folder) => folder.id}>
+          {(folder) => {
+            const expanded = () => !!search().trim() || !collapsed().includes(folder().id);
+            return (
+              <View style={{ gap: 2 }}>
+                <Button
+                  id={"schema-reference-folder-" + folder().id}
+                  label={folder().name}
+                  icon={expanded() ? "folder-open" : "folder"}
+                  size={13}
+                  expanded={expanded()}
+                  style={{ ...rowStyle, paddingLeft: indent() }}
+                  onPress={() => collapsed.set(expanded()
+                    ? [...collapsed(), folder().id]
+                    : collapsed().filter((id) => id !== folder().id))}
+                />
+                <If when={expanded()}>{() => <ModelRows parent={folder().id} depth={props.depth + 1} />}</If>
+              </View>
+            );
+          }}
+        </Each>
+        <Each of={models(props.parent)} key={(model) => model.id}>
+          {(model) => (
+            <Button
+              id={"schema-reference-model-" + model().id}
+              title={model().name || model().id}
+              style={{ ...rowStyle, paddingLeft: indent() }}
+              selected={p.entry.schema?.$ref === componentSchemaReference(model().id)}
+              onPress={() => select({ $ref: componentSchemaReference(model().id) })}
+            >
+              <Glyph name="dictionary" size={13} color={colors().green} />
+              <Label size={13}>{model().name || model().id}</Label>
+            </Button>
+          )}
+        </Each>
+      </View>
+    );
+  }
   return (
     <DropdownPopover
       open={open()}
       onOpenChange={(e) => (e.open ? open.set(true) : close())}
-      popupStyle={{ width: 168, padding: 6 }}
+      popupStyle={{ width: references() ? Math.min(400, windowSize().width - 24) : 112, padding: references() ? 12 : 6 }}
       align="start"
       trigger={
         <View
@@ -266,106 +358,68 @@ function TypePicker(p: {
           accessibilityLabel={caption("字段类型") + " " + p.entry.name}
           accessibilityDescription={typeLabel(p.entry.schema)}
           accessibilityState={{ expanded: open(), hasPopup: true }}
-          tooltip={
-            open() ? undefined : <TooltipBubble text={typeLabel(p.entry.schema)} />
-          }
-          style={{
-            cursor: "pointer",
-            alignItems: "flex-start",
-            minWidth: 0,
-            maxWidth: "100%",
-            borderRadius: 11,
-          }}
-          focusVisibleStyle={{
-            outlineWidth: 2,
-            outlineOffset: 1,
-            outlineColor: colors().blue,
-          }}
+          tooltip={open() ? undefined : <TooltipBubble text={typeLabel(p.entry.schema)} />}
+          style={{ cursor: "pointer", alignItems: "flex-start", minWidth: 0, maxWidth: "100%", borderRadius: 11 }}
+          focusVisibleStyle={{ outlineWidth: 2, outlineOffset: 1, outlineColor: colors().blue }}
         >
           <TypeBadge value={p.entry.schema} compact={p.compact} interactive />
         </View>
       }
     >
-      <View style={{ gap: 2 }}>
-        <If
-          when={models()}
-          else={
-            <View style={{ gap: 2 }}>
-              <Button
-                title={caption("引用模型")}
-                label={caption("引用模型")}
-                icon="chevron-right"
-                size={12}
-                onPress={() => models.set(true)}
-                style={{ height: 26, justifyContent: "space-between" }}
-              />
-              <View
-                style={{
-                  height: 1,
-                  backgroundColor: colors().line,
-                  marginVertical: 2,
-                }}
-              />
-              <Scroll style={{ maxHeight: 274 }}>
-                <View style={{ gap: 1 }}>
-                  <Each of={mockFieldTypes}>
-                    {(type) => (
-                      <Button
-                        label={type()}
-                        size={12}
-                        selected={modelType(p.entry.schema) === type()}
-                        style={{ height: 26, justifyContent: "flex-start" }}
-                        onPress={() => {
-                          p.change(changeMockFieldType(p.entry.schema, type()));
-                          close();
-                        }}
-                      />
-                    )}
-                  </Each>
-                </View>
-              </Scroll>
+      <If when={references()} else={
+        <Scroll style={{ maxHeight: 316 }}>
+          <View style={{ gap: 1 }}>
+            <Button id="schema-reference-type" label={caption("引用模型")} size={12} style={rowStyle} onPress={showReferences} />
+            <Each of={types}>
+              {(type) => (
+                <Button label={type()} size={12} selected={modelType(p.entry.schema) === type()}
+                  style={rowStyle} onPress={() => select(changeMockFieldType(p.entry.schema, type()))} />
+              )}
+            </Each>
+          </View>
+        </Scroll>
+      }>
+        {() => (
+          <View testID="schema-reference-panel" style={{ height: Math.min(485, windowSize().height - 85), gap: 8 }}>
+            <View role="tablist" accessibilityLabel={caption("引用模型")} style={{ ...row, gap: 4, padding: 2, borderRadius: 4, backgroundColor: colors().subtle }}>
+              <Button id="schema-reference-basic" label={caption("基础设置")} role="tab" selected={tab() === "basic"}
+                style={{ flex: 1, height: 28 }} onPress={() => tab.set("basic")} />
+              <Button id="schema-reference-source-tab" label={caption("编辑源码")} role="tab" selected={tab() === "source"}
+                style={{ flex: 1, height: 28 }} onPress={() => tab.set("source")} />
             </View>
-          }
-        >
-          {() => (
-            <View style={{ gap: 4 }}>
-              <Button
-                label={caption("返回类型")}
-                icon="chevron-left"
-                size={12}
-                style={{ height: 26, justifyContent: "flex-start" }}
-                onPress={() => models.set(false)}
-              />
-              <If when={!p.models.length}>
-                {() => (
-                  <Label wrap size={12} color={colors().muted} style={{ padding: 6 }}>
-                    {caption("项目中暂无数据模型")}
-                  </Label>
-                )}
-              </If>
-              <Scroll style={{ maxHeight: 240 }}>
-                <View style={{ gap: 1 }}>
-                  <Each of={p.models} key={(model) => model.id}>
-                    {(model) => (
-                      <Button
-                        label={model().name || model().id}
-                        size={12}
-                        style={{ height: 27, justifyContent: "flex-start" }}
-                        onPress={() => {
-                          p.change({
-                            $ref: componentSchemaReference(model().id),
-                          });
-                          close();
-                        }}
-                      />
-                    )}
-                  </Each>
-                </View>
-              </Scroll>
-            </View>
-          )}
-        </If>
-      </View>
+            <If when={tab() === "basic"} else={
+              <>
+                <Field id="schema-reference-source" label={caption("编辑源码")} value={source()} change={source.set} multiline
+                  style={{ flex: 1, fontFamily: "monospace" }} />
+                <If when={!!error()}>{() => <Label size={12} wrap color={colors().red}>{error()}</Label>}</If>
+                <Button label={caption("应用")} primary style={{ alignSelf: "flex-end" }} onPress={() => {
+                  try { select(readResponseSchema(source())); }
+                  catch (failure) { error.set((failure as Error).message); }
+                }} />
+              </>
+            }>
+              {() => (
+                <>
+                  <Choice label={caption("字段类型")} value="$ref"
+                    options={[{ value: "$ref", label: caption("引用模型") }, ...types.map((value) => ({ value, label: value }))]}
+                    style={{ height: 30, borderWidth: 1, borderColor: colors().line }}
+                    change={(type) => { if (type !== "$ref") select(changeMockFieldType(p.entry.schema, type)); }} />
+                  <Field id="schema-reference-search" label={caption("搜索名称")} placeholder={caption("搜索名称")}
+                    value={search()} change={search.set} style={{ height: 30 }} />
+                  <Scroll style={{ flex: 1, minHeight: 0 }}>
+                    <ModelRows parent="" depth={0} />
+                    <If when={!matchingModels().length}>{() => (
+                      <Label size={12} wrap color={colors().muted} style={{ padding: 8 }}>
+                        {caption(search().trim() ? "暂无匹配模型" : "项目中暂无数据模型")}
+                      </Label>
+                    )}</If>
+                  </Scroll>
+                </>
+              )}
+            </If>
+          </View>
+        )}
+      </If>
     </DropdownPopover>
   );
 }
@@ -374,8 +428,10 @@ export function ResponseSchemaTable(p: {
   id?: string;
   schema: any;
   inline?: boolean;
+  designResponse?: boolean;
   emptyLabel?: string;
   models?: RecordData[];
+  modelFolders?: RecordData[];
   functions?: RecordData[];
   change?: (schema: any) => void;
   error?: (message: string) => void;
@@ -418,7 +474,7 @@ export function ResponseSchemaTable(p: {
     );
   };
   const nameWidth = () =>
-    Math.min(280, Math.floor(width() * (tight() ? 0.34 : 0.36)));
+    Math.min(280, Math.floor(width() * (tight() ? 0.34 : p.designResponse ? 0.295 : 0.36)));
 
   function mutate(action: () => any, adding = false) {
     if (!p.change) return false;
@@ -488,7 +544,7 @@ export function ResponseSchemaTable(p: {
   const content = () => (
     <View
       onLayout={(e) => width.set(e.bounds.size.width)}
-      style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 10 }}
+      style={{ paddingHorizontal: p.designResponse ? 9 : 14, paddingTop: 4, paddingBottom: p.designResponse ? 30 : 10 }}
     >
       <If when={rows().length === 0}>
         {() => (
@@ -505,7 +561,9 @@ export function ResponseSchemaTable(p: {
           let startScroll = 0;
           cleanup(() => bounds.delete(id));
           const node = () => entry().schema;
-          const branch = () => parents().has(key(entry()));
+          const root = () => entry().path.length === 0;
+          const branch = () => parents().has(key(entry())) ||
+            (p.designResponse && root() && ["object", "array"].includes(modelType(node())));
           const property = () => entry().path.at(-2) === "properties";
           const composition = () =>
             compositions.includes(String(entry().path.at(-2)));
@@ -622,11 +680,12 @@ export function ResponseSchemaTable(p: {
                   ...row,
                   height: 38,
                   borderBottomWidth: 1,
-                  borderColor: colors().line,
+                  borderColor: dragging() === id ? colors().blue + "66" : colors().line,
                   transform: [{ translateY: offset }],
-                  zIndex: dragging() === id ? 2 : 0,
+                  boxShadow: dragging() === id ? colors().cardShadow : undefined,
+                  zIndex: dragging() === id ? 10 : 0,
                   backgroundColor:
-                    dragging() === id ? colors().hover : colors().surface,
+                    dragging() === id ? colors().surface : colors().surface,
                 }}
                 hoverStyle={{ backgroundColor: colors().subtle }}
                 onMouseEnter={() => hovered.set(true)}
@@ -672,19 +731,33 @@ export function ResponseSchemaTable(p: {
                           style={{
                             width: gripWidth(),
                             height: 26,
+                            borderRadius: 4,
                             flexShrink: 0,
                             justifyContent: "center",
                             alignItems: "center",
                             opacity:
                               (hovered() || dragging() === id) && canDrag()
-                                ? 1
+                                ? 0.85
                                 : 0,
-                            cursor: canDrag() ? "grab" : "default",
+                            cursor: canDrag()
+                              ? dragging() === id
+                                ? "grabbing"
+                                : "grab"
+                              : "default",
+                            transitionProperty: reduceAppMotion()
+                              ? "none"
+                              : "opacity, background-color",
+                            transitionDuration: reduceAppMotion() ? 0 : 120,
                           }}
+                          hoverStyle={canDrag() ? { backgroundColor: colors().hover } : undefined}
                         >
-                          <Label size={11} color={colors().muted}>
-                            ⠿
-                          </Label>
+                          <DragHandle
+                            color={
+                              dragging() === id
+                                ? colors().blue
+                                : colors().muted
+                            }
+                          />
                         </View>
                       </>
                     )}
@@ -867,6 +940,7 @@ export function ResponseSchemaTable(p: {
                         <TypePicker
                           entry={entry()}
                           models={p.models || []}
+                          folders={p.modelFolders || []}
                           compact={tight()}
                           change={replace}
                         />
@@ -951,7 +1025,11 @@ export function ResponseSchemaTable(p: {
                       />
                       <If
                         when={property()}
-                        else={<View style={{ width: 22, flexShrink: 0 }} />}
+                        else={p.designResponse && root() ? (
+                          <Marker title="根节点" active>
+                            <Label size={13} color={colors().amberInk}>*</Label>
+                          </Marker>
+                        ) : <View style={{ width: 22, flexShrink: 0 }} />}
                       >
                         {() => (
                           <Marker

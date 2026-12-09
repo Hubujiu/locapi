@@ -9,14 +9,14 @@ import {
 import { ResponseSchemaTable } from "./ResponseSchemaTable";
 import { isJsonResponseType } from "../../src/shared/response-media.js";
 import { binaryExampleSize } from "../../src/shared/response-example.js";
-import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
+import { Button, Field, Label, caption, colors, row } from "./controls";
 import {
-  MockHeaders,
   MockHoverAction,
   mockBorder,
-  mockChoices,
 } from "./MockConditions";
 import { SegmentedTabs } from "./SegmentedTabs";
+import { MockHeaderForm } from "./RequestForm";
+import { ExpectationSettingsForm } from "./ExpectationSettingsForm";
 import type { RecordData, Workspace } from "./workspace";
 
 export const mockExpectationTabs = [
@@ -24,12 +24,6 @@ export const mockExpectationTabs = [
   { key: "headers", label: "Header" },
   { key: "settings", label: "期望设置" },
 ];
-export const mockMediaOptions = mockChoices([
-  ["application/json", "JSON"],
-  ["application/xml", "XML"],
-  ["text/html", "HTML"],
-  ["text/plain", "Text"],
-]);
 const action = { height: 29, paddingHorizontal: 8 };
 
 function Preview(p: {
@@ -233,7 +227,7 @@ export function MockExpectation(p: {
     <View style={{ gap: 8 }}>
       <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
         <SegmentedTabs
-          items={mockExpectationTabs}
+          items={mockExpectationTabs.map((tab) => ({ ...tab, id: "mock-expectation-" + p.id + "-" + tab.key }))}
           selected={tab()}
           onSelect={tab.set}
           label="返回期望内容"
@@ -345,7 +339,7 @@ export function MockExpectation(p: {
                 <If
                   when={lastPreview()?.bodyEncoding === "base64" ||
                     (custom() && current().schema === undefined)}
-                  else={<ResponseSchemaTable schema={current().schema} />}
+                  else={<ResponseSchemaTable id="mock-structure-table" schema={current().schema} designResponse />}
                 >
                   {() => (
                     <Field
@@ -379,156 +373,30 @@ export function MockExpectation(p: {
         </If>
         <If when={tab() === "headers"}>
           {() => (
-            <If
-              when={custom()}
-              else={
-                <View style={{ ...mockBorder(), padding: 9, gap: 8 }}>
-                  <If when={Object.keys(current().headers || {}).length === 0}>
-                    {() => (
-                      <Label color={colors().muted}>
-                        {caption("无自定义响应头")}
-                      </Label>
-                    )}
-                  </If>
-                  <Each
-                    of={Object.entries(current().headers || {})}
-                    key={(item) => item[0]}
-                  >
-                    {(entry) => (
-                      <Label wrap>
-                        {entry()[0]} ·{" "}
-                        {typeof entry()[1] === "object"
-                          ? JSON.stringify(entry()[1])
-                          : String(entry()[1])}
-                      </Label>
-                    )}
-                  </Each>
-                </View>
-              }
-            >
-              {() => (
-                <MockHeaders
-                  value={p.response.headers || {}}
-                  change={(headers) => patch({ headers })}
-                />
-              )}
-            </If>
+            <MockHeaderForm
+              w={p.w}
+              value={(custom() ? p.response.headers : current().headers) || {}}
+              change={custom() ? (headers) => patch({ headers }) : undefined}
+            />
           )}
         </If>
         <If when={tab() === "settings"}>
           {() => (
-            <View
-              style={{
-                ...row,
-                flexWrap: "wrap",
-                padding: 8,
-                gap: 7,
-                backgroundColor: colors().subtle,
-                borderRadius: cornerRadius,
-              }}
-            >
-              <Each
-                of={[
-                  {
-                    key: "name",
-                    title: "期望名称",
-                    value: current().name,
-                    min: 118,
-                  },
-                  {
-                    key: "status",
-                    title: "返回 HTTP 状态码",
-                    value: current().status,
-                    min: 104,
-                  },
-                  {
-                    key: "media",
-                    title: "返回内容格式",
-                    value: current().media,
-                    min: 109,
-                  },
-                  {
-                    key: "delayMs",
-                    title: "返回延迟（ms）",
-                    value: current().delayMs ?? 0,
-                    min: 98,
-                  },
-                ]}
-                key={(item) => item.key}
-              >
-                {(item) => (
-                  <View style={{ flex: 1, minWidth: item().min, gap: 4 }}>
-                    <Label color={colors().secondary} size={12}>
-                      {caption(item().title)}
-                    </Label>
-                    <If
-                      when={item().key === "media"}
-                      else={
-                        <Field
-                          label={item().title}
-                          value={String(item().value ?? "")}
-                          readonly={!custom()}
-                          change={(value) =>
-                            patch(
-                              item().key === "status"
-                                ? {
-                                    status: value === "" ? "" : Number(value),
-                                    sourceStatus: undefined,
-                                  }
-                                : {
-                                    [item().key]:
-                                      item().key === "delayMs" && value !== ""
-                                        ? Number(value)
-                                        : value,
-                                  },
-                            )
-                          }
-                          style={{ height: 32 }}
-                        />
-                      }
-                    >
-                      {() => (
-                        <Choice
-                          label="返回内容格式"
-                          value={String(item().value || "")}
-                          options={
-                            mockMediaOptions.some(
-                              ({ value }) => value === item().value,
-                            )
-                              ? mockMediaOptions
-                              : [
-                                  ...mockMediaOptions,
-                                  {
-                                    value: String(item().value),
-                                    label: String(item().value),
-                                  },
-                                ]
-                          }
-                          disabled={!custom()}
-                          change={(media) => {
-                            const raw =
-                              lastPreview()?.body ||
-                              (isJsonResponseType(media) ? "{}" : "");
-                            patch(
-                              isJsonResponseType(media)
-                                ? { media, serialization: undefined, bodyEncoding: undefined }
-                                : {
-                                    media,
-                                    schema: undefined,
-                                    body: current().body ?? raw,
-                                    serialization: undefined,
-                                    bodyEncoding: undefined,
-                                  },
-                            );
-                          }}
-                          style={{ height: 32 }}
-                        />
-                      )}
-                    </If>
-                  </View>
-                )}
-              </Each>
-            </View>
+            <ExpectationSettingsForm id="mock-settings" readonly={!custom()} fields={{
+              name: String(current().name ?? ""),
+              status: String(current().status ?? ""),
+              media: String(current().media ?? ""),
+              delay: String(current().delayMs ?? 0),
+            }} change={({ name, status, media, delay }) => {
+              if (status !== undefined) return patch({ status: status === "" ? "" : Number(status), sourceStatus: undefined });
+              if (delay !== undefined) return patch({ delayMs: delay === "" ? "" : Number(delay) });
+              if (name !== undefined) return patch({ name });
+              if (media === undefined) return;
+              const encoding = { serialization: undefined, bodyEncoding: undefined };
+              patch(isJsonResponseType(media)
+                ? { media, ...encoding }
+                : { media, schema: undefined, body: current().body ?? lastPreview()?.body ?? "", ...encoding });
+            }} />
           )}
         </If>
       </View>

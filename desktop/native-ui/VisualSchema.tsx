@@ -15,10 +15,11 @@ import {
   schemaTypes,
 } from "../../src/shared/schema-edit-model.js";
 import { copyProjectData } from "../../src/shared/project-data-copy.js";
-import { Button, Choice, Field, Label, colors, options, row } from "./controls";
+import { Button, Choice, Field, Label, caption, colors, options, row } from "./controls";
+import { ResponseSchemaToolDialog, type SchemaToolKind } from "./ResponseSchemaTools";
 import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
-import type { RecordData } from "./workspace";
+import type { RecordData, Workspace } from "./workspace";
 
 type SchemaRow = {
   path: (string | number)[];
@@ -61,6 +62,7 @@ export function VisualSchema(p: {
   initialField?: { path: (string | number)[]; action: "edit" | "add" | "ref" };
   models?: readonly RecordData[];
   metadata?: JSX.Element;
+  bodyTools?: { w: Workspace; generate: (schema: any) => Promise<void> };
   close: () => void;
   apply: (schema: any) => void;
 }) {
@@ -69,6 +71,11 @@ export function VisualSchema(p: {
     expanded = signal(false),
     modelSearch = signal(""),
     error = signal("");
+  const tool = signal<SchemaToolKind | null>(null);
+  const busy = signal(false);
+  const preview = signal("");
+  let mounted = true;
+  cleanup(() => { mounted = false; });
   const compact = () => windowSize().width < 790;
   const modelOptions = computed(() =>
     (p.models || []).map((model) => ({
@@ -206,6 +213,42 @@ export function VisualSchema(p: {
     schemaRows(schema);
     p.apply(schema);
     p.close();
+  }
+  async function runBodyTool(action: "generate" | "preview") {
+    if (!p.bodyTools || busy()) return;
+    const opening = tool();
+    error.set("");
+    busy.set(true);
+    try {
+      if (action === "preview") requireIdle();
+      const schema = nextSchema();
+      schemaRows(schema);
+      if (action === "generate") {
+        await p.bodyTools.generate(schema);
+        if (mounted) p.close();
+      } else {
+        const { w } = p.bodyTools;
+        const output = await w.api(w.projectPath() + "/sample", "POST", { schema });
+        if (mounted && tool() === opening) {
+          preview.set(JSON.stringify(output.sample, null, 2));
+          tool.set("preview");
+        }
+      }
+    } catch (cause) {
+      if (mounted) error.set((cause as Error).message);
+    } finally {
+      if (mounted) busy.set(false);
+    }
+  }
+  function editWithTool(kind: SchemaToolKind) {
+    if (kind === "preview") {
+      void runBodyTool(kind);
+      return;
+    }
+    committed(() => {
+      requireIdle();
+      tool.set(kind);
+    });
   }
   const action = (title: string, op: Operation, r: () => SchemaRow) => {
     let trigger: any;
@@ -374,20 +417,25 @@ export function VisualSchema(p: {
     );
     if (entry) committed(() => open(entry, p.initialField!.action, undefined));
   }
-  return (
+  const main = () => (
     <ShareWindow
       title={p.title}
       height={height()}
-      width={1000}
-      form
+      width={p.bodyTools ? 860 : 1000}
+      form={!p.bodyTools}
       splitEditor
       focus={p.initialField ? () => first?.focus() : undefined}
       close={p.close}
-      action="确定"
-      submit={() => committed(apply)}
+      locked={busy()}
+      action={p.bodyTools ? caption("保存并生成参数值") : "确定"}
+      submit={p.bodyTools ? () => void runBodyTool("generate") : () => committed(apply)}
+      secondaryAction={p.bodyTools ? (
+        <Button label={caption("保存 Schema")} outline disabled={busy()}
+          onPress={() => committed(apply)} />
+      ) : undefined}
     >
       {p.metadata}
-      <View
+      <If when={p.bodyTools} else={<View
         style={{
           backgroundColor: colors().panel,
           padding: 11,
@@ -405,7 +453,16 @@ export function VisualSchema(p: {
             ? "编辑字段、组合分支或引用项目中的数据模型。"
             : "支持对象、数组、组合分支和本地 JSON Pointer 引用。高级结构可用 JSON 编辑。"}
         </Label>
-      </View>
+      </View>}>
+        {() => (
+          <View style={{ ...row, flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
+            <Button label={caption("Raw 编辑")} icon="edit" disabled={busy()} onPress={() => editWithTool("raw")} />
+            <Button label={caption("预览")} icon="preview" disabled={busy()} onPress={() => editWithTool("preview")} />
+            <Button label={caption("生成代码")} icon="curl-code" disabled={busy()} onPress={() => editWithTool("code")} />
+            <Button label={caption("智能导入")} icon="import-project" outline disabled={busy()} onPress={() => editWithTool("import")} />
+          </View>
+        )}
+      </If>
       <If when={!!(error() || entries().problem)}>
         {() => (
           <Label wrap color={colors().red}>
@@ -664,5 +721,30 @@ export function VisualSchema(p: {
         </If>
       </View>
     </ShareWindow>
+  );
+  return (
+    <>
+      <If when={!tool()}>{main}</If>
+      <If when={tool()}>
+        {() => <ResponseSchemaToolDialog
+          w={p.bodyTools!.w}
+          tool={tool()!}
+          idPrefix="raw-body-schema"
+          schema={draft()}
+          schemaLabel="请求 JSON Schema"
+          defaultModelName="RequestBody"
+          previewText={preview()}
+          previewHeading="请求正文预览"
+          previewMeta={error() || undefined}
+          previewBusy={busy()}
+          onRefreshPreview={() => void runBodyTool("preview")}
+          onApplySchema={(schema) => {
+            schemaRows(schema);
+            draft.set(schema);
+          }}
+          close={() => tool.set(null)}
+        />}
+      </If>
+    </>
   );
 }

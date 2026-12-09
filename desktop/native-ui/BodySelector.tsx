@@ -1,30 +1,18 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, effect, type ViewRef } from "nsh";
 import {
   httpBodyFamilies,
   httpBodyFamily,
 } from "../../src/shared/http-body-family.js";
 import { changeBodyFamily } from "./BodyFields";
-import { Choice, Label, colors, options, row } from "./controls";
-import { adjacentTab } from "./DesignTabs";
+import { Choice, colors, options, row } from "./controls";
+import { RadioOption, RadioOptionGroup } from "./primitives";
 import type { Workspace } from "./workspace";
-
-const widths: Record<string, number> = {
-  none: 65,
-  "form-data": 94,
-  urlencoded: 103,
-  binary: 72,
-  msgpack: 90,
-  raw: 64,
-};
-const keys = ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"];
 
 export function BodySelector(p: { w: Workspace; split: boolean }) {
   const w = p.w,
     type = () => w.current()?.bodyType,
     selected = () => httpBodyFamily(type()),
-    supported = () => httpBodyFamilies.includes(selected()),
-    refs = new Map<string, ViewRef>();
+    supported = () => httpBodyFamilies.includes(selected());
   let picker: ViewRef | undefined,
     focused = false,
     previousLayout = p.split,
@@ -33,13 +21,14 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
     mounted = false;
   });
   function focusSelected() {
-    const target = p.split ? picker : refs.get(selected());
-    target?.focus();
-    target?.reveal({
-      horizontal: "nearest",
-      vertical: "nearest",
-      animated: false,
-    });
+    if (p.split) {
+      picker?.focus();
+      picker?.reveal({
+        horizontal: "nearest",
+        vertical: "nearest",
+        animated: false,
+      });
+    }
   }
   effect(() => {
     const next = p.split;
@@ -65,33 +54,19 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
         focusSelected();
     }
   }
-  function move(key: string, value: string) {
-    const next = adjacentTab(
-      httpBodyFamilies,
-      value,
-      key === "ArrowUp"
-        ? "ArrowLeft"
-        : key === "ArrowDown"
-          ? "ArrowRight"
-          : key,
-    );
-    if (next) w.act(() => select(next, true));
-  }
   return (
     <View
       style={{
         ...row,
-        minHeight: 52,
+        minHeight: 46,
         flexShrink: 0,
         flexWrap: "wrap",
         paddingHorizontal: p.split ? 4 : 8,
         paddingVertical: 6,
-        gap: p.split ? 8 : 0,
+        gap: 8,
       }}
     >
       <View
-        role="radiogroup"
-        accessibilityLabel="正文格式"
         onFocusIn={() => {
           focused = true;
         }}
@@ -103,72 +78,21 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
         <If
           when={p.split}
           else={
-            <Each of={httpBodyFamilies}>
-              {(family) => (
-                <View
-                  role="radio"
-                  accessibilityLabel={family()}
-                  accessibilityState={{ checked: selected() === family() }}
-                  focusable={
-                    selected() === family() ||
-                    (!supported() && family() === "none")
-                  }
-                  ref={(v) => refs.set(family(), v)}
-                  captureKeys={keys}
-                  onKeyDown={(e) => move(e.key, family())}
-                  onPress={() => w.act(() => select(family(), true))}
-                  style={{
-                    ...row,
-                    gap: 4,
-                    width: widths[family()],
-                    height: 30,
-                    flexShrink: 0,
-                    cursor: "pointer",
-                  }}
-                  focusVisibleStyle={{
-                    outlineWidth: 2,
-                    outlineColor: colors().blue,
-                    borderRadius: cornerRadius,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 13,
-                      height: 13,
-                      borderRadius: cornerRadius,
-                      borderWidth: 1,
-                      borderColor:
-                        selected() === family()
-                          ? colors().blue
-                          : colors().muted,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <If when={selected() === family()}>
-                      {() => (
-                        <View
-                          style={{
-                            width: 7,
-                            height: 7,
-                            borderRadius: cornerRadius,
-                            backgroundColor: colors().blue,
-                          }}
-                        />
-                      )}
-                    </If>
-                  </View>
-                  <Label
-                    size={13}
-                    color={
-                      selected() === family() ? colors().text : colors().muted
-                    }
-                  >
-                    {family()}
-                  </Label>
-                </View>
-              )}
-            </Each>
+            <RadioOptionGroup
+              label="正文格式"
+              axis="horizontal"
+              style={{ gap: 10 }}
+            >
+              <Each of={httpBodyFamilies}>
+                {(family) => (
+                  <RadioOption
+                    label={family()}
+                    checked={selected() === family()}
+                    onSelect={() => w.act(() => select(family(), true))}
+                  />
+                )}
+              </Each>
+            </RadioOptionGroup>
           }
         >
           {() => (
@@ -183,6 +107,7 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
                 ...options(httpBodyFamilies),
               ]}
               disabled={!supported()}
+              bordered
               popupMinWidth={148}
               bind={(v) => {
                 picker = v;
@@ -190,11 +115,9 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
               change={(v) => w.act(() => select(v))}
               style={{
                 height: 30,
-                minWidth: 60,
-                paddingHorizontal: 6,
-                borderWidth: 1,
+                minWidth: 68,
+                paddingHorizontal: 8,
                 borderColor: colors().line,
-                backgroundColor: colors().bg,
               }}
             />
           )}
@@ -206,8 +129,9 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
             label="Raw 格式"
             value={type() === "json" ? "JSON" : "Text"}
             options={options(["JSON", "Text"])}
+            bordered
             change={(v) => w.edit({ bodyType: v === "JSON" ? "json" : "raw" })}
-            style={{ width: 76 }}
+            style={{ width: 82, height: 28, borderColor: colors().line }}
           />
         )}
       </If>

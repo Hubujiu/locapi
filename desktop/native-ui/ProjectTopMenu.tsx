@@ -1,5 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { View, reduceMotion, signal } from "nsh";
+import { View, signal } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import {
   DropdownItem,
   DropdownMenu,
@@ -71,17 +72,17 @@ export function ProjectTopMenu(p: {
             cursor: p.disabled ? "default" : "pointer",
             opacity: p.disabled ? 0.48 : 1,
             flexShrink: 0,
-            transitionProperty: reduceMotion()
+            transitionProperty: reduceAppMotion()
               ? "none"
               : "background-color, opacity, transform",
-            transitionDuration: reduceMotion() ? 0 : 120,
+            transitionDuration: reduceAppMotion() ? 0 : 120,
           }}
           hoverStyle={{
             backgroundColor: open() ? colors().blue : colors().hover,
           }}
           activeStyle={{
             backgroundColor: open() ? colors().blueDown : colors().soft,
-            transform: reduceMotion() ? undefined : [{ scale: 0.96 }],
+            transform: reduceAppMotion() ? undefined : [{ scale: 0.96 }],
           }}
           focusVisibleStyle={{
             outlineWidth: 2,
@@ -97,13 +98,7 @@ export function ProjectTopMenu(p: {
         </View>
       }
       popupStyle={{
-        width: 146,
-        padding: 5,
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: cornerRadius,
-        backgroundColor: colors().surface,
-        boxShadow: colors().shadow,
+        width: 152,
       }}
     >
       <Each

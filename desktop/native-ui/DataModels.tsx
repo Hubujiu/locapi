@@ -8,10 +8,11 @@ import {
   cleanup,
   computed,
   effect,
-  reduceMotion,
   type JSX,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { confirmDialog } from "./ConfirmDialog";
+import { EmptyState } from "./primitives";
 import {
   addSchemaProperty,
   schemaRows,
@@ -45,6 +46,8 @@ import { copyProjectData } from "../../src/shared/project-data-copy.js";
 import {
   Button,
   Choice,
+  DropdownItem,
+  DropdownMenu,
   Field,
   Glyph,
   Label,
@@ -57,20 +60,21 @@ import {
 import { BodyEditor } from "./BodyEditor";
 import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
-import { ResponseSchemaToolDialog, type SchemaCodePreferences } from "./ResponseSchemaTools";
+import { ResponseSchemaToolDialog } from "./ResponseSchemaTools";
+import type { ModelCodePreferences } from "./FormCodeDialog";
 import type { Workspace, RecordData } from "./workspace";
 
 export function DataModels(p: {
   w: Workspace;
   query: string;
   listSearch: JSX.Element;
-  folderCommand: number;
+  folderCommand: { parentId?: string; edit?: RecordData } | null;
   editing: boolean;
   focusName: boolean;
   backLabel: string;
   showEditor: () => void;
   back: () => void;
-  afterApply: () => void;
+  afterDelete: () => void;
   consume: () => void;
 }) {
   const w = p.w,
@@ -86,7 +90,7 @@ export function DataModels(p: {
     error = signal(""),
     busy = signal(false);
   const previewText = signal("");
-  const codePreferences = signal<SchemaCodePreferences>();
+  const codePreferences = signal<ModelCodePreferences>();
   const importMode = signal("replace");
   const importNaming = signal("original");
   const importConnections = signal<RecordData[]>([]);
@@ -275,25 +279,26 @@ export function DataModels(p: {
     error.set("");
     generated.set(undefined);
   }
-  function editFolder(v: RecordData | null = null) {
+  function editFolder(v: RecordData | null = null, parentId = "") {
     oldFolder.set(v);
-    folder.set(v ? { ...v } : { name: "", parentId: "", description: "" });
+    folder.set(v ? { ...v } : { name: "", parentId, description: "" });
     error.set("");
     open.set("folder");
   }
   effect(() => {
-    if (p.folderCommand) {
+    const command = p.folderCommand;
+    if (command) {
       p.consume();
-      editFolder();
+      editFolder(command.edit, command.parentId);
     }
   });
-  let showedEditor = false;
+  let openedKey = "";
   effect(() => {
-    const editing = p.editing;
-    if (editing && !showedEditor && p.focusName) {
+    const key = p.editing ? (draft()?.key ?? "") : "";
+    if (key && key !== openedKey && p.focusName) {
       focusControl(() => p.editing && p.focusName ? nameControl : undefined);
     }
-    showedEditor = editing;
+    openedKey = key;
   });
   function editRaw(mode: "raw" | "import" = "raw") {
     if (draft()?.pending.length) throw Error("请先确认或取消正在添加的字段");
@@ -635,6 +640,8 @@ export function DataModels(p: {
       ],
     });
     if (result.action !== "delete" || !current()) return;
+    if (state.tabs().some((item) => item.owner === owner && item.folderId === v.id))
+      throw Error("目录中仍有打开的模型，请先移动模型或关闭草稿");
     const next = { ...w.project()! };
     removeEmptyModelFolder(next, v.id);
     w.updateProject({ modelFolders: next.modelFolders });
@@ -871,7 +878,7 @@ export function DataModels(p: {
                   { value: "name-desc", label: "名称降序" },
                 ]}
                 change={sort.set}
-                style={{ width: 130, borderWidth: 1, borderColor: colors().line }}
+                style={{ width: 132, borderWidth: 1, borderColor: colors().edge }}
               />
               <If when={folderFilters().length > 0}>
                 {() => (
@@ -955,28 +962,47 @@ export function DataModels(p: {
                 }}
               />
               <View style={{ ...row, gap: 8, justifyContent: "flex-end" }}>
+                <If when={!!draft()?.base}>
+                  <Button label="删除模型" outline color={colors().red}
+                    onPress={() => act(async () => {
+                      const model = draft()?.base;
+                      if (model && await state.removeModel(w, model)) {
+                        p.afterDelete();
+                        await w.save();
+                      }
+                    })} />
+                </If>
                 <Button
-                  label="放弃草稿"
-                  outline
-                  onPress={() =>
-                    act(async () => {
-                      if (await state.discard()) p.back();
-                    })
-                  }
-                />
-                <Button
+                  id="model-save"
                   primary
                   title="保存模型"
-                  label="应用到项目草稿"
+                  label="保存"
                   onPress={() =>
-                    act(() => {
+                    act(async () => {
                       state.apply(w);
-                      p.afterApply();
+                      await w.save();
                     })
                   }
                 />
+                <DropdownMenu align="end" trigger={<Button title="模型保存选项" icon="chevron-down" />}>
+                  <DropdownItem onSelect={() => act(() => state.apply(w))}>
+                    <Label>仅应用到项目草稿</Label>
+                  </DropdownItem>
+                </DropdownMenu>
               </View>
             </View>
+            <If when={typeof draft()?.schema === "object" && !!draft()?.schema}>
+              <View style={{ marginTop: 8 }}>
+                <Field label="模型描述" placeholder="添加描述信息"
+                  value={typeof draft()?.schema?.description === "string" ? draft()!.schema.description : ""}
+                  change={(description) => {
+                    const schema = { ...draft()!.schema };
+                    if (description) schema.description = description;
+                    else delete schema.description;
+                    state.change({ schema });
+                  }} />
+              </View>
+            </If>
             <View style={{ ...row, gap: 8, paddingVertical: 6 }}>
               <Label color={colors().muted}>模型别名</Label>
               <Field
@@ -1201,10 +1227,10 @@ export function DataModels(p: {
                                       ? colors().soft
                                       : colors().bg,
                                     cursor: "pointer",
-                                    transitionProperty: reduceMotion()
+                                    transitionProperty: reduceAppMotion()
                                       ? "none"
                                       : "background-color, border-color",
-                                    transitionDuration: reduceMotion() ? 0 : 140,
+                                    transitionDuration: reduceAppMotion() ? 0 : 140,
                                   }}
                                 >
                                   <Label
@@ -1308,9 +1334,6 @@ export function DataModels(p: {
                 )}
               </If>
             </View>
-            <Label color={colors().muted} wrap style={{ marginTop: 12 }}>
-              应用后仍是本地草稿。使用「保存项目」写入磁盘。
-            </Label>
           </View>
         )}
       </If>
@@ -1362,15 +1385,13 @@ export function DataModels(p: {
                 </View>
               </If>
               <If when={!matchingDirectoryOptions().length}>
-                <View accessibilityLiveRegion="polite" style={{
-                  alignItems: "center",
-                  gap: 6,
-                  padding: 16,
-                  backgroundColor: colors().panel,
-                  borderRadius: cornerRadius,
-                }}>
-                  <Glyph name="search" size={17} color={colors().muted} />
-                  <Label color={colors().muted} wrap>{caption("没有匹配的目录选项")}</Label>
+                <View accessibilityLiveRegion="polite">
+                  <EmptyState
+                    compact
+                    icon="search"
+                    title="没有匹配的目录选项"
+                    style={{ backgroundColor: colors().panel, borderRadius: cornerRadius }}
+                  />
                 </View>
               </If>
               <Each of={matchingDirectoryOptions()} key={(item) => item.value}>

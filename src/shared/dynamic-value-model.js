@@ -3,13 +3,27 @@ import {
   isApipostFunctionSource,
 } from "./apipost-function-template.js";
 import { copyProjectData } from "./project-data-copy.js";
+import { formTemplateSource } from "./form-dynamic-model.js";
+import { validateFormTransforms } from "./form-transform-model.js";
+import { builtinVariableNames } from "./builtin-variable-catalog.js";
+
+export const isFakerRule = (name) =>
+  typeof name === "string" &&
+  name.startsWith("$fakerjs.") &&
+  builtinVariableNames.includes(name);
 export function parseDynamicEdits(fields, previous = {}) {
   if (!fields.enabled) return null;
+  if (
+    fields.source === formTemplateSource &&
+    previous?.source === formTemplateSource
+  )
+    return copyProjectData(previous);
   if (
     ![
       "fixed",
       "variable",
       "mock",
+      "faker",
       "apipost-function",
       "apipost-header-function",
       "apipost-form-function",
@@ -36,6 +50,8 @@ export function parseDynamicEdits(fields, previous = {}) {
     throw Error("变量名或Mock表达式不能为空");
   if (new TextEncoder().encode(JSON.stringify(value)).length > 65536)
     throw Error("动态值超过64KiB");
+  if (fields.source === "faker" && !isFakerRule(value))
+    throw Error("请选择受支持的 Faker 规则");
   const functions = String(fields.functions || "")
     .split(",")
     .map((x) => x.trim())
@@ -56,6 +72,17 @@ export function parseDynamicEdits(fields, previous = {}) {
     value,
     functions,
   };
+  const transforms = validateFormTransforms(
+    fields.formTransforms ??
+      (fields.source === previous?.source
+        ? previous.formTransforms
+        : undefined),
+    functions.length,
+  );
+  if (isApipostFunctionSource(fields.source) && transforms.length)
+    throw Error("原版函数模板暂不支持额外加工链");
+  if (transforms.length) next.formTransforms = copyProjectData(transforms);
+  else delete next.formTransforms;
   if (fields.source === "mock") {
     if (
       !["string", "integer", "number", "boolean", "object", "array"].includes(

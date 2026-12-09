@@ -7,24 +7,22 @@ mount(() => (
   <Workbench
     session={`${origin}/#token=${"a".repeat(64)}`}
     desktop={{
-      generatePythonModel: async (req: any) => {
-        const hasMoney = !!req?.schema?.components?.schemas?.Money;
-        await Storage.setItem("batch2-python-ref", String(hasMoney));
-        return hasMoney
-          ? "class ResponseModel(BaseModel):\n    order_id: str\n    total: Money\n"
-          : "class ResponseModel(BaseModel):\n    order_id: str\n";
-      },
-      generateJavaScriptModel: async () => "function toResponseModel(json) {}\n",
-      generateModelFiles: async (req: any) => {
-        const hasMoney = !!req?.schema?.components?.schemas?.Money;
-        await Storage.setItem("batch2-go-ref", String(hasMoney));
-        return [
-          {
-            name: "ResponseModel.go",
-            text:
-              "package main\n\ntype ResponseModel struct {\n\tOrderID string `json:\"orderId\"`\n\tTotal Money `json:\"total\"`\n}\n",
-          },
+      formCode: async (request: any) => {
+        if (!request.schemaMode) throw Error("Expected the shared schema code catalog");
+        if (!request.format) return [
+          { value: "typescript", label: "TypeScript", options: [] },
+          { value: "python", label: "Python", options: [] },
+          { value: "go", label: "Go", options: [] },
         ];
+        const { schema, format, name } = request;
+        await Storage.setItem("batch2-model-code-request", JSON.stringify(request));
+        const outputs = {
+          typescript: [`${name}.ts`, JSON.stringify(schema)],
+          python: [`${name}.py`, "class ResponseModel:\n    total: Money\n"],
+          go: [`${name}.go`, "package main\n\ntype ResponseModel struct {\n\tTotal Money\n}\n"],
+        };
+        const [filename, text] = outputs[format as keyof typeof outputs];
+        return [{ name: filename, text }];
       },
       saveFile: async (name: string, blob: Blob) => {
         const text = await blob.text();

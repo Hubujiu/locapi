@@ -39,8 +39,8 @@ export function DictionaryEntry(p: {
   };
   let nameControl: any;
   const field = (key: string, label: string, long = false) => (
-    <View style={{ flex: 1, minWidth: 0, gap: 6, height: long ? 78 : 50 }}>
-      <View style={{ ...row, gap: 4, height: 16, alignSelf: "flex-start" }}>
+    <View style={{ flex: 1, minWidth: 0, gap: 6, minHeight: long ? 78 : 52 }}>
+      <View style={{ ...row, gap: 4, minHeight: 18, alignSelf: "flex-start" }}>
         <Label size={12} color={colors().muted}>{label}</Label>
         <If when={key === "note"}>
           {() => (
@@ -61,7 +61,7 @@ export function DictionaryEntry(p: {
         label={label}
         value={String(form()[key] ?? "")}
         multiline={long}
-        style={{ height: long ? 56 : 28 }}
+        style={{ height: long ? 60 : 32 }}
         change={(v) => set(key, v)}
       />
     </View>
@@ -136,7 +136,8 @@ export function DictionaryEntry(p: {
         value={form().type}
         options={options(dictionaryParameterTypes)}
         change={(v) => set("type", v)}
-        style={{ height: 28, borderWidth: 1, borderColor: colors().edge }}
+        bordered
+        style={{ height: 32 }}
       />
       <View
         style={{

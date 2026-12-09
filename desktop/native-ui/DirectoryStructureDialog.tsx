@@ -65,6 +65,7 @@ export function DirectoryStructureDialog(p: {
       width={520}
       height={implicit || issue || busy() ? 226 : 185}
       cancelFocus={trash || !!issue}
+      danger={trash}
       focus={() => target?.focus()}
       canSave={p.current() && !issue && !busy()}
       close={p.close}

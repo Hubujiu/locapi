@@ -20,6 +20,12 @@ export const previewFormatTitles = {
   har: "预览 HAR",
   insomnia: "预览 Insomnia",
   apidoc: "预览 Apidoc",
+  postman: "预览 Postman",
+  markdown: "预览 Markdown 文档",
+  curl: "预览 cURL",
+  apizza: "预览 Apizza",
+  eolink: "预览 Eolink",
+  "apipost-directory": "预览 Apipost 本地项目目录",
   auto: "预览导入文件",
 };
 export const apipostImportKinds = {
@@ -70,6 +76,23 @@ const formatFileRules = {
     pattern: /\.json$/i,
     message: "请选择不超过 1 MiB 的本地 Apidoc JSON 文件",
   },
+  postman: {
+    pattern: /\.json$/i,
+    limit: 12 * MAX_FILE,
+    message: "请选择不超过 12 MiB 的本地 Postman JSON 文件",
+  },
+  markdown: {
+    pattern: /\.(md|markdown)$/i,
+    message: "请选择不超过 1 MiB 的本地 Markdown 文件",
+  },
+  apizza: {
+    pattern: /\.json$/i,
+    message: "请选择不超过 1 MiB 的本地 Apizza JSON 文件",
+  },
+  eolink: {
+    pattern: /\.(json|export)$/i,
+    message: "请选择不超过 1 MiB 的本地 Eolink JSON 或 EXPORT 文件",
+  },
   auto: {
     pattern: /\.(json|ya?ml|har)$/i,
     message: "请选择不超过 1 MiB 的本地 JSON、YAML 或 HAR 文件",
@@ -82,7 +105,11 @@ const formatFileRules = {
 
 export async function readDefinitionFileReviewInput(file, format) {
   const rule = formatFileRules[format] || formatFileRules.openapi;
-  if (!rule.pattern.test(file.name) || file.size < 1 || file.size > MAX_FILE)
+  if (
+    !rule.pattern.test(file.name) ||
+    file.size < 1 ||
+    file.size > (rule.limit ?? MAX_FILE)
+  )
     throw Error(rule.message);
   const bytes = await file.arrayBuffer();
   if (bytes.byteLength !== file.size)
@@ -93,7 +120,13 @@ export async function readDefinitionFileReviewInput(file, format) {
   }).decode(bytes);
   return Object.freeze({
     format,
-    document,
+    document:
+      format === "markdown"
+        ? {
+            title: file.name.replace(/\.(md|markdown)$/i, ""),
+            content: document.replace(/^\uFEFF/, ""),
+          }
+        : document,
     selection: Object.freeze({ mode: "all" }),
   });
 }

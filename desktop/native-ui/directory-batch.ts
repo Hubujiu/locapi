@@ -4,7 +4,7 @@ import {
 } from "../../src/shared/project-data-copy.js";
 import { directoryResourceList } from "../../src/shared/protocol-organization.js";
 import { interfaceStatuses } from "../../src/shared/interface-status-model.js";
-import { normalizeInterfaceTags } from "../../src/shared/resource-view.js";
+import { interfaceTags, normalizeInterfaceTags, projectInterfaceTags } from "../../src/shared/resource-view.js";
 import type { RecordData, Workspace } from "./workspace";
 
 export const directoryMetadataActions = {
@@ -44,25 +44,8 @@ export function batchMetadataChoices(
       label: String(status.name),
       color: status.color as string | undefined,
     }));
-  const resources =
-    action === "tag-add"
-      ? [
-          ...(owner.requests || []),
-          ...(owner.protocols || []),
-          ...(owner.settings?.grpcDefinitions || []),
-          ...(owner.settings?.socketioDefinitions || []),
-        ].filter((item) => !item.deletedAt)
-      : items;
-  const tags = new Set<string>(
-    resources.flatMap((item) =>
-      Array.isArray(item.tags)
-        ? item.tags.filter((tag: unknown) => typeof tag === "string")
-        : [],
-    ),
-  );
-  return [...tags]
-    .sort((a, b) => a.localeCompare(b, "zh-CN"))
-    .map((value) => ({ value, label: value, color: undefined }));
+  const tags = action === "tag-add" ? projectInterfaceTags(owner) : interfaceTags(items);
+  return tags.map((value: string) => ({ value, label: value }));
 }
 
 export function batchResource(owner: RecordData, row: DirectorySelection) {

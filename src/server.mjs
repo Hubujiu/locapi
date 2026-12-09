@@ -189,6 +189,7 @@ import {
   saveCaseBatchReport,
   listCaseBatchReports,
   getCaseBatchReport,
+  deleteCaseBatchReport,
 } from "./case-reports.mjs";
 import {
   recordDocumentVersion,
@@ -1644,7 +1645,9 @@ export async function createApp({
               manualImportControllers.delete(controller);
             }
           }
-          if (["import-preview", "import-apply"].includes(action)) {
+          if (
+            ["import-preview", "import-apply", "import-new-preview", "import-new-apply"].includes(action)
+          ) {
             if (parts.length !== 4 || u.searchParams.size)
               return json(res, 400, {
                 error: "手动导入不接受额外路径或查询参数",
@@ -1666,18 +1669,18 @@ export async function createApp({
             try {
               const input = await body(req);
               controller.signal.throwIfAborted();
-              const method =
-                action === "import-preview"
-                  ? "previewManualImport"
-                  : "applyManualImport";
-              return json(
-                res,
-                200,
-                await store[method](p.id, input, {
-                  sessionId: `${manualImportInstanceId}:owner`,
-                  signal: controller.signal,
-                }),
-              );
+              const options = {
+                sessionId: `${manualImportInstanceId}:owner`,
+                signal: controller.signal,
+              };
+              const method = action === "import-preview" ? "previewManualImport" : "applyManualImport";
+              const result = action.startsWith("import-new-")
+                ? await store.importNewProject(p.id, input, {
+                    ...options,
+                    apply: action === "import-new-apply",
+                  })
+                : await store[method](p.id, input, options);
+              return json(res, 200, result);
             } catch (error) {
               throw manualImportError(error);
             } finally {
@@ -1836,6 +1839,12 @@ export async function createApp({
             return json(res, 200, await jar.inspect());
           }
           if (action === "case-reports") {
+            if (req.method === "DELETE" && parts.length === 5) {
+              const deleted = await deleteCaseBatchReport(
+                store.root, p.id, decodeURIComponent(parts[4]),
+              );
+              return json(res, 200, { deleted });
+            }
             if (req.method === "GET") {
               if (parts.length === 5) {
                 try {

@@ -3,12 +3,12 @@ import {
   Scroll,
   View,
   cleanup,
-  reduceMotion,
   signal,
   windowSize,
   type InputRef,
   type ViewRef,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import { confirmDialog } from "./ConfirmDialog";
 import {
   addHTTPPreWait,
@@ -27,6 +27,7 @@ import { ShareWindow } from "./ShareWindow";
 import { InlineScript, ScriptDialog, type Phase } from "./RequestScript";
 import { DatabaseOperationDialog } from "./RequestDatabaseOperation";
 import { RequestActionRows } from "./RequestActionRows";
+import { appendRequestCheck, checkLabels, RequestChecks } from "./RequestChecks";
 import type { Workspace, RecordData } from "./workspace";
 
 function AdvancedOperations(p: {
@@ -198,7 +199,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
       const index = addHTTPPreWait(draft);
       w.edit({ before: draft.before });
       focus(() => waits.get(index));
-    } else if (key === "assertions" || key === "extract") w.parameter.set(key);
+    } else if (key === "assertions" || key === "extract") appendRequestCheck(w, key);
   }
   async function changeMode(
     key: "scriptDialect" | "scriptURLMode",
@@ -247,19 +248,16 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
       }}
     />
   );
-  const commands = () =>
-    before
-      ? [
-          ["script", "自定义脚本"],
-          ["database", "数据库"],
-          ...(supportsHTTPPreWait(r()) ? [["wait", "等待"]] : []),
-        ]
-      : [
-          ["script", "自定义脚本"],
-          ["database", "数据库"],
-          ["assertions", "打开断言"],
-          ["extract", "打开提取变量"],
-        ];
+  const checkGroups = ["assertions", "extract"] as const;
+  const checkCommands = checkGroups.map((key) => [key, checkLabels[key]]);
+  const commands = () => {
+    if (plain()) return checkCommands;
+    return [
+      ["script", "自定义脚本"],
+      ["database", "数据库"],
+      ...(before ? (supportsHTTPPreWait(r()) ? [["wait", "等待"]] : []) : checkCommands),
+    ];
+  };
   const selectStyle = () => ({
     height: 39,
     borderWidth: 1,
@@ -344,7 +342,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
               </Label>
             )}
           </If>
-          <If when={!plain()}>
+          <If when={!plain() || !before}>
             {() => (
               <>
                 <DropdownMenu
@@ -353,47 +351,34 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
                   align="center"
                   offset={12}
                   trigger={
-                    <View
-                      testID="add-request-operation"
-                      ref={(v) => (addRef = v)}
-                      accessibilityLabel="添加操作项"
+                    <Button
+                      id="add-request-operation"
+                      bind={(v) => (addRef = v)}
+                      title="添加操作项"
+                      label="＋ 添加操作项"
+                      expanded={menu()}
+                      hasPopup
+                      listItem
                       style={{
-                        ...row,
                         alignSelf: "stretch",
                         width: "100%",
                         height: 40,
-                        justifyContent: "center",
                         borderWidth: 1,
                         borderStyle: "dashed",
                         borderColor: colors().line,
-                        borderRadius: cornerRadius,
                         backgroundColor: menu() ? colors().panel : colors().bg,
-                        transitionProperty: "background-color",
-                        transitionDuration: reduceMotion() ? 0 : 120,
                       }}
                       hoverStyle={{ backgroundColor: colors().panel }}
-                      focusVisibleStyle={{
-                        outlineWidth: 2,
-                        outlineColor: colors().blue,
-                        outlineOffset: -2,
-                      }}
-                    >
-                      <Label>＋ 添加操作项</Label>
-                    </View>
+                    />
                   }
                   popupStyle={{
                     width: 218,
-                    padding: 5,
-                    backgroundColor: colors().bg,
-                    borderWidth: 1,
-                    borderColor: colors().line,
-                    borderRadius: cornerRadius,
-                    boxShadow: colors().shadow,
                   }}
                 >
                   <Each of={commands()} key={(v) => v[0]}>
                     {(cmd) => (
                       <DropdownItem
+                        testID={"add-request-operation-" + cmd()[0]}
                         accessibilityLabel={cmd()[1]}
                         onSelect={() => w.act(() => choose(cmd()[0]))}
                         style={{
@@ -407,7 +392,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
                     )}
                   </Each>
                 </DropdownMenu>
-                <Button
+                <If when={!plain()}><Button
                   label="脚本与高级设置"
                   expanded={advanced()}
                   icon={advanced() ? "chevron-down" : "chevron-right"}
@@ -420,9 +405,18 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
                     view.advanced = !advanced();
                     advanced.set(view.advanced);
                   }}
-                />
+                /></If>
               </>
             )}
+          </If>
+          <If when={!before}>
+            <Each of={checkGroups}>
+              {(group) => (
+                <If when={!!r()[group()]?.length}>
+                  {() => <RequestChecks w={w} group={group()} />}
+                </If>
+              )}
+            </Each>
           </If>
           <If when={advanced() || plain()}>
             {() => (

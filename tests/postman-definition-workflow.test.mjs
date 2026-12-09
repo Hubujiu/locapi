@@ -323,7 +323,7 @@ test(
         request.url = f.base + suffix;
       }),
       (request) => {
-        request.url = "{{baseUrl}}/safe";
+        request.url = "{{baseUrl}}/safe/{{part}}";
       },
       (request) => {
         request.beforeScript = "throw Error('never execute')";

@@ -1,18 +1,20 @@
 import { signal, View } from "nsh";
 import { isJsonResponseType } from "../../src/shared/response-media.js";
 import { validateMockResponse } from "../../src/shared/response-example.js";
-import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
-import { MockHeaders, mockBorder } from "./MockConditions";
-import { mockExpectationTabs, mockMediaOptions } from "./MockExpectation";
+import { Button, Field, Label, caption, colors, row } from "./controls";
+import { mockBorder } from "./MockConditions";
+import { MockHeaderForm } from "./RequestForm";
+import { ExpectationSettingsForm } from "./ExpectationSettingsForm";
+import { mockExpectationTabs } from "./MockExpectation";
 import { readResponseSchema } from "./mock-response-tools";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { ResponseSchemaTable } from "./ResponseSchemaTable";
 import {
   ResponseBodyHeader,
   ResponseSchemaToolDialog,
-  type SchemaCodePreferences,
   type SchemaToolKind,
 } from "./ResponseSchemaTools";
+import type { ModelCodePreferences } from "./FormCodeDialog";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -42,7 +44,7 @@ export function MockResponseEditor(p: {
   const previewText = signal("");
   const previewBusy = signal(false);
   const fieldPending = signal(false);
-  const codePreferences = signal<SchemaCodePreferences>();
+  const codePreferences = signal<ModelCodePreferences>();
 
   const patch = (values: RecordData) => draft.set({ ...draft(), ...values });
 
@@ -120,6 +122,9 @@ export function MockResponseEditor(p: {
   }
 
   async function preview() {
+    if (previewBusy()) return;
+    const opening = tool();
+    const source = draft();
     previewBusy.set(true);
     try {
       const result = await p.w.api(
@@ -134,6 +139,7 @@ export function MockResponseEditor(p: {
           response: customRequest(),
         },
       );
+      if (tool() !== opening || draft() !== source) return;
       let body = result.body;
       if (result.bodyEncoding !== "base64") {
         try {
@@ -273,6 +279,8 @@ export function MockResponseEditor(p: {
                           {() => (
                             <ResponseSchemaTable
                               schema={draft().schema}
+                              designResponse
+                              modelFolders={p.w.project()?.modelFolders || []}
                               models={(
                                 p.w.project()?.dictionary || []
                               ).filter(
@@ -300,7 +308,8 @@ export function MockResponseEditor(p: {
             </If>
             <If when={tab() === "headers"}>
               {() => (
-                <MockHeaders
+                <MockHeaderForm
+                  w={p.w}
                   value={draft().headers || {}}
                   change={(headers) => patch({ headers })}
                 />
@@ -308,55 +317,20 @@ export function MockResponseEditor(p: {
             </If>
             <If when={tab() === "settings"}>
               {() => (
-                <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
-                  <Field
-                    label="期望名称"
-                    value={draft().name}
-                    change={(name) => patch({ name })}
-                    style={{ minWidth: 175 }}
-                  />
-                  <Field
-                    label="返回 HTTP 状态码"
-                    value={String(draft().status)}
-                    readonly={p.linked}
-                    change={(status) => patch({ status })}
-                    style={{ width: 100 }}
-                  />
-                  <Choice
-                    label="返回内容格式"
-                    value={draft().media}
-                    options={
-                      mockMediaOptions.some(
-                        (item) => item.value === draft().media,
-                      )
-                        ? mockMediaOptions
-                        : [
-                            ...mockMediaOptions,
-                            { value: draft().media, label: draft().media },
-                          ]
-                    }
-                    disabled={p.linked}
-                    change={(media) =>
-                      patch(
-                        isJsonResponseType(media)
-                          ? { media, bodyEncoding: undefined }
-                          : {
-                              media,
-                              body: draft().body ?? draft().example ?? "",
-                              schema: undefined,
-                              bodyEncoding: undefined,
-                            },
-                      )
-                    }
-                    style={{ width: 125 }}
-                  />
-                  <Field
-                    label="返回延迟（ms）"
-                    value={String(draft().delayMs)}
-                    change={(delayMs) => patch({ delayMs })}
-                    style={{ width: 110 }}
-                  />
-                </View>
+                <ExpectationSettingsForm id="mock-editor-settings" fixedFormat={p.linked} fields={{
+                  name: String(draft().name ?? ""),
+                  status: String(draft().status),
+                  media: String(draft().media),
+                  delay: String(draft().delayMs),
+                }} change={({ name, status, media, delay }) => {
+                  if (name !== undefined) return patch({ name });
+                  if (status !== undefined) return patch({ status });
+                  if (delay !== undefined) return patch({ delayMs: delay });
+                  if (media === undefined) return;
+                  patch(isJsonResponseType(media)
+                    ? { media, bodyEncoding: undefined }
+                    : { media, body: draft().body ?? draft().example ?? "", schema: undefined, bodyEncoding: undefined });
+                }} />
               )}
             </If>
           </View>
@@ -382,6 +356,7 @@ export function MockResponseEditor(p: {
           onCodePreferences={codePreferences.set}
           previewText={previewText()}
           previewBusy={previewBusy()}
+          previewMeta={error() || undefined}
           onRefreshPreview={() => void guard(preview)}
           onApplySchema={(schema) => patch({ schema, body: undefined })}
           close={() => tool.set(null)}

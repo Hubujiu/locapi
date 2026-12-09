@@ -476,6 +476,13 @@ function finishObjectiveCSource(lines) {
   }
 }
 
+export function removeCSharpNamespace(lines) {
+  const namespace = lines.findIndex((line) => line.startsWith("namespace "));
+  const end = lines.lastIndexOf("}");
+  if (namespace !== -1 && lines[namespace + 1] === "{" && end > namespace)
+    lines.splice(namespace, end - namespace + 1, ...lines.slice(namespace + 2, end).map((line) => line.replace(/^    /, "")));
+}
+
 export async function generateModelFiles({ schema, name, format, options }) {
   let rendererOptions;
   const extensions = { go: "go", java: "java", kotlin: "kt", rust: "rs" };
@@ -727,12 +734,8 @@ export async function generateModelFiles({ schema, name, format, options }) {
         }
       }
     }
-    if (format === "csharp" && options?.features === "types") {
-      const namespace = source.findIndex((line) => line.startsWith("namespace "));
-      const end = source.lastIndexOf("}");
-      if (namespace !== -1 && source[namespace + 1] === "{" && end > namespace)
-        source.splice(namespace, end - namespace + 1, ...source.slice(namespace + 2, end).map((line) => line.replace(/^    /, "")));
-    }
+    if (format === "csharp" && options?.features === "types")
+      removeCSharpNamespace(source);
     if (format === "csharp" && rendererOptions.framework === "SystemTextJson") {
       const settings = source.findIndex((line) => line.trimStart().startsWith("public static readonly JsonSerializerOptions Settings = new("));
       if (settings !== -1) source[settings] = source[settings].replace(

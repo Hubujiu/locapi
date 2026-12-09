@@ -75,7 +75,7 @@ def exercise_manual_import(win, keys, paste, capture, project, api, command, unt
             paste(str(f))
             key("Return")
             until(lambda: locate("预览 Swagger / OpenAPI", roles.PUSH_BUTTON), "the two native preview actions")
-            click("Workbench 备份", roles.RADIO_BUTTON)
+            click("Locapi", roles.RADIO_BUTTON)
             click("本地定义文件", roles.RADIO_BUTTON)
             click("预览 Swagger / OpenAPI", roles.PUSH_BUTTON)
             until(lambda: locate("确认导入", roles.PUSH_BUTTON), "the local preview receipt")
@@ -99,7 +99,7 @@ def exercise_manual_import(win, keys, paste, capture, project, api, command, unt
         keys("windowsize", "--sync", win, "1363", "1023")
         until(lambda: (locate("新建/导入项目", roles.PUSH_BUTTON) or (0,))[0] > 120, "the full project menu after resizing back")
         open_form()
-        click("Apipost 原版目录", roles.RADIO_BUTTON)
+        click("Apipost", roles.RADIO_BUTTON)
         vendor_fixture = Path(__file__).resolve().parent / "fixtures/original-offline2/directory"
         click("选择本地项目目录", roles.PUSH_BUTTON)
         select_system_folder(vendor_fixture, keys, key, paste, command, until)
@@ -112,7 +112,7 @@ def exercise_manual_import(win, keys, paste, capture, project, api, command, unt
         backup = api(original_route + "/export?format=native")
         request_names = [r["name"] for r in api(original_route)["requests"]]
         open_form()
-        click("Workbench 备份", roles.RADIO_BUTTON)
+        click("Locapi", roles.RADIO_BUTTON)
         fill("粘贴备份 JSON", json.dumps(backup, ensure_ascii=False), inputs)
         assert {p["id"] for p in api("/projects")} == original_projects
         click("导入", roles.PUSH_BUTTON)

@@ -5,7 +5,6 @@ import {
   effect,
   keymap,
   PanResponder,
-  reduceMotion,
   Scroll,
   signal,
   View,
@@ -13,6 +12,7 @@ import {
   type JSX,
   type ViewRef,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import {
   directoryFilterFields,
   directoryFilterOptions,
@@ -23,6 +23,7 @@ import { interfaceStatuses } from "../../src/shared/interface-status-model.js";
 import {
   Button,
   Check,
+  DragHandle,
   DropdownArrow,
   DropdownPopover,
   Field,
@@ -178,7 +179,7 @@ export function DirectoryColumnsMenu(p: {
                 p.move(key, matches()[to][0]);
                 requestAnimationFrame(() => {
                   grip?.focus();
-                  grip?.reveal({ vertical: "nearest", animated: !reduceMotion() });
+                  grip?.reveal({ vertical: "nearest", animated: !reduceAppMotion() });
                 });
               }
               effect(() => {
@@ -218,7 +219,7 @@ export function DirectoryColumnsMenu(p: {
                     borderRadius: cornerRadius,
                     backgroundColor: dragging() ? colors().soft : colors().bg,
                     transform: [{ translateY: dragging() ? drag()!.translation : shiftFor(index()) }],
-                    transitionProperty: !reduceMotion() && drag() && !dragging() ? "transform" : "none",
+                    transitionProperty: !reduceAppMotion() && drag() && !dragging() ? "transform" : "none",
                     transitionDuration: 140,
                     zIndex: dragging() ? 1 : 0,
                   }}
@@ -249,7 +250,17 @@ export function DirectoryColumnsMenu(p: {
                     focusVisibleStyle={{ outlineColor: colors().blue, outlineWidth: 2, outlineOffset: -2 }}
                   >
                     <If when={!pinned}>
-                      {() => <Label size={15} color={movable() ? colors().secondary : colors().muted}>⠿</Label>}
+                      {() => (
+                        <DragHandle
+                          color={
+                            dragging()
+                              ? colors().blue
+                              : movable()
+                                ? colors().secondary
+                                : colors().muted
+                          }
+                        />
+                      )}
                     </If>
                   </View>
                   <DirectoryCheckbox

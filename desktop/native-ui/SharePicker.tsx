@@ -1,5 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { View, signal } from "nsh";
+import { View, signal, type JSX } from "nsh";
 import { folderDisplayPath, folderTree } from "../../src/shared/folder-tree.js";
 import {
   documentShareTypes,
@@ -9,12 +9,11 @@ import {
   Button,
   Check,
   Choice,
-  Field,
-  Glyph,
   Label,
   colors,
   row,
 } from "./controls";
+import { EmptyState, MethodBadge, SearchField } from "./primitives";
 import type { RecordData } from "./workspace";
 
 export function ShareCheck(p: {
@@ -24,6 +23,7 @@ export function ShareCheck(p: {
   size?: number;
   change: () => void;
   disabled?: boolean;
+  children?: JSX.Element;
 }) {
   return (
     <Check
@@ -32,15 +32,17 @@ export function ShareCheck(p: {
       indeterminate={p.mixed}
       disabled={p.disabled}
       size={p.size ?? 14}
-      hitSlop={3}
+      hitSlop={4}
       onChange={() => p.change()}
       style={{
-        justifyContent: "center",
-        width: 26,
-        height: 27,
+        justifyContent: p.children ? "flex-start" : "center",
+        width: p.children ? undefined : 26,
+        height: p.children ? undefined : 27,
         minHeight: 27,
       }}
-    />
+    >
+      {p.children}
+    </Check>
   );
 }
 
@@ -126,11 +128,10 @@ export function SharePicker(p: {
               on={p.refs.includes(a().ref)}
               change={() => toggle([a().ref])}
             />
-            <Label size={10} bold color={colors().blue}>
-              {a().label}
-            </Label>
+            <MethodBadge method={a().label} compact />
             <Button
               label={a().name}
+              listItem
               style={{ flex: 1, justifyContent: "flex-start" }}
               onPress={() => toggle([a().ref])}
             />
@@ -155,8 +156,10 @@ export function SharePicker(p: {
             >
               {check(() => within(n().path), "选择目录 " + n().name)}
               <Button
-                icon="folder"
+                icon={!query().trim() && closed().includes(n().path) ? "chevron-right" : "chevron-down"}
                 label={n().name + " (" + within(n().path).length + ")"}
+                expanded={!!query().trim() || !closed().includes(n().path)}
+                listItem
                 onPress={() =>
                   !query().trim() &&
                   closed.set(
@@ -183,38 +186,19 @@ export function SharePicker(p: {
   return (
     <View style={{ gap: 8 }}>
       <View style={{ ...row, gap: 7 }}>
-        <View
-          style={{
-            ...row,
-            flex: 1,
-            borderColor: colors().line,
-            borderWidth: 1,
-            borderRadius: cornerRadius,
-            height: 34,
-            paddingLeft: 9,
-            backgroundColor: colors().subtle,
-          }}
-        >
-          <Glyph name="search" size={15} />
-          <Field
-            label="搜索目录或接口"
-            value={query()}
-            change={query.set}
-            placeholder="目录/接口"
-            style={{
-              flex: 1,
-              height: 32,
-              borderWidth: 0,
-              backgroundColor: "transparent",
-            }}
-          />
-        </View>
+        <SearchField
+          label="搜索目录或接口"
+          value={query()}
+          change={query.set}
+          placeholder="目录/接口"
+          height={34}
+          style={{ flex: 1 }}
+        />
         <Choice
+          bordered
           style={{
-            width: 104,
+            width: 108,
             height: 34,
-            borderRadius: cornerRadius,
-            borderWidth: 1,
             borderColor: colors().line,
           }}
           label="筛选接口类型"
@@ -225,15 +209,22 @@ export function SharePicker(p: {
           change={kind.set}
         />
       </View>
-      <View style={{ ...row }}>
+      <View style={{ ...row, gap: 4 }}>
         {check(visible, "全选筛选结果")}
-        <Label>{"已选择 " + p.refs.length + " 项"}</Label>
+        <Label tabular>{"已选择 " + p.refs.length + " 项"}</Label>
       </View>
       {items("", 0, "documents")}
       {folders(roots, 0)}
       {items("", 0, "other")}
       <If when={!visible().length && !roots.some((n) => showFolder(n.path))}>
-        {() => <Label color={colors().muted}>无匹配内容</Label>}
+        {() => (
+          <EmptyState
+            compact
+            icon="search"
+            title="无匹配内容"
+            description="调整搜索词或接口类型筛选后再试。"
+          />
+        )}
       </If>
     </View>
   );

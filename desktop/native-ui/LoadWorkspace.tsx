@@ -1,7 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
-  effect,
   Picker,
   Scroll,
   signal,
@@ -9,11 +8,10 @@ import {
   type JSX,
 } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
-import { Radio, RadioGroup } from "nsh/base";
+import { RadioOption, RadioOptionGroup } from "./primitives";
 import { parseLoadCSV } from "../../src/shared/load-data.js";
 import { requestParameterItems } from "../../src/shared/http-request-tab-model.js";
 import {
-  syncDesignPathRows,
   usesDesignPathDraft,
 } from "../../src/shared/design-path-model.js";
 import { loadTiming } from "../../src/shared/load-timing.js";
@@ -28,6 +26,7 @@ import {
   TooltipBubble,
   row,
 } from "./controls";
+import { createHTTPEditorDraft } from "./http-editor-draft";
 import type { RecordData, Workspace } from "./workspace";
 
 function SetupRow(p: {
@@ -105,7 +104,9 @@ function Metrics(p: { title: string; values: Metric[] }) {
               <Label size={12} wrap color={colors().muted}>
                 {caption(entry()[0])}
               </Label>
-              <Label size={13}>{entry()[1]}</Label>
+              <Label size={13} tabular>
+                {entry()[1]}
+              </Label>
             </View>
           )}
         </Each>
@@ -193,7 +194,7 @@ function LoadReport(p: { w: Workspace; data: RecordData; logs: boolean }) {
               }}
             >
               <Label color={colors().secondary}>{caption(item()[0])}</Label>
-              <Label color={colors().blue} size={19} bold>
+              <Label color={colors().blue} size={19} bold tabular>
                 {item()[1]}
               </Label>
             </View>
@@ -298,18 +299,10 @@ export function LoadWorkspace(p: {
       w.loadDrafts.get(key) || w.current(),
     ),
     parameter = signal("setup"),
-    graphqlDrafts = signal<ReturnType<Workspace["graphqlDrafts"]>>({}),
-    designInputs = signal<ReturnType<Workspace["designInputs"]>>({}),
-    projectPatch = signal<RecordData>({}),
-    draftProject = signal(w.project()),
     editCSV = signal(false),
     problem = signal(""),
     confirming = signal(false),
     picking = signal(false);
-  effect(() => {
-    const project = w.project();
-    draftProject.set(project ? { ...project, ...projectPatch() } : null);
-  });
   const receipt = () => (w.loadRun()?.owner === key ? w.loadRun() : null),
     busy = () => !!w.running() || w.saving() || w.lifecycle(),
     disabled = () => busy() || confirming(),
@@ -324,72 +317,11 @@ export function LoadWorkspace(p: {
     w.loadDrafts.set(key, next);
     problem.set("");
   }
-  function edit(patch: RecordData, scope?: RecordData) {
-    if (!owns() || disabled() || !request()) return;
-    if (scope) projectPatch.set({ ...projectPatch(), ...scope });
-    replace({ ...request()!, ...patch });
-  }
-  let pathOwners = new Map<RecordData, string>();
-  const draft: Workspace = {
-    ...w,
-    current: request,
-    project: draftProject,
+  const { draft, issue, reset } = createHTTPEditorDraft(w, request, {
+    available: () => owns() && !disabled(),
     parameter,
-    graphqlDrafts,
-    designInputs,
-    localGraphQLSchemas: new Map(),
-    clearResult: () => {},
-    pendingGraphql(id, value) {
-      if (owns() && !disabled()) {
-        const next = { ...graphqlDrafts() };
-        if (value) next[id] = value;
-        else delete next[id];
-        graphqlDrafts.set(next);
-      }
-    },
-    pendingDesign(id, field, value) {
-      if (owns() && !disabled()) {
-        const next = { ...designInputs()[id] };
-        if (value) next[field] = value;
-        else delete next[field];
-        designInputs.set({ ...designInputs(), [id]: next });
-      }
-    },
-    inactiveAuth: new Map(),
-    edit,
-    editURL(url) {
-      const target = request();
-      if (!target) return;
-      if (!usesDesignPathDraft(w.project(), target)) {
-        edit({ url });
-        return;
-      }
-      const { path, keep } = syncDesignPathRows(target.path, url, pathOwners);
-      pathOwners = keep;
-      edit({ url, path });
-    },
-    linkedPath: (request, entry) =>
-      pathOwners.has(entry) || w.linkedPath(request, entry),
-    replacePair(group, index, value) {
-      const list = (request()?.[group] || []) as RecordData[];
-      if (!list[index]) return;
-      const key = pathOwners.get(list[index]);
-      if (key) {
-        pathOwners.delete(list[index]);
-        if (value.key === key) pathOwners.set(value, key);
-      }
-      edit({ [group]: list.map((item, i) => (i === index ? value : item)) });
-    },
-    async generateBody() {
-      const original = request();
-      if (!original) return;
-      const data = await w.api(w.projectPath() + "/sample", "POST", {
-        schema: original.schema ?? {},
-      });
-      if (request() === original)
-        edit({ bodyType: "json", body: JSON.stringify(data.sample, null, 2) });
-    },
-  };
+    replace,
+  });
   const items = () => [
     { key: "setup", label: "压测设置" },
     ...requestParameterItems(
@@ -454,9 +386,7 @@ export function LoadWorkspace(p: {
       path = w.projectPath();
     try {
       w.checkDraft(id);
-      const draftError =
-        graphqlDrafts()[id]?.error ||
-        Object.values(designInputs()[id] || {})[0]?.error;
+      const draftError = issue();
       if (draftError) throw Error(draftError);
       const timing = loadTiming({
         mode: options.mode,
@@ -630,10 +560,7 @@ export function LoadWorkspace(p: {
               )}
               onPress={() => {
                 if (!owns() || !w.current()) return;
-                projectPatch.set({});
-                graphqlDrafts.set({});
-                designInputs.set({});
-                pathOwners.clear();
+                reset();
                 replace(w.current()!);
                 w.say("已更新压测请求数据");
               }}
@@ -742,72 +669,23 @@ export function LoadWorkspace(p: {
                 </SetupRow>
                 <SetupRow label={caption("模式")} labelWidth={setupLabelWidth()}>
                   <View style={{ ...row, gap: 7, flexWrap: "wrap" }}>
-                    <RadioGroup
+                    <RadioOptionGroup
+                      label="压测模式"
                       axis="horizontal"
-                      accessibilityLabel={caption("压测模式")}
-                      style={{ ...row, gap: 12 }}
+                      style={{ gap: 10 }}
                     >
                       <Each of={modes} key={(item) => item.key}>
-                        {(item) => {
-                          const checked = () => form().mode === item().key;
-                          return (
-                            <Radio
-                              testID={"load-mode-" + item().key}
-                              checked={checked()}
-                              disabled={disabled()}
-                              accessibilityLabel={caption(item().label)}
-                              onChange={() => update({ mode: item().key })}
-                              style={{
-                                ...row,
-                                gap: 5,
-                                minHeight: 32,
-                                cursor: disabled() ? "default" : "pointer",
-                                opacity: disabled() ? 0.55 : 1,
-                              }}
-                              focusVisibleStyle={{
-                                outlineColor: colors().blue,
-                                outlineWidth: 2,
-                                borderRadius: cornerRadius,
-                              }}
-                            >
-                              <View
-                                style={{
-                                  width: 13,
-                                  height: 13,
-                                  borderRadius: 7,
-                                  borderWidth: 1,
-                                  borderColor: checked()
-                                    ? colors().blue
-                                    : colors().muted,
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                }}
-                              >
-                                <If when={checked()}>
-                                  {() => (
-                                    <View
-                                      style={{
-                                        width: 7,
-                                        height: 7,
-                                        borderRadius: 4,
-                                        backgroundColor: colors().blue,
-                                      }}
-                                    />
-                                  )}
-                                </If>
-                              </View>
-                              <Label
-                                color={
-                                  checked() ? colors().blue : colors().secondary
-                                }
-                              >
-                                {caption(item().label)}
-                              </Label>
-                            </Radio>
-                          );
-                        }}
+                        {(item) => (
+                          <RadioOption
+                            id={"load-mode-" + item().key}
+                            label={item().label}
+                            checked={form().mode === item().key}
+                            disabled={disabled()}
+                            onSelect={() => update({ mode: item().key })}
+                          />
+                        )}
                       </Each>
-                    </RadioGroup>
+                    </RadioOptionGroup>
                     <If
                       when={form().mode === "duration"}
                       else={
@@ -880,19 +758,38 @@ export function LoadWorkspace(p: {
             <View
               style={{
                 flex: 1,
-                gap: 14,
+                gap: 8,
                 justifyContent: "center",
                 alignItems: "center",
-                padding: 12,
+                padding: 16,
               }}
             >
-              <View style={{ opacity: 0.45 }}>
-                <Glyph name="body-empty" size={62} color={colors().blue} />
+              <View
+                accessibilityElementsHidden
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 24,
+                  backgroundColor: colors().subtle,
+                  borderWidth: 1,
+                  borderColor: colors().line,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginBottom: 4,
+                }}
+              >
+                <Glyph
+                  name="body-empty"
+                  size={24}
+                  color={receipt()?.error ? colors().red : colors().blue}
+                />
               </View>
               <Label
                 id="load-status"
+                size={14}
                 wrap
-                color={receipt()?.error ? colors().red : colors().muted}
+                color={receipt()?.error ? colors().red : colors().secondary}
+                style={{ fontWeight: "500", textAlign: "center" }}
               >
                 {receipt()?.error ||
                   caption(
@@ -903,6 +800,18 @@ export function LoadWorkspace(p: {
                       : "点击压测查看结果",
                   )}
               </Label>
+              <If when={!receipt()?.running && !receipt()?.error}>
+                {() => (
+                  <Label
+                    size={12}
+                    wrap
+                    color={colors().muted}
+                    style={{ textAlign: "center" }}
+                  >
+                    {caption("在上方设置并发数与轮次或时长，压测临时修改不会改写接口定义")}
+                  </Label>
+                )}
+              </If>
             </View>
           }
         >

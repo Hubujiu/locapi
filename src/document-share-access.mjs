@@ -45,7 +45,7 @@ function readerLanguage(header = "") {
 }
 
 function page(language, title, content) {
-  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeText(title)} · Local API</title><link rel="stylesheet" href="/document-share-reader.css"></head><body><main><small>Local API Workbench</small><h1>${escapeText(title)}</h1>${content}</main></body></html>`;
+  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeText(title)} · Locapi</title><link rel="stylesheet" href="/document-share-reader.css"></head><body><main><small>Locapi</small><h1>${escapeText(title)}</h1>${content}</main></body></html>`;
 }
 
 // Publish a fully written private key atomically, including across app instances.

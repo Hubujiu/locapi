@@ -1,4 +1,5 @@
 import { effect, signal, View, windowSize } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import {
   interfaceStatuses,
   interfaceStatusQualifier,
@@ -20,6 +21,7 @@ import {
   row,
 } from "./controls";
 import { SegmentedTabs, segmentedTabsWidth } from "./SegmentedTabs";
+import { MenuDivider } from "./primitives";
 import type { Workspace } from "./workspace";
 
 const modes = ["设计", "调试", "接口用例", "一键压测", "Mock"].map((label) => ({
@@ -72,12 +74,19 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
           onKeyDown={() => open.set(true)}
           style={{
             ...row,
-            gap: 4,
+            gap: 5,
             height: 30,
-            paddingHorizontal: 5,
+            paddingHorizontal: 7,
             maxWidth: 126,
+            borderRadius: cornerRadius,
             flexShrink: 0,
+            backgroundColor: open() ? colors().soft : "transparent",
             cursor: "pointer",
+            transitionProperty: reduceAppMotion() ? "none" : "background-color",
+            transitionDuration: reduceAppMotion() ? 0 : 120,
+          }}
+          hoverStyle={{
+            backgroundColor: open() ? colors().soft : colors().hover,
           }}
           focusVisibleStyle={{
             outlineWidth: 2,
@@ -127,9 +136,7 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
           );
         }}
       </Each>
-      <View
-        style={{ height: 1, backgroundColor: colors().line, marginVertical: 3 }}
-      />
+      <MenuDivider />
       <DropdownItem
         ref={(v) => items.set("", v)}
         testID="request-status-manage"

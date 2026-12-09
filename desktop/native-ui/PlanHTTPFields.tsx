@@ -1,4 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { formTemplateSource } from "../../src/shared/form-dynamic-model.js";
 import { endpointMethods } from "../../src/shared/http-methods.js";
 import { httpMethodColor } from "./http-method-colors";
 import { Picker, View, cleanup, signal, windowSize, type JSX } from "nsh";
@@ -99,7 +100,14 @@ export function DynamicFields(p: {
         />
         <Label>启用动态值</Label>
       </View>
-      <If when={p.value.enabled}>
+      <If when={p.value.enabled && p.value.source === formTemplateSource}>
+        {() => (
+          <Label wrap color={colors().muted}>
+            已插入动态片段。可以在请求表单中编辑。
+          </Label>
+        )}
+      </If>
+      <If when={p.value.enabled && p.value.source !== formTemplateSource}>
         {() => (
           <View style={{ gap: 7 }}>
             <Line
@@ -109,6 +117,7 @@ export function DynamicFields(p: {
                 "fixed",
                 "variable",
                 "mock",
+                "faker",
                 "apipost-function",
                 "apipost-header-function",
                 "apipost-form-function",
@@ -476,8 +485,13 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
                                     set({ ...f.body()[id()], format: v })
                                   }
                                 />
-                                <DynamicFields value={f.body()[id()]} change={set} />
-                                <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
+                                <DynamicFields
+                                  value={f.body()[id()]}
+                                  change={set}
+                                />
+                                <View
+                                  style={{ ...row, gap: 5, flexWrap: "wrap" }}
+                                >
                                   <Button
                                     label="插入正文光标处"
                                     onPress={() => {
@@ -493,7 +507,10 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
                                       f.bodyValues(next);
                                       f.set(
                                         "body",
-                                        f.field("body", "").split(token()).join(""),
+                                        f
+                                          .field("body", "")
+                                          .split(token())
+                                          .join(""),
                                       );
                                     }}
                                   />

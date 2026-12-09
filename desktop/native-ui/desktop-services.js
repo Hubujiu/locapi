@@ -41,7 +41,7 @@ export function desktopServices(launchUrl) {
       Application.cancelQuitRequest();
       Tray.set({
         icon: trayIcon,
-        tooltip: "Local API Workbench",
+        tooltip: "Locapi",
         onClick: show,
         menu: [
           {
@@ -107,9 +107,7 @@ export function desktopServices(launchUrl) {
       exportDocument: (id, request, format) =>
         call("export-document", { id, request, format }),
       inferXMLSchema: (source) => call("infer-xml", { source }),
-      generatePythonModel: (model) => call("generate-python", model),
-      generateJavaScriptModel: (model) => call("generate-javascript", model),
-      generateModelFiles: (model) => call("generate-model-files", model),
+      formCode: (model) => call("form-code", model),
       saveFile: async (name, blob) =>
         call(
           "save-file?name=" + encodeURIComponent(name),

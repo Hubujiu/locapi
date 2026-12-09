@@ -328,32 +328,22 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           align="end"
           offset={4}
           trigger={
-            <View
-              testID="response-capture"
-              accessibilityLabel={caption("保存为响应示例")}
+            <Button
+              id="response-capture"
+              label={caption("保存为响应示例")}
+              hasPopup
               style={{
-                ...row,
                 height: 30,
                 paddingHorizontal: 10,
-                borderRadius: cornerRadius,
                 backgroundColor: colors().subtle,
               }}
               hoverStyle={{ backgroundColor: colors().soft }}
-            >
-              <Label color={colors().secondary}>
-                {caption("保存为响应示例")}
-              </Label>
-            </View>
+            />
           }
           popupStyle={{
             width: Math.min(236, windowSize().width * 0.76),
             maxHeight: Math.min(244, windowSize().height * 0.4),
             padding: 7,
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: cornerRadius,
-            backgroundColor: colors().surface,
-            boxShadow: colors().shadow,
           }}
         >
           <Each of={choices()} key={(item) => item.key}>
@@ -377,7 +367,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
                 </Label>
                 <If when={item().status != null}>
                   {() => (
-                    <Label size={12} color={colors().muted}>
+                    <Label size={12} tabular color={colors().muted}>
                       ({item().status})
                     </Label>
                   )}
@@ -441,7 +431,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             >
               <View style={{ padding: 11, gap: 8 }}>
                 <Label bold>{caption("断言与校验")}</Label>
-                <Label wrap color={colors().muted}>
+                <Label wrap tabular color={colors().muted}>
                   {caption("通过")} {counts().passed} · {caption("失败")}{" "}
                   {counts().failed} · {caption("跳过")} {counts().skipped}
                 </Label>
@@ -523,8 +513,8 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
               },
               lineNumber: { color: colors().muted },
               content: {
-                paddingHorizontal: wrap() ? 8 : 0,
-                paddingVertical: 0,
+                paddingHorizontal: 10,
+                paddingVertical: 8,
               },
             }}
           />

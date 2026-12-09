@@ -5,9 +5,100 @@ import {
   resolveDynamicRequest,
 } from "../src/dynamic-values.mjs";
 import { interpolate, runPlan, snapshotPlan } from "../src/core.mjs";
+import {
+  clearFormDynamic,
+  insertFormDynamic,
+} from "../src/shared/form-dynamic-model.js";
 const functions = [
   { name: "double", kind: "transform", body: "return text * 2;" },
 ];
+test("Faker and ordered form transforms use bounded generators and custom functions at execution", async () => {
+  const name = "$fakerjs.Airline.aircraftType";
+  const generated = await resolveDynamicValue(
+    { source: "faker", value: name },
+    { [name]: "shadowed" },
+  );
+  assert.match(generated, /^(narrowbody|regional|widebody)$/);
+  await assert.rejects(
+    resolveDynamicValue(
+      { source: "faker", value: "$fakerjs.Unknown.method" },
+      {},
+    ),
+    /Faker/,
+  );
+  const spec = {
+    source: "fixed",
+    value: "alpha 001",
+    formTransforms: [
+      { kind: "builtin", name: "upper", args: [] },
+      { kind: "custom", name: "wrap" },
+      { kind: "builtin", name: "concat", args: ["|!"] },
+    ],
+  };
+  const row = insertFormDynamic({ key: "title", value: "base-" }, spec);
+  const request = await resolveDynamicRequest(
+    { bodyType: "urlencoded", form: [row] },
+    {},
+    [{ name: "wrap", kind: "transform", body: "return '[' + text + ']';" }],
+    interpolate,
+  );
+  assert.equal(request.form[0].value, "base-[ALPHA 001]|!");
+  await assert.rejects(
+    resolveDynamicValue(
+      {
+        ...spec,
+        formTransforms: [
+          { kind: "builtin", name: "padEnd", args: ["100000000", "x"] },
+        ],
+      },
+      {},
+    ),
+    /填充长度/,
+  );
+});
+test("form insertions preserve literal text and evaluate Mock and variable fragments in order", async () => {
+  const row = insertFormDynamic(
+    { key: "field", value: "prefix-XX-{{plain}}" },
+    { source: "mock", value: "@integer(2,2)", type: "integer" },
+    { start: 7, end: 9 },
+  );
+  const composed = insertFormDynamic(row, {
+    source: "variable",
+    value: "literal",
+  });
+  const wrapped = insertFormDynamic(
+    {
+      key: "wrapped",
+      value: "unused",
+      dynamic: { source: "variable", value: "$isoTimestamp" },
+    },
+    { source: "mock", value: "@integer(2,2)", type: "integer" },
+  );
+  const scope = { plain: "text", literal: "{{unresolved}}" };
+  for (const bodyType of ["form-data", "urlencoded"]) {
+    const resolved = await resolveDynamicRequest(
+      { bodyType, form: [composed, wrapped, { ...composed, enabled: false }] },
+      scope,
+      [],
+      interpolate,
+    );
+    assert.equal(resolved.form[0].value, "prefix-2-text{{unresolved}}");
+    assert.match(resolved.form[1].value, /^\d{4}-\d{2}-\d{2}T.*Z2$/);
+    assert.equal(resolved.form[2].value, "");
+    assert.equal(resolved.form[0].dynamic, undefined);
+  }
+  assert.deepEqual(clearFormDynamic(composed), {
+    key: "field",
+    value: "prefix--{{plain}}",
+  });
+  assert.equal(
+    await resolveDynamicValue(
+      { source: "variable", value: "$isoTimestamp" },
+      { $isoTimestamp: "global" },
+    ),
+    "global",
+  );
+});
 test("dynamic values use typed variables, ordered transforms and preserve returned literals", async () => {
   assert.equal(
     await resolveDynamicValue(

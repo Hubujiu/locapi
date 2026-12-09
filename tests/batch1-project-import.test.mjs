@@ -45,6 +45,178 @@ async function apiCall(app, route, method = "GET", body) {
   return { status: res.status, data };
 }
 
+test("settings import applies Swagger path choices and creates a project only after confirmation", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "settings-project-import-"));
+  const app = await createApp({ root, port: 0 });
+  t.after(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const { data: current } = await apiCall(app, "/api/projects", "POST", {
+    name: "现有项目",
+  });
+  const route = "/api/projects/" + current.id;
+  const document = {
+    swagger: "2.0",
+    info: { title: "Orders", version: "1.0" },
+    host: "orders.example.invalid",
+    schemes: ["http"],
+    basePath: "/v2/",
+    paths: {
+      "/orders": { get: { responses: { 200: { description: "OK" } } } },
+    },
+  };
+  for (const [basePath, host, url] of [
+    [false, false, "{{baseUrl}}/orders"],
+    [true, false, "{{baseUrl}}/v2/orders"],
+    [false, true, "http://orders.example.invalid/orders"],
+    [true, true, "http://orders.example.invalid/v2/orders"],
+  ]) {
+    const input = {
+      format: "openapi",
+      document,
+      selection: { mode: "all" },
+      options: { swaggerPath: { basePath, host } },
+    };
+    const args = {
+      name: "订单导入",
+      directory: path.join(root, "imports"),
+      input,
+    };
+    const preview = await apiCall(
+      app,
+      route + "/import-new-preview",
+      "POST",
+      args,
+    );
+    assert.equal(preview.status, 200, JSON.stringify(preview.data));
+    assert.deepEqual(preview.data.blockers, []);
+    assert.equal(
+      (await apiCall(app, "/api/projects")).data.length,
+      1 + Number(basePath) + Number(host) * 2,
+    );
+    assert.equal(existsSync(args.directory), basePath || host);
+    const token = preview.data.token;
+    const changed = await apiCall(app, route + "/import-new-apply", "POST", {
+      ...args,
+      name: "其他名称",
+      token,
+    });
+    assert.equal(changed.status, 400);
+    const apply = await apiCall(app, route + "/import-new-apply", "POST", {
+      ...args,
+      token,
+    });
+    assert.equal(apply.status, 200, JSON.stringify(apply.data));
+    const saved = apply.data.project;
+    assert.equal(saved.configRevision, preview.data.configRevision + 1);
+    assert.equal(saved.requests[0].url, url);
+    assert.equal(
+      (await apiCall(app, "/api/projects/" + saved.id)).data.requests[0].url,
+      url,
+    );
+    assert.ok(existsSync(path.join(args.directory, saved.id, "project.json")));
+    assert.equal(
+      (
+        await apiCall(app, route + "/import-new-apply", "POST", {
+          ...args,
+          token,
+        })
+      ).status,
+      400,
+    );
+  }
+  assert.deepEqual((await apiCall(app, route)).data.requests, []);
+});
+
+test("Apizza and Eolink exports preview and import requests, folders and Eolink environments", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "settings-native-export-"));
+  const app = await createApp({ root, port: 0 });
+  t.after(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const { data: current } = await apiCall(app, "/api/projects", "POST", {
+    name: "导入项目",
+  });
+  const route = "/api/projects/" + current.id;
+  const apizzaRequest = {
+    name: "新增订单",
+    method: "POST",
+    url: "/orders",
+    header_params: [{ key: "Content-Type", value: "application/json" }],
+    body_type: "raw",
+    body_raw: '{"id":42}',
+  };
+  const eoRequest = {
+    baseInfo: {
+      apiName: "更新订单",
+      apiURI: "/orders/{id}",
+      apiRequestType: "2",
+      apiSuccessMock: '{"ok":true}',
+      apiSuccessStatusCode: "200",
+    },
+    urlParam: [{ paramKey: "mode", paramInfo: "test" }],
+  };
+  for (const [format, document] of [
+    [
+      "apizza",
+      {
+        version: "1.0",
+        project_info: { name: "订单" },
+        categorys: [
+          {
+            name: "交易",
+            sub_categorys: [{ name: "订单", api_list: [apizzaRequest] }],
+          },
+        ],
+      },
+    ],
+    [
+      "eolink",
+      {
+        projectInfo: { projectName: "订单" },
+        apiGroupList: [{ groupName: "订单", apiList: [eoRequest] }],
+        env: [{ envName: "开发", frontURI: "https://orders.example.invalid" }],
+      },
+    ],
+  ]) {
+    const input = {
+      format,
+      document: JSON.stringify(document),
+      selection: { mode: "all" },
+    };
+    const preview = await apiCall(
+      app,
+      route + "/import-preview",
+      "POST",
+      input,
+    );
+    assert.equal(preview.status, 200, JSON.stringify(preview.data));
+    assert.deepEqual(preview.data.blockers, []);
+    const apply = await apiCall(app, route + "/import-apply", "POST", {
+      input,
+      token: preview.data.token,
+    });
+    assert.equal(apply.status, 200, JSON.stringify(apply.data));
+  }
+  const saved = (await apiCall(app, route)).data;
+  assert.deepEqual(
+    saved.requests.map(({ method, folder }) => [method, folder]),
+    [
+      ["POST", "交易/订单"],
+      ["PUT", "订单"],
+    ],
+  );
+  assert.equal(saved.requests[0].body, '{"id":42}');
+  assert.equal(saved.requests[1].query[0].key, "mode");
+  assert.equal(saved.requests[1].examples[0].body, '{"ok":true}');
+  assert.equal(
+    saved.environments.find(({ name }) => name === "开发").variables.baseUrl,
+    "https://orders.example.invalid",
+  );
+});
+
 test("Batch 1.1 & 1.2: OpenAPI URL import + servers as services & environments + switch target & restart persistence", async (t) => {
   const hitsA = [];
   const hitsB = [];

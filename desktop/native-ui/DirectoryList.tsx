@@ -8,7 +8,6 @@ import {
 } from "../../src/shared/directory-list-model.js";
 import {
   Button,
-  Field,
   Glyph,
   Label,
   MenuChoice,
@@ -18,6 +17,7 @@ import {
   colors,
   row,
 } from "./controls";
+import { SearchField } from "./primitives";
 import {
   DirectoryCheckbox,
   DirectoryColumnsMenu,
@@ -301,42 +301,26 @@ export function DirectoryList(p: {
       style={{ gap: 12, minWidth: 0, ...(projectWide && { flex: 1, minHeight: 0 }) }}
     >
       <View style={{ ...row, gap: 8, flexWrap: "wrap", minHeight: 37, flexShrink: 0 }}>
-        <View
+        <SearchField
+          id="directory-search"
+          label="搜索接口名称或 URL"
+          placeholder="搜索接口名称/URL"
+          height={37}
+          iconSize={15}
+          bind={(ref) => (searchField = ref)}
+          value={state.search()}
+          change={(query) => {
+            state.search.set(query);
+            state.page.set(1);
+          }}
           style={{
-            ...row,
-            height: 37,
-            paddingLeft: 8,
             width: 210,
             flexGrow: 1,
             maxWidth: projectWide ? "100%" : 275,
             flexShrink: 1,
-            gap: 4,
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: cornerRadius,
+            backgroundColor: colors().bg,
           }}
-        >
-          <Glyph name="search" size={15} />
-          <Field
-            id="directory-search"
-            label={caption("搜索接口名称或 URL")}
-            placeholder={caption("搜索接口名称/URL")}
-            bind={(ref) => (searchField = ref)}
-            value={state.search()}
-            change={(query) => {
-              state.search.set(query);
-              state.page.set(1);
-            }}
-            style={{
-              flex: 1,
-              minWidth: 72,
-              height: 34,
-              paddingLeft: 3,
-              borderWidth: 0,
-              backgroundColor: "transparent",
-            }}
-          />
-        </View>
+        />
         <DirectoryFiltersMenu
           rows={records()}
           settings={w.project()?.settings}
@@ -766,7 +750,7 @@ export function DirectoryList(p: {
           marginTop: 2,
         }}
       >
-        <Label color={colors().muted}>
+        <Label tabular color={colors().muted}>
           {caption("共")} {ordered().length} {caption("条数据")}
         </Label>
         <Button

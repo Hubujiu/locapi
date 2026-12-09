@@ -6,11 +6,13 @@ import {
   Field,
   Label,
   MenuChoice,
+  StatusDot,
   caption,
   colors,
   options,
   row,
 } from "./controls";
+import { WirePanelTabs } from "./WirePanelTabs";
 import { SocketIOListeners } from "./SocketIOListeners";
 import { SocketIOMessages } from "./SocketIOMessages";
 import { socketIOMessageArguments } from "../../src/shared/socketio-payload.js";
@@ -262,36 +264,15 @@ export function SocketIOEditor(p: {
     header = false,
   ) {
     return (
-      <View
-        style={{
-          ...row,
-          gap: header ? 2 : 6,
-          flexWrap: "wrap",
-          paddingHorizontal: header ? 12 : 0,
-          borderBottomWidth: 1,
-          borderColor: colors().line,
-        }}
-      >
-        <Each of={values}>
-          {(v) => (
-            <Button
-              label={caption(v())}
-              role="tab"
-              selected={selected() === v()}
-              onPress={() => select(v())}
-              color={selected() === v() ? colors().blue : colors().muted}
-              style={{
-                backgroundColor: "transparent",
-                height: header ? 42 : 36,
-                paddingHorizontal: 10,
-                borderRadius: header ? 0 : cornerRadius,
-                borderBottomWidth: selected() === v() ? 2 : 0,
-                borderColor: colors().blue,
-              }}
-            />
-          )}
-        </Each>
-      </View>
+      <WirePanelTabs
+        id={header ? "socketio-response" : "socketio-section"}
+        label={header ? "响应视图" : "请求参数"}
+        items={values.map((v) => [v, v] as [string, string])}
+        active={selected()}
+        choose={select}
+        inset={header ? 12 : 0}
+        borderBottom
+      />
     );
   }
   return (
@@ -299,12 +280,12 @@ export function SocketIOEditor(p: {
       testID="socketio-workbench"
       style={{ flex: 1, minHeight: 0, backgroundColor: colors().bg }}
     >
-      <View style={{ padding: 13, gap: 12 }}>
+      <View style={{ padding: 16, gap: 12 }}>
         <View style={{ ...row, gap: 10, alignItems: "flex-end" }}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Label>会话名称</Label>
+            <Label>{caption("会话名称")}</Label>
             <Field
-              style={{ height: 37 }}
+              style={{ height: 36 }}
               label="定义名称"
               value={tab.def().name || ""}
               disabled={locked()}
@@ -312,13 +293,17 @@ export function SocketIOEditor(p: {
             />
           </View>
           <Button
-            style={{ height: 35, paddingHorizontal: 12 }}
+            style={{ height: 36, paddingHorizontal: 12 }}
             id="socketio-save"
-            label="保存"
+            label={caption("保存")}
             outline
             disabled={locked()}
             onPress={save}
-          />
+          >
+            <If when={tab.dirty()}>
+              {() => <StatusDot color={colors().amber} size={6} />}
+            </If>
+          </Button>
         </View>
         <View style={{ ...row, gap: 10, alignItems: "flex-end" }}>
           <View style={{ flex: 1, gap: 4 }}>
@@ -327,7 +312,7 @@ export function SocketIOEditor(p: {
               bind={(v) => {
                 urlField = v;
               }}
-              style={{ height: 37 }}
+              style={{ height: 36 }}
               id="protocol-url"
               label="连接地址"
               placeholder="输入 Socket.IO URL"
@@ -337,7 +322,7 @@ export function SocketIOEditor(p: {
             />
           </View>
           <Button
-            style={{ height: 35, paddingHorizontal: 12 }}
+            style={{ height: 36, paddingHorizontal: 12 }}
             id="protocol-connect"
             label={
               online()
@@ -514,7 +499,13 @@ export function SocketIOEditor(p: {
                       id="socketio-connection-status"
                       size={12}
                       bold
-                      color={session()?.state === "open" ? colors().green : colors().muted}
+                      color={
+                        session()?.state === "open"
+                          ? colors().green
+                          : session()?.state === "error"
+                            ? colors().red
+                            : colors().muted
+                      }
                     >
                       {caption(socketState[session()?.state] || session()?.state)}
                     </Label>
@@ -558,7 +549,7 @@ export function SocketIOEditor(p: {
                       { value: "ack", label: "Ack" },
                     ]}
                   />
-                  <Label size={11} color={colors().muted} style={{ marginLeft: "auto" }}>
+                  <Label size={11} tabular color={colors().muted} style={{ marginLeft: "auto" }}>
                     {filteredEvents().length} / {events().length}
                   </Label>
                 </View>

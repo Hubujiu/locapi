@@ -3,12 +3,12 @@ import {
   cleanup,
   keymap,
   platform,
-  reduceMotion,
   Scroll,
   signal,
   View,
   windowSize,
 } from "nsh";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog } from "nsh/base";
 import {
   validateCreatedProject,
@@ -318,7 +318,7 @@ export function ProjectCreation(p: {
     <Dialog
       testID="create-project-dialog"
       accessibilityLabel={caption("新建项目")}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnEscape={false}
       closeOnBackdropPress
       onOpenChange={(e) => {
@@ -331,15 +331,18 @@ export function ProjectCreation(p: {
       backdropStyle={dialogBackdrop()}
       style={{
         position: "absolute",
-        left:
-          (windowSize().width - width()) / 2 +
-          (windowSize().width >= 1100 ? 100 : 0),
+        left: (windowSize().width - width()) / 2,
         top: (windowSize().height - height()) / 2,
         width: width(),
         height: height(),
-        ...dialogSurfaceStyle(),
       }}
     >
+      <OriginSpringSurface
+        origin="center center"
+        fromScale={0.94}
+        offsetY={10}
+        style={{ flex: 1, minHeight: 0, ...dialogSurfaceStyle() }}
+      >
       <DialogHeader
         id="create-project-header"
         title={caption("新建项目")}
@@ -503,6 +506,7 @@ export function ProjectCreation(p: {
           onPress={() => void submit()}
         />
       </View>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

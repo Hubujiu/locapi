@@ -1,30 +1,22 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import {
-  Scroll,
-  View,
-  cleanup,
-  effect,
-  signal,
-  windowSize,
-  type ScrollEvent,
-  type WheelEvent,
-} from "nsh";
-import { Input, TextView } from "nsh/base";
+import { View, cleanup, effect, signal, windowSize } from "nsh";
 import { documentTextEditor } from "./document-edit";
-import { markdownTools } from "../../src/shared/design-markdown.js";
+import { directoryOptions } from "../../src/shared/folder-tree.js";
 import {
   Button,
   Choice,
-  Field,
   Glyph,
   Label,
+  caption,
   colors,
   points,
   row,
 } from "./controls";
 import { DesignImportNotes } from "./DesignImportNotes";
-import { ShareCheck } from "./SharePicker";
-import type { Workspace, RecordData } from "./workspace";
+import { MarkdownSplitEditor, createMarkdownSync } from "./MarkdownEditor";
+import { RequestAttributes } from "./RequestAttributes";
+import { RequestTags } from "./RequestTags";
+import type { Workspace } from "./workspace";
 
 export function DesignHeading(p: { label: string; icon: string }) {
   return (
@@ -63,8 +55,7 @@ export function DesignMetadata(p: {
         ? Math.max(64, Math.floor(p.height! / (narrow() ? 2 : 1)))
         : 100;
   const opened = signal(false),
-    linked = signal(true),
-    inputHeight = signal(paneHeight());
+    linked = signal(true);
   let id = "",
     input: any,
     selection = { start: 0, end: 0 },
@@ -82,17 +73,23 @@ export function DesignMetadata(p: {
       selection = range;
     },
   );
-  type Pane = "source" | "preview";
-  const panes: Record<
-    Pane,
-    { ref: any; y: number; max: number; wanted: number | null }
-  > = {
-    source: { ref: null, y: 0, max: 0, wanted: null },
-    preview: { ref: null, y: 0, max: 0, wanted: null },
-  };
-  let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+  function remember() {
+    if (standalone()) return;
+    w.descriptionViews.set(id, {
+      open: opened(),
+      linked: linked(),
+      sourceTop: sync.panes.source.top,
+      previewTop: sync.panes.preview.top,
+    });
+  }
+  const sync = createMarkdownSync({
+    active: opened,
+    canMirror: linked,
+    lineStep: 18,
+    onPosition: remember,
+    onWheelOverflow: (remainder) => p.scrollCanvas?.(remainder),
+  });
   cleanup(() => {
-    if (scrollTimer) clearTimeout(scrollTimer);
     if (focusTimer) clearTimeout(focusTimer);
   });
   effect(() => {
@@ -104,71 +101,9 @@ export function DesignMetadata(p: {
     linked.set(prior?.linked ?? true);
     selection = { start: 0, end: 0 };
     markdown.reset(selection);
-    inputHeight.set(paneHeight());
-    for (const key of ["source", "preview"] as const) {
-      const pane = panes[key];
-      pane.wanted = null;
-      pane.y = (key === "source" ? prior?.sourceTop : prior?.previewTop) || 0;
-      pane.max = 0;
-    }
-    restoreScroll();
+    sync.reset(prior?.sourceTop || 0, prior?.previewTop || 0);
+    sync.restore({ delay: 55 });
   });
-  function restoreScroll() {
-    if (scrollTimer) clearTimeout(scrollTimer);
-    const current = id;
-    scrollTimer = setTimeout(() => {
-      if (current !== id || !opened()) return;
-      for (const pane of Object.values(panes)) {
-        pane.wanted = pane.y;
-        pane.ref?.scrollTo({ y: pane.y, animated: false });
-      }
-    }, 55);
-  }
-  function remember() {
-    if (standalone()) return;
-    w.descriptionViews.set(id, {
-      open: opened(),
-      linked: linked(),
-      sourceTop: panes.source.y,
-      previewTop: panes.preview.y,
-    });
-  }
-  function onScroll(key: Pane, e: ScrollEvent) {
-    const pane = panes[key],
-      other = panes[key === "source" ? "preview" : "source"];
-    pane.y = e.offset.y;
-    remember();
-    pane.max = Math.max(0, e.contentSize.height - e.size.height);
-    if (pane.wanted !== null) {
-      const intended = pane.wanted;
-      pane.wanted = null;
-      if (Math.abs(pane.y - intended) < 2) return;
-    }
-    if (!linked() || !pane.max || !other.max) return;
-    const y = Math.max(0, Math.min(other.max, (pane.y / pane.max) * other.max));
-    if (Math.abs(other.y - y) < 2) return;
-    other.wanted = y;
-    other.ref?.scrollTo({ y, animated: false });
-  }
-  function sourceWheel(e: WheelEvent) {
-    if (e.modifiers.control || Math.abs(e.delta.x) > Math.abs(e.delta.y))
-      return;
-    const delta = e.delta.y * (e.deltaMode === "lines" ? points(18) * 3 : 1);
-    const pane = panes.source;
-    const y = Math.max(0, Math.min(pane.max, pane.y + delta));
-    const remainder = delta - (y - pane.y);
-    if (y !== pane.y) {
-      pane.y = y;
-      pane.ref?.scrollTo({ y, animated: false });
-    }
-    if (Math.abs(remainder) > 1) p.scrollCanvas?.(remainder);
-  }
-  function top() {
-    for (const p of Object.values(panes)) {
-      p.wanted = 0;
-      p.ref?.scrollTo({ y: 0, animated: false });
-    }
-  }
   function focusRange(start: number, end = start) {
     if (focusTimer) clearTimeout(focusTimer);
     const owner = id;
@@ -184,16 +119,14 @@ export function DesignMetadata(p: {
     remember();
     if (opened()) {
       focusRange(selection.start, selection.end);
-      restoreScroll();
+      sync.restore({ delay: 55 });
     }
   }
-  const servers = () => [
-    { value: "", label: "完整 URL 直连 / 相对路径继承目录" },
-    ...(w.project()?.servers || []).map((v: RecordData) => ({
-      value: v.id,
-      label: v.name,
-    })),
-  ];
+  const folders = () =>
+    directoryOptions(w.project() || {}).map(([value, label]) => ({
+      value,
+      label: value ? label : caption(label),
+    }));
   return (
     <View style={{ gap: standalone() ? 0 : 24 }}>
       <If
@@ -210,38 +143,50 @@ export function DesignMetadata(p: {
       </If>
       <If when={!standalone()}>
         {() => (
-          <View
-            style={{
-              ...row,
-              alignItems: "stretch",
-              gap: 12,
-              flexDirection: narrow() ? "column" : "row",
-            }}
-          >
-            <View style={{ flex: narrow() ? undefined : 1, gap: 6 }}>
-              <Label color={colors().muted}>目录</Label>
-              <Field
-                label="接口目录"
-                placeholder="根目录"
-                value={r().folder || ""}
-                change={(folder) => w.edit({ folder })}
-              />
-            </View>
-            <View style={{ flex: narrow() ? undefined : 1, gap: 6 }}>
-              <Label color={colors().muted}>绑定服务</Label>
-              <Choice
-                label="绑定服务"
-                options={servers()}
-                value={r().serviceId || ""}
-                change={(serviceId) => w.edit({ serviceId })}
+          <View style={{ gap: 12 }}>
+            <View
+              style={{
+                flexDirection: narrow() ? "column" : "row",
+                alignItems: "flex-start",
+                gap: 12,
+              }}
+            >
+              <View
                 style={{
-                  height: 32,
-                  justifyContent: "space-between",
-                  borderWidth: 1,
-                  borderColor: colors().line,
+                  flex: narrow() ? undefined : 1,
+                  alignSelf: narrow() ? "stretch" : undefined,
+                  minWidth: 0,
+                  gap: 6,
                 }}
-              />
+              >
+                <Label color={colors().muted}>{caption("目录")}</Label>
+                <Choice
+                  id="design-request-folder"
+                  label={caption("接口目录")}
+                  options={folders()}
+                  value={r().folder || ""}
+                  change={(folder) => w.edit({ folder })}
+                  style={{
+                    height: 32,
+                    borderWidth: 1,
+                    borderColor: colors().edge,
+                    backgroundColor: colors().bg,
+                  }}
+                />
+              </View>
+              <View
+                style={{
+                  flex: narrow() ? undefined : 1,
+                  alignSelf: narrow() ? "stretch" : undefined,
+                  minWidth: 0,
+                  gap: 6,
+                }}
+              >
+                <Label color={colors().muted}>{caption("标签")}</Label>
+                <RequestTags w={w} />
+              </View>
             </View>
+            <RequestAttributes w={w} />
           </View>
         )}
       </If>
@@ -270,176 +215,59 @@ export function DesignMetadata(p: {
             }
           >
             {() => (
-              <View>
-                <View
-                  style={{
-                    ...row,
-                    height: 32,
-                    backgroundColor: colors().top,
-                    borderBottomWidth: 1,
-                    borderColor: colors().line,
-                  }}
-                >
-                  <Scroll horizontal style={{ flex: 1, minWidth: 0 }}>
-                    <View style={{ ...row, gap: 3, paddingHorizontal: 8 }}>
-                      <Each of={markdownTools}>
-                        {(tool) => (
-                          <Button
-                            title={tool()[2]}
-                            icon={"markdown/" + tool()[0]}
-                            size={14}
-                            style={{
-                              width: narrow() ? 26 : 31,
-                              height: 28,
-                              paddingHorizontal: 0,
-                            }}
-                            onPress={() => markdown.format(tool()[0])}
-                          />
-                        )}
-                      </Each>
-                    </View>
-                  </Scroll>
-                  <If when={!standalone()}>
-                    {() => (
-                      <Button
-                        label="收起"
-                        expanded={true}
-                        color={colors().blue}
-                        onPress={toggle}
-                      />
-                    )}
-                  </If>
-                </View>
-                <View style={{ flexDirection: narrow() ? "column" : "row" }}>
-                  <Scroll
-                    testID="design-markdown-source"
-                    ref={(v) => (panes.source.ref = v)}
-                    onScroll={(e) => onScroll("source", e)}
-                    style={{
-                      height: paneHeight(),
-                      maxHeight: paneHeight(),
-                      flex: narrow() ? undefined : 1,
-                      minWidth: 0,
-                      borderRightWidth: narrow() ? 0 : 1,
-                      borderColor: colors().line,
-                    }}
-                  >
-                    <Input
-                      multiline
-                      ref={(v) => {
-                        input = v;
-                        markdown.bind(v);
-                        p.bindInput?.(v);
-                      }}
-                      accessibilityLabel="接口详细说明"
-                      testID={
-                        standalone()
-                          ? "request-description-input"
-                          : "design-description"
-                      }
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      value={r().description || ""}
-                      onChange={(e) => markdown.change(e.value)}
-                      onFocus={() => markdown.focused.set(true)}
-                      onBlur={() => markdown.focused.set(false)}
-                      onSelectionChange={(e) => markdown.select(e.start, e.end)}
-                      onWheel={sourceWheel}
-                      onContentSizeChange={(e) => {
-                        const h = Math.max(
-                          paneHeight(),
-                          Math.ceil(e.size.height) + 16,
-                        );
-                        panes.source.max = Math.max(0, h - paneHeight());
-                        if (h !== inputHeight()) inputHeight.set(h);
-                      }}
-                      style={{
-                        minHeight: paneHeight(),
-                        flexShrink: 0,
-                        height: inputHeight(),
-                        fontFamily: "monospace",
-                        fontSize: points(13),
-                        color: colors().text,
-                        padding: 8,
-                        backgroundColor: colors().bg,
-                      }}
+              <MarkdownSplitEditor
+                sync={sync}
+                editor={markdown}
+                text={r().description || ""}
+                preview={r().description || ""}
+                error={w.say}
+                stacked={narrow()}
+                scrollableToolbar
+                compactPreview
+                fixedPaneHeight={paneHeight()}
+                toolbarStyle={{
+                  height: 32,
+                  borderBottomWidth: 1,
+                  borderColor: colors().line,
+                }}
+                toolSize={14}
+                toolButtonStyle={{
+                  width: narrow() ? 26 : 31,
+                  height: 28,
+                  paddingHorizontal: 0,
+                }}
+                toolbarRight={
+                  !standalone() ? (
+                    <Button
+                      label="收起"
+                      expanded={true}
+                      color={colors().blue}
+                      onPress={toggle}
                     />
-                  </Scroll>
-                  <Scroll
-                    ref={(v) => (panes.preview.ref = v)}
-                    testID="design-markdown-preview"
-                    accessibilityLabel="说明预览"
-                    focusable
-                    onScroll={(e) => onScroll("preview", e)}
-                    style={{
-                      height: paneHeight(),
-                      maxHeight: paneHeight(),
-                      minWidth: 0,
-                      flex: narrow() ? undefined : 1,
-                      borderTopWidth: narrow() ? 1 : 0,
-                      borderColor: colors().line,
-                      padding: 8,
-                    }}
-                  >
-                    <View
-                      onLayout={(e) => {
-                        panes.preview.max = Math.max(
-                          0,
-                          e.bounds.size.height + 16 - paneHeight(),
-                        );
-                      }}
-                    >
-                      <TextView
-                        markdown={r().description || ""}
-                        options={{ html: false }}
-                        selectable
-                        links="report"
-                        styles={{
-                          root: {
-                            color: colors().text,
-                            fontSize: points(13),
-                            lineHeight: points(20),
-                          },
-                        }}
-                      />
-                    </View>
-                  </Scroll>
-                </View>
-                <View
-                  style={{
-                    ...row,
-                    gap: 4,
-                    minHeight: 24,
-                    paddingHorizontal: 6,
-                    borderTopWidth: 1,
-                    borderColor: colors().line,
-                  }}
-                >
-                  <Label size={12} color={colors().muted} style={{ flex: 1 }}>
-                    {"字数 " +
-                      Array.from(r().description || "").length +
-                      "　行数 " +
-                      (r().description || "").split(/\r\n?|\n/).length}
-                  </Label>
-                  <ShareCheck
-                    label="同步滚动"
-                    on={linked()}
-                    change={() => {
-                      linked.set(!linked());
-                      remember();
-                    }}
-                  />
-                  <Label size={12} color={colors().muted}>
-                    同步滚动
-                  </Label>
-                  <Button
-                    label="回到顶部"
-                    size={12}
-                    style={{ height: 22, paddingHorizontal: 5 }}
-                    onPress={top}
-                  />
-                </View>
-              </View>
+                  ) : undefined
+                }
+                bindInput={(v) => {
+                  input = v;
+                  p.bindInput?.(v);
+                }}
+                sourcePaneTestID="design-markdown-source"
+                inputTestID={
+                  standalone()
+                    ? "request-description-input"
+                    : "design-description"
+                }
+                inputLabel="接口详细说明"
+                inputPadding={16}
+                inputStyle={{ fontSize: points(13), padding: 8 }}
+                previewPaneTestID="design-markdown-preview"
+                previewLabel="说明预览"
+                previewContentStyle={{ padding: 8 }}
+                linked={linked()}
+                onToggleLink={() => {
+                  linked.set(!linked());
+                  remember();
+                }}
+              />
             )}
           </If>
         </View>

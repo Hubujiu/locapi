@@ -6,13 +6,12 @@ import {
   computed,
   context,
   createAnimatedValue,
-  reduceMotion,
   signal,
   type Bounds,
   type JSX,
   type ViewRef,
 } from "nsh";
-import { SPRING_BOUNCY, SPRING_BOUNCY_CSS } from "./Motion";
+import { reduceAppMotion, SPRING_SNAPPY, SPRING_SNAPPY_CSS } from "./Motion";
 
 export function DropdownFocusProbe(p: {
   onChange: (focused: boolean, row: ViewRef) => void;
@@ -122,12 +121,12 @@ export function DropdownHighlightList(p: {
                 transform: [{ translateY: bounds()!.origin.y }],
                 opacity: visible() ? 1 : 0,
                 pointerEvents: "none",
-                borderRadius: cornerRadius,
+                borderRadius: cornerRadius - 1,
                 backgroundColor: p.color,
-                transitionProperty: reduceMotion()
+                transitionProperty: reduceAppMotion()
                   ? "none"
                   : "transform, opacity",
-                transitionTimingFunction: SPRING_BOUNCY_CSS,
+                transitionTimingFunction: SPRING_SNAPPY_CSS,
               }}
             />
           )}
@@ -168,8 +167,8 @@ export function createSelectHighlight(rowHeight: () => number) {
       if (active === index) return;
       active = index;
       const target = index * rowHeight();
-      if (!visible() || reduceMotion()) top.set(target);
-      else void top.spring(target, SPRING_BOUNCY);
+      if (!visible() || reduceAppMotion()) top.set(target);
+      else void top.spring(target, SPRING_SNAPPY);
       visible.set(true);
     },
   };
@@ -198,7 +197,7 @@ export function SelectHighlightSlice(p: {
         transform: [{ translateY: translate() }],
         opacity: p.highlight.visible() ? 1 : 0,
         pointerEvents: "none",
-        borderRadius: cornerRadius,
+        borderRadius: cornerRadius - 1,
         backgroundColor: p.color,
       }}
     />

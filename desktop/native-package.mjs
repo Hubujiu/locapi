@@ -39,6 +39,11 @@ export async function stageNativeDesktop(layout, scratch, version) {
     const target = path.join(resources, "native");
     await cp(bundle, target, { recursive: true, verbatimSymlinks: true });
     windowPath = path.join(target, path.relative(bundle, executable));
+    if (layout.platform === "win32") {
+      const installedPath = path.join(target, "Local API.exe");
+      await rename(windowPath, installedPath);
+      windowPath = installedPath;
+    }
   }
   const hostDir = path.join(layout.app, "desktop");
   await mkdir(hostDir, { recursive: true });
@@ -53,6 +58,7 @@ export async function stageNativeDesktop(layout, scratch, version) {
     "native-launch.mjs",
     "system-pickers.mjs",
     "native-host.mjs",
+    "form-code.mjs",
     "model-code-languages.mjs",
     "model-code-smithy.mjs",
     "model-code-swift.mjs",

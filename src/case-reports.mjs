@@ -387,3 +387,20 @@ export async function getCaseBatchReport(root, projectId, batchId) {
   }
   return found;
 }
+
+export async function deleteCaseBatchReport(root, projectId, batchId) {
+  const id = cleanText(batchId, 200).trim();
+  if (!id) throw Error("批次报告 ID 无效");
+  const file = reportFile(root, projectId);
+  await mkdir(path.dirname(file), { recursive: true });
+  const release = await acquireFileLock(file + ".lock");
+  try {
+    const state = await readStoreUnlocked(file, projectId);
+    const reports = state.reports.filter((entry) => entry.id !== id);
+    if (reports.length === state.reports.length) return false;
+    await writeStoreUnlocked(root, file, { projectId, reports });
+    return true;
+  } finally {
+    await release();
+  }
+}

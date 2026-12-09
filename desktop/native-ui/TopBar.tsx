@@ -1,5 +1,7 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { View, reduceMotion, signal, windowSize } from "nsh";
+import { Image, View, signal, windowSize } from "nsh";
+import { reduceAppMotion } from "./Motion";
+import locapi from "./icon.png";
 import { currentWindow, titleBar, windowState } from "nsh/desktop";
 import { ProjectTopMenu } from "./ProjectTopMenu";
 import {
@@ -211,23 +213,11 @@ export function TopBar(p: {
           gap: compact() ? 4 : 8,
         }}
       >
-        <View
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: cornerRadius,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundImage: "linear-gradient(145deg,#6380ff,#3b5bdb)",
-            boxShadow: "0 2px 6px rgba(59,91,219,0.28)",
-          }}
-        >
-          <Glyph name="brand" size={16} color="#ffffff" />
-        </View>
+        <Image src={locapi} style={{ width: 28, height: 28, flexShrink: 0 }} />
         <If when={!compact()}>
           {() => (
             <Label size={15} bold color={colors().text}>
-              Local API
+              Locapi
             </Label>
           )}
         </If>
@@ -455,10 +445,10 @@ export function TopBar(p: {
                 borderColor: mcpPillBorder(),
                 backgroundColor: mcpPillBg(),
                 boxShadow: colors().chromeShadow,
-                transitionProperty: reduceMotion()
+                transitionProperty: reduceAppMotion()
                   ? "none"
                   : "background-color, border-color",
-                transitionDuration: reduceMotion() ? 0 : 160,
+                transitionDuration: reduceAppMotion() ? 0 : 160,
               }}
             >
               <Button
@@ -483,10 +473,10 @@ export function TopBar(p: {
                     borderRadius: 3,
                     backgroundColor: mcpDotColor(),
                     flexShrink: 0,
-                    transitionProperty: reduceMotion()
+                    transitionProperty: reduceAppMotion()
                       ? "none"
                       : "background-color",
-                    transitionDuration: reduceMotion() ? 0 : 160,
+                    transitionDuration: reduceAppMotion() ? 0 : 160,
                   }}
                 />
                 <Label

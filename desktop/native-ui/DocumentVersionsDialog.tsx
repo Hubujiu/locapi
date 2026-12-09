@@ -3,6 +3,7 @@ import { cleanup, Scroll, signal, View } from "nsh";
 import { Editor } from "nsh/base";
 import { Button, Field, Label, caption, colors, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
+import { EmptyState, TextDiff } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 function formatTimestamp(iso?: string) {
@@ -41,6 +42,7 @@ export function DocumentVersionsDialog(p: {
   const noteInput = signal("");
   const initTagInput = signal("");
   const tagFilter = signal("");
+  const diffMode = signal(false);
 
   let live = true;
   let listSeq = 0;
@@ -357,7 +359,7 @@ export function DocumentVersionsDialog(p: {
                         </View>
                       )}
                     </If>
-                    <Label size={11} color={colors().muted}>
+                    <Label size={11} tabular color={colors().muted}>
                       {formatTimestamp(item().createdAt)}
                     </Label>
                   </Button>
@@ -383,13 +385,17 @@ export function DocumentVersionsDialog(p: {
           <If
             when={detail()}
             else={
-              <Label size={12} color={colors().muted}>
-                {caption(
+              <EmptyState
+                compact
+                icon="◷"
+                title={loadingDetail() ? "正在读取版本正文…" : "选择左侧历史版本"}
+                description={
                   loadingDetail()
-                    ? "正在读取版本正文…"
-                    : "选择左侧历史版本以查看正文与管理标签",
-                )}
-              </Label>
+                    ? undefined
+                    : "选择左侧任意历史快照以查看正文、对比差异或管理标签"
+                }
+                style={{ flex: 1 }}
+              />
             }
           >
             {() => {
@@ -408,18 +414,28 @@ export function DocumentVersionsDialog(p: {
                       <Label bold size={14} wrap>
                         {`v${current().version} · ${current().title || "未命名文档"}`}
                       </Label>
-                      <Label size={11} color={colors().muted}>
+                      <Label size={11} tabular color={colors().muted}>
                         {`${sourceLabel(current().source)} · ${formatTimestamp(current().createdAt)}`}
                       </Label>
                     </View>
-                    <Button
-                      id="doc-version-restore"
-                      label={caption("恢复到编辑器")}
-                      outline
-                      size={12}
-                      disabled={busy()}
-                      onPress={restoreSelected}
-                    />
+                    <View style={{ ...row, gap: 6 }}>
+                      <Button
+                        id="doc-version-diff-toggle"
+                        label={caption(diffMode() ? "查看正文" : "对比当前")}
+                        outline
+                        selected={diffMode()}
+                        size={12}
+                        onPress={() => diffMode.set(!diffMode())}
+                      />
+                      <Button
+                        id="doc-version-restore"
+                        label={caption("恢复到编辑器")}
+                        outline
+                        size={12}
+                        disabled={busy()}
+                        onPress={restoreSelected}
+                      />
+                    </View>
                   </View>
 
                   <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
@@ -487,21 +503,37 @@ export function DocumentVersionsDialog(p: {
                     />
                   </View>
 
-                  <Editor
-                    testID="doc-version-content"
-                    accessibilityLabel={caption("版本正文")}
-                    value={String(current().content ?? "")}
-                    language="markdown"
-                    readOnly
-                    softWrap
-                    style={{
-                      flex: 1,
-                      minHeight: 180,
-                      borderWidth: 1,
-                      borderColor: colors().line,
-                      borderRadius: cornerRadius,
-                    }}
-                  />
+                  <If
+                    when={diffMode()}
+                    else={
+                      <Editor
+                        testID="doc-version-content"
+                        accessibilityLabel={caption("版本正文")}
+                        value={String(current().content ?? "")}
+                        language="markdown"
+                        readOnly
+                        softWrap
+                        style={{
+                          flex: 1,
+                          minHeight: 180,
+                          borderWidth: 1,
+                          borderColor: colors().line,
+                          borderRadius: cornerRadius,
+                        }}
+                      />
+                    }
+                  >
+                    {() => (
+                      <TextDiff
+                        id="doc-version-diff"
+                        oldValue={String(current().content ?? "")}
+                        newValue={String((w.documentById(docId) || p.doc)?.content ?? "")}
+                        language="markdown"
+                        layout="unified"
+                        style={{ flex: 1, minHeight: 180 }}
+                      />
+                    )}
+                  </If>
                 </>
               );
             }}

@@ -10,8 +10,10 @@ import {
   matchesRawHelperEntry,
   rawHelperVariableNames,
 } from "../../src/shared/raw-helper-model.js";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
-import { adjacentTab } from "./DesignTabs";
+import { Button, Choice, DropdownPopover, Glyph, Label, caption, colors, row } from "./controls";
+import { SearchField } from "./primitives";
+import { SegmentedTabs } from "./SegmentedTabs";
+import { DictionaryWorkspace } from "./DictionaryWorkspace";
 import {
   RawHelperPreset,
   type HelperKind,
@@ -54,24 +56,27 @@ export function RawHelper(p: {
   toggle: () => void;
   selection: () => { start: number; end: number };
   focus: (start: number, end?: number) => void;
+  designWidth?: number;
 }) {
   const w = p.w,
     r = () => w.current() || {},
     body = () => String(r().body ?? "");
   const tabbed = () =>
-    !p.expanded &&
-    !p.split &&
-    r().bodyType === "json" &&
-    w.theme() === "light" &&
-    windowSize().width >= 1000 &&
-    windowSize().height >= 720;
-  const visible = () =>
-    w.pane() === "apis" &&
-    w.mode() === "调试" &&
-    w.parameter() === "body" &&
-    p.open;
+    p.designWidth !== undefined || (
+      !p.expanded &&
+      !p.split &&
+      r().bodyType === "json" &&
+      w.theme() === "light" &&
+      windowSize().width >= 1000 &&
+      windowSize().height >= 720
+    );
+  const dictionaryWidth = () => p.designWidth === undefined ? 296 :
+    Math.min(282, Math.max(138, Math.floor((p.designWidth || 636) * 0.445)));
+  const visible = () => p.open;
   const tab = signal("dictionary"),
     filter = signal(""),
+    help = signal(false),
+    library = signal(false),
     chosenBuiltin = signal(builtinVariableNames[0]),
     dialog = signal<HelperTarget | null>(null);
   const refs = new Map<string, any>();
@@ -84,6 +89,8 @@ export function RawHelper(p: {
       lastOwner = owner;
       tab.set("dictionary");
       filter.set("");
+      help.set(false);
+      library.set(false);
       chosenBuiltin.set(builtinVariableNames[0]);
     }
   });
@@ -92,6 +99,12 @@ export function RawHelper(p: {
   });
   const entries = () =>
     effectiveParameterDictionary(w.project() || {}) as RecordData[];
+  const matches = () => entries().filter((entry) => matchesRawHelperEntry(entry, filter()));
+  function summary(entry: RecordData) {
+    const value = [entry.hints?.constant, entry.default, entry.example].find((item) => item !== undefined);
+    if (value !== undefined) return typeof value === "string" ? value : JSON.stringify(value);
+    return entry.description || entry.note || entry.type;
+  }
   function cursor() {
     const a = p.selection(),
       max = body().length;
@@ -193,13 +206,6 @@ export function RawHelper(p: {
         if (mounted && visible())
           (refs.get(t.previous ? t.id : t.kind) || rail)?.focus();
       }, 0);
-  }
-  function toggleTabs(key: string) {
-    const next = adjacentTab(["dictionary", "dynamic"], tab(), key);
-    if (next) {
-      tab.set(next);
-      refs.get("tab/" + next)?.focus();
-    }
   }
   function variables() {
     return Object.keys({
@@ -414,7 +420,7 @@ export function RawHelper(p: {
             accessibilityLabel="参数助手内容"
             style={{
               width: tabbed()
-                ? 296
+                ? dictionaryWidth()
                 : Math.min(230, Math.floor(windowSize().width * 0.44)),
               minHeight: 0,
               borderLeftWidth: 1,
@@ -439,50 +445,16 @@ export function RawHelper(p: {
                       marginBottom: 8,
                     }}
                   >
-                    <View
-                      role="tablist"
-                      accessibilityLabel="参数助手类别"
-                      style={{
-                        ...row,
-                        gap: 2,
-                        padding: 2,
-                        borderWidth: 1,
-                        borderColor: colors().line,
-                        borderRadius: cornerRadius,
-                        backgroundColor: colors().panel,
-                      }}
-                    >
-                      <Each
-                        of={[
-                          ["dictionary", "字典库"],
-                          ["dynamic", "动态值"],
-                        ]}
-                        key={(v) => v[0]}
-                      >
-                        {(v) => (
-                          <Button
-                            id={"raw-tab-" + v()[0]}
-                            role="tab"
-                            selected={tab() === v()[0]}
-                            tabStop={tab() === v()[0]}
-                            label={v()[1]}
-                            bind={(b) => refs.set("tab/" + v()[0], b)}
-                            onKey={toggleTabs}
-                            style={{
-                              height: 23,
-                              paddingHorizontal: 9,
-                              borderRadius: cornerRadius,
-                              backgroundColor:
-                                tab() === v()[0] ? colors().bg : "transparent",
-                            }}
-                            color={
-                              tab() === v()[0] ? colors().text : colors().muted
-                            }
-                            onPress={() => tab.set(v()[0])}
-                          />
-                        )}
-                      </Each>
-                    </View>
+                    <SegmentedTabs
+                      label="参数助手类别"
+                      compact
+                      items={[
+                        { key: "dictionary", label: "字典库", id: "raw-tab-dictionary" },
+                        { key: "dynamic", label: "动态值", id: "raw-tab-dynamic" },
+                      ]}
+                      selected={tab()}
+                      onSelect={tab.set}
+                    />
                     {railButton(true)}
                   </View>
                   <If
@@ -498,18 +470,19 @@ export function RawHelper(p: {
                   >
                     {() => (
                       <View style={{ flex: 1, minHeight: 0, gap: 5 }}>
-                        <Field
+                        <SearchField
+                          id="raw-dictionary-search"
                           label="搜索参数、备注或描述"
                           placeholder="参数/备注/描述"
+                          height={31}
+                          iconSize={12}
                           value={filter()}
                           change={filter.set}
-                          style={{ height: 29, paddingHorizontal: 9 }}
+                          style={{ backgroundColor: colors().bg }}
                         />
                         <Scroll style={{ flex: 1, minHeight: 0, padding: 2 }}>
                           <Each
-                            of={entries().filter((v) =>
-                              matchesRawHelperEntry(v, filter()),
-                            )}
+                            of={matches()}
                             key={(v) => v.id}
                           >
                             {(v) => (
@@ -524,25 +497,21 @@ export function RawHelper(p: {
                                 }}
                                 onPress={() => w.act(() => insertEntry(v()))}
                               >
-                                <Label style={{ flexShrink: 1 }}>
+                                <Label size={12} style={{ flexShrink: 1, minWidth: 0 }}>
                                   {v().key}
                                 </Label>
                                 <Label
                                   size={12}
-                                  style={{ flexShrink: 1 }}
+                                  style={{ flexShrink: 1, minWidth: 0, textAlign: "right" }}
                                   color={colors().muted}
                                 >
-                                  {v().description || v().note || v().type}
+                                  {summary(v())}
                                 </Label>
                               </Button>
                             )}
                           </Each>
                           <If
-                            when={
-                              !entries().some((v) =>
-                                matchesRawHelperEntry(v, filter()),
-                              )
-                            }
+                            when={!matches().length}
                           >
                             {() => (
                               <Label
@@ -557,6 +526,19 @@ export function RawHelper(p: {
                             )}
                           </If>
                         </Scroll>
+                        <View testID="raw-dictionary-footer" style={{ ...row, justifyContent: "space-between",
+                          borderTopWidth: 1, borderColor: colors().line, paddingTop: 6, paddingHorizontal: 4, flexShrink: 0, gap: 4 }}>
+                          <Button id="raw-open-dictionary" label={caption("字典库")} icon="nav-dictionary-outline"
+                            size={12} style={{ height: 27, paddingHorizontal: 3 }} onPress={() => library.set(true)} />
+                          <DropdownPopover placement="top" align="end" open={help()} onOpenChange={(event) => help.set(event.open)}
+                            popupStyle={{ width: Math.min(250, windowSize().width - 24), padding: 10 }}
+                            trigger={<Button id="raw-dictionary-help" label={caption("如何使用？")} size={12}
+                              style={{ height: 27, paddingHorizontal: 3 }} />}>
+                            <Label wrap size={12} color={colors().secondary}>
+                              {caption("搜索参数名、备注或描述。点击条目即可将字段和值插入 JSON 正文。")}
+                            </Label>
+                          </DropdownPopover>
+                        </View>
                       </View>
                     )}
                   </If>
@@ -565,6 +547,9 @@ export function RawHelper(p: {
             </If>
           </View>
         )}
+      </If>
+      <If when={p.open && library()}>
+        {() => <DictionaryWorkspace w={w} closeLibrary={() => library.set(false)} />}
       </If>
       <If when={dialog()}>
         {() => (

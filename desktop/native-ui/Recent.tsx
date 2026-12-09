@@ -10,8 +10,8 @@ import {
   type PressEvent,
   type ViewRef,
 } from "nsh";
-import { Tab, Tabs } from "nsh/base";
 import { confirmDialog } from "./ConfirmDialog";
+import { SegmentedTabs } from "./SegmentedTabs";
 import {
   Button,
   Check,
@@ -38,6 +38,7 @@ import {
 import { RecentPreview, type Preview, type RecentExportState } from "./RecentPreview";
 import { RecentListSkeleton } from "./Skeleton";
 import { SpringStage } from "./Motion";
+import { SearchField } from "./primitives";
 import { openSavedShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -86,7 +87,6 @@ export function Recent(p: {
     result = signal("");
   const preview = signal<Preview | null>(null);
   const exportState = signal<RecentExportState>();
-  const tabButtons = new Map<"saved" | "sent", ViewRef>();
   let generation = 0,
     previewTicket = 0,
     mounted = true,
@@ -369,87 +369,30 @@ export function Recent(p: {
       style={{ gap: 16, minHeight: Math.max(0, windowSize().height - 102) }}
     >
       <View style={{ ...toolbar, justifyContent: "space-between" }}>
-        <Tabs
-          testID="recent-tabs"
-          orientation="horizontal"
-          accessibilityLabel={caption("最近活动")}
+        <SegmentedTabs
+          id="recent-tabs"
+          label="最近活动"
+          items={[
+            { key: "saved", label: "最近保存", id: "recent-saved-tab" },
+            { key: "sent", label: "历史发送记录", id: "recent-sent-tab" },
+          ]}
+          selected={tab()}
+          onSelect={(next) => select(next as "saved" | "sent")}
+        />
+        <SearchField
+          id="recent-search"
+          label="按名称筛选"
+          placeholder={
+            tab() === "sent" ? "筛选 HTTP 发送记录" : "请输入名称"
+          }
+          value={query()}
+          change={searchName}
           style={{
-            ...row,
-            gap: 2,
-            padding: 2,
-            borderRadius: cornerRadius,
-            backgroundColor: colors().panel,
-          }}
-          indicatorStyle={{
-            top: 2,
-            bottom: 2,
-            borderRadius: cornerRadius,
-            backgroundColor: colors().soft,
-          }}
-        >
-          <Each of={["saved", "sent"] as const}>
-            {(k) => (
-              <Tab
-                testID={"recent-" + k() + "-tab"}
-                ref={(view) => tabButtons.set(k(), view)}
-                accessibilityLabel={caption(
-                  k() === "saved" ? "最近保存" : "历史发送记录",
-                )}
-                selected={tab() === k()}
-                style={{
-                  ...row,
-                  height: 28,
-                  paddingHorizontal: 13,
-                  borderRadius: cornerRadius,
-                  justifyContent: "center",
-                  cursor: "pointer",
-                }}
-                focusVisibleStyle={{
-                  outlineWidth: 2,
-                  outlineOffset: -2,
-                  outlineColor: colors().blue,
-                }}
-                onPress={() => {
-                  select(k());
-                  tabButtons.get(k())?.focus();
-                }}
-              >
-                <Label color={tab() === k() ? colors().text : colors().muted}>
-                  {caption(k() === "saved" ? "最近保存" : "历史发送记录")}
-                </Label>
-              </Tab>
-            )}
-          </Each>
-        </Tabs>
-        <View
-          style={{
-            ...row,
             width: small() ? Math.min(310, windowSize().width - 82) : 310,
-            gap: 5,
-            height: 32,
-            paddingHorizontal: 8,
-            borderRadius: cornerRadius,
-            borderWidth: 1,
             borderColor: colors().edge,
+            backgroundColor: colors().bg,
           }}
-        >
-          <Glyph name="search" size={14} />
-          <Field
-            id="recent-search"
-            label={caption("按名称筛选")}
-            placeholder={caption(
-              tab() === "sent" ? "筛选 HTTP 发送记录" : "请输入名称",
-            )}
-            value={query()}
-            change={searchName}
-            style={{
-              flex: 1,
-              height: 30,
-              paddingHorizontal: 0,
-              borderWidth: 0,
-            }}
-          />
-        </View>
+        />
       </View>
       <SpringStage
         stageKey={tab}

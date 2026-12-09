@@ -13,6 +13,7 @@ import {
   row,
 } from "./controls";
 import { ShareCheck } from "./SharePicker";
+import { SegmentedTabs } from "./SegmentedTabs";
 import type { Workspace, RecordData } from "./workspace";
 import type { NativePlans } from "./plan-state";
 
@@ -175,13 +176,8 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
         }
         popupStyle={{
           width: Math.min(windowSize().width - 24, Math.max(width() || 0, 240)),
-          padding: 5,
+          padding: 6,
           gap: 4,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: cornerRadius,
-          backgroundColor: colors().bg,
-          boxShadow: colors().shadow,
         }}
         trigger={
           <Button
@@ -340,18 +336,14 @@ export function PlanInspection(p: {
   };
   return (
     <View style={{ gap: 8 }}>
-      <View role="tablist" style={{ ...row, flexWrap: "wrap", gap: 3 }}>
-        <Each of={tabs}>
-          {(k, i) => (
-            <Button
-              role="tab"
-              label={k()}
-              selected={i() === tab()}
-              onPress={() => tab.set(i())}
-            />
-          )}
-        </Each>
-      </View>
+      <SegmentedTabs
+        label="步骤请求明细"
+        compact
+        scrollable
+        items={tabs.map((k, i) => ({ key: String(i), label: k }))}
+        selected={String(tab())}
+        onSelect={(key) => tab.set(Number(key))}
+      />
       <Each of={rows()}>
         {(item) => (
           <View

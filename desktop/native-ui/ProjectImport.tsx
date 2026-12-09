@@ -1,13 +1,12 @@
-import { Picker, View, cleanup, signal, windowSize } from "nsh";
-import { Button, Field, Label, caption, colors, points, row } from "./controls";
+import { Picker, cleanup, signal } from "nsh";
+import { caption } from "./controls";
 import { ManualImportForm } from "./ManualImportForm";
-import { ImportSources, ImportChooser } from "./ImportSources";
+import { ProjectImportForm } from "./ProjectImportForm";
 import { localImportFileModes } from "../../src/shared/local-import-modes.js";
 import { ImportReview } from "./ImportReview";
 import {
   assertOpenAPIReview,
   assertOpenAPIApplyReceipt,
-  previewFormatTitles,
   readDefinitionFileReviewInput,
 } from "../../src/shared/import-review-model.js";
 import {
@@ -26,6 +25,9 @@ const previewFileFormat: Record<string, string> = {
   "har-file": "har",
   "insomnia-file": "insomnia",
   "apidoc-file": "apidoc",
+  "apizza-file": "apizza",
+  "eolink-file": "eolink",
+  "postman-file": "postman",
 };
 
 export function ProjectImport(p: {
@@ -43,9 +45,14 @@ export function ProjectImport(p: {
   const mode = signal("interfaces"),
     paste = signal(""),
     openAPIUrl = signal(""),
+    curlText = signal(""),
+    newProject = signal(false),
+    projectName = signal(""),
+    projectDirectory = signal(""),
+    swaggerPath = signal({ basePath: false, host: false }),
     directorySource = signal<Source | null>(null),
     format = signal("openapi"),
-    picked = signal<Source | null>(null),
+    files = signal<Record<string, Source | null>>({}),
     reviewLabel = signal(""),
     review = signal<RecordData | null>(null),
     scope = signal<any>(null),
@@ -63,7 +70,6 @@ export function ProjectImport(p: {
     pending: any,
     diskVersion = "",
     appliedServerKey = "",
-    previewButton: any,
     settingsPicker: any,
     settingsSubmit: any;
   cleanup(() => {
@@ -92,7 +98,25 @@ export function ProjectImport(p: {
   const directory = () => mode() === "apipost-directory";
   const sourceMode = () =>
     localImportFileModes.find((item) => item.value === mode())!;
+  const fileMode = () => (p.manual ? "manual" : mode());
+  const picked = () => files()[fileMode()];
+  const setPicked = (file: Source | null) =>
+    files.set({ ...files(), [fileMode()]: file });
   const source = () => (directory() ? directorySource() : picked());
+  const creating = () => !p.manual && newProject() && mode() !== "restore";
+  const importName = (label: string) =>
+    projectName().trim() ||
+    label
+      .replace(/\.(json|ya?ml|export|har|md|markdown|curl|txt|sh)$/i, "")
+      .trim()
+      .slice(0, 100) ||
+    "导入项目";
+  function updateSetting<T>(state: { (): T; set(value: T): void }, value: T) {
+    if (inputLocked() || state() === value) return;
+    clearReview();
+    problem.set("");
+    state.set(value);
+  }
   function clearReview() {
     seq++;
     review.set(null);
@@ -125,6 +149,20 @@ export function ProjectImport(p: {
     clearReview();
     problem.set("");
     openAPIUrl.set(text);
+  }
+  async function pickProjectDirectory() {
+    if (busy()) return;
+    const ticket = ++seq;
+    busy.set("pick");
+    problem.set("");
+    try {
+      const path = await w.desktop?.chooseDirectory?.();
+      if (own(ticket) && typeof path === "string") projectDirectory.set(path);
+    } catch (e) {
+      if (own(ticket)) problem.set((e as Error).message);
+    } finally {
+      if (own(ticket)) busy.set("");
+    }
   }
   function buildOpenAPIServerOption() {
     if (format() !== "openapi" || !serverCandidates().length) return undefined;
@@ -159,16 +197,7 @@ export function ProjectImport(p: {
         const limit =
           (mode() === "restore"
             ? 64
-            : [
-                  "apipost-file",
-                  "apifox-file",
-                  "yapi-file",
-                  "har-file",
-                  "insomnia-file",
-                  "apidoc-file",
-                  "curl-file",
-                  "markdown-file",
-                ].includes(mode())
+            : !p.manual && mode() !== "postman-file"
               ? 1
               : 12) *
           1024 *
@@ -180,7 +209,7 @@ export function ProjectImport(p: {
             p.manual
               ? {
                   name:
-                    mode() === "restore" ? "Workbench 备份" : "本地定义文件",
+                    mode() === "restore" ? "Locapi" : "本地定义文件",
                   extensions:
                     mode() === "restore"
                       ? ["json"]
@@ -197,8 +226,10 @@ export function ProjectImport(p: {
         if (chosen && !chosen.file) throw Error("所选文件超过可导入大小");
         if (chosen?.file) next = { name: chosen.name, file: chosen.file };
       }
-      if (own(ticket) && next)
-        (directory() ? directorySource : picked).set(next);
+      if (own(ticket) && next) {
+        if (directory()) directorySource.set(next);
+        else setPicked(next);
+      }
     } catch (e) {
       if (own(ticket)) problem.set((e as Error).message);
     } finally {
@@ -221,21 +252,37 @@ export function ProjectImport(p: {
     const serverKey = JSON.stringify(serverOpt ?? null);
     const optionsChanged = subset && serverKey !== appliedServerKey;
     const chosen = keys().slice();
-    const baseWithOptions = serverOpt
-      ? Object.freeze({ ...base, options: Object.freeze({ openAPIServers: serverOpt }) })
+    const options = {
+      ...(!p.manual && kind === "openapi"
+        ? { swaggerPath: swaggerPath() }
+        : {}),
+      ...(serverOpt ? { openAPIServers: serverOpt } : {}),
+    };
+    const baseWithOptions = Object.keys(options).length
+      ? { ...base, options }
       : base;
     const useSubset = subset && !optionsChanged && !!scope();
     const input = useSubset
       ? scopedOpenAPIInput(baseWithOptions, chosen)
       : baseWithOptions;
-    const plan = await w.api(route + "/import-preview", "POST", input);
+    const destination = creating()
+      ? {
+          name: importName(label),
+          directory: projectDirectory().trim(),
+        }
+      : null;
+    const plan = await w.api(
+      route + (destination ? "/import-new-preview" : "/import-preview"),
+      "POST",
+      destination ? { ...destination, input } : input,
+    );
     assertCurrent(ticket);
     const excluded = useSubset
       ? assertOpenAPISubsetPlan(scope(), chosen, plan)
       : undefined;
     const allowed = assertOpenAPIReview(
       plan,
-      w.project()?.configRevision ?? w.project()?.revision,
+      destination ? 0 : (w.project()?.configRevision ?? w.project()?.revision),
       excluded,
       broadKinds,
     );
@@ -269,14 +316,14 @@ export function ProjectImport(p: {
       !scope() ||
       scope().selectedClosure(keys()).size === scope().inventory.size;
     if (complete) {
-      if (allowed) pending = { input, plan };
+      if (allowed) pending = { input, plan, destination };
       reviewState.set(allowed ? "applicable" : "current");
     }
   }
   async function preview(subset = false, kind = subset ? format() : mode()) {
     if (!subset) {
-      const src = picked();
-      if (!src?.file || busy()) return;
+      if ((!source() && !(kind === "curl" && curlText().trim())) || busy())
+        return;
     } else if (!base || busy()) return;
     const ticket = ++seq;
     format.set(kind);
@@ -288,15 +335,44 @@ export function ProjectImport(p: {
       w.importGuard.assertCanStart(owner, "interfaces");
       let label = reviewLabel();
       if (!subset) {
-        const src = picked()!;
+        const src = source();
         if (!(await p.prepare()) || !own(ticket)) return;
         const version = fingerprint();
-        const definition = await readDefinitionFileReviewInput(src.file!, kind);
+        let definition;
+        if (kind === "apipost-directory") {
+          definition = {
+            format: kind,
+            document: src!.document,
+            selection: { mode: "all" },
+          };
+        } else if (kind === "curl") {
+          const command = (
+            curlText().trim() || (await src!.file!.text())
+          ).trim();
+          definition = {
+            format: kind,
+            document: command,
+            selection: { mode: "all" },
+          };
+        } else {
+          definition = await readDefinitionFileReviewInput(src!.file!, kind);
+          if (kind === "postman") {
+            try {
+              JSON.parse(
+                (definition.document as string).replace(/^\uFEFF/, ""),
+              );
+            } catch {
+              throw Error(
+                caption("Postman 文件的 JSON 格式无效，请检查后重新选择。"),
+              );
+            }
+          }
+        }
         if (!own(ticket)) return;
         diskVersion = version;
         assertCurrent(ticket);
         base = definition;
-        label = src.name;
+        label = src?.name || (kind === "curl" ? "cURL" : "导入项目");
       }
       await runPreview(ticket, kind, subset, label);
     } catch (e) {
@@ -405,10 +481,8 @@ export function ProjectImport(p: {
     else
       setTimeout(
         () =>
-          (picked()
-            ? format() !== "openapi"
-              ? settingsSubmit
-              : previewButton
+          (mode() === "openapi-url" || source() || curlText()
+            ? settingsSubmit
             : settingsPicker
           )?.focus(),
         0,
@@ -425,12 +499,43 @@ export function ProjectImport(p: {
     const operation = w.importGuard.begin(owner, "interfaces");
     busy.set("apply");
     try {
-      const receipt = await w.api(route + "/import-apply", "POST", {
+      const payload = {
         input: accept.input,
         token: accept.plan.token,
-      });
+      };
+      const receipt = await w.api(
+        route + (accept.destination ? "/import-new-apply" : "/import-apply"),
+        "POST",
+        accept.destination ? { ...accept.destination, ...payload } : payload,
+      );
       assertOpenAPIApplyReceipt(receipt, accept.plan);
       assertCurrent(ticket);
+      if (accept.destination) {
+        const saved = receipt.project;
+        if (
+          !saved?.id ||
+          saved.id === owner ||
+          saved.name !== accept.destination.name ||
+          !Array.isArray(saved.requests) ||
+          saved.revision !== receipt.revision ||
+          saved.configRevision !== receipt.configRevision
+        )
+          throw Error("新项目导入回执不完整");
+        const list = await w.api("/projects");
+        assertCurrent(ticket);
+        if (
+          !Array.isArray(list) ||
+          !list.some((project) => project.id === saved.id)
+        )
+          throw Error("新项目尚未出现在项目列表中");
+        operation.finish();
+        await w.choose(saved.id, {
+          current: () => own(ticket),
+          registry: list,
+        });
+        w.say("已导入为新项目");
+        return;
+      }
       const latest = await w.api(route);
       assertCurrent(ticket);
       if (
@@ -442,7 +547,8 @@ export function ProjectImport(p: {
       )
         throw Error("导入后的项目版本不匹配");
       w.acceptSavedProject(latest);
-      picked.set(null);
+      setPicked(null);
+      if (directory()) directorySource.set(null);
       if (p.manual && w.pane() === "apis" && !w.current()) {
         const first = latest.requests.find(
           (item: RecordData) => !item.deletedAt,
@@ -464,8 +570,14 @@ export function ProjectImport(p: {
   }
   async function importFile() {
     if (busy()) return;
+    if (!p.manual && mode() === "openapi-url") return previewUrl();
     const inputSource = source();
-    if (!inputSource && (!p.manual || directory() || !paste().trim())) {
+    const pastedCurl = !p.manual && mode() === "curl-file" && curlText().trim();
+    if (
+      !inputSource &&
+      !pastedCurl &&
+      (!p.manual || directory() || !paste().trim())
+    ) {
       problem.set(
         directory()
           ? "请先选择项目目录"
@@ -475,8 +587,15 @@ export function ProjectImport(p: {
       );
       return;
     }
-    const mappedPreview = previewFileFormat[mode()];
+    const mappedPreview =
+      previewFileFormat[mode()] ??
+      (!p.manual && mode() === "interfaces" ? "openapi" : undefined);
     if (mappedPreview) return preview(false, mappedPreview);
+    if (creating()) {
+      if (directory()) return preview(false, "apipost-directory");
+      if (mode() === "curl-file") return preview(false, "curl");
+      if (mode() === "markdown-file") return preview(false, "markdown");
+    }
     const ticket = ++seq,
       restore = mode() === "restore";
     let operation: ReturnType<typeof w.importGuard.begin> | undefined;
@@ -485,7 +604,11 @@ export function ProjectImport(p: {
     problem.set("");
     try {
       const local = ["curl-file", "markdown-file"].includes(mode());
-      if (local && (!inputSource?.file || inputSource.file.size > 1024 * 1024))
+      if (
+        local &&
+        !pastedCurl &&
+        (!inputSource?.file || inputSource.file.size > 1024 * 1024)
+      )
         throw Error("请选择不超过 1 MiB 的本地文本文件");
       if (!local) {
         operation = w.importGuard.begin(
@@ -495,9 +618,11 @@ export function ProjectImport(p: {
         if (!(await operation.saveDraft(p.prepare)) || !own(ticket)) return;
       }
       diskVersion = fingerprint();
-      const content = inputSource?.file
-        ? await inputSource.file.text()
-        : (inputSource?.document ?? paste());
+      const content =
+        pastedCurl ||
+        (inputSource?.file
+          ? await inputSource.file.text()
+          : (inputSource?.document ?? paste()));
       if (!own(ticket)) return;
       if (mode() === "curl-file") {
         if (
@@ -520,13 +645,6 @@ export function ProjectImport(p: {
       assertCurrent(ticket);
       const document =
         restore && typeof content === "string" ? JSON.parse(content) : content;
-      if (mode() === "postman-file" && typeof document === "string") {
-        try {
-          JSON.parse(document);
-        } catch {
-          throw Error(caption("Postman 文件的 JSON 格式无效，请检查后重新选择。"));
-        }
-      }
       posted = true;
       const saved = await w.api(
         restore ? "/restore" : route + "/import",
@@ -555,7 +673,8 @@ export function ProjectImport(p: {
         w.say("恢复完成");
       } else {
         w.acceptSavedProject(saved);
-        picked.set(null);
+        if (directory()) directorySource.set(null);
+        else setPicked(null);
         const last = saved.requests
           .filter((r: RecordData) => !r.deletedAt)
           .at(-1);
@@ -585,131 +704,47 @@ export function ProjectImport(p: {
       if (own(ticket)) busy.set("");
     }
   }
-  const settingsSubmitLabel = () => {
-    const mapped = previewFileFormat[mode()];
-    return mapped
-      ? (previewFormatTitles as RecordData)[mapped] || "预览导入"
-      : "导入";
-  };
   return (
     <>
       <If
         when={!!p.manual}
         else={
-          <View testID="settings-file-import">
-            <ImportSources
-              items={localImportFileModes}
-              mode={mode()}
-              choose={changeMode}
-              busy={inputLocked()}
-              settings
-            />
-            <If when={!directory()}>
-              {() => (
-                <Label
-                  style={{
-                    marginTop: 4,
-                    marginBottom: 12,
-                    lineHeight: points(19),
-                  }}
-                >
-                  {caption("上传文件")}
-                </Label>
-              )}
-            </If>
-            <ImportChooser
-              label={
-                directory()
-                  ? "选择本地项目目录"
-                  : sourceMode().fileLabel || "选择本地文件"
-              }
-              filename={source()?.name || ""}
-              height={windowSize().width <= 790 ? 145 : 220}
-              directory={directory()}
-              busy={inputLocked()}
-              pick={pick}
-              bind={(v) => (settingsPicker = v)}
-              settings
-            />
-            <If when={mode() === "interfaces" && picked()}>
-              {() => (
-                <Button
-                  id="manual-preview-openapi"
-                  outline
-                  label={caption("预览 Swagger / OpenAPI")}
-                  style={{ alignSelf: "flex-start", marginTop: 8, height: 32 }}
-                  disabled={!!busy()}
-                  bind={(v) => (previewButton = v)}
-                  onPress={() => void preview(false, "openapi")}
-                />
-              )}
-            </If>
-            <If when={mode() === "interfaces"}>
-              {() => (
-                <View style={{ gap: 6, marginTop: 12 }}>
-                  <Label style={{ lineHeight: points(19) }}>
-                    {caption("或从 OpenAPI URL 导入")}
-                  </Label>
-                  <View style={{ ...row, gap: 8 }}>
-                    <Field
-                      id="manual-import-url"
-                      label={caption("OpenAPI URL")}
-                      placeholder="http://127.0.0.1:8080/openapi.json"
-                      value={openAPIUrl()}
-                      change={editOpenAPIUrl}
-                      disabled={inputLocked()}
-                      style={{ flex: 1, minWidth: 0, height: 32 }}
-                    />
-                    <Button
-                      id="manual-preview-openapi-url"
-                      outline
-                      label={caption("从 URL 预览")}
-                      style={{ height: 32, paddingHorizontal: 12 }}
-                      disabled={!!busy() || !openAPIUrl().trim()}
-                      onPress={() => void previewUrl()}
-                    />
-                  </View>
-                </View>
-              )}
-            </If>
-            <Label
-              wrap
-              size={12}
-              color={colors().muted}
-              style={{ marginTop: 14, lineHeight: points(16) }}
-            >
-              {caption("预览不会保存项目或发送其中的业务请求。")}
-            </Label>
-            <If when={problem() && !review()}>
-              {() => (
-                <View accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>
-                  <Label id="settings-import-error" wrap color={colors().red}>
-                    {problem()}
-                  </Label>
-                </View>
-              )}
-            </If>
-            <View
-              style={{
-                ...row,
-                justifyContent: "flex-end",
-                marginTop: 17,
-                paddingTop: 12,
-                borderTopWidth: 1,
-                borderColor: colors().line,
-              }}
-            >
-              <Button
-                id="manual-import-submit"
-                primary
-                label={caption(settingsSubmitLabel())}
-                bind={(v) => (settingsSubmit = v)}
-                style={{ height: 35, minWidth: 52, paddingHorizontal: 13 }}
-                disabled={!!busy()}
-                onPress={() => void importFile()}
-              />
-            </View>
-          </View>
+          <ProjectImportForm
+            mode={mode()}
+            chooseMode={changeMode}
+            newProject={newProject()}
+            changeDestination={(value) => updateSetting(newProject, value)}
+            name={projectName()}
+            changeName={(value) => updateSetting(projectName, value)}
+            path={projectDirectory()}
+            changePath={(value) => updateSetting(projectDirectory, value)}
+            pickPath={() => void pickProjectDirectory()}
+            basePath={swaggerPath().basePath}
+            host={swaggerPath().host}
+            changePathOption={(key, value) =>
+              updateSetting(swaggerPath, { ...swaggerPath(), [key]: value })
+            }
+            url={openAPIUrl()}
+            editUrl={editOpenAPIUrl}
+            curl={curlText()}
+            editCurl={(value) => updateSetting(curlText, value)}
+            filename={source()?.name || ""}
+            pick={pick}
+            locked={inputLocked()}
+            busy={!!busy()}
+            error={review() ? "" : problem()}
+            submitLabel={
+              mode() === "restore" ||
+              (!creating() &&
+                (directory() ||
+                  ["curl-file", "markdown-file"].includes(mode())))
+                ? "导入"
+                : "继续"
+            }
+            submit={() => void importFile()}
+            bindPicker={(value) => (settingsPicker = value)}
+            bindSubmit={(value) => (settingsSubmit = value)}
+          />
         }
       >
         {() => (
@@ -743,7 +778,9 @@ export function ProjectImport(p: {
             plan={review()!}
             document={base?.document || ""}
             format={format()}
-            owner={w.project()?.name || ""}
+            owner={
+              creating() ? importName(reviewLabel()) : w.project()?.name || ""
+            }
             filename={reviewLabel() || picked()?.name || ""}
             scope={scope()}
             keys={keys()}

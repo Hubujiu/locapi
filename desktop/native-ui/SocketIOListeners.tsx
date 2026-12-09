@@ -1,6 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal, windowSize } from "nsh";
-import { Button, Field, Label, colors, row } from "./controls";
+import { Button, DragHandle, Field, Label, TooltipBubble, caption, colors, points, row } from "./controls";
 import { Toggle } from "./SettingRow";
 import type { ListenerRow } from "./socketio";
 import { sameSocketIOListeners } from "../../src/shared/socketio-listener-model.js";
@@ -105,7 +105,8 @@ export function SocketIOListeners(p: {
           const i = () => index(),
             exists = () => i() < p.rows.length,
             item = () => p.rows[i()];
-          const height = () => (narrow() ? 78 : 38);
+          const height = () =>
+            Math.max(narrow() ? 78 : 38, points(13) + (narrow() ? 60 : 24));
           return (
             <View
               style={{
@@ -127,7 +128,7 @@ export function SocketIOListeners(p: {
                   role="button"
                   focusable={exists() && !p.locked}
                   accessibilityLabel={"移动事件 " + (i() + 1)}
-                  tooltip="拖动行，或使用上下方向键"
+                  tooltip={<TooltipBubble text={caption("拖动行，或使用上下方向键")} />}
                   style={{
                     ...row,
                     justifyContent: "center",
@@ -167,9 +168,7 @@ export function SocketIOListeners(p: {
                   }}
                   onResponderTerminate={() => target.set(-1)}
                 >
-                  <Label size={15} color={colors().muted}>
-                    ⠿
-                  </Label>
+                  <DragHandle color={colors().muted} />
                 </View>
                 <Field
                   id={"socketio-listener-name-" + i()}

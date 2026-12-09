@@ -1,12 +1,13 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
+  context,
   effect,
   colorScheme,
   Image,
   keymap,
   platform,
-  reduceMotion,
+  setSnapToWindowMargin,
   signal,
   Text,
   View,
@@ -17,15 +18,20 @@ import {
   type ViewProps,
   type ViewStyle,
 } from "nsh";
+import { reduceAppMotion } from "./Motion";
 import {
+  Button as BaseButton,
   Checkbox,
+  ContextMenu,
   Input,
   Menu,
   MenuItem,
   Popover,
+  Scrollbar,
   Select,
   Switch,
   Tooltip,
+  type ContextMenuProps,
   type MenuItemProps,
   type MenuProps,
   type PopoverProps,
@@ -33,7 +39,6 @@ import {
 import { hasFillVariant, icon } from "../../src/shared/icons.js";
 import { workspaceMarkdownIcon } from "../../src/shared/workspace-markdown-icons.js";
 import { english } from "../../src/shared/workbench-english.js";
-import { SPRING_BOUNCY_CSS } from "./Motion";
 import {
   DropdownFocusProbe,
   DropdownHighlightList,
@@ -104,7 +109,7 @@ const light = {
   redShadow: "0 1px 2px rgba(220,38,38,0.26)",
   backdrop: "rgba(15,23,42,0.36)",
   backdropStacked: "rgba(15,23,42,0.59)",
-  shadow: "0 10px 28px rgba(15,23,42,0.10)",
+  shadow: "0 2px 6px rgba(15,23,42,0.06), 0 12px 28px rgba(15,23,42,0.12)",
 };
 const dark = {
   bg: "#141821",
@@ -160,10 +165,58 @@ const dark = {
   redShadow: "0 1px 3px rgba(0,0,0,0.34)",
   backdrop: "rgba(5,8,15,0.64)",
   backdropStacked: "rgba(5,8,15,0.87)",
-  shadow: "0 12px 32px rgba(0,0,0,0.40)",
+  shadow: "0 4px 10px rgba(0,0,0,0.30), 0 14px 32px rgba(0,0,0,0.48)",
 };
 export const colors = () => (colorScheme() === "dark" ? dark : light);
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
+
+export function configureGlobalChrome() {
+  setSnapToWindowMargin(8);
+  effect(() => {
+    const isDark = colorScheme() === "dark";
+    const reduced = reduceAppMotion();
+    const thumbColor = isDark
+      ? "rgba(180,192,212,0.28)"
+      : "rgba(67,77,97,0.22)";
+    Scrollbar.setTheme({
+      mode: "hover",
+      minThumbLength: 36,
+      motion: reduced
+        ? { idle: 1200, enter: 0, exit: 0, entrance: "fade" }
+        : { idle: 1400, enter: 120, exit: 240, entrance: "fade" },
+      vertical: {
+        style: {
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: 10,
+          padding: 2,
+        },
+        thumbStyle: {
+          width: "100%",
+          borderRadius: 3,
+          backgroundColor: thumbColor,
+        },
+      },
+      horizontal: {
+        style: {
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 10,
+          padding: 2,
+        },
+        thumbStyle: {
+          height: "100%",
+          borderRadius: 3,
+          backgroundColor: thumbColor,
+        },
+      },
+    });
+  });
+}
 const assets = new Map<string, string>();
 export function Glyph(p: {
   name: string;
@@ -203,6 +256,54 @@ export function Glyph(p: {
     />
   );
 }
+const dropdownEasing = "cubic-bezier(0.16, 1, 0.3, 1)" as const;
+const dropdownDuration = 165;
+const dropdownPopupRadius = cornerRadius + 2;
+const dropdownItemRadius = cornerRadius - 1;
+const choiceSelectedBg = () =>
+  colors().bg === "#ffffff"
+    ? "rgba(59,91,219,0.085)"
+    : "rgba(99,128,255,0.16)";
+
+export function DragHandle(p: {
+  size?: "sm" | "md";
+  color?: string;
+}) {
+  const dot = p.size === "md" ? 3 : 2.5;
+  const gap = p.size === "md" ? 2.5 : 2;
+  const dotStyle = () => ({
+    width: dot,
+    height: dot,
+    borderRadius: dot / 2,
+    backgroundColor: p.color || colors().muted,
+  });
+  return (
+    <View
+      accessibilityElementsHidden
+      style={{
+        flexDirection: "column",
+        gap,
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+      }}
+    >
+      <View style={{ ...row, gap }}>
+        <View style={dotStyle()} />
+        <View style={dotStyle()} />
+      </View>
+      <View style={{ ...row, gap }}>
+        <View style={dotStyle()} />
+        <View style={dotStyle()} />
+      </View>
+      <View style={{ ...row, gap }}>
+        <View style={dotStyle()} />
+        <View style={dotStyle()} />
+      </View>
+    </View>
+  );
+}
+
 export function DropdownArrow(p: {
   open: boolean;
   size?: number;
@@ -214,8 +315,9 @@ export function DropdownArrow(p: {
       style={{
         flexShrink: 0,
         transform: [{ rotate: p.open ? "180deg" : "0deg" }],
-        transitionProperty: reduceMotion() ? "none" : "transform",
-        transitionTimingFunction: SPRING_BOUNCY_CSS,
+        transitionProperty: reduceAppMotion() ? "none" : "transform",
+        transitionDuration: reduceAppMotion() ? 0 : dropdownDuration,
+        transitionTimingFunction: dropdownEasing,
       }}
     >
       <Glyph name="chevron-down" size={p.size || 12} color={p.color} />
@@ -242,17 +344,26 @@ const dropdownTransform = (
 const dropdownSurfaceMotion = (): ViewStyle => ({
   opacity: 1,
   transform: dropdownTransform(),
-  transitionProperty: reduceMotion() ? "none" : "opacity, transform",
-  transitionTimingFunction: SPRING_BOUNCY_CSS,
+  transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
+  transitionDuration: reduceAppMotion() ? 0 : dropdownDuration,
+  transitionTimingFunction: dropdownEasing,
 });
-const dropdownStartingStyle = (placement?: MenuProps["placement"]): ViewStyle | undefined =>
-  reduceMotion()
+const dropdownStartingStyle = (
+  placement?: MenuProps["placement"],
+): ViewStyle | undefined =>
+  reduceAppMotion()
     ? undefined
-    : { opacity: 0, transform: dropdownTransform(placement, 4, 0.94) };
+    : { opacity: 0, transform: dropdownTransform(placement, 6, 0.96) };
+const dropdownEndingStyle = (
+  placement?: MenuProps["placement"],
+): ViewStyle | undefined =>
+  reduceAppMotion()
+    ? undefined
+    : { opacity: 0, transform: dropdownTransform(placement, 4, 0.96) };
 export const dropdownSurface = (): ViewStyle => ({
-  borderRadius: cornerRadius,
+  borderRadius: dropdownPopupRadius,
   borderWidth: 1,
-  borderColor: colors().line,
+  borderColor: colors().bg === "#ffffff" ? colors().line : colors().edge,
   backgroundColor: colors().surface,
   boxShadow: colors().shadow,
 });
@@ -309,11 +420,11 @@ export function TooltipBubble(p: {
         borderRadius: cornerRadius,
         backgroundColor: colors().text,
         transformOrigin: "bottom center",
-        transitionProperty: reduceMotion() ? "none" : "opacity, transform",
+        transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
         transitionTimingFunction: "spring(380, 26)",
       }}
-      startingStyle={{ opacity: 0, transform: [{ scale: 0.9 }] }}
-      endingStyle={{ opacity: 0, transform: [{ scale: 0.94 }] }}
+      startingStyle={reduceAppMotion() ? undefined : { opacity: 0, transform: [{ scale: 0.9 }] }}
+      endingStyle={reduceAppMotion() ? undefined : { opacity: 0, transform: [{ scale: 0.94 }] }}
     >
       <Label size={12} wrap={p.wrap} color={colors().bg}>
         {p.text}
@@ -355,6 +466,7 @@ export function DialogHeader(p: {
   paddingRight?: number;
   borderBottom?: boolean;
   id?: string;
+  bindClose?: (v: any) => void;
   leading?: JSX.Element;
   style?: ViewStyle;
 }) {
@@ -384,6 +496,7 @@ export function DialogHeader(p: {
         </Label>
       </View>
       <Button
+        bind={p.bindClose}
         title={p.closeTitle ?? caption("关闭")}
         icon="close"
         size={p.closeSize}
@@ -419,7 +532,7 @@ export function Check(p: {
       checked={p.checked}
       indeterminate={p.indeterminate}
       disabled={p.disabled}
-      hitSlop={p.hitSlop}
+      hitSlop={p.hitSlop ?? 4}
       onChange={(event) => p.onChange(event.checked)}
       style={{
         ...row,
@@ -439,7 +552,7 @@ export function Check(p: {
       indicatorStyle={{
         width: boxSize(),
         height: boxSize(),
-        borderRadius: cornerRadius,
+        borderRadius: 4,
         borderWidth: 1,
         borderColor: p.disabled
           ? colors().edge
@@ -455,6 +568,10 @@ export function Check(p: {
             : colors().bg,
         alignItems: "center",
         justifyContent: "center",
+        transitionProperty: reduceAppMotion()
+          ? "none"
+          : "background-color, border-color",
+        transitionDuration: reduceAppMotion() ? 0 : 120,
       }}
       indicator={
         <>
@@ -509,6 +626,7 @@ export function Toggle(p: {
   const trackW = () => (p.compact ? 28 : 34);
   const trackH = () => (p.compact ? 16 : 20);
   const thumb = () => (p.compact ? 12 : 16);
+  const travel = () => trackW() - thumb() - 4;
   return (
     <Switch
       testID={p.id}
@@ -518,7 +636,7 @@ export function Toggle(p: {
       tooltip={p.tooltip}
       onMouseEnter={p.onMouseEnter}
       onChange={(e) => p.change(e.checked)}
-      hitSlop={p.hitSlop ?? 3}
+      hitSlop={p.hitSlop ?? 4}
       style={{
         ...row,
         width: p.compact ? 30 : 42,
@@ -534,18 +652,22 @@ export function Toggle(p: {
         borderRadius: trackH() / 2,
         justifyContent: "center",
         paddingHorizontal: 2,
-        alignItems: p.checked ? "flex-end" : "flex-start",
+        alignItems: "flex-start",
         backgroundColor: p.checked
           ? p.activeColor || colors().blue
           : colors().edge,
-        transitionProperty: reduceMotion() ? "none" : "background-color",
-        transitionDuration: reduceMotion() ? 0 : 140,
+        transitionProperty: reduceAppMotion() ? "none" : "background-color",
+        transitionDuration: reduceAppMotion() ? 0 : 140,
       }}
       thumbStyle={{
         width: thumb(),
         height: thumb(),
         borderRadius: thumb() / 2,
         backgroundColor: "#ffffff",
+        boxShadow: "0 1px 2px rgba(15,23,42,0.22)",
+        transform: [{ translateX: p.checked ? travel() : 0 }],
+        transitionProperty: reduceAppMotion() ? "none" : "transform",
+        transitionTimingFunction: "spring(460, 30)",
       }}
       focusVisibleStyle={{
         outlineColor: p.activeColor || colors().blue,
@@ -562,33 +684,92 @@ const dropdownOrigin = {
   right: "center left",
 };
 
+const dropdownSelectMark = context<(() => void) | undefined>(undefined);
+
+function useDropdownMenu(p: {
+  open?: boolean | null;
+  defaultOpen?: boolean;
+  placement?: MenuProps["placement"];
+  onOpenChange?: (e: any) => void;
+  onPosition?: (e: any) => void;
+}) {
+  const placement = signal<NonNullable<MenuProps["placement"]>>(p.placement || "bottom"),
+    localOpen = signal(Boolean(p.defaultOpen)),
+    skipExit = signal(false);
+  const controlled = () => p.open !== undefined && p.open !== null;
+  const open = () => (controlled() ? p.open : localOpen());
+  const markSelected = () => skipExit.set(true);
+  effect(() => {
+    if (open()) skipExit.set(false);
+  });
+  return {
+    placement,
+    open,
+    skipExit,
+    markSelected,
+    onOpenChange: (e: any) => {
+      if (e.open) skipExit.set(false);
+      else if (e.reason === "select") skipExit.set(true);
+      if (!controlled()) localOpen.set(e.open);
+      p.onOpenChange?.(e);
+    },
+    onPosition: (e: any) => {
+      placement.set(e.placement);
+      p.onPosition?.(e);
+    },
+    popupStyle: (extra: MenuProps["popupStyle"]) => [
+      { padding: 5 },
+      extra,
+      dropdownSurface(),
+      dropdownSurfaceMotion(),
+      { transformOrigin: dropdownOrigin[placement()] },
+    ],
+  };
+}
+
 export function DropdownMenu(p: MenuProps) {
-  const placement = signal(p.placement || "bottom");
+  const m = useDropdownMenu(p);
   return (
     <Menu
       {...p}
+      open={m.open()}
       offset={Math.max(dropdownGap, p.offset ?? 0)}
-      onPosition={(e) => {
-        placement.set(e.placement);
-        p.onPosition?.(e);
-      }}
-      popupStyle={[
-        { padding: 6 },
-        p.popupStyle,
-        dropdownSurface(),
-        dropdownSurfaceMotion(),
-        { transformOrigin: dropdownOrigin[placement()] },
-      ]}
-      popupStartingStyle={dropdownStartingStyle(placement())}
+      onOpenChange={m.onOpenChange}
+      onPosition={m.onPosition}
+      popupStyle={m.popupStyle(p.popupStyle)}
+      popupStartingStyle={dropdownStartingStyle(m.placement())}
+      popupEndingStyle={m.skipExit() ? undefined : dropdownEndingStyle(m.placement())}
     >
-      <DropdownHighlightList color={colors().hover}>
-        {p.children}
-      </DropdownHighlightList>
+      <dropdownSelectMark.Provider value={m.markSelected}>
+        <DropdownHighlightList color={colors().hover}>{p.children}</DropdownHighlightList>
+      </dropdownSelectMark.Provider>
     </Menu>
   );
 }
 
-export function DropdownPopover(p: PopoverProps) {
+export function DropdownContextMenu(p: ContextMenuProps) {
+  const m = useDropdownMenu(p);
+  return (
+    <ContextMenu
+      {...p}
+      open={m.open()}
+      offset={Math.max(4, p.offset ?? 0)}
+      onOpenChange={m.onOpenChange}
+      onPosition={m.onPosition}
+      popupStyle={m.popupStyle(p.popupStyle)}
+      popupStartingStyle={dropdownStartingStyle(m.placement())}
+      popupEndingStyle={m.skipExit() ? undefined : dropdownEndingStyle(m.placement())}
+    >
+      <dropdownSelectMark.Provider value={m.markSelected}>
+        <DropdownHighlightList color={colors().hover}>{p.children}</DropdownHighlightList>
+      </dropdownSelectMark.Provider>
+    </ContextMenu>
+  );
+}
+
+export function DropdownPopover(
+  p: PopoverProps & { exitMotion?: boolean },
+) {
   const placement = signal(p.placement || "bottom");
   return (
     <Popover
@@ -605,18 +786,26 @@ export function DropdownPopover(p: PopoverProps) {
         { transformOrigin: dropdownOrigin[placement()] },
       ]}
       popupStartingStyle={dropdownStartingStyle(placement())}
+      popupEndingStyle={
+        p.exitMotion === false ? undefined : dropdownEndingStyle(placement())
+      }
     />
   );
 }
 
 export function DropdownItem(p: MenuItemProps) {
   const highlight = dropdownHighlight();
+  const markSelected = dropdownSelectMark();
   const transparent = { backgroundColor: "transparent" };
   return (
     <MenuItem
       {...p}
+      onSelect={() => {
+        if (p.closeOnSelect !== false) markSelected?.();
+        p.onSelect?.();
+      }}
       class={["group", p.class].filter(Boolean).join(" ")}
-      style={[p.style, { borderRadius: cornerRadius }]}
+      style={[p.style, { borderRadius: dropdownItemRadius }]}
       hoverStyle={[p.hoverStyle, transparent]}
       focusStyle={[p.focusStyle, transparent]}
       focusVisibleStyle={[p.focusVisibleStyle, transparent]}
@@ -640,7 +829,7 @@ export function DualGlyph(p: {
   const layer = (visible: boolean, hiddenScale: number): ViewStyle => ({
     opacity: visible ? 1 : 0,
     transform: [{ scale: visible ? 1 : hiddenScale }],
-    transitionProperty: reduceMotion() ? "none" : "opacity, transform",
+    transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
     transitionTimingFunction: "spring(320, 22)",
   });
   return (
@@ -693,6 +882,8 @@ export function Label(p: {
   color?: string;
   bold?: boolean;
   wrap?: boolean;
+  tabular?: boolean;
+  mono?: boolean;
   id?: string;
   onTextLayout?: TextProps["onTextLayout"];
   style?: any;
@@ -702,10 +893,11 @@ export function Label(p: {
       testID={p.id}
       onTextLayout={p.onTextLayout}
       style={{
-        fontFamily: "sans-serif",
+        fontFamily: p.mono ? "monospace" : "sans-serif",
         fontWeight: p.bold ? "700" : "400",
         color: p.color || colors().text,
         numberOfLines: p.wrap ? undefined : 1,
+        ...(p.tabular ? { fontVariant: ["tabular-nums"] as const } : undefined),
         ...p.style,
         fontSize: points(p.style?.fontSize || p.size || 13),
       }}
@@ -728,6 +920,10 @@ export function Button(p: {
   gradient?: boolean;
   selected?: boolean;
   pressed?: boolean;
+  busy?: boolean;
+  hasPopup?: boolean;
+  listItem?: boolean;
+  hitSlop?: ViewProps["hitSlop"];
   current?: "page";
   role?: "button" | "tab";
   expanded?: boolean;
@@ -741,6 +937,7 @@ export function Button(p: {
   keys?: readonly string[];
   tabStop?: boolean;
   style?: ViewStyle;
+  labelStyle?: any;
   hoverStyle?: ViewStyle;
   activeStyle?: ViewStyle;
   focusVisibleStyle?: ViewStyle;
@@ -763,122 +960,94 @@ export function Button(p: {
       : p.tooltip || p.description || (p.icon ? p.title : undefined);
   const hintDismissed = signal(false);
   const pointerHighlight = () => !p.current && p.pointerHighlight !== false;
-  return (
-    <View
-      ref={(v) => p.bind?.(v)}
-      onLayout={p.onLayout}
-      testID={p.id}
-      desktop={p.desktop}
-      accessibilityLabel={p.title || p.label}
-      accessibilityDescription={p.description}
-      tooltip={
-        tooltip() && !hintDismissed() ? (
-          <TooltipBubble
-            text={tooltip()!}
-            wrap={p.tooltipMaxWidth !== undefined}
-            maxWidth={p.tooltipMaxWidth}
-          />
-        ) : undefined
-      }
-      role={p.role || "button"}
-      accessibilityState={
-        p.role === "tab"
-          ? { selected: !!p.selected }
-          : p.pressed !== undefined
-            ? { pressed: p.pressed }
-            : p.current
-              ? { current: p.current }
-              : p.expanded === undefined
-                ? undefined
-                : { expanded: p.expanded }
-      }
-      focusable={!p.disabled && p.tabStop !== false}
-      captureKeys={
-        p.onKey
-          ? p.keys || ["ArrowLeft", "ArrowRight", "Home", "End"]
-          : undefined
-      }
-      disabled={p.disabled}
-      onPress={
-        p.onPress && ((event) => {
-          hintDismissed.set(true);
-          p.onPress?.(event);
-        })
-      }
-      onMouseEnter={() => hintDismissed.set(false)}
-      onFocus={() => {
-        hintDismissed.set(false);
-        p.onFocusChange?.(true);
-      }}
-      onBlur={p.onFocusChange ? () => p.onFocusChange!(false) : undefined}
-      onKeyDown={p.onKey ? (e) => p.onKey!(e.key) : undefined}
-      style={{
-        ...row,
-        height: 30,
-        paddingHorizontal: 8,
-        gap: 5,
-        borderRadius: cornerRadius,
-        justifyContent: "center",
-        flexShrink: 0,
-        borderWidth: p.outline || p.gradient ? 1 : 0,
-        borderColor: p.gradient
-          ? p.danger
-            ? colors().red
-            : colors().blue
-          : colors().edge,
-        backgroundColor: p.danger
-          ? colors().red
-          : p.primary
-            ? colors().blue
-            : p.selected
-              ? colors().soft
-              : "transparent",
-        backgroundImage: p.gradient
-          ? "linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0))"
-          : undefined,
-        boxShadow: p.gradient
-          ? p.danger
-            ? colors().redShadow
-            : colors().primaryShadow
-          : undefined,
-        opacity: p.disabled ? 0.48 : 1,
-        transitionProperty: reduceMotion()
-          ? "none"
-          : "background-color, opacity, transform",
-        transitionDuration: reduceMotion() ? 0 : 140,
-        transitionTimingFunction: "spring(450, 28)",
-        cursor: p.disabled ? "default" : "pointer",
-        ...p.style,
-      }}
-      hoverStyle={{
-        backgroundColor: !pointerHighlight()
-          ? "transparent"
-          : p.danger
-            ? colors().redHover
-            : p.primary
-              ? colors().blueHover
-              : colors().hover,
-        ...p.hoverStyle,
-      }}
-      activeStyle={{
-        backgroundColor: !pointerHighlight()
-          ? "transparent"
-          : p.danger
-            ? colors().redDown
-            : p.primary
-              ? colors().blueDown
-              : colors().soft,
-        transform: reduceMotion() ? undefined : [{ scale: 0.97 }],
-        ...p.activeStyle,
-      }}
-      focusVisibleStyle={{
-        outlineWidth: 2,
-        outlineOffset: 1,
-        outlineColor: colors().blue,
-        opacity: p.revealOnKeyboardFocus ? 1 : undefined,
-        ...p.focusVisibleStyle,
-      }}
-    >
+  const iconOnly = () => Boolean(p.icon && !p.label && !p.children);
+  const resolvedHitSlop = () => p.hitSlop ?? (iconOnly() ? 4 : undefined);
+  const pressScale = () => (p.listItem ? 0.992 : 0.97);
+  const needsHostView =
+    "desktop" in p ||
+    "onKey" in p ||
+    "onFocusChange" in p ||
+    "current" in p ||
+    "pressed" in p ||
+    "tabStop" in p ||
+    "description" in p ||
+    Boolean(p.onPress && p.onPress.length > 0);
+  const baseStyle = (): ViewStyle => ({
+    ...row,
+    height: 30,
+    paddingHorizontal: 8,
+    gap: 5,
+    borderRadius: cornerRadius,
+    justifyContent: "center",
+    flexShrink: 0,
+    borderWidth: p.outline || p.gradient ? 1 : 0,
+    borderColor: p.gradient
+      ? p.danger
+        ? colors().red
+        : colors().blue
+      : colors().edge,
+    backgroundColor: p.danger
+      ? colors().red
+      : p.primary
+        ? colors().blue
+        : p.selected
+          ? colors().soft
+          : "transparent",
+    backgroundImage: p.gradient
+      ? "linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0))"
+      : undefined,
+    boxShadow: p.gradient
+      ? p.danger
+        ? colors().redShadow
+        : colors().primaryShadow
+      : undefined,
+    opacity: p.disabled ? 0.48 : 1,
+    transitionProperty: reduceAppMotion()
+      ? "none"
+      : "background-color, opacity, transform",
+    transitionDuration: reduceAppMotion() ? 0 : 140,
+    transitionTimingFunction: "spring(450, 28)",
+    cursor: p.disabled ? "default" : "pointer",
+    ...p.style,
+  });
+  const hover = (): ViewStyle => ({
+    backgroundColor: !pointerHighlight()
+      ? "transparent"
+      : p.danger
+        ? colors().redHover
+        : p.primary
+          ? colors().blueHover
+          : colors().hover,
+    ...p.hoverStyle,
+  });
+  const active = (): ViewStyle => ({
+    backgroundColor: !pointerHighlight()
+      ? "transparent"
+      : p.danger
+        ? colors().redDown
+        : p.primary
+          ? colors().blueDown
+          : colors().soft,
+    transform: reduceAppMotion() ? undefined : [{ scale: pressScale() }],
+    ...p.activeStyle,
+  });
+  const focusVisible = (): ViewStyle => ({
+    outlineWidth: 2,
+    outlineOffset: 1,
+    outlineColor: colors().blue,
+    opacity: p.revealOnKeyboardFocus ? 1 : undefined,
+    ...p.focusVisibleStyle,
+  });
+  const tooltipEl = () =>
+    tooltip() && !hintDismissed() ? (
+      <TooltipBubble
+        text={tooltip()!}
+        wrap={p.tooltipMaxWidth !== undefined}
+        maxWidth={p.tooltipMaxWidth}
+      />
+    ) : undefined;
+  const content = () => (
+    <>
       <If when={p.icon}>
         {() => (
           <If
@@ -908,15 +1077,118 @@ export function Button(p: {
       </If>
       <If when={p.label}>
         {() => (
-          <Label size={p.size || 13} color={ink()}>
+          <Label
+            size={p.size || 13}
+            color={ink()}
+            style={{ flexShrink: 1, minWidth: 0, ...p.labelStyle }}
+          >
             {p.label}
           </Label>
         )}
       </If>
       {p.children}
+    </>
+  );
+  if (!needsHostView) {
+    return (
+      <BaseButton
+        ref={(v) => p.bind?.(v)}
+        onLayout={p.onLayout}
+        testID={p.id}
+        accessibilityLabel={p.title || p.label}
+        tooltip={tooltipEl()}
+        role={p.role || "button"}
+        selected={p.selected}
+        busy={p.busy}
+        expanded={p.expanded}
+        hasPopup={p.hasPopup}
+        hitSlop={resolvedHitSlop()}
+        disabled={p.disabled}
+        onPress={
+          p.onPress
+            ? () => {
+                hintDismissed.set(true);
+                (p.onPress as () => void)();
+              }
+            : undefined
+        }
+        onMouseEnter={() => hintDismissed.set(false)}
+        style={baseStyle()}
+        hoverStyle={hover()}
+        activeStyle={active()}
+        focusVisibleStyle={focusVisible()}
+      >
+        {content()}
+      </BaseButton>
+    );
+  }
+  return (
+    <View
+      ref={(v) => p.bind?.(v)}
+      onLayout={p.onLayout}
+      testID={p.id}
+      desktop={p.desktop}
+      accessibilityLabel={p.title || p.label}
+      accessibilityDescription={p.description}
+      tooltip={tooltipEl()}
+      role={p.role || "button"}
+      hitSlop={resolvedHitSlop()}
+      accessibilityState={
+        p.role === "tab"
+          ? { selected: !!p.selected }
+          : p.pressed !== undefined
+            ? { pressed: p.pressed }
+            : p.current
+              ? { current: p.current }
+              : p.expanded === undefined
+                ? p.busy
+                  ? { busy: true }
+                  : undefined
+                : { expanded: p.expanded, hasPopup: p.hasPopup }
+      }
+      focusable={!p.disabled && p.tabStop !== false}
+      captureKeys={
+        p.onKey
+          ? p.keys || ["ArrowLeft", "ArrowRight", "Home", "End"]
+          : undefined
+      }
+      disabled={p.disabled}
+      onPress={
+        p.onPress &&
+        ((event) => {
+          hintDismissed.set(true);
+          p.onPress?.(event);
+        })
+      }
+      onMouseEnter={() => hintDismissed.set(false)}
+      onFocus={() => {
+        hintDismissed.set(false);
+        p.onFocusChange?.(true);
+      }}
+      onBlur={p.onFocusChange ? () => p.onFocusChange!(false) : undefined}
+      onKeyDown={p.onKey ? (e) => p.onKey!(e.key) : undefined}
+      style={baseStyle()}
+      hoverStyle={hover()}
+      activeStyle={active()}
+      focusVisibleStyle={focusVisible()}
+    >
+      {content()}
     </View>
   );
 }
+const tableInputHover = (): ViewStyle => ({
+  backgroundColor:
+    colors().bg === "#ffffff"
+      ? "rgba(59,91,219,0.045)"
+      : "rgba(99,128,255,0.08)",
+});
+const tableInputFocus = (): ViewStyle => ({
+  backgroundColor: colors().bg,
+  outlineWidth: 1.5,
+  outlineColor: colors().blue,
+  outlineOffset: -1.5,
+});
+
 export function Field(p: {
   id?: string;
   label: string;
@@ -930,7 +1202,10 @@ export function Field(p: {
   disabled?: boolean;
   secret?: boolean;
   revealStart?: boolean;
+  cell?: boolean;
+  inline?: boolean;
   selection?: (start: number, end: number) => void;
+  press?: () => void;
   focus?: () => void;
   blur?: () => void;
   submit?: () => void;
@@ -979,9 +1254,12 @@ export function Field(p: {
       role="textbox"
       // GTK may focus a clipped native input behind the hit that NSH delivered.
       onPress={
-        globalThis.process?.platform === "linux"
+        globalThis.process?.platform === "linux" || p.press
           ? () => {
-              if (!p.disabled && !focused()) control?.focus();
+              if (p.disabled) return;
+              if (globalThis.process?.platform === "linux" && !focused())
+                control?.focus();
+              p.press?.();
             }
           : undefined
       }
@@ -1014,16 +1292,25 @@ export function Field(p: {
       style={{
         height: 32,
         minWidth: 0,
-        paddingHorizontal: 8,
-        borderWidth: 1,
+        paddingHorizontal: p.inline ? 0 : 8,
+        borderWidth: p.cell || p.inline ? 0 : 1,
         borderColor: colors().edge,
-        borderRadius: cornerRadius,
+        borderBottomWidth: p.inline ? 1 : undefined,
+        borderBottomColor: p.inline ? "transparent" : undefined,
+        borderRadius: p.cell || p.inline ? 0 : cornerRadius,
         color: colors().text,
-        backgroundColor: colors().bg,
+        backgroundColor: p.inline ? "transparent" : colors().bg,
         ...p.style,
         fontSize: points(p.style?.fontSize || 13),
       }}
-      focusStyle={{ borderColor: colors().blue }}
+      hoverStyle={p.cell ? tableInputHover() : undefined}
+      focusStyle={
+        p.cell
+          ? tableInputFocus()
+          : p.inline
+            ? { borderBottomColor: colors().blue }
+            : { borderColor: colors().blue }
+      }
       onChange={(e) => p.change(e.value)}
     />
   );
@@ -1043,15 +1330,27 @@ type ChoiceProps = {
   popupMinWidth?: number;
   popupAlign?: "start" | "end";
   valueTooltip?: string;
+  displayValue?: string;
+  bordered?: boolean;
+  cell?: boolean;
   bind?: (v: any) => void;
 };
 export function Choice(p: ChoiceProps) {
   const open = signal(false);
+  const skipExit = signal(false);
   const width = signal<number>();
-  const itemHeight = () => points(17) + 10;
+  const itemHeight = () => points(17) + 13;
   const highlight = createSelectHighlight(itemHeight);
   const selected = () =>
-    p.options.find((x) => x.value === p.value)?.label || p.value;
+    p.displayValue ?? (p.options.find((x) => x.value === p.value)?.label || p.value);
+  const bordered = () => Boolean(p.bordered || p.style?.borderWidth);
+  const popupWidth = () =>
+    p.popupMinWidth
+      ? Math.min(
+          Math.max(120, windowSize().width - 24),
+          Math.max(p.popupMinWidth, width() || 0),
+        )
+      : width();
   return (
     <Select
       ref={p.bind}
@@ -1064,6 +1363,7 @@ export function Choice(p: ChoiceProps) {
       margin={0}
       open={open()}
       onOpenChange={(e) => {
+        skipExit.set(!e.open && e.reason === "select");
         if (!e.open) highlight.reset();
         open.set(e.open);
       }}
@@ -1077,77 +1377,112 @@ export function Choice(p: ChoiceProps) {
       onChange={(e) => {
         if (e.value !== null) p.change(e.value);
       }}
+      hoverStyle={
+        p.cell
+          ? tableInputHover()
+          : bordered()
+            ? { backgroundColor: colors().subtle }
+            : { backgroundColor: colors().hover }
+      }
       style={{
         ...row,
         height: 30,
         justifyContent: "center",
-        borderRadius: cornerRadius,
+        borderRadius: p.cell ? 0 : cornerRadius,
+        backgroundColor:
+          p.cell && open()
+            ? colors().soft
+            : p.bordered
+              ? colors().bg
+              : undefined,
+        cursor: p.disabled ? "default" : "pointer",
+        transitionProperty: reduceAppMotion()
+          ? "none"
+          : "background-color, border-color",
+        transitionDuration: reduceAppMotion() ? 0 : 140,
         ...p.style,
         borderWidth: 0,
         paddingHorizontal: 0,
       }}
       popupStyle={{
-        width: p.popupMinWidth
-          ? Math.max(p.popupMinWidth, width() || 0)
-          : width(),
-        maxHeight: Math.min(340, windowSize().height * 0.6),
+        width: popupWidth(),
+        maxHeight: Math.min(268, windowSize().height * 0.54),
         padding: 6,
+        transformOrigin: "top center",
         ...dropdownSurface(),
         ...dropdownSurfaceMotion(),
       }}
-      popupStartingStyle={dropdownStartingStyle()}
+      popupStartingStyle={dropdownStartingStyle("bottom")}
+      popupEndingStyle={
+        skipExit() ? undefined : dropdownEndingStyle("bottom")
+      }
       itemClass="group"
       itemStyle={{ height: itemHeight() }}
-      renderItem={(item) => (
-        <View
-          tooltip={
-            p.options[item.index]?.help ? (
-              <TooltipBubble
-                text={p.options[item.index].help!}
-                wrap
-                maxWidth={255}
-              />
-            ) : undefined
-          }
-          style={{
-            ...row,
-            width: "100%",
-            height: itemHeight(),
-            paddingHorizontal: 8,
-            justifyContent: "space-between",
-            overflow: "hidden",
-            opacity: item.disabled ? 0.48 : 1,
-          }}
-        >
-          <SelectHighlightSlice
-            highlight={highlight}
-            index={item.index}
-            height={itemHeight()}
-            color={colors().hover}
-          />
-          <DropdownFocusProbe
-            onChange={(focused) => highlight.track(item.index, focused)}
-          />
-          <Label
-            bold={!!p.valueColor && item.value === p.value}
-            style={{ flexShrink: 1, minWidth: 0 }}
-            color={
-              p.valueColor?.(item.value) ??
-              (item.value === p.value ? colors().blue : colors().text)
+      renderItem={(item) => {
+        const isSelected = () => item.value === p.value;
+        const itemInk = () =>
+          p.valueColor?.(item.value) ??
+          (isSelected() ? colors().blue : colors().text);
+        return (
+          <View
+            tooltip={
+              p.options[item.index]?.help ? (
+                <TooltipBubble
+                  text={p.options[item.index].help!}
+                  wrap
+                  maxWidth={255}
+                />
+              ) : undefined
             }
+            style={{
+              ...row,
+              width: "100%",
+              height: itemHeight(),
+              paddingHorizontal: 10,
+              gap: 8,
+              borderRadius: dropdownItemRadius,
+              justifyContent: "space-between",
+              overflow: "hidden",
+              backgroundColor: isSelected() ? choiceSelectedBg() : "transparent",
+              opacity: item.disabled ? 0.45 : 1,
+            }}
           >
-            {item.title}
-          </Label>
-          <If when={p.options[item.index]?.help}>
-            {() => <Glyph name="info" size={13} color={colors().muted} />}
-          </If>
-          <If when={p.valueColor && item.value === p.value}>
-            {() => (
-              <Glyph name="check" size={12} color={p.valueColor?.(p.value)} />
-            )}
-          </If>
-        </View>
-      )}
+            <SelectHighlightSlice
+              highlight={highlight}
+              index={item.index}
+              height={itemHeight()}
+              color={colors().hover}
+            />
+            <DropdownFocusProbe
+              onChange={(focused) => highlight.track(item.index, focused)}
+            />
+            <Label
+              style={{
+                flexShrink: 1,
+                minWidth: 0,
+                fontWeight: isSelected() ? "600" : "400",
+              }}
+              color={itemInk()}
+            >
+              {item.title}
+            </Label>
+            <View style={{ ...row, gap: 6, flexShrink: 0 }}>
+              <If when={p.options[item.index]?.help}>
+                {() => <Glyph name="info" size={13} color={colors().muted} />}
+              </If>
+              <If when={isSelected()}>
+                {() => (
+                  <Glyph
+                    name="check"
+                    size={12}
+                    color={p.valueColor?.(p.value) ?? colors().blue}
+                  />
+                )}
+              </If>
+            </View>
+          </View>
+        );
+      }}
       trigger={
         <View
           accessibilityState={{ expanded: open(), hasPopup: true }}
@@ -1168,9 +1503,14 @@ export function Choice(p: ChoiceProps) {
             height: "100%",
             gap: 6,
             paddingHorizontal: p.style?.paddingHorizontal ?? 8,
-            borderWidth: p.style?.borderWidth,
-            borderColor: p.style?.borderColor,
-            borderRadius: cornerRadius,
+            borderWidth: p.bordered ? 1 : p.style?.borderWidth,
+            borderColor:
+              open() && bordered()
+                ? colors().blue
+                : (p.style?.borderColor ?? (p.bordered ? colors().edge : undefined)),
+            borderRadius: p.cell ? 0 : cornerRadius,
+            transitionProperty: reduceAppMotion() ? "none" : "border-color",
+            transitionDuration: reduceAppMotion() ? 0 : 140,
           }}
         >
           {p.leading}
@@ -1184,7 +1524,7 @@ export function Choice(p: ChoiceProps) {
           <DropdownArrow
             open={open()}
             size={11}
-            color={p.valueColor?.(p.value)}
+            color={p.valueColor?.(p.value) ?? colors().muted}
           />
         </View>
       }
@@ -1210,6 +1550,14 @@ export function MenuChoice(
     });
   });
   const ink = () => p.valueColor?.(p.value) ?? p.color ?? colors().secondary;
+  const bordered = () => Boolean(p.bordered || p.style?.borderWidth || p.triggerStyle?.borderWidth);
+  const popupWidth = () =>
+    p.popupMinWidth
+      ? Math.min(
+          Math.max(120, windowSize().width - 24),
+          Math.max(p.popupMinWidth, width() || 0),
+        )
+      : width();
   return (
     <DropdownMenu
       align={p.popupAlign ?? "start"}
@@ -1247,12 +1595,37 @@ export function MenuChoice(
             ...row,
             height: 30,
             paddingHorizontal: 8,
-            gap: 5,
-            borderRadius: cornerRadius,
-            cursor: "pointer",
+            gap: 6,
+            borderRadius: p.cell ? 0 : cornerRadius,
+            cursor: p.disabled ? "default" : "pointer",
+            transitionProperty: reduceAppMotion()
+              ? "none"
+              : "background-color, border-color",
+            transitionDuration: reduceAppMotion() ? 0 : 140,
             ...p.style,
             ...p.triggerStyle,
+            borderWidth:
+              p.triggerStyle?.borderWidth ??
+              p.style?.borderWidth ??
+              (p.bordered ? 1 : undefined),
+            backgroundColor:
+              p.triggerStyle?.backgroundColor ??
+              p.style?.backgroundColor ??
+              (p.bordered ? colors().bg : undefined),
+            borderColor:
+              open() && bordered()
+                ? colors().blue
+                : (p.triggerStyle?.borderColor ??
+                  p.style?.borderColor ??
+                  (p.bordered ? colors().edge : undefined)),
           }}
+          hoverStyle={
+            p.cell
+              ? tableInputHover()
+              : bordered()
+                ? { backgroundColor: colors().subtle }
+                : { backgroundColor: colors().hover }
+          }
           focusVisibleStyle={{
             outlineColor: colors().blue,
             outlineWidth: 2,
@@ -1266,19 +1639,19 @@ export function MenuChoice(
           >
             {p.options.find((item) => item.value === p.value)?.label || p.value}
           </Label>
-          <DropdownArrow open={open()} color={ink()} />
+          <DropdownArrow open={open()} size={11} color={p.valueColor?.(p.value) ?? colors().muted} />
         </View>
       }
       popupStyle={{
-        width: p.popupMinWidth ? Math.max(p.popupMinWidth, width() || 0) : width(),
-        maxHeight: Math.min(340, windowSize().height * 0.6),
-        padding: 4,
-        ...dropdownSurface(),
+        width: popupWidth(),
+        maxHeight: Math.min(268, windowSize().height * 0.54),
+        padding: 5,
       }}
     >
       <Each of={p.options} key={(option) => option.value}>
         {(option) => {
           const key = option().value;
+          const isSelected = () => p.value === key;
           return (
             <DropdownItem
               ref={(v) => {
@@ -1289,7 +1662,7 @@ export function MenuChoice(
               accessibilityLabel={option().label}
               role="menuitemradio"
               disabled={option().disabled}
-              checked={p.value === key}
+              checked={isSelected()}
               indicatorStyle={{ display: "none" }}
               onSelect={() => {
                 p.change(key);
@@ -1297,29 +1670,30 @@ export function MenuChoice(
               }}
               style={{
                 ...row,
-                minHeight: 28,
-                paddingHorizontal: 8,
-                paddingVertical: 4,
-                gap: 4,
-                borderRadius: cornerRadius,
-              }}
-              hoverStyle={{ backgroundColor: colors().hover }}
-              focusVisibleStyle={{
-                backgroundColor: colors().soft,
-                outlineColor: colors().blue,
-                outlineWidth: 1,
-                outlineOffset: -1,
+                minHeight: 30,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                gap: 8,
+                backgroundColor: isSelected() ? choiceSelectedBg() : "transparent",
+                opacity: option().disabled ? 0.45 : 1,
               }}
             >
               <Label
                 wrap
                 size={13}
-                color={p.valueColor?.(key)}
-                style={{ flex: 1, minWidth: 0 }}
+                color={
+                  p.valueColor?.(key) ??
+                  (isSelected() ? colors().blue : colors().text)
+                }
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  fontWeight: isSelected() ? "600" : "400",
+                }}
               >
                 {option().label}
               </Label>
-              <If when={p.value === key}>
+              <If when={isSelected()}>
                 {() => (
                   <Glyph
                     name="check"

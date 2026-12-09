@@ -8,6 +8,7 @@ import {
 } from "../../src/shared/graphql-editor.js";
 import { caption, Button, Field, Label, colors, row } from "./controls";
 import { NamedQueries, SchemaDirectory } from "./GraphQLWorkspace";
+import { SegmentedTabs } from "./SegmentedTabs";
 import type { RecordData, Workspace } from "./workspace";
 
 export { httpBodyFamilies as bodyFamilies } from "../../src/shared/http-body-family.js";
@@ -205,43 +206,28 @@ export function GraphQLBody(p: { w: Workspace }) {
         style={{
           flex: 1,
           minWidth: 0,
-          gap: 4,
+          gap: 8,
           borderWidth: 1,
           borderColor: colors().line,
-          padding: 5,
+          borderRadius: cornerRadius,
+          padding: 8,
         }}
       >
-        <View style={{ ...row, gap: 2, flexWrap: "wrap" }}>
-          <Each
-            of={[
-              ["query", "Query"],
-              ["variablesSource", "Variables"],
-              ["operationName", "Operation Name"],
-            ]}
-          >
-            {(tab) => (
-              <Button
-                label={tab()[1]}
-                selected={selected() === tab()[0]}
-                onPress={() => {
-                  if (draft()) return;
-                  selected.set(tab()[0]);
-                }}
-              />
-            )}
-          </Each>
-          <If when={!wide()}>
-            {() => (
-              <Button
-                label="Schema"
-                selected={selected() === "schema"}
-                onPress={() => {
-                  if (!draft()) selected.set("schema");
-                }}
-              />
-            )}
-          </If>
-        </View>
+        <SegmentedTabs
+          compact
+          scrollable
+          label="GraphQL 面板"
+          items={[
+            { key: "query", label: "Query" },
+            { key: "variablesSource", label: "Variables" },
+            { key: "operationName", label: "Operation Name" },
+            ...(!wide() ? [{ key: "schema", label: "Schema" }] : []),
+          ]}
+          selected={selected()}
+          onSelect={(key) => {
+            if (!draft()) selected.set(key);
+          }}
+        />
         <If
           when={!wide() && selected() === "schema"}
           else={

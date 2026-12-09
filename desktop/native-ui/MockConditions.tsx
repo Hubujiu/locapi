@@ -31,6 +31,7 @@ const cell = { flex: 1, minWidth: 0, height: 32 };
 export function MockHoverAction(p: {
   id?: string;
   visible: boolean;
+  subtleIdle?: boolean;
   title: string;
   label?: string;
   icon?: string;
@@ -40,13 +41,16 @@ export function MockHoverAction(p: {
   disabled?: boolean;
   style?: ViewStyle;
   hoverStyle?: ViewStyle;
+  bind?: (view: any) => void;
   onPress: () => void;
 }) {
   const focused = signal(false);
   const show = () => p.visible || focused();
+  const interactive = () => show() || Boolean(p.subtleIdle);
   return (
     <Button
       id={p.id}
+      bind={p.bind}
       title={caption(p.title)}
       label={p.label ? caption(p.label) : undefined}
       icon={p.icon}
@@ -63,8 +67,8 @@ export function MockHoverAction(p: {
         borderWidth: p.pill ? 1 : 0,
         borderColor: p.pill ? colors().line : "transparent",
         backgroundColor: p.pill ? colors().panel : "transparent",
-        opacity: show() ? 1 : 0,
-        pointerEvents: show() ? "auto" : "none",
+        opacity: show() ? 1 : p.subtleIdle ? 0.72 : 0,
+        pointerEvents: interactive() ? "auto" : "none",
         ...p.style,
       }}
       hoverStyle={
@@ -83,9 +87,9 @@ function Table(p: { labels: string[]; children: JSX.Element }) {
         style={{
           ...row,
           backgroundColor: colors().subtle,
-          paddingHorizontal: 8,
-          minHeight: 30,
-          gap: 5,
+          paddingHorizontal: 10,
+          minHeight: 32,
+          gap: 6,
         }}
       >
         <Each of={p.labels}>
@@ -107,9 +111,9 @@ function Table(p: { labels: string[]; children: JSX.Element }) {
 }
 const tableRow = () => ({
   ...row,
-  paddingHorizontal: 4,
+  paddingHorizontal: 10,
   minHeight: 37,
-  gap: 5,
+  gap: 6,
   borderTopWidth: 1,
   borderColor: colors().line,
 });
@@ -197,78 +201,6 @@ export function MockConditions(p: {
                 disabled={i() === entries().length}
                 onPress={() =>
                   p.change(entries().filter((_, index) => index !== i()))
-                }
-              />
-            </View>
-          );
-        }}
-      </Each>
-    </Table>
-  );
-}
-
-export function MockHeaders(p: {
-  value: RecordData;
-  change: (headers: RecordData) => void;
-}) {
-  type Header = { key: string; value: string };
-  const rows = signal<Header[]>(
-    Object.entries(p.value).map(([key, value]) => ({
-      key,
-      value: String(value),
-    })),
-  );
-  function commit(next: Header[]) {
-    rows.set(next);
-    p.change(
-      Object.fromEntries(
-        next
-          .filter((item) => item.key.trim())
-          .map((item) => [item.key.trim(), item.value]),
-      ),
-    );
-  }
-  function patch(i: number, update: Partial<Header>) {
-    const next = rows().slice();
-    next[i] = { ...(next[i] || { key: "", value: "" }), ...update };
-    commit(next);
-  }
-  return (
-    <Table labels={["Header", "参数值"]}>
-      <Each
-        of={Array.from(
-          { length: Math.min(101, rows().length + 1) },
-          (_, i) => i,
-        )}
-        key={(i) => i}
-      >
-        {(i) => {
-          const hovered = signal(false);
-          return (
-            <View
-              style={tableRow()}
-              onMouseEnter={() => hovered.set(true)}
-              onMouseLeave={() => hovered.set(false)}
-            >
-              <Field
-                label="响应头名称"
-                value={rows()[i()]?.key || ""}
-                change={(key) => patch(i(), { key })}
-                style={cell}
-              />
-              <Field
-                label="响应头值"
-                value={rows()[i()]?.value || ""}
-                change={(value) => patch(i(), { value })}
-                style={cell}
-              />
-              <MockHoverAction
-                visible={hovered() && i() < rows().length}
-                title="移除响应头"
-                icon="♲"
-                disabled={i() >= rows().length}
-                onPress={() =>
-                  commit(rows().filter((_, index) => index !== i()))
                 }
               />
             </View>

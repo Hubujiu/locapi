@@ -8,22 +8,17 @@ const tabs = [
   ["cookies", "Cookie"],
   ["before", "预执行操作"],
   ["after", "后执行操作"],
-  ["examples", "响应示例"],
-  ["assertions", "断言"],
-  ["extract", "提取变量"],
 ];
 
 const graphqlTabs = [
   ["graphql", "Query"],
   ["headers", "Header"],
+  ["query", "URL 参数"],
+  ["path", "Path"],
   ["auth", "认证"],
   ["cookies", "Cookie"],
   ["before", "预执行操作"],
   ["after", "后执行操作"],
-  ["query", "URL 参数"],
-  ...tabs.filter(([key]) =>
-    ["path", "examples", "assertions", "extract"].includes(key),
-  ),
 ];
 export const namedFormRows = (request) =>
   (request.form || []).filter((row) => String(row.key || "").trim()).length;

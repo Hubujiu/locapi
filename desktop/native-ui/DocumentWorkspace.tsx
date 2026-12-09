@@ -1,39 +1,17 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import {
-  cleanup,
-  effect,
-  Scroll,
-  signal,
-  View,
-  windowSize,
-  type ScrollEvent,
-  type WheelEvent,
-} from "nsh";
-import { Input } from "nsh/base";
-import { markdownTools } from "../../src/shared/design-markdown.js";
-import { documentCounts } from "../../src/shared/workspace-document-model.js";
-import { mirroredScrollTop } from "../../src/shared/workspace-scroll-model.js";
-import {
-  Button,
-  Check,
-  Field,
-  Glyph,
-  Label,
-  caption,
-  colors,
-  points,
-  row,
-} from "./controls";
-import { DocumentPreview } from "./DocumentPreview";
+import { cleanup, effect, Scroll, signal, View, windowSize } from "nsh";
+import { Button, Field, Label, caption, colors, points, row } from "./controls";
 import { DocumentSettings } from "./DocumentSettings";
 import { DocumentVersionsDialog } from "./DocumentVersionsDialog";
 import { documentTextEditor } from "./document-edit";
+import {
+  MarkdownPreviewPane,
+  MarkdownSplitEditor,
+  createMarkdownSync,
+} from "./MarkdownEditor";
 import { openSavedShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
 
-const tools = markdownTools.flatMap((t) =>
-  t[0] === "link" ? [t, ["image", "", "插入本地图片"]] : [t],
-);
 export function DocumentWorkspace(p: { w: Workspace; id: string }) {
   const w = p.w,
     id = p.id,
@@ -47,9 +25,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
   const text = () => String(doc()?.content ?? ""),
     preview = signal(text()),
     frame = signal({ width: 600, height: 650 }),
-    head = signal(35),
-    contentHeight = signal(0),
-    sourceHeight = signal(0);
+    head = signal(35);
   let mounted = true,
     toggleButton: any,
     settingsButton: any,
@@ -71,91 +47,27 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
     { start: prior.start || 0, end: prior.end || 0 },
     (r) => remember(r),
   );
-  type Pane = "source" | "preview";
-  const panes: Record<
-    Pane,
-    {
-      ref: any;
-      top: number;
-      body: number;
-      height: number;
-      expected: number | null;
-    }
-  > = {
-    source: {
-      ref: null,
-      top: prior.sourceTop || 0,
-      body: 0,
-      height: 0,
-      expected: null,
-    },
-    preview: {
-      ref: null,
-      top: prior.previewTop || 0,
-      body: 0,
-      height: 0,
-      expected: null,
-    },
-  };
-  const range = (key: Pane) => Math.max(0, panes[key].body - panes[key].height);
-  function move(key: Pane, top: number) {
-    const pane = panes[key];
-    pane.expected = top;
-    pane.top = top;
-    pane.ref?.scrollTo({ y: top, animated: false });
-    remember(key === "source" ? { sourceTop: top } : { previewTop: top });
-  }
-  function mirror(key: Pane) {
-    if (!editing() || !linked() || !range(key)) return;
-    const other = key === "source" ? "preview" : "source",
-      y = mirroredScrollTop(panes[key].top, range(key), range(other));
-    if (Math.abs(y - panes[other].top) > 1) move(other, y);
-  }
-  function scrolled(key: Pane, e: ScrollEvent) {
-    if (!active()) return;
-    const pane = panes[key],
-      expected = pane.expected;
-    pane.height = e.size.height;
-    pane.body = e.contentSize.height;
-    pane.top = e.offset.y;
-    pane.expected = null;
-    remember(
-      key === "source" ? { sourceTop: pane.top } : { previewTop: pane.top },
-    );
-    if (expected === null || Math.abs(expected - pane.top) > 1) mirror(key);
-  }
-  function wheel(e: WheelEvent) {
-    if (e.modifiers.control || Math.abs(e.delta.x) > Math.abs(e.delta.y))
-      return;
-    const y = Math.max(
-      0,
-      Math.min(
-        range("source"),
-        panes.source.top +
-          e.delta.y * (e.deltaMode === "lines" ? points(21) * 3 : 1),
-      ),
-    );
-    if (y !== panes.source.top) {
-      move("source", y);
-      mirror("source");
-    }
-  }
-  let restoreTimer: ReturnType<typeof setTimeout> | undefined;
+  const sync = createMarkdownSync({
+    initialTop: { source: prior.sourceTop, preview: prior.previewTop },
+    active,
+    canMirror: () => editing() && linked(),
+    onPosition: (pane, top) =>
+      remember(pane === "source" ? { sourceTop: top } : { previewTop: top }),
+  });
   function restore(focus = false) {
-    if (restoreTimer) clearTimeout(restoreTimer);
-    restoreTimer = setTimeout(() => {
-      if (!active()) return;
-      if (editing()) move("source", panes.source.top);
-      move("preview", panes.preview.top);
-      if (focus) {
-        if (editing()) editor.focus();
-        else toggleButton?.focus();
-      }
-    }, 65);
+    sync.restore({
+      source: editing(),
+      preview: true,
+      after: focus
+        ? () => {
+            if (editing()) editor.focus();
+            else toggleButton?.focus();
+          }
+        : undefined,
+    });
   }
   cleanup(() => {
     mounted = false;
-    if (restoreTimer) clearTimeout(restoreTimer);
   });
   restore(!!prior.focusSource);
   if (prior.focusSource) remember({ focusSource: false });
@@ -166,9 +78,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
       return;
     }
     const t = setTimeout(() => {
-      if (active() && text() === content) {
-        preview.set(content);
-      }
+      if (active() && text() === content) preview.set(content);
     }, 120);
     cleanup(() => clearTimeout(t));
   });
@@ -191,61 +101,6 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
     remember({ editing: editing() });
     preview.set(text());
     restore(true);
-  }
-  function previewPane() {
-    return (
-      <Scroll
-        testID="workspace-document-preview"
-        accessibilityLabel="文档预览"
-        focusable
-        ref={(v) => {
-          panes.preview.ref = v;
-        }}
-        captureKeys={["PageDown", "PageUp", "Home", "End"]}
-        onKeyDown={(e) => {
-          if (
-            e.modifiers.control ||
-            e.modifiers.platform ||
-            e.modifiers.shift ||
-            e.modifiers.alt
-          )
-            return;
-          const pane = panes.preview,
-            step = Math.max(1, pane.height * 0.875);
-          const target = (
-            {
-              PageDown: pane.top + step,
-              PageUp: pane.top - step,
-              Home: 0,
-              End: range("preview"),
-            } as Record<string, number>
-          )[e.key];
-          if (target !== undefined) {
-            move("preview", Math.max(0, Math.min(range("preview"), target)));
-            mirror("preview");
-          }
-        }}
-        onLayout={(e) => {
-          panes.preview.height = e.bounds.size.height;
-        }}
-        onScroll={(e) => scrolled("preview", e)}
-        style={{ flex: 1, minHeight: 0, minWidth: 0 }}
-      >
-        <View
-          onLayout={(e) => {
-            panes.preview.body = e.bounds.size.height;
-            if (editing()) mirror("source");
-          }}
-          style={{
-            paddingHorizontal: 12,
-            paddingTop: wide() && !editing() ? 25 : wide() ? 12 : 8,
-            paddingBottom: 12,
-          }}
-        >
-          <DocumentPreview source={preview()} error={w.say} />
-        </View>
-      </Scroll>
-    );
   }
   const actionStyle = { height: 35, paddingHorizontal: 12 };
   return (
@@ -382,13 +237,31 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
             when={editing()}
             else={
               <View style={{ height: available(), minHeight: 0 }}>
-                {previewPane()}
+                <MarkdownPreviewPane
+                  sync={sync}
+                  source={preview()}
+                  error={w.say}
+                  testID="workspace-document-preview"
+                  accessibilityLabel="文档预览"
+                  contentStyle={{
+                    paddingHorizontal: 12,
+                    paddingTop: wide() ? 25 : 8,
+                    paddingBottom: 12,
+                  }}
+                />
               </View>
             }
           >
             {() => (
-              <View
-                style={{
+              <MarkdownSplitEditor
+                sync={sync}
+                editor={editor}
+                text={text()}
+                preview={preview()}
+                error={w.say}
+                stacked={small()}
+                includeImage
+                containerStyle={{
                   height: available(),
                   minHeight: 300,
                   minWidth: 0,
@@ -397,148 +270,45 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
                   borderColor: colors().line,
                   overflow: "hidden",
                 }}
-              >
-                <View
-                  accessibilityLabel="文档格式工具"
-                  testID="workspace-document-toolbar"
-                  style={{
-                    ...row,
-                    flexWrap: "wrap",
-                    paddingHorizontal: small() ? 4 : 12,
-                    backgroundColor: colors().top,
-                  }}
-                >
-                  <Each of={tools} key={(t) => t[0]}>
-                    {(t) => (
-                      <Button
-                        id={"document-tool-" + t()[0]}
-                        title={t()[2]}
-                        icon={"markdown/" + t()[0]}
-                        size={15}
-                        bind={(v) => {
-                          if (t()[0] === "image") imageButton = v;
-                        }}
-                        style={{ width: 36, height: 32, paddingHorizontal: 0 }}
-                        onPress={() =>
-                          t()[0] === "image"
-                            ? w.act(() =>
-                                editor.image(() => imageButton?.focus()),
-                              )
-                            : editor.format(t()[0])
-                        }
-                      />
-                    )}
-                  </Each>
-                </View>
-                <View
-                  style={{
-                    flex: 1,
-                    minHeight: 0,
-                    minWidth: 0,
-                    flexDirection: small() ? "column" : "row",
-                  }}
-                >
-                  <Scroll
-                    testID="workspace-document-source"
-                    ref={(v) => (panes.source.ref = v)}
-                    onLayout={(e) => {
-                      panes.source.height = e.bounds.size.height;
-                      if (sourceHeight() !== panes.source.height)
-                        sourceHeight.set(panes.source.height);
-                    }}
-                    onScroll={(e) => scrolled("source", e)}
-                    style={{
-                      flex: 1,
-                      minHeight: 0,
-                      minWidth: 0,
-                      borderRightWidth: small() ? 0 : 1,
-                      borderBottomWidth: small() ? 1 : 0,
-                      borderColor: colors().line,
-                    }}
-                  >
-                    <Input
-                      multiline
-                      testID="workspace-document-text"
-                      accessibilityLabel="Markdown 正文"
-                      ref={editor.bind}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      value={text()}
-                      onChange={(e) => editor.change(e.value)}
-                      onSelectionChange={(e) => editor.select(e.start, e.end)}
-                      onFocus={() => editor.focused.set(true)}
-                      onBlur={() => editor.focused.set(false)}
-                      onWheel={wheel}
-                      onContentSizeChange={(e) => {
-                        const h = Math.ceil(e.size.height) + 32;
-                        if (contentHeight() !== h) contentHeight.set(h);
-                        panes.source.body = Math.max(h, panes.source.height);
-                      }}
-                      style={{
-                        height: Math.max(
-                          contentHeight(),
-                          sourceHeight() || (small() ? 155 : available() - 64),
-                        ),
-                        flexShrink: 0,
-                        fontSize: points(14),
-                        fontFamily: "monospace",
-                        lineHeight: points(22),
-                        color: colors().text,
-                        backgroundColor: colors().bg,
-                        paddingHorizontal: 20,
-                        paddingVertical: 16,
-                      }}
-                    />
-                  </Scroll>
-                  {previewPane()}
-                </View>
-                <View
-                  style={{
-                    ...row,
-                    flexWrap: "wrap",
-                    justifyContent: "space-between",
-                    minHeight: 26,
-                    paddingHorizontal: 12,
-                    paddingLeft: 16,
-                    borderTopWidth: 1,
-                    borderColor: colors().line,
-                  }}
-                >
-                  <Label
-                    id="workspace-document-count"
-                    size={12}
-                    color={colors().muted}
-                  >
-                    {documentCounts(text())}
-                  </Label>
-                  <View style={{ ...row, gap: 12 }}>
-                    <Check
-                      label="同步滚动"
-                      checked={linked()}
-                      size={13}
-                      onChange={() => {
-                        linked.set(!linked());
-                        remember({ linked: linked() });
-                      }}
-                      style={{ gap: 4, height: 23, minHeight: 23 }}
-                    >
-                      <Label size={12} color={colors().muted}>
-                        同步滚动
-                      </Label>
-                    </Check>
-                    <Button
-                      label="回到顶部"
-                      size={12}
-                      color={colors().muted}
-                      style={{ height: 22, paddingHorizontal: 4 }}
-                      onPress={() => {
-                        move("source", 0);
-                        move("preview", 0);
-                      }}
-                    />
-                  </View>
-                </View>
-              </View>
+                toolbarTestID="workspace-document-toolbar"
+                toolbarLabel="文档格式工具"
+                toolbarStyle={{ paddingHorizontal: small() ? 4 : 12 }}
+                toolIdPrefix="document-tool-"
+                toolSize={15}
+                toolButtonStyle={{ width: 36, height: 32, paddingHorizontal: 0 }}
+                bindImageButton={(v) => {
+                  imageButton = v;
+                }}
+                onAction={(action) =>
+                  action === "image"
+                    ? w.act(() => editor.image(() => imageButton?.focus()))
+                    : editor.format(action)
+                }
+                sourcePaneTestID="workspace-document-source"
+                inputTestID="workspace-document-text"
+                inputLabel="Markdown 正文"
+                inputPadding={32}
+                minInputHeight={small() ? 155 : available() - 64}
+                inputStyle={{
+                  fontSize: points(14),
+                  lineHeight: points(22),
+                  paddingHorizontal: 20,
+                  paddingVertical: 16,
+                }}
+                previewPaneTestID="workspace-document-preview"
+                previewLabel="文档预览"
+                previewContentStyle={{
+                  paddingHorizontal: 12,
+                  paddingTop: wide() ? 12 : 8,
+                  paddingBottom: 12,
+                }}
+                countId="workspace-document-count"
+                linked={linked()}
+                onToggleLink={() => {
+                  linked.set(!linked());
+                  remember({ linked: linked() });
+                }}
+              />
             )}
           </If>
         </View>

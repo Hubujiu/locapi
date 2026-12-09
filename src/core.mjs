@@ -2292,9 +2292,23 @@ export function importDocument(doc, options = {}) {
     const serverOverride = options?.openAPIServerBinding;
     doc = resolveLocalReferences(retainNullableSources(doc));
     swagger2SecurityDefinitions(doc);
+    const swaggerPath = doc.swagger === "2.0" ? options.swaggerPath : undefined;
+    const swaggerPrefix = swaggerPath?.basePath
+      ? String(doc.basePath || "").replace(/\/$/, "")
+      : "";
+    if (
+      swaggerPrefix &&
+      (!swaggerPrefix.startsWith("/") ||
+        swaggerPrefix.startsWith("//") ||
+        /[\\?#]/.test(swaggerPrefix))
+    )
+      throw Error("Swagger basePath 必须是相对接口路径");
     const base = doc.host
       ? `${doc.schemes?.[0] || "https"}://${doc.host}${doc.basePath || ""}`
       : "{{baseUrl}}";
+    const defaultSwaggerHost = swaggerPath?.host
+      ? openAPIServerCandidates(doc, swaggerPath)[0]?.url
+      : undefined;
     return supportedOpenAPIPathItems(doc).flatMap(([path, item]) =>
       Object.entries(item)
         .filter(([m]) =>
@@ -2332,14 +2346,20 @@ export function importDocument(doc, options = {}) {
             ? op.security
             : doc.security;
           const localServer = openAPIServerURL(op.servers, item.servers);
+          const endpoint = swaggerPrefix + path;
+          const inlineBase = swaggerPath
+            ? ((swaggerPath.host
+                ? (serverOverride?.inlineBase ?? defaultSwaggerHost)
+                : undefined) ?? "{{baseUrl}}")
+            : (serverOverride?.inlineBase ??
+              openAPIServerURL(doc.servers) ??
+              base);
           const resolvedUrl =
             localServer !== undefined
-              ? localServer + path
+              ? localServer + endpoint
               : serverOverride?.serviceId
-                ? path
-                : (serverOverride?.inlineBase ??
-                    openAPIServerURL(doc.servers) ??
-                    base) + path;
+                ? endpoint
+                : inlineBase + endpoint;
           const boundServiceId =
             localServer === undefined && serverOverride?.serviceId
               ? serverOverride.serviceId
@@ -3613,6 +3633,7 @@ export function importIntoProject(
     postmanVariableMode: mode,
     format,
     openAPIServers,
+    swaggerPath,
   } = {},
 ) {
   validatePostmanOAuth2Project(project);
@@ -3874,7 +3895,7 @@ export function importIntoProject(
   if (serverOption !== undefined) {
     if (!original?.openapi && !original?.swagger)
       throw Error("openAPIServers 选项仅支持 Swagger / OpenAPI 定义");
-    const candidates = openAPIServerCandidates(original);
+    const candidates = openAPIServerCandidates(original, swaggerPath);
     const selected = serverOption.selectedIndices.map((idx) => {
       const candidate = candidates[idx];
       if (!candidate) throw Error("所选 OpenAPI 服务序号超出范围");
@@ -3964,7 +3985,7 @@ export function importIntoProject(
   });
   const requests = legacy
     ? legacy.requests.map(normalizeRequest)
-    : importDocument(document, { openAPIServerBinding });
+    : importDocument(document, { openAPIServerBinding, swaggerPath });
   if (fromDirectory)
     for (const request of requests)
       request.importNotes = [

@@ -3,10 +3,143 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { formCode } from "./form-code.mjs";
 import { generateModelFiles } from "./model-code-languages.mjs";
 import { openNativeHost } from "./native-host.mjs";
 import { openWorkbenchPreferences } from "./workbench-preferences.mjs";
 import { localSession } from "./native-ui/session.js";
+
+test("TypeScript schema code presents the model settings in preview order", async () => {
+  const formats = await formCode({ schemaMode: true });
+  const { options } = formats.find(({ value }) => value === "typescript");
+  assert.deepEqual(options.map(({ key, initial }) => [key, initial]), [
+    ["just-types", false],
+    ["nice-property-names", false],
+    ["explicit-unions", false],
+    ["runtime-typecheck", true],
+    ["prefer-unions", false],
+    ["prefer-types", false],
+    ["prefer-const-values", false],
+    ["readonly", false],
+    ["acronym-style", "pascal"],
+    ["converters", "top-level"],
+    ["raw-type", "json"],
+    ["runtime-typecheck-ignore-unknown-properties", false],
+  ]);
+
+  const formFormats = await formCode({});
+  const formOptions = formFormats.find(({ value }) => value === "typescript").options;
+  assert.ok(formOptions.some(({ key }) => key === "allOptional"));
+  assert.ok(formOptions.some(({ key }) => key === "inferUuids"));
+
+  const schema = {
+    type: "object",
+    properties: {
+      entry: {
+        type: "object",
+        properties: { count: { type: "integer" } },
+        additionalProperties: false,
+      },
+    },
+    additionalProperties: false,
+  };
+  const generate = async (options) => (await formCode({
+    format: "typescript", schemaMode: true, name: "EmployeeInfo", schema, options,
+  }))[0].text;
+  const standard = await generate();
+  assert.match(standard, /cast\(JSON\.parse\(json\),/);
+  assert.doesNotMatch(standard, /static toEntry\(/);
+  assert.match(standard, /transform\(val\[key\], additional,/);
+  const customized = await generate({
+    converters: "all-objects",
+    "raw-type": "any",
+    "runtime-typecheck-ignore-unknown-properties": true,
+  });
+  assert.match(customized, /static toEntry\(/);
+  assert.match(customized, /return cast\(json,/);
+  assert.doesNotMatch(customized, /transform\(val\[key\], additional,/);
+});
+
+test("model code renders all schema formats, defaults, and dropdown choices", async () => {
+  const formats = await formCode({ schemaMode: true });
+  assert.equal(formats.length, 27);
+  const verifyChoice = (format, key, initial, choices) => {
+    const option = formats.find(({ value }) => value === format).options.find((entry) => entry.key === key);
+    assert.equal(option.initial, initial, `${format}/${key}`);
+    assert.deepEqual(option.choices.map(([value]) => value), choices, `${format}/${key}`);
+  };
+  verifyChoice("cs", "framework", "NewtonSoft", ["NewtonSoft", "SystemTextJson"]);
+  verifyChoice("cs", "csharp-version", "6", ["5", "6"]);
+  verifyChoice("cs", "features", "complete", [
+    "complete", "attributes-only", "just-types-and-namespace", "just-types",
+  ]);
+  verifyChoice("c++", "source-style", "single-source", ["single-source", "multi-source"]);
+  for (const format of ["elm", "haskell", "java"])
+    verifyChoice(format, "array-type", "array", ["array", "list"]);
+  verifyChoice("kotlin", "framework", "klaxon", ["just-types", "jackson", "klaxon", "kotlinx"]);
+  verifyChoice("python", "python-version", "3.6", ["3.5", "3.6", "3.7"]);
+  verifyChoice("rust", "density", "dense", ["normal", "dense"]);
+  verifyChoice("rust", "visibility", "private", ["private", "crate", "public"]);
+  verifyChoice("scala3", "framework", "just-types", ["just-types", "circe", "upickle"]);
+  verifyChoice("smithy4a", "framework", "just-types", ["just-types"]);
+  verifyChoice("swift", "protocol", "none", ["none", "equatable", "hashable"]);
+
+  const schema = {
+    type: "object",
+    properties: {
+      http_api_id: { type: "string" },
+      created: { type: "string", format: "date-time" },
+      rows: {
+        type: "array",
+        items: { type: "object", properties: { count: { type: "integer" } }, required: ["count"] },
+      },
+    },
+    required: ["rows"],
+    additionalProperties: false,
+  };
+  const generate = (format, options = {}) => formCode({
+    schemaMode: true, format, name: "EmployeeInfo", schema, options,
+  });
+  for (const { value: format, options } of formats) {
+    assert.ok((await generate(format)).some(({ text }) => text.trim()), format);
+    for (const { key, initial, choices } of options) {
+      if (!choices) continue;
+      assert.ok(choices.some(([choice]) => choice === initial), `${format}/${key} default`);
+      for (const [choice] of choices) {
+        const files = await generate(format, { [key]: choice });
+        assert.ok(files.some(({ text }) => text.trim()), `${format}/${key}=${choice}`);
+      }
+    }
+  }
+
+  assert.match((await generate("cs"))[0].text, /using Newtonsoft\.Json;/);
+  assert.doesNotMatch((await generate("cs", { features: "just-types" }))[0].text, /^namespace /m);
+  assert.match((await generate("cs", { features: "just-types-and-namespace" }))[0].text, /^namespace QuickType/m);
+  assert.match((await generate("kotlin"))[0].text, /import com\.beust\.klaxon/);
+  assert.doesNotMatch((await generate("kotlin", { framework: "just-types" }))[0].text, /import com\.beust\.klaxon/);
+  assert.match((await generate("rust", { "edition-2018": false }))[0].text, /^extern crate serde;/m);
+  assert.match((await generate("swift", { "swift-5-support": true, sendable: true }))[0].text, /#if compiler\(>=5\.5\)/);
+});
+
+test("model code exports the source JSON Schema and supports boolean schemas", async () => {
+  const schema = {
+    type: "object",
+    additionalProperties: false,
+    properties: { id: { type: "integer", minimum: 1 } },
+  };
+  const exportSchema = (value) => formCode({
+    schemaMode: true, format: "schema", name: "Response", schema: value,
+  });
+  const [file] = await exportSchema(schema);
+  assert.equal(file.name, "Response.schema.json");
+  assert.deepEqual(JSON.parse(file.text), schema);
+  const [disabled] = await exportSchema(false);
+  assert.equal(disabled.text, "false");
+  const [typescript] = await formCode({
+    schemaMode: true, format: "typescript", name: "Response", schema: false,
+  });
+  assert.equal(typescript.text, "export type Response = never;\n");
+});
 
 test("C, C# and C++ model files include their expected entry points", async () => {
   const schema = {
@@ -257,12 +390,12 @@ test("desktop exports respect the user's destination and cancellation, and prefe
     order: { $: { code: "A" }, item: ["one", "two"] },
   });
   const pythonOptions = {
-    version: "3.7",
-    classesOnly: false,
-    pythonNames: true,
-    pydantic: true,
+    "python-version": "3.7",
+    "pydantic-base-model": true,
   };
   const pythonArgs = {
+    format: "python",
+    schemaMode: true,
     name: "AuditModel",
     schema: {
       type: "object",
@@ -271,17 +404,17 @@ test("desktop exports respect the user's destination and cancellation, and prefe
     },
     options: pythonOptions,
   };
-  const python = await call("generate-python", JSON.stringify(pythonArgs));
+  const python = await call("form-code", JSON.stringify(pythonArgs));
   assert.equal(python.status, 200);
-  const pythonCode = await python.json();
+  const [{ text: pythonCode }] = await python.json();
   assert.match(pythonCode, /class AuditModel\(BaseModel\):/);
   assert.match(pythonCode, /return AuditModel\(wire_field=wire_field\)/);
   assert.match(pythonCode, /result\["wireField"\]/);
   const unsupportedPython = await call(
-    "generate-python",
+    "form-code",
     JSON.stringify({
       ...pythonArgs,
-      options: { ...pythonOptions, version: "3.5" },
+      options: { ...pythonOptions, "python-version": "3.5" },
     }),
   );
   assert.equal(unsupportedPython.status, 400);

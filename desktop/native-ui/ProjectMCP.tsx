@@ -12,6 +12,7 @@ import { ProjectDialog } from "./ProjectDialog";
 import { ProjectMCPDatabase } from "./ProjectMCPDatabase";
 import { SettingRow, Toggle } from "./SettingRow";
 import { InlineSkeleton } from "./Skeleton";
+import { Badge, Callout } from "./primitives";
 import {
   clientConfiguration,
   mcpClients,
@@ -221,7 +222,7 @@ export function ProjectMCP(p: { w: Workspace }) {
         让本机 AI 工具读取已授权的项目与接口，权限由你独立控制。
       </Label>
       <View style={card()}>
-        <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
+        <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
           <Label bold size={16}>
             本机 MCP 服务
           </Label>
@@ -230,11 +231,26 @@ export function ProjectMCP(p: { w: Workspace }) {
             else={<InlineSkeleton width={72} height={14} label="读取中…" />}
           >
             {() => (
-              <Label
-                color={config()?.enabled ? colors().green : colors().muted}
-              >
-                {config()!.enabled ? "已开启" : "已关闭"}
-              </Label>
+              <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
+                <Badge
+                  label={config()!.enabled ? "已开启" : "已关闭"}
+                  tone={config()!.enabled ? "success" : "neutral"}
+                  dot
+                />
+                <If when={config()!.enabled}>
+                  {() => (
+                    <>
+                      <Badge label="只读" tone="info" />
+                      <If when={Boolean(config()!.write)}>
+                        {() => <Badge label="允许写入" tone="warning" />}
+                      </If>
+                      <If when={Boolean(config()!.execute)}>
+                        {() => <Badge label="允许执行" tone="warning" />}
+                      </If>
+                    </>
+                  )}
+                </If>
+              </View>
             )}
           </If>
         </View>
@@ -272,6 +288,7 @@ export function ProjectMCP(p: { w: Workspace }) {
         <Choice
           label="MCP 客户端"
           value={client()}
+          bordered
           options={mcpClients.map((value) => ({ value, label: value }))}
           change={client.set}
           popupMinWidth={152}
@@ -312,14 +329,44 @@ export function ProjectMCP(p: { w: Workspace }) {
         </View>
       </View>
       <View style={card()}>
-        <Label bold>stdio 独立授权方式</Label>
+        <View style={{ ...row, justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+          <Label bold>stdio 独立授权方式</Label>
+          <Button
+            label={caption("复制命令")}
+            icon="copy-request"
+            size={12}
+            outline
+            style={{ height: 26, paddingHorizontal: 8 }}
+            onPress={() => {
+              void Clipboard.write({
+                text: "node src/mcp.mjs --project " + owner,
+              });
+              w.say("已复制命令");
+            }}
+          />
+        </View>
         <If when={config()?.dataRoot}>
-          {() => <Label wrap>{"LOCAL_API_DATA · " + config()!.dataRoot}</Label>}
+          {() => (
+            <Label wrap size={12} color={colors().secondary}>
+              {"LOCAL_API_DATA · " + config()!.dataRoot}
+            </Label>
+          )}
         </If>
-        <Label wrap style={{ fontFamily: "monospace" }}>
-          {"node src/mcp.mjs --project " + owner}
-        </Label>
-        <Label wrap color={colors().muted}>
+        <View
+          style={{
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            borderRadius: cornerRadius,
+            borderWidth: 1,
+            borderColor: colors().line,
+            backgroundColor: colors().subtle,
+          }}
+        >
+          <Label wrap mono style={{ userSelect: "text" }}>
+            {"node src/mcp.mjs --project " + owner}
+          </Label>
+        </View>
+        <Label wrap size={12} color={colors().muted}>
           需要写入时添加 --write，需要执行时同时添加 --write 和 --execute。
         </Label>
       </View>
@@ -348,23 +395,32 @@ export function ProjectMCP(p: { w: Workspace }) {
           >
             <Each
               of={[
-                ["enabled", "开启本机 MCP 服务"],
-                ["write", "允许写入项目"],
-                ["execute", "允许执行请求"],
-                ["remember", "记住本机授权"],
-                ["rotate", "轮换连接密钥"],
-              ]}
+                ["enabled", "开启本机 MCP 服务", "仅在本机回环地址提供服务，不会暴露到外部网络"],
+                ["write", "允许写入项目", "授权 AI 修改已勾选项目中的接口、目录与文档"],
+                ["execute", "允许执行请求", "高权限：授权 AI 发起实际网络请求并返回结果"],
+                ["remember", "记住本机授权", "下次启动应用时自动恢复上述本机授权状态"],
+                ["rotate", "轮换连接密钥", "立即作废现有令牌，需重新复制配置给已连接客户端"],
+              ] as const}
             >
               {(f) => (
-                <SettingRow label={f()[1]}>
+                <SettingRow label={f()[1]} description={f()[2]}>
                   <Toggle
                     label={f()[1]}
                     checked={!!draft()[f()[0]]}
+                    activeColor={f()[0] === "rotate" ? colors().amber : undefined}
                     change={(v) => change(f()[0], v)}
                   />
                 </SettingRow>
               )}
             </Each>
+            <If when={Boolean(draft().rotate)}>
+              {() => (
+                <Callout
+                  tone="warning"
+                  message="保存后将立即作废旧连接密钥，已连接的 AI 客户端需更新配置后才能继续访问。"
+                />
+              )}
+            </If>
             <Label bold>{caption("授权项目")}</Label>
             <Each
               of={w.projects().filter((p) => !p.archived && !p.error)}

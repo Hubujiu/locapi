@@ -872,9 +872,21 @@ export function ProtocolEditor(p: {
               </Label>
               <Field
                 label={caption("调用超时（毫秒）")}
-                value={String(def().timeoutMs)}
-                change={(v) => edit({ timeoutMs: Number(v) })}
-                style={{ width: 84 }}
+                value={
+                  Number.isFinite(Number(def().timeoutMs))
+                    ? String(def().timeoutMs)
+                    : ""
+                }
+                change={(v) => {
+                  const trimmed = v.trim();
+                  if (!trimmed) {
+                    edit({ timeoutMs: 0 });
+                    return;
+                  }
+                  const n = Number(trimmed);
+                  if (Number.isFinite(n) && n >= 0) edit({ timeoutMs: n });
+                }}
+                style={{ width: 88, fontVariant: ["tabular-nums"] }}
               />
               <Label color={colors().muted} size={12}>
                 ms
@@ -1109,10 +1121,23 @@ export function ProtocolEditor(p: {
             <Field
               label={caption("端口")}
               placeholder={caption("端口")}
-              value={String(def().port || "")}
-              change={(v) => edit({ port: Number(v) })}
+              value={
+                def().port && Number.isFinite(Number(def().port))
+                  ? String(def().port)
+                  : ""
+              }
+              change={(v) => {
+                const trimmed = v.trim();
+                if (!trimmed) {
+                  edit({ port: "" });
+                  return;
+                }
+                const n = Number(trimmed);
+                if (Number.isFinite(n) && n >= 0 && n <= 65535)
+                  edit({ port: n });
+              }}
               disabled={t.pending() || !!t.session()}
-              style={{ width: 80 }}
+              style={{ width: 84, fontVariant: ["tabular-nums"] }}
             />
           )}
         </If>

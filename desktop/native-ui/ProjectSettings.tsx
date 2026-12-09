@@ -1,11 +1,12 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import {
   type Signal,
+  effect,
+  untracked,
   Scroll,
   View,
   signal,
   windowSize,
-  reduceMotion,
 } from "nsh";
 import {
   Button,
@@ -32,7 +33,7 @@ import { ProjectMCP } from "./ProjectMCP";
 import { ProjectImport } from "./ProjectImport";
 import { DatabaseConnection, DatabaseManager } from "./Database";
 import { Toggle, SettingRow } from "./SettingRow";
-import { SpringStage, SPRING_SNAPPY } from "./Motion";
+import { reduceAppMotion, SpringStage, SPRING_SNAPPY } from "./Motion";
 import type { Workspace } from "./workspace";
 
 const groups = [
@@ -93,7 +94,14 @@ export function ProjectSettings(p: {
   const w = p.w,
     section = p.section,
     collapsed = signal<string[]>([]);
-  const compact = () => windowSize().width < 675 && section() !== "import";
+  effect(() => {
+    if (section() === "import") {
+      const hidden = untracked(() => collapsed());
+      if (hidden.includes("transfer"))
+        collapsed.set(hidden.filter((id) => id !== "transfer"));
+    }
+  });
+  const compact = () => windowSize().width < 675;
   const smallPadding = () => (windowSize().width < 610 ? 14 : 24);
   const narrowSidebar = () => p.sidebarWidth < points(180);
   const navStyle = () => ({
@@ -158,15 +166,12 @@ export function ProjectSettings(p: {
                 paddingVertical: windowSize().width <= 650 ? 16 : 20,
               }}
             >
-              <View style={{ gap: 3 }}>
+              <View style={{ gap: sidebarRowGap }}>
                 <Each of={groups} key={(g) => g.id}>
                   {(g) => (
-                    <View>
+                    <View style={{ gap: sidebarRowGap }}>
                       <Button
                         id={"settings-nav-" + g().id}
-                        bind={(v) => {
-                          if (g().id === "export") exportTrigger = v;
-                        }}
                         title={caption(g().name)}
                         selected={
                           !g().links.length
@@ -184,7 +189,7 @@ export function ProjectSettings(p: {
                         onPress={() =>
                           g().links.length
                             ? collapsed.set(
-                                collapsed().includes(g().id)
+                                  collapsed().includes(g().id)
                                   ? collapsed().filter((v) => v !== g().id)
                                   : [...collapsed(), g().id],
                               )
@@ -211,7 +216,7 @@ export function ProjectSettings(p: {
                                   ? "0deg"
                                   : "180deg",
                                 transitionProperty: "transform",
-                                transitionDuration: reduceMotion() ? 0 : 140,
+                                transitionDuration: reduceAppMotion() ? 0 : 140,
                               }}
                             >
                               <Glyph name="chevron-down" size={16} />
@@ -227,6 +232,11 @@ export function ProjectSettings(p: {
                             {(link) => (
                               <Button
                                 id={"settings-nav-" + link()[0]}
+                                bind={
+                                  link()[0] === "export"
+                                    ? (v) => (exportTrigger = v)
+                                    : undefined
+                                }
                                 title={caption(link()[1])}
                                 selected={section() === link()[0]}
                                 style={{
@@ -276,6 +286,7 @@ export function ProjectSettings(p: {
           >
             <Choice
               id="settings-navigation"
+              bind={(v) => (exportTrigger = v)}
               label={caption("项目配置")}
               value={section() === "database-manager" ? "database" : section()}
               options={links.map(([value, name]) => ({
@@ -323,7 +334,7 @@ export function ProjectSettings(p: {
                   <View style={{ gap: 4 }}>
                     <Label
                       id="project-section-heading"
-                      size={section() === "import" ? 23 : 20}
+                      size={20}
                       style={
                         section() === "import"
                           ? { lineHeight: points(34) }

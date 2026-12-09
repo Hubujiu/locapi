@@ -3,25 +3,10 @@ import { Scroll, View, cleanup, effect, signal } from "nsh";
 import {
   debugPairFromKey,
   debugPairSelection,
-  headerNames,
 } from "../../src/shared/debug-pair-model.js";
-import { builtinParameterDescription } from "../../src/shared/dictionary-parameter-model.js";
-import {
-  Button,
-  Choice,
-  DropdownArrow,
-  DropdownItem,
-  DropdownMenu,
-  Field,
-  Glyph,
-  Label,
-  caption,
-  colors,
-  row,
-} from "./controls";
+import { Button, Choice, Field, Label, colors, row } from "./controls";
 import { CookieLibrary } from "./CookieLibrary";
 import { PairCommands, PairDialog, type PairCommand } from "./PairCommands";
-import { LiteralQuery } from "./LiteralQuery";
 import { ShareCheck } from "./SharePicker";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -30,21 +15,20 @@ const encoding = [
   { value: "apipost", label: "名称和值：避免重复编码" },
   { value: "apipost-name", label: "仅名称：避免重复编码" },
 ];
-const smallButton = { height: 26, paddingHorizontal: 5, borderRadius: cornerRadius };
-type Group = "headers" | "query" | "cookies";
-
-export function DebugPairs(p: { w: Workspace; group: Group }) {
+const smallButton = {
+  height: 26,
+  paddingHorizontal: 5,
+  borderRadius: cornerRadius,
+};
+export function CookiePairs(p: { w: Workspace }) {
   const w = p.w,
-    group = p.group,
+    group = "cookies",
     owner = w.project()!.id,
     id = w.selected(),
     r = () => w.current()!;
-  const rows = (): RecordData[] => r()?.[group] || [],
-    label =
-      group === "headers" ? "Header" : group === "query" ? "Query" : "Cookie";
-  const header = group === "headers" && r().graphqlEditorVersion !== 1;
-  const compact =
-    header || (group === "cookies" && r().graphqlEditorVersion !== 1);
+  const rows = (): RecordData[] => r()?.cookies || [];
+  const label = "Cookie";
+  const compact = r().graphqlEditorVersion !== 1;
   const blank = signal(""),
     nextEnabled = signal(true),
     dialog = signal<PairCommand | null>(null);
@@ -97,7 +81,7 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
     borderColor: "transparent",
   };
   const mobile = () => width() < 525;
-  const firstInset = () => (compact && !mobile() ? 9 : 0);
+  const firstInset = () => (compact && !mobile() ? 6 : 2);
   function closeJar() {
     jar.set(null);
     setTimeout(() => {
@@ -108,48 +92,34 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
     <Scroll style={{ flex: 1 }}>
       <View
         onLayout={(e) => width.set(e.bounds.size.width)}
-        style={{ paddingVertical: 9, gap: 8 }}
+        style={{ paddingTop: 10, paddingBottom: 14, gap: 10 }}
       >
-        <If when={group === "headers"}>
-          {() => (
-            <Button
-              label="公共参数（Header）"
-              icon="⚙"
-              style={{ alignSelf: "flex-start", height: 30 }}
-              onPress={() => {
-                w.settingsSection.set("parameters");
-                w.pane.set("settings");
-              }}
-            />
-          )}
-        </If>
-        <If when={group === "query" && r().graphqlEditorVersion !== 1}>
-          {() => <LiteralQuery w={w} />}
-        </If>
         <View
           style={{
             borderWidth: 1,
             borderColor: colors().line,
-            borderRadius: cornerRadius,
+            borderRadius: cornerRadius + 1,
+            backgroundColor: colors().bg,
+            overflow: "hidden",
           }}
         >
           <View
             style={{
               ...row,
-              paddingHorizontal: 7,
-              minHeight: 35,
-              gap: 4,
-              backgroundColor: colors().bg,
+              paddingHorizontal: 10,
+              minHeight: 34,
+              gap: 6,
+              backgroundColor: colors().subtle,
             }}
           >
-            <View style={{ ...row, ...cell, paddingLeft: firstInset() }}>
+            <View style={{ ...row, ...cell, gap: 6, paddingLeft: firstInset() }}>
               <If when={compact}>
                 {() => (
                   <ShareCheck
                     label={"启用全部 " + label + " 参数"}
                     on={aggregate().checked}
                     mixed={aggregate().indeterminate}
-                    size={16}
+                    size={15}
                     disabled={aggregate().disabled}
                     change={() =>
                       write(
@@ -162,26 +132,28 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                   />
                 )}
               </If>
-              <Label color={colors().muted}>参数名</Label>
+              <Label
+                size={12}
+                color={colors().muted}
+                style={{ fontWeight: "500" }}
+              >
+                参数名
+              </Label>
             </View>
             <View style={{ ...row, ...cell, gap: 4 }}>
-              <If when={group === "query"}>
-                {() => (
-                  <Button
-                    title="空值 Query 参数添加等号"
-                    label="="
-                    selected={r().queryAddEqual !== false}
-                    size={13}
-                    style={{ height: 21, width: 21, paddingHorizontal: 0 }}
-                    onPress={() =>
-                      w.edit({ queryAddEqual: r().queryAddEqual === false })
-                    }
-                  />
-                )}
-              </If>
-              <Label color={colors().muted}>参数值</Label>
+              <Label
+                size={12}
+                color={colors().muted}
+                style={{ fontWeight: "500" }}
+              >
+                参数值
+              </Label>
             </View>
-            <Label color={colors().muted} style={cell}>
+            <Label
+              size={12}
+              color={colors().muted}
+              style={{ ...cell, fontWeight: "500" }}
+            >
               描述
             </Label>
           </View>
@@ -190,9 +162,6 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
             key={(i) => i}
           >
             {(pos) => {
-              const headerMenuOpen = signal(false);
-              const headerWidth = signal<number>();
-              const editedName = signal(false);
               const i = () => pos(),
                 pending = () => i() === rows().length,
                 item = (): RecordData => rows()[i()] || {};
@@ -200,13 +169,6 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                 pending() ? blank() : String(item().key ?? "");
               const nameLabel = () =>
                 pending() ? "新" + label + "参数名" : "参数名";
-              const suggestedDescription = () =>
-                group === "query" &&
-                r()?.graphqlEditorVersion !== 1 &&
-                editedName() &&
-                !pending()
-                  ? builtinParameterDescription(w.project(), item())
-                  : "";
               const actions = () => (
                 <PairCommands
                   w={w}
@@ -223,25 +185,26 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                   style={{
                     borderTopWidth: 1,
                     borderColor: colors().line,
-                    paddingHorizontal: 7,
+                    paddingHorizontal: 10,
                     paddingVertical: 2,
                     gap: 2,
                   }}
                 >
-                  <View style={{ ...row, gap: 4, minHeight: 32 }}>
+                  <View style={{ ...row, gap: 6, minHeight: 32 }}>
                     <View
-                      style={{ ...row, ...cell, paddingLeft: firstInset() }}
+                      style={{ ...row, ...cell, gap: 4, paddingLeft: firstInset() }}
                     >
                       <If
                         when={compact || !pending()}
                         else={
                           <Button
                             title={"添加" + label + "参数"}
-                            label="＋"
+                            icon="add"
+                            size={14}
                             color={colors().blue}
                             style={{
                               height: 25,
-                              width: 25,
+                              width: 26,
                               paddingHorizontal: 0,
                             }}
                             onPress={() => refs.get(i())?.focus()}
@@ -250,7 +213,7 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                       >
                         {() => (
                           <ShareCheck
-                            size={16}
+                            size={15}
                             label={
                               pending()
                                 ? "启用新 " + label + " 参数"
@@ -276,77 +239,10 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                         label={nameLabel()}
                         value={value()}
                         bind={(v) => refs.set(i(), v)}
-                        change={(v) => {
-                          name(i(), v);
-                          editedName.set(true);
-                        }}
-                        blur={() => {
-                          const description = suggestedDescription();
-                          editedName.set(false);
-                          if (description) patch(i(), { description });
-                        }}
-                        onLayout={
-                          header
-                            ? (e) => headerWidth.set(e.bounds.size.width + 20)
-                            : undefined
-                        }
+                        change={(value) => name(i(), value)}
                         revealStart
                         style={fieldStyle}
                       />
-                      <If when={header}>
-                        {() => (
-                          <DropdownMenu
-                            align="end"
-                            margin={0}
-                            open={headerMenuOpen()}
-                            onOpenChange={(e) => headerMenuOpen.set(e.open)}
-                            popupStyle={{
-                              width: headerWidth(),
-                              maxHeight: 250,
-                              backgroundColor: colors().surface,
-                              borderWidth: 1,
-                              borderColor: colors().line,
-                              borderRadius: cornerRadius,
-                              padding: 4,
-                            }}
-                            trigger={
-                              <View
-                                accessibilityLabel={
-                                  "选择常用 Header 名称 " + (i() + 1)
-                                }
-                                style={{
-                                  width: 20,
-                                  height: 28,
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                }}
-                              >
-                                <DropdownArrow
-                                  open={headerMenuOpen()}
-                                  size={10}
-                                />
-                              </View>
-                            }
-                          >
-                            <Each of={headerNames}>
-                              {(entry) => (
-                                <DropdownItem
-                                  accessibilityLabel={entry()}
-                                  onSelect={() => {
-                                    name(i(), entry());
-                                    setTimeout(() => {
-                                      if (owns()) refs.get(i())?.focus();
-                                    }, 0);
-                                  }}
-                                  style={{ padding: 5 }}
-                                >
-                                  <Label wrap>{entry()}</Label>
-                                </DropdownItem>
-                              )}
-                            </Each>
-                          </DropdownMenu>
-                        )}
-                      </If>
                     </View>
                     <View style={cell}>
                       <If when={!pending()}>
@@ -375,13 +271,6 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
                                 </Label>
                               )}
                             </If>
-                            <If when={!!suggestedDescription()}>
-                              {() => (
-                                <Label wrap size={12} color={colors().blue}>
-                                  {caption(suggestedDescription()) + " · " + caption("内置说明")}
-                                </Label>
-                              )}
-                            </If>
                             <If when={!mobile()}>{actions}</If>
                           </>
                         }
@@ -406,52 +295,46 @@ export function DebugPairs(p: { w: Workspace; group: Group }) {
             }}
           </Each>
         </View>
-        <If when={group === "cookies"}>
+        <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+          <Button
+            id="cookie-manager"
+            label="Cookie管理器"
+            outline
+            bind={(v) => (opener = v)}
+            style={{ height: 35 }}
+            onPress={() => jar.set(w.environment())}
+          />
+          <Label wrap color={colors().muted}>
+            按项目与环境隔离，默认关闭
+          </Label>
+        </View>
+        <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+          <Label>参数表 Cookie 编码</Label>
+          <Choice
+            label="参数表 Cookie 编码"
+            value={r().cookieEncoding || "raw"}
+            options={encoding}
+            style={{
+              height: 36,
+              minWidth: 178,
+              borderWidth: 1,
+              borderRadius: cornerRadius,
+              borderColor: colors().edge,
+            }}
+            change={(cookieEncoding) => w.edit({ cookieEncoding })}
+          />
+        </View>
+        <Label wrap color={colors().muted}>
+          只作用于参数表，不重写显式 Cookie 请求头或 Cookie 管理器内容。
+        </Label>
+        <If when={jar() !== null && jar() === w.environment()}>
           {() => (
-            <>
-              <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-                <Button
-                  id="cookie-manager"
-                  label="Cookie管理器"
-                  outline
-                  bind={(v) => (opener = v)}
-                  style={{ height: 35 }}
-                  onPress={() => jar.set(w.environment())}
-                />
-                <Label wrap color={colors().muted}>
-                  按项目与环境隔离，默认关闭
-                </Label>
-              </View>
-              <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-                <Label>参数表 Cookie 编码</Label>
-                <Choice
-                  label="参数表 Cookie 编码"
-                  value={r().cookieEncoding || "raw"}
-                  options={encoding}
-                  style={{
-                    height: 36,
-                    minWidth: 178,
-                    borderWidth: 1,
-                    borderRadius: cornerRadius,
-                    borderColor: colors().edge,
-                  }}
-                  change={(cookieEncoding) => w.edit({ cookieEncoding })}
-                />
-              </View>
-              <Label wrap color={colors().muted}>
-                只作用于参数表，不重写显式 Cookie 请求头或 Cookie 管理器内容。
-              </Label>
-              <If when={jar() !== null && jar() === w.environment()}>
-                {() => (
-                  <CookieLibrary
-                    w={w}
-                    environment={jar()!}
-                    current={() => owns() && jar() === w.environment()}
-                    close={closeJar}
-                  />
-                )}
-              </If>
-            </>
+            <CookieLibrary
+              w={w}
+              environment={jar()!}
+              current={() => owns() && jar() === w.environment()}
+              close={closeJar}
+            />
           )}
         </If>
         <If when={dialog()}>

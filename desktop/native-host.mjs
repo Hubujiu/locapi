@@ -17,7 +17,6 @@ import { chooseImportDirectory } from "./native-import-directory.mjs";
 import { DOMParser } from "@xmldom/xmldom";
 import { inferSchemaFromXML } from "../src/shared/schema-inference.js";
 import { terminalLaunch } from "./terminal.mjs";
-import { generateJavaScriptModel, generateModelFiles, generatePythonModel } from "./model-code-languages.mjs";
 
 // These actions belong to the desktop window. The project service and its API
 // stay usable independently, including when several browsers share a project.
@@ -138,19 +137,9 @@ export async function openNativeHost({
         reply(res, 200, inferSchemaFromXML(source, DOMParser));
         return;
       }
-      if (url.pathname === "/api/desktop/generate-python") {
-        const args = await readArgs(req, 1024 * 1024 + 8192);
-        reply(res, 200, await generatePythonModel(args));
-        return;
-      }
-      if (url.pathname === "/api/desktop/generate-javascript") {
-        const args = await readArgs(req, 1024 * 1024 + 8192);
-        reply(res, 200, await generateJavaScriptModel(args));
-        return;
-      }
-      if (url.pathname === "/api/desktop/generate-model-files") {
-        const args = await readArgs(req, 1024 * 1024 + 8192);
-        reply(res, 200, await generateModelFiles(args));
+      if (url.pathname === "/api/desktop/form-code") {
+        const { formCode } = await import("./form-code.mjs");
+        reply(res, 200, await formCode(await readArgs(req, 1024 * 1024 + 8192)));
         return;
       }
       if (url.pathname === "/api/desktop/save-file") {
