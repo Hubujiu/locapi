@@ -267,13 +267,11 @@ export function DirectorySettings(p: {
         sourcePaneTestID="directory-description-source-pane"
         inputTestID="directory-description-text"
         inputLabel={caption("目录 Markdown 正文")}
-        inputPadding={28}
-        minInputHeight={120}
         inputStyle={{
           paddingHorizontal: 16,
           paddingVertical: 14,
-          fontSize: points(13),
-          lineHeight: points(21),
+          fontSize: 13,
+          lineHeight: 21,
         }}
         previewPaneTestID="directory-description-preview-pane"
         previewLabel={caption("说明预览")}

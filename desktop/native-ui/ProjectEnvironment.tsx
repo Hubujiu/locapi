@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, signal } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
@@ -341,9 +342,11 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                 />
               </View>
             </View>
-            <Label wrap style={{ fontFamily: "monospace" }}>
-              {JSON.stringify(env().variables || {}, null, 2)}
-            </Label>
+            <CodePreview
+              label="环境变量 JSON"
+              language="json"
+              value={JSON.stringify(env().variables || {}, null, 2)}
+            />
           </View>
         )}
       </Each>
@@ -360,9 +363,11 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         <Label wrap color={colors().muted}>
           同名值优先级依次为全局、环境和本次调试运行时。
         </Label>
-        <Label wrap style={{ fontFamily: "monospace" }}>
-          {JSON.stringify(w.project()?.globalVariables || {}, null, 2)}
-        </Label>
+        <CodePreview
+          label="全局变量 JSON"
+          language="json"
+          value={JSON.stringify(w.project()?.globalVariables || {}, null, 2)}
+        />
       </View>
       <View style={header()}>
         <Label bold size={16}>
@@ -436,16 +441,16 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                       ? "运行时变量（JSON）"
                       : "变量（JSON）"}
                   </Label>
-                  <Field
+                  <CodeField
                     id="environment-variables"
                     label="变量 JSON"
-                    multiline
+                    language="json"
                     value={source()}
                     change={source.set}
                     bind={(v) => {
                       if (kind() !== "environment") first = v;
                     }}
-                    style={{ height: 175, fontFamily: "monospace", padding: 8 }}
+                    style={{ height: 175, padding: 8 }}
                   />
                 </>
               )}

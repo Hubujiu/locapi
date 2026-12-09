@@ -1,7 +1,8 @@
+import { CodeField } from "./CodeEditor";
 import { signal, View } from "nsh";
 import { isJsonResponseType } from "../../src/shared/response-media.js";
 import { validateMockResponse } from "../../src/shared/response-example.js";
-import { Button, Field, Label, caption, colors, row } from "./controls";
+import { Button, Label, caption, colors, row } from "./controls";
 import { mockBorder } from "./MockConditions";
 import { MockHeaderForm } from "./RequestForm";
 import { ExpectationSettingsForm } from "./ExpectationSettingsForm";
@@ -219,10 +220,10 @@ export function MockResponseEditor(p: {
                     when={bodyTab() === "schema"}
                     else={
                       <View style={{ padding: 10 }}>
-                        <Field
+                        <CodeField
                           id="mock-response-example"
                           label={caption(draft().bodyEncoding === "base64" ? "Base64 示例正文" : "响应示例")}
-                          multiline
+                          language={draft().bodyEncoding === "base64" ? "text" : isJsonResponseType(draft().media) ? "json" : undefined}
                           value={
                             draft().schema === undefined
                               ? draft().body || ""
@@ -235,7 +236,7 @@ export function MockResponseEditor(p: {
                                 : { example: value },
                             )
                           }
-                          style={{ height: 170, fontFamily: "monospace" }}
+                          style={{ height: 170, }}
                         />
                       </View>
                     }
@@ -246,14 +247,13 @@ export function MockResponseEditor(p: {
                           when={draft().schema !== undefined}
                           else={
                             <View style={{ gap: 8, padding: 10 }}>
-                              <Field
+                              <CodeField
                                 label={draft().bodyEncoding === "base64" ? "Base64 示例正文" : "响应正文"}
-                                multiline
+                                language={draft().bodyEncoding === "base64" ? "text" : isJsonResponseType(draft().media) ? "json" : undefined}
                                 value={draft().body || ""}
                                 change={(body) => patch({ body })}
                                 style={{
                                   height: 132,
-                                  fontFamily: "monospace",
                                 }}
                               />
                               <If when={isJsonResponseType(draft().media)}>

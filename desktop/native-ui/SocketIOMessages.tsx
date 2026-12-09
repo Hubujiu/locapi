@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, signal, windowSize } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
@@ -229,10 +230,10 @@ export function SocketIOMessages(p: {
       </View>
       <View style={{ ...(narrow() ? {} : { flex: 1 }), gap: 6, minWidth: 0 }}>
         <Label>消息正文</Label>
-        <Field
+        <CodeField
           id="socketio-body"
           label="消息"
-          multiline
+          language={message().format === "JSON" ? "json" : "text"}
           disabled={p.locked}
           value={message().body}
           change={(v) => change({ body: v })}
@@ -360,9 +361,9 @@ export function SocketIOMessages(p: {
                 />
               </View>
               <Label>响应示例正文</Label>
-              <Field
+              <CodeField
                 label="响应示例正文"
-                multiline
+                language={message().response?.format === "JSON" ? "json" : "text"}
                 value={message().response?.body || ""}
                 change={(v) => updateResponse({ body: v })}
                 style={{ ...mono, height: 92 }}
@@ -403,9 +404,9 @@ export function SocketIOMessages(p: {
             }}
           >
             <Label>JSON Schema</Label>
-            <Field
+            <CodeField
               label="JSON Schema"
-              multiline
+              language="json"
               value={schemaText()}
               change={schemaText.set}
               style={{ ...mono, height: 200 }}

@@ -6,14 +6,15 @@ import {
   keymap,
   signal,
   windowSize,
-  type InputRef,
 } from "nsh";
+import type { EditorRef } from "nsh/base";
 import {
   httpScriptSnippets,
   scriptSnippetInsertion,
 } from "../../src/shared/http-script-snippet-model.js";
-import { Button, Field, Glyph, Label, colors, points, row } from "./controls";
+import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
 import { BodyEditor } from "./BodyEditor";
+import { CodeEditor, codeOffset, codeSelection } from "./CodeEditor";
 import { ShareWindow } from "./ShareWindow";
 import type { Workspace } from "./workspace";
 import {
@@ -81,12 +82,11 @@ export function ScriptDialog(p: {
           value={draft()}
           onInput={draft.set}
           owner={() => w.current()}
-          language="text"
+          language="javascript"
           font={13}
           line={21}
           lineNumbers={false}
           wrap={false}
-          decorations={[]}
           onFocus={() => focused.set(true)}
           onBlur={() => focused.set(false)}
           style={{
@@ -118,7 +118,7 @@ export function InlineScript(p: {
   phase: Phase;
   folded: boolean;
   fold: (next: boolean) => void;
-  bind?: (ref: InputRef) => void;
+  bind?: (ref: EditorRef) => void;
 }) {
   const w = p.w,
     id = w.selected(),
@@ -136,7 +136,7 @@ export function InlineScript(p: {
       "importedScriptTasks",
       "graphqlVariableTemplate",
     ].every((k) => r()[k] === undefined);
-  let input: InputRef | undefined,
+  let input: EditorRef | undefined,
     start = 0,
     end = 0,
     mounted = true;
@@ -166,7 +166,7 @@ export function InlineScript(p: {
     const position = () => {
       if (!owns() || text() !== textValue) return;
       input?.focus();
-      input?.setSelection(a, b);
+      if (input) codeSelection(input, textValue, a, b);
       start = a;
       end = b;
     };
@@ -246,8 +246,8 @@ export function InlineScript(p: {
       caret: change.start + change.replacement.length,
     };
     input.focus();
-    input.setSelection(change.start, change.end);
-    input.insertText(change.replacement);
+    codeSelection(input, source, change.start, change.end);
+    input.insert(change.replacement);
   }
   const tall = () => (snippets() && !p.folded && !compact() ? 149 : 116);
   return (
@@ -261,19 +261,26 @@ export function InlineScript(p: {
         paddingRight: !compact() && windowSize().width >= 1240 ? 24 : 0,
       }}
     >
-      <Field
-        id="script-code"
-        label={p.phase === "before" ? "前置脚本" : "后置脚本"}
-        multiline
-        bind={(v) => {
+      <CodeEditor
+        testID="script-code"
+        accessibilityLabel={caption(p.phase === "before" ? "前置脚本" : "后置脚本")}
+        language="javascript"
+        lineNumbers={false}
+        folding={false}
+        softWrap
+        ref={(v) => {
           input = v;
           p.bind?.(v);
         }}
         value={text()}
-        change={edit}
-        focus={() => focused.set(true)}
-        blur={() => focused.set(false)}
-        selection={(first, last) => {
+        onChange={({ value }) => edit(value)}
+        onFocus={() => focused.set(true)}
+        onBlur={() => focused.set(false)}
+        onSelectionChange={({ selections }) => {
+          const selection = selections.at(-1);
+          if (!selection) return;
+          const first = codeOffset(text(), selection.anchor);
+          const last = codeOffset(text(), selection.head);
           start = Math.min(first, last);
           end = Math.max(first, last);
         }}
@@ -289,9 +296,9 @@ export function InlineScript(p: {
           borderWidth: 1,
           borderColor: "transparent",
           borderRadius: 0,
-          padding: 8,
-          fontFamily: "monospace",
+          backgroundColor: colors().bg,
         }}
+        styles={{ content: { padding: 8 } }}
       />
       <If when={snippets()}>
         {() => (

@@ -159,7 +159,11 @@ test("one-shot 发送并保存响应 saves only that response while preserving a
 
   // Verify one response example was saved ("成功")
   await app.press("text:响应示例 (1)");
-  await app.waitFor("text:/\"name\": \"成功\"/");
+  await app.waitFor("id:example-choice-0 >> text:成功");
+  expect(JSON.parse(app.value("id:debug-example-body")!)).toEqual({
+    call: 1,
+    saved: true,
+  });
   expect(app.storage()["native.pref.after-send-example"]).toBe(undefined);
 
   // 2. Normal send afterwards must NOT auto-save a second example and shows reused timing

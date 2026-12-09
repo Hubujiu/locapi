@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { View, signal, windowSize } from "nsh";
 import { inferSchemaFromJSON } from "../../src/shared/schema-inference.js";
 import {
@@ -199,9 +200,8 @@ export function ResponseCapture(p: {
             <If
               when={detail() === "structure"}
               else={
-                <Field
+                <CodeField
                   label="响应内容"
-                  multiline
                   value={body()}
                   change={body.set}
                   style={editStyle()}
@@ -222,9 +222,9 @@ export function ResponseCapture(p: {
                   }
                 >
                   {() => (
-                    <Field
+                    <CodeField
                       label="JSON 数据结构"
-                      multiline
+                      language="json"
                       value={schema()}
                       change={schema.set}
                       style={editStyle()}
@@ -240,9 +240,9 @@ export function ResponseCapture(p: {
         {() => (
           <>
             <Label>响应头（JSON 对象）</Label>
-            <Field
+            <CodeField
               label="示例响应头 JSON"
-              multiline
+              language="json"
               value={headers()}
               change={headers.set}
               style={editStyle()}

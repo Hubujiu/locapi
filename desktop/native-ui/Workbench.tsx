@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import { WorkspaceTree } from "./WorkspaceTree";
 import { directoryDetails, saveDirectoryScopes } from "./directory-scopes";
@@ -2553,15 +2554,7 @@ export function Workbench(
                                   {(ex) => (
                                     <View style={{ gap: 5 }}>
                                       <Label bold>{ex().name}</Label>
-                                      <Label
-                                        wrap
-                                        style={{
-                                          fontFamily: "monospace",
-                                          userSelect: "text",
-                                        }}
-                                      >
-                                        {ex().body}
-                                      </Label>
+                                       <CodePreview label="响应示例" value={String(ex().body ?? "")} />
                                     </View>
                                   )}
                                 </Each>
@@ -2623,15 +2616,8 @@ export function Workbench(
                                   else={<CodeBlockSkeleton label="正在生成…" />}
                                 >
                                   {() => (
-                                    <Label
-                                      wrap
-                                      style={{
-                                        fontFamily: "monospace",
-                                        userSelect: "text",
-                                      }}
-                                    >
-                                      {curlError() || curlCode()}
-                                    </Label>
+                                    curlError() ? <Label wrap>{curlError()}</Label> :
+                                      <CodePreview label="cURL 预览" language="bash" value={curlCode()} />
                                   )}
                                 </If>
                               </Scroll>
@@ -2935,19 +2921,18 @@ export function Workbench(
               }}
             >
               <Label bold>{caption(fieldLabel)}</Label>
-              <Field
+              <CodeField
                 id="text-import-content"
                 label={caption(fieldLabel)}
                 placeholder={
                   curl ? "curl https://example.com/api" : caption("粘贴接口或 URL")
                 }
-                multiline
+                language={curl ? "bash" : undefined}
                 value={input()}
                 change={input.set}
-                bind={(v) => (editor = v)}
+                bind={(v) => (editor = v.node)}
                 style={{
                   height: Math.max(90, Math.min(256, windowSize().height - 226)),
-                  fontFamily: "monospace",
                   padding: 12,
                   backgroundColor: colors().panel,
                 }}

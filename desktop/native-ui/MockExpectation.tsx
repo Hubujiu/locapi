@@ -1,5 +1,5 @@
 import { cleanup, effect, signal, View } from "nsh";
-import { Editor } from "nsh/base";
+import { CodeEditor, CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   mockAutoDefinition,
@@ -131,7 +131,7 @@ function Preview(p: {
       <If
         when={error()}
         else={
-          <Editor
+          <CodeEditor
             testID="mock-preview-body"
             accessibilityLabel="Mock 返回预览"
             value={pretty()}
@@ -342,18 +342,16 @@ export function MockExpectation(p: {
                   else={<ResponseSchemaTable id="mock-structure-table" schema={current().schema} designResponse />}
                 >
                   {() => (
-                    <Field
+                    <CodeField
                       label={lastPreview()?.bodyEncoding === "base64"
                         ? "Base64 示例正文" : "Mock 响应正文"}
                       value={custom() ? current().body || "" : lastPreview()?.body || ""}
                       id={lastPreview()?.bodyEncoding === "base64" ? "mock-base64-body" : undefined}
                       readonly={!custom()}
                       change={(body) => patch({ body })}
-                      multiline
                       style={{
                         flex: 1,
                         minHeight: 108,
-                        fontFamily: "monospace",
                         borderWidth: 0,
                       }}
                     />

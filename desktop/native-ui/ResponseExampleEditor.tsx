@@ -35,7 +35,6 @@ export function ResponseExampleEditor(p: {
         wrap={p.expanded || p.language !== "json"}
         font={13}
         line={18}
-        decorations={[]}
         search={find.search()}
         onSearchChange={(event) => find.showResult(event.result)}
         onFind={p.openFind}

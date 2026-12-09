@@ -1,6 +1,7 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Picker, Scroll, View, cleanup, computed, effect, signal, windowSize } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
+import { CodeField, CodePreview } from "./CodeEditor";
 import {
   Button,
   Choice,
@@ -229,13 +230,20 @@ export function NamedQueries(p: { w: Workspace }) {
                     />
                   )}
                 </If>
-                <Field
-                  label={form() === "rename" ? "查询名称" : "响应示例正文"}
-                  multiline={form() === "response"}
-                  value={value()}
-                  change={value.set}
-                  style={{ height: form() === "response" ? 55 : 30 }}
-                />
+                <If
+                  when={form() === "response"}
+                  else={<Field label="查询名称" value={value()} change={value.set} style={{ height: 30 }} />}
+                >
+                  {() => (
+                    <CodeField
+                      label="响应示例正文"
+                      language={format() === "JSON" ? "json" : "text"}
+                      value={value()}
+                      change={value.set}
+                      style={{ height: 55 }}
+                    />
+                  )}
+                </If>
                 <View style={row}>
                   <Button
                     label={caption("取消")}
@@ -349,12 +357,11 @@ export function GraphQLDesignPreview(p: { w: Workspace }) {
                   <Label size={12} color={colors().secondary}>
                     {section().title}
                   </Label>
-                  <Label
-                    wrap
-                    style={{ fontFamily: "monospace", userSelect: "text" }}
-                  >
-                    {section().text}
-                  </Label>
+                  <CodePreview
+                    label={section().title}
+                    language={section().title === "Query" ? "graphql" : section().title === "Variables" ? "json" : "text"}
+                    value={section().text ?? ""}
+                  />
                 </View>
               )}
             </Each>

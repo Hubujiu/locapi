@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
@@ -263,14 +264,12 @@ function LoadReport(p: { w: Workspace; data: RecordData; logs: boolean }) {
             </If>
             <If when={showLogs()}>
               {() => (
-                <Label
+                <CodePreview
                   id="load-records"
-                  wrap
-                  size={12}
-                  style={{ fontFamily: "monospace", userSelect: "text" }}
-                >
-                  {JSON.stringify(p.data.results, null, 2)}
-                </Label>
+                  label="运行结果"
+                  language="json"
+                  value={JSON.stringify(p.data.results, null, 2)}
+                />
               )}
             </If>
           </View>
@@ -634,21 +633,20 @@ export function LoadWorkspace(p: {
                       label={caption("参数化 CSV 数据")}
                       labelWidth={setupLabelWidth()}
                     >
-                      <Field
+                      <CodeField
                         id="load-csv"
                         label="参数化 CSV 数据"
                         value={form().csv}
                         change={(csv) =>
                           update({ csv, file: "", dataEnabled: !!csv.trim() })
                         }
-                        multiline
+                        language="text"
                         disabled={disabled()}
                         placeholder={"id,name\n1,示例"}
                         style={{
                           height: 92,
                           marginBottom: 8,
                           maxWidth: 440,
-                          fontFamily: "monospace",
                         }}
                       />
                     </SetupRow>

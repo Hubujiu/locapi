@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, computed, signal, windowSize } from "nsh";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
@@ -533,15 +534,15 @@ export function TCPMethod(p: {
             </If>
             <If when={state.panel() === "after"}>
               {() => (
-                <Field
+                <CodeField
                   id="tcp-after"
                   label={caption("后置脚本（JavaScript）")}
-                  multiline
+                  language="javascript"
                     placeholder="console.log(wire.result);"
                   disabled={busy()}
                   value={state.after()}
                   change={(text) => write(() => state.after.set(text))}
-                  style={{ ...control(), height: 125, fontFamily: "monospace" }}
+                  style={{ ...control(), height: 125, }}
                 />
               )}
             </If>
@@ -566,14 +567,14 @@ export function TCPMethod(p: {
                       minWidth: 118,
                     }}
                   />
-                  <Field
+                  <CodeField
                     id="tcp-message-body"
                     label={caption(
                       hints[state.message().format]
                         ? "报文配置（JSON）"
                         : "请求正文",
                     )}
-                    multiline
+                    language={hints[state.message().format] ? "json" : undefined}
                     placeholder={hints[state.message().format] || ""}
                     value={state.message().body}
                     disabled={busy()}
@@ -585,7 +586,6 @@ export function TCPMethod(p: {
                     style={{
                       ...control(),
                       height: compact() ? 113 : 146,
-                      fontFamily: "monospace",
                     }}
                   />
                 </>

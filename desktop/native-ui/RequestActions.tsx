@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Scroll,
@@ -21,7 +22,7 @@ import {
   scriptURLModeNotice,
   scriptSandboxHelp,
 } from "../../src/shared/script-dialect-model.js";
-import { DropdownItem, DropdownMenu, Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+import { DropdownItem, DropdownMenu, Button, Choice, Glyph, Label, colors, row } from "./controls";
 import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
 import { InlineScript, ScriptDialog, type Phase } from "./RequestScript";
@@ -41,7 +42,7 @@ function AdvancedOperations(p: {
     original = w.current()?.[p.phase];
   const source = signal(JSON.stringify(original || [], null, 2)),
     error = signal("");
-  let input: InputRef | undefined;
+  let input: { focus(): void } | undefined;
   function apply() {
     try {
       if (
@@ -79,15 +80,14 @@ function AdvancedOperations(p: {
       focus={() => input?.focus()}
     >
       <Label>声明式操作 JSON</Label>
-      <Field
+      <CodeField
         label="声明式操作 JSON"
         bind={(v) => (input = v)}
-        multiline
+        language="json"
         value={source()}
         change={source.set}
         style={{
           height: Math.max(150, Math.min(330, windowSize().height * 0.45)),
-          fontFamily: "monospace",
         }}
       />
       <If when={!!error()}>
@@ -129,7 +129,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
     dbTicket = 0,
     addRef: ViewRef | undefined,
     expandRef: ViewRef | undefined,
-    scriptRef: InputRef | undefined;
+    scriptRef: ViewRef | undefined;
   cleanup(() => {
     live = false;
     ++dbTicket;
@@ -244,7 +244,7 @@ export function RequestActions(p: { w: Workspace; phase: Phase }) {
         folded.set(value);
       }}
       bind={(v) => {
-        scriptRef = v;
+        scriptRef = v.node;
       }}
     />
   );

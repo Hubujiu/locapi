@@ -3,6 +3,8 @@ import { formTemplateSource } from "../../src/shared/form-dynamic-model.js";
 import { endpointMethods } from "../../src/shared/http-methods.js";
 import { httpMethodColor } from "./http-method-colors";
 import { Picker, View, cleanup, signal, windowSize, type JSX } from "nsh";
+import type { EditorRef } from "nsh/base";
+import { CodeField } from "./CodeEditor";
 import { scriptDialectNotice } from "../../src/shared/script-dialect-model.js";
 import { Button, Choice, Field, Label, colors, options, row } from "./controls";
 import { AuthScope } from "./ProjectParameters";
@@ -406,7 +408,7 @@ function Rules(p: { f: HTTPForm; kind: "assertions" | "extract" }) {
 }
 export function PlanHTTPFields(p: { f: HTTPForm }) {
   const f = p.f;
-  let editor: any;
+  let editor: EditorRef | undefined;
   const field = (
     k: string,
     label: string,
@@ -459,12 +461,14 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
             >
               {() => (
                 <View style={{ gap: 8 }}>
-                  <Line
+                  <Label color={colors().secondary}>快照请求体</Label>
+                  <CodeField
                     label="快照请求体"
-                    long
                     bind={(v) => (editor = v)}
                     value={f.field("body", "")}
+                    language={f.field("bodyType", "none") === "json" ? "json" : undefined}
                     change={(v) => f.set("body", v)}
+                    style={{ height: 82 }}
                   />
                   <Section label="Raw Body 动态值">
                     {() => (
@@ -496,7 +500,7 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
                                     label="插入正文光标处"
                                     onPress={() => {
                                       editor?.focus();
-                                      editor?.insertText(token());
+                                      editor?.insert(token());
                                     }}
                                   />
                                   <Button

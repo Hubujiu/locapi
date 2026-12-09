@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, computed, effect, keymap, signal, windowSize, type JSX, type ViewRef } from "nsh";
 import { binaryExampleSize } from "../../src/shared/response-example.js";
@@ -1289,12 +1290,12 @@ export function DesignResponses(p: { w: Workspace }) {
             <Label size={12} color={colors().secondary}>
               响应头定义 JSON
             </Label>
-            <Field
+            <CodeField
               label="响应头定义 JSON"
-              multiline
+              language="json"
               value={headerText()}
               change={headerText.set}
-              style={{ height: 145, fontFamily: "monospace" }}
+              style={{ height: 145, }}
             />
             <If when={!!error()}>
               {() => (

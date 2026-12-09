@@ -11,11 +11,11 @@ import {
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { assertModelSchema } from "../../src/shared/model-edit.js";
 import { BodyEditor } from "./BodyEditor";
+import { sourceCodeLanguage } from "./CodeEditor";
 import { createEditorFind } from "./EditorFind";
 import { RawBodyDescriptions } from "./RawBodyDescriptions";
 import { RawHelper } from "./RawHelper";
 import { VisualSchema } from "./VisualSchema";
-import { codeMarks } from "./code-colors";
 import {
   Button,
   DropdownItem,
@@ -347,10 +347,9 @@ export function RawRequestBody(p: {
             id={p.design ? "design-body-code" : "body-code"}
             value={body()}
             owner={owner}
-            language={json() ? "json" : "text"}
+            language={json() ? "json" : sourceCodeLanguage(body())}
             font={12}
             line={16}
-            decorations={json() ? codeMarks(body(), "debug") : []}
             search={find.search()}
             onSearchChange={(event) => find.showResult(event.result)}
             onFind={() => findOpen.set(true)}

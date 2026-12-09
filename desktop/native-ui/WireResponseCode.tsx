@@ -1,7 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Clipboard, View, computed, signal } from "nsh";
-import { Editor } from "nsh/base";
-import { codeMarks } from "./code-colors";
+import { Clipboard, View, signal } from "nsh";
+import { CodeEditor } from "./CodeEditor";
 import { Button, Label, caption, colors, points, row } from "./controls";
 
 export function WireResponseCode(p: {
@@ -15,16 +14,13 @@ export function WireResponseCode(p: {
   copyable?: boolean;
 }) {
   const copied = signal(false);
-  const marks = computed(() => (p.json ? codeMarks(p.text, "response") : []));
   const editor = () => (
-    <Editor
+    <CodeEditor
       testID={p.id}
       accessibilityLabel={caption(p.label)}
       readOnly
       value={p.text}
       language={p.json ? "json" : "text"}
-      decorations={marks()}
-      highlighting={false}
       softWrap
       lineNumbers={false}
       folding={false}

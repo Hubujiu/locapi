@@ -287,11 +287,9 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
                 sourcePaneTestID="workspace-document-source"
                 inputTestID="workspace-document-text"
                 inputLabel="Markdown 正文"
-                inputPadding={32}
-                minInputHeight={small() ? 155 : available() - 64}
                 inputStyle={{
-                  fontSize: points(14),
-                  lineHeight: points(22),
+                   fontSize: 14,
+                   lineHeight: 22,
                   paddingHorizontal: 20,
                   paddingVertical: 16,
                 }}

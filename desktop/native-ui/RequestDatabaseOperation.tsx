@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { View, signal, windowSize } from "nsh";
 import { readDatabaseOperation } from "../../src/shared/database-operation-model.js";
 import { Choice, Field, Label, colors } from "./controls";
@@ -94,20 +95,22 @@ export function DatabaseOperationDialog(p: {
           style={{ height: 36, borderWidth: 1, borderColor: colors().edge }}
         />
         <Label>SQL / Redis或MongoDB查询JSON</Label>
-        <Field
+        <CodeField
           id="operation-db-sql"
           label="只读查询"
-          multiline
+          language="sql"
           value={sql()}
           change={sql.set}
-          style={{ height: 85, fontFamily: "monospace" }}
+          style={{ height: 85, }}
         />
         <Label>绑定参数JSON数组</Label>
-        <Field
+        <CodeField
           id="operation-db-parameters"
           label="绑定参数JSON数组"
+          language="json"
           value={parameters()}
           change={parameters.set}
+          style={{ height: 56 }}
         />
         <Label>结果JSON路径</Label>
         <Field label="结果JSON路径" value={path()} change={path.set} />

@@ -2,13 +2,13 @@ import {
   Scroll,
   View,
   cleanup,
-  signal,
   type ScrollEvent,
   type TextStyle,
   type ViewStyle,
   type WheelEvent,
 } from "nsh";
-import { Input } from "nsh/base";
+import type { EditorRef } from "nsh/base";
+import { BodyEditor } from "./BodyEditor";
 import { markdownTools } from "../../src/shared/design-markdown.js";
 import { documentCounts } from "../../src/shared/workspace-document-model.js";
 import { mirroredScrollTop } from "../../src/shared/workspace-scroll-model.js";
@@ -39,7 +39,6 @@ export function createMarkdownSync(opts: MarkdownSyncOptions) {
     source: { ref: null, top: opts.initialTop?.source || 0, body: 0, height: 0, expected: null },
     preview: { ref: null, top: opts.initialTop?.preview || 0, body: 0, height: 0, expected: null },
   };
-  const resetTick = signal(0);
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => {
     if (timer) clearTimeout(timer);
@@ -59,7 +58,7 @@ export function createMarkdownSync(opts: MarkdownSyncOptions) {
     const y = mirroredScrollTop(panes[from].top, range(from), range(to));
     if (Math.abs(y - panes[to].top) > 1) move(to, y);
   }
-  function scrolled(pane: MarkdownPane, e: ScrollEvent) {
+  function scrolled(pane: MarkdownPane, e: Pick<ScrollEvent, "size" | "contentSize" | "offset">) {
     if (!opts.active()) return;
     const info = panes[pane],
       expected = info.expected;
@@ -76,10 +75,6 @@ export function createMarkdownSync(opts: MarkdownSyncOptions) {
     const cur = panes.source.top;
     const y = Math.max(0, Math.min(range("source"), cur + delta));
     const remainder = delta - (y - cur);
-    if (y !== cur) {
-      move("source", y);
-      mirror("source");
-    }
     if (Math.abs(remainder) > 1) opts.onWheelOverflow?.(remainder);
   }
   function previewKey(key: string) {
@@ -106,7 +101,6 @@ export function createMarkdownSync(opts: MarkdownSyncOptions) {
     panes.preview.top = previewTop;
     panes.preview.body = 0;
     panes.preview.expected = null;
-    resetTick.set(resetTick() + 1);
   }
   function restore(optsRestore?: {
     delay?: number;
@@ -126,7 +120,7 @@ export function createMarkdownSync(opts: MarkdownSyncOptions) {
     }, optsRestore?.delay ?? 65);
   }
 
-  return { panes, resetTick, range, move, mirror, scrolled, wheel, previewKey, top, reset, restore };
+  return { panes, range, move, mirror, scrolled, wheel, previewKey, top, reset, restore };
 }
 
 export type MarkdownSync = ReturnType<typeof createMarkdownSync>;
@@ -183,7 +177,7 @@ export function MarkdownPreviewPane(p: {
 export function MarkdownSplitEditor(p: {
   sync: MarkdownSync;
   editor: {
-    bind: (node: any) => void;
+    bind: (node: EditorRef) => void;
     change: (value: string) => void;
     select: (start: number, end: number) => void;
     format: (action: string) => void;
@@ -198,8 +192,6 @@ export function MarkdownSplitEditor(p: {
   disabled?: boolean;
   compactPreview?: boolean;
   fixedPaneHeight?: number;
-  minInputHeight?: number;
-  inputPadding?: number;
   scrollableToolbar?: boolean;
   testID?: string;
   accessibilityLabel?: string;
@@ -215,11 +207,14 @@ export function MarkdownSplitEditor(p: {
   toolButtonStyle?: ViewStyle;
   onAction?: (action: string) => void;
   bindImageButton?: (v: any) => void;
-  bindInput?: (v: any) => void;
+  bindInput?: (v: EditorRef) => void;
   sourcePaneTestID: string;
   inputTestID: string;
   inputLabel: string;
-  inputStyle?: TextStyle;
+  inputStyle?: Pick<TextStyle, "padding" | "paddingHorizontal" | "paddingVertical"> & {
+    fontSize?: number;
+    lineHeight?: number;
+  };
   previewPaneTestID: string;
   previewLabel: string;
   previewContentStyle?: ViewStyle;
@@ -230,18 +225,8 @@ export function MarkdownSplitEditor(p: {
   linkId?: string;
   topId?: string;
 }) {
-  const sourceHeight = signal(0),
-    contentHeight = signal(0);
-  let lastReset = p.sync.resetTick();
   const mode = () => p.mode ?? "both";
   const tools = () => (p.includeImage ? markdownToolsWithImage : markdownTools);
-  const currentContentHeight = () => {
-    if (p.sync.resetTick() !== lastReset) {
-      lastReset = p.sync.resetTick();
-      return 0;
-    }
-    return contentHeight();
-  };
   const renderTools = () => (
     <Each of={tools()} key={(t) => t[0]}>
       {(t) => (
@@ -299,21 +284,9 @@ export function MarkdownSplitEditor(p: {
           flexDirection: p.stacked ? "column" : "row",
         }}
       >
-        <Scroll
+        <View
           testID={p.sourcePaneTestID}
-          ref={(v) => {
-            p.sync.panes.source.ref = v;
-          }}
-          onLayout={(e) => {
-            const h = e.bounds.size.height;
-            if (h > 0) {
-              p.sync.panes.source.height = h;
-              if (sourceHeight() !== h) sourceHeight.set(h);
-            }
-          }}
-          onScroll={(e) => {
-            if (mode() !== "preview") p.sync.scrolled("source", e);
-          }}
+          onWheel={p.sync.wheel}
           style={{
             height: p.fixedPaneHeight,
             maxHeight: p.fixedPaneHeight,
@@ -326,45 +299,46 @@ export function MarkdownSplitEditor(p: {
             borderColor: colors().line,
           }}
         >
-          <Input
-            multiline
-            testID={p.inputTestID}
-            accessibilityLabel={p.inputLabel}
-            ref={(v) => {
+          <BodyEditor
+            id={p.inputTestID}
+            label={p.inputLabel}
+            owner={() => p.inputTestID}
+            bind={() => {}}
+            bindNative={(v) => {
+              p.sync.panes.source.ref = {
+                scrollTo: ({ y }: { y: number }) => v.setScrollOffset({ x: 0, y }),
+              };
               p.editor.bind(v);
               p.bindInput?.(v);
             }}
-            readonly={p.disabled}
-            autoCapitalize="none"
-            autoCorrect={false}
+            readOnly={p.disabled}
+            language="markdown"
+            lineNumbers={false}
+            wrap
+            font={p.inputStyle?.fontSize ?? 13}
+            line={p.inputStyle?.lineHeight ?? 21}
             value={p.text}
-            onChange={(e) => p.editor.change(e.value)}
-            onSelectionChange={(e) => p.editor.select(e.start, e.end)}
+            onInput={p.editor.change}
+            onSelection={p.editor.select}
             onFocus={() => p.editor.focused.set(true)}
             onBlur={() => p.editor.focused.set(false)}
-            onWheel={p.sync.wheel}
-            onContentSizeChange={(e) => {
-              const h = Math.ceil(e.size.height) + (p.inputPadding ?? 28);
-              if (contentHeight() !== h) contentHeight.set(h);
-              p.sync.panes.source.body = Math.max(
-                h,
-                p.fixedPaneHeight ?? p.sync.panes.source.height,
-              );
+            onScroll={(e) => {
+              if (mode() !== "preview") p.sync.scrolled("source", e);
             }}
             style={{
-              flexShrink: 0,
-              minHeight: p.fixedPaneHeight,
-              height: Math.max(
-                currentContentHeight(),
-                p.fixedPaneHeight ?? (sourceHeight() || (p.minInputHeight ?? 120)),
-              ),
-              fontFamily: "monospace",
-              color: colors().text,
+              flex: 1,
+              minHeight: 0,
               backgroundColor: colors().bg,
-              ...p.inputStyle,
+            }}
+            styles={{
+              content: {
+                padding: p.inputStyle?.padding,
+                paddingHorizontal: p.inputStyle?.paddingHorizontal,
+                paddingVertical: p.inputStyle?.paddingVertical,
+              },
             }}
           />
-        </Scroll>
+        </View>
         <MarkdownPreviewPane
           sync={p.sync}
           source={p.preview}

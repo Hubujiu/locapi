@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Picker, View, cleanup, signal, windowSize, type JSX } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
@@ -780,28 +781,30 @@ export function DatabaseConnection(p: { w: Workspace; manage: () => void }) {
                 : "SQL"
           }
         >
-          <Field
+          <CodeField
             id="db-sql"
             label="查询内容"
-            multiline
+            language="sql"
             value={sql()}
             change={(v) => {
               edited();
               sql.set(v);
             }}
-            style={{ height: 72, padding: 8, fontFamily: "monospace" }}
+            style={{ height: 72, padding: 8, }}
           />
         </Pair>
         <If when={!nonSql()}>
           {() => (
             <Pair label="绑定参数 JSON">
-              <Field
+              <CodeField
                 label="绑定参数 JSON"
+                language="json"
                 value={parameters()}
                 change={(v) => {
                   edited();
                   parameters.set(v);
                 }}
+                style={{ height: 56 }}
               />
             </Pair>
           )}
@@ -884,13 +887,12 @@ export function DatabaseConnection(p: { w: Workspace; manage: () => void }) {
                   </View>
                 )}
               </If>
-              <Label
+              <CodePreview
                 id="db-result"
-                wrap
-                style={{ fontFamily: "monospace", userSelect: "text" }}
-              >
-                {result()!.raw}
-              </Label>
+                label="查询结果"
+                language="json"
+                value={result()!.raw}
+              />
             </View>
           )}
         </If>

@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { modelFolderPath, orderedModelItems } from "../../src/shared/model-folders.js";
@@ -1490,8 +1491,8 @@ export function DictionaryWorkspace(p: {
                             </Label>
                           )}
                         </If>
-                        <Field
-                          bind={(v) => (importField = v)}
+                        <CodeField
+                          bind={(v) => (importField = v.node)}
                           label="字典来源"
                           placeholder={format() === "json" ? '{"name": "姓名"}'
                             : format() === "mysql" ? "CREATE TABLE example (id INT NOT NULL);" : "name: 姓名"}
@@ -1500,8 +1501,8 @@ export function DictionaryWorkspace(p: {
                             source.set(value);
                             error.set("");
                           }}
-                          multiline
-                          style={{ height: format() === "kv" ? 162 : 190, fontFamily: "monospace" }}
+                          language={format() === "mysql" ? "sql" : format() === "json" ? "json" : "text"}
+                          style={{ height: format() === "kv" ? 162 : 190, }}
                         />
                         <If when={format() === "kv"}>
                           {() => (

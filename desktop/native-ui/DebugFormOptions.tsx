@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import {
   computed,
   cleanup,
@@ -420,12 +421,12 @@ export function FormConvertDialog(p: {
         ]}
         change={format.set}
       />
-      <Field
+      <CodeField
         label="转换来源"
         value={source()}
         bind={(ref) => (first = ref)}
         change={source.set}
-        multiline
+        language={format() === "json" ? "json" : "text"}
         style={{ height: 155 }}
         placeholder={
           format() === "json"

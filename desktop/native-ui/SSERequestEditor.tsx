@@ -7,6 +7,7 @@ import {
   sseRequestPanels,
 } from "../../src/shared/wire-http-model.js";
 import { WirePanelTabs } from "./WirePanelTabs";
+import { CodeField } from "./CodeEditor";
 import {
   Button,
   Field,
@@ -79,23 +80,38 @@ export function SSERequestEditor(p: {
     if (!["headers", "cookies", "authType", "authValue"].includes(key))
       tab.dirty.set(true);
   }
-  const editor = (key: keyof SSEFields, label: string, hint = "") => (
-    <Field
-      id={"sse-" + key}
-      label={caption(label)}
-      placeholder={hint}
-      value={fields()[key]}
-      change={(value) => change(key, value)}
-      disabled={tab.pending()}
-      multiline
-      style={{
-        height: compact() ? 128 : 147,
-        borderColor: colors().line,
-        fontFamily: "monospace",
-        textAlignVertical: "top",
-      }}
-    />
-  );
+  function editor(key: keyof SSEFields, label: string, hint = "") {
+    const size = () => ({ height: compact() ? 128 : 147, borderColor: colors().line });
+    const bodyLanguage = () => {
+      const type = fields().bodyType;
+      return type === "json" || type === "xml" ? type : "text";
+    };
+    if (key === "body" || key === "before" || key === "after")
+      return (
+        <CodeField
+          id={"sse-" + key}
+          label={caption(label)}
+          placeholder={hint}
+          value={fields()[key]}
+          language={key === "body" ? bodyLanguage() : "javascript"}
+          change={(value) => change(key, value)}
+          disabled={tab.pending()}
+          style={size()}
+        />
+      );
+    return (
+      <Field
+        id={"sse-" + key}
+        label={caption(label)}
+        placeholder={hint}
+        value={fields()[key]}
+        change={(value) => change(key, value)}
+        disabled={tab.pending()}
+        multiline
+        style={{ ...size(), fontFamily: "monospace", textAlignVertical: "top" }}
+      />
+    );
+  }
   function renderPanel() {
     switch (panel()) {
       case "auth":

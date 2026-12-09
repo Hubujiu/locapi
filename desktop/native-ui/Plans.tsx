@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, signal, windowSize, cleanup } from "nsh";
 import {
@@ -743,12 +744,12 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
               action="保存"
               submit={() => void saveJson()}
             >
-              <Field
+              <CodeField
                 label="计划 JSON"
                 value={text()}
-                multiline
+                language="json"
                 change={text.set}
-                style={{ height: 350, fontFamily: "monospace" }}
+                style={{ height: 350, }}
               />
               <Label color={colors().red} wrap>
                 {error()}

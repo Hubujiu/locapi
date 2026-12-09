@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal, View, windowSize, type JSX } from "nsh";
 import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
@@ -103,28 +104,20 @@ function AdvancedChecks(p: {
       focus={() => field?.focus()}
     >
       <Label>示例</Label>
-      <Label
-        wrap
-        size={12}
-        style={{
-          padding: 8,
-          fontFamily: "monospace",
-          backgroundColor: colors().panel,
-          userSelect: "text",
-        }}
-      >
-        {JSON.stringify(examples[p.group], null, 2)}
-      </Label>
-      <Field
+      <CodePreview
+        label="规则示例"
+        language="json"
+        value={JSON.stringify(examples[p.group], null, 2)}
+      />
+      <CodeField
         id="debug-rules-json"
         label="规则 JSON"
-        multiline
+        language="json"
         value={raw()}
         change={raw.set}
         bind={(v) => (field = v)}
         style={{
           height: Math.max(160, Math.min(270, windowSize().height * 0.37)),
-          fontFamily: "monospace",
         }}
       />
       <If when={!!error()}>

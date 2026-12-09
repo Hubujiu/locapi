@@ -1,6 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
-import { Scroll, Text, View, signal, windowSize, type ScrollRef } from "nsh";
+import { Scroll, View, signal, windowSize, type ScrollRef } from "nsh";
 import {
   httpRequestHeaderRows,
   httpResponseCookieFields,
@@ -17,6 +17,7 @@ import {
 import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { StaticResponse } from "./StaticResponse";
+import { CodePreview } from "./CodeEditor";
 import { SkeletonStatusPill } from "./Skeleton";
 import { EmptyState } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
@@ -39,19 +40,11 @@ const unsentSections = [
 ];
 export function ResultLiteral(p: { value: unknown }) {
   return (
-    <Text
-      style={{
-        fontFamily: "monospace",
-        color: colors().text,
-        fontSize: points(13),
-        lineHeight: points(20),
-        userSelect: "text",
-      }}
-    >
-      {typeof p.value === "string"
-        ? p.value
-        : (JSON.stringify(p.value, null, 2) ?? "")}
-    </Text>
+    <CodePreview
+      label="详情"
+      value={typeof p.value === "string" ? p.value : (JSON.stringify(p.value, null, 2) ?? "")}
+      styles={{ content: { padding: 0 } }}
+    />
   );
 }
 export function EmptyData(p: { message?: string }) {
@@ -518,7 +511,7 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
               </If>
               <Label size={12} color={colors().secondary}>{caption("请求URL")}</Label>
             </View>
-            <ResultLiteral value={details.url} />
+            <Label mono wrap style={{ userSelect: "text" }}>{details.url}</Label>
           </View>
           <If when={timingRows.length > 0}>
             {() => (

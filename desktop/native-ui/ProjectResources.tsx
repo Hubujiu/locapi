@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, Scroll, signal, computed, windowSize, cleanup } from "nsh";
 import { BodyEditor } from "./BodyEditor";
@@ -662,13 +663,13 @@ export function ProjectResources(p: {
                   when={mode() === "bulk"}
                   else={
                     <If when={key !== "functions"}>
-                      {() => <Field
+                      {() => <CodeField
                       label={caption("JSON 高级编辑")}
-                      multiline
+                      language="json"
                       bind={(v) => (first = v)}
                       value={source()}
                       change={source.set}
-                      style={{ height: 260, fontFamily: "monospace", padding: 8 }}
+                      style={{ height: 260, padding: 8 }}
                       />}
                     </If>
                   }
@@ -884,7 +885,7 @@ function EmbeddedFunctionForm(p: FunctionFormProps) {
         <Label size={12} color={colors().muted}>JS 代码</Label>
         <View style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius, backgroundColor: colors().subtle, overflow: "hidden" }}>
           <Label size={12} color={colors().blue} style={{ padding: 9, fontFamily: "monospace" }}>function {p.record.name}(text) {"{"}</Label>
-          <BodyEditor id="resource-input-body" label="函数主体" language="javascript" font={13} line={20} value={p.record.body} decorations={[]} wrap style={{ height: compact() ? 107 : 248, backgroundColor: colors().bg }} styles={{}} bind={() => {}} owner={() => p.record.name} onInput={(value) => p.update("body", value)} />
+          <BodyEditor id="resource-input-body" label="函数主体" language="javascript" font={13} line={20} value={p.record.body} wrap style={{ height: compact() ? 107 : 248, backgroundColor: colors().bg }} styles={{}} bind={() => {}} owner={() => p.record.name} onInput={(value) => p.update("body", value)} />
           <Label size={12} color={colors().blue} style={{ padding: 9, fontFamily: "monospace" }}>{"}"}</Label>
         </View>
       </View>
@@ -921,7 +922,7 @@ function FunctionForm(p: FunctionFormProps) {
             <Label size={11} color={colors().secondary}>JavaScript</Label>
           </View>
           <BodyEditor id="resource-input-body" label="函数主体" language="javascript" font={13} line={20}
-            value={p.record.body} decorations={[]} wrap style={{ height: compact() ? 112 : 252 }}
+            value={p.record.body} wrap style={{ height: compact() ? 112 : 252 }}
             styles={{}} bind={() => {}} owner={() => p.record.name} onInput={(value) => p.update("body", value)} />
         </View>
         <View style={{ ...panel(), width: compact() ? undefined : 252, padding: 11, gap: 8 }}>
@@ -930,9 +931,9 @@ function FunctionForm(p: FunctionFormProps) {
             <Label size={11} color={statusColor()}>{caption(status())}</Label>
           </View>
           <Label size={12} color={colors().secondary}>{caption("测试输入（JSON）")}</Label>
-          <Field id="resource-input-input" label={caption("测试输入（JSON）")} multiline
+          <CodeField id="resource-input-input" label={caption("测试输入（JSON）")} language="json"
             value={p.record.input} change={(value) => p.update("input", value)}
-            style={{ height: 52, padding: 7, fontFamily: "monospace" }} />
+            style={{ height: 52, padding: 7, }} />
           <View style={{ ...row, gap: 8, justifyContent: "space-between" }}>
             <Label size={12} color={colors().secondary}>{caption("测试输出")}</Label>
             <Button label={caption("测试函数")} outline disabled={p.testing} onPress={p.test} />

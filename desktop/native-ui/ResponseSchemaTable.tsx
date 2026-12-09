@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import {
   cleanup,
   computed,
@@ -389,8 +390,8 @@ function TypePicker(p: {
             </View>
             <If when={tab() === "basic"} else={
               <>
-                <Field id="schema-reference-source" label={caption("编辑源码")} value={source()} change={source.set} multiline
-                  style={{ flex: 1, fontFamily: "monospace" }} />
+                <CodeField id="schema-reference-source" label={caption("编辑源码")} value={source()} change={source.set} language="json"
+                  style={{ flex: 1, }} />
                 <If when={!!error()}>{() => <Label size={12} wrap color={colors().red}>{error()}</Label>}</If>
                 <Button label={caption("应用")} primary style={{ alignSelf: "flex-end" }} onPress={() => {
                   try { select(readResponseSchema(source())); }

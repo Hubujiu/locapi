@@ -1,3 +1,4 @@
+import { CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal, type JSX } from "nsh";
 import { Collapsible } from "nsh/base";
@@ -75,17 +76,10 @@ function Evidence(p: { label: string; value: unknown }) {
             backgroundColor: colors().subtle,
           }}
         >
-          <Label
-            wrap
-            mono
-            style={{
-              userSelect: "text",
-            }}
-          >
-            {typeof p.value === "string"
-              ? p.value
-              : JSON.stringify(p.value ?? null, null, 2)}
-          </Label>
+          <CodePreview
+            label={p.label}
+            value={typeof p.value === "string" ? p.value : JSON.stringify(p.value ?? null, null, 2)}
+          />
         </View>
       )}
     </Disclosure>

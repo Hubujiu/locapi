@@ -2165,16 +2165,19 @@ test("Markdown documents created from the sidebar can be edited, previewed and s
   await app.press("id:add-request");
   await app.press("text:Markdown");
   await app.waitFor("label:Markdown 正文");
-  await app.type("label:Markdown 正文", "# 原生文档\n\n工作区说明");
+  const snippet = '{"count":12}';
+  const markdown = "# 原生文档\n\n工作区说明\n\n```json\n" + snippet + "\n```";
+  await app.type("label:Markdown 正文", markdown);
   await app.press("text:预览");
   await app.waitFor("id:document-preview");
   expect(app.shows("text:原生文档")).toBe(true);
+  expect(app.value("id:document-preview >> label:json")).toBe(snippet);
+  await app.press("id:document-preview >> label:复制代码");
+  expect(app.clipboard()).toBe(snippet);
   await app.press("id:workspace-document-save");
   await app.waitFor("text:已保存到本地");
   const put = app.requests().find((r) => r.method === "PUT")!;
-  expect(JSON.parse(put.body!).documents[0].content).toBe(
-    "# 原生文档\n\n工作区说明",
-  );
+  expect(JSON.parse(put.body!).documents[0].content).toBe(markdown);
 });
 
 test("before and after actions keep their own scripts, preserve waits and send only on request", async () => {
@@ -2897,7 +2900,7 @@ test("recent versions preview the stored definition and bulk removal stays in th
     url: "https://example.test/users",
     mockConfig: { address: "path" },
     bodyType: "json",
-    body: "",
+    body: '{"name":"liu","count":12}',
     schema: {
       type: "object",
       required: ["count"],
@@ -2929,7 +2932,9 @@ test("recent versions preview the stored definition and bulk removal stays in th
     platform: "linux",
     reducedMotion: true,
     network: {
-      ...server({ configRevision: 1, _diskFingerprint: "initial" }),
+      ...server({ configRevision: 1, _diskFingerprint: "initial", requests: [
+        { ...request, body: definition.body },
+      ] }),
       ["GET " + base + "/recent-saved-definitions"]: { body: receipt },
       ["GET " +
       base +
@@ -2977,7 +2982,17 @@ test("recent versions preview the stored definition and bulk removal stays in th
   await app.waitFor("text:开发中");
   await app.waitFor("id:recent-preview-body-schema >> text:count");
   await app.waitFor("id:recent-preview-body-fields >> text:数量说明");
-  await app.waitFor("text:暂无示例");
+  const exampleCode = "id:recent-preview-example-code";
+  await app.waitFor(exampleCode);
+  expect(app.value(exampleCode)).toContain('"name": "liu"');
+  expect(app.viewStyle(exampleCode)?.backgroundColor).toBe(
+    app.viewStyle("id:recent-preview-body-schema")?.backgroundColor,
+  );
+  expect(app.viewStyle("id:recent-preview-example-title")?.backgroundColor).toBeUndefined();
+  const previewString = exampleCode + " >> text:/liu/";
+  const previewNumber = exampleCode + " >> text:/12/";
+  await app.waitUntil(() => app.spanStyle(previewString).color !== app.spanStyle(previewNumber).color);
+  const previewColors = [app.spanStyle(previewString).color, app.spanStyle(previewNumber).color];
   await app.waitFor("text:/preview-ok/");
   await app.press("id:recent-preview-example-1");
   await app.waitFor("id:recent-preview-response-empty >> text:暂无数据");
@@ -3026,6 +3041,10 @@ test("recent versions preview the stored definition and bulk removal stays in th
   await app.hover(rowPreview);
   await app.press(debugAction);
   await app.waitFor("id:url");
+  await app.press("id:param-body");
+  await app.waitFor("id:body-code");
+  await app.waitUntil(() => app.spanStyle("id:body-code >> text:/liu/").color === previewColors[0]);
+  expect(app.spanStyle("id:body-code >> text:/12/").color).toBe(previewColors[1]);
   await app.press("id:page-recent");
   await app.waitFor("label:预览 创建用户");
   await app.press("label:选择 创建用户");
@@ -5977,6 +5996,7 @@ test("native response examples keep invalid JSON, restore an unsaved preset and 
   await app.waitFor("id:debug-example-body");
   await app.press("id:response-example-array");
   expect(JSON.parse(app.value("label:响应示例 JSON")!)).toEqual([stored]);
+  await app.type("label:响应示例 JSON", "\n");
   await app.keyboard.press("escape");
   await app.clear("id:debug-example-body");
   await app.type("id:debug-example-body", "{");
@@ -7238,30 +7258,24 @@ test("native script snippets insert after the selected line with Unicode and CRL
   await app.keyboard.press("mod+home");
   await app.press("id:script-snippet-local-set");
   const inserted = 'pm.variables.set("exampleKey", "exampleValue");';
-  expect(app.value("id:script-code")).toBe(
-    "// 🌱已有行\r\n" + inserted + "\r\n// 保留第二行",
-  );
+  const edited = "// 🌱已有行\r\n" + inserted + "\r\n// 保留第二行";
+  const editorText = edited.replace(/\r\n/g, "\n");
+  expect(app.value("id:script-code")).toBe(editorText);
   await app.keyboard.press("mod+z");
-  expect(app.value("id:script-code")).toBe(source);
+  expect(app.value("id:script-code")).toBe(source.replace(/\r\n/g, "\n"));
   await app.keyboard.press("mod+shift+z");
-  expect(app.value("id:script-code")).toBe(
-    "// 🌱已有行\r\n" + inserted + "\r\n// 保留第二行",
-  );
+  expect(app.value("id:script-code")).toBe(editorText);
   await app.keyboard.press("mod+z");
-  expect(app.value("id:script-code")).toBe(source);
+  expect(app.value("id:script-code")).toBe(source.replace(/\r\n/g, "\n"));
   await app.press("id:script-snippet-local-set");
-  expect(app.value("id:script-code")).toBe(
-    "// 🌱已有行\r\n" + inserted + "\r\n// 保留第二行",
-  );
+  expect(app.value("id:script-code")).toBe(editorText);
   await app.press("id:script-snippets");
   expect(app.shows("id:script-snippet-local-get")).toBe(false);
   await app.press("label:展开脚本编辑器");
   await app.type("id:expanded-script-code", " discard");
   await app.keyboard.press("escape");
   await app.waitFor("id:share-window", { state: "gone" });
-  expect(app.value("id:script-code")).toBe(
-    "// 🌱已有行\r\n" + inserted + "\r\n// 保留第二行",
-  );
+  expect(app.value("id:script-code")).toBe(editorText);
   await app.press("id:param-after");
   await app.press("id:add-request-operation");
   await app.press("label:自定义脚本");
@@ -7284,7 +7298,7 @@ test("native script snippets insert after the selected line with Unicode and CRL
     app.requests().find((x) => x.method === "PUT")!.body!,
   ).requests[0];
   expect(saved.afterScript).toBe("// result");
-  expect(saved.beforeScript.includes(inserted)).toBe(true);
+  expect(saved.beforeScript).toBe(edited);
 });
 
 test("native database operation forms require explicit rebind and keep data editing independent from query execution", async () => {

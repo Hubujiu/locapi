@@ -1,8 +1,7 @@
 import { Clipboard, cleanup, effect, keymap, signal } from "nsh";
 import { caption, points } from "./controls";
+import { CodeEditor, codeLineEndings, codeOffset, codeSelection } from "./CodeEditor";
 import {
-  Editor,
-  type EditorPosition,
   type EditorProps,
   type EditorRef,
 } from "nsh/base";
@@ -15,8 +14,8 @@ type Props = {
   font: number;
   lineNumbers?: boolean;
   wrap?: boolean;
+  readOnly?: boolean;
   line: number;
-  decorations: NonNullable<EditorProps["decorations"]>;
   search?: EditorProps["search"];
   onSearchChange?: EditorProps["onSearchChange"];
   onFind?: () => void;
@@ -33,6 +32,7 @@ type Props = {
   onFocus?: () => void;
   onBlur?: () => void;
   onLayout?: EditorProps["onLayout"];
+  onScroll?: EditorProps["onScroll"];
 };
 
 export function BodyEditor(p: Props) {
@@ -43,30 +43,23 @@ export function BodyEditor(p: Props) {
     focused.set(false);
     editor = undefined;
   });
-  const position = (offset: number) => {
-    const lines = current.slice(0, offset).split("\n");
-    return { line: lines.length - 1, column: lines.at(-1)!.length };
-  };
   const bind = (control: EditorRef) => {
     editor = control;
     p.bindNative?.(control);
     p.bind({
       focus: () => control.focus(),
-      setSelection: (start, end) =>
-        control.setSelections([
-          { anchor: position(start), head: position(end) },
-        ]),
+      setSelection: (start, end) => codeSelection(control, current, start, end),
     });
   };
   effect(() => {
     const next = p.value;
     if (next !== current) {
       current = next;
-      editor?.setValue(next);
+      editor?.setValue(next.replace(/\r\n/g, "\n"));
     }
   });
   effect(() => {
-    if (!focused()) return;
+    if (!focused() || p.readOnly) return;
     const unbind = keymap.bind(
       {
         "mod+a": () => editor?.run("selectAll"),
@@ -83,12 +76,13 @@ export function BodyEditor(p: Props) {
     cleanup(unbind);
   });
   return (
-    <Editor
+    <CodeEditor
       ref={bind}
       testID={p.id || "body-code"}
       accessibilityLabel={caption(p.label || "请求正文")}
       defaultValue={p.value}
       language={p.language}
+      readOnly={p.readOnly}
       search={p.search}
       onSearchChange={p.onSearchChange}
       lineNumbers={p.lineNumbers ?? true}
@@ -103,25 +97,18 @@ export function BodyEditor(p: Props) {
       scrollBeyondLastLine={false}
       autoClose={false}
       autoIndent={false}
-      decorations={p.decorations}
-      highlighting={!p.decorations.length}
       style={p.style}
       styles={p.styles}
       onChange={({ value }) => {
-        if (value === current) return;
-        current = value;
-        p.onInput(value);
+        if (value === current.replace(/\r\n/g, "\n")) return;
+        current = codeLineEndings(value, current);
+        p.onInput(current);
       }}
       onSelectionChange={({ selections }) => {
         const selection = selections.at(-1);
         if (!selection || !p.onSelection) return;
-        const lines = current.split("\n");
-        const offset = (point: EditorPosition) =>
-          lines
-            .slice(0, point.line)
-            .reduce((sum, line) => sum + line.length + 1, point.column);
-        const anchor = offset(selection.anchor),
-          head = offset(selection.head);
+        const anchor = codeOffset(current, selection.anchor),
+          head = codeOffset(current, selection.head);
         p.onSelection(Math.min(anchor, head), Math.max(anchor, head));
       }}
       onFocus={() => {
@@ -133,6 +120,7 @@ export function BodyEditor(p: Props) {
         p.onBlur?.();
       }}
       onLayout={p.onLayout}
+      onScroll={p.onScroll}
     />
   );
 }

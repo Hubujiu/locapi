@@ -1,5 +1,5 @@
 import { Clipboard, View, computed, signal, windowSize } from "nsh";
-import { Editor } from "nsh/base";
+import { CodeEditor } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Button, Choice, Label, colors, row } from "./controls";
 import {
@@ -142,7 +142,7 @@ export function FormBulkEditor(p: {
               />
             </If>
           </View>
-          <Editor
+          <CodeEditor
             testID="form-bulk-source"
             accessibilityLabel="批量参数内容"
             value={source()}
@@ -153,6 +153,11 @@ export function FormBulkEditor(p: {
             language={format() === "pairs" ? "text" : "json"}
             lineNumbers
             softWrap
+            autoClose
+            autoIndent
+            activeLine
+            indentGuides
+            scrollBeyondLastLine
             style={{ flex: 1, minHeight: 0 }}
           />
           <View style={bar()}>

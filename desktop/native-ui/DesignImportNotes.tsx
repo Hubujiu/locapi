@@ -1,3 +1,4 @@
+import { CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
 import { normalizeImportedScriptTasks } from "../../src/shared/imported-script-source.js";
@@ -83,17 +84,7 @@ export function DesignImportNotes(p: { request: RecordData }) {
                         />
                         <If when={task() === entry().id}>
                           {() => (
-                            <Label
-                              wrap
-                              style={{
-                                fontFamily: "monospace",
-                                userSelect: "text",
-                                backgroundColor: colors().panel,
-                                padding: 8,
-                              }}
-                            >
-                              {entry().data}
-                            </Label>
+                            <CodePreview label="导入脚本源码" language="javascript" value={entry().data} />
                           )}
                         </If>
                       </View>

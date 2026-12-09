@@ -4,8 +4,9 @@ import {
   keymap,
   Picker,
   signal,
-  type InputRef,
 } from "nsh";
+import type { EditorRef } from "nsh/base";
+import { codeSelection } from "./CodeEditor";
 import { markdownEdit } from "../../src/shared/design-markdown.js";
 import {
   documentImageLimit,
@@ -24,7 +25,7 @@ export function documentTextEditor(
   initial: Range = { start: 0, end: 0 },
   remember?: (range: Range) => void,
 ) {
-  let input: InputRef | undefined,
+  let input: EditorRef | undefined,
     mounted = true,
     selection = initial;
   let ticket = 0,
@@ -52,7 +53,7 @@ export function documentTextEditor(
     const position = () => {
       if (!owns() || !input || value() !== text) return;
       input.focus();
-      input.setSelection(range.start, range.end);
+      codeSelection(input, text, range.start, range.end);
       select(range.start, range.end);
     };
     position();
@@ -124,8 +125,8 @@ export function documentTextEditor(
       next,
     };
     input.focus();
-    input.setSelection(start, end);
-    input.insertText(replacement);
+    codeSelection(input, before, start, end);
+    input.insert(replacement);
   }
   function format(action: string) {
     const patch = markdownEdit(action, value(), selection.start, selection.end);
@@ -189,7 +190,7 @@ export function documentTextEditor(
     revision.set(revision() + 1);
   }
   return {
-    bind: (node: InputRef) => {
+    bind: (node: EditorRef) => {
       input = node;
     },
     select,

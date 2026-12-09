@@ -8,7 +8,7 @@ import {
   signal,
   windowSize,
 } from "nsh";
-import { Editor } from "nsh/base";
+import { CodeEditor } from "./CodeEditor";
 import { strToU8, zipSync } from "fflate";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { formFileRepresentation } from "../../src/shared/form-field-types.js";
@@ -433,7 +433,7 @@ export function FormCodeDialog(
                 {error() || "正在生成代码…"}
               </Label>
             </If>
-            <Editor
+            <CodeEditor
               testID={p.previewId ?? prefix + "-model-code"}
               accessibilityLabel="模型代码"
               value={current()?.text ?? ""}
@@ -444,6 +444,8 @@ export function FormCodeDialog(
                   ? "c"
                   : language() === "schema"
                     ? "json"
+                    : language() === "scala3"
+                      ? "scala"
                     : language().startsWith("typescript")
                       ? "typescript"
                       : language()

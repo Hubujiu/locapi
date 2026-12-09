@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { Scroll, signal, View, windowSize } from "nsh";
 import {
   constraintFields,
@@ -229,11 +230,13 @@ export function MockValueMenu(p: {
         <If when={mode() === "fixed"}>
           {() => (
             <View style={{ gap: 6 }}>
-              <Field
+              <CodeField
                 label="固定 JSON 值"
+                language="json"
                 placeholder={p.type === "string" ? '"示例"' : "JSON"}
                 value={fixed()}
                 change={fixed.set}
+                style={{ height: 46 }}
               />
               <Button
                 label={caption("应用固定值")}
@@ -278,11 +281,13 @@ export function MockValueMenu(p: {
                       ]}
                       change={selectedFunction.set}
                     />
-                    <Field
+                    <CodeField
                       label="函数输入 JSON"
+                      language="json"
                       placeholder="null"
                       value={fixed()}
                       change={fixed.set}
+                      style={{ height: 46 }}
                     />
                     <Button
                       label={caption("应用函数")}
@@ -870,15 +875,14 @@ export function MockFieldSettings(p: {
           }
         >
           {() => (
-            <Field
+            <CodeField
               id="mock-field-source"
               label="字段 JSON Schema"
-              multiline
+              language="json"
               value={raw()}
               change={raw.set}
               style={{
                 height: Math.min(360, windowSize().height * 0.47),
-                fontFamily: "monospace",
               }}
             />
           )}

@@ -1,3 +1,4 @@
+import { CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
 import { cleanup, computed, Scroll, signal, View, windowSize, type JSX } from "nsh";
@@ -79,9 +80,11 @@ function CaseRunPreview(p: { result: RecordData }) {
       />
       <If when={full()}>
         {() => (
-          <Label wrap size={12} style={code()}>
-            {JSON.stringify(p.result, null, 2)}
-          </Label>
+          <CodePreview
+            label="完整结果"
+            language="json"
+            value={JSON.stringify(p.result, null, 2)}
+          />
         )}
       </If>
     </OriginSpringSurface>

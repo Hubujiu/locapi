@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal } from "nsh";
 import {
@@ -403,16 +404,15 @@ export function FolderActionDialog(p: {
             <Label wrap color={colors().muted}>
               {caption("目标目录")} · {folderDisplayPath(path, owner.settings)}
             </Label>
-            <Field
+            <CodeField
               id="folder-action-text"
               disabled={pending()}
               label={caption("粘贴接口/文本")}
-              multiline
               value={text()}
               change={text.set}
               bind={(v) => (first = v)}
               placeholder={caption("粘贴已复制的目录内容")}
-              style={{ height: 148, fontFamily: "monospace" }}
+              style={{ height: 148, }}
             />
           </>
         )}

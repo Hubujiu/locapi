@@ -1,12 +1,14 @@
-import { computed, openUrl, View, windowSize } from "nsh";
+import { Clipboard, cleanup, computed, openUrl, signal, View, windowSize } from "nsh";
 import {
   TextView,
   type TextViewBlock,
+  type TextViewCodeBlock,
   type TextViewDocument,
   type TextViewInline,
 } from "nsh/base";
 import { inlineImagePixels } from "../../src/shared/inline-image.js";
-import { caption, colors, points } from "./controls";
+import { Button, caption, colors, points } from "./controls";
+import { CodePreview } from "./CodeEditor";
 
 const allowedLink = (url: string) =>
   /^(https?:\/\/|mailto:|#)/i.test(url) && !/[\u0000-\u0020\u007f]/.test(url);
@@ -89,6 +91,39 @@ export function parseDocument(source: string): TextViewDocument {
     })),
   };
 }
+function DocumentCodeBlock(p: { block: TextViewCodeBlock }) {
+  const hovered = signal(false);
+  const copied = signal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(timer));
+  return (
+    <View
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
+      style={{ borderWidth: 1, borderColor: colors().line, borderRadius: 6, overflow: "hidden" }}
+    >
+      <CodePreview
+        label={p.block.language || "代码预览"}
+        value={p.block.code}
+        language={p.block.language}
+        softWrap={p.block.wrap ?? true}
+        styles={{ content: { padding: 12, paddingRight: 36 } }}
+      />
+      <Button
+        title={caption(copied() ? "已复制" : "复制代码")}
+        icon={copied() ? "check" : "copy-request"}
+        onPress={() => {
+          void Clipboard.write({ text: p.block.code });
+          copied.set(true);
+          clearTimeout(timer);
+          timer = setTimeout(() => copied.set(false), 1600);
+        }}
+        style={{ position: "absolute", top: 4, right: 4, opacity: hovered() ? 1 : 0.65 }}
+      />
+    </View>
+  );
+}
+
 export function DocumentPreview(p: {
   source: string;
   error?: (msg: string) => void;
@@ -97,7 +132,6 @@ export function DocumentPreview(p: {
 }) {
   const doc = computed(() => parseDocument(p.source));
   const wide = () => !p.compact && windowSize().width >= 1240;
-  const codeActions = () => [{ id: "copy", label: caption("复制代码") }];
   const nodes = new Map<string, any>();
   async function link(url: string) {
     if (!allowedLink(url)) return;
@@ -169,18 +203,6 @@ export function DocumentPreview(p: {
         fontFamily: "monospace",
         color: c.text,
       },
-      codeBlock: {
-        backgroundColor: c.subtle,
-        borderColor: c.line,
-        borderWidth: 1,
-        borderRadius: 6,
-      },
-      codeBlockCode: {
-        fontFamily: "monospace",
-        color: c.text,
-        fontSize: points(12),
-        lineHeight: points(19),
-      },
       blockquote: {
         borderColor: c.edge,
         borderLeftWidth: 3,
@@ -229,14 +251,21 @@ export function DocumentPreview(p: {
                     : 0,
             }}
           >
-            <TextView
-              document={{ blocks: [block()], footnotes: [] }}
-              selectable
-              codeBlockActions={codeActions()}
-              links="report"
-              onLinkPress={(e) => void link(e.url)}
-              styles={textStyles()}
-            />
+            <If
+              when={block().type === "codeBlock" ? (block() as TextViewCodeBlock) : null}
+              else={
+                <TextView
+                  document={{ blocks: [block()], footnotes: [] }}
+                  selectable
+                  renderCodeBlock={(value) => <DocumentCodeBlock block={value} />}
+                  links="report"
+                  onLinkPress={(e) => void link(e.url)}
+                  styles={textStyles()}
+                />
+              }
+            >
+              {(code) => <DocumentCodeBlock block={code()} />}
+            </If>
           </View>
         )}
       </Each>
@@ -245,7 +274,7 @@ export function DocumentPreview(p: {
           <TextView
             document={{ blocks: [], footnotes: doc().footnotes }}
             selectable
-            codeBlockActions={codeActions()}
+            renderCodeBlock={(block) => <DocumentCodeBlock block={block} />}
             links="report"
             onLinkPress={(e) => void link(e.url)}
             styles={textStyles()}

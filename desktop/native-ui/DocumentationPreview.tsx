@@ -2,6 +2,7 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
 import { Scroll, View, windowSize } from "nsh";
 import { DocumentPreview } from "./DocumentPreview";
+import { CodePreview } from "./CodeEditor";
 import {
   documentationParameterRows,
   documentationResponses,
@@ -66,20 +67,11 @@ function Table(p: { headings: string[]; rows: (string | number)[][] }) {
 }
 function Literal(p: { value: unknown }) {
   return (
-    <Label
-      wrap
-      size={12}
-      style={{
-        userSelect: "text",
-        fontFamily: "monospace",
-        lineHeight: 19.2,
-        padding: 14,
-      }}
-    >
-      {typeof p.value === "string"
-        ? p.value
-        : (JSON.stringify(p.value, null, 2) ?? "")}
-    </Label>
+    <CodePreview
+      label="代码预览"
+      value={typeof p.value === "string" ? p.value : (JSON.stringify(p.value, null, 2) ?? "")}
+      styles={{ content: { padding: 14 } }}
+    />
   );
 }
 function Markdown(p: { value: string; error?: (msg: string) => void }) {

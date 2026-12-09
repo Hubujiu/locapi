@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { signal, View } from "nsh";
 import {
   effectiveParameterDictionary,
@@ -174,12 +175,12 @@ export function DictionaryParameter(p: {
               <Label>必填</Label>
             </View>
             <Label>JSON Schema</Label>
-            <Field
+            <CodeField
               label="参数 JSON Schema"
-              multiline
+              language="json"
               value={raw()}
               change={raw.set}
-              style={{ height: 140, fontFamily: "monospace" }}
+              style={{ height: 140, }}
             />
           </View>
         }

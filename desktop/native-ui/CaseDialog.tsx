@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, signal, View, windowSize } from "nsh";
 import {
@@ -453,17 +454,16 @@ export function CaseDialog(p: {
             }
           >
             {() => (
-              <Field
+              <CodeField
                 id="case-snapshot"
                 label="独立请求快照"
-                multiline
+                language="json"
                 value={raw()}
                 change={raw.set}
                 disabled={blocked()}
                 style={{
                   flex: 1,
                   minHeight: 100,
-                  fontFamily: "monospace",
                   padding: 10,
                 }}
               />

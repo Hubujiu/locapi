@@ -1,9 +1,10 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, effect, signal, type JSX, type ViewRef } from "nsh";
 import { assertModelSchema } from "../../src/shared/model-edit.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import { componentSchemaReference } from "../../src/shared/schema-edit-model.js";
-import { Button, Field, Label, caption, colors, row } from "./controls";
+import { Button, Label, caption, colors, row } from "./controls";
 import {
   ResponseBodyHeader,
   ResponseSchemaToolDialog,
@@ -278,13 +279,13 @@ export function RequestSchema(p: {
             >
               {() => (
                 <View style={{ gap: 8, padding: 10 }}>
-                  <Field
+                  <CodeField
                     label="请求 JSON Schema"
                     id="request-schema-json"
                     value={raw()}
                     change={changeRaw}
-                    multiline
-                    style={{ height: 112, fontFamily: "monospace" }}
+                    language="json"
+                    style={{ height: 112, }}
                   />
                   <View style={{ ...row, gap: 6 }}>
                     <If

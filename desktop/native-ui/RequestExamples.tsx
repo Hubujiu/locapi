@@ -1,8 +1,8 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { VerticalResizeGrip } from "./VerticalResizeGrip";
 import {
   Scroll,
-  Text,
   View,
   cleanup,
   effect,
@@ -11,6 +11,7 @@ import {
   signal,
   windowSize,
 } from "nsh";
+import type { EditorRef } from "nsh/base";
 import {
   debugExampleChoices,
   editableDebugExample,
@@ -21,7 +22,7 @@ import {
 } from "../../src/shared/http-debug-example-model.js";
 import { validateMockResponse } from "../../src/shared/response-example.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
-import { DropdownPopover, Button, Field, Label, colors, points, row } from "./controls";
+import { DropdownPopover, Button, Field, Label, colors, row } from "./controls";
 import { adjacentTab } from "./DesignTabs";
 import { projectFormDepth } from "./ProjectDialog";
 import { ShareWindow } from "./ShareWindow";
@@ -37,7 +38,7 @@ function ExampleArrayEditor(p: { w: Workspace }) {
     owner = "",
     id = "",
     opener: any,
-    field: any;
+    field: EditorRef | undefined;
   function begin() {
     owner = w.project()!.id;
     id = w.selected();
@@ -47,6 +48,10 @@ function ExampleArrayEditor(p: { w: Workspace }) {
     edit.set(true);
   }
   function close() {
+    // Release both the editor and its host before returning focus to the page.
+    field?.blur();
+    field?.node.blur();
+    field = undefined;
     edit.set(false);
     setTimeout(() => opener?.focus(), 0);
   }
@@ -93,6 +98,7 @@ function ExampleArrayEditor(p: { w: Workspace }) {
             title="编辑响应示例"
             framed
             form
+            splitEditor
             height={505}
             width={720}
             close={close}
@@ -100,16 +106,13 @@ function ExampleArrayEditor(p: { w: Workspace }) {
             action="确定"
             focus={() => field?.focus()}
           >
-            <Field
+            <CodeField
               label="响应示例 JSON"
-              multiline
+              language="json"
               value={raw()}
               change={raw.set}
               bind={(v) => (field = v)}
-              style={{
-                height: Math.min(302, windowSize().height * 0.46),
-                fontFamily: "monospace",
-              }}
+              style={{ flex: 1, minHeight: 0 }}
             />
             <If when={!!error()}>
               {() => (
@@ -290,16 +293,7 @@ export function GraphQLExamples(p: { w: Workspace }) {
               <Label bold>
                 {example().name} · {example().status}
               </Label>
-              <Text
-                style={{
-                  userSelect: "text",
-                  fontFamily: "monospace",
-                  fontSize: points(13),
-                  color: colors().text,
-                }}
-              >
-                {String(example().body ?? "")}
-              </Text>
+              <CodePreview label="响应示例正文" value={String(example().body ?? "")} />
             </View>
           )}
         </Each>
@@ -464,10 +458,10 @@ export function DebugExamples(p: { w: Workspace }) {
             height: height(),
           }}
         >
-          <Field
+          <CodeField
             id="debug-example-body"
             label="响应示例正文"
-            multiline
+            language={editableMedia(rowData()) === "json" ? "json" : undefined}
             readonly={!editable() && !preset()}
             value={invalid()?.body ?? rowData()?.body ?? ""}
             placeholder={
@@ -483,7 +477,6 @@ export function DebugExamples(p: { w: Workspace }) {
             cancel={invalid() ? undo : undefined}
             style={{
               height: "100%",
-              fontFamily: "monospace",
               paddingHorizontal: 10,
               paddingVertical: 8,
               borderColor: invalid() ? colors().red : colors().line,

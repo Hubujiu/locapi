@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { Scroll, View, cleanup, effect, signal, windowSize } from "nsh";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
@@ -727,9 +728,11 @@ export function ProtocolEditor(p: {
     padding: 8,
   });
   const receipt = () => (
-    <Label wrap style={{ fontFamily: "monospace", userSelect: "text" }}>
-      {t.output() ? JSON.stringify(t.output(), null, 2) : ""}
-    </Label>
+    <CodePreview
+      label="协议响应"
+      language="json"
+      value={t.output() ? JSON.stringify(t.output(), null, 2) : ""}
+    />
   );
   const unaryResponse = () => {
     const result = () => t.output();
@@ -792,9 +795,11 @@ export function ProtocolEditor(p: {
                     {() => (
                       <Each of={messages()}>
                         {(message) => (
-                          <Label wrap style={{ fontFamily: "monospace", userSelect: "text" }}>
-                            {JSON.stringify(message(), null, 2)}
-                          </Label>
+                          <CodePreview
+                            label="消息内容"
+                            language="json"
+                            value={JSON.stringify(message(), null, 2)}
+                          />
                         )}
                       </Each>
                     )}
@@ -842,15 +847,15 @@ export function ProtocolEditor(p: {
         {() => (
           <View style={{ gap: 7 }}>
             <Label bold>{caption("Proto 定义")}</Label>
-            <Field
+            <CodeField
               label={caption("Proto 定义")}
-              multiline
+              language="proto"
               value={def().proto || ""}
               change={(proto) => {
                 t.services.set([]);
                 edit({ proto, schema: undefined });
               }}
-              style={{ height: 100, fontFamily: "monospace", backgroundColor: colors().panel }}
+              style={{ height: 100, backgroundColor: colors().panel }}
             />
             <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
               <Button
@@ -978,14 +983,14 @@ export function ProtocolEditor(p: {
                 <View style={{ gap: 10, paddingVertical: 7 }}>
                   <View style={{ gap: 5 }}>
                     <Label bold>{caption("临时 Metadata（JSON 数组）")}</Label>
-                    <Field
+                    <CodeField
                       id="grpc-unary-metadata"
                       label={caption("临时 Metadata（JSON 数组）")}
                       placeholder="[]"
-                      multiline
+                      language="json"
                       value={runtimeMetadata()}
                       change={runtimeMetadata.set}
-                      style={{ fontFamily: "monospace", height: 55 }}
+                      style={{ height: 55 }}
                     />
                   </View>
                   <View style={{ ...row, flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
@@ -1022,13 +1027,13 @@ export function ProtocolEditor(p: {
       <If when={t.type !== "sse"}>
         {() => (
           <View style={{ ...row, gap: 6 }}>
-            <Field
+            <CodeField
               label={caption("消息")}
-              multiline
+              language={t.type === "grpc" ? "json" : undefined}
               placeholder={t.type === "grpc" ? "JSON 请求消息" : "消息内容"}
               value={t.text()}
               change={t.text.set}
-              style={{ flex: 1, height: 72, fontFamily: "monospace" }}
+              style={{ flex: 1, height: 72, }}
             />
             <If when={t.type !== "grpc"}>
               {() => (

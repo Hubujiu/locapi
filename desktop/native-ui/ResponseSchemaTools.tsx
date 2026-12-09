@@ -1,8 +1,8 @@
 import { signal, View, type JSX, type ViewRef } from "nsh";
-import { Editor } from "nsh/base";
+import { CodeEditor, CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { inferSchemaFromJSON } from "../../src/shared/schema-inference.js";
-import { Button, Choice, Field, Label, caption, colors, points, row } from "./controls";
+import { Button, Choice, Label, caption, colors, points, row } from "./controls";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { segmentedTabsWidth } from "./SegmentedTabs";
 import { MockHoverAction, mockBorder, mockChoices } from "./MockConditions";
@@ -280,7 +280,7 @@ export function ResponseSchemaToolDialog(p: {
       !!Object.keys(schema.properties || {}).length || (!!schema.type && schema.type !== "object");
   };
   const SampleEditor = () => (
-    <Editor
+    <CodeEditor
       testID={previewEditorId()}
       accessibilityLabel={caption(p.previewHeading || "响应预览")}
       value={p.previewText || ""}
@@ -321,13 +321,13 @@ export function ResponseSchemaToolDialog(p: {
     >
       <If when={p.tool === "raw"}>
         {() => (
-          <Field
+          <CodeField
             id={p.idPrefix + "-raw-input"}
             label={p.schemaLabel ?? "响应 JSON Schema"}
             value={raw()}
             change={raw.set}
-            multiline
-            style={{ ...codeBoxStyle, height: 320, fontFamily: "monospace" }}
+            language="json"
+            style={{ ...codeBoxStyle, height: 320, }}
           />
         )}
       </If>
@@ -413,21 +413,21 @@ export function ResponseSchemaToolDialog(p: {
                 onPress={() => guard(infer)}
               />
             </View>
-            <Field
+            <CodeField
               id={p.idPrefix + "-import-source"}
               label="待导入内容"
+              language={format() === "ddl" ? "sql" : format() === "xml" ? "xml" : "json"}
               placeholder={caption("粘贴 JSON、XML、JSON Schema 或建表 SQL")}
               value={source()}
               change={(input) => {
                 source.set(input);
                 inferred.set(undefined);
               }}
-              multiline
-              style={{ height: 142, fontFamily: "monospace" }}
+              style={{ height: 142, }}
             />
             <If when={inferred() !== undefined}>
               {() => (
-                <Editor
+                <CodeEditor
                   accessibilityLabel="导入预览"
                   value={dumpJson(inferred())}
                   language="json"

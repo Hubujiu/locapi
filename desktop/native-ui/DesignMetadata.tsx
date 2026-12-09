@@ -1,5 +1,7 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, effect, signal, windowSize } from "nsh";
+import type { EditorRef } from "nsh/base";
+import { codeSelection } from "./CodeEditor";
 import { documentTextEditor } from "./document-edit";
 import { directoryOptions } from "../../src/shared/folder-tree.js";
 import {
@@ -44,7 +46,7 @@ export function DesignMetadata(p: {
   w: Workspace;
   scrollCanvas?: (dy: number) => void;
   height?: number;
-  bindInput?: (input: any) => void;
+  bindInput?: (input: EditorRef) => void;
 }) {
   const w = p.w,
     r = () => w.current()!,
@@ -57,7 +59,7 @@ export function DesignMetadata(p: {
   const opened = signal(false),
     linked = signal(true);
   let id = "",
-    input: any,
+    input: EditorRef | undefined,
     selection = { start: 0, end: 0 },
     focusTimer: ReturnType<typeof setTimeout> | undefined;
   const markdown = documentTextEditor(
@@ -110,7 +112,7 @@ export function DesignMetadata(p: {
     focusTimer = setTimeout(() => {
       if (w.current()?.id === owner && opened()) {
         input?.focus();
-        input?.setSelection(start, end);
+        if (input) codeSelection(input, r()?.description || "", start, end);
       }
     }, 45);
   }
@@ -257,8 +259,7 @@ export function DesignMetadata(p: {
                     : "design-description"
                 }
                 inputLabel="接口详细说明"
-                inputPadding={16}
-                inputStyle={{ fontSize: points(13), padding: 8 }}
+                inputStyle={{ fontSize: 13, padding: 8 }}
                 previewPaneTestID="design-markdown-preview"
                 previewLabel="说明预览"
                 previewContentStyle={{ padding: 8 }}

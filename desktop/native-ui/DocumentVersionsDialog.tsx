@@ -1,6 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, Scroll, signal, View } from "nsh";
-import { Editor } from "nsh/base";
+import { CodeEditor } from "./CodeEditor";
 import { Button, Field, Label, caption, colors, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import { EmptyState, TextDiff } from "./primitives";
@@ -506,7 +506,7 @@ export function DocumentVersionsDialog(p: {
                   <If
                     when={diffMode()}
                     else={
-                      <Editor
+                      <CodeEditor
                         testID="doc-version-content"
                         accessibilityLabel={caption("版本正文")}
                         value={String(current().content ?? "")}

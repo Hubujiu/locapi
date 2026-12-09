@@ -8,6 +8,7 @@ import {
   type TextViewDocument,
 } from "nsh/base";
 import { Label, colors, points } from "./controls";
+import { CodePreview } from "./CodeEditor";
 import {
   previewTable,
   previewTableTags,
@@ -143,7 +144,9 @@ function ResponseText(p: { document: TextViewDocument; header?: boolean }) {
       document={p.document}
       selectable
       links="report"
-      codeBlockActions={[]}
+      renderCodeBlock={(block) => (
+        <CodePreview label={block.language || "代码预览"} language={block.language} value={block.code} />
+      )}
       renderImage={() => null}
       renderCustom={(node) =>
         node.name === "table" ? (

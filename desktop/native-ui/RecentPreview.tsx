@@ -2,9 +2,7 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
   Scroll,
-  Text,
   View,
-  colorScheme,
   computed,
   signal,
   type Bounds,
@@ -12,6 +10,7 @@ import {
 } from "nsh";
 import { stripComments } from "jsonc-parser";
 import { Button, Field, Label, caption, colors, row } from "./controls";
+import { CodePreview } from "./CodeEditor";
 import { DesignHeading } from "./DesignMetadata";
 import { DesignTabs } from "./DesignTabs";
 import { SidePanel } from "./SidePanel";
@@ -21,7 +20,6 @@ import { UnderlineTabs } from "./UnderlineTabs";
 import { Badge, MethodBadge } from "./primitives";
 import { rawBodySchema } from "./raw-body-json";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
-import { jsonTokens } from "../../src/shared/code-format.js";
 import {
   httpRequestHeaderRows,
   httpResponseHeaderRows,
@@ -65,59 +63,16 @@ function pairs(value: any): [string, any][] {
       .map((item) => [item.key, item.value]);
   return Object.entries(value || {});
 }
-function Code(p: { value: unknown }) {
-  const spans = computed(() => {
-    const raw = text(p.value),
-      formatted = prettyResponseJSON(raw);
-    const plain = [
-      { value: formatted ?? (raw || caption("暂无数据")), type: "" },
-    ];
-    if (formatted === null || formatted.length > 32000) return plain;
-    const parts: { value: string; type: string }[] = [];
-    let end = 0;
-    for (const t of jsonTokens(formatted)) {
-      if (parts.length > 2048) return plain;
-      if (t.start > end)
-        parts.push({ value: formatted.slice(end, t.start), type: "" });
-      parts.push({ value: formatted.slice(t.start, t.end), type: t.type });
-      end = t.end;
-    }
-    if (end < formatted.length)
-      parts.push({ value: formatted.slice(end), type: "" });
-    return parts;
-  });
-  const hues: Record<string, string[]> = {
-    key: ["#9f2d52", "#f472b6"],
-    string: ["#0f766e", "#6ee7b7"],
-    number: ["#6d28d9", "#c4b5fd"],
-    literal: ["#1d4ed8", "#7dd3fc"],
-  };
+function Code(p: { value: unknown; id?: string; label?: string }) {
+  const raw = computed(() => text(p.value));
+  const formatted = computed(() => prettyResponseJSON(raw()));
   return (
-    <Label
-      wrap
-      style={{
-        fontFamily: "monospace",
-        userSelect: "text",
-        paddingVertical: 10,
-        paddingHorizontal: 12,
-        lineHeight: 19,
-        backgroundColor: colors().panel,
-      }}
-    >
-      <Each of={spans()}>
-        {(part) => (
-          <Text
-            style={{
-              color:
-                hues[part().type]?.[colorScheme() === "dark" ? 1 : 0] ||
-                colors().text,
-            }}
-          >
-            {part().value}
-          </Text>
-        )}
-      </Each>
-    </Label>
+    <CodePreview
+      id={p.id}
+      label={p.label ?? "代码预览"}
+      value={formatted() ?? (raw() || caption("暂无数据"))}
+      language={formatted() === null ? "text" : "json"}
+    />
   );
 }
 function PairTable(p: { items: [string, any][] }) {
@@ -347,10 +302,11 @@ function SchemaPreview(p: { schema: any; example: unknown; narrow: boolean }) {
       }}
     >
       <Label
+        id={example ? "recent-preview-example-title" : undefined}
         bold
         size={12}
         style={{
-          backgroundColor: colors().panel,
+          backgroundColor: example ? undefined : colors().panel,
           paddingHorizontal: 12,
           paddingVertical: 8,
         }}
@@ -366,6 +322,7 @@ function SchemaPreview(p: { schema: any; example: unknown; narrow: boolean }) {
         testID="recent-preview-body-schema"
         style={{
           ...previewSurface(),
+          backgroundColor: colors().bg,
           flexDirection: p.narrow ? "column" : "row",
           minHeight: p.narrow ? undefined : 184,
         }}
@@ -428,7 +385,9 @@ function SchemaPreview(p: { schema: any; example: unknown; narrow: boolean }) {
             when={p.example != null && p.example !== ""}
             else={<EmptyData message="暂无示例" />}
           >
-            {() => <Code value={p.example} />}
+            {() => (
+              <Code id="recent-preview-example-code" label="示例" value={p.example} />
+            )}
           </If>,
           true,
         )}

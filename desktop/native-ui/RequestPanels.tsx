@@ -13,7 +13,8 @@ import {
   type ViewRef,
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
-import { Dialog, Editor } from "nsh/base";
+import { Dialog } from "nsh/base";
+import { CodeEditor, CodePreview } from "./CodeEditor";
 import { confirmDialog, confirmDialogOpen } from "./ConfirmDialog";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { requestCodeTargets } from "../../src/shared/request-code-targets.js";
@@ -213,7 +214,7 @@ function CodePanel(p: { w: Workspace; close: () => void }) {
             }
           >
             {() => (
-              <Editor
+              <CodeEditor
                 testID="request-code-output"
                 accessibilityLabel={caption("生成的请求代码")}
                 value={code()}
@@ -314,9 +315,17 @@ function VersionChanges(p: {
         <Label size={11} bold color={colors().secondary}>
           {comparisonVersionLabel(version)}
         </Label>
-        <Label wrap mono style={{ userSelect: "text" }}>
-          {data === undefined ? caption("未设置") : JSON.stringify(data, null, 2)}
-        </Label>
+        {data === undefined ? (
+          <Label>{caption("未设置")}</Label>
+        ) : (
+          <CodePreview
+            label="版本字段内容"
+            value={JSON.stringify(data, null, 2)}
+            language="json"
+            style={{ backgroundColor: "transparent" }}
+            styles={{ content: { padding: 0 } }}
+          />
+        )}
       </View>
     );
   }
@@ -733,7 +742,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                 }
               >
                 {() => (
-                  <Editor
+                  <CodeEditor
                     accessibilityLabel={caption("接口版本定义")}
                     value={JSON.stringify(definition(), null, 2)}
                     language="json"

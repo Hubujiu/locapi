@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, computed, signal, windowSize, type JSX } from "nsh";
 import {
@@ -652,9 +653,9 @@ export function VisualSchema(p: {
                           )}
                         </If>
                         <Label>示例（JSON）</Label>
-                        <Field
+                        <CodeField
                           label="字段示例 JSON"
-                          multiline
+                          language="json"
                           style={{ height: 68 }}
                           value={form()!.example}
                           change={(example) => update({ example })}

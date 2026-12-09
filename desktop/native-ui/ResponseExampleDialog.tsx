@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { View, signal, windowSize } from "nsh";
 import { editResponseExample } from "../../src/shared/response-example.js";
 import { exampleMedia } from "../../src/shared/design-response-model.js";
@@ -125,23 +126,22 @@ export function ResponseExampleDialog(p: {
           {() => <Label size={12} color={colors().muted} wrap>{p.media}</Label>}
         </If>
       </View>
-      <Field
+      <CodeField
         label={binary ? "Base64 示例正文" : "响应内容"}
-        multiline
+        language={binary ? "text" : undefined}
         value={body()}
         change={body.set}
         style={{
           height: windowSize().height < 560 ? 95 : scope ? 123 : 145,
-          fontFamily: "monospace",
         }}
       />
       <Label>响应头（JSON 对象）</Label>
-      <Field
+      <CodeField
         label="示例响应头 JSON"
-        multiline
+        language="json"
         value={headers()}
         change={headers.set}
-        style={{ height: 90, fontFamily: "monospace" }}
+        style={{ height: 90, }}
       />
       <If when={!!error()}>
         {() => (

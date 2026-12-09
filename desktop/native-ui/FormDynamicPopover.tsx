@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { Scroll, View, cleanup, signal, windowSize } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
@@ -398,11 +399,11 @@ export function FormDynamicPopover(p: {
                   >
                     <View style={{ gap: 7 }}>
                       <Label size={12}>ApiPost 表单函数模板</Label>
-                      <Field
+                      <CodeField
                         label="ApiPost 表单函数模板"
                         value={fields().value}
                         change={(value) => set({ value })}
-                        multiline
+                        language="javascript"
                         style={{ height: 66 }}
                       />
                     </View>

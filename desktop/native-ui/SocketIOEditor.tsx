@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, computed, effect, signal } from "nsh";
 import {
@@ -378,8 +379,8 @@ export function SocketIOEditor(p: {
               return (
                 <View style={{ gap: 4 }}>
                   <Label>{section() + "（JSON 对象）"}</Label>
-                  <Field
-                    multiline
+                  <CodeField
+                    language="json"
                     label={section() + "（JSON 对象）"}
                     value={s()[k()]}
                     disabled={locked()}
@@ -604,7 +605,11 @@ export function SocketIOEditor(p: {
                 <If when={socket.response() === "实时响应"}>
                   {() => <Label size={12} bold>{caption(selectedEvent() ? "消息内容" : "操作回执")}</Label>}
                 </If>
-                <Label wrap style={mono}>{JSON.stringify(details(), null, 2)}</Label>
+                <CodePreview
+                  label="消息详情"
+                  language="json"
+                  value={JSON.stringify(details(), null, 2)}
+                />
               </View>
             )}
           </If>
@@ -685,9 +690,9 @@ export function SocketIOEditor(p: {
                 change={(v) => edit("incomingAckId", v)}
               />
               <Label>回应 JSON 参数数组</Label>
-              <Field
+              <CodeField
                 label="回应 JSON 参数数组"
-                multiline
+                language="json"
                 disabled={locked()}
                 value={s().incomingAckArgs}
                 change={(v) => edit("incomingAckArgs", v)}
@@ -709,9 +714,11 @@ export function SocketIOEditor(p: {
               />
               <If when={s().lateResult}>
                 {() => (
-                  <Label wrap style={mono}>
-                    {JSON.stringify(s().lateResult, null, 2)}
-                  </Label>
+                  <CodePreview
+                    label="迟到回执"
+                    language="json"
+                    value={JSON.stringify(s().lateResult, null, 2)}
+                  />
                 )}
               </If>
             </View>

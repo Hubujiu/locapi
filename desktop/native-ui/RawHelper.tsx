@@ -1,3 +1,4 @@
+import { CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, effect, Scroll, signal, View, windowSize } from "nsh";
 import { builtinVariableNames } from "../../src/shared/builtin-variable-catalog.js";
@@ -354,9 +355,11 @@ export function RawHelper(p: {
           )}
         </Each>
         <Label bold>请求结构</Label>
-        <Label wrap style={{ fontFamily: "monospace" }}>
-          {JSON.stringify(r().schema, null, 2)}
-        </Label>
+        <CodePreview
+          label="请求结构"
+          language="json"
+          value={JSON.stringify(r().schema, null, 2)}
+        />
       </View>
     );
   }

@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { signal, View, windowSize } from "nsh";
 import { localImportFileModes } from "../../src/shared/local-import-modes.js";
 import {
@@ -259,15 +260,15 @@ export function ProjectImportForm(p: {
             <>
               <If when={curl()}>
                 {() => (
-                  <Field
+                  <CodeField
                     id="settings-import-curl"
                     label={caption("cURL 命令")}
                     placeholder="curl https://example.com/api"
                     value={p.curl}
                     change={p.editCurl}
-                    multiline
+                    language="bash"
                     disabled={p.locked}
-                    style={{ height: 94, fontFamily: "monospace" }}
+                    style={{ height: 94, }}
                   />
                 )}
               </If>

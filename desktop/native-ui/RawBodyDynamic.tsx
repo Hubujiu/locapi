@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cleanup, signal, View } from "nsh";
 import { parseDynamicEdits } from "../../src/shared/dynamic-value-model.js";
 import { dynamicFields } from "./plan-http-form";
@@ -109,12 +110,11 @@ export function RawBodyDynamic(p: {
           )}
         </If>
         <Label>输入值 / 变量名 / Mock表达式</Label>
-        <Field
+        <CodeField
           label="动态值内容"
-          multiline
           value={fields().value}
           change={(v) => change("value", v)}
-          style={{ height: 90, fontFamily: "monospace" }}
+          style={{ height: 90, }}
         />
         <Button
           label="Mock类型与种子"
@@ -190,16 +190,7 @@ export function RawBodyDynamic(p: {
           />
         </View>
         <View ref={(v) => (previewBox = v)} accessibilityLiveRegion="polite">
-          <Label
-            wrap
-            style={{
-              fontFamily: "monospace",
-              padding: 8,
-              backgroundColor: colors().panel,
-            }}
-          >
-            {result()}
-          </Label>
+          <CodePreview label="动态值预览" value={result()} />
         </View>
         <If when={error()}>
           {() => (

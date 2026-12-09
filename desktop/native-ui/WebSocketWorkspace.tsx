@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { List, Scroll, View, computed, signal, windowSize } from "nsh";
 import {
@@ -158,16 +159,14 @@ export function WebSocketWorkspace(p: {
           />
         </View>
         <View style={{ flex: compact() ? undefined : 1, minWidth: 0, gap: 7 }}>
-          <Field
+          <CodeField
             id="ws-message-text"
             label={caption("消息")}
             value={message().body}
             change={(body) => changeMessage({ body })}
-            multiline
             disabled={tab.pending()}
             style={{
               height: compact() ? 117 : 152,
-              fontFamily: "monospace",
               borderColor: colors().line,
             }}
           />
@@ -239,13 +238,12 @@ export function WebSocketWorkspace(p: {
         <If when={state.actual()} else={empty()}>
           {(actual) => (
             <Scroll style={{ maxHeight: 290, padding: 9 }}>
-              <Label
+              <CodePreview
                 id="ws-actual"
-                wrap
-                style={{ fontFamily: "monospace", userSelect: "text" }}
-              >
-                {JSON.stringify(actual(), null, 2)}
-              </Label>
+                label="实际请求"
+                language="json"
+                value={JSON.stringify(actual(), null, 2)}
+              />
             </Scroll>
           )}
         </If>
@@ -373,12 +371,10 @@ export function WebSocketWorkspace(p: {
                           {formatProtocolEventTime(event().at)}
                         </Label>
                       </View>
-                      <Label
-                        wrap
-                        style={{ fontFamily: "monospace", userSelect: "text" }}
-                      >
-                        {event().data}
-                      </Label>
+                      <CodePreview
+                        label="消息正文"
+                        value={event().data}
+                      />
                     </View>
                   )}
                 </List>

@@ -8,7 +8,7 @@ import {
   signal,
   windowSize,
 } from "nsh";
-import { Editor } from "nsh/base";
+import { CodeEditor, CodePreview } from "./CodeEditor";
 import {
   assertionCounts,
   assertionState,
@@ -24,7 +24,7 @@ import {
   responseEncodings,
   textPreviewBase64,
 } from "../../src/shared/http-response-encodings.js";
-import { prettyResponseJSON, parseLimit } from "../../src/shared/response-json.js";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import {
   Button,
   DropdownItem,
@@ -40,7 +40,6 @@ import {
   row,
 } from "./controls";
 import { ResponseCapture } from "./ResponseCapture";
-import { codeMarks } from "./code-colors";
 import { StaticResponse } from "./StaticResponse";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -92,15 +91,6 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
     mode() === "raw" || !["json", "auto"].includes(format())
       ? raw()
       : (pretty() ?? raw());
-  const marks = computed(() =>
-    mode() === "raw" || content().length > parseLimit
-      ? []
-      : language() === "json" && pretty() !== null
-        ? codeMarks(content(), "response")
-        : ["html", "xml"].includes(language())
-          ? codeMarks(content(), "response", true)
-          : [],
-  );
   const width = signal(850),
     height = signal(253),
     compact = () => windowSize().width <= 650 || width() < 470;
@@ -483,14 +473,12 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
       <If
         when={graphical()}
         else={
-          <Editor
+          <CodeEditor
             testID="response-code"
             accessibilityLabel={caption("响应正文")}
             readOnly
             value={content()}
-            language={mode() === "raw" ? "text" : language()}
-            decorations={marks()}
-            highlighting={false}
+            language={language()}
             softWrap={wrap()}
             lineNumbers={lineNumbers(content()) !== null}
             folding={false}
@@ -538,20 +526,11 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
                   ? typeof r.visualization === "string"
                   : language() === "html"
               }
-              else={
-                <Label
-                  wrap
-                  style={{
-                    fontFamily:
-                      mode() === "visualize" ? "sans-serif" : "monospace",
-                    userSelect: "text",
-                  }}
-                >
-                  {mode() === "visualize"
-                    ? caption("当前响应暂无可视化内容")
-                    : (pretty() ?? raw())}
-                </Label>
-              }
+              else={mode() === "visualize" ? (
+                <Label wrap>{caption("当前响应暂无可视化内容")}</Label>
+              ) : (
+                <CodePreview label="响应正文" value={pretty() ?? raw()} language={language()} />
+              )}
             >
               {() => (
                 <StaticResponse

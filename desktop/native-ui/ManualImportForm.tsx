@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, keymap, Scroll, View, windowSize } from "nsh";
 import { OriginSpringSurface, reduceAppMotion } from "./Motion";
@@ -195,20 +196,18 @@ export function ManualImportForm(p: {
                       : "或粘贴 JSON、YAML 或 cURL",
                   )}
                 </Label>
-                <Field
+                <CodeField
                   id="manual-import-text"
                   label={pasteLabel()}
                   placeholder={pasteLabel()}
                   value={p.paste}
                   change={p.edit}
                   disabled={p.busy}
-                  multiline
                   style={{
                     height: 86,
                     padding: 9,
                     borderColor: colors().line,
                     backgroundColor: colors().bg,
-                    fontFamily: "monospace",
                   }}
                 />
                 <Label wrap size={12} color={colors().muted}>

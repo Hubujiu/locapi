@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { formatFieldName } from "../../src/shared/field-naming.js";
 import {
@@ -511,17 +512,17 @@ export function DataModels(p: {
             </View>
           </View>
         </If>
-        <If when={format() === "database"} else={<Field
+        <If when={format() === "database"} else={<CodeField
           label="模型样例"
           placeholder={caption("粘贴样例或结构")}
           bind={(input) => (sampleInput = input)}
-          multiline
+          language={format() === "json" || format() === "schema" ? "json" : format() === "mysql" ? "sql" : format() === "xml" ? "xml" : undefined}
           value={sample()}
           change={(value) => {
             sample.set(value);
             resetImportPreview();
           }}
-          style={{ height: 95, fontFamily: "monospace" }}
+          style={{ height: 95, }}
         />}>
           <View style={{ gap: 8 }}>
             <Label wrap size={12} color={colors().muted}>{caption("使用当前项目已登记的 MySQL 会话读取表结构。")}</Label>
@@ -697,17 +698,11 @@ export function DataModels(p: {
                   }}
                 />
               </View>
-              <Label
-                wrap
-                style={{
-                  fontFamily: "monospace",
-                  backgroundColor: colors().panel,
-                  padding: 10,
-                  userSelect: "text",
-                }}
-              >
-                {JSON.stringify(m().schema, null, 2)}
-              </Label>
+              <CodePreview
+                label="模型结构"
+                language="json"
+                value={JSON.stringify(m().schema, null, 2)}
+              />
             </View>
           )}
         </Each>
@@ -1517,9 +1512,12 @@ export function DataModels(p: {
                 </View>
                 <View accessibilityLiveRegion="polite" style={{ padding: 10, minHeight: 92, backgroundColor: colors().panel, borderRadius: cornerRadius }}>
                   <If when={previewText()} else={<Label wrap color={colors().muted}>{caption(error() ? "示例暂不可用" : "正在生成示例…")}</Label>}>
-                    <Label id="model-preview-sample" wrap style={{ fontFamily: "monospace", userSelect: "text" }}>
-                      {previewText()}
-                    </Label>
+                    <CodePreview
+                      id="model-preview-sample"
+                      label="Mock 示例"
+                      language="json"
+                      value={previewText()}
+                    />
                   </If>
                 </View>
               </View>
@@ -1594,7 +1592,6 @@ export function DataModels(p: {
               language="json"
               font={13}
               line={19}
-              decorations={[]}
               bind={(c) => (rawControl = c)}
               owner={() => modalOwner()}
               onInput={raw.set}
@@ -1654,15 +1651,11 @@ export function DataModels(p: {
                   <If when={generated() !== undefined}>
                     {() => (
                       <View style={{ gap: 6 }}>
-                        <Label
-                          wrap
-                          style={{
-                            fontFamily: "monospace",
-                            userSelect: "text",
-                          }}
-                        >
-                          {JSON.stringify(generated(), null, 2)}
-                        </Label>
+                        <CodePreview
+                          label="结构预览"
+                          language="json"
+                          value={JSON.stringify(generated(), null, 2)}
+                        />
                         <If when={format() === "json"}>
                           {() => (
                             <Label wrap>

@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { Picker, View, cleanup, signal, windowSize } from "nsh";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { unsupportedURLencodedForm } from "../../src/shared/form-field-types.js";
@@ -143,9 +144,9 @@ export function BinaryBody(p: { w: Workspace }) {
       </View>
       <If when={show()}>
         {() => (
-          <Field
+          <CodeField
             label="Base64 正文"
-            multiline
+            language="text"
             value={body()}
             change={(v) => {
               if (!templateBody(w.current() || {})) {
@@ -153,7 +154,7 @@ export function BinaryBody(p: { w: Workspace }) {
                 w.edit({ body: v });
               }
             }}
-            style={{ flex: 1, fontFamily: "monospace" }}
+            style={{ flex: 1, }}
           />
         )}
       </If>
@@ -231,13 +232,27 @@ export function GraphQLBody(p: { w: Workspace }) {
         <If
           when={!wide() && selected() === "schema"}
           else={
-            <Field
-              label={"GraphQL " + active()}
-              multiline={active() !== "operationName"}
-              value={draft()?.text ?? fields()[active()] ?? ""}
-              change={edit}
-              style={{ flex: 1, fontFamily: "monospace" }}
-            />
+            <If
+              when={active() === "operationName"}
+              else={
+                <CodeField
+                  label={"GraphQL " + active()}
+                  language={active() === "variablesSource" ? "json" : "graphql"}
+                  value={draft()?.text ?? fields()[active()] ?? ""}
+                  change={edit}
+                  style={{ flex: 1 }}
+                />
+              }
+            >
+              {() => (
+                <Field
+                  label="GraphQL operationName"
+                  value={draft()?.text ?? fields().operationName ?? ""}
+                  change={edit}
+                  style={{ flex: 1 }}
+                />
+              )}
+            </If>
           }
         >
           {() => <SchemaDirectory w={w} />}

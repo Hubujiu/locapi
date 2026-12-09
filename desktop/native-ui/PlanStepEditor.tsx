@@ -1,3 +1,4 @@
+import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal, cleanup } from "nsh";
 import {
@@ -244,13 +245,13 @@ export function PlanStepEditor(p: {
         }
       >
         {() => (
-          <Field
+          <CodeField
             id="plan-step-json"
             label="步骤 JSON"
             value={raw()}
-            multiline
+            language="json"
             change={raw.set}
-            style={{ height: 365, fontFamily: "monospace" }}
+            style={{ height: 365, }}
           />
         )}
       </If>
@@ -418,9 +419,11 @@ export function PlanStructure(p: {
       <Button label="完整草稿 JSON" onPress={() => raw.set(!raw())} />
       <If when={raw()}>
         {() => (
-          <Label wrap style={{ fontFamily: "monospace", userSelect: "text" }}>
-            {JSON.stringify(draft(), null, 2)}
-          </Label>
+          <CodePreview
+            label="完整草稿 JSON"
+            language="json"
+            value={JSON.stringify(draft(), null, 2)}
+          />
         )}
       </If>
       <If when={error()}>

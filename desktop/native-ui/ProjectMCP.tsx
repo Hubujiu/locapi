@@ -8,6 +8,7 @@ import {
   signal,
 } from "nsh";
 import { Button, Choice, Label, caption, colors, row } from "./controls";
+import { CodePreview } from "./CodeEditor";
 import { ProjectDialog } from "./ProjectDialog";
 import { ProjectMCPDatabase } from "./ProjectMCPDatabase";
 import { SettingRow, Toggle } from "./SettingRow";
@@ -362,9 +363,13 @@ export function ProjectMCP(p: { w: Workspace }) {
             backgroundColor: colors().subtle,
           }}
         >
-          <Label wrap mono style={{ userSelect: "text" }}>
-            {"node src/mcp.mjs --project " + owner}
-          </Label>
+          <CodePreview
+            label="MCP 启动命令"
+            language="bash"
+            value={"node src/mcp.mjs --project " + owner}
+            style={{ backgroundColor: "transparent" }}
+            styles={{ content: { padding: 0 } }}
+          />
         </View>
         <Label wrap size={12} color={colors().muted}>
           需要写入时添加 --write，需要执行时同时添加 --write 和 --execute。

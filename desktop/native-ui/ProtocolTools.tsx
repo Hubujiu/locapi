@@ -1,3 +1,4 @@
+import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, signal, windowSize } from "nsh";
 import { protocolStatus } from "../../src/shared/protocol-history-model.js";
@@ -478,15 +479,14 @@ function CaptureWorkbench(p: {
           when={type() !== "sse" || (connected() && snapshot()?.type !== "sse")}
         >
           {() => (
-            <Field
+            <CodeField
               id="capture-message"
               label={caption("发送消息")}
               value={message()}
               change={message.set}
               disabled={captureBusy()}
               placeholder={caption("发送消息")}
-              multiline
-              style={{ ...control(), height: 76, fontFamily: "monospace" }}
+              style={{ ...control(), height: 76, }}
             />
           )}
         </If>
