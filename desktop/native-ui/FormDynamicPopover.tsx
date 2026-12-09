@@ -60,7 +60,7 @@ const sources = [
     value: "function",
     label: "自定义函数",
     hint: "用项目中的 JavaScript 函数生成值",
-    icon: "curl-code",
+    icon: "helper-function",
     color: "#ad4f83",
   },
 ];
@@ -90,6 +90,7 @@ export function FormDynamicPopover(p: {
   apply: (initial: RecordData, next: RecordData) => void;
 }) {
   const open = signal(false),
+    skipExit = signal(false),
     page = signal(""),
     phase = signal<TransitionPhase>("idle"),
     animatedHeight = signal<number | undefined>(undefined),
@@ -224,6 +225,7 @@ export function FormDynamicPopover(p: {
   function changeOpen(value: boolean) {
     stopTransition();
     if (value) {
+      skipExit.set(false);
       initial = p.entry;
       insertionRange = p.range();
       if (formFileRepresentation(initial)) {
@@ -375,6 +377,7 @@ export function FormDynamicPopover(p: {
             : { ...literal, dynamic: selected };
       }
       p.apply(initial, next);
+      skipExit.set(true);
       changeOpen(false);
     } catch (e) {
       error.set((e as Error).message);
@@ -521,6 +524,7 @@ export function FormDynamicPopover(p: {
     <>
       <DropdownPopover
         open={open()}
+        exitMotion={!skipExit()}
         onOpenChange={(event) => changeOpen(event.open)}
         placement="right"
         align="center"
@@ -599,21 +603,12 @@ export function FormDynamicPopover(p: {
                         }}
                         onPress={() => enter(source().value)}
                       >
-                        <View
-                          style={{
-                            ...sourceChrome(),
-                            width: 30,
-                            height: 30,
-                            borderRadius: 5,
-                            backgroundColor: colors().soft,
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
+                        <View style={sourceChrome()}>
                           <Glyph
                             name={source().icon}
+                            variant="solid-tint"
                             color={source().color}
-                            size={15}
+                            size={22}
                           />
                         </View>
                         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

@@ -1017,7 +1017,7 @@ export function DesignResponses(p: { w: Workspace }) {
 
   return (
     <View style={{ gap: 10 }}>
-      <DesignHeading label="设计响应参数" icon="▤" />
+      <DesignHeading label="设计响应参数" icon="design-responses" />
       <View
         onKeyDown={(e) => {
           if (e.key !== "Escape" || exampleFindOpen()) return;
@@ -1059,7 +1059,7 @@ export function DesignResponses(p: { w: Workspace }) {
           </View>
           <If when={canDelete()}>
             {() => <Button id="delete-response-expectation" title={caption("删除期望")}
-              icon="nav-trash-outline" size={13} style={{ height: 28, width: 28, paddingHorizontal: 0 }}
+              icon="delete" size={13} style={{ height: 28, width: 28, paddingHorizontal: 0 }}
               onPress={() => void deleteExpectation()} />}
           </If>
           {newExpectation()}

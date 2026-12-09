@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, effect, signal } from "nsh";
@@ -308,7 +309,7 @@ export function GrpcStream(p: {
                       secret={field() === "key"}
                       value={s()[field()]}
                       change={(v) => edit(field(), v)}
-                      style={{ height: 46, fontFamily: "monospace" }}
+                      style={{ height: 46, fontFamily: codeFontFamily }}
                     />
                   </View>
                 )}

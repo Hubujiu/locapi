@@ -532,7 +532,7 @@ function SavedResponseExamples(p: { request: RecordData }) {
   const body = () => current()?.body;
   return (
     <View style={{ gap: 8 }}>
-      <DesignHeading icon="curl-code" label={caption("响应示例")} />
+      <DesignHeading icon="recent-examples" label={caption("响应示例")} />
       <If when={tabs().length}>
         {() => (
           <UnderlineTabs
@@ -685,7 +685,7 @@ function Saved(p: { w: Workspace; version: RecordData; narrow: boolean }) {
         </If>
       </View>
       <View style={{ gap: 12 }}>
-        <DesignHeading icon="env-settings" label={caption("请求参数")} />
+        <DesignHeading icon="design-params" label={caption("请求参数")} />
         <PreviewBlockTitle label={caption("认证方式")}>
           <Badge label={authentication()} tone="info" />
         </PreviewBlockTitle>

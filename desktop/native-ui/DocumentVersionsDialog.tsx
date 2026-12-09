@@ -387,7 +387,7 @@ export function DocumentVersionsDialog(p: {
             else={
               <EmptyState
                 compact
-                icon="◷"
+                icon="version-history"
                 title={loadingDetail() ? "正在读取版本正文…" : "选择左侧历史版本"}
                 description={
                   loadingDetail()

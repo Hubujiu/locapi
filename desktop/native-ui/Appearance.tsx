@@ -326,17 +326,16 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                               <View
                                 style={{
                                   position: "absolute",
-                                  bottom: 0,
-                                  right: 0,
-                                  width: 15,
-                                  height: 14,
-                                  borderRadius: cornerRadius,
-                                  backgroundColor: colors().blue,
-                                  alignItems: "center",
-                                  justifyContent: "center",
+                                  bottom: 3,
+                                  right: 3,
                                 }}
                               >
-                                <Glyph name="check" size={9} color="#ffffff" />
+                                <Glyph
+                                  name="status-check"
+                                  variant="fill"
+                                  size={14}
+                                  color={colors().blue}
+                                />
                               </View>
                             )}
                           </If>
@@ -621,7 +620,12 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
               <View
                 style={{ gap: 9, alignItems: "flex-start", paddingTop: 24 }}
               >
-                <Glyph name="↗" color={colors().blue} size={34} />
+                <Glyph
+                  name="brand-locapi"
+                  variant="solid-tint"
+                  color={colors().blue}
+                  size={36}
+                />
                 <Label bold size={16}>
                   {caption("Locapi 单机版")}
                 </Label>

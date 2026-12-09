@@ -65,7 +65,7 @@ export function WorkspaceWelcome(p: {
             <Button
               id="welcome-import"
               label={caption("导入项目")}
-              icon="folder"
+              icon="import-project"
               outline
               bind={(v) => (importButton = v)}
               onPress={() => p.importProject(importButton)}
@@ -143,7 +143,7 @@ export function WorkspaceWelcome(p: {
               id="welcome-mcp"
               outline
               label={caption("打开 MCP 设置")}
-              icon="settings"
+              icon="mcp"
               onPress={p.settings}
               style={{
                 height: 34,

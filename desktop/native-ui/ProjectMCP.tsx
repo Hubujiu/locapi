@@ -1,3 +1,4 @@
+import { codeFontFamily, uiFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   lifecycle as appLifecycle,
@@ -298,7 +299,7 @@ export function ProjectMCP(p: { w: Workspace }) {
         <Label
           wrap
           style={{
-            fontFamily: shown() ? "monospace" : "sans-serif",
+            fontFamily: shown() ? codeFontFamily : uiFontFamily,
             padding: 8,
             backgroundColor: colors().subtle,
           }}

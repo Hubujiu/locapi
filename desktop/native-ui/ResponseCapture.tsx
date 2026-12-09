@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodeField } from "./CodeEditor";
 import { View, signal, windowSize } from "nsh";
 import { inferSchemaFromJSON } from "../../src/shared/schema-inference.js";
@@ -132,7 +133,7 @@ export function ResponseCapture(p: {
   }
   const editStyle = () => ({
     height: Math.max(100, Math.min(235, windowSize().height * 0.32)),
-    fontFamily: "monospace",
+    fontFamily: codeFontFamily,
   });
   return (
     <ShareWindow

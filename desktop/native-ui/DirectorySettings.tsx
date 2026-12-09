@@ -17,9 +17,9 @@ import {
 import type { RecordData, Workspace } from "./workspace";
 
 const layouts = [
-  { value: "source", label: "仅编辑", icon: "helper-pane-right" },
-  { value: "both", label: "双栏", icon: "helper-rail-left" },
-  { value: "preview", label: "仅预览", icon: "▧" },
+  { value: "source", label: "仅编辑", icon: "doc-edit-only" },
+  { value: "both", label: "双栏", icon: "doc-split" },
+  { value: "preview", label: "仅预览", icon: "preview" },
 ] as const;
 
 export function DirectorySettings(p: {

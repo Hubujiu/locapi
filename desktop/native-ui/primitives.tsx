@@ -13,6 +13,7 @@ import {
 } from "nsh/base";
 import { reduceAppMotion } from "./Motion";
 import { httpMethodColor } from "./http-method-colors";
+import { codeFontFamily } from "./typography";
 import {
   Button,
   Field,
@@ -308,25 +309,49 @@ export function RadioOption(p: {
 
 export function PagePagination(p: {
   id?: string;
+  itemIdPrefix?: string;
+  label?: string;
   page: number;
   totalPages: number;
   totalItems?: number;
+  totalSuffix?: string;
   compact?: boolean;
+  centered?: boolean;
   disabled?: boolean;
+  trailing?: JSX.Element;
   onChange: (page: number) => void;
   style?: ViewStyle;
 }) {
   const safeTotal = () => Math.max(1, p.totalPages);
   const safePage = () => Math.min(Math.max(1, p.page), safeTotal());
+  const itemId = (item: PaginationItemState) => {
+    if (!p.itemIdPrefix) return undefined;
+    if (item.kind === "previous") return `${p.itemIdPrefix}-prev`;
+    if (item.kind === "next") return `${p.itemIdPrefix}-next`;
+    if (item.kind === "page") return `${p.itemIdPrefix}-${item.page}`;
+    return undefined;
+  };
   return (
     <View
       testID={p.id}
-      style={{ ...row, justifyContent: "space-between", flexWrap: "wrap", gap: 8, ...p.style }}
+      role={p.label ? "group" : undefined}
+      accessibilityLabel={p.label ? caption(p.label) : undefined}
+      style={{
+        ...row,
+        justifyContent: p.centered ? "center" : "space-between",
+        flexWrap: "wrap",
+        gap: 8,
+        ...p.style,
+      }}
     >
       <If when={p.totalItems !== undefined}>
         {() => (
           <Label size={12} tabular color={colors().muted}>
-            {caption("共") + " " + p.totalItems + " " + caption("条")}
+            {caption("共") +
+              " " +
+              p.totalItems +
+              " " +
+              caption(p.totalSuffix ?? "条")}
           </Label>
         )}
       </If>
@@ -362,6 +387,8 @@ export function PagePagination(p: {
           if (item.kind === "previous" || item.kind === "next") {
             return (
               <View
+                testID={itemId(item)}
+                disabled={disabled()}
                 style={{
                   ...row,
                   height: 28,
@@ -372,6 +399,7 @@ export function PagePagination(p: {
                   backgroundColor: colors().bg,
                   opacity: disabled() ? 0.42 : 1,
                   cursor: disabled() ? "default" : "pointer",
+                  pointerEvents: "none",
                 }}
               >
                 <Glyph
@@ -384,6 +412,8 @@ export function PagePagination(p: {
           }
           return (
             <View
+              testID={itemId(item)}
+              disabled={disabled()}
               style={{
                 ...row,
                 height: 28,
@@ -396,6 +426,7 @@ export function PagePagination(p: {
                 backgroundColor: active() ? colors().blue : colors().bg,
                 opacity: disabled() ? 0.48 : 1,
                 cursor: disabled() ? "default" : "pointer",
+                pointerEvents: "none",
               }}
             >
               <Label
@@ -418,6 +449,7 @@ export function PagePagination(p: {
           )}
         </If>
       </Pagination>
+      {p.trailing}
     </View>
   );
 }
@@ -517,10 +549,15 @@ export function SearchField(p: {
 
 export function EmptyState(p: {
   id?: string;
+  titleId?: string;
   icon?: string;
+  iconSize?: number;
+  iconColor?: string;
   title: string;
+  titleColor?: string;
   description?: string;
   compact?: boolean;
+  liveRegion?: "polite" | "assertive";
   action?: JSX.Element;
   style?: ViewStyle;
 }) {
@@ -528,6 +565,7 @@ export function EmptyState(p: {
   return (
     <View
       testID={p.id}
+      accessibilityLiveRegion={p.liveRegion}
       style={{
         alignItems: "center",
         justifyContent: "center",
@@ -539,26 +577,20 @@ export function EmptyState(p: {
     >
       <If when={Boolean(p.icon)}>
         {() => (
-          <View
-            accessibilityElementsHidden
-            style={{
-              width: compact() ? 36 : 44,
-              height: compact() ? 36 : 44,
-              borderRadius: compact() ? 18 : 22,
-              backgroundColor: colors().subtle,
-              borderWidth: 1,
-              borderColor: colors().line,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Glyph name={p.icon!} size={compact() ? 18 : 22} color={colors().muted} />
+          <View accessibilityElementsHidden>
+            <Glyph
+              name={p.icon!}
+              variant="solid-tint"
+              size={p.iconSize ?? (compact() ? 28 : 34)}
+              color={p.iconColor ?? colors().muted}
+            />
           </View>
         )}
       </If>
       <Label
+        id={p.titleId}
         size={compact() ? 13 : 14}
-        color={colors().secondary}
+        color={p.titleColor ?? colors().secondary}
         wrap
         style={{ fontWeight: "500", textAlign: "center" }}
       >
@@ -652,6 +684,7 @@ export function TextDiff(p: {
       lineNumbers
       inline="word"
       indicators="bars"
+      fontFamily={codeFontFamily}
       fontSize={points(12)}
       lineHeight={20}
       style={{

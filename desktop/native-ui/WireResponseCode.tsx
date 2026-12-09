@@ -2,6 +2,7 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Clipboard, View, signal } from "nsh";
 import { CodeEditor } from "./CodeEditor";
 import { Button, Label, caption, colors, points, row } from "./controls";
+import { codeFontFamily } from "./typography";
 
 export function WireResponseCode(p: {
   id: string;
@@ -27,7 +28,7 @@ export function WireResponseCode(p: {
       activeLine={false}
       indentGuides={false}
       scrollBeyondLastLine={false}
-      fontFamily="monospace"
+      fontFamily={codeFontFamily}
       fontSize={points(12)}
       lineHeight={points(17)}
       style={{

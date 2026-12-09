@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { List, Scroll, View, computed, signal, windowSize } from "nsh";
@@ -17,6 +18,7 @@ import {
   options,
   row,
 } from "./controls";
+import { EmptyState } from "./primitives";
 import { openSavedShare } from "./share-data";
 import { WirePanelTabs } from "./WirePanelTabs";
 import {
@@ -211,26 +213,20 @@ export function WebSocketWorkspace(p: {
         style={{
           ...fieldStyle(),
           height: key === "subprotocols" ? 36 : 145,
-          fontFamily: "monospace",
+          fontFamily: codeFontFamily,
         }}
       />
     );
   }
   const empty = (message = "暂无数据") => (
-    <View
-      style={{
-        minHeight: 135,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        padding: 9,
-      }}
-    >
-      <Glyph name="protocol-ws" size={22} color={colors().muted} />
-      <Label wrap color={colors().muted}>
-        {caption(message)}
-      </Label>
-    </View>
+    <EmptyState
+      compact
+      icon="protocol-ws"
+      iconSize={24}
+      title={message}
+      titleColor={colors().muted}
+      style={{ minHeight: 135, paddingVertical: 9 }}
+    />
   );
   function responsePanel() {
     if (response() === "actual")

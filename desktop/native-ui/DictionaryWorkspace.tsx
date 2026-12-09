@@ -5,7 +5,7 @@ import { modelFolderPath, orderedModelItems } from "../../src/shared/model-folde
 import { removeEmptyModelFolder } from "../../src/shared/model-folder-actions.js";
 import { Toggle } from "./SettingRow";
 import { DataModels } from "./DataModels";
-import { PagePagination, SearchField } from "./primitives";
+import { EmptyState, PagePagination, SearchField } from "./primitives";
 import {
   Scroll,
   View,
@@ -55,7 +55,7 @@ type Section =
   | "model-draft";
 const routes = [
   ["dictionary", "数据字典", "dictionary"],
-  ["database-manager", "数据库管理", "▥"],
+  ["database-manager", "数据库管理", "database"],
   ["models", "数据模型", "model"],
 ] as const;
 
@@ -526,7 +526,7 @@ export function DictionaryWorkspace(p: {
               switchTab("custom");
               edit();
             }],
-            ["新建数据库连接", "▥", () => move("database")],
+            ["新建数据库连接", "database", () => move("database")],
           ] as const}
           key={(action) => action[0]}
         >
@@ -1035,25 +1035,27 @@ export function DictionaryWorkspace(p: {
         {embedded ? undefined : pagination()}
         <If
           when={visible().length}
-          else={visibleTemporary().length ? undefined : (
-            <View style={{
-              gap: 8,
-              alignItems: "center",
-              padding: searchText() ? 22 : 2,
-              backgroundColor: searchText() ? colors().panel : undefined,
-              borderRadius: cornerRadius,
-            }}>
-              <Glyph name={searchText() ? "search" : "body-empty"} size={searchText() ? 27 : 48} color={colors().muted} />
-              <Label size={14} color={colors().muted}>
-                {searchText() ? "无匹配结果" : "暂无数据"}
-              </Label>
-              <If when={!!searchText()}>
-                {() => (
-                  <Button label="清空搜索" outline onPress={clearDictionarySearch} />
-                )}
-              </If>
-            </View>
-          )}
+          else={
+            visibleTemporary().length ? undefined : (
+              <EmptyState
+                compact={!searchText()}
+                icon={searchText() ? "search" : "body-empty"}
+                iconSize={searchText() ? 28 : 38}
+                title={searchText() ? "无匹配结果" : "暂无数据"}
+                titleColor={colors().muted}
+                action={
+                  searchText() ? (
+                    <Button label="清空搜索" outline onPress={clearDictionarySearch} />
+                  ) : undefined
+                }
+                style={{
+                  paddingVertical: searchText() ? 22 : 8,
+                  backgroundColor: searchText() ? colors().panel : undefined,
+                  borderRadius: cornerRadius,
+                }}
+              />
+            )
+          }
         >
           {table}
         </If>

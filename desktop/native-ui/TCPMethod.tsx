@@ -12,6 +12,7 @@ import {
   colors,
   row,
 } from "./controls";
+import { EmptyState } from "./primitives";
 import { TCPSettings } from "./TCPSettings";
 import { WirePanelTabs } from "./WirePanelTabs";
 import { WireResponseCode } from "./WireResponseCode";
@@ -191,20 +192,14 @@ export function TCPMethod(p: {
   });
   function empty(label: string, icon = "protocol-tcp") {
     return (
-      <View
-        style={{
-          minHeight: 170,
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          padding: 12,
-        }}
-      >
-        <Glyph name={icon} size={21} color={colors().muted} />
-        <Label color={colors().muted} wrap>
-          {caption(label)}
-        </Label>
-      </View>
+      <EmptyState
+        compact
+        icon={icon}
+        iconSize={24}
+        title={label}
+        titleColor={colors().muted}
+        style={{ minHeight: 170, paddingVertical: 12 }}
+      />
     );
   }
   function capture() {

@@ -20,6 +20,13 @@ import {
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
+  codeFontFamily,
+  codeFontFeatures,
+  uiFontFamily,
+  uiFontSmoothing,
+} from "./typography";
+export { codeFontFamily, codeFontFeatures, uiFontFamily, uiFontSmoothing };
+import {
   Button as BaseButton,
   Checkbox,
   ContextMenu,
@@ -218,28 +225,64 @@ export function configureGlobalChrome() {
   });
 }
 const assets = new Map<string, string>();
+function parseHexColor(value: string): [number, number, number] | null {
+  const raw = value.trim();
+  if (!raw.startsWith("#")) return null;
+  const hex = raw.slice(1);
+  if (hex.length === 3) {
+    const r = parseInt(hex[0] + hex[0], 16);
+    const g = parseInt(hex[1] + hex[1], 16);
+    const b = parseInt(hex[2] + hex[2], 16);
+    return Number.isNaN(r + g + b) ? null : [r, g, b];
+  }
+  if (hex.length >= 6) {
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return Number.isNaN(r + g + b) ? null : [r, g, b];
+  }
+  return null;
+}
+function mixHex(fg: string, bg: string, weight: number): string {
+  const a = parseHexColor(fg);
+  const b = parseHexColor(bg);
+  if (!a || !b) return fg;
+  const ch = (i: number) =>
+    Math.round(a[i] * weight + b[i] * (1 - weight))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${ch(0)}${ch(1)}${ch(2)}`;
+}
+export type GlyphVariant = "outline" | "fill" | "solid-tint" | "line-duo";
 export function Glyph(p: {
   name: string;
   size?: number;
   color?: string;
-  variant?: "outline" | "fill";
+  variant?: GlyphVariant;
 }) {
   const source = () => {
+    const scheme = colorScheme();
     const tone = p.color || colors().muted;
-    const variant = p.variant || "";
-    const key = p.name + ":" + variant + "@" + tone;
+    const variant = p.variant || "outline";
+    const surface = colors().surface;
+    const key = p.name + ":" + variant + "@" + tone + ":" + scheme;
     let src = assets.get(key);
     if (!src) {
-      const opts = p.variant
-        ? { variant: p.variant, unique: false }
-        : { unique: false };
-      const svg = (
+      const opts = { variant, unique: false };
+      let svg = (
         p.name.startsWith("markdown/")
           ? workspaceMarkdownIcon(p.name.slice(9), opts)
           : icon(p.name, opts)
       )
         .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')
         .replace(/currentColor/g, tone);
+      if (svg.includes("__KUBAI_")) {
+        const fillWeight = scheme === "dark" ? 0.28 : 0.2;
+        const lightWeight = scheme === "dark" ? 0.5 : 0.42;
+        svg = svg
+          .replace(/__KUBAI_FILL__/g, mixHex(tone, surface, fillWeight))
+          .replace(/__KUBAI_LIGHT__/g, mixHex(tone, surface, lightWeight));
+      }
       src = "data:image/svg+xml;base64," + btoa(svg);
       assets.set(key, src);
     }
@@ -893,7 +936,9 @@ export function Label(p: {
       testID={p.id}
       onTextLayout={p.onTextLayout}
       style={{
-        fontFamily: p.mono ? "monospace" : "sans-serif",
+        fontFamily: p.mono ? codeFontFamily : uiFontFamily,
+        fontSmoothing: uiFontSmoothing,
+        ...(p.mono ? { fontFeatureSettings: codeFontFeatures } : undefined),
         fontWeight: p.bold ? "700" : "400",
         color: p.color || colors().text,
         numberOfLines: p.wrap ? undefined : 1,
@@ -1204,6 +1249,7 @@ export function Field(p: {
   revealStart?: boolean;
   cell?: boolean;
   inline?: boolean;
+  mono?: boolean;
   selection?: (start: number, end: number) => void;
   press?: () => void;
   focus?: () => void;
@@ -1290,6 +1336,9 @@ export function Field(p: {
       autoCapitalize="none"
       autoCorrect={false}
       style={{
+        fontFamily: p.mono ? codeFontFamily : uiFontFamily,
+        fontSmoothing: uiFontSmoothing,
+        ...(p.mono ? { fontFeatureSettings: codeFontFeatures } : undefined),
         height: 32,
         minWidth: 0,
         paddingHorizontal: p.inline ? 0 : 8,

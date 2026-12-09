@@ -1,5 +1,6 @@
-import { Scroll, signal, View, windowSize, type ScrollRef } from "nsh";
-import { Calendar, type CalendarEntry } from "nsh/base";
+import { signal, View, windowSize } from "nsh";
+import { Calendar, TimeField, type CalendarEntry } from "nsh/base";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Button,
   caption,
@@ -8,19 +9,13 @@ import {
   Glyph,
   Label,
   locale,
+  points,
   row,
 } from "./controls";
 export type DateTimeRange = [string | null, string | null];
 
 const defaultTimes = ["00:00:00", "23:59:59"];
 const endpoints = ["开始日期", "结束日期"] as const;
-const timeParts = [
-  { key: "hour", label: "小时", limit: 24 },
-  { key: "minute", label: "分钟", limit: 60 },
-  { key: "second", label: "秒", limit: 60 },
-];
-const timeRowHeight = 26;
-const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 const monthNames = new Intl.DateTimeFormat("en", { month: "short" });
 const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
@@ -81,58 +76,6 @@ function calendarItem(item: CalendarEntry, day: () => string | null) {
   );
 }
 
-function TimeColumn(p: {
-  id: string;
-  label: string;
-  limit: number;
-  value: number;
-  height: number;
-  change: (value: number) => void;
-}) {
-  const values = Array.from({ length: p.limit }, (_, value) => value);
-  let scroll: ScrollRef | null = null;
-  let positioned = false;
-  return (
-    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-      <Label size={11} color={colors().muted} style={{ textAlign: "center" }}>
-        {caption(p.label)}
-      </Label>
-      <Scroll
-        testID={p.id}
-        scrollbar={false}
-        ref={(view) => {
-          scroll = view;
-        }}
-        onLayout={() => {
-          if (positioned) return;
-          positioned = true;
-          scroll?.scrollTo({
-            y: Math.max(0, p.value - 2) * timeRowHeight,
-            animated: false,
-          });
-        }}
-        contentStyle={{ paddingHorizontal: 3 }}
-        style={{ height: p.height }}
-      >
-        <Each of={values}>
-          {(value) => (
-            <Button
-              id={`${p.id}-${twoDigits(value())}`}
-              title={`${caption(p.label)} ${twoDigits(value())}`}
-              label={twoDigits(value())}
-              size={12}
-              selected={value() === p.value}
-              pressed={value() === p.value}
-              style={{ height: timeRowHeight, paddingHorizontal: 0 }}
-              onPress={() => p.change(value())}
-            />
-          )}
-        </Each>
-      </Scroll>
-    </View>
-  );
-}
-
 function DateTimeField(p: {
   id: string;
   label: string;
@@ -151,8 +94,7 @@ function DateTimeField(p: {
     const [start, end] = p.end ? [p.other, value()] : [value(), p.other];
     return Boolean(start && end && new Date(start) > new Date(end));
   };
-  const stacked = () => windowSize().width < 495;
-  const width = () => Math.min(472, windowSize().width - 20);
+  const width = () => Math.min(286, windowSize().width - 20);
   const reset = (value: string | null) => {
     day.set(value?.slice(0, 10) ?? null);
     time.set(value?.slice(11) ?? defaultTime);
@@ -190,7 +132,7 @@ function DateTimeField(p: {
           >
             {p.value?.replace("T", " ") ?? p.label}
           </Label>
-          <Glyph name="◷" size={14} color={colors().muted} />
+          <Glyph name="date-time" size={14} color={colors().muted} />
         </Button>
       }
     >
@@ -203,14 +145,13 @@ function DateTimeField(p: {
             {time()}
           </Label>
         </View>
-        <View style={{ flexDirection: stacked() ? "column" : "row", gap: 8 }}>
+        <View style={{ gap: 8 }}>
           <Calendar
             value={day()}
             firstDayOfWeek={1}
             previousAccessibilityLabel={caption("上个月")}
             nextAccessibilityLabel={caption("下个月")}
             renderItem={(item) => calendarItem(item, day)}
-            style={{ flex: stacked() ? undefined : 1, minWidth: 0 }}
             headerStyle={{
               height: 32,
               borderBottomWidth: 1,
@@ -230,31 +171,59 @@ function DateTimeField(p: {
           <View
             style={{
               ...row,
-              alignItems: "flex-start",
-              width: stacked() ? "100%" : 154,
-              borderLeftWidth: stacked() ? 0 : 1,
-              borderTopWidth: stacked() ? 1 : 0,
+              justifyContent: "space-between",
+              gap: 8,
+              paddingTop: 6,
+              borderTopWidth: 1,
               borderColor: colors().line,
-              paddingLeft: stacked() ? 0 : 5,
-              paddingTop: stacked() ? 5 : 0,
             }}
           >
-            <Each of={timeParts} key={(part) => part.key}>
-              {(part, position) => (
-                <TimeColumn
-                  id={`${p.id}-${part().key}`}
-                  label={part().label}
-                  limit={part().limit}
-                  height={stacked() ? 78 : 234}
-                  value={Number(time().split(":")[position()])}
-                  change={(value) => {
-                    const parts = time().split(":");
-                    parts[position()] = twoDigits(value);
-                    time.set(parts.join(":"));
+            <Label size={12} color={colors().muted}>
+              {caption("时间")}
+            </Label>
+            <TimeField
+              testID={`${p.id}-time-field`}
+              value={time()}
+              precision="second"
+              hourCycle="h23"
+              accessibilityLabel={caption("时间")}
+              onChange={({ value }) => time.set(value)}
+              style={{
+                ...row,
+                height: 28,
+                paddingHorizontal: 6,
+                gap: 2,
+                borderRadius: cornerRadius,
+                borderWidth: 1,
+                borderColor: colors().edge,
+                backgroundColor: colors().bg,
+              }}
+              segmentClass="group rounded px-1 py-0.5 focus:bg-blue-500/15"
+              segmentStyle={{
+                fontSize: points(12),
+                fontVariant: ["tabular-nums"],
+                color: colors().text,
+              }}
+              separatorStyle={{
+                fontSize: points(12),
+                color: colors().muted,
+              }}
+              renderSegment={(entry) => (
+                <View
+                  testID={`${p.id}-${entry.segment}`}
+                  style={{
+                    paddingHorizontal: 3,
+                    paddingVertical: 1,
+                    borderRadius: 4,
+                    pointerEvents: "none",
                   }}
-                />
+                >
+                  <Label size={12} tabular color={colors().text}>
+                    {entry.label}
+                  </Label>
+                </View>
               )}
-            </Each>
+            />
           </View>
         </View>
         <If when={reversed()}>

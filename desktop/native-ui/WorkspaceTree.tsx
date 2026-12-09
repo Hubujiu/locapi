@@ -52,7 +52,7 @@ function treeBadge(item: RecordData) {
 
 const requestActions = [
   ["clone", "copy-request", "克隆", ""],
-  ["trash", "♲", "删除", "divider"],
+  ["trash", "delete", "删除", "divider"],
 ];
 
 const folderActions = [
@@ -61,8 +61,8 @@ const folderActions = [
   ["share", "share", "分享", "divider"],
   ["move", "folder-move", "移动至", "divider"],
   ["copy", "copy-request", "复制", ""],
-  ["edit", "settings", "编辑", ""],
-  ["trash", "♲", "删除", "divider"],
+  ["edit", "edit", "编辑", ""],
+  ["trash", "delete", "删除", "divider"],
 ];
 
 const treeRowHeight = 30;

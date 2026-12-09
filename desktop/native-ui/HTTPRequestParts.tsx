@@ -18,6 +18,7 @@ import { BinaryBody, GraphQLBody } from "./BodyFields";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { RequestActions } from "./RequestActions";
 import { RawRequestBody } from "./RawRequestBody";
+import { EmptyState } from "./primitives";
 import { Button, Choice, DropdownArrow, DropdownItem, DropdownMenu, DropdownPopover, Field, Glyph, Label, TooltipBubble, caption, colors, options, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -819,16 +820,14 @@ export function HTTPRequestParameters(p: {
                           <If
                             when={r().bodyType === "binary"}
                             else={
-                              <View style={{ alignItems: "center", gap: 8 }}>
-                                <Glyph
-                                  name="body-empty"
-                                  size={26}
-                                  color={colors().muted}
-                                />
-                                <Label color={colors().muted}>
-                                  {caption("当前请求未包含 Body")}
-                                </Label>
-                              </View>
+                              <EmptyState
+                                compact
+                                icon="body-empty"
+                                iconSize={28}
+                                title="当前请求未包含 Body"
+                                titleColor={colors().muted}
+                                style={{ paddingVertical: 0 }}
+                              />
                             }
                           >
                             {() => <BinaryBody w={w} />}

@@ -1,6 +1,7 @@
 import { Clipboard, cleanup, effect, keymap, signal } from "nsh";
 import { caption, points } from "./controls";
-import { CodeEditor, codeLineEndings, codeOffset, codeSelection } from "./CodeEditor";
+import { CodeEditor, codeOffset, codeSelection } from "./CodeEditor";
+import { codeFontFamily } from "./typography";
 import {
   type EditorProps,
   type EditorRef,
@@ -38,7 +39,6 @@ type Props = {
 export function BodyEditor(p: Props) {
   const focused = signal(false);
   let editor: EditorRef | undefined;
-  let current = p.value;
   cleanup(() => {
     focused.set(false);
     editor = undefined;
@@ -48,22 +48,15 @@ export function BodyEditor(p: Props) {
     p.bindNative?.(control);
     p.bind({
       focus: () => control.focus(),
-      setSelection: (start, end) => codeSelection(control, current, start, end),
+      setSelection: (start, end) => codeSelection(control, p.value, start, end),
     });
   };
-  effect(() => {
-    const next = p.value;
-    if (next !== current) {
-      current = next;
-      editor?.setValue(next.replace(/\r\n/g, "\n"));
-    }
-  });
   effect(() => {
     if (!focused() || p.readOnly) return;
     const unbind = keymap.bind(
       {
         "mod+a": () => {
-          if (editor) codeSelection(editor, current, 0, current.length);
+          if (editor) codeSelection(editor, p.value, 0, p.value.length);
         },
         "mod+v": async () => {
           const owner = p.owner();
@@ -82,7 +75,7 @@ export function BodyEditor(p: Props) {
       ref={bind}
       testID={p.id || "body-code"}
       accessibilityLabel={caption(p.label || "请求正文")}
-      defaultValue={p.value}
+      value={p.value}
       language={p.language}
       readOnly={p.readOnly}
       search={p.search}
@@ -90,7 +83,7 @@ export function BodyEditor(p: Props) {
       lineNumbers={p.lineNumbers ?? true}
       softWrap={p.wrap}
       tabSize={2}
-      fontFamily="monospace"
+      fontFamily={codeFontFamily}
       fontSize={points(p.font)}
       lineHeight={points(p.line)}
       folding={false}
@@ -101,16 +94,12 @@ export function BodyEditor(p: Props) {
       autoIndent={false}
       style={p.style}
       styles={p.styles}
-      onChange={({ value }) => {
-        if (value === current.replace(/\r\n/g, "\n")) return;
-        current = codeLineEndings(value, current);
-        p.onInput(current);
-      }}
+      onChange={({ value }) => p.onInput(value)}
       onSelectionChange={({ selections }) => {
         const selection = selections.at(-1);
         if (!selection || !p.onSelection) return;
-        const anchor = codeOffset(current, selection.anchor),
-          head = codeOffset(current, selection.head);
+        const anchor = codeOffset(p.value, selection.anchor),
+          head = codeOffset(p.value, selection.head);
         p.onSelection(Math.min(anchor, head), Math.max(anchor, head));
       }}
       onFocus={() => {

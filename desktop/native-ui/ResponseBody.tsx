@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
@@ -40,15 +41,16 @@ import {
   row,
 } from "./controls";
 import { ResponseCapture } from "./ResponseCapture";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { StaticResponse } from "./StaticResponse";
 import type { RecordData, Workspace } from "./workspace";
 
 const modes = [
-  ["pretty", "美化"],
-  ["raw", "原生"],
-  ["preview", "预览"],
-  ["visualize", "可视化"],
-];
+  { key: "pretty", id: "response-view-pretty", label: "美化" },
+  { key: "raw", id: "response-view-raw", label: "原生" },
+  { key: "preview", id: "response-view-preview", label: "预览" },
+  { key: "visualize", id: "response-view-visualize", label: "可视化" },
+] as const;
 const viewMemory = new WeakMap<
   RecordData,
   {
@@ -201,37 +203,18 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           alignContent: "center",
         }}
       >
-        <View
-          style={{
-            ...row,
-            padding: 2,
-            borderRadius: cornerRadius,
-            backgroundColor: colors().subtle,
-          }}
-        >
-          <Each of={modes}>
-            {(m) => (
-              <Button
-                id={"response-view-" + m()[0]}
-                label={caption(m()[1])}
-                selected={mode() === m()[0]}
-                style={{
-                  height: 28,
-                  paddingHorizontal: 9,
-                  backgroundColor:
-                    mode() === m()[0] ? colors().hover : "transparent",
-                }}
-                color={mode() === m()[0] ? colors().text : colors().muted}
-                onPress={() =>
-                  w.responseFormats.set({
-                    ...w.responseFormats(),
-                    [id]: m()[0],
-                  })
-                }
-              />
-            )}
-          </Each>
-        </View>
+        <SegmentedTabs
+          compact
+          label="响应显示模式"
+          items={modes}
+          selected={mode()}
+          onSelect={(key) =>
+            w.responseFormats.set({
+              ...w.responseFormats(),
+              [id]: key,
+            })
+          }
+        />
         <Choice
           label={caption("响应格式")}
           value={format()}
@@ -292,7 +275,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
         <Button
           id="response-wrap"
           title={caption("自动换行")}
-          icon="⇄"
+          icon="wrap-text"
           disabled={graphical()}
           selected={wrap()}
           style={{ height: 32, width: 28, paddingHorizontal: 0 }}
@@ -306,7 +289,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             <Button
               id="response-inspection"
               title={caption("断言与校验")}
-              icon="helper-rail-left"
+              icon="response-inspect"
               expanded={inspected()}
               selected={inspected()}
               style={{ height: 32, width: 28, paddingHorizontal: 0 }}
@@ -399,7 +382,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
               }}
               onPress={toggleInspection}
             >
-              <Glyph name="helper-rail-left" size={15} />
+              <Glyph name="response-inspect" size={15} />
               <If when={!english()}>
                 {() => (
                   <Label wrap color={colors().muted}>{"断\n言\n与\n校\n验"}</Label>
@@ -486,7 +469,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             indentGuides={false}
             completion={false}
             scrollBeyondLastLine={false}
-            fontFamily="monospace"
+            fontFamily={codeFontFamily}
             fontSize={points(12)}
             lineHeight={points(16)}
             style={{ flex: 1, minHeight: 100, backgroundColor: colors().bg }}

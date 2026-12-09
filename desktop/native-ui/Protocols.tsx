@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { Scroll, View, cleanup, effect, signal, windowSize } from "nsh";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -759,7 +760,7 @@ export function ProtocolEditor(p: {
                   {() => <Label size={12} color={colors().muted}>{Math.round(result()!.durationMs) + " ms"}</Label>}
                 </If>
                 <If when={result()?.path}>
-                  {() => <Label size={12} color={colors().muted} style={{ fontFamily: "monospace", flexShrink: 1 }}>{result()!.path}</Label>}
+                  {() => <Label size={12} color={colors().muted} style={{ fontFamily: codeFontFamily, flexShrink: 1 }}>{result()!.path}</Label>}
                 </If>
                 <View style={{ flex: 1 }} />
                 <Button
@@ -1009,7 +1010,7 @@ export function ProtocolEditor(p: {
                             secret={field()[0] === "key"}
                             value={runtimeTLS()[field()[0]] || ""}
                             change={(value) => runtimeTLS.set({ ...runtimeTLS(), [field()[0]]: value })}
-                            style={{ height: 55, fontFamily: "monospace" }}
+                            style={{ height: 55, fontFamily: codeFontFamily }}
                           />
                         </View>
                       )}

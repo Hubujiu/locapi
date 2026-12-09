@@ -29,6 +29,7 @@ import {
   type Engine,
   type Grant,
 } from "./database-form";
+import { EmptyState } from "./primitives";
 import { TableRowsSkeleton } from "./Skeleton";
 import type { Workspace } from "./workspace";
 
@@ -261,22 +262,13 @@ export function DatabaseManager(p: {
             <If
               when={loading()}
               else={
-                <View
-                  style={{
-                    minHeight: 159,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                    padding: 12,
-                  }}
-                >
-                  <If when={!error()}>
-                    {() => <Glyph name="body-empty" size={46} />}
-                  </If>
-                  <Label color={error() ? colors().red : colors().muted} wrap>
-                    {error() || "暂无已授权连接"}
-                  </Label>
-                </View>
+                <EmptyState
+                  icon={error() ? undefined : "body-empty"}
+                  iconSize={36}
+                  title={error() || "暂无已授权连接"}
+                  titleColor={error() ? colors().red : colors().muted}
+                  style={{ minHeight: 159, paddingVertical: 12 }}
+                />
               }
             >
               {() => (

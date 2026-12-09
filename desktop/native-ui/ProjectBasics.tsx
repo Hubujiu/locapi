@@ -117,22 +117,12 @@ export function ProjectBasics(p: {
         testID="project-identity"
         style={{ ...row, gap: 12, minHeight: 48, marginBottom: 16 }}
       >
-        <View
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: cornerRadius,
-            backgroundColor:
-              colors().bg === "#ffffff"
-                ? "rgba(59,91,219,0.10)"
-                : "rgba(99,128,255,0.16)",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
-          <Glyph name="folder-badge" size={32} color={colors().blue} />
-        </View>
+        <Glyph
+          name="project-hero"
+          variant="solid-tint"
+          size={38}
+          color={colors().blue}
+        />
         <Label
           size={17}
           color={colors().secondary}

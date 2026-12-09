@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
@@ -28,7 +29,7 @@ function CaseRunPreview(p: { result: RecordData }) {
     padding: 8,
     borderRadius: cornerRadius,
     backgroundColor: colors().bg,
-    fontFamily: "monospace",
+    fontFamily: codeFontFamily,
     lineHeight: points(19),
     userSelect: "text" as const,
   });
@@ -309,7 +310,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                     <HoverAction
                       visible={hovered()}
                       title="运行用例"
-                      icon="plan-play"
+                      icon="case-run"
                       id={"run-case-" + item().id}
                       disabled={busy()}
                       onPress={() => w.act(() => a.run([item().id], true))}
@@ -326,7 +327,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                     <HoverAction
                       visible={hovered()}
                       title="删除"
-                      icon="nav-trash-outline"
+                      icon="delete"
                       id={"delete-case-" + item().id}
                       disabled={busy()}
                       onPress={() => w.act(() => remove([item()]))}
@@ -340,7 +341,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                       size={12}
                       style={{
                         padding: 6,
-                        fontFamily: "monospace",
+                        fontFamily: codeFontFamily,
                         userSelect: "text",
                       }}
                     >
@@ -482,7 +483,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                   <HoverAction
                     visible={hovered()}
                     title="删除空分组"
-                    icon="nav-trash-outline"
+                    icon="delete"
                     id={"case-group-delete-" + folder().id}
                     disabled={busy() || occupied()}
                     onPress={() => w.act(() => removeFolder(folder()))}
@@ -518,7 +519,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
           onFocusIn={() => dataFocused.set(true)}
           onFocusOut={() => dataFocused.set(false)}
         >
-          <Button id="case-test-data" label={caption("测试数据")} icon="folder-open"
+          <Button id="case-test-data" label={caption("测试数据")} icon="case-data"
             expanded={dataOpen()} style={{ flex: 1, height: 32, justifyContent: "flex-start" }}
             onPress={() => dataOpen.set(!dataOpen())}>
             <View style={{ flex: 1 }} />
@@ -544,7 +545,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
             style={{ paddingHorizontal: 28, height: 32, justifyContent: "flex-start" }}
             onPress={() => reportsOpen.set(false)} />}
         </If>
-        <Button id="case-reports-open" label={caption("测试报告")} icon="nav-docs-outline" selected={reportsOpen()}
+        <Button id="case-reports-open" label={caption("测试报告")} icon="case-report" selected={reportsOpen()}
           style={{ height: 32, justifyContent: "flex-start" }} onPress={() => {
             dataOpen.set(false);
             reportsOpen.set(true);
@@ -586,7 +587,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
         }}
         onPress={() => open({ kind }, ref)}
       >
-        <Glyph name={icon} size={22} color={colors().muted} />
+        <Glyph name={icon} variant="solid-tint" size={26} color={colors().blue} />
         <Label size={14} color={colors().secondary}>{label}</Label>
       </Button>
     );
@@ -688,7 +689,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                         <Button
                           title={caption("删除所选")}
                           label={caption("删除")}
-                          icon="nav-trash-outline"
+                          icon="delete"
                           size={12}
                           disabled={busy()}
                           color={colors().red}
@@ -798,7 +799,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                   padding: 8,
                 }}
               >
-                {tile(caption("添加用例"), "case", "nav-docs-outline")}
+                {tile(caption("添加用例"), "case", "case-add")}
                 {tile(caption("添加分组"), "folder", "folder-add")}
               </View>
             </View>

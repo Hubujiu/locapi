@@ -752,7 +752,7 @@ export function MockFieldSettings(p: {
             p.id
           }
           title={caption("高级设置")}
-          icon="env-settings"
+          icon="field-settings"
           size={12}
           color={open() || hasConstraints() ? colors().blue : colors().muted}
           style={{

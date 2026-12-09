@@ -3,7 +3,8 @@ import { namedFormRows } from "../../src/shared/http-request-tab-model.js";
 import { BodySelector } from "./BodySelector";
 import { BinaryBody } from "./BodyFields";
 import { RawRequestBody } from "./RawRequestBody";
-import { Button, Glyph, Label, colors } from "./controls";
+import { Button, Label, colors } from "./controls";
+import { EmptyState } from "./primitives";
 import { DesignHeading } from "./DesignMetadata";
 import { RequestForm } from "./RequestForm";
 import { DesignTabs } from "./DesignTabs";
@@ -43,17 +44,14 @@ function DesignBody(p: {
           </If>
           <If when={family() === "none"}>
             {() => (
-              <View
-                style={{
-                  height: 120,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                }}
-              >
-                <Glyph name="body-empty" color={colors().muted} size={26} />
-                <Label color={colors().muted}>当前请求未包含 Body</Label>
-              </View>
+              <EmptyState
+                compact
+                icon="body-empty"
+                iconSize={28}
+                title="当前请求未包含 Body"
+                titleColor={colors().muted}
+                style={{ height: 120, paddingVertical: 0 }}
+              />
             )}
           </If>
           <If when={["urlencoded", "form-data"].includes(family())}>
@@ -143,7 +141,7 @@ export function DesignParameters(p: {
       <If when={!p.expanded}>
         {() => (
           <>
-            <DesignHeading label="设计请求参数" icon="☷" />
+            <DesignHeading label="设计请求参数" icon="design-params" />
             <DesignTabs
               id="design-tab"
               label="设计请求参数标签"

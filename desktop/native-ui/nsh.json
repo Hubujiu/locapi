@@ -5,6 +5,14 @@
   "build": 1,
   "icon": "icon.png",
   "singleInstance": true,
+  "theme": {
+    "cssVars": {
+      "theme": {
+        "font-sans": "'IBM Plex Sans', 'IBM Plex Sans SC', 'PingFang SC', 'Microsoft YaHei UI', sans-serif",
+        "font-mono": "'JetBrains Mono', 'IBM Plex Sans SC', 'PingFang SC', 'Microsoft YaHei UI', monospace"
+      }
+    }
+  },
   "window": {
     "title": "Locapi · 本地接口工作台",
     "titleBar": { "style": "hidden", "height": 48 },

@@ -754,7 +754,7 @@ export function EnvironmentCapsule(p: {
         )}
       </If>
       <Button
-        icon="env-settings"
+        icon="env-manage"
         title={caption("环境管理")}
         size={14}
         style={{

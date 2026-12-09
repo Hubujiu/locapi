@@ -354,7 +354,7 @@ export function InterfaceStatuses(p: {
                     />
                     <Button
                       title={"删除 " + s().name}
-                      icon="♲"
+                      icon="delete"
                       disabled={
                         editing() !== null || s().id === currentDefault()
                       }

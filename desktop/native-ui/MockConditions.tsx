@@ -197,7 +197,7 @@ export function MockConditions(p: {
                 id={"mock-condition-remove-" + i()}
                 visible={hovered() && i() < entries().length}
                 title="移除此触发条件"
-                icon="♲"
+                icon="delete"
                 disabled={i() === entries().length}
                 onPress={() =>
                   p.change(entries().filter((_, index) => index !== i()))

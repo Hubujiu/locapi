@@ -37,11 +37,11 @@ import { reduceAppMotion, SpringStage, SPRING_SNAPPY } from "./Motion";
 import type { Workspace } from "./workspace";
 
 const groups = [
-  { id: "basic", name: "基本设置", icon: "⚙", links: [] },
+  { id: "basic", name: "基本设置", icon: "project-basic", links: [] },
   {
     id: "mock-group",
     name: "Mock 服务",
-    icon: "helper-mock",
+    icon: "project-mock",
     links: [
       ["mock", "Mock 设置"],
       ["mockFieldRules", "智能 Mock 匹配"],
@@ -50,7 +50,7 @@ const groups = [
   {
     id: "resources",
     name: "公共资源维护",
-    icon: "dictionary",
+    icon: "project-resources",
     links: [
       ["functions", "自定义函数"],
       ["statusCodes", "状态码字典"],
@@ -62,7 +62,7 @@ const groups = [
   {
     id: "transfer",
     name: "导入 / 导出",
-    icon: "import-file",
+    icon: "transfer",
     links: [
       ["import", "导入项目（手动）"],
       ["export", "导出项目"],
@@ -72,7 +72,7 @@ const groups = [
   {
     id: "more",
     name: "更多配置",
-    icon: "more",
+    icon: "more-settings",
     links: [
       ["env", "环境与服务"],
       ["parameters", "全局请求参数"],

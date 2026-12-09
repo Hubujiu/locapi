@@ -12,7 +12,7 @@ import {
 import type { RecordData, Workspace } from "./workspace";
 
 export const directoryStructureActions = {
-  trash: { title: "删除选中接口", icon: "♲" },
+  trash: { title: "删除选中接口", icon: "delete" },
   move: { title: "移动选中接口", icon: "folder-move" },
 };
 export type DirectoryStructureAction = keyof typeof directoryStructureActions;

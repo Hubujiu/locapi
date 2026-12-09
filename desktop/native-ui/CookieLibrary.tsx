@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, signal, View, windowSize, type ViewRef } from "nsh";
 import { reduceAppMotion } from "./Motion";
@@ -541,7 +542,7 @@ export function CookieLibrary(p: {
                     disabled={!!working()}
                     style={{
                       height: p.grouped ? 34 : 80,
-                      fontFamily: "monospace",
+                      fontFamily: codeFontFamily,
                     }}
                   />
                   <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>

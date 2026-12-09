@@ -1,4 +1,5 @@
 import { CodeField } from "./CodeEditor";
+import { SegmentedTabs } from "./SegmentedTabs";
 import {
   cleanup,
   computed,
@@ -315,7 +316,7 @@ function TypePicker(p: {
                 <Button
                   id={"schema-reference-folder-" + folder().id}
                   label={folder().name}
-                  icon={expanded() ? "folder-open" : "folder"}
+                  icon={expanded() ? "chevron-down" : "chevron-right"}
                   size={13}
                   expanded={expanded()}
                   style={{ ...rowStyle, paddingLeft: indent() }}
@@ -382,12 +383,17 @@ function TypePicker(p: {
       }>
         {() => (
           <View testID="schema-reference-panel" style={{ height: Math.min(485, windowSize().height - 85), gap: 8 }}>
-            <View role="tablist" accessibilityLabel={caption("引用模型")} style={{ ...row, gap: 4, padding: 2, borderRadius: 4, backgroundColor: colors().subtle }}>
-              <Button id="schema-reference-basic" label={caption("基础设置")} role="tab" selected={tab() === "basic"}
-                style={{ flex: 1, height: 28 }} onPress={() => tab.set("basic")} />
-              <Button id="schema-reference-source-tab" label={caption("编辑源码")} role="tab" selected={tab() === "source"}
-                style={{ flex: 1, height: 28 }} onPress={() => tab.set("source")} />
-            </View>
+            <SegmentedTabs
+              compact
+              label="引用模型"
+              items={[
+                { key: "basic", id: "schema-reference-basic", label: "基础设置" },
+                { key: "source", id: "schema-reference-source-tab", label: "编辑源码" },
+              ]}
+              selected={tab()}
+              onSelect={(key) => tab.set(key as "basic" | "source")}
+              style={{ width: "100%" }}
+            />
             <If when={tab() === "basic"} else={
               <>
                 <CodeField id="schema-reference-source" label={caption("编辑源码")} value={source()} change={source.set} language="json"
@@ -1132,7 +1138,7 @@ export function ResponseSchemaTable(p: {
                         id={"mock-field-delete-" + key(entry())}
                         visible={hovered()}
                         title="删除字段"
-                        icon="♲"
+                        icon="delete"
                         size={13}
                         color={colors().muted}
                         style={{ width: 24, height: 24, paddingHorizontal: 0 }}

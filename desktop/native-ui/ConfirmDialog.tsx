@@ -122,62 +122,33 @@ function resolveDialogTone(
 }
 
 function StatusBadge(p: { tone: ConfirmTone }) {
-  const dark = () => colorScheme() === "dark";
-  const ringBg = () =>
+  const iconName = () =>
     p.tone === "danger"
-      ? colors().redSoft
+      ? "status-danger"
       : p.tone === "warning"
-        ? colors().amberSoft
-        : colors().soft;
-  const fillBg = () =>
+        ? "status-warning"
+        : "info";
+  const ink = () =>
     p.tone === "danger"
       ? colors().red
       : p.tone === "warning"
         ? colors().amber
         : colors().blue;
-  const glyphInk = () =>
-    dark() && p.tone !== "info" ? "#141821" : "#ffffff";
 
   return (
     <View
       accessibilityElementsHidden
       style={{
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        backgroundColor: ringBg(),
-        alignItems: "center",
-        justifyContent: "center",
         flexShrink: 0,
-        marginTop: 1,
+        marginTop: 2,
       }}
     >
-      <View
-        style={{
-          width: 22,
-          height: 22,
-          borderRadius: 11,
-          backgroundColor: fillBg(),
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <If
-          when={p.tone === "info"}
-          else={
-            <Label
-              bold
-              size={14}
-              color={glyphInk()}
-              style={{ lineHeight: points(16) }}
-            >
-              !
-            </Label>
-          }
-        >
-          {() => <Glyph name="info" size={14} color={glyphInk()} />}
-        </If>
-      </View>
+      <Glyph
+        name={iconName()}
+        variant="solid-tint"
+        size={26}
+        color={ink()}
+      />
     </View>
   );
 }

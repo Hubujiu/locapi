@@ -23,20 +23,7 @@ import type { Workspace } from "./workspace";
 export function DesignHeading(p: { label: string; icon: string }) {
   return (
     <View style={{ ...row, gap: 6, minHeight: 22 }}>
-      <View
-        style={{
-          width: 20,
-          height: 20,
-          borderWidth: 1,
-          borderRadius: cornerRadius,
-          borderColor: colors().line,
-          backgroundColor: colors().panel,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Glyph name={p.icon} size={14} color={colors().blue} />
-      </View>
+      <Glyph name={p.icon} variant="solid-tint" size={17} color={colors().blue} />
       <Label size={14}>{p.label}</Label>
     </View>
   );
@@ -194,7 +181,7 @@ export function DesignMetadata(p: {
       </If>
       <View style={{ gap: standalone() ? 0 : 9 }}>
         <If when={!standalone()}>
-          {() => <DesignHeading label="详细说明" icon="▧" />}
+          {() => <DesignHeading label="详细说明" icon="request-desc" />}
         </If>
         <View
           style={{

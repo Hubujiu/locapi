@@ -1,3 +1,4 @@
+import { codeFontFamily, uiFontFamily } from "./typography";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, Scroll, signal, computed, windowSize, cleanup } from "nsh";
@@ -496,7 +497,7 @@ export function ProjectResources(p: {
         <If when={!rows().length}>
           {() => (
             <View style={{ minHeight: p.embeddedFunctions ? 155 : 74, gap: 7, alignItems: "center", justifyContent: "center" }}>
-              <If when={p.embeddedFunctions}>{() => <Glyph name="body-empty" size={46} color={colors().edge} />}</If>
+              <If when={p.embeddedFunctions}>{() => <Glyph name="body-empty" variant="solid-tint" size={38} color={colors().muted} />}</If>
               <Label color={colors().muted}>{caption("暂无数据")}</Label>
             </View>
           )}
@@ -555,7 +556,7 @@ export function ProjectResources(p: {
                 />
                 <Button
                   title={caption("删除")}
-                  icon="♲"
+                  icon="delete"
                   color={colors().muted}
                   onPress={() => w.act(() => remove(i()))}
                 />
@@ -746,7 +747,7 @@ export function ProjectResources(p: {
                                 : 32,
                               padding: 7,
                               fontFamily:
-                                f()[2] === "code" ? "monospace" : "sans-serif",
+                                f()[2] === "code" ? codeFontFamily : uiFontFamily,
                             }}
                           />
                         )}
@@ -819,7 +820,7 @@ function AttributeOptions(p: {
                 style={{ flex: 1, minWidth: 0, height: 32 }}
               />
               <Button
-                icon="×"
+                icon="close"
                 title={caption("移除选项") + " " + (index() + 1)}
                 onPress={() => p.change(p.options.filter((_, i) => i !== index()))}
               />
@@ -884,9 +885,9 @@ function EmbeddedFunctionForm(p: FunctionFormProps) {
       <View style={{ flex: compact() ? undefined : 1, minWidth: 0, gap: 6 }}>
         <Label size={12} color={colors().muted}>JS 代码</Label>
         <View style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius, backgroundColor: colors().subtle, overflow: "hidden" }}>
-          <Label size={12} color={colors().blue} style={{ padding: 9, fontFamily: "monospace" }}>function {p.record.name}(text) {"{"}</Label>
+          <Label size={12} color={colors().blue} style={{ padding: 9, fontFamily: codeFontFamily }}>function {p.record.name}(text) {"{"}</Label>
           <BodyEditor id="resource-input-body" label="函数主体" language="javascript" font={13} line={20} value={p.record.body} wrap style={{ height: compact() ? 107 : 248, backgroundColor: colors().bg }} styles={{}} bind={() => {}} owner={() => p.record.name} onInput={(value) => p.update("body", value)} />
-          <Label size={12} color={colors().blue} style={{ padding: 9, fontFamily: "monospace" }}>{"}"}</Label>
+          <Label size={12} color={colors().blue} style={{ padding: 9, fontFamily: codeFontFamily }}>{"}"}</Label>
         </View>
       </View>
     </View>
@@ -999,7 +1000,7 @@ function StatusCodeBatch(p: {
           change={p.change}
           style={{
             height: height(),
-            fontFamily: "monospace",
+            fontFamily: codeFontFamily,
             padding: 12,
             backgroundColor: colors().panel,
           }}
@@ -1068,7 +1069,7 @@ function StatusCodeBatch(p: {
                         borderColor: colors().line,
                       }}
                     >
-                      <Label wrap style={{ flex: 1, fontFamily: "monospace" }}>
+                      <Label wrap style={{ flex: 1, fontFamily: codeFontFamily }}>
                         {String(entry().code)}
                       </Label>
                       <Label wrap style={{ flex: 2 }}>

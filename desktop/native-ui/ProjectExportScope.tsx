@@ -299,7 +299,7 @@ export function ProjectExportScope(p: {
                       <If when={folderKinds.has(resource().kind)}>
                         {() => (
                           <Glyph
-                            name="folder-badge"
+                            name="folder"
                             size={15}
                             color={colors().secondary}
                           />

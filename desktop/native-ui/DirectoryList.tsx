@@ -17,7 +17,7 @@ import {
   colors,
   row,
 } from "./controls";
-import { SearchField } from "./primitives";
+import { PagePagination, SearchField } from "./primitives";
 import {
   DirectoryCheckbox,
   DirectoryColumnsMenu,
@@ -180,18 +180,6 @@ export function DirectoryList(p: {
             shown().reduce((total, [id]) => total + widths[id], 0),
         )
       : 0);
-  const pages = () => {
-    const { page: current, lastPage } = page();
-    return [
-      ...new Set([
-        1,
-        ...[current - 1, current, current + 1].filter(
-          (n) => n > 1 && n < lastPage,
-        ),
-        lastPage,
-      ]),
-    ].sort((a, b) => a - b);
-  };
   const dismissSelection = () =>
     state.chooseRows(
       selected().map((record) => record.rowKey),
@@ -736,75 +724,44 @@ export function DirectoryList(p: {
           )}
         </If>
       </View>
-      <View
-        testID="directory-pagination"
-        role="group"
-        accessibilityLabel={caption("接口列表分页")}
+      <PagePagination
+        id="directory-pagination"
+        itemIdPrefix="directory-page"
+        label="接口列表分页"
+        centered
+        page={page().page}
+        totalPages={page().lastPage}
+        totalItems={ordered().length}
+        totalSuffix="条数据"
+        onChange={(next) => state.page.set(next)}
         style={{
-          ...row,
-          justifyContent: "center",
-          flexWrap: "wrap",
           minHeight: 39,
           flexShrink: 0,
-          gap: 8,
           marginTop: 2,
         }}
-      >
-        <Label tabular color={colors().muted}>
-          {caption("共")} {ordered().length} {caption("条数据")}
-        </Label>
-        <Button
-          id="directory-page-prev"
-          title={caption("上一页")}
-          icon="chevron-left"
-          disabled={page().page <= 1}
-          onPress={() => state.page.set(page().page - 1)}
-        />
-        <Each of={pages()} key={(number) => number}>
-          {(number, index) => (
-            <View style={{ ...row, gap: 4 }}>
-              <If when={index() > 0 && number() - pages()[index() - 1] > 1}>
-                {() => <Label color={colors().muted}>…</Label>}
-              </If>
-              <Button
-                id={"directory-page-" + number()}
-                label={String(number())}
-                selected={page().page === number()}
-                outline={page().page === number()}
-                style={{ borderColor: colors().blue }}
-                onPress={() => state.page.set(number())}
-              />
-            </View>
-          )}
-        </Each>
-        <Button
-          id="directory-page-next"
-          title={caption("下一页")}
-          icon="chevron-right"
-          disabled={page().page >= page().lastPage}
-          onPress={() => state.page.set(page().page + 1)}
-        />
-        <MenuChoice
-          id="directory-page-size"
-          label={caption("每页条数")}
-          value={String(state.size())}
-          options={[10, 20, 50, 100].map((size) => ({
-            value: String(size),
-            label: size + " " + caption("条/页"),
-          }))}
-          change={(value) => {
-            state.size.set(Number(value));
-            state.page.set(1);
-          }}
-          style={{
-            width: 94,
-            height: 37,
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: cornerRadius,
-          }}
-        />
-      </View>
+        trailing={
+          <MenuChoice
+            id="directory-page-size"
+            label={caption("每页条数")}
+            value={String(state.size())}
+            options={[10, 20, 50, 100].map((size) => ({
+              value: String(size),
+              label: size + " " + caption("条/页"),
+            }))}
+            change={(value) => {
+              state.size.set(Number(value));
+              state.page.set(1);
+            }}
+            style={{
+              width: 94,
+              height: 37,
+              borderWidth: 1,
+              borderColor: colors().line,
+              borderRadius: cornerRadius,
+            }}
+          />
+        }
+      />
     </View>
   );
 }

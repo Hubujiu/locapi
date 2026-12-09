@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { formTemplateSource } from "../../src/shared/form-dynamic-model.js";
 import { endpointMethods } from "../../src/shared/http-methods.js";
@@ -63,7 +64,7 @@ function Line(p: {
             secret={p.secret}
             style={{
               height: p.long ? 82 : 32,
-              fontFamily: p.long ? "monospace" : undefined,
+              fontFamily: p.long ? codeFontFamily : undefined,
             }}
           />
         }

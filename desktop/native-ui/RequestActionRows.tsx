@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, colorScheme, windowSize, type InputRef } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
@@ -202,7 +203,7 @@ export function RequestActionRows(p: {
                           wrap
                           size={12}
                           style={{
-                            fontFamily: "monospace",
+                            fontFamily: codeFontFamily,
                             userSelect: "text",
                             backgroundColor: colors().panel,
                             padding: 6,

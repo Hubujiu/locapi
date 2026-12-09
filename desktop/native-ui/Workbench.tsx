@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import { WorkspaceTree } from "./WorkspaceTree";
@@ -56,6 +57,7 @@ import { createWorkspace, type Pane, type RecordData } from "./workspace";
 import {
   Button,
   Choice,
+  DualGlyph,
   Field,
   Glyph,
   Label,
@@ -120,42 +122,6 @@ const pages: [Pane, string][] = [
   ["trash", "回收站"],
 ];
 
-function RailIcon(p: { page: Pane; selected: boolean }) {
-  const layer = (visible: boolean, hiddenScale: number): ViewStyle => ({
-    opacity: visible ? 1 : 0,
-    transform: [{ scale: visible ? 1 : hiddenScale }],
-    transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
-    transitionTimingFunction: "spring(310, 22)",
-  });
-  return (
-    <View accessibilityElementsHidden style={{ width: 19, height: 19 }}>
-      <View style={layer(!p.selected, 0.82)}>
-        <Glyph
-          name={"nav-" + p.page + "-outline"}
-          variant="outline"
-          size={19}
-          color={colors().secondary}
-        />
-      </View>
-      <View
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          ...layer(p.selected, 0.68),
-        }}
-      >
-        <Glyph
-          name={"nav-" + p.page + "-filled"}
-          variant="fill"
-          size={19}
-          color={colors().blue}
-        />
-      </View>
-    </View>
-  );
-}
-
 const createItems = [
   ["HTTP", "protocol-http"],
   ["Event Stream Request", "protocol-sse"],
@@ -211,18 +177,7 @@ function CreateTile(p: {
       }}
       onPress={p.onPress}
     >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: cornerRadius,
-          backgroundColor: hue() + "20",
-        }}
-      >
-        <Glyph name={p.icon} size={15} color={hue()} />
-      </View>
+      <Glyph name={p.icon} variant="solid-tint" size={20} color={hue()} />
       <Label>{p.name}</Label>
     </Button>
   );
@@ -1883,12 +1838,15 @@ export function Workbench(
                   }}
                   onPress={() => enterPage(page()[0])}
                 >
-                  <RailIcon
-                    page={page()[0]}
+                  <DualGlyph
+                    name={"nav-" + page()[0]}
                     selected={
                       requestRail(page()[0]) ||
                       (page()[0] === "trash" && popup() === "trash")
                     }
+                    size={19}
+                    color={colors().secondary}
+                    selectedColor={colors().blue}
                   />
                   <Label
                     size={12}
@@ -2532,7 +2490,7 @@ export function Workbench(
                                 <Label
                                   wrap
                                   style={{
-                                    fontFamily: "monospace",
+                                    fontFamily: codeFontFamily,
                                     userSelect: "text",
                                   }}
                                 >
@@ -2772,7 +2730,7 @@ export function Workbench(
                                         <Label
                                           size={11}
                                           color={colors().muted}
-                                          style={{ fontFamily: "monospace", flexShrink: 1 }}
+                                          style={{ fontFamily: codeFontFamily, flexShrink: 1 }}
                                         >
                                           {`ID ${item().pickerId}`}
                                         </Label>

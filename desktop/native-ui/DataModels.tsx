@@ -884,34 +884,25 @@ export function DataModels(p: {
             <If
               when={results().models.length || results().folders.length}
               else={
-                <View
-                  accessibilityLiveRegion="polite"
+                <EmptyState
+                  liveRegion="polite"
+                  icon={filtering() ? "search" : "model"}
+                  iconSize={28}
+                  title={filtering() ? "无匹配的模型或目录" : "暂无数据模型"}
+                  description={
+                    filtering()
+                      ? "调整搜索词或目录筛选。"
+                      : "新建数据模型后，可在接口设计中复用它。"
+                  }
                   style={{
-                    gap: 8,
                     minHeight: 128,
-                    padding: 16,
-                    alignItems: "center",
-                    justifyContent: "center",
+                    paddingVertical: 16,
                     backgroundColor: colors().panel,
                     borderColor: colors().line,
                     borderWidth: 1,
                     borderRadius: cornerRadius,
                   }}
-                >
-                  <Glyph
-                    name={filtering() ? "search" : "model"}
-                    size={25}
-                    color={colors().muted}
-                  />
-                  <Label bold>
-                    {filtering() ? "无匹配的模型或目录" : "暂无数据模型"}
-                  </Label>
-                  <Label wrap color={colors().muted}>
-                    {filtering()
-                      ? "调整搜索词或目录筛选。"
-                      : "新建数据模型后，可在接口设计中复用它。"}
-                  </Label>
-                </View>
+                />
               }
             >
               {() => (

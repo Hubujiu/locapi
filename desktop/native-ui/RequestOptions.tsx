@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { View, windowSize, type JSX } from "nsh";
 import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { ShareCheck } from "./SharePicker";
@@ -133,7 +134,7 @@ export function RequestOptions(p: { w: Workspace }) {
               style={
                 f()[0] === "passphrase"
                   ? {}
-                  : { height: 74, fontFamily: "monospace" }
+                  : { height: 74, fontFamily: codeFontFamily }
               }
               change={(v) => w.edit({ tls: { ...r().tls, [f()[0]]: v } })}
             />

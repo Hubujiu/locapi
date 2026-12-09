@@ -459,8 +459,8 @@ export function VisualSchema(p: {
           <View style={{ ...row, flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
             <Button label={caption("Raw 编辑")} icon="edit" disabled={busy()} onPress={() => editWithTool("raw")} />
             <Button label={caption("预览")} icon="preview" disabled={busy()} onPress={() => editWithTool("preview")} />
-            <Button label={caption("生成代码")} icon="curl-code" disabled={busy()} onPress={() => editWithTool("code")} />
-            <Button label={caption("智能导入")} icon="import-project" outline disabled={busy()} onPress={() => editWithTool("import")} />
+            <Button label={caption("生成代码")} icon="generate-code" disabled={busy()} onPress={() => editWithTool("code")} />
+            <Button label={caption("智能导入")} icon="schema-smart-import" outline disabled={busy()} onPress={() => editWithTool("import")} />
           </View>
         )}
       </If>

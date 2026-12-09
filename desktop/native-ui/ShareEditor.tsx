@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, effect, lifecycle, signal, windowSize } from "nsh";
 import {
@@ -623,7 +624,7 @@ export function ShareEditor(p: {
                         }}
                       >
                         <View style={{ ...row, gap: 5 }}>
-                          <Glyph name="▧" color={colors().blue} />
+                          <Glyph name="doc-access" variant="solid-tint" size={16} color={colors().blue} />
                           <Label color={colors().blue} bold>
                             文档访问
                           </Label>
@@ -634,7 +635,7 @@ export function ShareEditor(p: {
                           size={11}
                           style={{
                             userSelect: "text",
-                            fontFamily: "monospace",
+                            fontFamily: codeFontFamily,
                           }}
                         >
                           {delivery()}

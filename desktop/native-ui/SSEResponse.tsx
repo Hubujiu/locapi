@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
@@ -20,6 +21,7 @@ import {
 } from "../../src/shared/sse-aggregation.js";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import { WirePanelTabs } from "./WirePanelTabs";
+import { EmptyState } from "./primitives";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { WireResponseCode as ResponseCode } from "./WireResponseCode";
 import {
@@ -146,20 +148,14 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
     tab.dirty.set(true);
   }
   const empty = (message: string) => (
-    <View
-      style={{
-        minHeight: 194,
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 10,
-        gap: 9,
-      }}
-    >
-      <Glyph name="protocol-sse" size={23} color={colors().muted} />
-      <Label color={colors().muted} wrap>
-        {caption(message)}
-      </Label>
-    </View>
+    <EmptyState
+      compact
+      icon="protocol-sse"
+      iconSize={26}
+      title={message}
+      titleColor={colors().muted}
+      style={{ minHeight: 194, paddingVertical: 10 }}
+    />
   );
   const badge = (event: RecordData) => (
     <Label
@@ -284,7 +280,7 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
                   <Label
                     size={11}
                     color={colors().secondary}
-                    style={{ fontFamily: "monospace", minWidth: 0 }}
+                    style={{ fontFamily: codeFontFamily, minWidth: 0 }}
                   >
                     {data().split("\n", 1)[0] || caption("空事件")}
                   </Label>
@@ -356,7 +352,7 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
                       style={{
                         flex: 1,
                         height: 29,
-                        fontFamily: "monospace",
+                        fontFamily: codeFontFamily,
                         borderColor: invalidPath() ? colors().red : colors().edge,
                       }}
                     />

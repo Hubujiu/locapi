@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, signal, windowSize } from "nsh";
@@ -43,7 +44,7 @@ const tools = [
   {
     key: "capture" as const,
     title: "单次采集与会话核对",
-    icon: "helper-variable",
+    icon: "protocol-capture",
   },
   {
     key: "socketio" as const,
@@ -97,7 +98,7 @@ export function ProtocolToolsMenu(p: { select: (key: ProtocolTool) => void }) {
           id="protocol-tools-menu"
           bind={(element) => (trigger = element)}
           title={caption("协议工具")}
-          icon="helper-variable"
+          icon="protocol-tools"
           size={15}
           expanded={open()}
           hasPopup
@@ -467,7 +468,7 @@ function CaptureWorkbench(p: {
                     style={{
                       ...control(),
                       height: 76,
-                      fontFamily: "monospace",
+                      fontFamily: codeFontFamily,
                     }}
                   />
                 )}

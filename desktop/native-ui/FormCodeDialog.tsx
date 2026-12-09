@@ -275,7 +275,7 @@ export function FormCodeDialog(
               backgroundColor: colors().hover,
             }}
           >
-            <Glyph name="curl-code" size={17} color={colors().blue} />
+            <Glyph name="generate-code" variant="solid-tint" size={18} color={colors().blue} />
             <Label bold color={colors().blue}>
               参数转 CodeStruct
             </Label>

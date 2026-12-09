@@ -8,8 +8,42 @@ import {
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import { caption, colors, points } from "./controls";
+import { codeFontFamily } from "./typography";
 
 export function CodeEditor(p: EditorProps) {
+  const controlled =
+    p.value !== undefined && p.value !== null && Boolean(p.onChange);
+  let editor: EditorRef | undefined;
+  let lastProp = controlled ? p.value! : "";
+  let current = lastProp;
+  if (controlled) {
+    effect(() => {
+      const next = p.value ?? "";
+      if (next === lastProp) return;
+      lastProp = next;
+      if (next !== current) {
+        current = next;
+        editor?.setValue(next.replace(/\r\n/g, "\n"));
+      }
+    });
+    cleanup(() => {
+      editor = undefined;
+    });
+  }
+  const bindRef = (node: EditorRef) => {
+    editor = node;
+    if (controlled) {
+      const latest = p.value ?? "";
+      if (latest !== lastProp) {
+        lastProp = latest;
+        if (latest !== current) {
+          current = latest;
+          node.setValue(latest.replace(/\r\n/g, "\n"));
+        }
+      }
+    }
+    if (typeof p.ref === "function") p.ref(node);
+  };
   return (
     <Editor
       activeLine={false}
@@ -17,12 +51,26 @@ export function CodeEditor(p: EditorProps) {
       autoIndent={false}
       indentGuides={false}
       scrollBeyondLastLine={false}
+      fontFamily={codeFontFamily}
       {...p}
-      value={p.value?.replace(/\r\n/g, "\n") ?? p.value}
-      defaultValue={p.defaultValue?.replace(/\r\n/g, "\n") ?? p.defaultValue}
+      ref={controlled ? bindRef : p.ref}
+      value={
+        controlled ? undefined : (p.value?.replace(/\r\n/g, "\n") ?? p.value)
+      }
+      defaultValue={
+        controlled
+          ? current.replace(/\r\n/g, "\n")
+          : (p.defaultValue?.replace(/\r\n/g, "\n") ?? p.defaultValue)
+      }
       onChange={
         p.onChange
           ? ({ value }) => {
+              if (controlled) {
+                if (value === current.replace(/\r\n/g, "\n")) return;
+                current = codeLineEndings(value, current);
+                p.onChange?.({ value: current });
+                return;
+              }
               const previous = p.value;
               if (previous == null || value !== previous.replace(/\r\n/g, "\n"))
                 p.onChange?.({ value: codeLineEndings(value, previous) });

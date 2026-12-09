@@ -33,7 +33,7 @@ export function PublicParameterTable(p: {
         <Button
           id="request-public-toggle"
           label={title()}
-          icon="preview"
+          icon={visible() ? "preview" : "hide"}
           size={12}
           color={visible() ? colors().secondary : colors().muted}
           tooltip={caption(visible() ? "隐藏公共参数" : "显示公共参数")}
@@ -43,7 +43,7 @@ export function PublicParameterTable(p: {
         />
         <If when={!p.embedded}>{() => <Button
           id="request-public-settings"
-          icon="settings"
+          icon="nav-settings"
           size={13}
           title={caption("管理公共参数")}
           revealOnKeyboardFocus

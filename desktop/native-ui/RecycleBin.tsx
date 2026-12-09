@@ -111,20 +111,13 @@ export function RecycleBin(p: { w: Workspace }) {
     <If
       when={w.trashEntries().length}
       else={
-        <View
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            paddingBottom: 28,
-          }}
-        >
-          <Glyph name="body-empty" size={50} />
-          <Label color={colors().muted}>
-            {caption("暂无可在此恢复的接口或归档项目")}
-          </Label>
-        </View>
+        <EmptyState
+          icon="body-empty"
+          iconSize={40}
+          title="暂无可在此恢复的接口或归档项目"
+          titleColor={colors().muted}
+          style={{ flex: 1, paddingBottom: 28 }}
+        />
       }
     >
       {() => (

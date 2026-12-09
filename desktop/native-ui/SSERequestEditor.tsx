@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { View, windowSize } from "nsh";
 import { httpMethodColor } from "./http-method-colors";
 import {
@@ -108,7 +109,7 @@ export function SSERequestEditor(p: {
         change={(value) => change(key, value)}
         disabled={tab.pending()}
         multiline
-        style={{ ...size(), fontFamily: "monospace", textAlignVertical: "top" }}
+        style={{ ...size(), fontFamily: codeFontFamily, textAlignVertical: "top" }}
       />
     );
   }

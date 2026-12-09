@@ -121,7 +121,7 @@ export function ResponseBodyHeader(p: {
                   id={p.tools!.idPrefix + "-code"}
                   visible={p.hovered}
                   subtleIdle
-                  icon="▤"
+                  icon="generate-code"
                   title="生成代码"
                   label="生成代码"
                   onPress={() => p.tools!.onCode!()}
@@ -134,7 +134,7 @@ export function ResponseBodyHeader(p: {
                   id={p.tools!.idPrefix + "-import"}
                   visible={p.hovered}
                   subtleIdle
-                  icon="import-project"
+                  icon="schema-smart-import"
                   title="智能导入"
                   label="智能导入"
                   pill

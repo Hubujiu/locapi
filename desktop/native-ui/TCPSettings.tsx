@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { View, windowSize } from "nsh";
 import { directoryOptions } from "../../src/shared/folder-tree.js";
 import {
@@ -99,7 +100,7 @@ export function TCPSettings(p: {
                 value={def().delimiterHex || ""}
                 change={(delimiterHex) => p.edit({ delimiterHex })}
                 disabled={busy()}
-                style={{ ...control(), fontFamily: "monospace" }}
+                style={{ ...control(), fontFamily: codeFontFamily }}
               />
             </View>
           )}
@@ -119,7 +120,7 @@ export function TCPSettings(p: {
               style={{
                 ...control(),
                 height: compact() ? 90 : 118,
-                fontFamily: "monospace",
+                fontFamily: codeFontFamily,
               }}
             />
             <Each of={p.methods} key={(entry) => entry.id}>

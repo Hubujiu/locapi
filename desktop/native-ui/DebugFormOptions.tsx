@@ -73,10 +73,13 @@ export function FormNameInput(p: {
   const open = signal(false);
   let input: InputRef | undefined;
   let focused = false;
+  let popupFocused = false;
   let selection: { start: number; end: number } | undefined;
   let restoreFrame: number | undefined;
+  let closeTimer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => {
     if (restoreFrame !== undefined) cancelAnimationFrame(restoreFrame);
+    if (closeTimer !== undefined) clearTimeout(closeTimer);
   });
   const entries = computed(() => {
     const project = p.w.project();
@@ -137,9 +140,19 @@ export function FormNameInput(p: {
         cell
         focus={() => {
           focused = true;
+          if (closeTimer !== undefined) {
+            clearTimeout(closeTimer);
+            closeTimer = undefined;
+          }
         }}
         blur={() => {
           focused = false;
+          if (closeTimer !== undefined) clearTimeout(closeTimer);
+          closeTimer = setTimeout(() => {
+            closeTimer = undefined;
+            if (!focused && !popupFocused && restoreFrame === undefined)
+              open.set(false);
+          }, 0);
           p.blur?.();
         }}
         selection={(start, end) => {
@@ -175,6 +188,14 @@ export function FormNameInput(p: {
           />
         }
       >
+        <View
+          onFocusIn={() => {
+            popupFocused = true;
+          }}
+          onFocusOut={() => {
+            popupFocused = false;
+          }}
+        >
         <If when={!entries().length}>
           {() => (
             <Label size={12} color={colors().muted} style={{ padding: 8 }}>
@@ -217,13 +238,14 @@ export function FormNameInput(p: {
         >
           <Button
             label="字典库"
-            icon="nav-dictionary-outline"
+            icon="dictionary"
             style={{ justifyContent: "flex-start" }}
             onPress={() => {
               open.set(false);
               p.browse();
             }}
           />
+        </View>
         </View>
       </DropdownPopover>
     </View>

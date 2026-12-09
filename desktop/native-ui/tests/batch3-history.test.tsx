@@ -281,10 +281,16 @@ test("case reports stay in the workspace, filter results and open single-case ev
   const endPicker = "id:case-report-dates-end";
   await app.press(startPicker);
   await app.waitFor(`${startPicker}-popup`);
+  const typeKeys = async (keys: string) => {
+    for (const key of keys) await app.keyboard.press(key);
+  };
   await app.press(`id:date-time-day-${start}`);
-  await app.press(`${startPicker}-hour-03`);
-  await app.press(`${startPicker}-minute-04`);
-  await app.press(`${startPicker}-second-05`);
+  await app.press(`${startPicker}-hour`);
+  await typeKeys("03");
+  await app.press(`${startPicker}-minute`);
+  await typeKeys("04");
+  await app.press(`${startPicker}-second`);
+  await typeKeys("05");
   expect(reportQueries()).toHaveLength(initialQueries);
   await app.press(`${startPicker}-confirm`);
   await app.waitUntil(() => reportQueries().length > initialQueries);
@@ -299,8 +305,8 @@ test("case reports stay in the workspace, filter results and open single-case ev
   await app.waitFor(`${endPicker}-popup`);
   await app.waitFor(`${startPicker}-popup`, { state: "gone" });
   await app.press(`id:date-time-day-${end}`);
-  await app.scroll(`${endPicker}-minute`, -312);
-  await app.press(`${endPicker}-minute-43`);
+  await app.press(`${endPicker}-minute`);
+  await typeKeys("43");
   expect(reportQueries()).toHaveLength(startQuery);
   await app.press(`${endPicker}-confirm`);
   await app.waitUntil(() => reportQueries().length > startQuery);

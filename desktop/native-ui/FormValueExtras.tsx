@@ -32,7 +32,7 @@ export function FormValueEmpty(p: { hint?: string }) {
         gap: 7,
       }}
     >
-      <Glyph name="body-empty" size={46} color={colors().edge} />
+      <Glyph name="body-empty" variant="solid-tint" size={38} color={colors().muted} />
       <Label size={12} color={colors().muted}>
         暂无数据
       </Label>
@@ -530,7 +530,7 @@ export function FormFunctionPicker(p: {
               >
                 <Button
                   label="自定义函数管理"
-                  icon="env-settings"
+                  icon="field-settings"
                   style={{ justifyContent: "flex-start" }}
                   onPress={() => {
                     show(false);

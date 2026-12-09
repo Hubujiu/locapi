@@ -11,6 +11,7 @@ import {
   type ViewRef,
 } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
+import { EmptyState } from "./primitives";
 import { SegmentedTabs } from "./SegmentedTabs";
 import {
   Button,
@@ -750,22 +751,16 @@ export function Recent(p: {
                                   }}
                                   onPress={openPreview}
                                 >
-                                  <View
-                                    style={{
-                                      width: 34,
-                                      height: 34,
-                                      borderRadius: cornerRadius,
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                      backgroundColor: colors().soft,
-                                    }}
-                                  >
-                                    <Glyph
-                                      name={isSaved() ? "protocol-http" : "▤"}
-                                      color={colors().blue}
-                                      size={18}
-                                    />
-                                  </View>
+                                  <Glyph
+                                    name={
+                                      isSaved()
+                                        ? "protocol-http"
+                                        : "recent-sent"
+                                    }
+                                    variant="solid-tint"
+                                    color={colors().blue}
+                                    size={24}
+                                  />
                                   <Label
                                     size={11}
                                     bold={!isSaved()}
@@ -828,19 +823,12 @@ export function Recent(p: {
                                         gap: 7,
                                       }}
                                     >
-                                      <View
-                                        style={{
-                                          ...row,
-                                          justifyContent: "center",
-                                          width: 28,
-                                          height: 28,
-                                          flexShrink: 0,
-                                          borderRadius: 14,
-                                          backgroundColor: colors().panel,
-                                        }}
-                                      >
-                                        <Glyph name="user-circle" size={18} />
-                                      </View>
+                                      <Glyph
+                                        name="user-circle"
+                                        variant="solid-tint"
+                                        size={20}
+                                        color={colors().secondary}
+                                      />
                                       <Label
                                         wrap
                                         size={12}
@@ -869,7 +857,7 @@ export function Recent(p: {
                                       <Button
                                         id={"recent-saved-debug-" + record().id}
                                         title={caption("调试") + " " + name()}
-                                        icon="curl-code"
+                                        icon="generate-code"
                                         revealOnKeyboardFocus
                                         style={actionStyle()}
                                         onPress={(event) =>
@@ -905,7 +893,7 @@ export function Recent(p: {
                                       <Button
                                         id={"recent-saved-trash-" + record().id}
                                         title={caption("删除") + " " + name()}
-                                        icon="♲"
+                                        icon="delete"
                                         color={colors().red}
                                         disabled={!canSelect()}
                                         revealOnKeyboardFocus
@@ -940,26 +928,20 @@ export function Recent(p: {
           }
         >
           {() => (
-            <View
-              style={{
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: 130,
-                flexGrow: 1,
-                gap: 8,
-              }}
-            >
-              <Glyph name="body-empty" size={46} color={colors().edge} />
-              <Label color={colors().muted}>
-                {caption(
-                  query()
-                    ? tab() === "saved"
-                      ? "暂无符合名称的已保存版本"
-                      : "暂无符合名称的发送记录"
-                    : "暂无数据",
-                )}
-              </Label>
-            </View>
+            <EmptyState
+              icon="body-empty"
+              iconSize={36}
+              iconColor={colors().edge}
+              title={
+                query()
+                  ? tab() === "saved"
+                    ? "暂无符合名称的已保存版本"
+                    : "暂无符合名称的发送记录"
+                  : "暂无数据"
+              }
+              titleColor={colors().muted}
+              style={{ minHeight: 130, flexGrow: 1 }}
+            />
           )}
         </If>
       </SpringStage>

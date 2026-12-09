@@ -123,7 +123,7 @@ export function DirectoryColumnsMenu(p: {
       trigger={
         <Button
           title={caption("表格设置")}
-          icon="⚙"
+          icon="table-columns"
           id="directory-columns"
           bind={(v) => (trigger = v)}
           size={15}
@@ -460,7 +460,7 @@ export function DirectoryFiltersMenu(p: {
         <Button
           id="directory-filters"
           title={triggerLabel()}
-          icon="☷"
+          icon="filter"
           label={triggerLabel()}
           bind={(v) => (trigger = v)}
           expanded={open()}

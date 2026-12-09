@@ -9,7 +9,7 @@ import {
   type JSX,
 } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
-import { RadioOption, RadioOptionGroup } from "./primitives";
+import { EmptyState, RadioOption, RadioOptionGroup } from "./primitives";
 import { parseLoadCSV } from "../../src/shared/load-data.js";
 import { requestParameterItems } from "../../src/shared/http-request-tab-model.js";
 import {
@@ -753,64 +753,27 @@ export function LoadWorkspace(p: {
         <If
           when={receipt()?.result}
           else={
-            <View
-              style={{
-                flex: 1,
-                gap: 8,
-                justifyContent: "center",
-                alignItems: "center",
-                padding: 16,
-              }}
-            >
-              <View
-                accessibilityElementsHidden
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 24,
-                  backgroundColor: colors().subtle,
-                  borderWidth: 1,
-                  borderColor: colors().line,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: 4,
-                }}
-              >
-                <Glyph
-                  name="body-empty"
-                  size={24}
-                  color={receipt()?.error ? colors().red : colors().blue}
-                />
-              </View>
-              <Label
-                id="load-status"
-                size={14}
-                wrap
-                color={receipt()?.error ? colors().red : colors().secondary}
-                style={{ fontWeight: "500", textAlign: "center" }}
-              >
-                {receipt()?.error ||
-                  caption(
-                    receipt()?.running
-                      ? receipt()?.stopping
-                        ? "正在停止压测…"
-                        : "压测运行中…"
-                      : "点击压测查看结果",
-                  )}
-              </Label>
-              <If when={!receipt()?.running && !receipt()?.error}>
-                {() => (
-                  <Label
-                    size={12}
-                    wrap
-                    color={colors().muted}
-                    style={{ textAlign: "center" }}
-                  >
-                    {caption("在上方设置并发数与轮次或时长，压测临时修改不会改写接口定义")}
-                  </Label>
-                )}
-              </If>
-            </View>
+            <EmptyState
+              icon="load-empty"
+              iconSize={34}
+              iconColor={receipt()?.error ? colors().red : colors().blue}
+              titleId="load-status"
+              title={
+                receipt()?.error ||
+                (receipt()?.running
+                  ? receipt()?.stopping
+                    ? "正在停止压测…"
+                    : "压测运行中…"
+                  : "点击压测查看结果")
+              }
+              titleColor={receipt()?.error ? colors().red : colors().secondary}
+              description={
+                !receipt()?.running && !receipt()?.error
+                  ? "在上方设置并发数与轮次或时长，压测临时修改不会改写接口定义"
+                  : undefined
+              }
+              style={{ flex: 1, paddingVertical: 16 }}
+            />
           }
         >
           {() => (

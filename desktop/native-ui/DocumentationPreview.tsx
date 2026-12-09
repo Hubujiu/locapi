@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
 import { Scroll, View, windowSize } from "nsh";
@@ -320,7 +321,7 @@ export function DocumentationPreview(p: {
                   style={{
                     lineHeight: 18,
                     marginTop: 9,
-                    fontFamily: "monospace",
+                    fontFamily: codeFontFamily,
                   }}
                   color={httpMethodColor(r().method)}
                 >

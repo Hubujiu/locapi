@@ -208,7 +208,7 @@ export function ScopedExport(p: {
     ? [...definitionFormats, clipboardFormat]
     : directory
       ? definitionFormats
-      : [...definitionFormats, ["apipost-directory", "Apipost 目录 JSON", "folder-badge"]];
+      : [...definitionFormats, ["apipost-directory", "Apipost 目录 JSON", "folder-open"]];
   const enabled = (format: FormatOption) =>
     !directory ||
     format === "apipost" ||
@@ -777,8 +777,9 @@ export function ScopedExport(p: {
                       {() => (
                         <Glyph
                           name={option()[2]!}
-                          size={18}
-                          color={colors().secondary}
+                          variant="solid-tint"
+                          size={19}
+                          color={colors().blue}
                         />
                       )}
                     </If>

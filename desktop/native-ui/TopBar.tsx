@@ -71,7 +71,7 @@ function WindowControls(p: { height: number; onClose: () => void }) {
       <Button
         id="window-maximize"
         desktop={{ windowControl: "maximize" }}
-        icon={maximized() ? "copy-request" : "window-maximize"}
+        icon={maximized() ? "window-restore" : "window-maximize"}
         size={14}
         title={caption(maximized() ? "还原窗口" : "最大化")}
         style={buttonStyle}
@@ -317,7 +317,7 @@ export function TopBar(p: {
             bind={p.bindProject}
             onPress={p.onOpenProjects}
           >
-            <Glyph name="folder" size={14} color={colors().blue} />
+            <Glyph name="project-switch" size={14} color={colors().blue} />
             <Label
               size={13}
               color={colors().text}
@@ -542,7 +542,7 @@ export function TopBar(p: {
           <Button
             id="appearance-settings"
             title={caption("设置")}
-            icon="env-settings"
+            icon="global-settings"
             size={14}
             expanded={p.appearanceOpen}
             selected={p.appearanceOpen}

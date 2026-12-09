@@ -350,7 +350,7 @@ export function CaseReports(p: {
                       <Button
                         id={"case-report-delete-" + report().id}
                         title={caption("删除测试报告")}
-                        icon="nav-trash-outline"
+                        icon="delete"
                         disabled={loading() || deleting()}
                         style={{ width: 27, height: 27, paddingHorizontal: 0 }}
                         onPress={() => w.act(() => deleteReport(report()))}

@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, signal } from "nsh";
 import {
@@ -169,7 +170,7 @@ export function DirectoryParameters(p: {
                   scripts: { ...scripts(), [p.active]: value },
                 })
               }
-              style={{ fontFamily: "monospace", height: 180 }}
+              style={{ fontFamily: codeFontFamily, height: 180 }}
             />
           </View>
         )}

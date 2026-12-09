@@ -1,5 +1,5 @@
 // Generates zero-dependency inline Kubai Line Icons (https://icons.kubai.design/zh/icons/?style=line)
-// bundles with paired outline (线性/unselected) and fill (面性/selected) variants.
+// bundles with outline (线性), fill (面性), solid-tint (面性填充), and line-duo (线性双色) variants.
 import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -15,12 +15,22 @@ if (!kubaiDir || !existsSync(path.join(kubaiDir, "icons.mjs"))) {
 }
 
 const load = (file) => import(pathToFileURL(path.join(kubaiDir, file)).href);
-const [{ ALL }, kit, { notched }, { tidy }, { P, D, n }] = await Promise.all([
+const [
+  { ALL },
+  kit,
+  { notched },
+  { tidy },
+  { P, S, D, n },
+  { audit },
+  { pokes },
+] = await Promise.all([
   load("icons.mjs"),
   load("kit.mjs"),
   load("variants.mjs"),
   load("tidy.mjs"),
   load("parts.mjs"),
+  load("pixel.mjs"),
+  load("poke.mjs"),
 ]);
 const { render, shell, line, solid, badge } = kit;
 
@@ -34,8 +44,24 @@ function ngon(g, sides, R, cx, cy, startDeg, corner) {
   return g.polygon(pts, Math.max(0, corner - g.h));
 }
 
-// Custom icons drawn following the Kubai Line Skill (24px grid, whole-pixel strokes, paired outline/fill).
+// Custom icons drawn strictly following Kubai Line Skill (GUIDE.md: 24px grid, whole-pixel strokes at s=2).
 const CUSTOM_ICONS = {
+  "brand-locapi": {
+    label: "Locapi 品牌",
+    key: "square",
+    draw(g, ctx) {
+      const fill = ctx?.variant === "fill";
+      return [
+        shell(g.box(3, 3, 18, 18, 5), { n: "frame", role: P }),
+        line("M9 8V15H15", { n: "route", role: D, on: "frame" }),
+        solid(g.dot(15, 9, fill ? 1.15 : 1.25), {
+          n: "node",
+          role: D,
+          on: "frame",
+        }),
+      ];
+    },
+  },
   "window-minimize": {
     label: "最小化",
     key: "square",
@@ -44,18 +70,80 @@ const CUSTOM_ICONS = {
   "window-maximize": {
     label: "最大化",
     key: "square",
-    draw: () => [
-      line(
-        "M7 4H17A3 3 0 0 1 20 7V17A3 3 0 0 1 17 20H7A3 3 0 0 1 4 17V7A3 3 0 0 1 7 4Z",
-        {
-          n: "frame",
-          role: P,
-        },
-      ),
+    draw: (g) => [shell(g.box(4, 4, 16, 16, 3), { n: "frame", role: P })],
+  },
+  "window-restore": {
+    label: "还原窗口",
+    key: "square",
+    draw: (g) => [
+      line("M8 4H17A3 3 0 0 1 20 7V16", { n: "back", role: S }),
+      shell(g.box(4, 8, 12, 12, 2.5), { n: "front", role: P }),
     ],
+  },
+  "recycle-bin": {
+    label: "回收站",
+    key: "portrait",
+    draw(g, ctx) {
+      const fill = ctx?.variant === "fill";
+      const a = fill ? 1.35 : 1.5;
+      const rad = (-40 * Math.PI) / 180;
+      const tipX = 12 + 3 * Math.cos(rad);
+      const tipY = 14 + 3 * Math.sin(rad);
+      return [
+        line("M4 7H20", { n: "lid", role: S }),
+        line("M9 7V5A2 2 0 0 1 11 3H13A2 2 0 0 1 15 5V7", {
+          n: "handle",
+          role: S,
+        }),
+        shell(g.box(5, 7, 14, 14, 3), { n: "bin", role: P }),
+        line(
+          g.arc(12, 14, 3, -40, 230) +
+            g.pl([
+              [tipX - a, tipY - 0.3],
+              [tipX, tipY],
+              [tipX + 0.3, tipY - a],
+            ]),
+          { n: "restore", role: D, on: "bin" },
+        ),
+      ];
+    },
   },
   "tag-plus": tidy(notched(badge(ALL.tag, "plus", { label: "添加标签" }))),
   "tag-x": tidy(notched(badge(ALL.tag, "x", { label: "移除标签" }))),
+  "protocol-grpc": {
+    label: "gRPC",
+    key: "landscape",
+    draw(g, ctx) {
+      const fill = ctx?.variant === "fill";
+      const a = fill ? 1.6 : 1.7;
+      return [
+        shell(g.box(8, 5, 8, 14, 3.5), { n: "core", role: P }),
+        solid(g.dot(12, 12, fill ? 1.0 : 1.1), {
+          n: "hub",
+          role: D,
+          on: "core",
+        }),
+        line(
+          g.seg(3, 9, 8, 9) +
+            g.pl([
+              [3 + a, 9 - a],
+              [3, 9],
+              [3 + a, 9 + a],
+            ]),
+          { n: "in", role: S },
+        ),
+        line(
+          g.seg(16, 15, 21, 15) +
+            g.pl([
+              [21 - a, 15 - a],
+              [21, 15],
+              [21 - a, 15 + a],
+            ]),
+          { n: "out", role: S },
+        ),
+      ];
+    },
+  },
   "protocol-graphql": {
     label: "GraphQL",
     key: "square",
@@ -65,7 +153,7 @@ const CUSTOM_ICONS = {
       const triR = fill ? 4.8 : 5.4;
       const triPts = [0, 1, 2].map((i) => {
         const a = ((-90 + i * 120) * Math.PI) / 180;
-        return [12 + triR * Math.cos(a), 12.6 + triR * Math.sin(a)];
+        return [12 + triR * Math.cos(a), 12.3 + triR * Math.sin(a)];
       });
       return [
         shell(ngon(g, 6, hexR, 12, 12, -90, 2.75), { n: "hex", role: P }),
@@ -117,8 +205,8 @@ const CUSTOM_ICONS = {
       const a = fill ? 1.65 : 1.75;
       const x0 = 8;
       const x1 = 16;
-      const y1 = 9.25;
-      const y2 = 14.75;
+      const y1 = 9;
+      const y2 = 15;
       return [
         shell(g.box(3, 3, 18, 18, 4.25), { n: "frame", role: P }),
         line(
@@ -147,50 +235,30 @@ const CUSTOM_ICONS = {
     key: "landscape",
     draw(g, ctx) {
       const fill = ctx?.variant === "fill";
-      const top = 9.25;
-      const bot = 14.75;
+      const top = 9;
+      const bot = 15;
       const tip = fill ? 1.55 : 1.65;
       return [
         shell(g.box(2, 4, 20, 16, 4), { n: "frame", role: P }),
         line(
           g.pl([
-            [6.2, bot],
-            [6.2, top],
-            [9, 12.2],
-            [11.8, top],
-            [11.8, bot],
+            [6, bot],
+            [6, top],
+            [9, 12],
+            [12, top],
+            [12, bot],
           ]),
           { n: "m", role: D, on: "frame" },
         ),
         line(
-          g.seg(16.1, top, 16.1, bot) +
+          g.seg(16, top, 16, bot) +
             g.pl([
-              [16.1 - tip, bot - tip],
-              [16.1, bot],
-              [16.1 + tip, bot - tip],
+              [16 - tip, bot - tip],
+              [16, bot],
+              [16 + tip, bot - tip],
             ]),
           { n: "down", role: D, on: "frame" },
         ),
-      ];
-    },
-  },
-  "square-braces": {
-    label: "变量",
-    key: "square",
-    draw(g, ctx) {
-      const fill = ctx?.variant === "fill";
-      const brace = (k) => {
-        const x = (v) => n(12 + k * (v - 12));
-        const sw = k < 0 ? 1 : 0;
-        const inner = fill ? 10.3 : 10.1;
-        const mid = fill ? 8.8 : 8.6;
-        const tip = fill ? 7.4 : 7.2;
-        return `M${x(inner)} 8.2H${x(mid + 0.4)}A1 1 0 0 ${sw} ${x(mid)} 9.2V10.8A1.2 1.2 0 0 ${1 - sw} ${x(tip)} 12A1.2 1.2 0 0 ${1 - sw} ${x(mid)} 13.2V14.8A1 1 0 0 ${sw} ${x(mid + 0.4)} 15.8H${x(inner)}`;
-      };
-      return [
-        shell(g.box(3, 3, 18, 18, 4.25), { n: "window", role: P }),
-        line(brace(1), { n: "left", role: D, on: "window" }),
-        line(brace(-1), { n: "right", role: D, on: "window" }),
       ];
     },
   },
@@ -224,8 +292,24 @@ const CUSTOM_ICONS = {
   },
 };
 
-const POOL = { ...ALL, ...CUSTOM_ICONS };
 const STROKE_WIDTH = 2;
+for (const [name, def] of Object.entries(CUSTOM_ICONS)) {
+  if (name === "tag-plus" || name === "tag-x") continue;
+  const px = audit(def, STROKE_WIDTH);
+  const pk = pokes(def, STROKE_WIDTH);
+  if (px.length || pk.length) {
+    throw new Error(
+      `Custom Kubai icon "${name}" failed geometry audit: pixel=${JSON.stringify(px)} poke=${JSON.stringify(pk)}`,
+    );
+  }
+}
+
+const POOL = { ...ALL, ...CUSTOM_ICONS };
+const TONES = {
+  dark: "currentColor",
+  light: "__KUBAI_LIGHT__",
+  fill: "__KUBAI_FILL__",
+};
 
 function innerSvg(sourceName, variant, idPrefix) {
   const def = POOL[sourceName];
@@ -234,6 +318,7 @@ function innerSvg(sourceName, variant, idPrefix) {
     s: STROKE_WIDTH,
     variant,
     color: "currentColor",
+    tones: TONES,
     size: 24,
     id: idPrefix,
   });
@@ -242,169 +327,168 @@ function innerSvg(sourceName, variant, idPrefix) {
   return m[1];
 }
 
-// Each entry is either "kubaiName" (supports both outline & fill)
-// or { outline: "name", fill: "name", defaultVariant?: "outline" | "fill" }.
+// Every functional icon key maps to a strictly unique Kubai Line source icon.
 const iconMap = {
-  "workspace-stack": "panel-bottom",
-  "workspace-split": "columns-2",
-  "helper-mock": "wand-sparkles",
-  "helper-fixed": "type-square",
-  "helper-variable": "square-braces",
-  "helper-pane-right": "chevron-right",
-  "helper-rail-left": "chevrons-left",
-  "editor-expand": "fullscreen",
-  "upload-body": "cloud-upload",
-  "body-empty": "inbox",
-  appearance: "palette",
-  search: "search",
-  locate: { outline: "locate", fill: "locate-fixed" },
-  restart: "rotate-cw",
-  "copy-request": "copy",
-  folder: "folder",
-  "folder-open": "folder-open",
-  "folder-add": "folder-plus",
-  "folder-badge": { outline: "folder", fill: "folder", defaultVariant: "fill" },
-  "folder-move": "folder-input",
-  "batch-status": "square-pen",
-  "tag-add": "tag-plus",
-  "tag-remove": "tag-x",
-  "batch-export": "export",
-  "import-project": "import",
-  "export-project": "export",
-  "plan-play": "play-circle",
-  brand: { outline: "zap", fill: "zap", defaultVariant: "fill" },
-  "↗": { outline: "zap", fill: "zap", defaultVariant: "fill" },
-  rocket: "rocket",
-  "◷": "clock",
-  "▤": "square-code",
-  "▧": "file-text",
-  "♧": "book-open-text",
-  "☷": "list-todo",
-  "⚙": "settings",
-  settings: "settings",
-  "⇄": "arrow-left-right",
-  "▥": "database",
-  "⑂": "git-branch",
-  "♲": "trash",
-  "nav-recent-outline": {
-    outline: "clock",
-    fill: "clock",
-    defaultVariant: "outline",
-  },
-  "nav-recent-filled": {
-    outline: "clock",
-    fill: "clock",
-    defaultVariant: "fill",
-  },
-  "nav-apis-outline": {
-    outline: "square-code",
-    fill: "square-code",
-    defaultVariant: "outline",
-  },
-  "nav-apis-filled": {
-    outline: "square-code",
-    fill: "square-code",
-    defaultVariant: "fill",
-  },
-  "nav-docs-outline": {
-    outline: "file-text",
-    fill: "file-text",
-    defaultVariant: "outline",
-  },
-  "nav-docs-filled": {
-    outline: "file-text",
-    fill: "file-text",
-    defaultVariant: "fill",
-  },
-  "nav-dictionary-outline": {
-    outline: "book-open-text",
-    fill: "book-open-text",
-    defaultVariant: "outline",
-  },
-  "nav-dictionary-filled": {
-    outline: "book-open-text",
-    fill: "book-open-text",
-    defaultVariant: "fill",
-  },
-  "nav-settings-outline": {
-    outline: "settings",
-    fill: "settings",
-    defaultVariant: "outline",
-  },
-  "nav-settings-filled": {
-    outline: "settings",
-    fill: "settings",
-    defaultVariant: "fill",
-  },
-  "nav-git-outline": {
-    outline: "git-branch",
-    fill: "git-branch",
-    defaultVariant: "outline",
-  },
-  "nav-git-filled": {
-    outline: "git-branch",
-    fill: "git-branch",
-    defaultVariant: "fill",
-  },
-  "nav-trash-outline": {
-    outline: "trash",
-    fill: "trash",
-    defaultVariant: "outline",
-  },
-  "nav-trash-filled": {
-    outline: "trash",
-    fill: "trash",
-    defaultVariant: "fill",
-  },
-  grpc: "cpu",
-  socketio: "protocol-socketio",
+  // Brand & window chrome
+  "brand-locapi": "brand-locapi",
+  "window-minimize": "window-minimize",
+  "window-maximize": "window-maximize",
+  "window-restore": "window-restore",
+
+  // Primary navigation rail (single key each, paired outline/fill via DualGlyph)
+  "nav-recent": "clock",
+  "nav-apis": "square-code",
+  "nav-docs": "file-text",
+  "nav-dictionary": "book-a",
+  "nav-settings": "settings",
+  "nav-git": "git-branch",
+  "nav-trash": "recycle-bin",
+
+  // Protocols (each protocol has its own bespoke icon)
   "protocol-http": "globe",
   "protocol-sse": "protocol-sse",
   "protocol-ws": "protocol-ws",
   "protocol-socketio": "protocol-socketio",
-  "protocol-grpc": "cpu",
+  "protocol-grpc": "protocol-grpc",
   "protocol-graphql": "protocol-graphql",
   "protocol-tcp": "plug-zap",
   "protocol-markdown": "protocol-markdown",
+
+  // Layout, editor & response tools
+  "workspace-stack": "panel-bottom",
+  "workspace-split": "columns-2",
+  "editor-expand": "fullscreen",
+  "doc-edit-only": "square-pen",
+  "doc-split": "square-split-horizontal",
+  preview: "eye",
+  hide: "eye-off",
+  "panel-collapse": "panel-right-close",
+  "panel-expand": "panel-right-open",
+  "wrap-text": "wrap-text",
+  "response-inspect": "clipboard-check",
+  "format-json": "sparkles",
+  "minify-json": "chevrons-down-up",
+  "visual-edit": "layout-template",
+  "field-desc": "notebook-text",
+
+  // Dynamic value helpers & protocol tools
+  "helper-variable": "variable",
+  "helper-mock": "wand-sparkles",
+  "helper-fixed": "type-square",
+  "helper-function": "function",
+  "protocol-tools": "toolbox",
+  "protocol-capture": "radio-tower",
+
+  // Project, folder, import & export
+  "project-hero": "folder-kanban",
+  "project-switch": "folders",
+  folder: "folder",
+  "folder-open": "folder-open",
+  "folder-add": "folder-plus",
+  "folder-move": "folder-symlink",
+  "import-project": "import",
+  "export-project": "export",
+  "batch-export": "file-output",
   "import-curl": "square-terminal",
   "import-paste": "clipboard-paste",
-  "import-file": "folder-open",
+  "import-file": "file-input",
+  "import-directory": "folder-input",
+  "import-backup": "package",
+  "import-har": "file-archive",
+  "import-openapi": "file-diff",
+  "upload-body": "cloud-upload",
+  "schema-smart-import": "file-scan",
+  "generate-code": "file-code",
+  "json-file": "file-type",
+
+  // Request, schema, cases, dictionary & models
+  send: "send",
+  save: "save",
+  "copy-request": "copy",
+  delete: "trash",
+  edit: "pencil",
+  "request-desc": "notebook-pen",
+  "design-params": "list-todo",
+  "design-responses": "file-check",
+  "recent-examples": "braces",
+  "recent-sent": "send-horizontal",
+  "version-history": "history",
+  "date-time": "calendar-clock",
+  "batch-status": "circle-dot-dashed",
+  "tag-add": "tag-plus",
+  "tag-remove": "tag-x",
+  filter: "filter",
+  "table-columns": "layout-grid",
+  dictionary: "book-open-text",
+  "dictionary-add": "book-plus",
+  database: "database",
+  model: "layers",
+  "model-add": "layers-plus",
+  "plan-play": "workflow",
+  "case-run": "play-circle",
+  "case-add": "file-plus",
+  "case-data": "file-spreadsheet",
+  "case-report": "file-chart",
+  share: "share-2",
+  "doc-access": "file-lock",
+  "load-empty": "circle-gauge",
+  "body-empty": "inbox",
+  rocket: "rocket",
+  "user-circle": "circle-user",
+
+  // Settings & preferences
+  appearance: "palette",
+  proxy: "network",
+  certificate: "shield-check",
+  "after-send": "inbox-arrow-down",
+  extensions: "puzzle",
+  mcp: "cable",
+  "global-settings": "sliders",
+  "env-manage": "server",
+  "field-settings": "sliders-vertical",
+  "project-basic": "file-sliders",
+  "project-mock": "flask",
+  "project-resources": "library",
+  transfer: "arrow-left-right",
+  "more-settings": "wrench",
   "theme-sun": "sun",
   "theme-moon": "moon",
-  "env-settings": "sliders",
-  "curl-code": "square-terminal",
-  "user-circle": "circle-user",
-  share: "share-2",
+
+  // Standard UI controls & status
   add: "plus",
   "add-circle": "circle-plus",
   close: "x",
   more: "more-horizontal",
+  search: "search",
+  locate: { outline: "locate", fill: "locate-fixed" },
+  restart: "rotate-cw",
+  "external-link": "external-link",
+  cookie: "cookie",
+  image: "image",
+  info: "info",
+  "status-warning": "triangle-alert",
+  "status-danger": "octagon-alert",
+  "status-check": "circle-check",
+  check: "check",
   "chevron-down": "chevron-down",
   "chevron-left": "chevron-left",
   "chevron-right": "chevron-right",
   "arrow-up": "arrow-up",
   "arrow-down": "arrow-down",
   "arrow-right": "arrow-right",
-  cookie: "cookie",
-  dictionary: "book-open-text",
-  model: "blocks",
-  "model-add": "circle-plus",
-  send: "send",
-  save: "save",
-  info: "info",
-  check: "check",
-  image: "image",
-  edit: "square-pen",
-  "external-link": "external-link",
-  proxy: "network",
-  certificate: "shield-check",
-  "after-send": "sparkles",
-  extensions: "blocks",
-  mcp: "cable",
-  "window-minimize": "window-minimize",
-  "window-maximize": "window-maximize",
-  preview: "eye",
 };
+
+// Enforce strict 1-to-1 uniqueness: no two distinct icon keys may share the same underlying icon.
+const seenSources = new Map();
+for (const [key, spec] of Object.entries(iconMap)) {
+  const src = typeof spec === "string" ? spec : `${spec.outline}|${spec.fill}`;
+  if (seenSources.has(src)) {
+    throw new Error(
+      `Duplicate icon source "${src}" shared by "${seenSources.get(src)}" and "${key}"`,
+    );
+  }
+  seenSources.set(src, key);
+}
 
 const markdownMap = {
   heading: "heading",
@@ -422,7 +506,6 @@ const markdownMap = {
   table: "table",
 };
 
-// Deduplicate underlying shapes into a compact pool so outline & fill reuse identical markup cleanly.
 const uniqueBodies = new Map();
 const poolList = [];
 function intern(body) {
@@ -439,18 +522,14 @@ const resolvedIcons = {};
 for (const [key, spec] of Object.entries(iconMap)) {
   const cfg =
     typeof spec === "string"
-      ? { outline: spec, fill: spec, defaultVariant: "outline" }
-      : { defaultVariant: "outline", ...spec };
+      ? { outline: spec, fill: spec }
+      : { outline: spec.outline, fill: spec.fill };
   const safeId = `ki-${cfg.outline.replace(/[^a-z0-9]/gi, "")}`;
-  const oBody = innerSvg(cfg.outline, "outline", `${safeId}o`);
-  const fBody = innerSvg(cfg.fill, "fill", `${safeId}f`);
-  const oi = intern(oBody);
-  const fi = intern(fBody);
-  if (cfg.defaultVariant === "fill") {
-    resolvedIcons[key] = oi === fi ? [fi] : [fi, oi];
-  } else {
-    resolvedIcons[key] = oi === fi ? [oi] : [oi, fi];
-  }
+  const oi = intern(innerSvg(cfg.outline, "outline", `${safeId}o`));
+  const fi = intern(innerSvg(cfg.fill, "fill", `${safeId}f`));
+  const si = intern(innerSvg(cfg.outline, "solid-tint", `${safeId}s`));
+  const di = intern(innerSvg(cfg.outline, "line-duo", `${safeId}d`));
+  resolvedIcons[key] = [oi, fi, si, di];
 }
 
 const resolvedMarkdown = {};
@@ -462,15 +541,11 @@ for (const [key, sourceName] of Object.entries(markdownMap)) {
 }
 
 const iconsSource = `// Kubai Line Icons (https://icons.kubai.design/zh/icons/?style=line)
-// Generated by scripts/build-kubai-icons.mjs with paired outline (线性) & fill (面性) variants.
-// Zero external runtime or CDN dependency.
+// Generated by scripts/build-kubai-icons.mjs with outline (线性), fill (面性),
+// solid-tint (面性填充) and line-duo (线性双色) variants. Zero external runtime or CDN dependency.
 const pool = ${JSON.stringify(poolList, null, 2)};
+// Each entry is [outlineIdx, fillIdx, solidTintIdx, lineDuoIdx].
 const icons = ${JSON.stringify(resolvedIcons, null, 2)};
-const defaultFilled = new Set(${JSON.stringify(
-  Object.entries(iconMap)
-    .filter(([, s]) => typeof s === "object" && s.defaultVariant === "fill")
-    .map(([k]) => k),
-)});
 
 let maskCounter = 0;
 
@@ -480,19 +555,18 @@ function scopeMasks(body, unique) {
   return body.replaceAll('id="ki-', 'id="' + tag).replaceAll("url(#ki-", "url(#" + tag);
 }
 
+const variantIndex = {
+  outline: 0,
+  fill: 1,
+  "solid-tint": 2,
+  "line-duo": 3,
+};
+
 function resolveBody(name, variant) {
-  const key = Object.hasOwn(icons, name) ? name : "▤";
-  const pair = icons[key];
-  const isDefaultFill = defaultFilled.has(key);
-  let idx = pair[0];
-  let resolvedVariant = isDefaultFill ? "fill" : "outline";
-  if (variant === "fill") {
-    idx = isDefaultFill ? pair[0] : (pair[1] ?? pair[0]);
-    resolvedVariant = "fill";
-  } else if (variant === "outline") {
-    idx = isDefaultFill ? (pair[1] ?? pair[0]) : pair[0];
-    resolvedVariant = "outline";
-  }
+  const key = Object.hasOwn(icons, name) ? name : "nav-apis";
+  const tuple = icons[key];
+  const resolvedVariant = Object.hasOwn(variantIndex, variant) ? variant : "outline";
+  const idx = tuple[variantIndex[resolvedVariant]] ?? tuple[0];
   return { body: pool[idx], variant: resolvedVariant };
 }
 
@@ -509,8 +583,12 @@ export function dualIcon(name, className = "") {
 }
 
 export function hasFillVariant(name) {
-  const pair = Object.hasOwn(icons, name) ? icons[name] : null;
-  return Boolean(pair && pair.length > 1);
+  const tuple = Object.hasOwn(icons, name) ? icons[name] : null;
+  return Boolean(tuple && tuple[1] !== tuple[0]);
+}
+
+export function hasIcon(name) {
+  return Object.hasOwn(icons, name);
 }
 `;
 
@@ -542,5 +620,5 @@ await writeFile(
   "utf8",
 );
 console.log(
-  `Generated ${Object.keys(resolvedIcons).length} UI icons (${poolList.length} unique shapes) and ${Object.keys(resolvedMarkdown).length} Markdown icons from Kubai Line Icons.`,
+  `Generated ${Object.keys(resolvedIcons).length} unique UI icons (${poolList.length} shapes across 4 variants) and ${Object.keys(resolvedMarkdown).length} Markdown icons from Kubai Line Icons.`,
 );

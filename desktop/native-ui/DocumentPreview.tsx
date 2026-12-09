@@ -9,6 +9,7 @@ import {
 import { inlineImagePixels } from "../../src/shared/inline-image.js";
 import { Button, caption, colors, points } from "./controls";
 import { CodePreview } from "./CodeEditor";
+import { codeFontFamily, uiFontFamily, uiFontSmoothing } from "./typography";
 
 const allowedLink = (url: string) =>
   /^(https?:\/\/|mailto:|#)/i.test(url) && !/[\u0000-\u0020\u007f]/.test(url);
@@ -172,7 +173,13 @@ export function DocumentPreview(p: {
       bodySize = points(compact ? 13 : wide() ? 14 : 13),
       bodyLine = points(compact ? 20 : wide() ? 21 : 22);
     return {
-      root: { color: c.text, fontSize: bodySize, lineHeight: bodyLine },
+      root: {
+        color: c.text,
+        fontFamily: uiFontFamily,
+        fontSmoothing: uiFontSmoothing,
+        fontSize: bodySize,
+        lineHeight: bodyLine,
+      },
       heading1: {
         color: c.text,
         fontSize: points(compact ? 18 : wide() ? 28 : 27),
@@ -200,7 +207,7 @@ export function DocumentPreview(p: {
       link: { color: c.blue },
       code: {
         backgroundColor: "transparent",
-        fontFamily: "monospace",
+        fontFamily: codeFontFamily,
         color: c.text,
       },
       blockquote: {

@@ -146,7 +146,7 @@ export function RawRequestBody(p: {
   const visualAction = {
     id: "raw-body-visual",
     label: "可视化编辑",
-    icon: "edit",
+    icon: "visual-edit",
     onPress: () =>
       w.act(() => {
         const source = request();
@@ -156,13 +156,13 @@ export function RawRequestBody(p: {
   const descriptionsAction = {
     id: "raw-body-descriptions",
     label: "字段描述",
-    icon: "nav-docs-outline",
+    icon: "field-desc",
     onPress: () => descriptions.set(true),
   };
   const formatAction = {
     id: p.design ? "design-format-json" : "format-json",
     label: "美化",
-    icon: "extensions",
+    icon: "format-json",
     onPress: () => w.act(() => setBody(formatRawJSON(body(), false))),
   };
   const actions = () =>
@@ -180,7 +180,7 @@ export function RawRequestBody(p: {
           {
             id: "raw-body-compact",
             label: "简化",
-            icon: "☷",
+            icon: "minify-json",
             onPress: () => w.act(() => setBody(formatRawJSON(body(), true))),
           },
         ]

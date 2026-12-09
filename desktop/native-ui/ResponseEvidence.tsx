@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
 import { Scroll, View, signal, windowSize, type ScrollRef } from "nsh";
@@ -400,7 +401,7 @@ function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
         <Label bold wrap style={{ flex: 1 }}>
           {caption("重定向链")}
         </Label>
-        <Label wrap size={11} color={colors().muted} style={{ fontFamily: "monospace" }}>
+        <Label wrap size={11} color={colors().muted} style={{ fontFamily: codeFontFamily }}>
           {summary}
         </Label>
       </Button>
@@ -443,7 +444,7 @@ function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
                     <Label bold size={11} color={httpMethodColor(hop().method)}>
                       {hop().method}
                     </Label>
-                    <Label wrap size={12} style={{ fontFamily: "monospace", userSelect: "text" }}>
+                    <Label wrap size={12} style={{ fontFamily: codeFontFamily, userSelect: "text" }}>
                       {hop().url}
                     </Label>
                   </View>
@@ -630,17 +631,16 @@ export function PendingResponse(p: { w: Workspace; section: string; compactLayou
             <View
               testID="http-response-empty-art"
               style={{
-                width: 88,
-                height: 88,
-                borderRadius: 44,
-                backgroundImage: p.minimal ? undefined :
-                  "radial-gradient(circle, " + colors().blue + "20 0%, " +
-                  colors().blue + "0b 52%, transparent 74%)",
                 justifyContent: "center",
                 alignItems: "center",
               }}
             >
-              <Glyph name="rocket" size={52} color={colors().blue} />
+              <Glyph
+                name="rocket"
+                variant="solid-tint"
+                size={54}
+                color={colors().blue}
+              />
             </View>
             <Label wrap color={colors().secondary}>
               {caption("输入 URL 后点击发送获取响应结果")}

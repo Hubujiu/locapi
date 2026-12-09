@@ -18,7 +18,7 @@ import { RadioOption, RadioOptionGroup } from "./primitives";
 const destinationLabels = ["导入当前项目，当前分支", "作为新项目"];
 const divider = { borderTopWidth: 1, paddingTop: 16 };
 const apipostMethods = [
-  { value: "apipost-file", label: "项目 JSON", icon: "▧" },
+  { value: "apipost-file", label: "项目 JSON", icon: "json-file" },
   { value: "apipost-directory", label: "本地项目目录", icon: "folder" },
 ];
 const sourceCards = localImportFileModes.filter(

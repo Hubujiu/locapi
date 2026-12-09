@@ -819,7 +819,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                           id={"mock-delete-branch-" + id}
                           visible={hovered()}
                           title="移除条件分支"
-                          icon="♲"
+                          icon="delete"
                           disabled={locked()}
                           onPress={() =>
                             edit({
@@ -959,7 +959,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                     <Button
                       id={"mock-delete-" + i()}
                       title={caption("删除示例")}
-                      icon="♲"
+                      icon="delete"
                       disabled={locked()}
                       onPress={() => w.act(() => removeExample(i()))}
                     />

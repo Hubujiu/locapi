@@ -17,7 +17,7 @@ export async function buildRunner(platform, output) {
     "websocket",
     "zlib",
   ];
-  if (platform !== "macos") features.push("net");
+  if (platform !== "macos") features.push("net", "webp");
   const cache = fileURLToPath(new URL("./native-ui/.nsh/", import.meta.url));
   const prefix = path.join(
     cache,

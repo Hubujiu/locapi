@@ -11,7 +11,7 @@ import {
   signal,
   windowSize,
 } from "nsh";
-import type { EditorRef } from "nsh/base";
+import { Tab, Tabs, type EditorRef } from "nsh/base";
 import {
   debugExampleChoices,
   editableDebugExample,
@@ -23,7 +23,6 @@ import {
 import { validateMockResponse } from "../../src/shared/response-example.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import { DropdownPopover, Button, Field, Label, colors, row } from "./controls";
-import { adjacentTab } from "./DesignTabs";
 import { projectFormDepth } from "./ProjectDialog";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
@@ -347,23 +346,9 @@ export function DebugExamples(p: { w: Workspace }) {
     }
   }
   const compact = () => windowSize().width <= 760 || width() < 470;
-  const sizes = signal<Record<string, number>>({}),
-    refs = new Map<string, any>();
+  const sizes = signal<Record<string, number>>({});
   function measure(key: string, size: number) {
     if (sizes()[key] !== size) sizes.set({ ...sizes(), [key]: size });
-  }
-  function move(from: string, key: string) {
-    const next = adjacentTab(
-      state().choices.map((v) => v.key),
-      from,
-      key,
-    );
-    if (!next) return;
-    select(next);
-    refs.get(next)?.focus();
-    refs
-      .get(next)
-      ?.reveal({ horizontal: "nearest", vertical: "nearest", animated: false });
   }
   const choiceWidth = () =>
     state().choices.reduce(
@@ -396,44 +381,63 @@ export function DebugExamples(p: { w: Workspace }) {
               flexShrink: 1,
             }}
           >
-            <View
-              role="tablist"
+            <Tabs
+              orientation="horizontal"
               accessibilityLabel="期望响应示例"
+              indicatorStyle={{
+                top: 0,
+                bottom: 0,
+                borderRadius: cornerRadius,
+                borderWidth: 1,
+                borderColor: colors().line,
+                backgroundColor: colors().panel,
+              }}
               style={{ ...row, gap: 6 }}
             >
               <Each of={state().choices} key={(v) => v.key}>
-                {(item) => (
-                  <View
-                    onLayout={(e) => measure(item().key, e.bounds.size.width)}
-                  >
-                    <Button
-                      id={"example-choice-" + item().key}
-                      bind={(v) => refs.set(item().key, v)}
-                      tabStop={current()?.key === item().key}
-                      onKey={(key) => move(item().key, key)}
-                      label={item().name}
-                      role="tab"
-                      selected={current()?.key === item().key}
-                      style={{
-                        height: 26,
-                        paddingHorizontal: compact() ? 5 : 8,
-                        maxWidth: 190,
-                        borderWidth: 1,
-                        borderColor:
-                          current()?.key === item().key
-                            ? colors().line
-                            : "transparent",
-                        backgroundColor:
-                          current()?.key === item().key
-                            ? colors().panel
-                            : "transparent",
-                      }}
-                      onPress={() => select(item().key)}
-                    />
-                  </View>
-                )}
+                {(item) => {
+                  const active = () => current()?.key === item().key;
+                  return (
+                    <View
+                      onLayout={(e) => measure(item().key, e.bounds.size.width)}
+                    >
+                      <Tab
+                        testID={"example-choice-" + item().key}
+                        selected={active()}
+                        accessibilityLabel={item().name}
+                        onPress={() => select(item().key)}
+                        style={{
+                          ...row,
+                          height: 26,
+                          paddingHorizontal: compact() ? 5 : 8,
+                          maxWidth: 190,
+                          borderRadius: cornerRadius,
+                          justifyContent: "center",
+                          cursor: "pointer",
+                        }}
+                        hoverStyle={
+                          active() ? undefined : { backgroundColor: colors().hover }
+                        }
+                        focusVisibleStyle={{
+                          outlineWidth: 2,
+                          outlineOffset: -1,
+                          outlineColor: colors().blue,
+                          borderRadius: cornerRadius,
+                        }}
+                      >
+                        <Label
+                          size={13}
+                          color={active() ? colors().blue : colors().secondary}
+                          style={{ flexShrink: 1, minWidth: 0 }}
+                        >
+                          {item().name}
+                        </Label>
+                      </Tab>
+                    </View>
+                  );
+                }}
               </Each>
-            </View>
+            </Tabs>
           </Scroll>
           <If when={author() && !!current() && (!rowData() || editable())}>
             {() => <Metadata w={w} current={current} select={select} />}

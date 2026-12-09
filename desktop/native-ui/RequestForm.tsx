@@ -1297,7 +1297,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                               else={
                                 <Button
                                   title={"定义参数 " + (entry().key || i() + 1)}
-                                  icon="settings"
+                                  icon="field-settings"
                                   size={13}
                                   style={actionStyle}
                                   disabled={pending() || (!!response() && !response()?.editDefinition)}
@@ -1514,7 +1514,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                         {() => (
                           <Button
                             title="从字典添加"
-                            icon="dictionary"
+                            icon="dictionary-add"
                             size={13}
                             style={actionStyle}
                             onPress={() => open("choose", i())}
@@ -1526,7 +1526,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                           <Button
                             title="从字典库选取描述"
                             id={prefix + "-description-library-" + i()}
-                            icon="nav-dictionary-outline"
+                            icon="field-desc"
                             size={13}
                             color={colors().muted}
                             style={actionStyle}
@@ -1538,7 +1538,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                         id={prefix + "-delete-" + i()}
                         title="删除参数"
                         disabled={linked()}
-                        icon="nav-trash-outline"
+                        icon="delete"
                         size={13}
                         color={colors().muted}
                         style={actionStyle}

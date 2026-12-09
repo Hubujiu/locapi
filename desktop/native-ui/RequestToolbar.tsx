@@ -188,12 +188,12 @@ export function RequestToolbar(p: {
         />
       </View>
   const actions = () => [
-    { id: "request-description", label: "接口说明", icon: "edit", run: () => p.open("description", overflow) },
+    { id: "request-description", label: "接口说明", icon: "request-desc", run: () => p.open("description", overflow) },
     { id: "request-share", label: "分享接口", icon: "share", run: p.share },
-    { id: "request-versions", label: "版本管理", icon: "◷", run: () => p.open("versions", overflow) },
-    { id: "curl-preview", label: "生成代码", icon: "curl-code", run: () => p.open("code", overflow) },
+    { id: "request-versions", label: "版本管理", icon: "version-history", run: () => p.open("versions", overflow) },
+    { id: "curl-preview", label: "生成代码", icon: "generate-code", run: () => p.open("code", overflow) },
     { id: "duplicate", label: "克隆接口", icon: "copy-request", disabled: !!w.project()?.settings?.nativeInheritance, run: () => w.act(() => w.clone(w.selected(), true)) },
-    { id: "delete", label: "删除接口", icon: "♲", run: () => w.act(() => w.recycle(w.selected())) },
+    { id: "delete", label: "删除接口", icon: "delete", run: () => w.act(() => w.recycle(w.selected())) },
   ];
   return (
     <If when={p.compact} else={<>
@@ -204,7 +204,7 @@ export function RequestToolbar(p: {
       <Button
         id="request-description"
         title={caption("接口说明")}
-        icon="edit"
+        icon="request-desc"
         bind={(v) => (refs.description = v)}
         onPress={() => p.open("description", refs.description)}
       />
@@ -217,14 +217,14 @@ export function RequestToolbar(p: {
       <Button
         id="request-versions"
         title={caption("版本管理")}
-        icon="◷"
+        icon="version-history"
         bind={(v) => (refs.versions = v)}
         onPress={() => p.open("versions", refs.versions)}
       />
       <Button
         id="curl-preview"
         title={caption("生成代码")}
-        icon="curl-code"
+        icon="generate-code"
         bind={(v) => (refs.code = v)}
         onPress={() => p.open("code", refs.code)}
       />
@@ -243,7 +243,7 @@ export function RequestToolbar(p: {
       <Button
         id="delete"
         title={caption("删除接口")}
-        icon="♲"
+        icon="delete"
         onPress={() => w.act(() => w.recycle(w.selected()))}
       />
     </>}>

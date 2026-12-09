@@ -21,7 +21,7 @@ import {
 } from "./controls";
 import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
-import { SearchField } from "./primitives";
+import { EmptyState, SearchField } from "./primitives";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { exportDocs, visitShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
@@ -242,7 +242,7 @@ export function DocumentShares(p: { w: Workspace }) {
         />
         <Button
           title={"删除 " + item().name}
-          icon="♲"
+          icon="delete"
           color={colors().red}
           style={{ width: 28, height: 28, paddingHorizontal: 0 }}
           disabled={pending()}
@@ -299,18 +299,12 @@ export function DocumentShares(p: { w: Workspace }) {
             on={selected()}
             change={() => toggle([item().id])}
           />
-          <View
-            style={{
-              alignItems: "center",
-              justifyContent: "center",
-              width: small() ? 29 : 34,
-              height: 34,
-              borderRadius: cornerRadius,
-              backgroundColor: colors().soft,
-            }}
-          >
-            <Glyph name={icon()} size={19} color={colors().blue} />
-          </View>
+          <Glyph
+            name={icon()}
+            variant="solid-tint"
+            size={24}
+            color={colors().blue}
+          />
           <View style={{ ...row, flex: 1.2, minWidth: 0, gap: 6 }}>
             <Label
               color={hue()}
@@ -346,18 +340,12 @@ export function DocumentShares(p: { w: Workspace }) {
           <If when={windowSize().width > 1040}>
             {() => (
               <View style={{ ...row, flex: 1.2, minWidth: 0, gap: 6 }}>
-                <View
-                  style={{
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 28,
-                    height: 28,
-                    borderRadius: 14,
-                    backgroundColor: colors().panel,
-                  }}
-                >
-                  <Glyph name="brand" size={16} />
-                </View>
+                <Glyph
+                  name="brand-locapi"
+                  variant="solid-tint"
+                  size={20}
+                  color={colors().blue}
+                />
                 <Label color={colors().muted} style={{ flex: 1 }}>
                   {"最后更新于 " + updated()}
                 </Label>
@@ -464,7 +452,7 @@ export function DocumentShares(p: { w: Workspace }) {
                     <Button
                       bind={(v) => (previewButton = v)}
                       title="预览项目文档"
-                      icon="▧"
+                      icon="nav-docs"
                       onPress={() => w.act(showPreview)}
                     />
                     <Button
@@ -489,38 +477,14 @@ export function DocumentShares(p: { w: Workspace }) {
             <If
               when={rows().length}
               else={
-                <View
-                  style={{
-                    flex: 1,
-                    justifyContent: "center",
-                    alignItems: "center",
-                    gap: 10,
-                    paddingTop: 10,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: cornerRadius,
-                      backgroundImage:
-                        "linear-gradient(150deg," +
-                        colors().soft +
-                        "," +
-                        colors().subtle +
-                        ")",
-                      borderColor: colors().line,
-                      borderWidth: 1,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Glyph name="body-empty" size={25} color={colors().blue} />
-                  </View>
-                  <Label color={colors().muted}>
-                    {query() ? "无匹配数据" : "暂无数据"}
-                  </Label>
-                </View>
+                <EmptyState
+                  icon="body-empty"
+                  iconSize={34}
+                  iconColor={colors().blue}
+                  title={query() ? "无匹配数据" : "暂无数据"}
+                  titleColor={colors().muted}
+                  style={{ flex: 1, paddingTop: 10 }}
+                />
               }
             >
               {() => (

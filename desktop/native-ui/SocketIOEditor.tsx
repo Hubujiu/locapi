@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, computed, effect, signal } from "nsh";
@@ -84,7 +85,7 @@ export function SocketIOEditor(p: {
   const recovery = signal(false),
     error = signal("");
   const toolbar = { ...row, flexWrap: "wrap", gap: 8 } as const;
-  const mono = { fontFamily: "monospace", userSelect: "text" } as const;
+  const mono = { fontFamily: codeFontFamily, userSelect: "text" } as const;
   let mounted = true,
     timer: ReturnType<typeof setTimeout> | undefined,
     reading: Promise<unknown> | undefined;

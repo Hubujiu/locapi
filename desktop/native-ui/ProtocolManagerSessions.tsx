@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Clipboard, View, cleanup, signal } from "nsh";
 import {
@@ -205,7 +206,7 @@ export function ProtocolManagerSessions(p: {
           value={selected()}
           change={choose}
           disabled={waiting()}
-          style={{ ...control(), flex: 1, fontFamily: "monospace" }}
+          style={{ ...control(), flex: 1, fontFamily: codeFontFamily }}
         />
         <Button
           id="manager-session-check"

@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
 import {
@@ -266,7 +267,7 @@ export function ProjectParameters(p: {
                         [pair()[0]]: value,
                       })
                     }
-                    style={{ height: 70, padding: 8, fontFamily: "monospace" }}
+                    style={{ height: 70, padding: 8, fontFamily: codeFontFamily }}
                   />
                 </View>
               )}

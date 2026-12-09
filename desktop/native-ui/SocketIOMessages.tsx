@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, signal, windowSize } from "nsh";
@@ -45,7 +46,7 @@ export function SocketIOMessages(p: {
     gap: 8,
     flexWrap: "wrap",
   } as const;
-  const mono = { fontFamily: "monospace" };
+  const mono = { fontFamily: codeFontFamily };
   const inputBox = () => ({
     height: 37,
     borderWidth: 1,

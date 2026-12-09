@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, effect, Scroll, signal, View, windowSize } from "nsh";
@@ -30,7 +31,6 @@ const actions = [
     "引用已配置的环境、集合或全局变量",
     "helper-variable",
     "#7c3aed",
-    "rgba(124,58,237,0.11)",
   ],
   [
     "mock",
@@ -38,7 +38,6 @@ const actions = [
     "选择 Workbench 内置生成规则",
     "helper-mock",
     "#2563eb",
-    "rgba(37,99,235,0.11)",
   ],
   [
     "fixed",
@@ -46,7 +45,6 @@ const actions = [
     "插入固定文本",
     "helper-fixed",
     "#0e9f76",
-    "rgba(14,159,118,0.11)",
   ],
 ];
 export function RawHelper(p: {
@@ -242,19 +240,12 @@ export function RawHelper(p: {
                   }}
                   onPress={() => w.act(() => open(a()[0] as HelperKind))}
                 >
-                  <View
-                    style={{
-                      width: 32,
-                      height: 32,
-                      marginRight: 2,
-                      backgroundColor: a()[5],
-                      borderRadius: cornerRadius,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Glyph name={a()[3]} size={15} color={a()[4]} />
-                  </View>
+                  <Glyph
+                    name={a()[3]}
+                    variant="solid-tint"
+                    size={22}
+                    color={a()[4]}
+                  />
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Label style={{ fontWeight: "500" }}>{a()[1]}</Label>
                     <Label size={11} color={colors().muted} wrap>
@@ -262,7 +253,7 @@ export function RawHelper(p: {
                     </Label>
                   </View>
                   <Glyph
-                    name="helper-pane-right"
+                    name="chevron-right"
                     size={15}
                     color={colors().muted}
                   />
@@ -349,7 +340,7 @@ export function RawHelper(p: {
           key={(v) => v.name}
         >
           {(v) => (
-            <Label style={{ fontFamily: "monospace" }}>
+            <Label style={{ fontFamily: codeFontFamily }}>
               {"utils." + v().name + "(...)"}
             </Label>
           )}
@@ -389,7 +380,7 @@ export function RawHelper(p: {
         else={
           <View style={{ alignItems: "center", gap: 3 }}>
             <Glyph
-              name={p.open ? "helper-pane-right" : "helper-rail-left"}
+              name={p.open ? "panel-collapse" : "panel-expand"}
               size={14}
               color={colors().secondary}
             />
@@ -405,7 +396,7 @@ export function RawHelper(p: {
       >
         {() => (
           <Glyph
-            name="helper-pane-right"
+            name="panel-collapse"
             size={14}
             color={colors().secondary}
           />
@@ -531,7 +522,7 @@ export function RawHelper(p: {
                         </Scroll>
                         <View testID="raw-dictionary-footer" style={{ ...row, justifyContent: "space-between",
                           borderTopWidth: 1, borderColor: colors().line, paddingTop: 6, paddingHorizontal: 4, flexShrink: 0, gap: 4 }}>
-                          <Button id="raw-open-dictionary" label={caption("字典库")} icon="nav-dictionary-outline"
+                          <Button id="raw-open-dictionary" label={caption("字典库")} icon="dictionary"
                             size={12} style={{ height: 27, paddingHorizontal: 3 }} onPress={() => library.set(true)} />
                           <DropdownPopover placement="top" align="end" open={help()} onOpenChange={(event) => help.set(event.open)}
                             popupStyle={{ width: Math.min(250, windowSize().width - 24), padding: 10 }}

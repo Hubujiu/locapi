@@ -131,28 +131,24 @@ export function ImportSources(p: {
                 outlineColor: colors().blue,
               }}
             >
-              <View
-                style={{
-                  width: p.settings || relaxed() ? 24 : 20,
-                  height: p.settings || relaxed() ? 24 : 20,
-                  borderRadius: cornerRadius,
-                  backgroundColor: sourceIcon(item().value) ? "transparent" : colors().hover,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+              <If
+                when={sourceIcon(item().value)}
+                else={
+                  <Glyph
+                    name={item().glyph}
+                    variant="solid-tint"
+                    color={colors().blue}
+                    size={p.settings || relaxed() ? 22 : 19}
+                  />
+                }
               >
-                <If
-                  when={sourceIcon(item().value)}
-                  else={<Glyph name={item().glyph} color={colors().text} size={16} />}
-                >
-                  {() => (
-                    <Image
-                      src={sourceIcon(item().value)!}
-                      style={{ width: 22, height: 22 }}
-                    />
-                  )}
-                </If>
-              </View>
+                {() => (
+                  <Image
+                    src={sourceIcon(item().value)!}
+                    style={{ width: 22, height: 22, flexShrink: 0 }}
+                  />
+                )}
+              </If>
               <View style={{ minWidth: 0, flex: narrow() ? undefined : 1 }}>
                 <Label
                   bold={!p.settings}
@@ -258,22 +254,12 @@ export function ImportChooser(p: {
         setTimeout(() => picker?.focus(), 0);
       }}
     >
-      <View
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: cornerRadius,
-          backgroundColor: colors().hover,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Glyph
-          name={p.directory ? "▧" : "upload-body"}
-          size={16}
-          color={colors().text}
-        />
-      </View>
+      <Glyph
+        name={p.directory ? "import-directory" : "upload-body"}
+        variant="solid-tint"
+        size={28}
+        color={colors().blue}
+      />
       <View
         style={{
           flexDirection: p.settings ? "column" : "row",

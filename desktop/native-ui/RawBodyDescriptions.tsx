@@ -1,3 +1,4 @@
+import { codeFontFamily } from "./typography";
 import { Scroll, View, signal } from "nsh";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Button, Label, caption, colors, row } from "./controls";
@@ -102,7 +103,7 @@ export function RawBodyDescriptions(p: {
                 <Label
                   wrap
                   size={12}
-                  style={{ flex: 1, minWidth: 0, fontFamily: "monospace" }}
+                  style={{ flex: 1, minWidth: 0, fontFamily: codeFontFamily }}
                 >
                   {field().value}
                 </Label>
