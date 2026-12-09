@@ -2098,6 +2098,17 @@ test("Windows has separate system and environment proxy settings", async () => {
   await app.press("id:appearance-settings");
   await app.press("id:settings-tab-proxy");
   await app.waitFor("label:代理模式");
+  await app.press("label:代理模式");
+  const longOption = "role:option[使用环境变量代理]";
+  const longLabel = "text:使用环境变量代理";
+  const shortOption = "role:option[自定义]";
+  await app.waitFor(longOption);
+  expect(app.layout(longLabel)?.clipped).toBe(true);
+  await app.hover(longOption);
+  await app.hover(shortOption);
+  expect(app.layout("text:自定义")?.clipped).toBe(false);
+  await app.keyboard.press("Escape");
+  await app.waitFor(longOption, { state: "gone" });
   for (const label of ["使用系统代理", "使用环境变量代理"]) {
     await app.press("label:代理模式");
     await app.press("text:" + label);
@@ -2319,6 +2330,7 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
     frame = bounds("workspace-tabs-frame"),
     card = bounds("workspace-card");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.waitFor("label:编辑 reviewCode");
   const checkDictionaryEdges = () => {
     const bar = bounds("dictionary-resource-tabs");
@@ -2346,7 +2358,7 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
   await app.press("id:dictionary-tab-builtin");
   await app.waitFor("text:唯一标识");
   expect(bounds("dictionary-search-box").x).toBe(search.x);
-  await app.press("id:dictionary-resource-database-manager");
+  await app.press("id:dictionary-nav-database-manager");
   await app.waitFor("text:本地测试连接");
   expect(app.layout("text:数据库类型")!.x).toBe(app.layout("text:SQLite")!.x);
   expect(app.layout("text:有效期")!.x).toBe(app.layout("text:应用运行期间")!.x);
@@ -2370,6 +2382,7 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
   await app.waitUntil(() => bounds("workspace-tree-sidebar").width === 305);
   const resized = bounds("workspace-tree-sidebar");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-nav-dictionary");
   await app.waitFor("id:dictionary-add");
   expect(bounds("dictionary-sidebar")).toEqual(resized);
   await app.setViewport(430, 760);
@@ -2389,7 +2402,7 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
     expect(button.y >= compactSearch.y).toBe(true);
     expect(right(button) <= right(bounds("dictionary-toolbar"))).toBe(true);
   }
-  await app.press("id:dictionary-resource-models");
+  await app.press("id:dictionary-nav-models");
   await app.waitFor("id:dictionary-model-search");
   expect(bounds("dictionary-model-search").clipped).toBe(false);
   await app.type("id:dictionary-model-search", "退货目录");
@@ -2493,7 +2506,7 @@ test("native database input remains local until a user confirms a write or a tem
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-database-manager");
+  await app.press("id:dictionary-welcome-database");
   await app.press("text:配置连接");
   await app.type("id:db-filename", "/tmp/local-fixture.db");
   await app.clear("label:绑定参数 JSON");
@@ -3673,6 +3686,7 @@ test("saving a captured dictionary definition keeps its HTTP draft local and it 
   await app.type("label:参数说明", "用于本地验证");
   await app.press("id:share-window >> label:保存");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.waitFor("text:临时数据");
   await app.type("label:搜索自定义参数名称或描述", "不会命中");
   await app.waitFor("text:无匹配结果");
@@ -3705,6 +3719,9 @@ test("dictionary resource tabs activate from the keyboard and restore focus afte
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
+  await app.press("id:dictionary-nav-database-manager");
+  await app.press("id:dictionary-nav-models");
   await app.press("id:dictionary-resource-dictionary");
   await app.keyboard.press("ArrowRight");
   await app.waitFor("label:配置连接");
@@ -3742,7 +3759,7 @@ test("model aliases combine with folder filters and name sort stays local to the
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-models");
+  await app.press("id:dictionary-nav-models");
   await app.press("id:models-sort");
   await app.press("text:名称升序");
   expect(app.layout("text:Alpha")!.y).toBeLessThan(app.layout("text:Navigation")!.y);
@@ -10724,7 +10741,7 @@ test("PostgreSQL pending writes lock provider and TLS until the receipt returns"
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-database-manager");
+  await app.press("id:dictionary-welcome-database");
   await app.press("text:配置连接");
   await app.press("label:数据库类型");
   await app.press("text:PostgreSQL");
@@ -10782,7 +10799,7 @@ test("PostgreSQL read receipts and failed writes preserve the native provider co
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-database-manager");
+  await app.press("id:dictionary-welcome-database");
   await app.press("text:配置连接");
   await app.press("label:数据库类型");
   await app.press("text:PostgreSQL");
@@ -11109,7 +11126,7 @@ test("model sample import stages valid fields and preview refresh reads the draf
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-models");
+  await app.press("id:dictionary-nav-models");
   await app.press("label:＋ 新建数据模型");
   await app.press("id:model-structure-preview");
   await app.waitFor("id:model-preview-sample");
@@ -11162,7 +11179,7 @@ test("model import reads MySQL table metadata and uses the current comment choic
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-models");
+  await app.press("id:dictionary-nav-models");
   await app.press("label:＋ 新建数据模型");
   await app.press("id:model-structure-import");
   await app.press("label:样例格式");
@@ -11213,7 +11230,7 @@ test("model code uses the draft, keeps shared options and copies without saving"
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-models");
+  await app.press("id:dictionary-nav-models");
   await app.press("label:编辑模型 Audit Navigation Model");
   await app.press("label:Raw编辑");
   const rawModel = "id:model-raw";
@@ -11763,7 +11780,7 @@ test("Redis SET confirmation identifies a single target, expiry loss and the one
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-database-manager");
+  await app.press("id:dictionary-welcome-database");
   await app.press("text:配置连接");
   await app.press("label:数据库类型");
   await app.press("text:Redis");
@@ -11893,7 +11910,7 @@ test("native database grant discloses result destinations, and request edits pre
   expect(saved.plans[0].steps[0].request.before).toEqual([first, second]);
   expect(saved.cases[0].request.before).toEqual([first, second]);
   await app.press("id:page-dictionary");
-  await app.press("id:dictionary-resource-database-manager");
+  await app.press("id:dictionary-welcome-database");
   await app.press("text:配置连接");
   await app.type("id:db-filename", "/tmp/fixture.db");
   await app.press("text:授权为本项目会话连接");
@@ -11938,6 +11955,7 @@ test("native DDL preview explains an unevaluated default before the user saves i
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.press("id:dictionary-import");
   await app.press("label:导入格式");
   await app.press("text:MySQL CREATE TABLE");
@@ -11972,6 +11990,7 @@ test("native dictionary Key-Value preview skips blank input with reduced motion"
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.press("id:dictionary-import");
   await app.keyboard.press("mod+s");
   await app.type("label:字典来源", "   ");
@@ -11995,6 +12014,7 @@ test("native dictionary JSON import keeps malformed and empty input on the sourc
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.press("id:dictionary-import");
   await app.press("label:导入格式");
   await app.press("text:JSON");
@@ -12029,6 +12049,7 @@ test("native dictionary request extraction retains selections hidden by a filter
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.press("id:dictionary-import");
   await app.press("label:导入格式");
   await app.press("text:从已保存接口提取");
@@ -12071,6 +12092,7 @@ test("native dictionary MySQL import selects a connection and table before commi
   });
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.press("id:dictionary-import");
   await app.press("label:导入格式");
   await app.press("text:从 MySQL 连接导入");

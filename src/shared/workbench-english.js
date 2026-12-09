@@ -551,6 +551,7 @@ export const english = {
   没有符合搜索的资源: "No matching resources",
   恢复: "Restore",
   "＋ 新建": "＋ Create",
+  数据字典管理: "Manage data dictionary",
   数据库管理: "Databases",
   新建数据模型: "New data model",
   新建模型目录: "New model folder",

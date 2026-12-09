@@ -83,7 +83,7 @@ function UnsentActual(p: { w: Workspace }) {
         <Label
           bold
           size={14}
-          style={{ lineHeight: points(narrow() ? 18 : 22) }}
+          style={{ lineHeight: points(narrow() ? 20 : 22) }}
         >
           {caption("请求URL")}
         </Label>
@@ -114,7 +114,7 @@ function UnsentActual(p: { w: Workspace }) {
         <Label
           bold
           size={14}
-          style={{ lineHeight: points(narrow() ? 18 : 22) }}
+          style={{ lineHeight: points(narrow() ? 20 : 22) }}
         >
           {caption("请求参数")}
         </Label>

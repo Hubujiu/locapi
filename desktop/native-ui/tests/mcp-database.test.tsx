@@ -449,7 +449,7 @@ for (const provider of ["MySQL", "MongoDB"]) {
       });
       await app.waitFor("id:page-dictionary");
       await app.press("id:page-dictionary");
-      await app.press("id:dictionary-resource-database-manager");
+      await app.press("id:dictionary-welcome-database");
       await app.press("text:配置连接");
       await app.press("label:数据库类型");
       await app.press("text:" + provider);

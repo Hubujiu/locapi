@@ -2,6 +2,7 @@ import { expect, type App } from "nsh/test";
 export async function exerciseDictionary(app: App) {
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.waitFor("id:dictionary-tab-custom");
   await app.press("id:dictionary-tab-builtin");
   await app.waitFor("text:唯一标识");

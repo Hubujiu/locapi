@@ -47,17 +47,13 @@ import {
 } from "./WorkspaceTabs";
 import type { Workspace, RecordData } from "./workspace";
 
-type Section =
-  | "dictionary"
-  | "database-manager"
-  | "database"
-  | "models"
-  | "model-draft";
 const routes = [
   ["dictionary", "数据字典", "dictionary"],
   ["database-manager", "数据库管理", "database"],
   ["models", "数据模型", "model"],
 ] as const;
+type SectionTab = (typeof routes)[number][0];
+type Section = SectionTab | "home" | "database" | "model-draft";
 
 export function DictionaryWorkspace(p: {
   w: Workspace;
@@ -67,8 +63,11 @@ export function DictionaryWorkspace(p: {
   const w = p.w,
     owner = w.project()!.id;
   const embedded = !!p.closeLibrary;
+  const hasDraft = () => w.modelState.draft()?.owner === owner;
+  const modelTabs = () => w.modelState.tabs().filter((model) => model.owner === owner);
   const folderCommand = signal<{ parentId?: string; edit?: RecordData } | null>(null);
-  const section = signal<Section>("dictionary"),
+  const section = signal<Section>(embedded ? "dictionary" : hasDraft() ? "model-draft" : "home"),
+    openSections = signal<SectionTab[]>([]),
     menu = signal<"top" | "bottom" | "tabs" | null>(null),
     modelQuery = signal(""),
     tab = signal("custom"),
@@ -108,8 +107,6 @@ export function DictionaryWorkspace(p: {
   const compact = () => paneWidth() - 2 * inset() < points(540);
   const custom = (): RecordData[] => w.project()?.parameterDictionary || [],
     temp = (): RecordData[] => w.dictionaryCaptures()[owner] || [];
-  const hasDraft = () => w.modelState.draft()?.owner === owner;
-  const modelTabs = () => w.modelState.tabs().filter((model) => model.owner === owner);
   const collapsedFolders = signal<string[]>([]);
   const modelPage = () => section() === "models" || section() === "model-draft";
   let modelScroll:
@@ -124,6 +121,7 @@ export function DictionaryWorkspace(p: {
     importField: ViewRef | undefined,
     requestSearchField: ViewRef | undefined;
   const resourceTabs = new Map<string, ViewRef>();
+  let homeButton: ViewRef | undefined;
   const modelReturn = signal<Section>("models");
   const focusModelName = signal(true);
   let sourceFocusTimer: ReturnType<typeof setTimeout> | undefined;
@@ -189,7 +187,11 @@ export function DictionaryWorkspace(p: {
         if (owns() && !modal()) opener.focus();
       }, isEntry ? 0 : 180);
   };
+  const sectionTab = (page: Section) => page === "database" ? "database-manager" : page;
   const move = (page: Section, focusName = true) => {
+    const key = sectionTab(page);
+    if (key !== "home" && key !== "model-draft" && !openSections().includes(key))
+      openSections.set([...openSections(), key]);
     if (
       page !== section() &&
       (page === "model-draft" || section() === "model-draft")
@@ -407,16 +409,21 @@ export function DictionaryWorkspace(p: {
     tab.set(v);
     if (focus) refs[v]?.focus();
   }
-  const activeSection = () =>
-    section() === "database" ? "database-manager" : section();
+  const activeSection = () => sectionTab(section());
   const modelKey = (key: string) => "model:" + key;
   const activeResourceKey = () => activeSection() === "model-draft"
     ? modelKey(w.modelState.active()) : activeSection();
+  function focusActiveResource() {
+    const key = activeResourceKey();
+    requestAnimationFrame(() => {
+      if (!owns() || key !== activeResourceKey()) return;
+      if (key === "home") homeButton?.focus();
+      else resourceTabs.get(key)?.focus();
+    });
+  }
   function focusResource(page: Section) {
     move(page, false);
-    requestAnimationFrame(() => {
-      if (owns() && activeSection() === page) resourceTabs.get(activeResourceKey())?.focus();
-    });
+    focusActiveResource();
   }
   function selectResource(key: string) {
     if (key.startsWith("model:")) {
@@ -425,10 +432,27 @@ export function DictionaryWorkspace(p: {
     } else focusResource(key as Section);
   }
   function restoreModelTab() {
-    if (section() === "model-draft") focusResource(hasDraft() ? "model-draft" : "models");
+    if (section() === "model-draft")
+      focusResource(hasDraft() ? "model-draft" : openSections().at(-1) ?? "home");
   }
-  async function closeModelTabs(keys: string[]) {
-    if (await w.modelState.close(w, keys) && owns()) restoreModelTab();
+  async function closeResourceTabs(keys: string[], restoreFocus?: () => void) {
+    const targets = new Set(keys);
+    const modelKeys = modelTabs().filter((tab) => targets.has(modelKey(tab.key))).map((tab) => tab.key);
+    if (modelKeys.length && !(await w.modelState.close(w, modelKeys))) {
+      if (owns()) restoreFocus?.();
+      return;
+    }
+    if (!owns()) return;
+    openSections.set(openSections().filter((key) => !targets.has(key)));
+    if (section() === "model-draft") {
+      restoreModelTab();
+    } else if (targets.has(activeResourceKey())) {
+      const next = resourceItems().at(-1);
+      if (next) selectResource(next.key);
+      else focusResource("home");
+    } else {
+      focusActiveResource();
+    }
   }
   function tabAction(action: string) {
     w.act(async () => {
@@ -438,13 +462,13 @@ export function DictionaryWorkspace(p: {
         return;
       }
       const selectedKey = activeResourceKey();
-      const targets = modelTabs().filter((tab) => action !== "close-others" || modelKey(tab.key) !== selectedKey);
-      await closeModelTabs(targets.map((tab) => tab.key));
+      const targets = resourceItems().filter((tab) => action !== "close-others" || tab.key !== selectedKey);
+      await closeResourceTabs(targets.map((tab) => tab.key));
     });
   }
   function openModelDraft() {
     const current = activeSection();
-    if (current !== "model-draft") modelReturn.set(current);
+    if (current !== "model-draft") modelReturn.set(current === "home" ? "models" : current);
     if (!w.modelState.draft()?.base) modelQuery.set("");
     move("model-draft");
   }
@@ -465,7 +489,7 @@ export function DictionaryWorkspace(p: {
       : modelReturn() === "database-manager" ? "返回数据库管理"
         : "返回数据字典";
   const nav = (
-    page: (typeof routes)[number][0],
+    page: SectionTab,
     label: string,
     ico: string,
   ) => (
@@ -479,7 +503,7 @@ export function DictionaryWorkspace(p: {
       selected={activeSection() === page || (page === "models" && modelPage())}
       style={{ justifyContent: "flex-start", borderRadius: cornerRadius }}
       onPress={() =>
-        move(page === "models" && hasDraft() ? "model-draft" : page)
+        move(page === "models" && !small() && hasDraft() ? "model-draft" : page)
       }
     />
   );
@@ -689,8 +713,8 @@ export function DictionaryWorkspace(p: {
       </View>
     );
   }
-  function heading() {
-    const openTabs = (): WorkspaceSectionTab[] => modelTabs().map((model) => ({
+  function resourceItems(): WorkspaceSectionTab[] {
+    const models: WorkspaceSectionTab[] = modelTabs().map((model) => ({
       key: modelKey(model.key),
       id: "dictionary-resource-model-" + model.key,
       kind: "section",
@@ -698,8 +722,8 @@ export function DictionaryWorkspace(p: {
       icon: small() ? undefined : "model",
       draft: model.changed,
     }));
-    const items = (): WorkspaceSectionTab[] => [
-      ...routes.map(([page, label, icon]) => ({
+    return [
+      ...routes.filter(([page]) => openSections().includes(page)).map(([page, label, icon]) => ({
         key: page,
         id: "dictionary-resource-" + page,
         kind: "section" as const,
@@ -707,15 +731,16 @@ export function DictionaryWorkspace(p: {
         title: "切换到" + (page === "models" ? "全部模型" : label),
         icon: small() ? undefined : icon,
       })),
-      ...openTabs(),
+      ...models,
     ];
+  }
+  function heading() {
     return (
       <WorkspaceTabBar
         id="dictionary-resource-tabs"
         label="字典工作区"
         compact={windowSize().width <= 650}
-        tabs={items()}
-        actionTabs={openTabs()}
+        tabs={resourceItems()}
         active={activeResourceKey()}
         bindSwitch={(key, node) => {
           if (node) resourceTabs.set(key, node);
@@ -723,15 +748,47 @@ export function DictionaryWorkspace(p: {
         }}
         select={(item) => selectResource(item.key)}
         move={(key, item) => {
-          const target = adjacentTab(items().map((entry) => entry.key), item.key, key);
+          const target = adjacentTab(resourceItems().map((entry) => entry.key), item.key, key);
           if (target) selectResource(target);
         }}
-        canClose={(item) => item.key.startsWith("model:")}
-        close={(item) => w.act(() => closeModelTabs([item.key.slice("model:".length)]))}
+        close={(item, restoreFocus) => w.act(() => closeResourceTabs([item.key], restoreFocus))}
         add={(compact) => picker("tabs", compact)}
         action={tabAction}
         actions={["close-all", "close-others", "save"]}
       />
+    );
+  }
+  function welcome() {
+    const actions = [
+      ["dictionary", "数据字典管理", "dictionary", () => focusResource("dictionary")],
+      ["model", "新建数据模型", "model", () => w.act(() => openModel())],
+      ["database", "数据库管理", "database", () => focusResource("database-manager")],
+    ] as const;
+    return (
+      <View testID="dictionary-welcome" style={{
+        ...row, flex: 1, flexWrap: "wrap", alignContent: "center",
+        justifyContent: "center", gap: 18, padding: inset(),
+      }}>
+        <Each of={actions} key={(action) => action[0]}>
+          {(action) => (
+            <Button id={"dictionary-welcome-" + action()[0]} title={caption(action()[1])}
+              bind={(node) => { if (action()[0] === "dictionary") homeButton = node; }}
+              outline onPress={action()[3]}
+              style={{
+                flexDirection: "column", gap: 16, width: 160, height: small() ? 104 : 160,
+                backgroundColor: colors().panel, borderColor: colors().line,
+              }}>
+              <View style={{
+                width: 34, height: 34, alignItems: "center", justifyContent: "center",
+                borderRadius: cornerRadius, backgroundColor: colors().soft,
+              }}>
+                <Glyph name={action()[2]} size={18} color={colors().blue} />
+              </View>
+              <Label bold>{action()[1]}</Label>
+            </Button>
+          )}
+        </Each>
+      </View>
     );
   }
 
@@ -794,7 +851,9 @@ export function DictionaryWorkspace(p: {
           <Each of={orderedModelItems(data().folders.filter((folder) => (folder.parentId || "") === parent),
             (folder: RecordData) => folder.sort) as RecordData[]} key={(folder) => folder.id}>
             {(folder) => {
-              const expanded = () => !!modelQuery().trim() || !collapsedFolders().includes(folder().id);
+              const expanded = () =>
+                !!modelQuery().trim() ||
+                !collapsedFolders().includes(folder().id);
               return (
                 <>
                   <View style={{ ...row, paddingLeft: indent, gap: 2 }}>
@@ -1135,7 +1194,7 @@ export function DictionaryWorkspace(p: {
                 move("models");
               }}
             />
-            <If when={modelPage()}>{modelTree}</If>
+            {modelTree()}
             {picker("bottom")}
           </Scroll>
         )}
@@ -1144,7 +1203,18 @@ export function DictionaryWorkspace(p: {
         style={{ flex: 1, minWidth: 0, minHeight: 0 }}
         onLayout={(e) => paneWidth.set(e.bounds.size.width)}
       >
-        {heading()}
+        <If when={small()}>
+          {() => (
+            <View style={{
+              ...row, flexWrap: "wrap", gap: 4, paddingHorizontal: inset(),
+              backgroundColor: colors().panel, borderBottomWidth: 1, borderColor: colors().line,
+            }}>
+              <Each of={routes}>{(r) => nav(r()[0], r()[1], r()[2])}</Each>
+            </View>
+          )}
+        </If>
+        <If when={resourceItems().length}>{heading}</If>
+        <If when={section() === "home"}>{welcome}</If>
         <Scroll
           testID="dictionary-scroll"
           contentStyle={{ width: "100%" }}
@@ -1423,7 +1493,10 @@ export function DictionaryWorkspace(p: {
                           <ShareCheck
                             label="全选搜索结果"
                             disabled={!matchingRequests().length}
-                            on={matchingRequests().length > 0 && matchedSelectionCount() === matchingRequests().length}
+                            on={
+                              matchingRequests().length > 0 &&
+                              matchedSelectionCount() === matchingRequests().length
+                            }
                             mixed={matchedSelectionCount() > 0 && matchedSelectionCount() < matchingRequests().length}
                             change={() => {
                               const visibleIds = matchingRequests().map((request) => request.id);

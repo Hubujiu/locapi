@@ -9,7 +9,7 @@ import {
 import { inlineImagePixels } from "../../src/shared/inline-image.js";
 import { Button, caption, colors, points } from "./controls";
 import { CodePreview } from "./CodeEditor";
-import { codeFontFamily, uiFontFamily, uiFontSmoothing } from "./typography";
+import { resolveCodeFontFamily, resolveUiFontFamily, uiFontSmoothing } from "./typography";
 
 const allowedLink = (url: string) =>
   /^(https?:\/\/|mailto:|#)/i.test(url) && !/[\u0000-\u0020\u007f]/.test(url);
@@ -175,7 +175,7 @@ export function DocumentPreview(p: {
     return {
       root: {
         color: c.text,
-        fontFamily: uiFontFamily,
+        fontFamily: resolveUiFontFamily(),
         fontSmoothing: uiFontSmoothing,
         fontSize: bodySize,
         lineHeight: bodyLine,
@@ -183,13 +183,13 @@ export function DocumentPreview(p: {
       heading1: {
         color: c.text,
         fontSize: points(compact ? 18 : wide() ? 28 : 27),
-        lineHeight: points(compact ? 24 : wide() ? 35 : 46),
+        lineHeight: points(compact ? 26 : wide() ? 39 : 46),
         fontWeight: "700" as const,
       },
       heading2: {
         color: c.text,
         fontSize: points(compact ? 15 : wide() ? 21 : 19.5),
-        lineHeight: points(compact ? 22 : wide() ? 26 : 33),
+        lineHeight: points(compact ? 22 : wide() ? 30 : 33),
         fontWeight: "700" as const,
       },
       heading3: {
@@ -207,7 +207,7 @@ export function DocumentPreview(p: {
       link: { color: c.blue },
       code: {
         backgroundColor: "transparent",
-        fontFamily: codeFontFamily,
+        fontFamily: resolveCodeFontFamily(),
         color: c.text,
       },
       blockquote: {

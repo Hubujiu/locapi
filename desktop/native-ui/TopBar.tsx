@@ -38,7 +38,11 @@ function Hairline() {
 const windowButtonSize = 26;
 const windowControlsWidth = 3 * windowButtonSize + 10;
 
-function WindowControls(p: { height: number; onClose: () => void }) {
+function WindowControls(p: {
+  height: number;
+  onMinimize?: () => void;
+  onClose: () => void;
+}) {
   const win = currentWindow();
   const maximized = () => win.state()?.mode === "maximized";
   const buttonStyle = {
@@ -61,12 +65,12 @@ function WindowControls(p: { height: number; onClose: () => void }) {
     >
       <Button
         id="window-minimize"
-        desktop={{ windowControl: "minimize" }}
+        desktop={p.onMinimize ? undefined : { windowControl: "minimize" }}
         icon="window-minimize"
         size={14}
         title={caption("最小化")}
         style={buttonStyle}
-        onPress={() => win.minimize()}
+        onPress={() => (p.onMinimize ? p.onMinimize() : win.minimize())}
       />
       <Button
         id="window-maximize"
@@ -95,6 +99,7 @@ function WindowControls(p: { height: number; onClose: () => void }) {
 const tooltipBox = (text: string) => <TooltipBubble text={text} />;
 
 export function TopBar(p: {
+  onWindowMinimize?: () => void;
   onWindowClose?: () => void;
   projectName?: string;
   projectsOpen: boolean;
@@ -558,7 +563,11 @@ export function TopBar(p: {
         </View>
         <If when={showWindowControls()}>
           {() => (
-            <WindowControls height={capsuleHeight()} onClose={p.onWindowClose!} />
+            <WindowControls
+              height={capsuleHeight()}
+              onMinimize={p.onWindowMinimize}
+              onClose={p.onWindowClose!}
+            />
           )}
         </If>
       </View>

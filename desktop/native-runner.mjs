@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -13,16 +14,21 @@ export async function buildRunner(platform, output) {
     "crypto",
     "editor",
     "highlight",
+    "shader",
     "svg",
     "websocket",
     "zlib",
   ];
   if (platform !== "macos") features.push("net", "webp");
+  const featureKey = createHash("sha256")
+    .update([...features].sort().join(","))
+    .digest("hex")
+    .slice(0, 8);
   const cache = fileURLToPath(new URL("./native-ui/.nsh/", import.meta.url));
   const prefix = path.join(
     cache,
     "runners",
-    nativeShellVersion + "-" + platform + "-" + process.arch,
+    nativeShellVersion + "-" + platform + "-" + process.arch + "-" + featureKey,
   );
   execFileSync(
     "cargo",

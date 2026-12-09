@@ -74,7 +74,7 @@ export function DirectorySettings(p: {
     return result;
   });
   const label = (text: string) => (
-    <Label color={colors().muted} style={{ height: 18 }}>
+    <Label color={colors().muted} style={{ minHeight: points(19) }}>
       {caption(text)}
     </Label>
   );
@@ -164,6 +164,7 @@ export function DirectorySettings(p: {
       requestAnimationFrame(apply);
     } else apply();
   }
+  const iconSize = 16;
   const iconStyle = { height: 32, width: 32, paddingHorizontal: 0 };
   return (
     <>
@@ -228,7 +229,7 @@ export function DirectorySettings(p: {
         toolbarLabel={caption("目录 Markdown 工具")}
         toolbarStyle={{ paddingHorizontal: 5 }}
         toolIdPrefix="directory-markdown-"
-        toolSize={16}
+        toolSize={iconSize}
         toolColor={colors().secondary}
         toolButtonStyle={iconStyle}
         bindImageButton={(v) => {
@@ -243,7 +244,8 @@ export function DirectorySettings(p: {
                   id={"directory-description-" + layout().value}
                   title={caption(layout().label)}
                   icon={layout().icon}
-                  size={28}
+                  iconVariant="outline"
+                  size={iconSize}
                   selected={mode() === layout().value}
                   pressed={mode() === layout().value}
                   style={iconStyle}
@@ -255,7 +257,8 @@ export function DirectorySettings(p: {
               id="directory-description-zoom"
               title={caption(expanded() ? "退出全屏" : "全屏编辑")}
               icon="editor-expand"
-              size={28}
+              iconVariant="outline"
+              size={iconSize}
               selected={expanded()}
               pressed={expanded()}
               bind={(v) => (zoom = v)}

@@ -8,7 +8,7 @@ import {
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import { caption, colors, points } from "./controls";
-import { codeFontFamily } from "./typography";
+import { resolveCodeFontFamily } from "./typography";
 
 export function CodeEditor(p: EditorProps) {
   const controlled =
@@ -51,7 +51,7 @@ export function CodeEditor(p: EditorProps) {
       autoIndent={false}
       indentGuides={false}
       scrollBeyondLastLine={false}
-      fontFamily={codeFontFamily}
+      fontFamily={resolveCodeFontFamily()}
       {...p}
       ref={controlled ? bindRef : p.ref}
       value={

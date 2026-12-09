@@ -354,7 +354,7 @@ export function ProjectCreation(p: {
       <Scroll
         style={{ flex: 1, minHeight: 0, paddingHorizontal: 19, paddingTop: 13 }}
       >
-        <Label size={14} style={{ lineHeight: points(18), marginBottom: 5 }}>
+        <Label size={14} style={{ lineHeight: points(20), marginBottom: 3 }}>
           {caption("项目名称")}
         </Label>
         <Field
@@ -371,7 +371,7 @@ export function ProjectCreation(p: {
         />
         <Label
           size={14}
-          style={{ lineHeight: points(18), marginTop: 28, marginBottom: 5 }}
+          style={{ lineHeight: points(20), marginTop: 28, marginBottom: 3 }}
         >
           {caption("存储位置")}
         </Label>
@@ -418,7 +418,7 @@ export function ProjectCreation(p: {
         </If>
         <Label
           size={14}
-          style={{ lineHeight: points(18), marginTop: 29, marginBottom: 5 }}
+          style={{ lineHeight: points(20), marginTop: 29, marginBottom: 3 }}
         >
           {caption("项目描述")}
         </Label>

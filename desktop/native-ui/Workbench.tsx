@@ -141,20 +141,17 @@ function CreateTile(p: {
   bind?: (ref: any) => void;
   onPress: () => void;
 }) {
-  const hue = () =>
-    p.name === "Event Stream Request"
-      ? colors().bg === "#ffffff"
-        ? "#0891b2"
-        : "#22d3ee"
-      : ["WebSocket", "目录"].includes(p.name)
-        ? colors().amber
-        : ["Socket.IO", "TCP客户端"].includes(p.name)
-          ? colors().green
-          : ["gRPC", "GraphQL"].includes(p.name)
-            ? colors().bg === "#ffffff"
-              ? "#7846cb"
-              : "#bba0ff"
-            : colors().blue;
+  const hue = () => {
+    if (p.name === "Event Stream Request") {
+      return colors().bg === "#ffffff" ? "#0891b2" : "#22d3ee";
+    }
+    if (["WebSocket", "目录"].includes(p.name)) return colors().amber;
+    if (["Socket.IO", "TCP客户端"].includes(p.name)) return colors().green;
+    if (["gRPC", "GraphQL"].includes(p.name)) {
+      return colors().bg === "#ffffff" ? "#7846cb" : "#bba0ff";
+    }
+    return colors().blue;
+  };
   return (
     <Button
       id={
@@ -183,7 +180,12 @@ function CreateTile(p: {
   );
 }
 export function Workbench(
-  p: { session?: string; desktop?: any; onWindowClose?: () => void } = {},
+  p: {
+    session?: string;
+    desktop?: any;
+    onWindowMinimize?: () => void;
+    onWindowClose?: () => void;
+  } = {},
 ) {
   configureGlobalChrome();
   const w = createWorkspace(
@@ -523,13 +525,18 @@ export function Workbench(
     if (name === "trash" && w.lifecycle()) return;
     ++panelSequence;
     popup.set("");
-    if (name === "projects") refProject?.focus();
-    if (name === "create") createOpener?.focus();
-    if (name === "curl" || name === "paste")
+    if (name === "curl" || name === "paste") {
       requestAnimationFrame(() => createOpener?.focus());
-    if (name === "trash") refTrash?.focus();
-    if (name === "appearance") refAppearance?.focus();
-    if (name === "export") exportOpener?.focus();
+      return;
+    }
+    const focusers: Record<string, () => void> = {
+      projects: () => refProject?.focus(),
+      create: () => createOpener?.focus(),
+      trash: () => refTrash?.focus(),
+      appearance: () => refAppearance?.focus(),
+      export: () => exportOpener?.focus(),
+    };
+    focusers[name]?.();
   };
   async function positionProjectPicker(seq: number) {
     const layout = await refProject?.measure();
@@ -774,21 +781,29 @@ export function Workbench(
   function newTCPMethod(parent: Wire) {
     const editor = parent.tcp;
     if (!editor || editor.method || w.project()?.id !== parent.project || parent.pending() || w.lifecycle()) return;
-    const child = createWireTab(parent.project, protocolNames.tcp, undefined, parent.def().folder || "", undefined, undefined, {
-      id: parent.id,
-      definition: parent.def,
-      details: editor.details,
-      timeout: editor.timeout,
-      persisted: editor.persisted,
-      busy: parent.pending,
-      accept: (before, saved) => {
-        if (parent.def() === before && !parent.pending()) {
-          parent.def.set(saved);
-          editor.persisted.set(true);
-          parent.dirty.set(false);
-        }
+    const child = createWireTab(
+      parent.project,
+      protocolNames.tcp,
+      undefined,
+      parent.def().folder || "",
+      undefined,
+      undefined,
+      {
+        id: parent.id,
+        definition: parent.def,
+        details: editor.details,
+        timeout: editor.timeout,
+        persisted: editor.persisted,
+        busy: parent.pending,
+        accept: (before, saved) => {
+          if (parent.def() === before && !parent.pending()) {
+            parent.def.set(saved);
+            editor.persisted.set(true);
+            parent.dirty.set(false);
+          }
+        },
       },
-    });
+    );
     wires.set([...wires(), child]);
     protocol.set(child.tabId);
     w.pane.set("apis");
@@ -1180,14 +1195,17 @@ export function Workbench(
   const tabSwitches = new Map<string, any>();
   function activateWorkspaceTab(t: WorkspaceTab) {
     if (!workspaceTabs().some((v) => v.key === t.key)) return;
-    if (t.kind === "http") chooseRequest(t.id);
-    if (t.kind === "doc") chooseDocument(t.id);
-    if (t.kind === "folder") openFolder(t.id);
-    if (t.kind === "interfaces") openProjectInterfaces();
-    if (t.kind === "wire") {
-      protocol.set(t.id);
-      w.pane.set("apis");
-    }
+    const activators: Record<WorkspaceTab["kind"], (tab: WorkspaceTab) => void> = {
+      http: (tab) => chooseRequest(tab.id),
+      doc: (tab) => chooseDocument(tab.id),
+      folder: (tab) => openFolder(tab.id),
+      interfaces: () => openProjectInterfaces(),
+      wire: (tab) => {
+        protocol.set(tab.id);
+        w.pane.set("apis");
+      },
+    };
+    activators[t.kind](t);
   }
   function focusWorkspaceTab() {
     setTimeout(() => {
@@ -1232,18 +1250,15 @@ export function Workbench(
       );
     });
   }
-  const selectedTabKey = () =>
-    w.pane() === "interfaces"
-      ? "interfaces/all"
-      : w.pane() === "docs"
-      ? "doc/" + w.documentId()
-      : w.pane() === "directory"
-        ? "folder/" + w.activeFolder()
-        : w.pane() === "apis"
-          ? activeWire()
-            ? "wire/" + activeWire()!.tabId
-            : "http/" + w.selected()
-          : "";
+  const selectedTabKey = () => {
+    if (w.pane() === "interfaces") return "interfaces/all";
+    if (w.pane() === "docs") return "doc/" + w.documentId();
+    if (w.pane() === "directory") return "folder/" + w.activeFolder();
+    if (w.pane() === "apis") {
+      return activeWire() ? "wire/" + activeWire()!.tabId : "http/" + w.selected();
+    }
+    return "";
+  };
   cleanup(() => tabSwitches.clear());
   async function prepareImport() {
     if (
@@ -1744,6 +1759,7 @@ export function Workbench(
       }}
     >
       <TopBar
+        onWindowMinimize={p.onWindowMinimize}
         onWindowClose={p.onWindowClose}
         projectName={w.project()?.name}
         projectsOpen={popup() === "projects"}

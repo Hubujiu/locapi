@@ -158,8 +158,8 @@ export function DictionaryEntry(p: {
       {field("example", "示例值")}
       <View style={line()}>
         {field("default", "默认值")}
-        <View style={{ flex: 1, minWidth: 0, gap: 6, height: 50 }}>
-          <Label size={12} color={colors().muted} style={{ height: 16 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 6, minHeight: 50 }}>
+          <Label size={12} color={colors().muted}>
             Format
           </Label>
           <View style={{ ...row, gap: 2 }}>

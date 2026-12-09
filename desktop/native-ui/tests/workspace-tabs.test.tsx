@@ -175,6 +175,7 @@ test("workspace tab bar follows inline-left actions and right-aligned utilities 
 
   await app.setViewport(1280, 820);
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-all-models");
   await app.waitFor("id:dictionary-resource-tabs >> id:workspace-tab-models");
   const dictionaryFrame = app.layout("id:dictionary-resource-tabs")!;
   const dictionaryTab = app.layout("id:dictionary-resource-tabs >> id:workspace-tab-models")!;
@@ -185,6 +186,75 @@ test("workspace tab bar follows inline-left actions and right-aligned utilities 
     .toBe(inline.x - tab.x - tab.width);
   expect(app.shows("id:dictionary-resource-tabs >> id:environment-capsule")).toBe(false);
   expect(app.shows("id:dictionary-resource-tabs >> id:workspace-tab-right-tools")).toBe(false);
+});
+
+test("dictionary tabs open on demand and closing them all restores the welcome actions", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1440,
+    height: 960,
+    platform: "windows",
+    network: tabsFixture().network,
+  });
+  const bar = "id:dictionary-resource-tabs";
+  await app.waitFor("id:page-dictionary");
+  await app.press("id:page-dictionary");
+  await app.waitFor("id:dictionary-welcome");
+  expect(app.shows(bar)).toBe(false);
+  const welcome = app.layout("id:dictionary-welcome")!;
+  const cards = ["dictionary", "model", "database"].map((key) =>
+    app.layout("id:dictionary-welcome-" + key)!,
+  );
+  expect(cards.map((card) => card.y)).toEqual([
+    cards[0].y,
+    cards[0].y,
+    cards[0].y,
+  ]);
+  const centerOf = (bounds: { x: number; y: number; width: number; height: number }) => ({
+    x: bounds.x + bounds.width / 2,
+    y: bounds.y + bounds.height / 2,
+  });
+  const cardCenter = centerOf(cards[1]);
+  const welcomeCenter = centerOf(welcome);
+  expect(Math.abs(cardCenter.x - welcomeCenter.x)).toBeLessThan(2);
+  expect(Math.abs(cardCenter.y - welcomeCenter.y)).toBeLessThan(2);
+
+  await app.press("id:dictionary-welcome-dictionary");
+  await app.waitFor("id:dictionary-add");
+  expect(app.shows("id:workspace-tab-models")).toBe(false);
+  expect(app.shows("id:workspace-tab-database-manager")).toBe(false);
+  await app.press("id:dictionary-nav-database-manager");
+  await app.press("id:dictionary-all-models");
+  await app.press("id:close-tab-database-manager");
+  await app.waitFor("id:workspace-tab-database-manager", { state: "gone" });
+  await app.waitFor("label:＋ 新建数据模型");
+  await app.press(bar + " >> id:tab-actions");
+  await app.press("id:workspace-action-close-others");
+  await app.waitFor("id:workspace-tab-dictionary", { state: "gone" });
+  await app.press("id:close-tab-models");
+  await app.waitFor("id:dictionary-welcome");
+  expect(app.shows(bar)).toBe(false);
+
+  await app.press("id:dictionary-welcome-database");
+  await app.waitFor("id:workspace-tab-database-manager");
+  await app.press("id:dictionary-tab-create");
+  await app.press("role:menuitem[新建数据模型]");
+  await app.type("label:模型名称", "未保存模型");
+  await app.press(bar + " >> id:tab-actions");
+  await app.press("id:workspace-action-close-all");
+  await app.press("label:取消");
+  await app.waitFor("label:模型名称");
+  expect(app.value("label:模型名称")).toBe("未保存模型");
+  expect(app.shows("id:workspace-tab-database-manager")).toBe(true);
+  await app.press(bar + " >> id:tab-actions");
+  await app.press("id:workspace-action-close-all");
+  await app.press("label:放弃修改");
+  await app.waitFor("id:dictionary-welcome");
+  expect(app.shows(bar)).toBe(false);
+  expect(app.requests().some((request) => request.method === "PUT")).toBe(false);
+
+  await app.press("id:dictionary-welcome-model");
+  await app.waitFor("label:模型名称");
+  expect(app.shows("id:workspace-tab-models")).toBe(false);
 });
 
 test("environment picker distinguishes a project default from an Apipost environment with the same name", async () => {

@@ -154,7 +154,7 @@ export function ImportSources(p: {
                   bold={!p.settings}
                   wrap={p.settings}
                   style={{
-                    lineHeight: points(relaxed() ? 19 : p.settings ? 14 : 16),
+                    lineHeight: points(relaxed() ? 20 : 19),
                   }}
                 >
                   {caption(item().title)}
@@ -165,9 +165,7 @@ export function ImportSources(p: {
                       size={relaxed() ? 12 : 11}
                       wrap={p.settings}
                       style={{
-                        lineHeight: points(
-                          relaxed() ? 16 : p.settings ? 12 : 14,
-                        ),
+                        lineHeight: points(relaxed() ? 18 : 17),
                       }}
                       color={colors().muted}
                     >

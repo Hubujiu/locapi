@@ -8,6 +8,7 @@ import {
   keymap,
   platform,
   setSnapToWindowMargin,
+  setTheme,
   signal,
   Text,
   View,
@@ -22,10 +23,21 @@ import { reduceAppMotion } from "./Motion";
 import {
   codeFontFamily,
   codeFontFeatures,
+  resolveCodeFontFamily,
+  resolveUiFontFamily,
+  safeLineHeight,
   uiFontFamily,
   uiFontSmoothing,
 } from "./typography";
-export { codeFontFamily, codeFontFeatures, uiFontFamily, uiFontSmoothing };
+export {
+  codeFontFamily,
+  codeFontFeatures,
+  resolveCodeFontFamily,
+  resolveUiFontFamily,
+  safeLineHeight,
+  uiFontFamily,
+  uiFontSmoothing,
+};
 import {
   Button as BaseButton,
   Checkbox,
@@ -179,6 +191,16 @@ export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
 
 export function configureGlobalChrome() {
   setSnapToWindowMargin(8);
+  effect(() => {
+    setTheme({
+      cssVars: {
+        theme: {
+          "font-sans": resolveUiFontFamily(),
+          "font-mono": resolveCodeFontFamily(),
+        },
+      },
+    });
+  });
   effect(() => {
     const isDark = colorScheme() === "dark";
     const reduced = reduceAppMotion();
@@ -567,6 +589,14 @@ export function Check(p: {
 }) {
   const active = () => p.checked || !!p.indeterminate;
   const boxSize = () => p.size ?? 14;
+  const indicatorBorderColor = () => {
+    if (p.disabled) return colors().edge;
+    return active() ? colors().blue : colors().edge;
+  };
+  const indicatorBackgroundColor = () => {
+    if (p.disabled) return active() ? colors().edge : colors().panel;
+    return active() ? colors().blue : colors().bg;
+  };
   return (
     <Checkbox
       ref={(v) => p.bind?.(v)}
@@ -597,18 +627,8 @@ export function Check(p: {
         height: boxSize(),
         borderRadius: 4,
         borderWidth: 1,
-        borderColor: p.disabled
-          ? colors().edge
-          : active()
-            ? colors().blue
-            : colors().edge,
-        backgroundColor: p.disabled
-          ? active()
-            ? colors().edge
-            : colors().panel
-          : active()
-            ? colors().blue
-            : colors().bg,
+        borderColor: indicatorBorderColor(),
+        backgroundColor: indicatorBackgroundColor(),
         alignItems: "center",
         justifyContent: "center",
         transitionProperty: reduceAppMotion()
@@ -931,12 +951,13 @@ export function Label(p: {
   onTextLayout?: TextProps["onTextLayout"];
   style?: any;
 }) {
+  const fontSize = () => points(p.style?.fontSize || p.size || 13);
   return (
     <Text
       testID={p.id}
       onTextLayout={p.onTextLayout}
       style={{
-        fontFamily: p.mono ? codeFontFamily : uiFontFamily,
+        fontFamily: p.mono ? resolveCodeFontFamily() : resolveUiFontFamily(),
         fontSmoothing: uiFontSmoothing,
         ...(p.mono ? { fontFeatureSettings: codeFontFeatures } : undefined),
         fontWeight: p.bold ? "700" : "400",
@@ -944,7 +965,8 @@ export function Label(p: {
         numberOfLines: p.wrap ? undefined : 1,
         ...(p.tabular ? { fontVariant: ["tabular-nums"] as const } : undefined),
         ...p.style,
-        fontSize: points(p.style?.fontSize || p.size || 13),
+        fontSize: fontSize(),
+        lineHeight: safeLineHeight(fontSize(), p.style?.lineHeight),
       }}
     >
       {p.children}
@@ -959,6 +981,7 @@ export function Button(p: {
   tooltip?: string | false;
   tooltipMaxWidth?: number;
   icon?: string;
+  iconVariant?: GlyphVariant;
   size?: number;
   primary?: boolean;
   danger?: boolean;
@@ -1097,12 +1120,20 @@ export function Button(p: {
         {() => (
           <If
             when={
-              p.selected !== undefined ||
-              p.pressed !== undefined ||
-              p.current !== undefined ||
-              p.expanded !== undefined
+              !p.iconVariant &&
+              (p.selected !== undefined ||
+                p.pressed !== undefined ||
+                p.current !== undefined ||
+                p.expanded !== undefined)
             }
-            else={<Glyph name={p.icon!} color={ink()} size={p.size} />}
+            else={
+              <Glyph
+                name={p.icon!}
+                variant={p.iconVariant}
+                color={ink()}
+                size={p.size}
+              />
+            }
           >
             {() => (
               <DualGlyph
@@ -1336,7 +1367,7 @@ export function Field(p: {
       autoCapitalize="none"
       autoCorrect={false}
       style={{
-        fontFamily: p.mono ? codeFontFamily : uiFontFamily,
+        fontFamily: p.mono ? resolveCodeFontFamily() : resolveUiFontFamily(),
         fontSmoothing: uiFontSmoothing,
         ...(p.mono ? { fontFeatureSettings: codeFontFeatures } : undefined),
         height: 32,
@@ -1384,6 +1415,67 @@ type ChoiceProps = {
   cell?: boolean;
   bind?: (v: any) => void;
 };
+function ChoiceOptionLabel(p: {
+  title: string;
+  color: string;
+  selected: boolean;
+}) {
+  const viewportWidth = signal(0);
+  const textWidth = signal(0);
+  const hovered = signal(false);
+  const overflow = () => Math.max(0, textWidth() - viewportWidth());
+  const scrolled = () => hovered() && overflow() > 0;
+  const fade = () => Math.min(12, viewportWidth() / 3);
+  const duration = () => Math.max(160, overflow() * 22);
+  const mask = () => {
+    if (!overflow()) return undefined;
+    const left = scrolled() ? "transparent" : "black";
+    const right = scrolled() ? "black" : "transparent";
+    return `linear-gradient(90deg, ${left}, black ${fade()}px, black ${viewportWidth() - fade()}px, ${right})`;
+  };
+
+  return (
+    <View
+      onLayout={(e) => viewportWidth.set(e.bounds.size.width)}
+      style={{
+        ...row,
+        flex: 1,
+        minWidth: 0,
+        overflow: "hidden",
+        maskImage: mask(),
+        transitionProperty: reduceAppMotion() ? "none" : "mask-image",
+        transitionDuration: duration(),
+        transitionTimingFunction: "linear",
+      }}
+    >
+      {/* The native Select owns the option's hover state. */}
+      <View
+        accessibilityElementsHidden
+        class="w-0 group-hover:w-[1px]"
+        onLayout={(e) => hovered.set(e.bounds.size.width > 0)}
+        style={{ position: "absolute", height: 1, pointerEvents: "none" }}
+      />
+      <Label
+        style={{
+          width: "max-content",
+          flexShrink: 0,
+          fontWeight: p.selected ? "600" : "400",
+          transform: [{ translateX: scrolled() ? -overflow() : 0 }],
+          transitionProperty: reduceAppMotion() ? "none" : "transform",
+          transitionDuration: duration(),
+          transitionTimingFunction: "linear",
+        }}
+        color={p.color}
+        onTextLayout={({ lines }) =>
+          textWidth.set(lines[0]?.bounds.size.width ?? 0)
+        }
+      >
+        {p.title}
+      </Label>
+    </View>
+  );
+}
+
 export function Choice(p: ChoiceProps) {
   const open = signal(false);
   const skipExit = signal(false);
@@ -1505,16 +1597,11 @@ export function Choice(p: ChoiceProps) {
             <DropdownFocusProbe
               onChange={(focused) => highlight.track(item.index, focused)}
             />
-            <Label
-              style={{
-                flexShrink: 1,
-                minWidth: 0,
-                fontWeight: isSelected() ? "600" : "400",
-              }}
+            <ChoiceOptionLabel
+              title={item.title}
               color={itemInk()}
-            >
-              {item.title}
-            </Label>
+              selected={isSelected()}
+            />
             <View style={{ ...row, gap: 6, flexShrink: 0 }}>
               <If when={p.options[item.index]?.help}>
                 {() => <Glyph name="info" size={13} color={colors().muted} />}
