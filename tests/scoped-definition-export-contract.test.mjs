@@ -51,7 +51,10 @@ const rpc = (name, args, id = 1) => ({
 
 test("scoped Apipost export preserves a locally saved model without including unrelated definitions", () => {
   const project = source();
-  const schema = { type: "object", properties: { message: { type: "string" } } };
+  const schema = {
+    type: "object",
+    properties: { message: { type: "string" } },
+  };
   const model = saveModel(
     project,
     undefined,
@@ -60,16 +63,23 @@ test("scoped Apipost export preserves a locally saved model without including un
   );
   const args = {
     format: "apipost",
-    selection: { mode: "explicit", resources: [{ kind: "model", id: model.id }] },
+    selection: {
+      mode: "explicit",
+      resources: [{ kind: "model", id: model.id }],
+    },
   };
   const preview = previewDefinitionExport(project, args);
-  const { document } = exportDefinitionSelection(project, accept(project, args));
+  const { document } = exportDefinitionSelection(
+    project,
+    accept(project, args),
+  );
   assert.equal(preview.options.modelNameMode, "preserve");
   assert.deepEqual(preview.scope.dependencies, []);
   assert.deepEqual(document.apis, []);
-  assert.deepEqual(document.models.map(({ name, schema }) => ({ name, schema })), [
-    { name: model.name, schema },
-  ]);
+  assert.deepEqual(
+    document.models.map(({ name, schema }) => ({ name, schema })),
+    [{ name: model.name, schema }],
+  );
   assert.equal(project.openapiComponents, undefined);
 
   model.schema = { $ref: "#/components/schemas/not-present" };

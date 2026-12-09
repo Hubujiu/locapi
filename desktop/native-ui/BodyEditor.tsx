@@ -62,7 +62,9 @@ export function BodyEditor(p: Props) {
     if (!focused() || p.readOnly) return;
     const unbind = keymap.bind(
       {
-        "mod+a": () => editor?.run("selectAll"),
+        "mod+a": () => {
+          if (editor) codeSelection(editor, current, 0, current.length);
+        },
         "mod+v": async () => {
           const owner = p.owner();
           const text = await Clipboard.readText();

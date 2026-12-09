@@ -26,11 +26,26 @@ test("Base64 response examples preserve wire bytes through Mock and OpenAPI", as
   const body = "AP9BCg==";
   for (const malformed of ["AP9BCg", "AP9BCg= ", "AP9BCh==", "===="])
     assert.throws(
-      () => prepareDesignExampleBody(definition, media, false, undefined, malformed),
+      () =>
+        prepareDesignExampleBody(
+          definition,
+          media,
+          false,
+          undefined,
+          malformed,
+        ),
       /Base64/,
     );
-  const example = prepareDesignExampleBody(definition, media, false, undefined, body);
-  const annotation = { "201": { description: definition.description, content: { [media]: {} } } };
+  const example = prepareDesignExampleBody(
+    definition,
+    media,
+    false,
+    undefined,
+    body,
+  );
+  const annotation = {
+    201: { description: definition.description, content: { [media]: {} } },
+  };
   appendResponseExamples(annotation, [example]);
   const imported = importResponseExamples(annotation).examples[0];
   assert.equal(imported.bodyEncoding, "base64");
@@ -43,27 +58,34 @@ test("Base64 response examples preserve wire bytes through Mock and OpenAPI", as
     await rm(root, { recursive: true, force: true });
   });
   const project = await app.store.create("Binary response audit");
-  project.settings.mockWorkspace = { includeId: true, priority: "example", status: "expected", engine: "mockjs" };
-  project.requests = [{
-    id: "binary",
-    name: "Binary",
-    method: "GET",
-    url: "https://example.test/binary",
-    responses: [definition],
-    examples: [
-      example,
-      { name: "Legacy text", status: 202, headers: example.headers, body },
-      { ...example, status: 204 },
-    ],
-    mockConfig: {
-      enabled: true,
-      address: "inherit",
-      ipRestricted: false,
-      addresses: [],
-      rules: [],
-      fallback: { kind: "definition", status: "201", media },
+  project.settings.mockWorkspace = {
+    includeId: true,
+    priority: "example",
+    status: "expected",
+    engine: "mockjs",
+  };
+  project.requests = [
+    {
+      id: "binary",
+      name: "Binary",
+      method: "GET",
+      url: "https://example.test/binary",
+      responses: [definition],
+      examples: [
+        example,
+        { name: "Legacy text", status: 202, headers: example.headers, body },
+        { ...example, status: 204 },
+      ],
+      mockConfig: {
+        enabled: true,
+        address: "inherit",
+        ipRestricted: false,
+        addresses: [],
+        rules: [],
+        fallback: { kind: "definition", status: "201", media },
+      },
     },
-  }];
+  ];
   const saved = await app.store.save(project);
   const url = workspaceMockURL(app.url, saved, saved.requests[0]);
   const at = (index) => {
@@ -75,7 +97,10 @@ test("Base64 response examples preserve wire bytes through Mock and OpenAPI", as
     const response = await fetch(target);
     assert.equal(response.status, 201);
     assert.equal(response.headers.get("content-type"), media);
-    assert.deepEqual(Buffer.from(await response.arrayBuffer()), Buffer.from([0, 255, 65, 10]));
+    assert.deepEqual(
+      Buffer.from(await response.arrayBuffer()),
+      Buffer.from([0, 255, 65, 10]),
+    );
   }
   const legacy = await fetch(at(1));
   assert.equal(await legacy.text(), body);
@@ -95,7 +120,10 @@ test("Base64 response examples preserve wire bytes through Mock and OpenAPI", as
   const detached = await fetch(url);
   assert.equal(detached.status, 201);
   assert.equal(detached.headers.get("content-type"), media);
-  assert.deepEqual(Buffer.from(await detached.arrayBuffer()), Buffer.from([0, 255, 65, 10]));
+  assert.deepEqual(
+    Buffer.from(await detached.arrayBuffer()),
+    Buffer.from([0, 255, 65, 10]),
+  );
 });
 
 test("Mock field controls apply literal rules, saved model references and project functions", async () => {

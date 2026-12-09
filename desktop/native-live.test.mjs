@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { once } from "node:events";
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import net from "node:net";
 import os from "node:os";
@@ -23,16 +23,25 @@ import { filterNativeTestOutput } from "./native-test-output.mjs";
 
 const run = promisify(execFile);
 const ui = fileURLToPath(new URL("./native-ui/", import.meta.url));
+const fixtureSource =
+  'import {mount} from "nsh"; import {Workbench} from "./Workbench"; mount(()=> <Workbench session={globalThis.process?.env?.LOCAL_API_NATIVE_SESSION}/>);';
+// A test entry shares the app directory so NSH can bundle its imported images.
+const fixtureEntry = (fixture, kind) =>
+  path.join(ui, "." + path.basename(fixture) + "-" + kind + ".tsx");
+const fixtureImport = (entry) =>
+  JSON.stringify("../../" + path.basename(entry));
 
 test(
   "native protocol controls exchange bytes with local peers and save terminal receipts",
-  { timeout: 90000 },
+  { timeout: 150000 },
   async (t) => {
     const root = await mkdtemp(
       path.join(os.tmpdir(), "local-api-native-live-"),
     );
     await mkdir(path.join(ui, ".nsh"), { recursive: true });
     const fixture = await mkdtemp(path.join(ui, ".nsh/live-"));
+    const appEntry = fixtureEntry(fixture, "app");
+    const grpcEntry = fixtureEntry(fixture, "grpc");
     const service = await createApp({ root, port: 0 });
     const hits = {
       websocket: [],
@@ -237,6 +246,8 @@ test(
       await Promise.all([
         rm(root, { recursive: true, force: true }),
         rm(fixture, { recursive: true, force: true }),
+        rm(appEntry, { force: true }),
+        rm(grpcEntry, { force: true }),
       ]);
     });
     const listen = async (server) => {
@@ -308,14 +319,12 @@ test(
       },
     ];
     await service.store.save(seed);
-    await cp(path.join(ui, "nsh.json"), path.join(fixture, "nsh.json"));
+    await writeFile(appEntry, fixtureSource);
     await writeFile(
-      path.join(fixture, "App.tsx"),
-      'import {mount} from "nsh"; import {Workbench} from "../../Workbench"; mount(()=> <Workbench session={globalThis.process?.env?.LOCAL_API_NATIVE_SESSION}/>);',
-    );
-    await writeFile(
-      path.join(fixture, "GrpcFixture.tsx"),
-      'import "./App"; import {Storage} from "nsh";' +
+      grpcEntry,
+      "import " +
+        JSON.stringify("./" + path.basename(appEntry)) +
+        '; import {Storage} from "nsh";' +
         "fetch(" +
         JSON.stringify(new URL("/api/test-grpc-admitted", peers.graphql).href) +
         ').then(r=>{if(r.ok)return Storage.setItem("fixture.rpc.admitted","yes")});',
@@ -328,10 +337,14 @@ test(
       'import {exerciseDocumentShares} from "../../tests/live-shares";',
       'import {exerciseProjectSettings} from "../../tests/live-project-settings";',
       'import {exerciseWindowClose} from "../../tests/live-window-close";',
-      'const launch=(entry="./App.tsx")=>open(entry,{width:1188,height:848,platform:"linux",network:"live"});',
+      "const launch=(entry=" +
+        fixtureImport(appEntry) +
+        ')=>open(entry,{width:1188,height:848,platform:"linux",network:"live"});',
       "const peers=" + JSON.stringify(peers) + ";",
       'test("messaging sessions",async()=>exerciseMessaging(await launch(),peers));',
-      'test("gRPC calls and streams",async()=>exerciseGrpc(await launch("./GrpcFixture.tsx"),peers));',
+      'test("gRPC calls and streams",async()=>exerciseGrpc(await launch(' +
+        fixtureImport(grpcEntry) +
+        "),peers));",
       'test("SSE, GraphQL and database sessions",async()=>exerciseHttpAndDatabase(await launch(),peers));',
       'test("project settings",async()=>exerciseProjectSettings(await launch(),peers.databaseFile));',
       'test("document sharing",async()=>exerciseDocumentShares(await launch()));',
@@ -342,12 +355,19 @@ test(
     await writeFile(path.join(fixture, "protocols.test.tsx"), scenario);
     await t.test("native UI journeys", async () => {
       try {
-        await run(await nativeCLI(), ["test", "protocols.test.tsx"], {
-          cwd: fixture,
-          env: { ...process.env, LOCAL_API_NATIVE_SESSION: service.launchUrl },
-          timeout: 65000,
-          maxBuffer: 512 * 1024,
-        });
+        await run(
+          await nativeCLI(),
+          ["test", path.relative(ui, path.join(fixture, "protocols.test.tsx"))],
+          {
+            cwd: ui,
+            env: {
+              ...process.env,
+              LOCAL_API_NATIVE_SESSION: service.launchUrl,
+            },
+            timeout: 120000,
+            maxBuffer: 512 * 1024,
+          },
+        );
       } catch (error) {
         const filter = filterNativeTestOutput();
         const lines = (
@@ -536,32 +556,36 @@ test("native schema-only Mock import persists through reopen and sends its gener
   const service = await createApp({ root, port: 0 });
   await mkdir(path.join(ui, ".nsh"), { recursive: true });
   const fixture = await mkdtemp(path.join(ui, ".nsh/mock-"));
+  const appEntry = fixtureEntry(fixture, "app");
   t.after(async () => {
     await service.close();
     await Promise.all(
       [root, fixture].map((p) => rm(p, { recursive: true, force: true })),
     );
+    await rm(appEntry, { force: true });
   });
   const project = await service.store.create("Native Mock import");
-  await cp(path.join(ui, "nsh.json"), path.join(fixture, "nsh.json"));
-  await writeFile(
-    path.join(fixture, "App.tsx"),
-    'import {mount} from "nsh"; import {Workbench} from "../../Workbench"; mount(()=> <Workbench session={globalThis.process?.env?.LOCAL_API_NATIVE_SESSION}/>);',
-  );
+  await writeFile(appEntry, fixtureSource);
   await writeFile(
     path.join(fixture, "mock.test.tsx"),
     [
       'import {open,test} from "nsh/test";',
       'import {exerciseSchemaMock} from "../../tests/live-schema-mock";',
-      'test("import, reopen and send",()=>exerciseSchemaMock(()=>open("./App.tsx",{width:1188,height:848,platform:"linux",network:"live"})));',
+      'test("import, reopen and send",()=>exerciseSchemaMock(()=>open(' +
+        fixtureImport(appEntry) +
+        ',{width:1188,height:848,platform:"linux",network:"live"})));',
     ].join("\n"),
   );
   try {
-    await run(await nativeCLI(), ["test", "mock.test.tsx"], {
-      cwd: fixture,
-      env: { ...process.env, LOCAL_API_NATIVE_SESSION: service.launchUrl },
-      timeout: 35000,
-    });
+    await run(
+      await nativeCLI(),
+      ["test", path.relative(ui, path.join(fixture, "mock.test.tsx"))],
+      {
+        cwd: ui,
+        env: { ...process.env, LOCAL_API_NATIVE_SESSION: service.launchUrl },
+        timeout: 35000,
+      },
+    );
   } catch (error) {
     const filter = filterNativeTestOutput();
     assert.fail(

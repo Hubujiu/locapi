@@ -66,7 +66,8 @@ export function generatedHTTP1Headers(request, prepared) {
   // fields are added during serialization and are absent from getHeaders.
   const serialized = request._header;
   if (typeof serialized === "string") {
-    const lines = /\r\n(connection|content-length|transfer-encoding):[ \t]*([^\r\n]*)/gi;
+    const lines =
+      /\r\n(connection|content-length|transfer-encoding):[ \t]*([^\r\n]*)/gi;
     for (const [, name, value] of serialized.matchAll(lines)) {
       const key = name.toLowerCase();
       if (!Object.hasOwn(prepared, key)) generated[key] = value;

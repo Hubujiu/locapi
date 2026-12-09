@@ -41,7 +41,10 @@ test("a loaded path row binds to one current placeholder without claiming ambigu
     [...boundDesignPathNames({}, { ...request, url: absolute + "/{again}" })],
     ["again"],
   );
-  assert.equal(boundDesignPathNames({}, { ...request, scriptURLMode: "sdk" }).size, 0);
+  assert.equal(
+    boundDesignPathNames({}, { ...request, scriptURLMode: "sdk" }).size,
+    0,
+  );
   assert.equal(
     boundDesignPathNames({ settings: { nativeInheritance: {} } }, request).size,
     0,

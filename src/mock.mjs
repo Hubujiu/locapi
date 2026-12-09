@@ -72,7 +72,9 @@ function exampleResponse(example) {
   return validateMockResponse({
     status: example.status ?? 200,
     body: example.body ?? "{}",
-    ...(example.bodyEncoding === undefined ? {} : { bodyEncoding: example.bodyEncoding }),
+    ...(example.bodyEncoding === undefined
+      ? {}
+      : { bodyEncoding: example.bodyEncoding }),
     headers: example.headers ?? { "content-type": "application/json" },
     delayMs: example.delayMs ?? 0,
   });

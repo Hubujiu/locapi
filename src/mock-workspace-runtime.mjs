@@ -154,7 +154,9 @@ async function renderMockExpectation(project, request, value, policy) {
       status: Number(example.status),
       headers: example.headers || {},
       body: example.body ?? "",
-      ...(example.bodyEncoding === undefined ? {} : { bodyEncoding: example.bodyEncoding }),
+      ...(example.bodyEncoding === undefined
+        ? {}
+        : { bodyEncoding: example.bodyEncoding }),
       delayMs: example.delayMs ?? 0,
     };
   } else if (selection.kind === "definition") {

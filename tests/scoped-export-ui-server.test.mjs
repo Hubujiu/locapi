@@ -71,7 +71,10 @@ for (const format of [
       scopedExportRequest(input, preview),
     );
     const document = assertScopedExportResult(result, preview);
-    assert.equal(preview.fileBytes, Buffer.byteLength(serializeScopedExportFile(document)));
+    assert.equal(
+      preview.fileBytes,
+      Buffer.byteLength(serializeScopedExportFile(document)),
+    );
     assert(preview.fileBytes > preview.documentBytes);
     assert(
       !JSON.stringify(document).includes("unselected-fixture-secret"),

@@ -29,10 +29,18 @@ async function renderModels(
   );
   const config = {
     inputData: inputs,
-    lang: language === "pike" ? await pikeModelLanguage()
-      : language === "smithy4a" ? await import("./model-code-smithy.mjs").then(({ smithyModelLanguage }) => smithyModelLanguage())
-      : language === "swift" ? await import("./model-code-swift.mjs").then(({ swiftModelLanguage }) => swiftModelLanguage())
-      : language,
+    lang:
+      language === "pike"
+        ? await pikeModelLanguage()
+        : language === "smithy4a"
+          ? await import("./model-code-smithy.mjs").then(
+              ({ smithyModelLanguage }) => smithyModelLanguage(),
+            )
+          : language === "swift"
+            ? await import("./model-code-swift.mjs").then(
+                ({ swiftModelLanguage }) => swiftModelLanguage(),
+              )
+            : language,
     rendererOptions,
   };
   if (outputFilename) return quicktypeMultiFile({ ...config, outputFilename });
@@ -41,24 +49,44 @@ async function renderModels(
 }
 
 async function pikeModelLanguage() {
-  const [{ PikeTargetLanguage }, { PikeRenderer }, { nullableFromUnion }] = await Promise.all([
-    import("quicktype-core/dist/esm/language/Pike/language.js"),
-    import("quicktype-core/dist/esm/language/Pike/PikeRenderer.js"),
-    import("quicktype-core/dist/esm/Type/TypeUtils.js"),
-  ]);
+  const [{ PikeTargetLanguage }, { PikeRenderer }, { nullableFromUnion }] =
+    await Promise.all([
+      import("quicktype-core/dist/esm/language/Pike/language.js"),
+      import("quicktype-core/dist/esm/language/Pike/PikeRenderer.js"),
+      import("quicktype-core/dist/esm/Type/TypeUtils.js"),
+    ]);
   class PikeModelRenderer extends PikeRenderer {
     decodeValue(type, value) {
-      if (type.kind === "class") return [this.nameForNamedType(type), "_from_JSON(", value, ")"];
-      const member = type.kind === "array" ? type.items : type.kind === "map" ? type.values : undefined;
+      if (type.kind === "class")
+        return [this.nameForNamedType(type), "_from_JSON(", value, ")"];
+      const member =
+        type.kind === "array"
+          ? type.items
+          : type.kind === "map"
+            ? type.values
+            : undefined;
       if (member) {
         const decoded = this.decodeValue(member, "item");
-        return decoded === "item" ? value : ["map(", value, ", lambda(mixed item) { return ", decoded, "; })"];
+        return decoded === "item"
+          ? value
+          : ["map(", value, ", lambda(mixed item) { return ", decoded, "; })"];
       }
       if (type.kind === "union") {
         const inner = nullableFromUnion(type);
         if (inner) {
           const decoded = this.decodeValue(inner, value);
-          if (decoded !== value) return ["(", value, " == Val.null || zero_type(", value, ") ? ", value, " : ", decoded, ")"];
+          if (decoded !== value)
+            return [
+              "(",
+              value,
+              " == Val.null || zero_type(",
+              value,
+              ") ? ",
+              value,
+              " : ",
+              decoded,
+              ")",
+            ];
         }
       }
       return value;
@@ -71,17 +99,30 @@ async function pikeModelLanguage() {
     }
 
     emitDecodingFunction(className, type) {
-      this.emitBlock([className, " ", className, "_from_JSON(mixed json)"], () => {
-        this.emitLine('if (!mappingp(json)) error("Expected a JSON object for ', className, '.");');
-        this.emitLine(className, " result = ", className, "();");
-        this.ensureBlankLine();
-        this.forEachClassProperty(type, "none", (name, key, property) => {
-          const value = "json[" + JSON.stringify(key) + "]";
-          this.emitLine("result.", name, " = ", this.decodeValue(property.type, value), ";");
-        });
-        this.ensureBlankLine();
-        this.emitLine("return result;");
-      });
+      this.emitBlock(
+        [className, " ", className, "_from_JSON(mixed json)"],
+        () => {
+          this.emitLine(
+            'if (!mappingp(json)) error("Expected a JSON object for ',
+            className,
+            '.");',
+          );
+          this.emitLine(className, " result = ", className, "();");
+          this.ensureBlankLine();
+          this.forEachClassProperty(type, "none", (name, key, property) => {
+            const value = "json[" + JSON.stringify(key) + "]";
+            this.emitLine(
+              "result.",
+              name,
+              " = ",
+              this.decodeValue(property.type, value),
+              ";",
+            );
+          });
+          this.ensureBlankLine();
+          this.emitLine("return result;");
+        },
+      );
     }
   }
   class PikeModelTarget extends PikeTargetLanguage {
@@ -93,21 +134,46 @@ async function pikeModelLanguage() {
 }
 
 function finishRubySource(lines, namespace) {
-  const typesModule = lines.findIndex((line) => /^ *include Dry\.Types\(default: :nominal\)$/.test(line));
-  if (typesModule >= 0 && lines.some((line) => /\bTypes::Double\b/.test(line)) &&
-      !lines.some((line) => /^ *Double += /.test(line))) {
+  const typesModule = lines.findIndex((line) =>
+    /^ *include Dry\.Types\(default: :nominal\)$/.test(line),
+  );
+  if (
+    typesModule >= 0 &&
+    lines.some((line) => /\bTypes::Double\b/.test(line)) &&
+    !lines.some((line) => /^ *Double += /.test(line))
+  ) {
     const indent = lines[typesModule].match(/^ */)[0];
     lines.splice(typesModule + 1, 0, indent + "Double = Float | Integer");
   }
   for (let index = 0; index < lines.length; index++) {
     lines[index] = lines[index]
       .replace(/^( +Bool += )Coercible::Bool$/, "$1Strict::Bool")
-      .replace(/^([\t ]+if )schema\[:(\w+)\]\.right\.valid\? (d|value)$/, (_line, indent, member, value) => {
-        const type = "schema.key(:" + member + ").type.right";
-        return indent + type + ".primitive?(" + value + ") && " + type + ".valid?(" + value + ")";
-      })
-      .replace(/^(\s+\w+:\s+)(d\["(?:\\.|[^"\\])*"\]) \? (\w+\.from_dynamic!\(.*\)) : nil,$/, "$1$2.nil? ? nil : $3,");
-    if (namespace) lines[index] = lines[index].replace(/^(#\s+\w+ = )([A-Z]\w*\.from_json!)/, "$1" + namespace + "::$2");
+      .replace(
+        /^([\t ]+if )schema\[:(\w+)\]\.right\.valid\? (d|value)$/,
+        (_line, indent, member, value) => {
+          const type = "schema.key(:" + member + ").type.right";
+          return (
+            indent +
+            type +
+            ".primitive?(" +
+            value +
+            ") && " +
+            type +
+            ".valid?(" +
+            value +
+            ")"
+          );
+        },
+      )
+      .replace(
+        /^(\s+\w+:\s+)(d\["(?:\\.|[^"\\])*"\]) \? (\w+\.from_dynamic!\(.*\)) : nil,$/,
+        "$1$2.nil? ? nil : $3,",
+      );
+    if (namespace)
+      lines[index] = lines[index].replace(
+        /^(#\s+\w+ = )([A-Z]\w*\.from_json!)/,
+        "$1" + namespace + "::$2",
+      );
   }
 }
 
@@ -287,8 +353,11 @@ function finishDartSource(lines, options) {
     const metaImport = lines.indexOf("import 'package:meta/meta.dart';");
     if (metaImport !== -1) lines.splice(metaImport, 1);
   } else {
-    const reverseMap = lines.findIndex((line) => /^\s*late Map<T, String> reverseMap;$/.test(line));
-    if (reverseMap !== -1) lines[reverseMap] = lines[reverseMap].replace("late ", "");
+    const reverseMap = lines.findIndex((line) =>
+      /^\s*late Map<T, String> reverseMap;$/.test(line),
+    );
+    if (reverseMap !== -1)
+      lines[reverseMap] = lines[reverseMap].replace("late ", "");
     lines.unshift("// @dart=2.9", "");
   }
   if (options["use-hive"]) {
@@ -309,18 +378,23 @@ function finishDartSource(lines, options) {
   }
   if (options["use-json-annotation"] && !options["use-freezed"]) {
     for (let i = lines.length - 1; i >= 0; i--) {
-      const factory = /^(\s*)factory (\w+)\.fromJson\(Map<String, dynamic> json\) => _\$\2FromJson\(json\);$/.exec(lines[i]);
+      const factory =
+        /^(\s*)factory (\w+)\.fromJson\(Map<String, dynamic> json\) => _\$\2FromJson\(json\);$/.exec(
+          lines[i],
+        );
       if (!factory) continue;
       const [, indent, type] = factory;
       const helpers = [];
-      if (options["from-map"]) helpers.push(
-        `\n${indent}factory ${type}.fromMap(Map<String, dynamic> json) => ${type}.fromJson(json);`,
-        `${indent}Map<String, dynamic> toMap() => toJson();`,
-      );
-      if (options["coders-in-class"]) helpers.push(
-        `\n${indent}factory ${type}.fromRawJson(String str) => ${type}.fromJson(json.decode(str));`,
-        `${indent}String toRawJson() => json.encode(toJson());`,
-      );
+      if (options["from-map"])
+        helpers.push(
+          `\n${indent}factory ${type}.fromMap(Map<String, dynamic> json) => ${type}.fromJson(json);`,
+          `${indent}Map<String, dynamic> toMap() => toJson();`,
+        );
+      if (options["coders-in-class"])
+        helpers.push(
+          `\n${indent}factory ${type}.fromRawJson(String str) => ${type}.fromJson(json.decode(str));`,
+          `${indent}String toRawJson() => json.encode(toJson());`,
+        );
       lines.splice(i + 1, 0, ...helpers);
     }
   }
@@ -331,12 +405,18 @@ function finishElixirSource(lines, typesOnly) {
     if (lines[i] !== "  @valid_enum_members [") continue;
     const end = lines.indexOf("  ]", i);
     if (end < 0) continue;
-    const members = lines.slice(i + 1, end).map((line) => line.trim().replace(/,$/, ""));
-    if (!members.length || !members.every((member) => member.startsWith(":"))) continue;
+    const members = lines
+      .slice(i + 1, end)
+      .map((line) => line.trim().replace(/,$/, ""));
+    if (!members.length || !members.every((member) => member.startsWith(":")))
+      continue;
     const type = "  @type t :: " + members.join(" | ");
     if (typesOnly) {
       const moduleEnd = lines.indexOf("end", end);
-      if (moduleEnd !== -1 && lines.slice(end + 1, moduleEnd).includes("  def from_json(json) do"))
+      if (
+        moduleEnd !== -1 &&
+        lines.slice(end + 1, moduleEnd).includes("  def from_json(json) do")
+      )
         lines.splice(i, moduleEnd - i, type);
     } else {
       lines.splice(end + 1, 0, "", type);
@@ -350,11 +430,23 @@ function finishElmSource(lines, moduleName, typesOnly) {
     const imports = [];
     if (/\bArray\b/.test(source)) imports.push("import Array exposing (Array)");
     if (/\bDict\b/.test(source)) imports.push("import Dict exposing (Dict)");
-    if (/\bJdec\.Value\b/.test(source)) imports.push("import Json.Decode as Jdec");
-    lines.unshift("module " + moduleName + " exposing (..)", "", ...imports, ...(imports.length ? [""] : []));
+    if (/\bJdec\.Value\b/.test(source))
+      imports.push("import Json.Decode as Jdec");
+    lines.unshift(
+      "module " + moduleName + " exposing (..)",
+      "",
+      ...imports,
+      ...(imports.length ? [""] : []),
+    );
   } else {
-    const legacy = lines.findIndex((line) => line.includes("elm-package install"));
-    if (legacy !== -1) lines[legacy] = lines[legacy].replace("elm-package install", "elm install");
+    const legacy = lines.findIndex((line) =>
+      line.includes("elm-package install"),
+    );
+    if (legacy !== -1)
+      lines[legacy] = lines[legacy].replace(
+        "elm-package install",
+        "elm install",
+      );
   }
 }
 
@@ -369,44 +461,79 @@ function finishHaskellSource(lines, moduleName, typesOnly) {
       [/\bHashMap\b/, "import Data.HashMap.Strict (HashMap)"],
       [/\bText\b/, "import Data.Text (Text)"],
       [/\bVector\b/, "import Data.Vector (Vector)"],
-    ].flatMap(([word, declaration]) => word.test(body) ? [declaration] : []);
-    lines.splice(0, lines.length, "{-# LANGUAGE StrictData #-}", "",
-      "module " + moduleName + " where", "", ...imports, ...(imports.length ? [""] : []), ...types);
+    ].flatMap(([word, declaration]) => (word.test(body) ? [declaration] : []));
+    lines.splice(
+      0,
+      lines.length,
+      "{-# LANGUAGE StrictData #-}",
+      "",
+      "module " + moduleName + " where",
+      "",
+      ...imports,
+      ...(imports.length ? [""] : []),
+      ...types,
+    );
     return;
   }
-  const aliases = new Set(lines.flatMap((line) => /^type (\w+)\s*=/.exec(line)?.[1] ?? []));
+  const aliases = new Set(
+    lines.flatMap((line) => /^type (\w+)\s*=/.exec(line)?.[1] ?? []),
+  );
   let alternatives = false;
   for (let i = lines.length - 1; i >= 0; i--) {
     const alias = /^(\s*[,(]\s*)(\w+) \(\.\.\)$/.exec(lines[i]);
     if (alias && aliases.has(alias[2])) lines[i] = alias[1] + alias[2];
     const instance = /^instance FromJSON (\w+) where$/.exec(lines[i]);
     if (!instance) continue;
-    const type = instance[1], first = lines[i + 1];
+    const type = instance[1],
+      first = lines[i + 1];
     if (first.startsWith("    parseJSON (Object v)")) {
-      lines[i + 1] = first.replace("parseJSON (Object v) = ", 'parseJSON = withObject "' + type + '" $ \\v -> ');
+      lines[i + 1] = first.replace(
+        "parseJSON (Object v) = ",
+        'parseJSON = withObject "' + type + '" $ \\v -> ',
+      );
     } else if (first.startsWith("    parseJSON emptyObject")) {
-      lines[i + 1] = first.replace("parseJSON emptyObject = ", 'parseJSON = withObject "' + type + '" $ \\_ -> ');
+      lines[i + 1] = first.replace(
+        "parseJSON emptyObject = ",
+        'parseJSON = withObject "' + type + '" $ \\_ -> ',
+      );
     } else if (first.startsWith("    parseJSON = withText")) {
       let end = i + 3;
       while (lines[end]?.startsWith("            parseText ")) end++;
-      lines.splice(end, 0, '            parseText _ = fail "Invalid ' + type + '"');
+      lines.splice(
+        end,
+        0,
+        '            parseText _ = fail "Invalid ' + type + '"',
+      );
     } else if (/^    parseJSON (xs@\(|Null = )/.test(first)) {
       let end = i + 1;
       const parsers = [];
       while (lines[end]?.startsWith("    parseJSON ")) {
         const line = lines[end++];
-        const variant = /^    parseJSON xs@\(\w+ _\) = \(fmap (\w+) \. parseJSON\) xs$/.exec(line);
+        const variant =
+          /^    parseJSON xs@\(\w+ _\) = \(fmap (\w+) \. parseJSON\) xs$/.exec(
+            line,
+          );
         const empty = /^    parseJSON Null = return (\w+)$/.exec(line);
         if (variant) parsers.push("(" + variant[1] + " <$> parseJSON value)");
-        else if (empty) parsers.push('(if value == Null then pure ' + empty[1] + ' else fail "Expected null")');
+        else if (empty)
+          parsers.push(
+            "(if value == Null then pure " +
+              empty[1] +
+              ' else fail "Expected null")',
+          );
       }
       if (parsers.length !== end - i - 1) continue;
       alternatives ||= parsers.length > 1;
-      lines.splice(i + 1, parsers.length, "    parseJSON value = " + parsers.join("\n        <|> "));
+      lines.splice(
+        i + 1,
+        parsers.length,
+        "    parseJSON value = " + parsers.join("\n        <|> "),
+      );
     }
   }
   const imports = lines.indexOf("import Data.Aeson");
-  if (alternatives && imports !== -1) lines.splice(imports, 0, "import Control.Applicative ((<|>))");
+  if (alternatives && imports !== -1)
+    lines.splice(imports, 0, "import Control.Applicative ((<|>))");
 }
 
 function finishFlowSource(lines, options) {
@@ -415,18 +542,31 @@ function finishFlowSource(lines, options) {
       .replace(/^(    )readonly /, "$1+")
       .replace(/Object\.prototype\.hasOwnProperty\.call\(/g, "Object.hasOwn(")
       .replace("const map: any = {};", "const map: any = Object.create(null);")
-      .replace("result[prop.key] = transform(v, prop.typ, getProps, key, ref);",
-        "Object.defineProperty(result, prop.key, { value: transform(v, prop.typ, getProps, key, ref), enumerable: true, configurable: true, writable: true });")
-      .replace(/result\[key\] = (val\[key\]|transform\(val\[key\], additional, getProps, key, ref\));/,
-        "Object.defineProperty(result, key, { value: $1, enumerable: true, configurable: true, writable: true });");
+      .replace(
+        "result[prop.key] = transform(v, prop.typ, getProps, key, ref);",
+        "Object.defineProperty(result, prop.key, { value: transform(v, prop.typ, getProps, key, ref), enumerable: true, configurable: true, writable: true });",
+      )
+      .replace(
+        /result\[key\] = (val\[key\]|transform\(val\[key\], additional, getProps, key, ref\));/,
+        "Object.defineProperty(result, key, { value: $1, enumerable: true, configurable: true, writable: true });",
+      );
   }
   const exportsStart = lines.lastIndexOf("module.exports = {");
   if (exportsStart !== -1 && options.converters === "all-objects") {
-    const converterSection = lines.slice(0, exportsStart).filter((line) => line.startsWith("function "));
-    const names = converterSection.flatMap((line) =>
-      /^function (to[$_A-Z\p{L}][\w$\p{ID_Continue}]*|[$\p{ID_Start}][$\p{ID_Continue}]*ToJson)\(/u.exec(line)?.[1] ?? []);
-    lines.splice(exportsStart + 1, lines.indexOf("};", exportsStart) - exportsStart - 1,
-      ...names.map((name) => "    " + name + ","));
+    const converterSection = lines
+      .slice(0, exportsStart)
+      .filter((line) => line.startsWith("function "));
+    const names = converterSection.flatMap(
+      (line) =>
+        /^function (to[$_A-Z\p{L}][\w$\p{ID_Continue}]*|[$\p{ID_Start}][$\p{ID_Continue}]*ToJson)\(/u.exec(
+          line,
+        )?.[1] ?? [],
+    );
+    lines.splice(
+      exportsStart + 1,
+      lines.indexOf("};", exportsStart) - exportsStart - 1,
+      ...names.map((name) => "    " + name + ","),
+    );
   }
 }
 
@@ -436,7 +576,9 @@ function finishPhpSource(lines) {
   let inFactory = false;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (/^    public static function from\(stdClass \$obj\): \w+ \{$/.test(line)) {
+    if (
+      /^    public static function from\(stdClass \$obj\): \w+ \{$/.test(line)
+    ) {
       inFactory = true;
       continue;
     }
@@ -448,7 +590,12 @@ function finishPhpSource(lines) {
       } else if (/^        [ ,]\w+::from\w+\(\$obj->\{'/.test(line)) {
         lines[i] = line.replace(/\}\)$/, "} ?? null)");
       } else if (line === "        );") {
-        lines.splice(i + 1, 0, "        $value->validate();", "        return $value;");
+        lines.splice(
+          i + 1,
+          0,
+          "        $value->validate();",
+          "        return $value;",
+        );
         inFactory = false;
       } else if (line === "    }") {
         inFactory = false;
@@ -462,9 +609,15 @@ function finishPhpSource(lines) {
 function finishObjectiveCSource(lines) {
   for (let i = lines.length - 1; i >= 0; i--) {
     lines[i] = lines[i].replace(" options:kNilOptions ", " options:0 ");
-    if (/^\w+\s*\*_Nullable \w+(FromData|ToData)\(.*NSError \*\*error\)$/.test(lines[i]) &&
-        lines[i + 1] === "{") {
-      lines.splice(i + 2, 0,
+    if (
+      /^\w+\s*\*_Nullable \w+(FromData|ToData)\(.*NSError \*\*error\)$/.test(
+        lines[i],
+      ) &&
+      lines[i + 1] === "{"
+    ) {
+      lines.splice(
+        i + 2,
+        0,
         "    NSError *__autoreleasing localError = nil;",
         "    if (error == NULL) error = &localError;",
         "    *error = nil;",
@@ -472,7 +625,10 @@ function finishObjectiveCSource(lines) {
     }
     lines[i] = lines[i]
       .replace("NSError **error", "NSError * _Nullable * _Nullable error")
-      .replace("NSError *_Nullable *)error", "NSError * _Nullable * _Nullable)error");
+      .replace(
+        "NSError *_Nullable *)error",
+        "NSError * _Nullable * _Nullable)error",
+      );
   }
 }
 
@@ -480,7 +636,13 @@ export function removeCSharpNamespace(lines) {
   const namespace = lines.findIndex((line) => line.startsWith("namespace "));
   const end = lines.lastIndexOf("}");
   if (namespace !== -1 && lines[namespace + 1] === "{" && end > namespace)
-    lines.splice(namespace, end - namespace + 1, ...lines.slice(namespace + 2, end).map((line) => line.replace(/^    /, "")));
+    lines.splice(
+      namespace,
+      end - namespace + 1,
+      ...lines
+        .slice(namespace + 2, end)
+        .map((line) => line.replace(/^    /, "")),
+    );
 }
 
 export async function generateModelFiles({ schema, name, format, options }) {
@@ -618,15 +780,21 @@ export async function generateModelFiles({ schema, name, format, options }) {
         ? option.choices.some(([choice]) => choice === value)
         : typeof option.initial === "boolean"
           ? typeof value === "boolean"
-          : typeof value === "string" && value.length <= option.limit && option.pattern.test(value);
+          : typeof value === "string" &&
+            value.length <= option.limit &&
+            option.pattern.test(value);
       if (!valid) throw Error("无效的模型代码选项：" + option.label);
       rendererOptions[option.key] = value;
     }
     if (format === "cjson") rendererOptions["header-only"] = false;
     if (format === "swift") {
-      if (rendererOptions["objective-c-support"] && rendererOptions["support-linux"])
+      if (
+        rendererOptions["objective-c-support"] &&
+        rendererOptions["support-linux"]
+      )
         throw Error("Swift 的 Objective-C 互操作与 Linux 支持不能同时启用");
-      if (rendererOptions["objective-c-support"]) rendererOptions["struct-or-class"] = "class";
+      if (rendererOptions["objective-c-support"])
+        rendererOptions["struct-or-class"] = "class";
       rendererOptions["final-classes"] = rendererOptions.sendable === true;
     }
     if (format === "scala3") {
@@ -634,9 +802,15 @@ export async function generateModelFiles({ schema, name, format, options }) {
         rendererOptions["just-types"] = true;
         delete rendererOptions.framework;
       }
-      const { keywords } = await import("quicktype-core/dist/esm/language/Scala3/constants.js");
-      rendererOptions.package = rendererOptions.package.split(".")
-        .map((segment) => keywords.includes(segment) ? "`" + segment + "`" : segment).join(".");
+      const { keywords } = await import(
+        "quicktype-core/dist/esm/language/Scala3/constants.js"
+      );
+      rendererOptions.package = rendererOptions.package
+        .split(".")
+        .map((segment) =>
+          keywords.includes(segment) ? "`" + segment + "`" : segment,
+        )
+        .join(".");
     }
     if (format === "csharp" && rendererOptions.framework === "SystemTextJson") {
       if (options?.["csharp-version"] && options["csharp-version"] !== "8")
@@ -653,12 +827,23 @@ export async function generateModelFiles({ schema, name, format, options }) {
       const annotation = rendererOptions["use-json-annotation"];
       if (rendererOptions["just-types"] && (freezed || hive || annotation))
         throw Error("Dart 仅类型模式请关闭框架注解");
-      if (freezed && (hive || rendererOptions["from-map"] || rendererOptions["coders-in-class"]))
-        throw Error("Freezed 使用自己的 JSON 转换器，请关闭 Hive、类内转换器和 Map 方法名");
+      if (
+        freezed &&
+        (hive ||
+          rendererOptions["from-map"] ||
+          rendererOptions["coders-in-class"])
+      )
+        throw Error(
+          "Freezed 使用自己的 JSON 转换器，请关闭 Hive、类内转换器和 Map 方法名",
+        );
       if (freezed) rendererOptions["use-json-annotation"] = true;
     }
-    if (format === "flow" && !rendererOptions["just-types"] &&
-        rendererOptions["nice-property-names"] && !rendererOptions["runtime-typecheck"])
+    if (
+      format === "flow" &&
+      !rendererOptions["just-types"] &&
+      rendererOptions["nice-property-names"] &&
+      !rendererOptions["runtime-typecheck"]
+    )
       throw Error("Flow 属性改名需要运行时转换，请开启运行时校验");
   } else {
     throw Error("无效的模型代码格式");
@@ -668,17 +853,27 @@ export async function generateModelFiles({ schema, name, format, options }) {
     name,
     format,
     rendererOptions,
-    (format === "elm" || format === "haskell" ? rendererOptions.module.split(".").at(-1) :
-      format === "objc" ? (name.startsWith(rendererOptions["class-prefix"]) ? name : rendererOptions["class-prefix"] + name) :
-        format === "swift" ? rendererOptions["type-prefix"] + name : name) +
-      "." + (nativeFormat?.extension ?? extensions[format]),
+    (format === "elm" || format === "haskell"
+      ? rendererOptions.module.split(".").at(-1)
+      : format === "objc"
+        ? name.startsWith(rendererOptions["class-prefix"])
+          ? name
+          : rendererOptions["class-prefix"] + name
+        : format === "swift"
+          ? rendererOptions["type-prefix"] + name
+          : name) +
+      "." +
+      (nativeFormat?.extension ?? extensions[format]),
   );
   const names = new Set();
   const files = [];
-  const swift = format === "swift" ? await import("./model-code-swift.mjs") : undefined;
+  const swift =
+    format === "swift" ? await import("./model-code-swift.mjs") : undefined;
   for (const [filename, { lines }] of results) {
     if (
-      !/^[\p{L}\p{N}_$]+\.(go|java|kt|rs|c|h|hpp|cs|cr|dart|ex|elm|hs|js|m|php|pmod|rb|scala|smithy|swift)$/u.test(filename) ||
+      !/^[\p{L}\p{N}_$]+\.(go|java|kt|rs|c|h|hpp|cs|cr|dart|ex|elm|hs|js|m|php|pmod|rb|scala|smithy|swift)$/u.test(
+        filename,
+      ) ||
       names.has(filename.toLowerCase())
     )
       throw Error("生成的文件名无效或重复");
@@ -737,18 +932,41 @@ export async function generateModelFiles({ schema, name, format, options }) {
     if (format === "csharp" && options?.features === "types")
       removeCSharpNamespace(source);
     if (format === "csharp" && rendererOptions.framework === "SystemTextJson") {
-      const settings = source.findIndex((line) => line.trimStart().startsWith("public static readonly JsonSerializerOptions Settings = new("));
-      if (settings !== -1) source[settings] = source[settings].replace(
-        "Settings = new(", "Settings = new JsonSerializerOptions(",
+      const settings = source.findIndex((line) =>
+        line
+          .trimStart()
+          .startsWith(
+            "public static readonly JsonSerializerOptions Settings = new(",
+          ),
       );
+      if (settings !== -1)
+        source[settings] = source[settings].replace(
+          "Settings = new(",
+          "Settings = new JsonSerializerOptions(",
+        );
     }
     if (format === "cpp" && rendererOptions["just-types"]) {
       const usingJson = /^\s*using nlohmann::json;$/;
-      const needsJson = source.some((line) => !/^\s*\/\//.test(line) && !usingJson.test(line) && /\bjson\b/.test(line));
-      const headers = ["cstdint", "map", "memory", "string", "utility", "vector"].map((header) => "#include <" + header + ">");
-      if (needsJson) headers.push(rendererOptions["include-location"] === "global-include"
-        ? "#include <nlohmann/json.hpp>"
-        : '#include "json.hpp"');
+      const needsJson = source.some(
+        (line) =>
+          !/^\s*\/\//.test(line) &&
+          !usingJson.test(line) &&
+          /\bjson\b/.test(line),
+      );
+      const headers = [
+        "cstdint",
+        "map",
+        "memory",
+        "string",
+        "utility",
+        "vector",
+      ].map((header) => "#include <" + header + ">");
+      if (needsJson)
+        headers.push(
+          rendererOptions["include-location"] === "global-include"
+            ? "#include <nlohmann/json.hpp>"
+            : '#include "json.hpp"',
+        );
       const pragma = source.indexOf("#pragma once");
       if (pragma !== -1) source.splice(pragma + 1, 0, "", ...headers);
       if (!needsJson) {
@@ -757,36 +975,65 @@ export async function generateModelFiles({ schema, name, format, options }) {
         }
       }
     } else if (format === "cpp") {
-      const usage = source.findIndex((line) => /^\/\/\s+\S+ data = nlohmann::json::parse\(jsonString\);$/.test(line));
+      const usage = source.findIndex((line) =>
+        /^\/\/\s+\S+ data = nlohmann::json::parse\(jsonString\);$/.test(line),
+      );
       if (usage !== -1 && rendererOptions["source-style"] === "multi-source") {
-        source.splice(usage - 2, 3,
+        source.splice(
+          usage - 2,
+          3,
           '//  Include "Generators.hpp" and call nlohmann::json::parse(jsonString).get<T>(),',
           "//  where T is the fully qualified generated model type.",
         );
       } else if (usage !== -1) {
-        source[usage] = source[usage].replace(/^(\/\/\s+)/, "$1" + rendererOptions.namespace + "::");
+        source[usage] = source[usage].replace(
+          /^(\/\/\s+)/,
+          "$1" + rendererOptions.namespace + "::",
+        );
       }
     }
     let sourceName = filename;
     if (format === "dart") {
       finishDartSource(source, rendererOptions);
-      const part = source.find((line) => /^part '[a-z\d_]+\.(?:g|freezed)\.dart';$/.test(line));
-      const basename = part?.split("'")[1].split(".")[0] ??
-        name.replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2").replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+      const part = source.find((line) =>
+        /^part '[a-z\d_]+\.(?:g|freezed)\.dart';$/.test(line),
+      );
+      const basename =
+        part?.split("'")[1].split(".")[0] ??
+        name
+          .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
+          .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+          .toLowerCase();
       sourceName = basename + ".dart";
     }
-    if (format === "elixir") finishElixirSource(source, rendererOptions["just-types"]);
-    if (format === "elm") finishElmSource(source, rendererOptions.module, rendererOptions["just-types"]);
-    if (format === "haskell") finishHaskellSource(source, rendererOptions.module, rendererOptions["just-types"]);
+    if (format === "elixir")
+      finishElixirSource(source, rendererOptions["just-types"]);
+    if (format === "elm")
+      finishElmSource(
+        source,
+        rendererOptions.module,
+        rendererOptions["just-types"],
+      );
+    if (format === "haskell")
+      finishHaskellSource(
+        source,
+        rendererOptions.module,
+        rendererOptions["just-types"],
+      );
     if (format === "flow") finishFlowSource(source, rendererOptions);
     if (format === "php") finishPhpSource(source);
     if (format === "ruby") finishRubySource(source, rendererOptions.namespace);
     if (format === "objc") finishObjectiveCSource(source);
-    const output = swift ? swift.finishSwiftSource(source, rendererOptions) : source;
+    const output = swift
+      ? swift.finishSwiftSource(source, rendererOptions)
+      : source;
     files.push({ name: sourceName, text: output.join("\n") });
   }
   if (!files.length) throw Error("模型未生成源文件");
-  if (swift && files.some((file) => file.text.includes("@OptionallyDecodable "))) {
+  if (
+    swift &&
+    files.some((file) => file.text.includes("@OptionallyDecodable "))
+  ) {
     files.at(-1).text += "\n" + swift.swiftOptionalEnums;
   }
   if (format === "objc") {
@@ -794,10 +1041,15 @@ export async function generateModelFiles({ schema, name, format, options }) {
     if (header > 0) files.unshift(...files.splice(header, 1));
     return files;
   }
-  const entry = files.findIndex((file) => file.name === (format === "cpp" && !rendererOptions["just-types"] && files.length > 1
-    ? "Generators.hpp"
-    : (format === "swift" ? rendererOptions["type-prefix"] + name : name) + "." + (nativeFormat?.extension ?? extensions[format])));
+  const entry = files.findIndex(
+    (file) =>
+      file.name ===
+      (format === "cpp" && !rendererOptions["just-types"] && files.length > 1
+        ? "Generators.hpp"
+        : (format === "swift" ? rendererOptions["type-prefix"] + name : name) +
+          "." +
+          (nativeFormat?.extension ?? extensions[format])),
+  );
   if (nativeFormat && entry > 0) files.unshift(...files.splice(entry, 1));
   return files;
 }
-

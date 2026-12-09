@@ -8,10 +8,14 @@ import {
 import { sampleFromSchema } from "../src/core.mjs";
 
 test("model import names nested fields and appends new definitions without changing existing fields", () => {
-  const input = inferSchemaFromJSON('{"audit_id":7,"all_rows":[{"line_name":"a"}]}');
+  const input = inferSchemaFromJSON(
+    '{"audit_id":7,"all_rows":[{"line_name":"a"}]}',
+  );
   const named = nameInferredFields(input, "json", "camel");
   assert.deepEqual(named.example, { auditId: 7, allRows: [{ lineName: "a" }] });
-  assert.deepEqual(named.properties.allRows.items.properties.lineName, { type: "string" });
+  assert.deepEqual(named.properties.allRows.items.properties.lineName, {
+    type: "string",
+  });
   const current = {
     type: "object",
     properties: { auditId: { type: "string", minLength: 1 } },
@@ -23,7 +27,10 @@ test("model import names nested fields and appends new definitions without chang
   assert.deepEqual(Object.keys(merged.properties), ["auditId", "allRows"]);
   assert.equal(merged.example, undefined);
   assert.deepEqual(Object.keys(current.properties), ["auditId"]);
-  assert.throws(() => appendInferredFields({ type: "string" }, named), /仅普通对象/);
+  assert.throws(
+    () => appendInferredFields({ type: "string" }, named),
+    /仅普通对象/,
+  );
   const conflict = inferSchemaFromJSON('{"audit_id":1,"auditId":2}');
   assert.throws(() => nameInferredFields(conflict, "json", "camel"), /重复/);
 });

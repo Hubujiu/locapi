@@ -61,9 +61,10 @@ export function directoryRows(path, project, drafts) {
         folder: item.folder || "",
         rowKey: item.kind + ":" + item.id,
         folderLabel: folderDisplayPath(item.folder || "", project.settings),
-        method: item.kind === "http" && item.graphqlEditorVersion !== 1
-          ? item.method || item.label
-          : item.label,
+        method:
+          item.kind === "http" && item.graphqlEditorVersion !== 1
+            ? item.method || item.label
+            : item.label,
         requestType:
           directoryRequestTypes.get(
             item.graphqlEditorVersion === 1 ? "graphql" : item.kind,
@@ -87,7 +88,8 @@ export function directoryFilterValue(row, key) {
 }
 
 export function directoryFilterOptions(rows, field, settings) {
-  if (field === "status") return interfaceStatuses(settings).map(({ id }) => id);
+  if (field === "status")
+    return interfaceStatuses(settings).map(({ id }) => id);
   const entries = rows
     .flatMap((row) => directoryFilterValue(row, field))
     .filter((value) => field === "folder" || Boolean(value));
@@ -104,7 +106,7 @@ export function filterDirectoryRows(rows, search, filters, sort) {
   const query = search.trim().toLocaleLowerCase();
   const filtered = rows.filter(
     (row) =>
-        (row.name + " " + (row.url || "")).toLocaleLowerCase().includes(query) &&
+      (row.name + " " + (row.url || "")).toLocaleLowerCase().includes(query) &&
       filters.every(
         ({ field, options }) =>
           !options.size ||

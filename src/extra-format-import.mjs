@@ -257,14 +257,22 @@ function emptyBundle(format) {
 }
 
 function importApifoxAuth(auth) {
-  if (!isObject(auth) || !auth.type || auth.type === "noauth" || auth.type === "none")
-    return { auth: { type: "none" }, inheritAuth: auth?.type === "noauth" ? false : undefined };
+  if (
+    !isObject(auth) ||
+    !auth.type ||
+    auth.type === "noauth" ||
+    auth.type === "none"
+  )
+    return {
+      auth: { type: "none" },
+      inheritAuth: auth?.type === "noauth" ? false : undefined,
+    };
   const type = String(auth.type).toLowerCase();
   if (type === "bearer") {
     const token =
       typeof auth.bearer === "string"
         ? auth.bearer
-        : auth.bearer?.token ?? auth.token ?? "";
+        : (auth.bearer?.token ?? auth.token ?? "");
     return { auth: { type: "bearer", token: String(token) } };
   }
   if (type === "basic") {
@@ -363,7 +371,9 @@ function importApifox(doc, { normalizeRequest }) {
       }
       out.environments.push({
         id: stableId("apifox-env", `${env.id || idx}\0${env.name || ""}`),
-        name: String(env.name || `Apifox 环境 ${idx + 1}`).trim().slice(0, 200),
+        name: String(env.name || `Apifox 环境 ${idx + 1}`)
+          .trim()
+          .slice(0, 200),
         variables,
         ...(Object.keys(serverUrls).length ? { serverUrls } : {}),
       });
@@ -438,7 +448,8 @@ function importApifox(doc, { normalizeRequest }) {
         let schema = {};
         if (mime.includes("json")) {
           bodyType = "json";
-          if (isObject(reqBody.jsonSchema)) schema = structuredClone(reqBody.jsonSchema);
+          if (isObject(reqBody.jsonSchema))
+            schema = structuredClone(reqBody.jsonSchema);
           body =
             typeof reqBody.example === "string"
               ? reqBody.example
@@ -454,16 +465,23 @@ function importApifox(doc, { normalizeRequest }) {
         } else if (mime.includes("form-data") || mime.includes("multipart")) {
           bodyType = "form-data";
           form = (Array.isArray(reqBody.parameters) ? reqBody.parameters : [])
-            .filter((p) => isObject(p) && typeof p.name === "string" && p.name.trim())
+            .filter(
+              (p) => isObject(p) && typeof p.name === "string" && p.name.trim(),
+            )
             .map((p) => ({
               key: p.name.trim(),
-              value: p.type === "file" ? "" : String(p.example ?? p.value ?? ""),
+              value:
+                p.type === "file" ? "" : String(p.example ?? p.value ?? ""),
               enabled: p.enable !== false,
               type: p.type === "file" ? "file" : "text",
               requiresFile: p.type === "file",
               description: String(p.description || ""),
             }));
-        } else if (mime && mime !== "none" && typeof reqBody.example === "string") {
+        } else if (
+          mime &&
+          mime !== "none" &&
+          typeof reqBody.example === "string"
+        ) {
           bodyType = "raw";
           body = reqBody.example;
         }
@@ -481,7 +499,11 @@ function importApifox(doc, { normalizeRequest }) {
                   : resp.contentType === "raw"
                     ? "text/plain"
                     : "application/json";
-            responseById.set(String(resp.id ?? status), { status, media, name: resp.name });
+            responseById.set(String(resp.id ?? status), {
+              status,
+              media,
+              name: resp.name,
+            });
             responses.push({
               status,
               description: String(resp.name || ""),
@@ -520,7 +542,9 @@ function importApifox(doc, { normalizeRequest }) {
         );
         out.requests.push(
           normalizeRequest({
-            name: String(node.name || api.name || rawPath || "未命名接口").slice(0, 200),
+            name: String(
+              node.name || api.name || rawPath || "未命名接口",
+            ).slice(0, 200),
             folder,
             method,
             url,
@@ -545,7 +569,11 @@ function importApifox(doc, { normalizeRequest }) {
       if (Array.isArray(node.items)) {
         const isRootWrapper =
           depth === 0 &&
-          ["root", "根目录"].includes(String(node.name || "").trim().toLowerCase());
+          ["root", "根目录"].includes(
+            String(node.name || "")
+              .trim()
+              .toLowerCase(),
+          );
         const nextFolder = isRootWrapper
           ? folder
           : joinFolder(folder, node.name);
@@ -576,7 +604,11 @@ function importApifox(doc, { normalizeRequest }) {
       if (Array.isArray(node.items)) {
         const isRootWrapper =
           depth === 0 &&
-          ["root", "根目录"].includes(String(node.name || "").trim().toLowerCase());
+          ["root", "根目录"].includes(
+            String(node.name || "")
+              .trim()
+              .toLowerCase(),
+          );
         const nextFolder = isRootWrapper
           ? folder
           : joinFolder(folder, node.name);
@@ -601,13 +633,18 @@ function importApifox(doc, { normalizeRequest }) {
         const baseName = node.name.trim().slice(0, 180);
         let schemaId = baseName.replace(/[^A-Za-z0-9_.-]/g, "_") || "Model";
         if (FORBIDDEN_KEYS.has(schemaId) || seenSchemaIds.has(schemaId))
-          schemaId = stableId("apifox-model", `${baseName}\0${out.dictionary.length}`);
+          schemaId = stableId(
+            "apifox-model",
+            `${baseName}\0${out.dictionary.length}`,
+          );
         seenSchemaIds.add(schemaId);
         const cloned = structuredClone(schemaObj);
         out.dictionary.push({
           id: schemaId,
           name: baseName,
-          description: String(node.description || node.schema?.description || ""),
+          description: String(
+            node.description || node.schema?.description || "",
+          ),
           schema: cloned,
         });
         out.openapiComponents.schemas[schemaId] = structuredClone(cloned);
@@ -642,16 +679,21 @@ function importYApi(doc, { normalizeRequest }) {
         ? rawPath
         : `{{baseUrl}}${expressPathToTemplate(rawPath.startsWith("/") ? rawPath : "/" + rawPath)}`;
       const query = (Array.isArray(item.req_query) ? item.req_query : [])
-        .filter((q) => isObject(q) && typeof q.name === "string" && q.name.trim())
+        .filter(
+          (q) => isObject(q) && typeof q.name === "string" && q.name.trim(),
+        )
         .map((q) => ({
           key: q.name.trim(),
           value: String(q.example ?? q.value ?? ""),
           enabled: true,
-          required: q.required === "1" || q.required === 1 || q.required === true,
+          required:
+            q.required === "1" || q.required === 1 || q.required === true,
           description: String(q.desc || ""),
         }));
       const pathParams = (Array.isArray(item.req_params) ? item.req_params : [])
-        .filter((p) => isObject(p) && typeof p.name === "string" && p.name.trim())
+        .filter(
+          (p) => isObject(p) && typeof p.name === "string" && p.name.trim(),
+        )
         .map((p) => ({
           key: p.name.trim(),
           value: String(p.example ?? ""),
@@ -660,12 +702,15 @@ function importYApi(doc, { normalizeRequest }) {
           description: String(p.desc || ""),
         }));
       const headers = (Array.isArray(item.req_headers) ? item.req_headers : [])
-        .filter((h) => isObject(h) && typeof h.name === "string" && h.name.trim())
+        .filter(
+          (h) => isObject(h) && typeof h.name === "string" && h.name.trim(),
+        )
         .map((h) => ({
           key: h.name.trim(),
           value: String(h.value ?? h.example ?? ""),
           enabled: true,
-          required: h.required === "1" || h.required === 1 || h.required === true,
+          required:
+            h.required === "1" || h.required === 1 || h.required === true,
           description: String(h.desc || ""),
         }));
       const contentTypeHeader = headers
@@ -686,13 +731,17 @@ function importYApi(doc, { normalizeRequest }) {
           body = String(item.req_body_other || "");
         }
       } else if (rawBodyType === "form") {
-        const rows = Array.isArray(item.req_body_form) ? item.req_body_form : [];
+        const rows = Array.isArray(item.req_body_form)
+          ? item.req_body_form
+          : [];
         const multipart =
           contentTypeHeader?.includes("multipart/form-data") ||
           rows.some((r) => r?.type === "file");
         bodyType = multipart ? "form-data" : "urlencoded";
         form = rows
-          .filter((r) => isObject(r) && typeof r.name === "string" && r.name.trim())
+          .filter(
+            (r) => isObject(r) && typeof r.name === "string" && r.name.trim(),
+          )
           .map((r) => ({
             key: r.name.trim(),
             value: r.type === "file" ? "" : String(r.example ?? r.value ?? ""),
@@ -735,7 +784,9 @@ function importYApi(doc, { normalizeRequest }) {
           folder,
           method,
           url,
-          description: String(item.markdown || stripSimpleHtml(item.desc) || ""),
+          description: String(
+            item.markdown || stripSimpleHtml(item.desc) || "",
+          ),
           query,
           path: pathParams,
           headers,
@@ -781,19 +832,20 @@ function importHar(doc, { normalizeRequest }) {
     }
     if (!["http:", "https:"].includes(parsedUrl.protocol))
       throw Error(`HAR 第 ${index + 1} 条记录仅支持 HTTP/HTTPS URL`);
-    const queryRows = Array.isArray(req.queryString) && req.queryString.length
-      ? req.queryString
-          .filter((q) => isObject(q) && typeof q.name === "string")
-          .map((q) => ({
-            key: q.name,
-            value: String(q.value ?? ""),
+    const queryRows =
+      Array.isArray(req.queryString) && req.queryString.length
+        ? req.queryString
+            .filter((q) => isObject(q) && typeof q.name === "string")
+            .map((q) => ({
+              key: q.name,
+              value: String(q.value ?? ""),
+              enabled: true,
+            }))
+        : [...parsedUrl.searchParams.entries()].map(([k, v]) => ({
+            key: k,
+            value: v,
             enabled: true,
-          }))
-      : [...parsedUrl.searchParams.entries()].map(([k, v]) => ({
-          key: k,
-          value: v,
-          enabled: true,
-        }));
+          }));
     const cleanUrl = `${parsedUrl.origin}${parsedUrl.pathname}`;
     const headers = (Array.isArray(req.headers) ? req.headers : [])
       .filter(
@@ -862,7 +914,9 @@ function importHar(doc, { normalizeRequest }) {
     }
     const examples = [];
     if (isObject(entry.response) && Number.isInteger(entry.response.status)) {
-      const content = isObject(entry.response.content) ? entry.response.content : {};
+      const content = isObject(entry.response.content)
+        ? entry.response.content
+        : {};
       if (
         typeof content.text === "string" &&
         content.encoding !== "base64" &&
@@ -872,7 +926,11 @@ function importHar(doc, { normalizeRequest }) {
         for (const h of Array.isArray(entry.response.headers)
           ? entry.response.headers
           : []) {
-          if (isObject(h) && typeof h.name === "string" && !h.name.startsWith(":"))
+          if (
+            isObject(h) &&
+            typeof h.name === "string" &&
+            !h.name.startsWith(":")
+          )
             respHeaders[h.name.toLowerCase()] = String(h.value ?? "");
         }
         if (content.mimeType && !respHeaders["content-type"])
@@ -913,7 +971,11 @@ function flattenEnvVariables(data, prefix = "", target = {}, depth = 0) {
     const key = prefix ? `${prefix}.${k}` : k;
     if (!key || FORBIDDEN_KEYS.has(k) || FORBIDDEN_KEYS.has(key)) continue;
     if (v === null || v === undefined) continue;
-    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean")
+    if (
+      typeof v === "string" ||
+      typeof v === "number" ||
+      typeof v === "boolean"
+    )
       target[key] = String(v);
     else if (isObject(v)) flattenEnvVariables(v, key, target, depth + 1);
   }
@@ -921,11 +983,19 @@ function flattenEnvVariables(data, prefix = "", target = {}, depth = 0) {
 }
 
 function mapInsomniaAuth(auth) {
-  if (!isObject(auth) || auth.disabled === true || !auth.type || auth.type === "none")
+  if (
+    !isObject(auth) ||
+    auth.disabled === true ||
+    !auth.type ||
+    auth.type === "none"
+  )
     return { type: "none" };
   const type = String(auth.type).toLowerCase();
   if (type === "bearer")
-    return { type: "bearer", token: normalizeInsomniaTemplates(String(auth.token ?? "")) };
+    return {
+      type: "bearer",
+      token: normalizeInsomniaTemplates(String(auth.token ?? "")),
+    };
   if (type === "basic")
     return {
       type: "basic",
@@ -937,7 +1007,10 @@ function mapInsomniaAuth(auth) {
       type: "apiKey",
       key: String(auth.key || "X-API-Key"),
       value: normalizeInsomniaTemplates(String(auth.value ?? "")),
-      in: auth.addTo === "queryParams" || auth.in === "query" ? "query" : "header",
+      in:
+        auth.addTo === "queryParams" || auth.in === "query"
+          ? "query"
+          : "header",
     };
   if (type === "digest")
     return {
@@ -975,7 +1048,9 @@ function mapInsomniaBody(bodyObj) {
           const isFile = p.type === "file" || Boolean(p.fileName);
           return {
             key: p.name,
-            value: isFile ? "" : normalizeInsomniaTemplates(String(p.value ?? "")),
+            value: isFile
+              ? ""
+              : normalizeInsomniaTemplates(String(p.value ?? "")),
             enabled: p.disabled !== true,
             type: isFile ? "file" : "text",
             requiresFile: isFile,
@@ -1031,10 +1106,13 @@ function importInsomnia(doc, { normalizeRequest }) {
               name: String(item.name || url || "未命名接口").slice(0, 200),
               folder,
               method: safeMethod(item.method || "GET"),
-              url: /^https?:\/\//i.test(url) || url.includes("{{")
-                ? url
-                : `{{baseUrl}}${url.startsWith("/") ? url : "/" + url}`,
-              description: String(item.meta?.description || item.description || ""),
+              url:
+                /^https?:\/\//i.test(url) || url.includes("{{")
+                  ? url
+                  : `{{baseUrl}}${url.startsWith("/") ? url : "/" + url}`,
+              description: String(
+                item.meta?.description || item.description || "",
+              ),
               headers: (Array.isArray(item.headers) ? item.headers : [])
                 .filter((h) => isObject(h) && typeof h.name === "string")
                 .map((h) => ({
@@ -1063,11 +1141,16 @@ function importInsomnia(doc, { normalizeRequest }) {
       if (Object.keys(baseVars).length || doc.environments.name) {
         out.environments.push({
           id: stableId("insomnia-env", doc.environments.name || "base"),
-          name: String(doc.environments.name || "Base Environment").slice(0, 200),
+          name: String(doc.environments.name || "Base Environment").slice(
+            0,
+            200,
+          ),
           variables: baseVars,
         });
       }
-      for (const [idx, sub] of (doc.environments.subEnvironments || []).entries()) {
+      for (const [idx, sub] of (
+        doc.environments.subEnvironments || []
+      ).entries()) {
         if (!isObject(sub)) continue;
         out.environments.push({
           id: stableId("insomnia-env", `${sub.name || idx}\0sub`),
@@ -1131,7 +1214,10 @@ function importInsomnia(doc, { normalizeRequest }) {
     } else if (res._type === "environment") {
       const vars = resolveEnvData(res);
       out.environments.push({
-        id: stableId("insomnia-env", res._id || res.name || out.environments.length),
+        id: stableId(
+          "insomnia-env",
+          res._id || res.name || out.environments.length,
+        ),
         name: String(res.name || "Insomnia 环境").slice(0, 200),
         variables: vars,
       });
@@ -1153,21 +1239,27 @@ function importInsomnia(doc, { normalizeRequest }) {
           url,
           description: String(res.description || ""),
           headers: (Array.isArray(res.headers) ? res.headers : [])
-            .filter((h) => isObject(h) && typeof h.name === "string" && h.name.trim())
+            .filter(
+              (h) => isObject(h) && typeof h.name === "string" && h.name.trim(),
+            )
             .map((h) => ({
               key: h.name.trim(),
               value: normalizeInsomniaTemplates(String(h.value ?? "")),
               enabled: h.disabled !== true,
             })),
           query: (Array.isArray(res.parameters) ? res.parameters : [])
-            .filter((q) => isObject(q) && typeof q.name === "string" && q.name.trim())
+            .filter(
+              (q) => isObject(q) && typeof q.name === "string" && q.name.trim(),
+            )
             .map((q) => ({
               key: q.name.trim(),
               value: normalizeInsomniaTemplates(String(q.value ?? "")),
               enabled: q.disabled !== true,
             })),
           path: (Array.isArray(res.pathParameters) ? res.pathParameters : [])
-            .filter((p) => isObject(p) && typeof p.name === "string" && p.name.trim())
+            .filter(
+              (p) => isObject(p) && typeof p.name === "string" && p.name.trim(),
+            )
             .map((p) => ({
               key: p.name.trim(),
               value: normalizeInsomniaTemplates(String(p.value ?? "")),
@@ -1211,7 +1303,9 @@ function buildApidocSchema(fields) {
       ...(field.description
         ? { description: stripSimpleHtml(field.description) }
         : {}),
-      ...(field.defaultValue !== undefined ? { default: field.defaultValue } : {}),
+      ...(field.defaultValue !== undefined
+        ? { default: field.defaultValue }
+        : {}),
     };
     if (field.optional === false) required.push(key);
   }
@@ -1227,7 +1321,9 @@ function buildApidocSchema(fields) {
 function parseApidocExampleContent(content, defaultStatus = 200) {
   if (typeof content !== "string") return { status: defaultStatus, body: "" };
   const trimmed = content.trim();
-  const match = trimmed.match(/^HTTP\/[0-9.]+\s+(\d{3})[^\r\n]*\r?\n([\s\S]*)$/i);
+  const match = trimmed.match(
+    /^HTTP\/[0-9.]+\s+(\d{3})[^\r\n]*\r?\n([\s\S]*)$/i,
+  );
   if (match) {
     return {
       status: Number(match[1]) || defaultStatus,
@@ -1314,7 +1410,9 @@ function importApidoc(doc, { normalizeRequest }) {
         description: stripSimpleHtml(q.description),
       });
     }
-    const queryLikeMethod = ["GET", "DELETE", "HEAD", "OPTIONS"].includes(method);
+    const queryLikeMethod = ["GET", "DELETE", "HEAD", "OPTIONS"].includes(
+      method,
+    );
     for (const f of rawParams) {
       if (typeof f.field !== "string" || !f.field.trim()) continue;
       const fieldName = f.field.trim();
@@ -1341,7 +1439,12 @@ function importApidoc(doc, { normalizeRequest }) {
     }
     for (const name of pathNames) {
       if (!seenPath.has(name)) {
-        pathParams.push({ key: name, value: "", enabled: true, required: true });
+        pathParams.push({
+          key: name,
+          value: "",
+          enabled: true,
+          required: true,
+        });
       }
     }
     let bodyType = "none";
@@ -1355,11 +1458,17 @@ function importApidoc(doc, { normalizeRequest }) {
       schema = buildApidocSchema(bodyFields);
       const sample = {};
       for (const f of bodyFields) {
-        if (typeof f.field !== "string" || !f.field.trim() || f.field.includes("."))
+        if (
+          typeof f.field !== "string" ||
+          !f.field.trim() ||
+          f.field.includes(".")
+        )
           continue;
         const type = apidocSchemaType(f.type);
-        if (f.defaultValue !== undefined) sample[f.field.trim()] = f.defaultValue;
-        else if (type === "integer" || type === "number") sample[f.field.trim()] = 0;
+        if (f.defaultValue !== undefined)
+          sample[f.field.trim()] = f.defaultValue;
+        else if (type === "integer" || type === "number")
+          sample[f.field.trim()] = 0;
         else if (type === "boolean") sample[f.field.trim()] = true;
         else if (type === "array") sample[f.field.trim()] = [];
         else if (type === "object") sample[f.field.trim()] = {};

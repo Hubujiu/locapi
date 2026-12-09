@@ -56,6 +56,12 @@ function validateLayout(project, skipHistoryValidation = false) {
   validateLoadRuns(project.loadRuns === undefined ? [] : project.loadRuns);
   validateLiteralQueryEditor(project);
 }
+async function finishFileOperations(operations) {
+  const results = await Promise.allSettled(operations);
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) throw failure.reason;
+}
+
 async function mapLimit(items, limit, fn) {
   if (!items.length) return [];
   const results = new Array(items.length);
@@ -69,7 +75,7 @@ async function mapLimit(items, limit, fn) {
       }
     },
   );
-  await Promise.all(workers);
+  await finishFileOperations(workers);
   return results;
 }
 function writeJSON(
@@ -266,7 +272,8 @@ async function apply(
     delete metadata[key];
     groupTasks.push({ folder, values });
   }
-  await Promise.all(
+  // Drain every in-flight write before a failure can release the project lock.
+  await finishFileOperations(
     groupTasks.map(async ({ folder, values }) => {
       const target = path.join(directory, folder);
       await mkdir(target, { recursive: true });
@@ -296,22 +303,21 @@ async function apply(
   // Keep the established collection/settings-before-history and
   // documents/folders-after-history apply order so partial-apply evidence
   // remains exact while the complete journal stays the sole recovery authority.
-  const writeSidecar = (key, file) => {
+  const writeSidecar = async (key, file) => {
     const value =
       project[key] ?? (["settings", "globalVariables"].includes(key) ? {} : []);
     delete metadata[key];
     const full = path.join(directory, file);
     const text = JSON.stringify(value, null, 2) + "\n";
-    return writeText(full, text).then(() => {
-      knownFiles?.set(full, text);
-    });
+    await writeText(full, text);
+    knownFiles?.set(full, text);
   };
-  await Promise.all(
+  await finishFileOperations(
     Object.entries(preHistorySidecars).map(([key, file]) =>
       writeSidecar(key, file),
     ),
   );
-  await Promise.all(
+  await finishFileOperations(
     Object.entries(historySidecars).map(async ([key, file]) => {
       const full = path.join(directory, file);
       if (key === "loadRuns" && project.loadRuns === undefined) {
@@ -323,7 +329,7 @@ async function apply(
       await writeSidecar(key, file);
     }),
   );
-  await Promise.all(
+  await finishFileOperations(
     Object.entries(postHistorySidecars).map(([key, file]) =>
       writeSidecar(key, file),
     ),

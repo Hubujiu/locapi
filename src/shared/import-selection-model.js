@@ -192,7 +192,10 @@ export function assertOpenAPISubsetPlan(scope, keys, preview) {
     fail();
   const blockers = new Map(
     (Array.isArray(preview.blockers) ? preview.blockers : [])
-      .filter((item) => typeof item?.key === "string" && typeof item.code === "string")
+      .filter(
+        (item) =>
+          typeof item?.key === "string" && typeof item.code === "string",
+      )
       .map(({ key, code }) => [key, code]),
   );
   for (const [key, expected] of scope.inventory) {
@@ -200,7 +203,9 @@ export function assertOpenAPISubsetPlan(scope, keys, preview) {
     const selectedAction =
       row?.action === "create" ||
       row?.action === "reuse" ||
-      (row?.action === "block" && blockers.get(key) === row.reason && blockers.has(key));
+      (row?.action === "block" &&
+        blockers.get(key) === row.reason &&
+        blockers.has(key));
     if (
       row?.kind !== expected.kind ||
       row.dependencies.length !== expected.dependencies.length ||

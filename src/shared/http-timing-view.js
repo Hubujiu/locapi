@@ -22,7 +22,10 @@ export function formatTimingPhaseStatus(phase) {
 export function httpTimingRows(timing) {
   if (!timing || typeof timing !== "object" || !timing.phases) return [];
   return HTTP_TIMING_PHASES.map(({ key, label }) => {
-    const phase = timing.phases[key] || { status: "unavailable", durationMs: null };
+    const phase = timing.phases[key] || {
+      status: "unavailable",
+      durationMs: null,
+    };
     return {
       key,
       label,

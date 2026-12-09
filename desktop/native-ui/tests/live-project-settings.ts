@@ -10,8 +10,8 @@ export async function exerciseProjectSettings(app: App, databaseFile: string) {
   await app.press("id:settings-nav-statuses");
   await app.press("id:new-interface-status");
   await app.type("id:interface-status-name", "已核对");
-  await app.press("text:/^保存$/");
-  const setDefault = "label:将 已核对 设为默认状态";
+  await app.press("id:interface-status-save");
+  const setDefault = "label:设为默认 · 已核对";
   await app.waitFor(setDefault);
   await app.press(setDefault);
   await app.waitUntil(() => !app.shows(setDefault));
@@ -56,7 +56,7 @@ export async function exerciseProjectSettings(app: App, databaseFile: string) {
   ]);
   await app.press("id:manual-import-file");
   await app.waitFor("text:native.json");
-  await app.press("id:manual-preview-openapi");
+  await app.press("id:manual-import-submit");
   await app.waitFor("label:Native B", { timeout: 7000 });
   await app.press("label:Native B");
   expect(app.enabled("id:project-form-submit")).toBe(false);

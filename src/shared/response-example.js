@@ -1,7 +1,8 @@
 import { isBinaryResponseType } from "./response-media.js";
 
 const encoder = new TextEncoder();
-const base64Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const base64Alphabet =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 export function binaryExampleSize(body) {
   if (typeof body !== "string" || body.length % 4 !== 0) return null;
@@ -88,7 +89,9 @@ export function validateMockResponse(
     if (bytes > 65536) throw Error("响应头总大小超过64KiB");
   }
   if (response.bodyEncoding !== undefined) {
-    const media = entries.find(([name]) => name.toLowerCase() === "content-type")?.[1];
+    const media = entries.find(
+      ([name]) => name.toLowerCase() === "content-type",
+    )?.[1];
     if (response.bodyEncoding !== "base64" || !isBinaryResponseType(media))
       throw Error("Base64 二进制示例需要 application/octet-stream");
     if (binaryExampleSize(response.body) === null)

@@ -37,21 +37,54 @@ test("completed response projects only transport strings without losing arrays, 
 });
 
 test("cookie display keeps separate transport values and server-supplied attributes", () => {
-  const first = 'id="00=7"; Domain=.Example.COM; pAtH=/audit; Expires=Fri, 04 Dec 2026 07:30:00 GMT; HttpOnly; Secure; SameSite=Lax';
+  const first =
+    'id="00=7"; Domain=.Example.COM; pAtH=/audit; Expires=Fri, 04 Dec 2026 07:30:00 GMT; HttpOnly; Secure; SameSite=Lax';
   const second = "id=; Path=/other";
   const malformed = "legacy-token; Secure";
   const response = {
     status: 200,
     headers: { "Set-Cookie": [first, second, malformed], "x-content": "a,b" },
   };
-  assert.deepEqual(httpResponseCookieLines(response), [first, second, malformed]);
-  assert.deepEqual(httpResponseCookieFields(first), [
-    "id", '"00=7"', ".Example.COM", "/audit", "Fri, 04 Dec 2026 07:30:00 GMT", "✓", "✓",
+  assert.deepEqual(httpResponseCookieLines(response), [
+    first,
+    second,
+    malformed,
   ]);
-  assert.deepEqual(httpResponseCookieFields(second), ["id", "", null, "/other", null, null, null]);
-  assert.deepEqual(httpResponseCookieFields(malformed), [null, malformed, null, null, null, null, null]);
+  assert.deepEqual(httpResponseCookieFields(first), [
+    "id",
+    '"00=7"',
+    ".Example.COM",
+    "/audit",
+    "Fri, 04 Dec 2026 07:30:00 GMT",
+    "✓",
+    "✓",
+  ]);
+  assert.deepEqual(httpResponseCookieFields(second), [
+    "id",
+    "",
+    null,
+    "/other",
+    null,
+    null,
+    null,
+  ]);
+  assert.deepEqual(httpResponseCookieFields(malformed), [
+    null,
+    malformed,
+    null,
+    null,
+    null,
+    null,
+    null,
+  ]);
   const scalar = "only=1, x=2; Path=/";
-  assert.deepEqual(httpResponseCookieLines({ status: 200, headers: { "set-cookie": scalar } }), [scalar]);
+  assert.deepEqual(
+    httpResponseCookieLines({ status: 200, headers: { "set-cookie": scalar } }),
+    [scalar],
+  );
   assert.deepEqual(httpResponseCookieLines({ status: 204, headers: {} }), []);
-  assert.equal(httpResponseCookieLines({ status: 0, headers: response.headers }), undefined);
+  assert.equal(
+    httpResponseCookieLines({ status: 0, headers: response.headers }),
+    undefined,
+  );
 });

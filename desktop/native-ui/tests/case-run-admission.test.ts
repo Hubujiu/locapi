@@ -39,6 +39,7 @@ function session(hasDraft: boolean) {
     caseSession: () => ({
       evidence: cell<RecordData>({}),
       batch: cell<RecordData | null>(null),
+      reportVersion: cell(0),
     }),
     running: cell(""),
     caseRun: cell<unknown>(null),
@@ -87,10 +88,15 @@ test("duplicate single-case clicks during a pending draft save send once", async
   expect((await second) instanceof Error).toBe(true);
   expect(h.calls.map(({ path, method }) => [path, method])).toEqual([
     ["/projects/project/execute", "POST"],
+    ["/projects/project/case-reports", "POST"],
   ]);
   expect(h.calls[0].body.request).toMatchObject({
     name: "Saved case",
     serviceSnapshot: true,
+  });
+  expect(h.calls[1].body).toMatchObject({
+    source: "case-single",
+    items: [{ caseId: "case", outcome: "passed", status: 200 }],
   });
 });
 
@@ -102,5 +108,8 @@ test("single-case dispatch rechecks the shared gate after preflight", async () =
   expect(h.calls).toHaveLength(1);
   h.holdExecution.finish();
   await Promise.all([first, second]);
-  expect(h.calls).toHaveLength(1);
+  expect(h.calls.map(({ path }) => path)).toEqual([
+    "/projects/project/execute",
+    "/projects/project/case-reports",
+  ]);
 });

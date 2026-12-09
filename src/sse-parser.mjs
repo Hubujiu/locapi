@@ -14,9 +14,7 @@ export function assertSSEHandshake(response) {
   if (type === "text/event-stream") return "sse";
   if (type === "application/x-ndjson" || type === "application/ndjson")
     return "ndjson";
-  const problem = type
-    ? `响应类型为 ${type}`
-    : "响应缺少 Content-Type";
+  const problem = type ? `响应类型为 ${type}` : "响应缺少 Content-Type";
   throw Error(
     `${problem}，SSE 连接需要 text/event-stream 或 application/x-ndjson`,
   );

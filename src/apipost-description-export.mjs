@@ -3,11 +3,13 @@ import { validateParameterDescriptions } from "./shared/parameter-descriptions.j
 import { mergeApipostDescriptions } from "./apipost-descriptions.mjs";
 
 const definitions = (rows) =>
-  validateParameterDescriptions(rows).map(({ key, description, apipostSource }) => ({
-    key,
-    description,
-    ...(apipostSource?.fields ? { fields: apipostSource.fields } : {}),
-  }));
+  validateParameterDescriptions(rows).map(
+    ({ key, description, apipostSource }) => ({
+      key,
+      description,
+      ...(apipostSource?.fields ? { fields: apipostSource.fields } : {}),
+    }),
+  );
 
 export function verifyApipostDescriptionDefinitions(
   expected = [],

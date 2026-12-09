@@ -68,10 +68,14 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
   let wb = await startWorkbench(dataDir);
   t.after(() => wb.app.close());
 
-  const p1Res = await wb.api("/api/projects", "POST", { name: "Case Reports P1" });
+  const p1Res = await wb.api("/api/projects", "POST", {
+    name: "Case Reports P1",
+  });
   assert.equal(p1Res.status, 201);
   const p1 = p1Res.data;
-  const p2Res = await wb.api("/api/projects", "POST", { name: "Case Reports P2" });
+  const p2Res = await wb.api("/api/projects", "POST", {
+    name: "Case Reports P2",
+  });
   assert.equal(p2Res.status, 201);
   const p2 = p2Res.data;
   const envId = p1.environments[0].id;
@@ -86,7 +90,9 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
       url: `http://127.0.0.1:${targetPort}/pass`,
       headers: [],
       query: [],
-      assertions: [{ name: "状态码为 200", target: "status", op: "eq", value: 200 }],
+      assertions: [
+        { name: "状态码为 200", target: "status", op: "eq", value: 200 },
+      ],
     },
   });
   assert.equal(passExec.status, 200);
@@ -101,7 +107,9 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
       url: `http://127.0.0.1:${targetPort}/fail`,
       headers: [],
       query: [],
-      assertions: [{ name: "期望 200", target: "status", op: "eq", value: 200 }],
+      assertions: [
+        { name: "期望 200", target: "status", op: "eq", value: 200 },
+      ],
     },
   });
   assert.equal(failExec.status, 200);
@@ -130,58 +138,65 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
 
   const now = Date.now();
   // Batch 1 (mixed pass + fail + cancel + not-run, today, source=case-batch on req-orders)
-  const batchMixed = await wb.api(`/api/projects/${p1.id}/case-reports`, "POST", {
-    id: "batch-mixed",
-    sourceRequestId: "req-orders",
-    sourceRequestName: "订单查询",
-    sourceMethod: "GET",
-    source: "case-batch",
-    environmentId: envId,
-    environmentName: "默认环境",
-    startedAt: new Date(now - 5000).toISOString(),
-    finishedAt: new Date(now - 1000).toISOString(),
-    cancelled: true,
-    items: [
-      {
-        caseId: "c-pass",
-        caseName: "正常订单",
-        method: "GET",
-        url: `http://127.0.0.1:${targetPort}/pass`,
-        outcome: passExec.data.outcome,
-        status: passExec.data.status,
-        durationMs: passExec.data.duration,
-        evidence: passExec.data,
-      },
-      {
-        caseId: "c-fail",
-        caseName: "异常 500 订单",
-        method: "GET",
-        url: `http://127.0.0.1:${targetPort}/fail`,
-        outcome: failExec.data.outcome,
-        status: failExec.data.status,
-        durationMs: failExec.data.duration,
-        evidence: failExec.data,
-      },
-      {
-        caseId: "c-cancel",
-        caseName: "超时手动取消",
-        method: "GET",
-        url: `http://127.0.0.1:${targetPort}/slow`,
-        outcome: "cancelled",
-        error: cancelExec.data.error,
-        evidence: cancelExec.data,
-      },
-      {
-        caseId: "c-notrun",
-        caseName: "后续未发送用例",
-        method: "GET",
-        url: `http://127.0.0.1:${targetPort}/pass`,
-        outcome: "not-run",
-        reason: "本批次已取消，未发送此用例",
-        evidence: { outcome: "not-run", reason: "本批次已取消，未发送此用例" },
-      },
-    ],
-  });
+  const batchMixed = await wb.api(
+    `/api/projects/${p1.id}/case-reports`,
+    "POST",
+    {
+      id: "batch-mixed",
+      sourceRequestId: "req-orders",
+      sourceRequestName: "订单查询",
+      sourceMethod: "GET",
+      source: "case-batch",
+      environmentId: envId,
+      environmentName: "默认环境",
+      startedAt: new Date(now - 5000).toISOString(),
+      finishedAt: new Date(now - 1000).toISOString(),
+      cancelled: true,
+      items: [
+        {
+          caseId: "c-pass",
+          caseName: "正常订单",
+          method: "GET",
+          url: `http://127.0.0.1:${targetPort}/pass`,
+          outcome: passExec.data.outcome,
+          status: passExec.data.status,
+          durationMs: passExec.data.duration,
+          evidence: passExec.data,
+        },
+        {
+          caseId: "c-fail",
+          caseName: "异常 500 订单",
+          method: "GET",
+          url: `http://127.0.0.1:${targetPort}/fail`,
+          outcome: failExec.data.outcome,
+          status: failExec.data.status,
+          durationMs: failExec.data.duration,
+          evidence: failExec.data,
+        },
+        {
+          caseId: "c-cancel",
+          caseName: "超时手动取消",
+          method: "GET",
+          url: `http://127.0.0.1:${targetPort}/slow`,
+          outcome: "cancelled",
+          error: cancelExec.data.error,
+          evidence: cancelExec.data,
+        },
+        {
+          caseId: "c-notrun",
+          caseName: "后续未发送用例",
+          method: "GET",
+          url: `http://127.0.0.1:${targetPort}/pass`,
+          outcome: "not-run",
+          reason: "本批次已取消，未发送此用例",
+          evidence: {
+            outcome: "not-run",
+            reason: "本批次已取消，未发送此用例",
+          },
+        },
+      ],
+    },
+  );
   assert.equal(batchMixed.status, 201);
   assert.equal(batchMixed.data.status, "cancelled");
   assert.equal(batchMixed.data.passed, 1);
@@ -191,56 +206,64 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
 
   // Batch 2 (all passed, 3 days ago, source=case-single on req-orders)
   const threeDaysAgo = now - 3 * 24 * 60 * 60 * 1000;
-  const batchPassedOld = await wb.api(`/api/projects/${p1.id}/case-reports`, "POST", {
-    id: "batch-passed-old",
-    sourceRequestId: "req-orders",
-    sourceRequestName: "订单查询",
-    sourceMethod: "GET",
-    source: "case-single",
-    environmentId: envId,
-    environmentName: "默认环境",
-    startedAt: new Date(threeDaysAgo).toISOString(),
-    finishedAt: new Date(threeDaysAgo + 120).toISOString(),
-    items: [
-      {
-        caseId: "c-pass",
-        caseName: "正常订单",
-        method: "GET",
-        url: `http://127.0.0.1:${targetPort}/pass`,
-        outcome: "passed",
-        status: 200,
-        durationMs: 12,
-        evidence: passExec.data,
-      },
-    ],
-  });
+  const batchPassedOld = await wb.api(
+    `/api/projects/${p1.id}/case-reports`,
+    "POST",
+    {
+      id: "batch-passed-old",
+      sourceRequestId: "req-orders",
+      sourceRequestName: "订单查询",
+      sourceMethod: "GET",
+      source: "case-single",
+      environmentId: envId,
+      environmentName: "默认环境",
+      startedAt: new Date(threeDaysAgo).toISOString(),
+      finishedAt: new Date(threeDaysAgo + 120).toISOString(),
+      items: [
+        {
+          caseId: "c-pass",
+          caseName: "正常订单",
+          method: "GET",
+          url: `http://127.0.0.1:${targetPort}/pass`,
+          outcome: "passed",
+          status: 200,
+          durationMs: 12,
+          evidence: passExec.data,
+        },
+      ],
+    },
+  );
   assert.equal(batchPassedOld.status, 201);
   assert.equal(batchPassedOld.data.status, "passed");
 
   // Batch 3 (failed, today, different source API req-users)
-  const batchUsersFail = await wb.api(`/api/projects/${p1.id}/case-reports`, "POST", {
-    id: "batch-users-fail",
-    sourceRequestId: "req-users",
-    sourceRequestName: "用户详情",
-    sourceMethod: "POST",
-    source: "case-batch",
-    environmentId: envId,
-    environmentName: "默认环境",
-    startedAt: new Date(now - 2000).toISOString(),
-    finishedAt: new Date(now - 500).toISOString(),
-    items: [
-      {
-        caseId: "c-user-fail",
-        caseName: "无效用户",
-        method: "POST",
-        url: `http://127.0.0.1:${targetPort}/fail`,
-        outcome: "failed",
-        status: 500,
-        durationMs: 18,
-        evidence: failExec.data,
-      },
-    ],
-  });
+  const batchUsersFail = await wb.api(
+    `/api/projects/${p1.id}/case-reports`,
+    "POST",
+    {
+      id: "batch-users-fail",
+      sourceRequestId: "req-users",
+      sourceRequestName: "用户详情",
+      sourceMethod: "POST",
+      source: "case-batch",
+      environmentId: envId,
+      environmentName: "默认环境",
+      startedAt: new Date(now - 2000).toISOString(),
+      finishedAt: new Date(now - 500).toISOString(),
+      items: [
+        {
+          caseId: "c-user-fail",
+          caseName: "无效用户",
+          method: "POST",
+          url: `http://127.0.0.1:${targetPort}/fail`,
+          outcome: "failed",
+          status: 500,
+          durationMs: 18,
+          evidence: failExec.data,
+        },
+      ],
+    },
+  );
   assert.equal(batchUsersFail.status, 201);
   assert.equal(batchUsersFail.data.status, "failed");
 
@@ -258,7 +281,9 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
   );
 
   // 2. Query by time (range=24h excludes 3-day-old batch; from/to selects only 3-day-old batch)
-  const recent24h = await wb.api(`/api/projects/${p1.id}/case-reports?range=24h`);
+  const recent24h = await wb.api(
+    `/api/projects/${p1.id}/case-reports?range=24h`,
+  );
   assert.equal(recent24h.status, 200);
   assert.deepEqual(
     recent24h.data.reports.map((r) => r.id),
@@ -268,33 +293,68 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
     `/api/projects/${p1.id}/case-reports?from=${encodeURIComponent(new Date(threeDaysAgo - 60000).toISOString())}&to=${encodeURIComponent(new Date(threeDaysAgo + 60000).toISOString())}`,
   );
   assert.equal(oldWindow.status, 200);
-  assert.deepEqual(oldWindow.data.reports.map((r) => r.id), ["batch-passed-old"]);
+  assert.deepEqual(
+    oldWindow.data.reports.map((r) => r.id),
+    ["batch-passed-old"],
+  );
 
   // 3. Query by source (source=case-single, sourceRequestId=req-users, source keyword)
-  const singleOnly = await wb.api(`/api/projects/${p1.id}/case-reports?source=case-single`);
-  assert.deepEqual(singleOnly.data.reports.map((r) => r.id), ["batch-passed-old"]);
-  const usersOnly = await wb.api(`/api/projects/${p1.id}/case-reports?sourceRequestId=req-users`);
-  assert.deepEqual(usersOnly.data.reports.map((r) => r.id), ["batch-users-fail"]);
+  const singleOnly = await wb.api(
+    `/api/projects/${p1.id}/case-reports?source=case-single`,
+  );
+  assert.deepEqual(
+    singleOnly.data.reports.map((r) => r.id),
+    ["batch-passed-old"],
+  );
+  const usersOnly = await wb.api(
+    `/api/projects/${p1.id}/case-reports?sourceRequestId=req-users`,
+  );
+  assert.deepEqual(
+    usersOnly.data.reports.map((r) => r.id),
+    ["batch-users-fail"],
+  );
   const bySourceName = await wb.api(
     `/api/projects/${p1.id}/case-reports?source=${encodeURIComponent("用户详情")}`,
   );
-  assert.deepEqual(bySourceName.data.reports.map((r) => r.id), ["batch-users-fail"]);
+  assert.deepEqual(
+    bySourceName.data.reports.map((r) => r.id),
+    ["batch-users-fail"],
+  );
 
   // 4. Query by result (passed / failed / cancelled) and itemOutcome
-  const passedOnly = await wb.api(`/api/projects/${p1.id}/case-reports?result=passed`);
-  assert.deepEqual(passedOnly.data.reports.map((r) => r.id), ["batch-passed-old"]);
-  const failedOnly = await wb.api(`/api/projects/${p1.id}/case-reports?result=failed`);
-  assert.deepEqual(failedOnly.data.reports.map((r) => r.id), ["batch-users-fail"]);
-  const cancelledOnly = await wb.api(`/api/projects/${p1.id}/case-reports?result=cancelled`);
-  assert.deepEqual(cancelledOnly.data.reports.map((r) => r.id), ["batch-mixed"]);
-  const hasFailedCase = await wb.api(`/api/projects/${p1.id}/case-reports?itemOutcome=failed`);
+  const passedOnly = await wb.api(
+    `/api/projects/${p1.id}/case-reports?result=passed`,
+  );
+  assert.deepEqual(
+    passedOnly.data.reports.map((r) => r.id),
+    ["batch-passed-old"],
+  );
+  const failedOnly = await wb.api(
+    `/api/projects/${p1.id}/case-reports?result=failed`,
+  );
+  assert.deepEqual(
+    failedOnly.data.reports.map((r) => r.id),
+    ["batch-users-fail"],
+  );
+  const cancelledOnly = await wb.api(
+    `/api/projects/${p1.id}/case-reports?result=cancelled`,
+  );
+  assert.deepEqual(
+    cancelledOnly.data.reports.map((r) => r.id),
+    ["batch-mixed"],
+  );
+  const hasFailedCase = await wb.api(
+    `/api/projects/${p1.id}/case-reports?itemOutcome=failed`,
+  );
   assert.deepEqual(
     hasFailedCase.data.reports.map((r) => r.id),
     ["batch-users-fail", "batch-mixed"],
   );
 
   // 5. Open single-case execution evidence from historical mixed batch
-  const detail = await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`);
+  const detail = await wb.api(
+    `/api/projects/${p1.id}/case-reports/batch-mixed`,
+  );
   assert.equal(detail.status, 200);
   assert.equal(detail.data.items.length, 4);
   const passItem = detail.data.items.find((i) => i.caseId === "c-pass");
@@ -317,17 +377,34 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
   const p2Reports = await wb.api(`/api/projects/${p2.id}/case-reports`);
   assert.equal(p2Reports.status, 200);
   assert.equal(p2Reports.data.total, 0);
-  const crossFetch = await wb.api(`/api/projects/${p2.id}/case-reports/batch-mixed`);
+  const crossFetch = await wb.api(
+    `/api/projects/${p2.id}/case-reports/batch-mixed`,
+  );
   assert.equal(crossFetch.status, 404);
-  const crossDelete = await wb.api(`/api/projects/${p2.id}/case-reports/batch-mixed`, "DELETE");
+  const crossDelete = await wb.api(
+    `/api/projects/${p2.id}/case-reports/batch-mixed`,
+    "DELETE",
+  );
   assert.deepEqual(crossDelete, { status: 200, data: { deleted: false } });
-  assert.equal((await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`)).status, 200);
-  const deleted = await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`, "DELETE");
+  assert.equal(
+    (await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`)).status,
+    200,
+  );
+  const deleted = await wb.api(
+    `/api/projects/${p1.id}/case-reports/batch-mixed`,
+    "DELETE",
+  );
   assert.deepEqual(deleted, { status: 200, data: { deleted: true } });
   await wb.app.close();
   wb = await startWorkbench(dataDir);
-  assert.equal((await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`)).status, 404);
-  assert.equal((await wb.api(`/api/projects/${p1.id}/case-reports`)).data.total, 2);
+  assert.equal(
+    (await wb.api(`/api/projects/${p1.id}/case-reports/batch-mixed`)).status,
+    404,
+  );
+  assert.equal(
+    (await wb.api(`/api/projects/${p1.id}/case-reports`)).data.total,
+    2,
+  );
   assert.equal(typeof saveCaseBatchReport, "function");
 });
 
@@ -338,8 +415,12 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   let wb = await startWorkbench(dataDir);
   t.after(() => wb.app.close());
 
-  const p1Created = await wb.api("/api/projects", "POST", { name: "Docs Project 1" });
-  const p2Created = await wb.api("/api/projects", "POST", { name: "Docs Project 2" });
+  const p1Created = await wb.api("/api/projects", "POST", {
+    name: "Docs Project 1",
+  });
+  const p2Created = await wb.api("/api/projects", "POST", {
+    name: "Docs Project 2",
+  });
   assert.equal(p1Created.status, 201);
   assert.equal(p2Created.status, 201);
   let p1 = p1Created.data;
@@ -349,8 +430,18 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   const save1 = await wb.api(`/api/projects/${p1.id}`, "PUT", {
     ...p1,
     documents: [
-      { id: "doc-a", title: "API 指南", content: "# API 指南 v1\n初始正文内容", folder: "" },
-      { id: "doc-b", title: "变更日志", content: "# 变更日志\n仅属于 doc-b", folder: "" },
+      {
+        id: "doc-a",
+        title: "API 指南",
+        content: "# API 指南 v1\n初始正文内容",
+        folder: "",
+      },
+      {
+        id: "doc-b",
+        title: "变更日志",
+        content: "# 变更日志\n仅属于 doc-b",
+        folder: "",
+      },
     ],
   });
   assert.equal(save1.status, 200);
@@ -360,8 +451,18 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   const save2 = await wb.api(`/api/projects/${p1.id}`, "PUT", {
     ...p1,
     documents: [
-      { id: "doc-a", title: "API 指南", content: "# API 指南 v2\n补充鉴权与错误码说明", folder: "" },
-      { id: "doc-b", title: "变更日志", content: "# 变更日志\n仅属于 doc-b", folder: "" },
+      {
+        id: "doc-a",
+        title: "API 指南",
+        content: "# API 指南 v2\n补充鉴权与错误码说明",
+        folder: "",
+      },
+      {
+        id: "doc-b",
+        title: "变更日志",
+        content: "# 变更日志\n仅属于 doc-b",
+        folder: "",
+      },
     ],
   });
   assert.equal(save2.status, 200);
@@ -379,8 +480,18 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   const save3 = await wb.api(`/api/projects/${p1.id}`, "PUT", {
     ...p1,
     documents: [
-      { id: "doc-a", title: "API 指南（发布版）", content: "# API 指南 v3\n正式发布正文", folder: "" },
-      { id: "doc-b", title: "变更日志", content: "# 变更日志\n仅属于 doc-b", folder: "" },
+      {
+        id: "doc-a",
+        title: "API 指南（发布版）",
+        content: "# API 指南 v3\n正式发布正文",
+        folder: "",
+      },
+      {
+        id: "doc-b",
+        title: "变更日志",
+        content: "# 变更日志\n仅属于 doc-b",
+        folder: "",
+      },
     ],
   });
   assert.equal(save3.status, 200);
@@ -390,13 +501,20 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   const p2Save = await wb.api(`/api/projects/${p2.id}`, "PUT", {
     ...p2,
     documents: [
-      { id: "doc-a", title: "项目2同名文档", content: "# Project 2 doc-a\n隔离正文", folder: "" },
+      {
+        id: "doc-a",
+        title: "项目2同名文档",
+        content: "# Project 2 doc-a\n隔离正文",
+        folder: "",
+      },
     ],
   });
   assert.equal(p2Save.status, 200);
 
   // Verify 3 versions exist for Project 1 doc-a and attach tags to each version
-  const p1List = await wb.api(`/api/projects/${p1.id}/document-versions?documentId=doc-a`);
+  const p1List = await wb.api(
+    `/api/projects/${p1.id}/document-versions?documentId=doc-a`,
+  );
   assert.equal(p1List.status, 200);
   assert.equal(p1List.data.total, 3);
   const [v3, v2, v1] = p1List.data.versions;
@@ -404,53 +522,79 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   assert.equal(v2.version, 2);
   assert.equal(v3.version, 3);
 
-  const tag1 = await wb.api(`/api/projects/${p1.id}/document-versions`, "POST", {
-    operation: "add-tag",
-    documentId: "doc-a",
-    versionId: v1.id,
-    tag: "draft-v1",
-  });
+  const tag1 = await wb.api(
+    `/api/projects/${p1.id}/document-versions`,
+    "POST",
+    {
+      operation: "add-tag",
+      documentId: "doc-a",
+      versionId: v1.id,
+      tag: "draft-v1",
+    },
+  );
   assert.equal(tag1.status, 200);
-  const tag2a = await wb.api(`/api/projects/${p1.id}/document-versions`, "POST", {
-    operation: "add-tag",
-    documentId: "doc-a",
-    versionId: v2.id,
-    tag: "review-v2",
-  });
+  const tag2a = await wb.api(
+    `/api/projects/${p1.id}/document-versions`,
+    "POST",
+    {
+      operation: "add-tag",
+      documentId: "doc-a",
+      versionId: v2.id,
+      tag: "review-v2",
+    },
+  );
   assert.equal(tag2a.status, 200);
-  const tag2b = await wb.api(`/api/projects/${p1.id}/document-versions`, "POST", {
-    operation: "add-tag",
-    documentId: "doc-a",
-    versionId: v2.id,
-    tag: "temp-rc",
-  });
+  const tag2b = await wb.api(
+    `/api/projects/${p1.id}/document-versions`,
+    "POST",
+    {
+      operation: "add-tag",
+      documentId: "doc-a",
+      versionId: v2.id,
+      tag: "temp-rc",
+    },
+  );
   assert.equal(tag2b.status, 200);
   // Duplicate tag on same version rejected
-  const dupTag = await wb.api(`/api/projects/${p1.id}/document-versions`, "POST", {
-    operation: "add-tag",
-    documentId: "doc-a",
-    versionId: v2.id,
-    tag: "review-v2",
-  });
+  const dupTag = await wb.api(
+    `/api/projects/${p1.id}/document-versions`,
+    "POST",
+    {
+      operation: "add-tag",
+      documentId: "doc-a",
+      versionId: v2.id,
+      tag: "review-v2",
+    },
+  );
   assert.equal(dupTag.status, 400);
   // Remove temp-rc tag from v2
-  const rmTag = await wb.api(`/api/projects/${p1.id}/document-versions`, "POST", {
-    operation: "remove-tag",
-    documentId: "doc-a",
-    versionId: v2.id,
-    tag: "temp-rc",
-  });
+  const rmTag = await wb.api(
+    `/api/projects/${p1.id}/document-versions`,
+    "POST",
+    {
+      operation: "remove-tag",
+      documentId: "doc-a",
+      versionId: v2.id,
+      tag: "temp-rc",
+    },
+  );
   assert.equal(rmTag.status, 200);
-  const tag3 = await wb.api(`/api/projects/${p1.id}/document-versions`, "POST", {
-    operation: "add-tag",
-    documentId: "doc-a",
-    versionId: v3.id,
-    tag: "release-1.0",
-  });
+  const tag3 = await wb.api(
+    `/api/projects/${p1.id}/document-versions`,
+    "POST",
+    {
+      operation: "add-tag",
+      documentId: "doc-a",
+      versionId: v3.id,
+      tag: "release-1.0",
+    },
+  );
   assert.equal(tag3.status, 200);
 
   // Add a tag to Project 1 doc-b and Project 2 doc-a
-  const p1DocBList = await wb.api(`/api/projects/${p1.id}/document-versions?documentId=doc-b`);
+  const p1DocBList = await wb.api(
+    `/api/projects/${p1.id}/document-versions?documentId=doc-b`,
+  );
   assert.equal(p1DocBList.data.total, 1);
   await wb.api(`/api/projects/${p1.id}/document-versions`, "POST", {
     operation: "add-tag",
@@ -458,7 +602,9 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
     versionId: p1DocBList.data.versions[0].id,
     tag: "doc-b-only",
   });
-  const p2DocAList = await wb.api(`/api/projects/${p2.id}/document-versions?documentId=doc-a`);
+  const p2DocAList = await wb.api(
+    `/api/projects/${p2.id}/document-versions?documentId=doc-a`,
+  );
   assert.equal(p2DocAList.data.total, 1);
   await wb.api(`/api/projects/${p2.id}/document-versions`, "POST", {
     operation: "add-tag",
@@ -472,13 +618,24 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   wb = await startWorkbench(dataDir);
 
   // Read back every version body and tags for Project 1 doc-a after restart
-  const afterP1DocA = await wb.api(`/api/projects/${p1.id}/document-versions?documentId=doc-a`);
+  const afterP1DocA = await wb.api(
+    `/api/projects/${p1.id}/document-versions?documentId=doc-a`,
+  );
   assert.equal(afterP1DocA.status, 200);
   assert.equal(afterP1DocA.data.total, 3);
   const [rv3, rv2, rv1] = afterP1DocA.data.versions;
-  assert.deepEqual(rv1.tags.map((x) => x.name), ["draft-v1"]);
-  assert.deepEqual(rv2.tags.map((x) => x.name), ["review-v2"]);
-  assert.deepEqual(rv3.tags.map((x) => x.name), ["release-1.0"]);
+  assert.deepEqual(
+    rv1.tags.map((x) => x.name),
+    ["draft-v1"],
+  );
+  assert.deepEqual(
+    rv2.tags.map((x) => x.name),
+    ["review-v2"],
+  );
+  assert.deepEqual(
+    rv3.tags.map((x) => x.name),
+    ["release-1.0"],
+  );
 
   const body1 = await wb.api(
     `/api/projects/${p1.id}/document-versions/version?documentId=doc-a&versionId=${encodeURIComponent(rv1.id)}`,
@@ -489,7 +646,10 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
     `/api/projects/${p1.id}/document-versions/version?documentId=doc-a&versionId=${encodeURIComponent(rv2.id)}`,
   );
   assert.equal(body2.status, 200);
-  assert.equal(body2.data.version.content, "# API 指南 v2\n补充鉴权与错误码说明");
+  assert.equal(
+    body2.data.version.content,
+    "# API 指南 v2\n补充鉴权与错误码说明",
+  );
   const body3 = await wb.api(
     `/api/projects/${p1.id}/document-versions/version?documentId=doc-a&versionId=${encodeURIComponent(rv3.id)}`,
   );
@@ -505,9 +665,14 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   assert.equal(filteredByTag.data.versions[0].id, rv2.id);
 
   // Strict cross-document isolation (doc-b in same project)
-  const afterP1DocB = await wb.api(`/api/projects/${p1.id}/document-versions?documentId=doc-b`);
+  const afterP1DocB = await wb.api(
+    `/api/projects/${p1.id}/document-versions?documentId=doc-b`,
+  );
   assert.equal(afterP1DocB.data.total, 1);
-  assert.deepEqual(afterP1DocB.data.versions[0].tags.map((x) => x.name), ["doc-b-only"]);
+  assert.deepEqual(
+    afterP1DocB.data.versions[0].tags.map((x) => x.name),
+    ["doc-b-only"],
+  );
   const docBBody = await wb.api(
     `/api/projects/${p1.id}/document-versions/version?documentId=doc-b&versionId=${encodeURIComponent(afterP1DocB.data.versions[0].id)}`,
   );
@@ -518,9 +683,14 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   assert.equal(crossDocVersion.status, 404);
 
   // Strict cross-project isolation (same documentId "doc-a" in Project 2)
-  const afterP2DocA = await wb.api(`/api/projects/${p2.id}/document-versions?documentId=doc-a`);
+  const afterP2DocA = await wb.api(
+    `/api/projects/${p2.id}/document-versions?documentId=doc-a`,
+  );
   assert.equal(afterP2DocA.data.total, 1);
-  assert.deepEqual(afterP2DocA.data.versions[0].tags.map((x) => x.name), ["project-2-only"]);
+  assert.deepEqual(
+    afterP2DocA.data.versions[0].tags.map((x) => x.name),
+    ["project-2-only"],
+  );
   const p2Body = await wb.api(
     `/api/projects/${p2.id}/document-versions/version?documentId=doc-a&versionId=${encodeURIComponent(afterP2DocA.data.versions[0].id)}`,
   );

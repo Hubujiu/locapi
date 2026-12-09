@@ -36,7 +36,9 @@ export async function exerciseSchemaMock(launch: () => Promise<any>) {
   ]);
   await importer.press("id:manual-import-file");
   await importer.press("id:manual-import-submit");
-  await importer.waitFor("text:导入完成");
+  await importer.waitFor("id:import-review-content");
+  await importer.press("id:project-form-submit");
+  await importer.waitFor("id:import-review-content", { state: "gone" });
 
   const sender = await launch();
   await sender.waitFor("label:" + name);
@@ -115,11 +117,14 @@ export async function exerciseSchemaMock(launch: () => Promise<any>) {
     },
   };
   await sender.press("id:design-tab-body");
+  await sender.press("label:raw");
+  await sender.waitFor("id:design-body-card");
+  await sender.hover("id:design-body-card");
+  await sender.press("id:design-request-schema-raw");
   await sender.clear("id:request-schema-json");
   await sender.type("id:request-schema-json", JSON.stringify(schema));
-  await sender.press("id:design-tab-body");
-  await sender.press("label:基于数据结构生成");
   await sender.press("id:design-body-example");
+  await sender.press("id:generate-raw-body");
   await sender.waitFor("label:请求正文");
   expect(JSON.parse(sender.value("label:请求正文"))).toEqual({
     joint: { id: 10, name: "xxx" },

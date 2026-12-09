@@ -19,7 +19,10 @@ export function applyGlobalParameters(project, request) {
       !["form-data", "urlencoded"].includes(request.bodyType)
     )
       continue;
-    result[kind] = [...inherited(kind).map(({ row }) => row), ...(result[kind] || [])];
+    result[kind] = [
+      ...inherited(kind).map(({ row }) => row),
+      ...(result[kind] || []),
+    ];
   }
   return result;
 }

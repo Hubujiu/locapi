@@ -166,19 +166,56 @@ test("edited XML stays exact through scoped examples, Mock preview, and OpenAPI 
   assert.equal(supportsDesignExamples(response, "text/html", false), true);
   assert.equal(
     supportsDesignExamples(response, "application/octet-stream", false),
-    false,
+    true,
   );
-  const example = prepareDesignExampleBody(response, media, false, undefined, xml);
+  const binary = prepareDesignExampleBody(
+    response,
+    "application/octet-stream",
+    false,
+    undefined,
+    "AP8=",
+  );
+  assert.equal(binary.bodyEncoding, "base64");
+  assert.equal(binary.body, "AP8=");
+  assert.throws(
+    () =>
+      prepareDesignExampleBody(
+        response,
+        "application/octet-stream",
+        false,
+        undefined,
+        "raw bytes",
+      ),
+    /Base64/,
+  );
+  const example = prepareDesignExampleBody(
+    response,
+    media,
+    false,
+    undefined,
+    xml,
+  );
   const examples = [
     example,
-    { status: 404, headers: { "Content-Type": "application/xml" }, body: "<other/>" },
+    {
+      status: 404,
+      headers: { "Content-Type": "application/xml" },
+      body: "<other/>",
+    },
   ];
   assert.deepEqual(
     scopedResponseExamples(examples, "404", media).map((v) => v.index),
     [0],
   );
   assert.throws(
-    () => prepareDesignExampleBody(response, "application/xml", false, example, xml),
+    () =>
+      prepareDesignExampleBody(
+        response,
+        "application/xml",
+        false,
+        example,
+        xml,
+      ),
     /示例不属于当前响应/,
   );
   const preview = await previewWorkspaceMock(

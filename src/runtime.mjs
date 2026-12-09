@@ -82,7 +82,10 @@ import { validateProjectDatabaseWriteEvidence } from "./database-write-receipts.
 import { normalizeNativeTaskRequest } from "./script-database-tasks.mjs";
 
 import { normalizeNativeMock } from "./native-mock.mjs";
-import { normalizeMockConfig, normalizeMockProjectSettings } from "./mock-config.mjs";
+import {
+  normalizeMockConfig,
+  normalizeMockProjectSettings,
+} from "./mock-config.mjs";
 
 import {
   validateGrpcSessionHistory,
@@ -1235,7 +1238,9 @@ export class Store {
       );
     }
     if (p.settings?.mockWorkspace !== undefined)
-      p.settings.mockWorkspace = normalizeMockProjectSettings(p.settings.mockWorkspace);
+      p.settings.mockWorkspace = normalizeMockProjectSettings(
+        p.settings.mockWorkspace,
+      );
     for (const request of p.requests || []) {
       graphQLEditorVersion(request);
       assertStoredGraphQLNamedQueries(request);

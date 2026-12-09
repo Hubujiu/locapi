@@ -76,7 +76,11 @@ export function normalizeMockExpectation(value) {
       !["scalar-text", "raw-xml"].includes(value.serialization))
   )
     throw Error("自定义返回期望格式无效");
-  validateMockResponse({ ...value, bodyEncoding: undefined, body: value.body ?? "" });
+  validateMockResponse({
+    ...value,
+    bodyEncoding: undefined,
+    body: value.body ?? "",
+  });
   if (value.bodyEncoding !== undefined)
     validateMockResponse({
       status: value.status,

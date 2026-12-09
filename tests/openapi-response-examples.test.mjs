@@ -252,20 +252,38 @@ test("visual status changes move managed bindings atomically without changing ex
   assert.equal(request.responses[0].status, "201");
 });
 test("expectation settings remap a media format and deletion removes its bound examples", async () => {
-  const { editRequestResponseSettings, removeRequestResponseDefinition } = await import(
-    "../src/shared/response-definition-model.js"
-  );
+  const { editRequestResponseSettings, removeRequestResponseDefinition } =
+    await import("../src/shared/response-definition-model.js");
   const doc = source();
   const responses = doc.paths["/examples"].get.responses;
-  responses[404] = { description: "Missing", content: { "application/json": { example: { missing: true } } } };
+  responses[404] = {
+    description: "Missing",
+    content: { "application/json": { example: { missing: true } } },
+  };
   const [request] = importDocument(doc);
-  const index = request.responses.findIndex((entry) => String(entry.status) === "404");
+  const index = request.responses.findIndex(
+    (entry) => String(entry.status) === "404",
+  );
   const format = "application/problem+json";
-  Object.assign(request, editRequestResponseSettings(request, index, {
-    status: "404", description: "Missing", sourceMedia: "application/json", media: format, delay: "250",
-  }));
-  assert.deepEqual(output(request)[404].content[format].example, { missing: true });
-  assert.equal(request.examples.find((entry) => entry.status === 404).headers["content-type"], format);
+  Object.assign(
+    request,
+    editRequestResponseSettings(request, index, {
+      status: "404",
+      description: "Missing",
+      sourceMedia: "application/json",
+      media: format,
+      delay: "250",
+    }),
+  );
+  assert.deepEqual(output(request)[404].content[format].example, {
+    missing: true,
+  });
+  assert.equal(
+    request.examples.find((entry) => entry.status === 404).headers[
+      "content-type"
+    ],
+    format,
+  );
   assert.equal(request.responses[index]["x-local-mock-delay-ms"], 250);
   Object.assign(request, removeRequestResponseDefinition(request, index));
   assert.deepEqual(Object.keys(output(request)), ["200"]);

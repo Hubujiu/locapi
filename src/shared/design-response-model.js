@@ -11,10 +11,15 @@ import {
 } from "./schema-edit-model.js";
 
 export function defaultResponseExpectations() {
-  return [["200", "成功"], ["404", "失败"]].map(([status, description]) => ({
+  return [
+    ["200", "成功"],
+    ["404", "失败"],
+  ].map(([status, description]) => ({
     status,
     description,
-    content: { "application/json": { schema: { type: "object", properties: {} } } },
+    content: {
+      "application/json": { schema: { type: "object", properties: {} } },
+    },
   }));
 }
 
@@ -145,7 +150,13 @@ export function editDesignResponseHeader(definition, source, name, header) {
 
 export function addDesignResponseStringHeader(
   definition,
-  { name, example = "", description = "", schema = { type: "string" }, required },
+  {
+    name,
+    example = "",
+    description = "",
+    schema = { type: "string" },
+    required,
+  },
 ) {
   if (
     typeof name !== "string" ||
@@ -164,14 +175,15 @@ export function addDesignResponseStringHeader(
 }
 
 const headerExampleText = (example) =>
-  typeof example === "string" ? example : JSON.stringify(example) ?? "";
+  typeof example === "string" ? example : (JSON.stringify(example) ?? "");
 
 export function designResponseHeaderRows(definition) {
   return Object.entries(definition.headers || {}).map(([key, header]) => ({
     key,
     value: headerExampleText(header?.example),
     description: header?.description ?? "",
-    schema: header?.schema ?? (header?.$ref ? { $ref: header.$ref } : undefined),
+    schema:
+      header?.schema ?? (header?.$ref ? { $ref: header.$ref } : undefined),
     required: header?.required,
     responseHeader: header,
   }));
@@ -180,22 +192,24 @@ export function designResponseHeaderRows(definition) {
 export function writeDesignResponseHeaderRows(definition, rows) {
   return {
     ...definition,
-    headers: Object.fromEntries(rows.map((row) => {
-      const original = row.responseHeader;
-      if (!record(original) || original.$ref) return [row.key, original];
-      const header = { ...original };
-      if (row.schema !== original.schema) header.schema = row.schema;
-      if (row.required !== original.required) header.required = row.required;
-      if (row.description !== (original.description ?? "")) {
-        if (row.description) header.description = row.description;
-        else delete header.description;
-      }
-      if (row.value !== headerExampleText(original.example)) {
-        if (row.value) header.example = row.value;
-        else delete header.example;
-      }
-      return [row.key, header];
-    })),
+    headers: Object.fromEntries(
+      rows.map((row) => {
+        const original = row.responseHeader;
+        if (!record(original) || original.$ref) return [row.key, original];
+        const header = { ...original };
+        if (row.schema !== original.schema) header.schema = row.schema;
+        if (row.required !== original.required) header.required = row.required;
+        if (row.description !== (original.description ?? "")) {
+          if (row.description) header.description = row.description;
+          else delete header.description;
+        }
+        if (row.value !== headerExampleText(original.example)) {
+          if (row.value) header.example = row.value;
+          else delete header.example;
+        }
+        return [row.key, header];
+      }),
+    ),
   };
 }
 
@@ -232,7 +246,10 @@ export function supportsDesignExamples(definition, media, managed) {
 
 export function designExampleLanguage(media) {
   if (isJsonResponseType(media)) return "json";
-  const type = String(media || "").split(";")[0].trim().toLowerCase();
+  const type = String(media || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
   if (type.endsWith("/xml") || type.endsWith("+xml")) return "xml";
   if (type === "text/html") return "html";
   return "text";

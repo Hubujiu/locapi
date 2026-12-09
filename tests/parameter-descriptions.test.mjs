@@ -73,17 +73,29 @@ test("desktop export defaults the relative request service and retains descripti
     tmp_type: "new",
     value: "7",
   };
-  source.global.describe_library = [{ id: "d1", key: "count", description: "Count", ...fields }];
+  source.global.describe_library = [
+    { id: "d1", key: "count", description: "Count", ...fields },
+  ];
   const project = {
-    id: "audit", name: "Audit", requests: [], folders: [], environments: [],
-    servers: [], globalVariables: {}, settings: { statuses: [] },
+    id: "audit",
+    name: "Audit",
+    requests: [],
+    folders: [],
+    environments: [],
+    servers: [],
+    globalVariables: {},
+    settings: { statuses: [] },
   };
   importIntoProject(project, source);
   assert.equal(project.requests[0].url, request.url);
   assert.equal(project.requests[0].serviceId, project.servers[0].id);
-  assert.deepEqual(project.settings.parameterDescriptions[0].apipostSource.fields, fields);
+  assert.deepEqual(
+    project.settings.parameterDescriptions[0].apipostSource.fields,
+    fields,
+  );
   const [exported] = exportApipost(project).global.describe_library;
-  for (const [name, value] of Object.entries(fields)) assert.deepEqual(exported[name], value);
+  for (const [name, value] of Object.entries(fields))
+    assert.deepEqual(exported[name], value);
 });
 
 test("description rows and rendered choices are bounded inert data", async () => {

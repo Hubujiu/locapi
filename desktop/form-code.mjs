@@ -17,7 +17,9 @@ import {
 } from "./model-code-languages.mjs";
 
 const reservedTypeNames = new Set(
-  "any async await bigint boolean break case catch class const continue debugger declare default delete do else enum export extends false finally for function if implements import in instanceof interface let module namespace never new null number object package private protected public readonly return static string super switch symbol this throw true try type typeof undefined unknown var void while with yield".split(" "),
+  "any async await bigint boolean break case catch class const continue debugger declare default delete do else enum export extends false finally for function if implements import in instanceof interface let module namespace never new null number object package private protected public readonly return static string super switch symbol this throw true try type typeof undefined unknown var void while with yield".split(
+    " ",
+  ),
 );
 
 const cLabels = {
@@ -77,53 +79,123 @@ const optionOrder = {
 const schemaOptionOrder = {
   cjson: optionOrder.cjson.filter((key) => key !== "allOptional"),
   cs: [
-    "framework", "namespace", "array-type", "features", "virtual",
-    "check-required", "keep-property-name", "csharp-version", "density",
-    "number-type", "any-type", "base-class",
+    "framework",
+    "namespace",
+    "array-type",
+    "features",
+    "virtual",
+    "check-required",
+    "keep-property-name",
+    "csharp-version",
+    "density",
+    "number-type",
+    "any-type",
+    "base-class",
   ],
   "c++": [
-    "namespace", "code-format", "wstring", "const-style", "type-style",
-    "member-style", "enumerator-style", "just-types", "boost",
-    "hide-null-optional", "source-style", "include-location", "enum-type",
+    "namespace",
+    "code-format",
+    "wstring",
+    "const-style",
+    "type-style",
+    "member-style",
+    "enumerator-style",
+    "just-types",
+    "boost",
+    "hide-null-optional",
+    "source-style",
+    "include-location",
+    "enum-type",
   ],
   dart: [
-    "null-safety", "just-types", "coders-in-class", "required-props",
-    "final-props", "copy-with", "part-name", "from-map", "use-freezed",
-    "use-hive", "use-json-annotation",
+    "null-safety",
+    "just-types",
+    "coders-in-class",
+    "required-props",
+    "final-props",
+    "copy-with",
+    "part-name",
+    "from-map",
+    "use-freezed",
+    "use-hive",
+    "use-json-annotation",
   ],
   elixir: ["namespace", "just-types"],
   elm: ["module", "array-type", "just-types"],
   flow: optionOrder.typescript.filter((key) => key !== "allOptional"),
   go: [
-    "package", "field-tags", "just-types", "just-types-and-package",
-    "multi-file-output", "omit-empty",
+    "package",
+    "field-tags",
+    "just-types",
+    "just-types-and-package",
+    "multi-file-output",
+    "omit-empty",
   ],
   haskell: ["module", "array-type", "just-types"],
   java: [
-    "array-type", "datetime-provider", "package", "just-types", "lombok",
-    "acronym-style", "lombok-copy-annotations",
+    "array-type",
+    "datetime-provider",
+    "package",
+    "just-types",
+    "lombok",
+    "acronym-style",
+    "lombok-copy-annotations",
   ],
   javascript: [
-    "runtime-typecheck", "acronym-style", "converters", "raw-type",
+    "runtime-typecheck",
+    "acronym-style",
+    "converters",
+    "raw-type",
     "runtime-typecheck-ignore-unknown-properties",
   ],
   "javascript-prop-types": ["acronym-style", "converters"],
   kotlin: ["framework", "package", "acronym-style"],
-  objc: ["class-prefix", "features", "just-types", "extra-comments", "functions"],
+  objc: [
+    "class-prefix",
+    "features",
+    "just-types",
+    "extra-comments",
+    "functions",
+  ],
   php: ["with-get", "fast-get", "with-set", "with-closing", "acronym-style"],
-  python: ["python-version", "just-types", "nice-property-names", "pydantic-base-model"],
+  python: [
+    "python-version",
+    "just-types",
+    "nice-property-names",
+    "pydantic-base-model",
+  ],
   ruby: ["strictness", "just-types", "namespace"],
   rust: [
-    "density", "visibility", "derive-debug", "derive-clone", "derive-partial-eq",
-    "edition-2018", "leading-comments", "skip-serializing-none",
+    "density",
+    "visibility",
+    "derive-debug",
+    "derive-clone",
+    "derive-partial-eq",
+    "edition-2018",
+    "leading-comments",
+    "skip-serializing-none",
   ],
   scala3: ["framework", "package"],
   smithy4a: ["framework", "package"],
   swift: [
-    "struct-or-class", "just-types", "initializers", "coding-keys", "alamofire",
-    "objective-c-support", "optional-enums", "sendable", "swift-5-support",
-    "multi-file-output", "mutable-properties", "density", "coding-keys-protocol",
-    "access-level", "type-prefix", "protocol", "acronym-style", "support-linux",
+    "struct-or-class",
+    "just-types",
+    "initializers",
+    "coding-keys",
+    "alamofire",
+    "objective-c-support",
+    "optional-enums",
+    "sendable",
+    "swift-5-support",
+    "multi-file-output",
+    "mutable-properties",
+    "density",
+    "coding-keys-protocol",
+    "access-level",
+    "type-prefix",
+    "protocol",
+    "acronym-style",
+    "support-linux",
   ],
   typescript: optionOrder.typescript.filter((key) => key !== "allOptional"),
 };
@@ -180,7 +252,10 @@ const targets = new Map(
 // The existing compatibility dependency exposes the option names and choices
 // shown by the reference model dialog. Form conversion keeps the current renderer catalog.
 const schemaTargets = new Map(
-  referenceQuicktype.defaultTargetLanguages.map((target) => [target.names[0], target]),
+  referenceQuicktype.defaultTargetLanguages.map((target) => [
+    target.names[0],
+    target,
+  ]),
 );
 const targetOrder = [
   "cjson",
@@ -222,7 +297,9 @@ function describeFormat(format, schemaMode = false) {
   const definitions = Object.values(target.getOptions()).map(
     ({ definition }) => definition,
   );
-  const order = (schemaMode ? schemaOptionOrder[format] ?? [] : optionOrder[format]) ?? [
+  const order = (schemaMode
+    ? (schemaOptionOrder[format] ?? [])
+    : optionOrder[format]) ?? [
     ...definitions
       .filter((option) => option.kind === "primary")
       .map(({ name }) => name),
@@ -246,17 +323,23 @@ function describeFormat(format, schemaMode = false) {
           ? labels[key]
           : (localOption?.label ??
             (key === "just-types" ? "仅生成类型" : labels[key]));
-    const schemaLabel = format === "python"
-      ? { "just-types": "仅生成类", "nice-property-names": "将属性名转换为符合 Python 风格" }[key]
-      : undefined;
+    const schemaLabel =
+      format === "python"
+        ? {
+            "just-types": "仅生成类",
+            "nice-property-names": "将属性名转换为符合 Python 风格",
+          }[key]
+        : undefined;
     return [
       {
         key,
-        label: (schemaMode ? schemaLabel ?? schemaLabels[key] : undefined) ?? label ?? definition.description,
-        initial:
-          schemaMode
-            ? schemaDefaults[format]?.[key] ?? definition.defaultValue
-            : key === "prefer-unions" && format === "typescript"
+        label:
+          (schemaMode ? (schemaLabel ?? schemaLabels[key]) : undefined) ??
+          label ??
+          definition.description,
+        initial: schemaMode
+          ? (schemaDefaults[format]?.[key] ?? definition.defaultValue)
+          : key === "prefer-unions" && format === "typescript"
             ? false
             : definition.defaultValue,
         choices:
@@ -284,7 +367,11 @@ const schemaFileGenerators = {
     options: {
       packageName: options.package,
       tags: options["field-tags"],
-      mode: options["just-types"] ? "types" : options["just-types-and-package"] ? "package" : "full",
+      mode: options["just-types"]
+        ? "types"
+        : options["just-types-and-package"]
+          ? "package"
+          : "full",
       split: options["multi-file-output"],
       omitEmpty: options["omit-empty"],
     },
@@ -305,7 +392,8 @@ const schemaFileGenerators = {
   kotlin: (options) => ({
     format: "kotlin",
     options: {
-      framework: options.framework === "just-types" ? "types" : options.framework,
+      framework:
+        options.framework === "just-types" ? "types" : options.framework,
       packageName: options.package,
       acronyms: options["acronym-style"],
     },
@@ -328,9 +416,16 @@ const schemaFileGenerators = {
   }),
   scala3: (options) => ({
     format: "scala3",
-    options: { ...options, framework: options.framework === "just-types" ? "types" : options.framework },
+    options: {
+      ...options,
+      framework:
+        options.framework === "just-types" ? "types" : options.framework,
+    },
   }),
-  smithy4a: ({ package: namespace }) => ({ format: "smithy4a", options: { package: namespace } }),
+  smithy4a: ({ package: namespace }) => ({
+    format: "smithy4a",
+    options: { package: namespace },
+  }),
   swift: (options) => ({
     format: "swift",
     options: { ...options, "swift5-compatibility": options["swift-5-support"] },
@@ -345,15 +440,23 @@ export async function formCode(args) {
   const target = targets.get(format);
   if (!target || typeof name !== "string" || !/^[A-Za-z_]\w{0,99}$/.test(name))
     throw Error("请输入有效的代码格式和数据模型名");
-  if (typeof schema !== "boolean" &&
-      (!schema || typeof schema !== "object" || Array.isArray(schema)))
+  if (
+    typeof schema !== "boolean" &&
+    (!schema || typeof schema !== "object" || Array.isArray(schema))
+  )
     throw Error("数据结构必须是 JSON Schema 对象或布尔值");
-  if (schemaMode && format.startsWith("typescript") && reservedTypeNames.has(name))
+  if (
+    schemaMode &&
+    format.startsWith("typescript") &&
+    reservedTypeNames.has(name)
+  )
     throw Error("请输入有效的 TypeScript 模型名称");
   const rendererOptions = {};
   const settings = { inferIntegerStrings: false, inferBooleanStrings: false };
-  for (const { key, initial, choices, label } of describeFormat(format, schemaMode)
-    .options) {
+  for (const { key, initial, choices, label } of describeFormat(
+    format,
+    schemaMode,
+  ).options) {
     const value = options[key] ?? initial;
     if (
       choices
@@ -371,37 +474,57 @@ export async function formCode(args) {
   )
     throw Error("哈希表大小须为正整数");
   if (schemaMode && format === "schema")
-    return [{ name: `${name}.schema.json`, text: JSON.stringify(schema, null, 2) }];
+    return [
+      { name: `${name}.schema.json`, text: JSON.stringify(schema, null, 2) },
+    ];
   if (schemaMode && schema === false && format === "typescript")
     return [{ name: `${name}.ts`, text: `export type ${name} = never;\n` }];
   if (schemaMode && format === "python") {
-    const text = await generatePythonModel({ schema, name, options: {
-      version: rendererOptions["python-version"],
-      classesOnly: rendererOptions["just-types"],
-      pythonNames: rendererOptions["nice-property-names"],
-      pydantic: rendererOptions["pydantic-base-model"],
-    } });
+    const text = await generatePythonModel({
+      schema,
+      name,
+      options: {
+        version: rendererOptions["python-version"],
+        classesOnly: rendererOptions["just-types"],
+        pythonNames: rendererOptions["nice-property-names"],
+        pydantic: rendererOptions["pydantic-base-model"],
+      },
+    });
     return [{ name: `${name}.py`, text }];
   }
   if (schemaMode && format === "javascript") {
-    const text = await generateJavaScriptModel({ schema, name, options: {
-      acronyms: rendererOptions["acronym-style"],
-      converters: rendererOptions.converters,
-      input: rendererOptions["raw-type"],
-      validate: rendererOptions["runtime-typecheck"],
-      ignoreUnknown: rendererOptions["runtime-typecheck-ignore-unknown-properties"],
-    } });
+    const text = await generateJavaScriptModel({
+      schema,
+      name,
+      options: {
+        acronyms: rendererOptions["acronym-style"],
+        converters: rendererOptions.converters,
+        input: rendererOptions["raw-type"],
+        validate: rendererOptions["runtime-typecheck"],
+        ignoreUnknown:
+          rendererOptions["runtime-typecheck-ignore-unknown-properties"],
+      },
+    });
     return [{ name: `${name}.cjs`, text }];
   }
   if (schemaMode && Object.hasOwn(schemaFileGenerators, format)) {
-    return generateModelFiles({ schema, name, ...schemaFileGenerators[format](rendererOptions) });
+    return generateModelFiles({
+      schema,
+      name,
+      ...schemaFileGenerators[format](rendererOptions),
+    });
   }
   if (schemaMode && format === "cs") {
     const inputs = new referenceQuicktype.InputData();
-    await inputs.addSource("schema", { name, schema: JSON.stringify(schema) },
-      () => new referenceQuicktype.JSONSchemaInput(undefined));
+    await inputs.addSource(
+      "schema",
+      { name, schema: JSON.stringify(schema) },
+      () => new referenceQuicktype.JSONSchemaInput(undefined),
+    );
     const { lines } = await referenceQuicktype.quicktype({
-      inputData: inputs, lang: schemaTargets.get(format), rendererOptions,
+      inputData: inputs,
+      lang: schemaTargets.get(format),
+      rendererOptions,
     });
     if (rendererOptions.features === "just-types") removeCSharpNamespace(lines);
     return [{ name: `${name}.cs`, text: lines.join("\n") }];
@@ -470,11 +593,14 @@ export async function formCode(args) {
   }
   const singleC =
     format === "cjson" && rendererOptions["source-style"] === "single-source";
-  const extension = (schemaMode ? {
-    "javascript-prop-types": "prop-types.mjs",
-    "typescript-effect-schema": "effect.ts",
-    "typescript-zod": "zod.ts",
-  }[format] : undefined) ?? (format === "schema" ? "json" : target.extension);
+  const extension =
+    (schemaMode
+      ? {
+          "javascript-prop-types": "prop-types.mjs",
+          "typescript-effect-schema": "effect.ts",
+          "typescript-zod": "zod.ts",
+        }[format]
+      : undefined) ?? (format === "schema" ? "json" : target.extension);
   const results = await quicktypeMultiFile({
     ...settings,
     inputData,

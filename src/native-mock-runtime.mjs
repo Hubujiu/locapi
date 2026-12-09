@@ -174,7 +174,9 @@ export function renderNativeMockResponse(project, selected) {
     headers,
     delayMs: selected.delayMs ?? 0,
     body,
-    ...(selected.bodyEncoding === undefined ? {} : { bodyEncoding: selected.bodyEncoding }),
+    ...(selected.bodyEncoding === undefined
+      ? {}
+      : { bodyEncoding: selected.bodyEncoding }),
   };
   return validateMockResponse(response);
 }

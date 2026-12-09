@@ -121,46 +121,65 @@ export function nameInferredFields(proposal, format, naming) {
   if (naming === "original" || format === "json-schema") return proposal;
   function renameEntries(record, convert) {
     const seen = new Set();
-    return Object.fromEntries(Object.entries(record).map(([key, value]) => {
-      const name = formatFieldName(key, naming);
-      if (seen.has(name)) throw Error("转换后字段名重复，请更换命名方式");
-      seen.add(name);
-      return [name, convert(value)];
-    }));
+    return Object.fromEntries(
+      Object.entries(record).map(([key, value]) => {
+        const name = formatFieldName(key, naming);
+        if (seen.has(name)) throw Error("转换后字段名重复，请更换命名方式");
+        seen.add(name);
+        return [name, convert(value)];
+      }),
+    );
   }
   function renameSample(value) {
     if (Array.isArray(value)) return value.map(renameSample);
-    if (value && typeof value === "object") return renameEntries(value, renameSample);
+    if (value && typeof value === "object")
+      return renameEntries(value, renameSample);
     return value;
   }
   return format === "mysql" || format === "database"
-    ? { ...proposal, properties: renameEntries(proposal.properties, (value) => value) }
+    ? {
+        ...proposal,
+        properties: renameEntries(proposal.properties, (value) => value),
+      }
     : inferSchemaFromJSON(JSON.stringify(renameSample(proposal.example)));
 }
 
 export function schemaFromMySQLMetadata(rows, includeComments) {
-  if (!Array.isArray(rows) || !rows.length) throw Error("所选表没有可导入的字段");
+  if (!Array.isArray(rows) || !rows.length)
+    throw Error("所选表没有可导入的字段");
   return {
     type: "object",
-    properties: Object.fromEntries(rows.map(({ entry }) => {
-      const property = { type: entry.type };
-      const notes = [
-        includeComments ? entry.description : "",
-        entry.note,
-        entry.required ? "SQL NOT NULL（不自动标记API必填）" : "",
-      ].filter(Boolean);
-      if (notes.length) property.description = notes.join("\n");
-      if (Object.hasOwn(entry, "default")) property.default = entry.default;
-      return [entry.key, property];
-    })),
+    properties: Object.fromEntries(
+      rows.map(({ entry }) => {
+        const property = { type: entry.type };
+        const notes = [
+          includeComments ? entry.description : "",
+          entry.note,
+          entry.required ? "SQL NOT NULL（不自动标记API必填）" : "",
+        ].filter(Boolean);
+        if (notes.length) property.description = notes.join("\n");
+        if (Object.hasOwn(entry, "default")) property.default = entry.default;
+        return [entry.key, property];
+      }),
+    ),
   };
 }
 
 export function appendInferredFields(current, proposal) {
-  if (current?.type !== "object" || proposal?.type !== "object" ||
-      ["$ref", "$dynamicRef", "enum", "const", "allOf", "anyOf", "oneOf", "if"].some(
-        (key) => Object.hasOwn(current, key),
-      )) {
+  if (
+    current?.type !== "object" ||
+    proposal?.type !== "object" ||
+    [
+      "$ref",
+      "$dynamicRef",
+      "enum",
+      "const",
+      "allOf",
+      "anyOf",
+      "oneOf",
+      "if",
+    ].some((key) => Object.hasOwn(current, key))
+  ) {
     throw Error("仅普通对象可追加字段，请改用替换结构");
   }
   const additions = Object.entries(proposal.properties || {}).filter(

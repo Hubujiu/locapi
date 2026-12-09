@@ -7,7 +7,10 @@ export function httpHeaderRows(headers, { allowNumericValues = false } = {}) {
   for (const [name, value] of Object.entries(headers)) {
     const values = Array.isArray(value) ? value : [value];
     for (const item of values) {
-      if (typeof item !== "string" && !(allowNumericValues && Number.isFinite(item)))
+      if (
+        typeof item !== "string" &&
+        !(allowNumericValues && Number.isFinite(item))
+      )
         return null;
       rows.push([name, String(item)]);
     }

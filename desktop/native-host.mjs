@@ -139,7 +139,11 @@ export async function openNativeHost({
       }
       if (url.pathname === "/api/desktop/form-code") {
         const { formCode } = await import("./form-code.mjs");
-        reply(res, 200, await formCode(await readArgs(req, 1024 * 1024 + 8192)));
+        reply(
+          res,
+          200,
+          await formCode(await readArgs(req, 1024 * 1024 + 8192)),
+        );
         return;
       }
       if (url.pathname === "/api/desktop/save-file") {

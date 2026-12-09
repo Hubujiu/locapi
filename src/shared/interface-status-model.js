@@ -21,8 +21,14 @@ export function resolveInterfaceStatus(statuses, id) {
 export function interfaceStatusQualifier(statuses, selected) {
   const names = statuses.filter(({ name }) => name === selected.name);
   if (names.length <= 1) return "";
-  const matching = names.filter(({ color }) => color.toLowerCase() === selected.color.toLowerCase());
+  const matching = names.filter(
+    ({ color }) => color.toLowerCase() === selected.color.toLowerCase(),
+  );
   return matching.length > 1
-    ? selected.color + " · " + (matching.findIndex(({ id }) => id === selected.id) + 1) + "/" + matching.length
+    ? selected.color +
+        " · " +
+        (matching.findIndex(({ id }) => id === selected.id) + 1) +
+        "/" +
+        matching.length
     : selected.color;
 }

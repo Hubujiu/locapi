@@ -301,28 +301,31 @@ test("launcher preserves success and failure with spec TAP and JSONL together", 
 });
 
 test("completion is persisted before process exit and cancellation stays nonzero", async (t) => {
+  let child, closed;
+  t.after(async () => {
+    if (!child) return;
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill("SIGTERM");
+    await closed;
+  });
   const cwd = await fixture(t),
     destination = path.join(cwd, "live.jsonl");
   await writeFile(
     path.join(cwd, "tests", "live.test.mjs"),
     "import test from 'node:test';\nsetInterval(() => {}, 1000);\ntest('completed before process exit', () => {});\n",
   );
-  const child = spawn(
+  child = spawn(
     process.execPath,
     [
       "--test",
-      "--test-concurrency=1",
+      "--test-isolation=none",
       `--test-reporter=${reporter}`,
       `--test-reporter-destination=${destination}`,
       "tests/live.test.mjs",
     ],
     { cwd, env, stdio: "ignore" },
   );
-  const closed = once(child, "close");
-  t.after(async () => {
-    if (child.exitCode === null) child.kill("SIGTERM");
-    await closed;
-  });
+  closed = once(child, "close");
   const deadline = performance.now() + 8000;
   let output = "";
   while (performance.now() < deadline) {

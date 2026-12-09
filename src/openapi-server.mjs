@@ -133,7 +133,11 @@ export function openAPIServerCandidates(doc, swaggerPath) {
         bindable: isBindableOpenAPIServerURL(resolved),
       });
     });
-  } else if (doc.swagger === "2.0" && typeof doc.host === "string" && doc.host.trim()) {
+  } else if (
+    doc.swagger === "2.0" &&
+    typeof doc.host === "string" &&
+    doc.host.trim()
+  ) {
     const schemes =
       Array.isArray(doc.schemes) && doc.schemes.length
         ? doc.schemes.filter((s) => s === "http" || s === "https")

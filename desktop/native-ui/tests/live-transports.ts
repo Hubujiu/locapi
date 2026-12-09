@@ -45,7 +45,7 @@ export async function exerciseMessaging(app: App, peers: Peers) {
   await app.press("id:socketio-save");
   await app.waitUntil(() => app.enabled("id:socketio-save"));
   await app.press("id:protocol-connect");
-  await app.waitFor("text:open", { timeout: 7000 });
+  await app.waitFor("text:已连接", { timeout: 7000 });
   await app.type("label:消息", "native-io");
   await app.waitUntil(() => app.enabled("id:protocol-send"));
   await app.press("id:protocol-send");
@@ -75,7 +75,7 @@ export async function exerciseMessaging(app: App, peers: Peers) {
   await app.waitFor("text:/本地已提交确认/", { timeout: 7000 });
   expect(app.enabled("id:socketio-ack")).toBe(false);
   await app.press("id:protocol-connect");
-  await app.waitFor("text:closed", { timeout: 7000 });
+  await app.waitFor("text:已断开", { timeout: 7000 });
   await app.press("id:protocol-tools-menu");
   await app.press("id:protocol-tool-socketio");
   await app.press("id:manager-session-list");
@@ -108,7 +108,7 @@ export async function exerciseGrpc(app: App, peers: Peers) {
   await app.clear("label:消息");
   await app.type("label:消息", '{"text":"native-grpc"}');
   await app.press("id:protocol-connect");
-  await app.waitFor("text:0", { timeout: 7000 });
+  await app.waitFor("text:/^gRPC 0\\b/", { timeout: 7000 });
   expect(app.shows("text:调用")).toBe(true);
   await app.press("id:grpc-reflect-list");
   await app.waitUntil(() => app.enabled("id:grpc-reflect-schema"));
@@ -119,14 +119,14 @@ export async function exerciseGrpc(app: App, peers: Peers) {
   await app.clear("label:消息");
   await app.type("label:消息", '{"text":"expect-denial"}');
   await app.press("id:protocol-connect");
-  await app.waitFor("text:7");
+  await app.waitFor("text:/^gRPC 7\\b/");
   await app.clear("label:消息");
   await app.type("label:消息", '{"text":"wait-for-cancel"}');
   await app.press("id:protocol-connect");
   await app.waitFor("id:grpc-unary-cancel");
   await app.waitUntil(() => app.storage()["fixture.rpc.admitted"] === "yes");
   await app.press("id:grpc-unary-cancel");
-  await app.waitFor("text:1");
+  await app.waitFor("text:/^gRPC 1\\b/");
   await exerciseGrpcStreams(app);
   await app.press("id:page-recent");
   await app.press("id:recent-sent-tab");

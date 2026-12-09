@@ -17,7 +17,11 @@ const VALID_OUTCOMES = new Set([
 const VALID_BATCH_STATUSES = new Set(["passed", "failed", "cancelled"]);
 
 function projectKey(projectId) {
-  if (typeof projectId !== "string" || !projectId.trim() || projectId.length > 200)
+  if (
+    typeof projectId !== "string" ||
+    !projectId.trim() ||
+    projectId.length > 200
+  )
     throw Error("项目标识无效");
   return createHash("sha256").update(projectId).digest("hex");
 }
@@ -45,7 +49,9 @@ function normalizeItem(raw, index) {
   const caseId = cleanText(raw.caseId || raw.id, 200).trim();
   if (!caseId) throw Error(`用例报告第 ${index + 1} 项缺少用例 ID`);
   const evidence =
-    raw.evidence && typeof raw.evidence === "object" && !Array.isArray(raw.evidence)
+    raw.evidence &&
+    typeof raw.evidence === "object" &&
+    !Array.isArray(raw.evidence)
       ? caseEvidence(raw.evidence)
       : null;
   let outcome = typeof raw.outcome === "string" ? raw.outcome.trim() : "";
@@ -61,7 +67,9 @@ function normalizeItem(raw, index) {
       ? evidence.status
       : null;
   const durationMs =
-    typeof raw.durationMs === "number" && Number.isFinite(raw.durationMs) && raw.durationMs >= 0
+    typeof raw.durationMs === "number" &&
+    Number.isFinite(raw.durationMs) &&
+    raw.durationMs >= 0
       ? Math.round(raw.durationMs * 100) / 100
       : typeof evidence?.duration === "number" &&
           Number.isFinite(evidence.duration) &&
@@ -69,7 +77,8 @@ function normalizeItem(raw, index) {
         ? Math.round(evidence.duration * 100) / 100
         : null;
   const errorText = cleanText(raw.error ?? evidence?.error ?? "", 4096) || null;
-  const reasonText = cleanText(raw.reason ?? evidence?.reason ?? "", 1024) || null;
+  const reasonText =
+    cleanText(raw.reason ?? evidence?.reason ?? "", 1024) || null;
   return {
     caseId,
     caseName: cleanText(raw.caseName || raw.name || caseId, 300),
@@ -89,13 +98,20 @@ export function normalizeCaseBatchReport(projectId, input) {
     throw Error("用例批次报告格式无效");
   const sourceRequestId = cleanText(input.sourceRequestId, 200).trim();
   if (!sourceRequestId) throw Error("用例批次报告缺少来源接口 ID");
-  if (!Array.isArray(input.items) || !input.items.length || input.items.length > 100)
+  if (
+    !Array.isArray(input.items) ||
+    !input.items.length ||
+    input.items.length > 100
+  )
     throw Error("用例批次报告须包含 1 至 100 条用例记录");
 
   const now = new Date().toISOString();
   const startedAt = isoTimestamp(input.startedAt, now);
   const finishedAt = isoTimestamp(input.finishedAt, now);
-  const computedDuration = Math.max(0, Date.parse(finishedAt) - Date.parse(startedAt));
+  const computedDuration = Math.max(
+    0,
+    Date.parse(finishedAt) - Date.parse(startedAt),
+  );
   const durationMs =
     typeof input.durationMs === "number" &&
     Number.isFinite(input.durationMs) &&
@@ -137,7 +153,8 @@ export function normalizeCaseBatchReport(projectId, input) {
   if ((failed > 0 || stoppedOnError) && status === "passed") status = "failed";
 
   const id = cleanText(input.id, 200).trim() || randomUUID();
-  const source = cleanText(input.source || "case-batch", 120).trim() || "case-batch";
+  const source =
+    cleanText(input.source || "case-batch", 120).trim() || "case-batch";
   const outcomes = [...new Set(items.map((item) => item.outcome))];
 
   return {
@@ -295,7 +312,7 @@ export async function listCaseBatchReports(root, projectId, options = {}) {
   const fromMs =
     explicitFrom !== null && rangeFrom !== null
       ? Math.max(explicitFrom, rangeFrom)
-      : explicitFrom ?? rangeFrom;
+      : (explicitFrom ?? rangeFrom);
   const toMs = parseTimeBound(options.to, "截止");
 
   const sourceRequestId = cleanText(options.sourceRequestId || "", 200).trim();
@@ -306,9 +323,15 @@ export async function listCaseBatchReports(root, projectId, options = {}) {
   const itemOutcome = cleanText(options.itemOutcome || "", 40)
     .trim()
     .toLowerCase();
-  const query = cleanText(options.query || "", 200).trim().toLowerCase();
+  const query = cleanText(options.query || "", 200)
+    .trim()
+    .toLowerCase();
 
-  if (resultFilter && resultFilter !== "all" && !VALID_BATCH_STATUSES.has(resultFilter))
+  if (
+    resultFilter &&
+    resultFilter !== "all" &&
+    !VALID_BATCH_STATUSES.has(resultFilter)
+  )
     throw Error("结果筛选参数无效");
   if (itemOutcome && itemOutcome !== "all" && !VALID_OUTCOMES.has(itemOutcome))
     throw Error("用例结果筛选参数无效");
@@ -334,7 +357,11 @@ export async function listCaseBatchReports(root, projectId, options = {}) {
         if (!hit) return false;
       }
     }
-    if (resultFilter && resultFilter !== "all" && report.status !== resultFilter)
+    if (
+      resultFilter &&
+      resultFilter !== "all" &&
+      report.status !== resultFilter
+    )
       return false;
     if (itemOutcome && itemOutcome !== "all") {
       const outcomes = Array.isArray(report.outcomes)

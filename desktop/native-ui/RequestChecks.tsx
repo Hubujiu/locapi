@@ -299,9 +299,10 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
                           <Field
                             id={"extract-group-" + index()}
                             label="正则捕获组"
+                            placeholder="0"
                             value={
                               invalid(index())?.text ??
-                              String(item().group ?? 0)
+                              String(item().group ?? "")
                             }
                             change={(text) => groupNumber(index(), text)}
                           />,

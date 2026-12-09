@@ -22,7 +22,7 @@ export const english = {
   "Locapi 单机版": "Locapi Offline",
   "Apipost 导入方式": "Apipost import method",
   "项目 JSON": "Project JSON",
-  "本地项目目录": "Local project folder",
+  本地项目目录: "Local project folder",
   "在本机管理和调试 API": "Manage and test APIs locally",
   "创建或导入接口，也可通过 MCP 让受信任的客户端访问已授权项目。":
     "Create or import APIs, or let a trusted MCP client access the projects you authorize.",
@@ -366,9 +366,11 @@ export const english = {
   "cURL 命令": "cURL command",
   导入内容: "Import content",
   "粘贴接口或 URL": "Paste an API definition or URL",
-  "请输入 cURL、HTTP URL 或单个接口的 JSON": "Enter a cURL command, an HTTP URL, or JSON for a single request.",
+  "请输入 cURL、HTTP URL 或单个接口的 JSON":
+    "Enter a cURL command, an HTTP URL, or JSON for a single request.",
   "正在导入…": "Importing…",
-  "导入内容或项目已变化，请重试。": "The import input or project changed. Try again.",
+  "导入内容或项目已变化，请重试。":
+    "The import input or project changed. Try again.",
   新建gRPC: "New gRPC request",
   响应头: "Response headers",
   断开连接: "Disconnect",
@@ -436,18 +438,22 @@ export const english = {
   清除选择: "Clear selection",
   "已选 {count} 项": "{count} selected",
   "已选 {count} / {total} 项": "{count} of {total} selected",
-  "将全部临时字段保存到当前项目的字典": "Save all temporary fields to this project's dictionary",
+  将全部临时字段保存到当前项目的字典:
+    "Save all temporary fields to this project's dictionary",
   "显示 {count} / {total} 项 · 保存后可在接口中复用":
     "Showing {count} of {total} · Save to reuse in requests",
   "请输入要导入的 JSON。": "Enter the JSON you want to import.",
-  "JSON 格式有误，请检查引号、逗号和括号。": "Invalid JSON. Check quotes, commas, and brackets.",
+  "JSON 格式有误，请检查引号、逗号和括号。":
+    "Invalid JSON. Check quotes, commas, and brackets.",
   "未找到可导入的字段。": "No fields to import.",
-  "请输入要预览的 MySQL CREATE TABLE 语句。": "Enter a MySQL CREATE TABLE statement to preview.",
+  "请输入要预览的 MySQL CREATE TABLE 语句。":
+    "Enter a MySQL CREATE TABLE statement to preview.",
   "粘贴 MySQL 建表语句以预览列类型、默认值和注释。此处仅解析文本。":
     "Paste a MySQL CREATE TABLE statement to preview column types, defaults, and comments. The statement is parsed as text.",
   "默认值 {value}": "Default {value}",
   "从 MySQL 连接导入": "Import from a MySQL connection",
-  "从当前项目的 MySQL 会话读取表的列定义。": "Read column definitions through a MySQL session in this project.",
+  "从当前项目的 MySQL 会话读取表的列定义。":
+    "Read column definitions through a MySQL session in this project.",
   "选择 MySQL 会话连接": "Select a MySQL session connection",
   命名方式: "Naming style",
   保持原样: "Keep original",
@@ -457,7 +463,7 @@ export const english = {
   返回数据库管理: "Back to database manager",
   返回数据字典: "Back to data dictionary",
   模型别名: "Model alias",
-  "模型别名最多200个字符": "A model alias can be up to 200 characters",
+  模型别名最多200个字符: "A model alias can be up to 200 characters",
   "搜索模型名称、别名或目录": "Search by model name, alias, or folder",
   "搜索名称、别名或目录": "Search names, aliases, or folders",
   模型列表选项: "Model list options",
@@ -471,19 +477,23 @@ export const english = {
   名称升序: "Name ascending",
   名称降序: "Name descending",
   清除目录筛选: "Clear folder filter",
-  "可选多个目录，搜索词会继续生效。": "Select multiple folders to combine with the current search.",
+  "可选多个目录，搜索词会继续生效。":
+    "Select multiple folders to combine with the current search.",
   "调整搜索词或目录筛选。": "Adjust the search or folder filter.",
   小驼峰: "camelCase",
   大驼峰: "PascalCase",
   下划线: "snake_case",
-  "每行输入一个参数，用冒号分隔名称和说明。": "Enter one parameter per line. Separate the name and description with a colon.",
-  "未知字典字段命名方式": "Unknown dictionary naming style",
+  "每行输入一个参数，用冒号分隔名称和说明。":
+    "Enter one parameter per line. Separate the name and description with a colon.",
+  未知字典字段命名方式: "Unknown dictionary naming style",
   搜索名称或描述: "Search names or descriptions",
   在接口中使用内置参数: "Use built-in parameters in requests",
   已启用: "Enabled",
   已停用: "Disabled",
-  "内置字段可在接口中选用，调试 Query 可补全空白说明。": "Built-in fields are available in the request dictionary and can fill empty Query descriptions in Debug.",
-  "仍可浏览内置字段。开启后可选用字段并补全调试 Query 说明。": "Browse fields here. Enable them to use the request dictionary and fill Query descriptions in Debug.",
+  "内置字段可在接口中选用，调试 Query 可补全空白说明。":
+    "Built-in fields are available in the request dictionary and can fill empty Query descriptions in Debug.",
+  "仍可浏览内置字段。开启后可选用字段并补全调试 Query 说明。":
+    "Browse fields here. Enable them to use the request dictionary and fill Query descriptions in Debug.",
   内置说明: "Built-in description",
   系统内置字典分页: "Built-in dictionary pagination",
   认证令牌: "Authentication token",
@@ -500,25 +510,31 @@ export const english = {
   "文章 ID": "Article ID",
   日期时间: "Date and time",
   价格: "Price",
-  "选择要导入字段的数据库表": "Select a table to import fields from",
-  "选择数据库表": "Select a table",
-  "请先在数据库管理中添加 MySQL 会话连接。": "Add a MySQL session connection in Database Manager first.",
+  选择要导入字段的数据库表: "Select a table to import fields from",
+  选择数据库表: "Select a table",
+  "请先在数据库管理中添加 MySQL 会话连接。":
+    "Add a MySQL session connection in Database Manager first.",
   "当前数据库没有可导入的表。": "This database has no tables to import.",
-  "请选择当前项目中的 MySQL 会话连接。": "Select a MySQL session connection in this project.",
+  "请选择当前项目中的 MySQL 会话连接。":
+    "Select a MySQL session connection in this project.",
   "请选择有效的数据库表。": "Select a valid database table.",
   "数据库表超过预览上限。": "The database has more tables than can be listed.",
-  "数据库字段超过预览上限。": "The table has more columns than can be previewed.",
-  "从已保存接口提取": "Extract from saved requests",
-  "提取字段": "Extract fields",
+  "数据库字段超过预览上限。":
+    "The table has more columns than can be previewed.",
+  从已保存接口提取: "Extract from saved requests",
+  提取字段: "Extract fields",
   "请选择已保存的接口。": "Select saved requests.",
-  "所选接口已变化，请重新选择。": "The selected requests changed. Select them again.",
-  "所选接口没有可导入的字段。": "The selected requests have no fields to import.",
-  "搜索已保存接口": "Search saved requests",
-  "搜索接口名称或目录": "Search by request or folder name",
-  "全选搜索结果": "Select all search results",
-  "没有匹配的已保存接口": "No matching saved requests",
+  "所选接口已变化，请重新选择。":
+    "The selected requests changed. Select them again.",
+  "所选接口没有可导入的字段。":
+    "The selected requests have no fields to import.",
+  搜索已保存接口: "Search saved requests",
+  搜索接口名称或目录: "Search by request or folder name",
+  全选搜索结果: "Select all search results",
+  没有匹配的已保存接口: "No matching saved requests",
   "选择接口 {name}": "Select request {name}",
-  "已选 {count} 个接口 · 其中 {visible} 个符合筛选": "{count} requests selected · {visible} match the filter",
+  "已选 {count} 个接口 · 其中 {visible} 个符合筛选":
+    "{count} requests selected · {visible} match the filter",
   "从启用的 Query、Path、Header、Cookie 和表单参数提取定义，不导入参数值。":
     "Extract definitions from enabled Query, Path, Header, Cookie, and form fields. Parameter values are excluded.",
   "支持字段名与说明组成的对象，或包含类型和默认值的字段定义。":
@@ -643,7 +659,8 @@ export const english = {
   查看原始回执: "View raw receipt",
   暂无响应消息: "No response messages yet",
   调用中: "Calling",
-  "调用结果未知，请核对执行记录": "Call result unknown. Check the execution history.",
+  "调用结果未知，请核对执行记录":
+    "Call result unknown. Check the execution history.",
   保存记录: "Save history",
   发送记录: "Send history",
   今天: "Today",
@@ -700,7 +717,6 @@ export const english = {
   保存所有标签: "Save all tabs",
   其他文件导入: "Import file",
   cURL导入: "Import cURL",
-  选择项目: "Choose a project",
   保存接口: "Save request",
   附件: "Attachments",
   发送请求: "Send request",
@@ -986,9 +1002,12 @@ export const english = {
   "请求 URL": "Request URL",
   HTTP协议版本: "HTTP version",
   "空值 Query 参数添加等号": "Append an equals sign to empty query parameters",
-  参数值为空时自动添加等号: "Automatically add an equals sign when the parameter value is empty",
-  "空值保留等号，例如 ?limit=": "Keep the equals sign on empty values, e.g. ?limit=",
-  "空值省略等号，例如 ?limit": "Omit the equals sign on empty values, e.g. ?limit",
+  参数值为空时自动添加等号:
+    "Automatically add an equals sign when the parameter value is empty",
+  "空值保留等号，例如 ?limit=":
+    "Keep the equals sign on empty values, e.g. ?limit=",
+  "空值省略等号，例如 ?limit":
+    "Omit the equals sign on empty values, e.g. ?limit",
   是否必填: "Required",
   文件: "File",
   定义: "Definition",
@@ -1091,7 +1110,8 @@ export const english = {
   返回数据结构: "Back to schema",
   请求示例预览: "Request example preview",
   "如何使用？": "How to use",
-  "搜索参数名、备注或描述。点击条目即可将字段和值插入 JSON 正文。": "Search by parameter name, note, or description. Select an entry to insert its field and value into the JSON body.",
+  "搜索参数名、备注或描述。点击条目即可将字段和值插入 JSON 正文。":
+    "Search by parameter name, note, or description. Select an entry to insert its field and value into the JSON body.",
   "继承项目及目录 Header / Query / Cookie / 表单参数":
     "Inherit project and folder headers, query, cookies and form parameters",
   "超时（ms）": "Timeout (ms)",
@@ -1122,7 +1142,6 @@ export const english = {
   复制配置: "Copy configuration",
   允许写入项目: "Allow project writes",
   授权项目: "Authorized projects",
-  "cURL 命令": "cURL command",
   添加根字段: "Add root field",
   设为必填: "Make required",
   取消必填: "Make optional",
@@ -1190,7 +1209,7 @@ export const english = {
   "延迟（ms）": "Delay (ms)",
   "响应内容（允许为空）": "Response content (may be empty)",
   "Base64 示例正文": "Base64 example body",
-  "原有文本示例": "Existing text example",
+  原有文本示例: "Existing text example",
   "输入标准 Base64，Mock 返回解码后的字节。":
     "Enter standard Base64. Mock responses send the decoded bytes.",
   "请输入有效的标准 Base64 正文": "Enter a valid standard Base64 body.",
@@ -1206,27 +1225,36 @@ export const english = {
   示例暂不可用: "The example is unavailable",
   "正在生成示例…": "Generating example…",
   结构预览: "Schema preview",
-  "生成后可在这里查看字段和类型。": "Generate a preview to see fields and types here.",
-  "从单个 JSON 样例推断的字段默认为可选。": "Fields inferred from a single JSON sample are optional.",
+  "生成后可在这里查看字段和类型。":
+    "Generate a preview to see fields and types here.",
+  "从单个 JSON 样例推断的字段默认为可选。":
+    "Fields inferred from a single JSON sample are optional.",
   粘贴样例或结构: "Paste a sample or schema",
   应用方式: "Apply mode",
   字段命名: "Field naming",
   替换结构: "Replace schema",
   追加新字段: "Append new fields",
-  "保留现有字段和同名定义，只追加新的顶层字段。": "Keep existing fields and matching definitions. Append new top-level fields.",
-  "应用后会替换当前模型草稿中的结构。": "Applying replaces the schema in the current model draft.",
+  "保留现有字段和同名定义，只追加新的顶层字段。":
+    "Keep existing fields and matching definitions. Append new top-level fields.",
+  "应用后会替换当前模型草稿中的结构。":
+    "Applying replaces the schema in the current model draft.",
   "XML 保留根元素与文本。": "XML keeps its root element and text values.",
-  "使用当前项目已登记的 MySQL 会话读取表结构。": "Read table metadata using a registered MySQL session for this project.",
+  "使用当前项目已登记的 MySQL 会话读取表结构。":
+    "Read table metadata using a registered MySQL session for this project.",
   请选择数据库连接: "Select a database connection",
   请选择数据库表: "Select a table",
   将列注释写入字段描述: "Use column comments as field descriptions",
   "正在读取数据库元数据…": "Reading database metadata…",
-  "暂无 MySQL 会话。请先在数据库管理中登记连接。": "No MySQL sessions. Register a connection in Database management first.",
+  "暂无 MySQL 会话。请先在数据库管理中登记连接。":
+    "No MySQL sessions. Register a connection in Database management first.",
   "该连接没有可导入的表。": "This connection has no tables to import.",
   所选表没有可导入的字段: "The selected table has no fields to import.",
-  "SQL NOT NULL（不自动标记API必填）": "SQL NOT NULL. API requiredness is set separately.",
-  "转换后字段名重复，请更换命名方式": "The chosen naming style produces duplicate field names. Choose another style.",
-  "仅普通对象可追加字段，请改用替换结构": "Only plain object schemas support appending. Use Replace schema for this input.",
+  "SQL NOT NULL（不自动标记API必填）":
+    "SQL NOT NULL. API requiredness is set separately.",
+  "转换后字段名重复，请更换命名方式":
+    "The chosen naming style produces duplicate field names. Choose another style.",
+  "仅普通对象可追加字段，请改用替换结构":
+    "Only plain object schemas support appending. Use Replace schema for this input.",
   稳定标识: "Stable ID",
   显示名称: "Display name",
   填写提示: "Input hint",
@@ -1238,7 +1266,8 @@ export const english = {
   "每行输入一条，如 200: 请求成功。包含换行的说明可用 JSON 字符串。":
     "Enter one code per line, for example 200: Success. Use a JSON string for a description with line breaks.",
   "200: 请求成功": "200: Success",
-  "输入后可在此核对错误码和说明。": "Enter text to preview the codes and descriptions here.",
+  "输入后可在此核对错误码和说明。":
+    "Enter text to preview the codes and descriptions here.",
   条记录: "entries",
   设为默认: "Set as default",
   "同时用于 HTTP 状态提示（仅100至599）":
@@ -1247,7 +1276,6 @@ export const english = {
   忽略字段名大小写: "Ignore field name case",
   "已删除状态（保留标记）": "Deleted status (reference retained)",
   标题: "Title",
-  未设置状态: "No status",
   "Markdown 正文": "Markdown content",
   "插入本地图片（PNG/JPEG，最多128KiB，随文档离线保存）":
     "Insert local image (PNG/JPEG, up to 128 KiB, stored with the offline document)",
@@ -1264,9 +1292,11 @@ export const english = {
   测试输出: "Test output",
   请输入函数名称: "Enter a function name.",
   "测试输入须为有效的 JSON": "Enter valid JSON as the test input.",
-  "删除后，引用该函数的动态值将无法执行。": "Dynamic values that reference this function will stop working if it is deleted.",
+  "删除后，引用该函数的动态值将无法执行。":
+    "Dynamic values that reference this function will stop working if it is deleted.",
   "类型 / 说明": "Type / description",
-  "导入函数遇到同步异常时返回原输入。": "Imported functions return the original input if they throw synchronously.",
+  "导入函数遇到同步异常时返回原输入。":
+    "Imported functions return the original input if they throw synchronously.",
   输出方式: "Output format",
   "JSON值（自动转义/引号）": "JSON value (escaped and quoted automatically)",
   原始文本: "Raw text",
@@ -1290,7 +1320,8 @@ export const english = {
   "正在读取Cookie…": "Loading cookies…",
   留空使用系统信任的证书: "Leave blank to use trusted system certificates",
   "绑定参数 JSON": "Binding parameters (JSON)",
-  "绑定参数必须是有效的 JSON 数组": "Enter a valid JSON array for the binding parameters",
+  "绑定参数必须是有效的 JSON 数组":
+    "Enter a valid JSON array for the binding parameters",
   没有匹配记录: "No matching records",
   "查询返回 {count} 行": "Rows returned: {count}",
   重置代理和证书: "Reset proxy and certificates",
@@ -1450,23 +1481,37 @@ export const english = {
   二进制: "Binary",
   "请求成功并返回响应。": "The request succeeded and a response was returned.",
   "请求成功并创建了资源。": "The request succeeded and created a resource.",
-  "请求已接受，处理可以在稍后完成。": "The request was accepted for processing later.",
-  "请求成功，响应不携带正文。": "The request succeeded and the response has no body.",
+  "请求已接受，处理可以在稍后完成。":
+    "The request was accepted for processing later.",
+  "请求成功，响应不携带正文。":
+    "The request succeeded and the response has no body.",
   "资源已迁移到新的位置。": "The resource moved to a new location.",
-  "本次请求可转到新的位置。": "This request can continue at a different location.",
-  "内容未变，可使用缓存中的副本。": "The content is unchanged and a cached copy can be used.",
-  "检查请求语法、字段和参数。": "Check the request syntax, fields and parameters.",
+  "本次请求可转到新的位置。":
+    "This request can continue at a different location.",
+  "内容未变，可使用缓存中的副本。":
+    "The content is unchanged and a cached copy can be used.",
+  "检查请求语法、字段和参数。":
+    "Check the request syntax, fields and parameters.",
   "请求需要有效的身份凭据。": "The request requires valid credentials.",
-  "服务理解了请求，但拒绝处理。": "The service understood the request and refused to process it.",
-  "请求的资源不存在或未公开。": "The resource is missing or its existence is undisclosed.",
-  "请求与资源的当前状态冲突。": "The request conflicts with the resource's current state.",
-  "服务不支持请求正文的媒体类型。": "The service does not support the request body's media type.",
-  "请求内容可识别，但其中的指令无法处理。": "The request content is recognized, but its instructions cannot be processed.",
+  "服务理解了请求，但拒绝处理。":
+    "The service understood the request and refused to process it.",
+  "请求的资源不存在或未公开。":
+    "The resource is missing or its existence is undisclosed.",
+  "请求与资源的当前状态冲突。":
+    "The request conflicts with the resource's current state.",
+  "服务不支持请求正文的媒体类型。":
+    "The service does not support the request body's media type.",
+  "请求内容可识别，但其中的指令无法处理。":
+    "The request content is recognized, but its instructions cannot be processed.",
   "请求频率超出服务限制。": "The request rate exceeded the service limit.",
-  "服务遇到无法完成请求的错误。": "An internal error prevented the service from completing the request.",
-  "网关收到了无效的上游响应。": "The gateway received an invalid response from upstream.",
-  "服务暂时无法处理请求。": "The service is temporarily unable to process the request.",
-  "网关未及时收到上游响应。": "The gateway did not receive an upstream response in time.",
+  "服务遇到无法完成请求的错误。":
+    "An internal error prevented the service from completing the request.",
+  "网关收到了无效的上游响应。":
+    "The gateway received an invalid response from upstream.",
+  "服务暂时无法处理请求。":
+    "The service is temporarily unable to process the request.",
+  "网关未及时收到上游响应。":
+    "The gateway did not receive an upstream response in time.",
   响应示例预览: "Response example preview",
   "当前状态或媒体类型暂不支持直接编辑示例。":
     "Direct example editing is unavailable for this status or content type.",
@@ -1509,7 +1554,7 @@ export const english = {
   "正在生成 Python 代码…": "Generating Python code…",
   "正在生成 JavaScript 代码…": "Generating JavaScript code…",
   "请输入有效的 JavaScript 模型名称": "Enter a valid JavaScript model name.",
-  "请输入有效的模型代码名称": "Enter a valid model code name.",
+  请输入有效的模型代码名称: "Enter a valid model code name.",
   "无效的 JavaScript 生成选项": "Invalid JavaScript generation options.",
   缩写命名: "Acronym style",
   生成范围: "Generation scope",
@@ -1605,7 +1650,8 @@ export const english = {
   "例如 Wire": "e.g. Wire",
   类型协议: "Model protocol",
   "支持 Linux": "Linux support",
-  "Swift 的 Objective-C 互操作与 Linux 支持不能同时启用": "Swift cannot enable Objective-C interoperability and Linux support together",
+  "Swift 的 Objective-C 互操作与 Linux 支持不能同时启用":
+    "Swift cannot enable Objective-C interoperability and Linux support together",
   "例如 audit.wire": "e.g. audit.wire",
   包装命名空间: "Wrapping namespace",
   "例如 Audit::Wire": "e.g. Audit::Wire",
@@ -1622,12 +1668,14 @@ export const english = {
   "生成 Setter": "Generate setters",
   "Getter 跳过重复校验": "Skip repeated getter validation",
   "添加 PHP 结束标签": "Add PHP closing tag",
-  "Flow 属性改名需要运行时转换，请开启运行时校验": "Renamed Flow properties require runtime conversion. Enable runtime checks.",
+  "Flow 属性改名需要运行时转换，请开启运行时校验":
+    "Renamed Flow properties require runtime conversion. Enable runtime checks.",
   随模型名称: "Match the model name",
   "例如 Audit.Wire": "e.g. Audit.Wire",
-  "Dart 仅类型模式请关闭框架注解": "Turn off framework annotations for Dart types-only output.",
-  "Freezed 使用自己的 JSON 转换器，请关闭 Hive、类内转换器和 Map 方法名": "Freezed uses its own JSON converters. Turn off Hive, in-class converters, and Map method names.",
-  代码密度: "Code density",
+  "Dart 仅类型模式请关闭框架注解":
+    "Turn off framework annotations for Dart types-only output.",
+  "Freezed 使用自己的 JSON 转换器，请关闭 Hive、类内转换器和 Map 方法名":
+    "Freezed uses its own JSON converters. Turn off Hive, in-class converters, and Map method names.",
   常规: "Normal",
   紧凑: "Dense",
   字段可见性: "Field visibility",
@@ -1643,9 +1691,12 @@ export const english = {
   生成的文件名无效或重复: "Invalid or duplicate generated file name.",
   模型未生成源文件: "The model did not generate any source files.",
   "请输入有效的 Python 模型名称": "Enter a valid Python model name.",
-  "Pydantic 输出需要 Python 3.6 或 3.7": "Pydantic output requires Python 3.6 or 3.7.",
-  "此结构包含组合对象、动态字段或引用，请保留 JSON 属性名": "This schema uses composed objects, dynamic fields or references. Keep the JSON property names.",
-  "此 JSON Schema 版本暂不支持生成运行时校验": "Runtime validation is unavailable for this JSON Schema version.",
+  "Pydantic 输出需要 Python 3.6 或 3.7":
+    "Pydantic output requires Python 3.6 or 3.7.",
+  "此结构包含组合对象、动态字段或引用，请保留 JSON 属性名":
+    "This schema uses composed objects, dynamic fields or references. Keep the JSON property names.",
+  "此 JSON Schema 版本暂不支持生成运行时校验":
+    "Runtime validation is unavailable for this JSON Schema version.",
   枚举输出: "Enum output",
   字面量联合: "Literal unions",
   字符串枚举: "String enums",
@@ -1701,8 +1752,7 @@ export const english = {
   未配置响应结构: "No response schema",
   "示例响应 Header": "Example response headers",
   "Mock 延迟：": "Mock delay",
-  "离线 API 文档 · Locapi":
-    "Offline API documentation · Locapi",
+  "离线 API 文档 · Locapi": "Offline API documentation · Locapi",
   "API 文档": "API documentation",
   文档不可用: "Document unavailable",
   "分享可能已关闭、过期或删除。":
@@ -1766,7 +1816,7 @@ export const english = {
     "Set-Cookie (the same name, domain and path overwrite the existing entry)",
   保存Cookie: "Save cookie",
   "暂无 Cookie": "No cookies",
-  "暂无脚本日志": "No script logs",
+  暂无脚本日志: "No script logs",
   "添加 Cookie": "Add cookie",
   "编辑 Cookie": "Edit cookie",
   取消编辑: "Cancel editing",
@@ -1832,7 +1882,8 @@ export const english = {
   "临时 CA 证书": "Temporary CA certificate",
   临时客户端证书: "Temporary client certificate",
   临时客户端私钥: "Temporary client private key",
-  "请求、响应和错误详情会写入执行记录。临时凭据在离开面板时清除。": "Requests, responses, and errors appear in execution history. Temporary credentials are cleared when you leave this panel.",
+  "请求、响应和错误详情会写入执行记录。临时凭据在离开面板时清除。":
+    "Requests, responses, and errors appear in execution history. Temporary credentials are cleared when you leave this panel.",
   请求取消: "Cancel request",
   当前格式不受支持: "Unsupported format",
   请求正文类型: "Request body type",
@@ -1844,7 +1895,8 @@ export const english = {
   返回内容格式: "Content format",
   返回延迟: "Response delay",
   删除期望: "Delete expectation",
-  "删除此期望及其响应示例？": "Delete this expectation and its response examples?",
+  "删除此期望及其响应示例？":
+    "Delete this expectation and its response examples?",
   基础设置: "Basic settings",
   编辑源码: "Edit source",
   搜索名称: "Search by name",
@@ -1997,7 +2049,8 @@ export const english = {
   无断言记录: "No assertion records",
   留空使用默认目录: "Leave blank for the default folder",
   留空使用默认项目名: "Leave blank for the default name",
-  "请输入本机绝对路径，或选择位置。": "Enter an absolute path or choose a folder.",
+  "请输入本机绝对路径，或选择位置。":
+    "Enter an absolute path or choose a folder.",
   重新读取项目列表: "Reload project list",
   "已核对，开始新的创建": "Verified. Start a new project",
   查看完整记录: "View full record",
@@ -2052,19 +2105,22 @@ export const english = {
   选择预设颜色: "Choose a preset color",
   删除接口状态: "Delete API status",
   取消编辑状态: "Cancel status edit",
-  "请输入 HEX 颜色，例如 #7354cc 或 #7354cc80": "Enter a hex color such as #7354cc or #7354cc80.",
-  "选择状态颜色": "Choose status color",
-  "当前颜色": "Current color",
-  "饱和度与明度": "Saturation and brightness",
-  "色相": "Hue",
-  "不透明度": "Opacity",
-  "颜色格式": "Color format",
-  "颜色值": "Color value",
-  "更多接口操作": "More request actions",
+  "请输入 HEX 颜色，例如 #7354cc 或 #7354cc80":
+    "Enter a hex color such as #7354cc or #7354cc80.",
+  选择状态颜色: "Choose status color",
+  当前颜色: "Current color",
+  饱和度与明度: "Saturation and brightness",
+  色相: "Hue",
+  不透明度: "Opacity",
+  颜色格式: "Color format",
+  颜色值: "Color value",
+  更多接口操作: "More request actions",
   "最多可保存 100 个状态": "You can save up to 100 statuses.",
   "新建接口使用默认状态。": "New APIs use the default status.",
-  "删除非默认状态后，相关接口会切换到默认状态。": "APIs using a deleted status switch to the default.",
-  "使用此状态的接口将切换到默认状态。": "APIs using this status will switch to the default.",
+  "删除非默认状态后，相关接口会切换到默认状态。":
+    "APIs using a deleted status switch to the default.",
+  "使用此状态的接口将切换到默认状态。":
+    "APIs using this status will switch to the default.",
   请输入状态名称: "Enter status name",
   取消新建状态: "Cancel new status",
   字段: "Field",
@@ -2078,7 +2134,6 @@ export const english = {
   添加组合分支: "Add branch",
   分支类型: "Branch type",
   此分组没有可选资源: "No selectable resources in this group",
-  其他资源: "Other resources",
   导出范围: "Export scope",
   整项目导出: "Full project export",
   "已选择 {count} 项": "{count} selected",

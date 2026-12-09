@@ -139,12 +139,10 @@ export function createFieldSampler(
     return min + Math.floor(random() * (max - min + 1));
   };
   const pick = (values) => values[integer(0, values.length - 1)];
-  const word = (length) => {
+  const word = (length, alphabet = "abcdefghijklmnopqrstuvwxyz") => {
     if (!Number.isInteger(length) || length < 0 || length > 1000)
       throw Error("Mock字符串长度须为0–1000");
-    return Array.from({ length }, () =>
-      pick("abcdefghijklmnopqrstuvwxyz"),
-    ).join("");
+    return Array.from({ length }, () => pick(alphabet)).join("");
   };
   const generate = (spec, schema) => {
     if (Object.hasOwn(spec, "literal")) return structuredClone(spec.literal);
@@ -209,6 +207,8 @@ export function createFieldSampler(
     if (name === "url") return "https://example.test/" + word(8);
     if (name === "ip") return "192.0.2." + integer(1, 254);
     if (name === "boolean") return random() >= 0.5;
+    if (name === "string" && args.length === 2)
+      return word(args[1], [...args[0]]);
     if (name === "word" || name === "string")
       return word(
         args[0] ??
@@ -415,8 +415,12 @@ export function sampleProjectSchema(project, schema) {
       {
         valueForField,
         explicitValueForField: (name, node) =>
-          typeof node["x-schema-mock"] === "string" && node["x-schema-mock"].trim()
-            ? valueForField(name, { ...node, mock: node["x-schema-mock"].trim() })
+          typeof node["x-schema-mock"] === "string" &&
+          node["x-schema-mock"].trim()
+            ? valueForField(name, {
+                ...node,
+                mock: node["x-schema-mock"].trim(),
+              })
             : undefined,
       },
     );

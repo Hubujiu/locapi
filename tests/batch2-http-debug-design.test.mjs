@@ -97,9 +97,15 @@ test("Batch 2 · network-timing reports real HTTP/HTTPS phases, IP literal skip,
   assert.equal(freshHttp.timing.phases.tls.status, "not_applicable");
   assert.equal(freshHttp.timing.phases.tls.reason, "no_tls");
   assert.equal(freshHttp.timing.phases.ttfb.status, "measured");
-  assert.ok(freshHttp.timing.phases.ttfb.durationMs >= 15, `expected ttfb >= 15ms, got ${freshHttp.timing.phases.ttfb.durationMs}`);
+  assert.ok(
+    freshHttp.timing.phases.ttfb.durationMs >= 15,
+    `expected ttfb >= 15ms, got ${freshHttp.timing.phases.ttfb.durationMs}`,
+  );
   assert.equal(freshHttp.timing.phases.download.status, "measured");
-  assert.ok(freshHttp.timing.phases.download.durationMs >= 10, `expected download >= 10ms, got ${freshHttp.timing.phases.download.durationMs}`);
+  assert.ok(
+    freshHttp.timing.phases.download.durationMs >= 10,
+    `expected download >= 10ms, got ${freshHttp.timing.phases.download.durationMs}`,
+  );
   assert.equal(freshHttp.duration, freshHttp.timing.totalMs);
   assert.ok(
     freshHttp.timing.totalMs >=
@@ -180,11 +186,23 @@ test("Batch 2 · network-timing reports real HTTP/HTTPS phases, IP literal skip,
 
   // 5. Presentation helper formats all phase states cleanly
   const freshRows = httpTimingRows(freshHttp.timing);
-  assert.equal(freshRows.find((r) => r.key === "dns").valueText, "未发生（IP 直连）");
-  assert.equal(freshRows.find((r) => r.key === "tls").valueText, "未发生（无 TLS）");
+  assert.equal(
+    freshRows.find((r) => r.key === "dns").valueText,
+    "未发生（IP 直连）",
+  );
+  assert.equal(
+    freshRows.find((r) => r.key === "tls").valueText,
+    "未发生（无 TLS）",
+  );
   const reusedRows = httpTimingRows(reusedHttps.timing);
-  assert.equal(reusedRows.find((r) => r.key === "connect").valueText, "未发生（复用连接）");
-  assert.equal(reusedRows.find((r) => r.key === "tls").valueText, "未发生（复用连接）");
+  assert.equal(
+    reusedRows.find((r) => r.key === "connect").valueText,
+    "未发生（复用连接）",
+  );
+  assert.equal(
+    reusedRows.find((r) => r.key === "tls").valueText,
+    "未发生（复用连接）",
+  );
 });
 
 test("Batch 2 · cookie-capture independently captures response cookies without auto-sending and persists across restart", async (t) => {
@@ -209,7 +227,9 @@ test("Batch 2 · cookie-capture independently captures response cookies without 
       "content-type": "application/json",
       "set-cookie": "ignored_cookie=nope; Path=/",
     });
-    res.end(JSON.stringify({ ok: true, sawCookie: req.headers.cookie ?? null }));
+    res.end(
+      JSON.stringify({ ok: true, sawCookie: req.headers.cookie ?? null }),
+    );
   });
   const targetPort = await listen(target);
   t.after(() => closeServer(target));
@@ -252,13 +272,17 @@ test("Batch 2 · cookie-capture independently captures response cookies without 
   assert.equal(seeded.data.cookies.length, 1);
 
   // Enable ONLY captureEnabled (auto-send enabled stays false)
-  const configured = await wb.api(`/api/projects/${project.id}/cookies`, "POST", {
-    environmentId: devEnvId,
-    operation: "configure",
-    enabled: false,
-    captureEnabled: true,
-    expectedRevision: seeded.data.revision,
-  });
+  const configured = await wb.api(
+    `/api/projects/${project.id}/cookies`,
+    "POST",
+    {
+      environmentId: devEnvId,
+      operation: "configure",
+      enabled: false,
+      captureEnabled: true,
+      expectedRevision: seeded.data.revision,
+    },
+  );
   assert.equal(configured.status, 200);
   assert.equal(configured.data.enabled, false);
   assert.equal(configured.data.captureEnabled, true);
@@ -396,7 +420,12 @@ test("Batch 2 · http-response-code generates multi-language models from nested 
   const py = await generatePythonModel({
     schema: responseSchema,
     name: "OrderResponse",
-    options: { version: "3.7", classesOnly: false, pythonNames: true, pydantic: true },
+    options: {
+      version: "3.7",
+      classesOnly: false,
+      pythonNames: true,
+      pydantic: true,
+    },
   });
   assert.match(py, /class OrderResponse\(BaseModel\)/);
   assert.match(py, /class Address\(BaseModel\)/);
@@ -471,7 +500,10 @@ test("Batch 2 · http-response-code generates multi-language models from nested 
       annotations: true,
     },
   });
-  assert.ok(javaFiles.length >= 3, "expected multiple Java model classes for nested types");
+  assert.ok(
+    javaFiles.length >= 3,
+    "expected multiple Java model classes for nested types",
+  );
   assert.ok(javaFiles.some((f) => f.name === "OrderResponse.java"));
   assert.ok(javaFiles.some((f) => f.name === "Address.java"));
   assert.ok(javaFiles.some((f) => f.name === "Money.java"));
@@ -488,7 +520,10 @@ test("Batch 2 · send-save-example saves one-shot response without overwriting e
   assert.equal(req.examples.length, 1);
   assert.equal(req.examples[0].name, "成功");
   assert.equal(req.examples[0].status, 200);
-  assert.equal(req.examples[0].headers["content-type"], "application/json; charset=utf-8");
+  assert.equal(
+    req.examples[0].headers["content-type"],
+    "application/json; charset=utf-8",
+  );
 
   // Second one-shot capture creates a distinct example instead of overwriting the first
   const idx2 = captureOnceResponseExample(req, {
@@ -513,9 +548,16 @@ test("Batch 2 · send-save-example saves one-shot response without overwriting e
 
   // Network error / cancelled / binary responses return -1 without mutating examples
   assert.equal(captureOnceResponseExample(req, { error: "ECONNREFUSED" }), -1);
-  assert.equal(captureOnceResponseExample(req, { status: 200, cancelled: true, body: "" }), -1);
   assert.equal(
-    captureOnceResponseExample(req, { status: 200, body: "", rawBodyBase64: "AAAA" }),
+    captureOnceResponseExample(req, { status: 200, cancelled: true, body: "" }),
+    -1,
+  );
+  assert.equal(
+    captureOnceResponseExample(req, {
+      status: 200,
+      body: "",
+      rawBodyBase64: "AAAA",
+    }),
     -1,
   );
   assert.equal(req.examples.length, 3);

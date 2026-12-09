@@ -101,8 +101,13 @@ function sourceEntries(responses) {
         const bodyEncoding = descriptor?.[encodingKey];
         let body;
         if (isJsonResponseType(type)) body = JSON.stringify(value, null, 2);
-        else if (isTextResponseType(type) && typeof value === "string") body = value;
-        else if (isBinaryResponseType(type) && bodyEncoding === "base64" && typeof value === "string")
+        else if (isTextResponseType(type) && typeof value === "string")
+          body = value;
+        else if (
+          isBinaryResponseType(type) &&
+          bodyEncoding === "base64" &&
+          typeof value === "string"
+        )
           body = value;
         else
           throw Error("此响应示例媒体类型或值暂不支持；文字/XML示例须为字符串");
@@ -233,7 +238,10 @@ export function appendResponseExamples(
     if (isBinaryResponseType(type) && example.bodyEncoding !== "base64")
       throw Error("二进制响应示例需要明确的 Base64 编码");
     if (example.bodyEncoding !== undefined)
-      validateMockResponse({ ...example, body, status: Number(status) }, { allowInformational: true });
+      validateMockResponse(
+        { ...example, body, status: Number(status) },
+        { allowInformational: true },
+      );
     let original;
     if (managed && example.openapiExampleSource !== undefined) {
       if (!object(example.openapiExampleSource))

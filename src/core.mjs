@@ -744,8 +744,7 @@ export function normalizeRequest(r = {}) {
   if (r.httpVersion !== undefined && !["1.1", "2"].includes(r.httpVersion))
     throw Error("不支持的HTTP协议版本");
   const method = String(r.method || "GET").toUpperCase();
-  if (!endpointMethods.includes(method))
-    throw Error("不支持的 HTTP 方法");
+  if (!endpointMethods.includes(method)) throw Error("不支持的 HTTP 方法");
   if (r.folder !== undefined && typeof r.folder !== "string")
     throw Error("目录名称必须为字符串");
   const url = String(r.url || "");
@@ -864,7 +863,9 @@ export function normalizeRequest(r = {}) {
       ? {}
       : { nativeMock: normalizeNativeMock(r.nativeMock) }),
     mockRules: r.mockRules || [],
-    ...(r.mockConfig === undefined ? {} : { mockConfig: normalizeMockConfig(r.mockConfig) }),
+    ...(r.mockConfig === undefined
+      ? {}
+      : { mockConfig: normalizeMockConfig(r.mockConfig) }),
     schema: r.schema ?? {},
     responses: r.responses || [],
     openapiOperation: r.openapiOperation || {},
@@ -2347,23 +2348,20 @@ export function importDocument(doc, options = {}) {
             : doc.security;
           const localServer = openAPIServerURL(op.servers, item.servers);
           const endpoint = swaggerPrefix + path;
-          const inlineBase = swaggerPath
-            ? ((swaggerPath.host
-                ? (serverOverride?.inlineBase ?? defaultSwaggerHost)
-                : undefined) ?? "{{baseUrl}}")
-            : (serverOverride?.inlineBase ??
-              openAPIServerURL(doc.servers) ??
-              base);
-          const resolvedUrl =
-            localServer !== undefined
-              ? localServer + endpoint
-              : serverOverride?.serviceId
-                ? endpoint
-                : inlineBase + endpoint;
           const boundServiceId =
             localServer === undefined && serverOverride?.serviceId
               ? serverOverride.serviceId
               : "";
+          let requestBase = localServer ?? "";
+          if (localServer === undefined && !boundServiceId) {
+            requestBase = swaggerPath
+              ? ((swaggerPath.host
+                  ? (serverOverride?.inlineBase ?? defaultSwaggerHost)
+                  : undefined) ?? "{{baseUrl}}")
+              : (serverOverride?.inlineBase ??
+                openAPIServerURL(doc.servers) ??
+                base);
+          }
           return normalizeRequest({
             ...(Array.isArray(selectedSecurity) && selectedSecurity.length === 0
               ? { inheritAuth: false }
@@ -2371,7 +2369,7 @@ export function importDocument(doc, options = {}) {
             name: op.summary || op.operationId || path,
             sourceOperationId: op.operationId || "",
             method,
-            url: resolvedUrl,
+            url: requestBase + endpoint,
             ...(boundServiceId ? { serviceId: boundServiceId } : {}),
             openapiOperation: structuredClone({
               ...(swagger ? swagger.operation : op),
@@ -3244,10 +3242,12 @@ export function prepareLiteralHTTPExport(
 }
 
 export function toCurl(input, options = {}) {
-  const { request: r, url, headers, multipart } = prepareLiteralHTTPExport(
-    input,
-    options,
-  );
+  const {
+    request: r,
+    url,
+    headers,
+    multipart,
+  } = prepareLiteralHTTPExport(input, options);
   const quote = (value) => "'" + String(value).replaceAll("'", "'\\''") + "'";
   const emptyMultipart =
     !multipart &&
@@ -3913,7 +3913,10 @@ export function importIntoProject(
       mergedOpenAPIEnvironments = structuredClone(project.environments || []);
       if (serverOption.mode === "services") {
         const createdServices = selected.map((candidate) => ({
-          id: openAPIServerStableId("srv", `${candidate.url}\0${candidate.name}`),
+          id: openAPIServerStableId(
+            "srv",
+            `${candidate.url}\0${candidate.name}`,
+          ),
           name: candidate.name,
           url: candidate.url,
           index: candidate.index,
@@ -3943,8 +3946,7 @@ export function importIntoProject(
             ? original.info.title.trim()
             : "";
         const sharedName = (
-          serverOption.serviceName ||
-          (title ? `${title} 服务` : "OpenAPI 服务")
+          serverOption.serviceName || (title ? `${title} 服务` : "OpenAPI 服务")
         ).slice(0, 200);
         const sharedId = openAPIServerStableId(
           "srv",
@@ -3973,7 +3975,9 @@ export function importIntoProject(
             (e) => e.id === envEntry.id,
           );
           if (existingEnv && !isDeepStrictEqual(existingEnv, envEntry))
-            throw Error("OpenAPI 环境标识冲突，请导入新项目: " + candidate.name);
+            throw Error(
+              "OpenAPI 环境标识冲突，请导入新项目: " + candidate.name,
+            );
           if (!existingEnv) mergedOpenAPIEnvironments.push(envEntry);
         }
         openAPIServerBinding = { serviceId: sharedId };
@@ -4129,7 +4133,8 @@ export function importIntoProject(
     ];
   if (importedComponents) project.openapiComponents = mergedComponents;
   if (mergedOpenAPIServers) project.servers = mergedOpenAPIServers;
-  if (mergedOpenAPIEnvironments) project.environments = mergedOpenAPIEnvironments;
+  if (mergedOpenAPIEnvironments)
+    project.environments = mergedOpenAPIEnvironments;
   if (legacy)
     project.folders = [
       ...new Set([...(project.folders || []), ...legacy.folders]),

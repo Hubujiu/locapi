@@ -10,19 +10,19 @@ The implementation is independent from cURL/code-example literal-body preparatio
 
 ## Positive subset
 
-- HTTP GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS, literal HTTP(S) URL without colon-leading path segments (URL templates are rejected), folder hierarchy including selected empty folders, names and descriptions.
-- Preserve saved request sequence and folder order. If nesting would reorder the flat saved request sequence, reject rather than silently reorder. Root requests and folder requests cannot always be interleaved in a Collection tree.
+- HTTP GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS with literal HTTP(S) URLs or a leading base URL variable. Structured URLs can carry query rows and path parameters such as `/{id}`. Inline query strings and separate query rows are supported individually.
+- Preserve request order within each folder. Insert populated folders at their first request and append selected empty folders in project order. Collection folders keep their names and descriptions.
 - Unique ordinary header names, values and disabled state; no framing/connection-control headers. Literal Authorization/Cookie headers may contain saved credentials.
-- No body, or raw text with an explicit enabled non-template Content-Type. Raw is emitted as mode raw with text language and its existing Content-Type; content is not parsed, reformatted, or inferred as JSON. Empty raw remains raw. JSON bodyType, including empty JSON, is outside this first slice.
-- No-auth is emitted explicitly; no acquisition, interpolation, script execution, remote request or local file read occurs during export.
+- Empty requests, JSON, raw text with explicit media or an imported Postman raw media policy, URL-encoded forms and multipart text fields. Static JSON is validated and its text is preserved. Empty JSON uses the request runner's default object.
+- No-auth, Basic, Bearer and API key authentication. Export preserves credential strings and placeholders without acquisition, interpolation, script execution, remote requests or local file reads.
 
-Unsupported or unknown behavior rejects the entire artifact: configured inheritance/shared settings, authentication objects, scripts/tasks, dynamic fields and builtins, query/path/cookie tables, service bindings, schemas/assertions/extractions/examples/mock definitions, protocol resources, custom TLS/proxy/timeout, multipart/binary/JSON body modes, ambiguous URLs/header duplicates, unrecognized request/project fields and unsupported selected resources. Default inactive canonical fields are accepted; inherit booleans alone do not introduce shared behavior when configuration is empty.
+The converter rejects configured inheritance and shared settings, unsupported auth helpers, scripts and tasks, dynamic transforms and builtins, cookie tables, service bindings, schemas, assertions, extractions, examples, mocks, protocol resources, custom TLS/proxy/timeout, binary bodies, file uploads, ambiguous URLs, duplicate header names and unknown definitions. It accepts canonical defaults and inert inheritance switches when shared configuration is empty.
 
 ## Credentials and omitted configuration
 
 This is NOT a redacted sharing document. Selected URL, header and raw-body strings can contain saved credentials. Export returns those exact strings; preview omits the document and warns about credential exposure without echoing values.
 
-Environment/global variable VALUES are never automatically copied into Collection variables or substituted into request strings. Ordinary placeholders in header values/raw bodies remain literal; all URL templates are rejected. Explicit environment/globals selection as the export target rejects. For all/HTTP selections, the dependency graph may include environments/global configuration for validation and confirmation. `omittedConfiguration.environments` identifies omitted environment IDs, `globalVariables` indicates omitted nonempty global values, and `independentlyReplayable` is always false. The preview explicitly distinguishes confirmed graph dependencies from serialized Collection content. It does not promise an environment exporter or silently supply a default environment; the recipient must separately provide required variable values.
+The collection retains literal variable references. The recipient supplies their values separately. For all/HTTP selections, the dependency graph may include environments and global configuration for validation and confirmation. `omittedConfiguration.environments` identifies omitted environment IDs, `globalVariables` indicates omitted nonempty global values, and `independentlyReplayable` is always false. The preview lists these dependencies separately from the collection contents.
 
 Plans, execution history, load receipts, protocol evidence, request history and trash are omitted by the existing definition selection projection, never copied from a backup. Configured unsupported resources are not silently serialized or discarded as successful conversion.
 
@@ -44,6 +44,4 @@ The optional `scripts/verify-postman-definition-sdk.mjs` accepts only an explici
 
 ## Colon path round-trip correction
 
-Review reproduced a real semantic defect: a literal `/:id.json` in a canonical URL was exported, then the Postman importer interpreted it as a path variable rather than a literal path. This changes the request target. The exporter now rejects every colon-leading path segment before returning a document, including segments in the unnormalized raw URL. It also rejects all URL templates: without resolving values, this slice cannot prove their eventual path/authority shape or cross-tool interpretation. This is a deliberate compatibility restriction, not a fixture adjustment. Header/raw-body placeholders remain supported. Literal encoded colon `%3A` is separately wire-tested and not treated as a path variable.
-
-The regression retains the old emitted shape as a synthetic counterexample and observes differing loopback targets after import; it then verifies the new exporter refuses that source without sending anything. Positive source and reimported requests now use a static URL and an explicit raw-body variable, preserving the supported variable workflow without claiming URL-template support.
+A literal colon-leading segment such as `/:id.json` changes meaning when Postman interprets it as a variable. The converter rejects these literal segments in the saved URL and emits Postman path variables only for explicitly bound segments such as `/{id}.json`. Loopback tests verify the refusal and confirm that an encoded colon such as `%3A` round-trips as a literal path.

@@ -31,8 +31,7 @@ export function normalizeTagName(value) {
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > MAX_TAG_LENGTH)
     throw Error(`标签名称须为 1 至 ${MAX_TAG_LENGTH} 个字符`);
-  if (/[\x00-\x1f\x7f]/.test(trimmed))
-    throw Error("标签名称不能包含控制字符");
+  if (/[\x00-\x1f\x7f]/.test(trimmed)) throw Error("标签名称不能包含控制字符");
   return trimmed;
 }
 
@@ -129,14 +128,23 @@ export async function recordDocumentVersion(
   root,
   projectId,
   documentId,
-  { title, content, source = "save", note = "", tag = "", onlyIfChanged = false } = {},
+  {
+    title,
+    content,
+    source = "save",
+    note = "",
+    tag = "",
+    onlyIfChanged = false,
+  } = {},
 ) {
   if (typeof title !== "string" || typeof content !== "string")
     throw Error("文档版本必须包含字符串标题与正文");
   if (Buffer.byteLength(content, "utf8") > MAX_CONTENT_BYTES)
     throw Error("单版文档正文超过 4MiB 上限");
   const normalizedSource = VALID_SOURCES.has(source) ? source : "save";
-  const normalizedNote = String(note ?? "").trim().slice(0, 200);
+  const normalizedNote = String(note ?? "")
+    .trim()
+    .slice(0, 200);
   const initialTag = tag ? normalizeTagName(tag) : "";
 
   const file = versionFile(root, projectId, documentId);
@@ -157,8 +165,10 @@ export async function recordDocumentVersion(
     const now = new Date().toISOString();
     const versionNumber = Number.isSafeInteger(state.nextVersionNumber)
       ? state.nextVersionNumber
-      : state.versions.reduce((max, item) => Math.max(max, item.version || 0), 0) +
-        1;
+      : state.versions.reduce(
+          (max, item) => Math.max(max, item.version || 0),
+          0,
+        ) + 1;
     const entry = {
       id: randomUUID(),
       version: versionNumber,
@@ -200,7 +210,12 @@ export async function syncProjectDocumentVersions(root, projectId, documents) {
   }
 }
 
-export async function listDocumentVersions(root, projectId, documentId, options = {}) {
+export async function listDocumentVersions(
+  root,
+  projectId,
+  documentId,
+  options = {},
+) {
   const file = versionFile(root, projectId, documentId);
   const state = await readStoreUnlocked(file, projectId, documentId);
   const tagFilter =
@@ -220,7 +235,12 @@ export async function listDocumentVersions(root, projectId, documentId, options 
   };
 }
 
-export async function getDocumentVersion(root, projectId, documentId, versionId) {
+export async function getDocumentVersion(
+  root,
+  projectId,
+  documentId,
+  versionId,
+) {
   if (typeof versionId !== "string" || !versionId.trim())
     throw Error("文档版本 ID 无效");
   const file = versionFile(root, projectId, documentId);

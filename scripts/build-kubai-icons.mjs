@@ -45,10 +45,13 @@ const CUSTOM_ICONS = {
     label: "最大化",
     key: "square",
     draw: () => [
-      line("M7 4H17A3 3 0 0 1 20 7V17A3 3 0 0 1 17 20H7A3 3 0 0 1 4 17V7A3 3 0 0 1 7 4Z", {
-        n: "frame",
-        role: P,
-      }),
+      line(
+        "M7 4H17A3 3 0 0 1 20 7V17A3 3 0 0 1 17 20H7A3 3 0 0 1 4 17V7A3 3 0 0 1 7 4Z",
+        {
+          n: "frame",
+          role: P,
+        },
+      ),
     ],
   },
   "tag-plus": tidy(notched(badge(ALL.tag, "plus", { label: "添加标签" }))),

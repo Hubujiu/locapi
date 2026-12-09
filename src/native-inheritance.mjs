@@ -749,9 +749,13 @@ export function resolveNativeInheritance(
   }
   result.auth = structuredClone(effectiveAuth);
   for (const kind of kinds) {
-    const merged = mergeParameterLayers(kind, layers.map((layer) => ({
-      rows: layer[kind] || [], activeOverrides: true,
-    })));
+    const merged = mergeParameterLayers(
+      kind,
+      layers.map((layer) => ({
+        rows: layer[kind] || [],
+        activeOverrides: true,
+      })),
+    );
     result[kind] = structuredClone(merged.map(({ row }) => row));
   }
   delete result.nativeInheritance;

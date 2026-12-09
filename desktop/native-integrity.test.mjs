@@ -17,6 +17,7 @@ test("the actual native window bundles NSH views and cannot pull in the browser 
     write: false,
     format: "esm",
     platform: "neutral",
+    mainFields: ["module", "main"],
     jsx: "preserve",
     external: ["nsh", "nsh/*"],
     loader: { ".png": "dataurl" },

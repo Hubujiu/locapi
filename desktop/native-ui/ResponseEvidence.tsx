@@ -38,10 +38,11 @@ const unsentSections = [
   ["path", "Path", "未定义路径参数"],
   ["body", "Body", "未定义请求体"],
 ];
-export function ResultLiteral(p: { value: unknown }) {
+export function ResultLiteral(p: { value: unknown; id?: string; label?: string }) {
   return (
     <CodePreview
-      label="详情"
+      id={p.id}
+      label={p.label ?? "详情"}
       value={typeof p.value === "string" ? p.value : (JSON.stringify(p.value, null, 2) ?? "")}
       styles={{ content: { padding: 0 } }}
     />
@@ -287,7 +288,7 @@ export function CookieTable(p: { lines: string[] }) {
           </If>
         </View>
       }>
-        {() => <ResultLiteral value={p.lines} />}
+        {() => <ResultLiteral id="response-cookie-raw" label="原始 Cookie 值" value={p.lines} />}
       </If>
     </View>
   );
@@ -585,7 +586,7 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
           </View>
         </View>
       }>
-        {() => <ResultLiteral value={details} />}
+        {() => <ResultLiteral id="response-actual-raw" label="实际请求 JSON" value={details} />}
       </If>
     </View>
   );
@@ -783,7 +784,7 @@ export function AssertionResults(p: { checks: RecordData[] }) {
           </If>
         </View>
       }>
-        {() => <ResultLiteral value={p.checks} />}
+        {() => <ResultLiteral id="response-assertions-raw" label="原始断言结果" value={p.checks} />}
       </If>
     </View>
   );
@@ -931,6 +932,8 @@ export function ResponseEvidence(p: {
       );
     return (
       <ResultLiteral
+        id={"response-evidence-" + section}
+        label={section}
         value={
           section === "实时响应"
             ? typeof r.body === "string"

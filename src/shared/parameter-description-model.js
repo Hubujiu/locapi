@@ -30,7 +30,13 @@ export function descriptionList(rows) {
 }
 
 export const apipostDescriptionFields = [
-  "default_value", "field_type", "param_id", "remarks", "schema", "tmp_type", "value",
+  "default_value",
+  "field_type",
+  "param_id",
+  "remarks",
+  "schema",
+  "tmp_type",
+  "value",
 ];
 
 export function validateApipostDescriptionFields(fields) {
@@ -39,8 +45,13 @@ export function validateApipostDescriptionFields(fields) {
     if (key === "schema") {
       descriptionRecord(value, ["type", "default", "enum", "examples"]);
       for (const [name, part] of Object.entries(value)) {
-        const values = name === "enum" || name === "examples" ? descriptionList(part) : [part];
-        if (values.some((item) => typeof item !== "string" || item.length > 8000))
+        const values =
+          name === "enum" || name === "examples"
+            ? descriptionList(part)
+            : [part];
+        if (
+          values.some((item) => typeof item !== "string" || item.length > 8000)
+        )
           throw Error("Apipost 参数说明的 Schema 字段无效");
       }
     } else if (typeof value !== "string" || value.length > 8000) {

@@ -7,7 +7,8 @@ export function formatFieldName(key, naming) {
   if (!words) return key;
   const [first, ...rest] = words.map((word) => word.toLowerCase());
   if (naming === "snake") return [first, ...rest].join("_");
-  const capitalized = (word) => word.replace(/^./u, (letter) => letter.toUpperCase());
+  const capitalized = (word) =>
+    word.replace(/^./u, (letter) => letter.toUpperCase());
   if (naming === "pascal") return [first, ...rest].map(capitalized).join("");
   return first + rest.map(capitalized).join("");
 }

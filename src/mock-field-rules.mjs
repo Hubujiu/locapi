@@ -151,11 +151,11 @@ export function expression(source) {
   } catch {
     throw Error("Mock参数使用JSON字面量，字符串使用双引号");
   }
-  const max = ["integer", "natural"].includes(name)
+  const max = ["integer", "natural", "string"].includes(name)
     ? 2
     : name === "float"
       ? 4
-      : ["word", "string", "date", "datetime"].includes(name)
+      : ["word", "date", "datetime"].includes(name)
         ? 1
         : 0;
   if (
@@ -181,12 +181,16 @@ export function expression(source) {
     )
       throw Error("Mock小数位须为0–6");
   }
-  if (
-    ["word", "string"].includes(name) &&
-    args.length &&
-    (!Number.isInteger(args[0]) || args[0] < 0 || args[0] > 1000)
-  )
-    throw Error("Mock字符串长度须为0–1000");
+  if (["word", "string"].includes(name) && args.length) {
+    const [pool, length] = args.length === 2 ? args : [undefined, args[0]];
+    if (
+      args.length === 2 &&
+      (typeof pool !== "string" || !pool || !pool.isWellFormed())
+    )
+      throw Error("Mock字符池须为非空文本");
+    if (!Number.isInteger(length) || length < 0 || length > 1000)
+      throw Error("Mock字符串长度须为0–1000");
+  }
   if (
     ["date", "datetime"].includes(name) &&
     args.length &&

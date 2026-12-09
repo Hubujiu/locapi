@@ -37,7 +37,9 @@ export function createHttpTimingTracker({
     const alreadyConnected =
       reused === true ||
       (!socket.connecting &&
-        Boolean(socket.remoteAddress || (isHttps && socket.authorized !== undefined)));
+        Boolean(
+          socket.remoteAddress || (isHttps && socket.authorized !== undefined),
+        ));
     if (alreadyConnected) {
       reusedConnection = true;
       return;

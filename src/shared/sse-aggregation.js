@@ -85,7 +85,8 @@ function processOpenAIFrame(entry, eventName, raw, state) {
   }
   const parsed = parseJSON(trimmed);
   if (parsed === undefined) {
-    if (eventName === "error") pushError(state.errors, entry, eventName, trimmed, raw);
+    if (eventName === "error")
+      pushError(state.errors, entry, eventName, trimmed, raw);
     return;
   }
   if (
@@ -196,7 +197,8 @@ function processGeminiFrame(entry, eventName, raw, state) {
   }
   const parsed = parseJSON(trimmed);
   if (parsed === undefined) {
-    if (eventName === "error") pushError(state.errors, entry, eventName, trimmed, raw);
+    if (eventName === "error")
+      pushError(state.errors, entry, eventName, trimmed, raw);
     return;
   }
   if (eventName === "error") {
@@ -204,7 +206,8 @@ function processGeminiFrame(entry, eventName, raw, state) {
     return;
   }
   if (Array.isArray(parsed)) {
-    for (const item of parsed) processGeminiChunk(entry, eventName, item, raw, state);
+    for (const item of parsed)
+      processGeminiChunk(entry, eventName, item, raw, state);
   } else {
     processGeminiChunk(entry, eventName, parsed, raw, state);
   }
@@ -215,7 +218,8 @@ function processClaudeFrame(entry, eventName, raw, state) {
   if (!trimmed) return;
   const parsed = parseJSON(trimmed);
   if (parsed === undefined) {
-    if (eventName === "error") pushError(state.errors, entry, eventName, trimmed, raw);
+    if (eventName === "error")
+      pushError(state.errors, entry, eventName, trimmed, raw);
     return;
   }
   const kind = String(parsed?.type || eventName);
@@ -264,7 +268,8 @@ function processOllamaFrame(entry, eventName, raw, state) {
   if (!trimmed) return;
   const parsed = parseJSON(trimmed);
   if (parsed === undefined) {
-    if (eventName === "error") pushError(state.errors, entry, eventName, trimmed, raw);
+    if (eventName === "error")
+      pushError(state.errors, entry, eventName, trimmed, raw);
     return;
   }
   if (eventName === "error" || parsed?.error) {
@@ -287,10 +292,7 @@ function processOllamaFrame(entry, eventName, raw, state) {
   }
 }
 
-export function aggregateSSEEvents(
-  events,
-  { format = "raw", path = "" } = {},
-) {
+export function aggregateSSEEvents(events, { format = "raw", path = "" } = {}) {
   const list = Array.isArray(events) ? events : [];
   if (format === "raw") {
     const text = list.map(eventDataOf).join("");

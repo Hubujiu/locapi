@@ -73,3 +73,36 @@ final result: blocked (whole-product pixel equivalence); HTTP geometry slice ver
 - Capture correction: filling the body had left the textarea scrolled to its last line, clipping the opening brace. Both overlay and textarea scroll positions are now reset before capture; this is capture-state normalization, not a pixel rewrite.
 - Remaining P2: URL width differs because Local API retains its dedicated cURL control, plus additional protocol, assertion, extraction, visualization and script capabilities. Original branding/icons are intentionally retained. Source has five sample requests while the isolated implementation fixture has one; status choices and project-tree content are not identical. A whole-image changed-pixel score includes these content differences and must not be reported as a pure style score or pass threshold.
 - Dark implementation capture is a regression check only. No native dark screenshot was provided to this slice, so dark-source fidelity is unverified. Other screens and post-send HTTP states remain outside this verified slice. No whole-product parity or release completion is claimed.
+
+## Windows Raw 请求体检查 — 2026-12-08
+
+final result: passed
+
+- 对照用户附件第 2、3 张的默认态和悬停态，以及 Windows 参考应用的可视化编辑、字段描述、更多菜单和查找面板。附件为 982 × 395 和 948 × 41 像素。Windows 实现截图为 1280 × 900 和 715 × 620 像素，分别对应同尺寸的测试视口。对照图裁切组件区域，保持原像素尺寸。证据保存在 `%TEMP%/local-api-raw-body-qa-1a2545/`，并排图为 `comparison.png`。
+- 两个入口使用相同的 41 px 工具栏、12 px 等宽正文、16 px 行高和参数助手。对照检查了字号、间距、按钮文案、图标和焦点。蓝色配色、原生图标及 Schema 表格沿用 Local API；参考截图的正文为空，验证截图使用含注释的测试正文。
+- 首轮实窗发现提取窗口底部截到最后一行，且宽屏编辑区偏矮。增高窗口内容区和宽屏默认请求体后，复核了 `descriptions.png`、`raw-idle.png`、`raw-hover.png` 和 `design-hover.png`。
+- Windows 原生交互通过。验证了注释提取、美化时保留大整数原文、简化、查找替换、Schema 保存和生成、预览与代码窗口、返回与取消，以及窄窗更多菜单和放大。参数助手、请求体类型键盘操作、响应搜索与分栏的相关回归也通过。
+
+## Windows 设计响应参数检查 — 2026-12-08
+
+final result: passed
+
+- 对照用户附件 `codex-clipboard-b003996f-65d7-4690-9f54-c3df79fcc44f.png` 和 `codex-clipboard-4aa77493-eaf6-454b-ba94-1807710ec0e1.png`。参考分别为 950 × 288 和 341 × 230 像素，Windows 窗口捕获为 1280 × 900 像素。按默认态和浮层打开态裁切对照，保持原像素尺寸。证据保存在 `%TEMP%/local-api-response-qa-1a2545/`，并排图为 `comparison.png`。
+- 核对了标签层级、表单文案、根行高度、输入框间距和浮层锚点。颜色、图标和焦点样式使用 Local API 的原生组件。首轮实窗中，响应体标签在工具栏里被挤到零宽。补足标签宽度后，`default.png` 和 `new-expectation.png` 里均可见「数据结构」和「示例」。
+- Windows 测试覆盖默认的 200/404 标签、JSON 根节点、浮层位置、状态码和格式选择、自定义媒体类型、Escape 取消、重复状态校验，以及确认后选中新期望。HTML 示例编辑和响应定义往返测试通过。独立的 XML 测试仍有一项断言失败，加载修改前的响应模型时同样复现。
+
+## Windows 设计页元数据检查 — 2026-12-08
+
+final result: passed
+
+- 将附件 `codex-clipboard-13de21c5-c88e-4976-8a68-97140b2671cc.png`（820 × 853 像素）和 Windows 实现（1280 × 900 像素）的头部区域并排截图，保留原像素尺寸。`%TEMP%/local-api-metadata-qa-1a2545/comparison.png` 使用带两个已配置属性及一个已选标签的样例。
+- 核对了目录、标签及第二排属性的对齐、尺寸、文字和下拉状态。使用 Local API 原生颜色与输入组件。默认项目未启用自定义属性，重新启动后的实际界面仅显示第一排。
+- Windows 原生测试核对了选目录、复用标签、键盘创建标签、移除标签、自定义属性更新及绑定服务在「请求选项」内保存。属性导入、目录树和批量标签相关回归通过。
+
+## Windows 请求参数表检查 — 2026-12-08
+
+final result: passed
+
+- 对照附件 `codex-clipboard-61200e9c-c2e6-45a0-bf1c-5bfbb4fe707a.png`（942 × 331 像素）与 1280 × 900 Windows 测试窗口。按组件区域原尺寸裁切，`%TEMP%/local-api-parameters-qa-1a2545/comparison.png` 展示了 Header 继承行、收起态和 Query。测试项目有全局与目录两种来源；实际默认项目没有配置公共 Header。
+- 核对了眼睛图标、显示状态、三列边界、字段类型与必填提示。设计和调试的 Header、Query 与 Body 表单共用参数表、单元格和批量编辑，使用 Local API 的控件和配色。路径联动与 Cookie 管理分别由各自入口处理。
+- Windows 原生测试验证了显隐只影响显示、同名覆盖、三处表格的行高、Query 批量编辑及切换设计和调试后的数据。目录继承、原生继承、URL Query、字典、Body 表单和 Cookie 的相关回归通过。最新构建已重启并在实际默认项目中验证眼睛按钮。

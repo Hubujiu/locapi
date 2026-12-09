@@ -45,7 +45,10 @@ test("HTTP proxy receives absolute URL and separate proxy authorization", async 
   assert.equal(received.headers.authorization, "Bearer origin-token");
   assert.match(received.headers["proxy-authorization"], /^Basic /);
   assert.equal(result.request.transportHeaders.host, received.headers.host);
-  assert.equal(result.request.transportHeaders["proxy-authorization"], undefined);
+  assert.equal(
+    result.request.transportHeaders["proxy-authorization"],
+    undefined,
+  );
 });
 
 test("HTTP1 request evidence preserves auto-generated headers for direct requests and redirects", async (t) => {
@@ -84,7 +87,9 @@ test("HTTP1 request evidence preserves auto-generated headers for direct request
   });
   assert.equal(explicit.request.headers.connection, "close");
   assert.equal(explicit.request.headers["content-length"], 1);
-  assert.deepEqual(explicit.request.transportHeaders, { host: new URL(base).host });
+  assert.deepEqual(explicit.request.transportHeaders, {
+    host: new URL(base).host,
+  });
 });
 test("HTTPS proxy CONNECT keeps target TLS validation and does not forward proxy credentials", async (t) => {
   let originHeaders;

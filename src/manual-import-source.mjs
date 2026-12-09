@@ -850,7 +850,10 @@ export function buildManualImportSourceGraph(input, context) {
       if (value?.serviceId) {
         for (const environment of environments) {
           const envObj = at(project, environment.paths[0]);
-          if (envObj?.serverUrls && Object.hasOwn(envObj.serverUrls, value.serviceId))
+          if (
+            envObj?.serverUrls &&
+            Object.hasOwn(envObj.serverUrls, value.serviceId)
+          )
             depend(node, environment);
         }
       }

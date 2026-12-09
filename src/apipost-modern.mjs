@@ -478,8 +478,8 @@ export function importModernApipost(
     (global.servers ?? []).map((s, i) => [String(s.server_id), servers[i].id]),
   );
   if (serverMap.size !== servers.length) throw Error("Apipost服务ID重复");
-  const defaultServer = serverMap.get("1") ||
-    (servers.length === 1 ? servers[0].id : undefined);
+  const defaultServer =
+    serverMap.get("1") || (servers.length === 1 ? servers[0].id : undefined);
   const environments = list(global.envs ?? [], "envs", 100).map((env) => {
     const urls = {};
     for (const item of list(env.server_list ?? [], "server_list", 100)) {
@@ -824,7 +824,8 @@ export function importModernApipost(
       (url.startsWith("/") || !url.includes("{{"))
     ) {
       if (!url.startsWith("/")) throw Error("Apipost相对接口路径无效");
-      const sourceId = node.server_id === undefined ? undefined : String(node.server_id);
+      const sourceId =
+        node.server_id === undefined ? undefined : String(node.server_id);
       serviceId = serverMap.get(sourceId);
       if (!serviceId && (sourceId === undefined || sourceId === "0")) {
         serviceId = defaultServer;

@@ -416,9 +416,8 @@ test("Batch 1.1 & 1.2: OpenAPI URL import + servers as services & environments +
   // Restart server and read back project
   await stop();
   app = await createApp({ root, port: 0 });
-  const reopenedSvc = (
-    await apiCall(app, `/api/projects/${projSvc.id}`, "GET")
-  ).data;
+  const reopenedSvc = (await apiCall(app, `/api/projects/${projSvc.id}`, "GET"))
+    .data;
   assert.equal(reopenedSvc.servers.length, 2);
   assert.equal(reopenedSvc.servers[0].name, "Primary Cluster");
   assert.equal(reopenedSvc.servers[1].name, "Backup Cluster");
@@ -449,9 +448,8 @@ test("Batch 1.1 & 1.2: OpenAPI URL import + servers as services & environments +
   assert.equal(savedSwitch.status, 200, JSON.stringify(savedSwitch));
   await stop();
   app = await createApp({ root, port: 0 });
-  const afterSwitch = (
-    await apiCall(app, `/api/projects/${projSvc.id}`, "GET")
-  ).data;
+  const afterSwitch = (await apiCall(app, `/api/projects/${projSvc.id}`, "GET"))
+    .data;
   assert.equal(afterSwitch.requests[0].serviceId, afterSwitch.servers[1].id);
   const runB = await apiCall(
     app,
@@ -505,9 +503,8 @@ test("Batch 1.1 & 1.2: OpenAPI URL import + servers as services & environments +
 
   await stop();
   app = await createApp({ root, port: 0 });
-  const reopenedEnv = (
-    await apiCall(app, `/api/projects/${projEnv.id}`, "GET")
-  ).data;
+  const reopenedEnv = (await apiCall(app, `/api/projects/${projEnv.id}`, "GET"))
+    .data;
   assert.equal(reopenedEnv.servers.length, 1);
   const primaryEnv = reopenedEnv.environments.find(
     (e) => e.name === "Primary Cluster",
@@ -593,10 +590,19 @@ test("Batch 1.3: Import Apifox, YApi, HAR, Insomnia (v4 & v5) and Apidoc through
                         },
                       },
                       responses: [
-                        { id: "r200", name: "OK", code: 200, contentType: "json" },
+                        {
+                          id: "r200",
+                          name: "OK",
+                          code: 200,
+                          contentType: "json",
+                        },
                       ],
                       responseExamples: [
-                        { responseId: "r200", name: "Created", data: '{"ok":true}' },
+                        {
+                          responseId: "r200",
+                          name: "Created",
+                          data: '{"ok":true}',
+                        },
                       ],
                     },
                   },
@@ -606,7 +612,10 @@ test("Batch 1.3: Import Apifox, YApi, HAR, Insomnia (v4 & v5) and Apidoc through
           },
         ],
         docCollection: [
-          { name: "Guides", items: [{ name: "Auth Guide", content: "# Auth\nBearer" }] },
+          {
+            name: "Guides",
+            items: [{ name: "Auth Guide", content: "# Auth\nBearer" }],
+          },
         ],
         schemaCollection: [
           {
@@ -706,7 +715,10 @@ test("Batch 1.3: Import Apifox, YApi, HAR, Insomnia (v4 & v5) and Apidoc through
               response: {
                 status: 201,
                 headers: [{ name: "Content-Type", value: "application/json" }],
-                content: { mimeType: "application/json", text: '{"created":true}' },
+                content: {
+                  mimeType: "application/json",
+                  text: '{"created":true}',
+                },
               },
             },
           ],
@@ -732,7 +744,12 @@ test("Batch 1.3: Import Apifox, YApi, HAR, Insomnia (v4 & v5) and Apidoc through
         __export_format: 4,
         resources: [
           { _id: "wrk_1", _type: "workspace", name: "Insomnia WS" },
-          { _id: "fld_1", _type: "request_group", parentId: "wrk_1", name: "Auth" },
+          {
+            _id: "fld_1",
+            _type: "request_group",
+            parentId: "wrk_1",
+            name: "Auth",
+          },
           {
             _id: "env_base",
             _type: "environment",
@@ -787,22 +804,47 @@ test("Batch 1.3: Import Apifox, YApi, HAR, Insomnia (v4 & v5) and Apidoc through
           description: "<p>Update member profile</p>",
           header: {
             fields: {
-              Header: [{ field: "X-Api-Key", type: "String", defaultValue: "k1", optional: false }],
+              Header: [
+                {
+                  field: "X-Api-Key",
+                  type: "String",
+                  defaultValue: "k1",
+                  optional: false,
+                },
+              ],
             },
           },
           parameter: {
             fields: {
               Parameter: [
                 { field: "memberId", type: "String", optional: false },
-                { field: "nickname", type: "String", defaultValue: "Bob", optional: false },
+                {
+                  field: "nickname",
+                  type: "String",
+                  defaultValue: "Bob",
+                  optional: false,
+                },
               ],
             },
-            examples: [{ title: "Req", type: "json", content: '{"nickname":"Bob"}' }],
+            examples: [
+              { title: "Req", type: "json", content: '{"nickname":"Bob"}' },
+            ],
           },
-          query: [{ field: "notify", type: "Boolean", defaultValue: "true", optional: true }],
+          query: [
+            {
+              field: "notify",
+              type: "Boolean",
+              defaultValue: "true",
+              optional: true,
+            },
+          ],
           success: {
             examples: [
-              { title: "Success 200", type: "json", content: 'HTTP/1.1 200 OK\n{"saved":true}' },
+              {
+                title: "Success 200",
+                type: "json",
+                content: 'HTTP/1.1 200 OK\n{"saved":true}',
+              },
             ],
           },
         },
@@ -855,9 +897,15 @@ test("Batch 1.3: Import Apifox, YApi, HAR, Insomnia (v4 & v5) and Apidoc through
       "POST",
       input,
     );
-    assert.equal(preview.status, 200, `${fx.format} preview: ${JSON.stringify(preview)}`);
+    assert.equal(
+      preview.status,
+      200,
+      `${fx.format} preview: ${JSON.stringify(preview)}`,
+    );
     assert.equal(preview.data.blockers.length, 0);
-    assert.ok(preview.data.items.some((item) => item.kind === "api" && item.sourceName));
+    assert.ok(
+      preview.data.items.some((item) => item.kind === "api" && item.sourceName),
+    );
 
     const applied = await apiCall(
       app,
@@ -865,7 +913,11 @@ test("Batch 1.3: Import Apifox, YApi, HAR, Insomnia (v4 & v5) and Apidoc through
       "POST",
       { input, token: preview.data.token },
     );
-    assert.equal(applied.status, 200, `${fx.format} apply: ${JSON.stringify(applied)}`);
+    assert.equal(
+      applied.status,
+      200,
+      `${fx.format} apply: ${JSON.stringify(applied)}`,
+    );
   }
 
   // Restart server and verify all 5 projects survived persistence intact
@@ -922,7 +974,9 @@ test("Batch 1.4: Apipost full directory tolerates known Markdown & default-zero 
   const indexFile = directory.files.find((f) => f.path === "apis/index.json");
   const indexObj = JSON.parse(indexFile.text);
   for (const item of indexObj.items) {
-    const recFile = directory.files.find((f) => f.path === `apis/${item.target_id}.json`);
+    const recFile = directory.files.find(
+      (f) => f.path === `apis/${item.target_id}.json`,
+    );
     const rec = JSON.parse(recFile.text);
     if (item.target_id === "doc_zero_sort") {
       item.sort = 4;
@@ -949,8 +1003,14 @@ test("Batch 1.4: Apipost full directory tolerates known Markdown & default-zero 
 
   // Assemble succeeds and picks outer canonical sort
   const assembled = assembleApipostDirectory(directory);
-  assert.equal(assembled.apis.find((a) => a.target_id === "doc_zero_sort").sort, 4);
-  assert.equal(assembled.apis.find((a) => a.target_id === "doc_reordered").sort, 10);
+  assert.equal(
+    assembled.apis.find((a) => a.target_id === "doc_zero_sort").sort,
+    4,
+  );
+  assert.equal(
+    assembled.apis.find((a) => a.target_id === "doc_reordered").sort,
+    10,
+  );
 
   // Identity, ownership, index mismatch, and non-doc non-zero sort tampering MUST STILL REJECT
   for (const tamper of [
@@ -1027,7 +1087,8 @@ test("Batch 1.4: Apipost full directory tolerates known Markdown & default-zero 
 
   await app.close();
   app = await createApp({ root, port: 0 });
-  const reopened = (await apiCall(app, `/api/projects/${project.id}`, "GET")).data;
+  const reopened = (await apiCall(app, `/api/projects/${project.id}`, "GET"))
+    .data;
   assert.equal(reopened.requests.length, 1);
   assert.equal(reopened.documents.length, 2);
   assert.ok(
@@ -1044,7 +1105,9 @@ test("Batch 1.4: Apipost full directory tolerates known Markdown & default-zero 
   );
 
   // Also verify real Apipost reference directories when present in test-results
-  const realSortDir = path.resolve("test-results/apipost-reference-data/69f1c0d3c5b5d");
+  const realSortDir = path.resolve(
+    "test-results/apipost-reference-data/69f1c0d3c5b5d",
+  );
   if (existsSync(realSortDir)) {
     const picked = await chooseImportDirectory({
       pickDirectory: async () => realSortDir,

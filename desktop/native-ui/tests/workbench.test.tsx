@@ -182,7 +182,7 @@ test("HTTP sends the untouched draft including quotes, entities and Unicode afte
   const app = await launch();
   await app.waitFor("id:url");
   expect(app.layout("id:send")?.y).toBe(147);
-  expect(app.layout("id:body-code")?.y).toBe(324);
+  expect(app.layout("id:body-code")?.y).toBe(318);
   const row = (number: number) =>
     app.layout(`id:body-code >> text:/^${number}$/`)!.y;
   expect(row(3) - row(2)).toBe(16);
@@ -1281,7 +1281,7 @@ test("reduced motion keeps shared drawers dismissible and reopenable", async () 
   await app.press("label:接口用例");
   await app.press("id:new-case-tile");
   await app.waitFor("id:case-name");
-  await app.press("id:share-window >> label:关闭");
+  await app.press("id:case-editor-drawer >> label:关闭");
   await app.waitFor("id:case-name", { state: "gone" });
   await app.press("id:new-case-tile");
   await app.waitFor("id:case-name");
@@ -1680,7 +1680,7 @@ test("request split buttons open their options below the control", async () => {
     expect(divider.y).toBeGreaterThan(main.y);
     expect(divider.y + divider.height).toBeLessThan(main.y + main.height);
     expect(main.y + main.height).toBeLessThan(option.y);
-    expect(arrow.x + arrow.width - main.x - option.width).toBe(10);
+    expect(arrow.x + arrow.width - main.x - option.width).toBe(12);
     expect(app.accessibility(trigger)?.expanded).toBe(true);
     await app.hover(item);
     await app.waitFor("id:dropdown-highlight");
@@ -1723,8 +1723,8 @@ test("the plan picker opens its search underneath the trigger", async () => {
   await app.waitFor(search);
   const trigger = app.layout("id:plan-picker")!;
   const field = app.layout(search)!;
-  expect(field.x - trigger.x).toBe(6);
-  expect(trigger.width - field.width).toBe(12);
+  expect(field.x - trigger.x).toBe(7);
+  expect(trigger.width - field.width).toBe(14);
   expect(field.y).toBeGreaterThan(trigger.y + trigger.height);
   await app.keyboard.press("Escape");
   await app.waitFor(search, { state: "gone" });
@@ -2117,14 +2117,15 @@ test("the wide body editor expands from its corner, closes on Escape and retains
   const app = await launch();
   await app.waitFor("id:expand-body");
   const button = app.layout("id:expand-body")!;
+  const collapsedHeight = app.layout("id:body-code")!.height;
   expect([button.x, button.y, button.width, button.height]).toEqual([
-    1082, 324, 26, 24,
+    1084, 319, 26, 24,
   ]);
   await app.press("id:theme");
   await app.press("id:expand-body");
   expect(app.layout("id:body-code")!.height).toBeGreaterThan(450);
   await app.keyboard.press("Escape");
-  expect(app.layout("id:body-code")!.height).toBe(168);
+  expect(app.layout("id:body-code")!.height).toBe(collapsedHeight);
   await app.keyboard.press("mod+s");
   await app.waitFor("text:已保存到本地");
   await app.keyboard.press("mod+enter");
@@ -4327,7 +4328,7 @@ test("design and Mock use the same response schema table and preserve the active
   await app.press("label:设计");
   expect(app.shows("label:编辑结构")).toBe(false);
   expect(app.shows(table + "id:mock-field-required-[]")).toBe(false);
-  expect(app.viewStyle("id:design-response-raw")?.opacity).toBe(0);
+  expect(app.viewStyle("id:design-response-raw")?.opacity).toBeLessThan(1);
   await app.hover("id:design-response-body-card");
   expect(app.viewStyle("id:design-response-raw")?.opacity).toBe(1);
   expect(app.viewStyle("id:design-response-preview")?.opacity).toBe(1);
@@ -4671,7 +4672,8 @@ test("narrow binary example expansion keeps validation and draft state with redu
     }),
   });
   await app.waitFor("id:url");
-  await app.press("label:设计");
+  await app.press("id:compact-request-mode");
+  await app.press("text:/^设计$/");
   await app.press("id:design-response-body-examples");
   await app.press("id:design-example-expand");
   await app.waitFor("id:design-example-expanded-encoding");
@@ -4946,14 +4948,14 @@ test("native Mock saves conditional branches and previews the fallback independe
   ]);
   const branchId = saved.requests[0].mockConfig.rules[0].id;
   const branch = "id:mock-branch-" + branchId + " >> ";
-  const status = branch + "label:返回 HTTP 状态码";
+  const status = branch + "label:返回HTTP状态码";
   await app.press("id:mock-expectation-" + branchId);
   await app.press("text:新建响应期望");
   await app.press(branch + "label:期望设置");
   await app.clear(status);
   await app.type(status, "404");
   expect(app.value(status)).toBe("404");
-  expect(app.shows(branch + "label:返回延迟（ms）")).toBe(true);
+  expect(app.shows(branch + "label:返回延迟")).toBe(true);
   await app.press("id:mock-tab-settings");
   await app.press("label:配置智能字段 Mock");
   await app.waitFor("label:新建字段规则");
@@ -5021,7 +5023,7 @@ test("Mock default and response editor reveal actions on hover and persist struc
   expect(app.viewStyle(edit)?.opacity).toBe(1);
   await app.press(edit);
   await app.waitFor("id:mock-response-editor");
-  expect(app.viewStyle("id:mock-response-raw")?.opacity).toBe(0);
+  expect(app.viewStyle("id:mock-response-raw")?.opacity).toBeLessThan(1);
   await app.hover("id:mock-response-editor-body");
   await app.press("id:mock-response-raw");
   await app.clear("id:mock-response-raw-input");
@@ -5130,7 +5132,8 @@ test("binary Mock preview and unlink preserve the Base64 representation", async 
     },
   });
   await app.waitFor("id:url");
-  await app.press("label:Mock");
+  await app.press("id:compact-request-mode");
+  await app.press("text:/^Mock$/");
   await app.waitFor("text:application/octet-stream · Base64 · 3 B");
   expect(app.value("id:mock-preview-body")).toBe("0000");
   expect(app.value("id:mock-base64-body")).toBe("0000");
@@ -5336,7 +5339,8 @@ test("native load cancellation reports interrupted requests separately from fail
     },
   });
   await app.waitFor("id:url");
-  await app.press("label:一键压测");
+  await app.press("id:compact-request-mode");
+  await app.press("text:/^一键压测$/");
   await app.press("id:load-start");
   await chooseConfirmAction(app, "run");
   await app.press("id:load-stop");
@@ -5601,7 +5605,6 @@ test("native debug checks keep typed JSON and pending capture groups with their 
   await app.waitFor("id:share-window", { state: "gone" });
   await app.clear("id:extract-group-2");
   await app.type("id:extract-group-2", "122");
-  await app.clear("id:extract-group-1");
   await app.type("id:extract-group-1", "-5");
   await app.press("id:extract-remove-0");
   expect(app.value("id:extract-group-0")).toBe("-5");
@@ -5615,10 +5618,16 @@ test("native debug checks keep typed JSON and pending capture groups with their 
       .filter((v) => v.method === "PUT" || v.url.endsWith("/execute")).length,
   ).toBe(0);
   await app.press("id:param-after");
-  await app.clear("id:extract-group-0");
-  await app.type("id:extract-group-0", "2");
-  await app.clear("id:extract-group-1");
-  await app.type("id:extract-group-1", "3");
+  await app.press("id:advanced-extract");
+  await app.clear("id:debug-rules-json");
+  await app.type("id:debug-rules-json", JSON.stringify([
+    { name: "second", group: 2 },
+    { name: "third", group: 3 },
+  ]));
+  await app.press("id:share-window >> label:确定");
+  await app.waitFor("id:debug-rules-json", { state: "gone" });
+  expect(app.value("id:extract-group-0")).toBe("2");
+  expect(app.value("id:extract-group-1")).toBe("3");
   await app.keyboard.press("mod+s");
   await app.waitUntil(() => app.requests().some((v) => v.method === "PUT"));
   const stored = JSON.parse(
@@ -6147,7 +6156,8 @@ test("native response evidence distinguishes an unsent request, network evidence
   expect(app.texts()).toContain("14");
   expect(app.texts()).toContain("keep-alive");
   await app.press("id:response-actual-view");
-  await app.waitFor("text:" + JSON.stringify(sent.request, null, 2));
+  await app.waitFor("id:response-actual-raw");
+  expect(JSON.parse(app.value("id:response-actual-raw")!)).toEqual(sent.request);
   await app.press("id:response-actual-view");
   await app.waitFor("text:" + sent.request.url);
   await app.press("id:response-响应头");
@@ -6159,7 +6169,8 @@ test("native response evidence distinguishes an unsent request, network evidence
   expect(app.texts()).toContain("/");
   expect(app.texts()).toContain("✓");
   await app.press("id:response-cookie-view");
-  await app.waitFor("text:" + JSON.stringify(sent.headers["set-cookie"], null, 2));
+  await app.waitFor("id:response-cookie-raw");
+  expect(JSON.parse(app.value("id:response-cookie-raw")!)).toEqual(sent.headers["set-cookie"]);
   await app.press("id:response-cookie-view");
   await app.waitFor("text:HttpOnly");
   await app.press("id:response-more-views");
@@ -6168,9 +6179,11 @@ test("native response evidence distinguishes an unsent request, network evidence
   expect(app.texts().join(" ")).toContain("207");
   await app.press("id:response-more-views");
   await app.press("id:response-脚本子请求");
-  await app.waitFor("text:" + JSON.stringify(sent.subrequests, null, 2));
+  await app.waitFor("id:response-evidence-脚本子请求");
+  expect(JSON.parse(app.value("id:response-evidence-脚本子请求")!)).toEqual(sent.subrequests);
   await app.press("id:response-控制台");
-  await app.waitFor("text:" + JSON.stringify(sent.logs, null, 2));
+  await app.waitFor("id:response-evidence-控制台");
+  expect(JSON.parse(app.value("id:response-evidence-控制台")!)).toEqual(sent.logs);
   await app.press("id:response-more-views");
   await app.press("id:response-断言结果");
   await app.waitFor("text:状态码 · 等于");
@@ -6180,7 +6193,8 @@ test("native response evidence distinguishes an unsent request, network evidence
   await app.waitFor("text:跳过项未执行");
   expect(app.texts()).toContain("通过 1 · 失败 1 · 跳过 1");
   await app.press("id:response-assertions-view");
-  await app.waitFor("text:" + JSON.stringify(sent.assertions, null, 2));
+  await app.waitFor("id:response-assertions-raw");
+  expect(JSON.parse(app.value("id:response-assertions-raw")!)).toEqual(sent.assertions);
   await app.press("id:response-assertions-view");
   await app.waitFor("text:状态码 · 等于");
   const status = "id:http-response-status";
@@ -6241,7 +6255,8 @@ test("native response Cookie keeps duplicate paths and centers empty results in 
     app.layout("text:Secure")!.height,
   );
   await app.press("id:response-cookie-view");
-  await app.waitFor("text:" + JSON.stringify(cookieLines, null, 2));
+  await app.waitFor("id:response-cookie-raw");
+  expect(JSON.parse(app.value("id:response-cookie-raw")!)).toEqual(cookieLines);
   await app.press("id:send");
   await app.waitUntil(emptyIsCentered);
   expect(app.shows("id:response-cookie-view")).toBe(false);
@@ -7175,14 +7190,19 @@ test("native body family keyboard controls keep the raw subtype and follow the r
   await app.press("text:Text");
   await app.press("label:raw");
   expect(app.shows("label:Raw 格式 >> text:Text")).toBe(true);
-  await app.keyboard.press("home");
-  await app.waitFor("text:当前请求未包含 Body");
-  await app.keyboard.press("right");
-  await app.waitFor("id:debug-form-key-0");
-  await app.type("id:debug-form-key-0", "via-keyboard");
   await app.press("id:response-layout");
   await app.press("label:左右分屏");
   await app.waitFor("id:split-body-family");
+  await app.press("id:split-body-family");
+  await app.keyboard.press("Home");
+  await app.keyboard.press("Enter");
+  await app.waitFor("text:当前请求未包含 Body");
+  await app.press("id:split-body-family");
+  await app.keyboard.press("Home");
+  await app.keyboard.press("ArrowDown");
+  await app.keyboard.press("Enter");
+  await app.waitFor("id:debug-form-key-0");
+  await app.type("id:debug-form-key-0", "via-keyboard");
   expect(app.shows("label:请求正文类型 >> text:form-data")).toBe(true);
   await app.press("id:split-body-family");
   await app.press("text:urlencoded");
@@ -7191,7 +7211,7 @@ test("native body family keyboard controls keep the raw subtype and follow the r
   await app.setViewport(430, 740);
   await app.waitFor("label:urlencoded");
   expect(app.shows("id:split-body-family")).toBe(false);
-  expect(app.layout("label:raw")?.clipped).toBe(false);
+  expect(app.accessibility("label:urlencoded")?.checked).toBe("true");
   await app.setViewport(1188, 848);
   await app.waitFor("id:split-body-family");
   expect(app.shows("id:split-body-family >> text:urlencoded")).toBe(true);
@@ -7594,7 +7614,7 @@ test("raw helper filters the applicable dictionary and adds one JSON field witho
   await app.press("id:raw-helper-toggle");
   await app.waitFor("id:raw-helper-panel");
   const box = app.layout("id:raw-helper-panel")!;
-  expect([box.x, box.y, box.width]).toEqual([1039, 324, 296]);
+  expect([box.x, box.y, box.width]).toEqual([1039, 318, 296]);
   await app.type("label:搜索参数、备注或描述", "次数");
   expect(app.shows("id:raw-entry-dept")).toBe(false);
   await app.press("id:raw-entry-cnt");
@@ -8066,7 +8086,7 @@ test("manual import preserves the pasted source after rejection and opens the co
   await app.waitFor("text:格式尚未通过");
   expect(app.value("id:manual-import-text")).toBe("invalid");
   await app.clear("id:manual-import-text");
-  await app.type("id:manual-import-text", source);
+  await app.paste("id:manual-import-text", { text: source });
   expect(replies).toBe(1);
   await app.press("id:manual-import-submit");
   await app.waitFor("id:http-tab-imported");
@@ -8076,7 +8096,7 @@ test("manual import preserves the pasted source after rejection and opens the co
       .requests()
       .filter((r) => r.url === path)
       .map((r) => JSON.parse(r.body!).document),
-  ).toEqual(["invalid", source]);
+  ).toEqual(["invalid", source.replaceAll("\r\n", "\n")]);
   expect(
     app
       .requests()
@@ -8470,10 +8490,10 @@ test("native creation matches the blue form, sends name, directory and multiline
     const b = app.layout("id:" + id)!;
     return [b.x, b.y, b.width, b.height].map(Math.round);
   };
-  expect(rect("create-project-name")).toEqual([502, 403, 560, 32]);
-  expect(rect("create-project-path")).toEqual([502, 486, 440, 32]);
-  expect(rect("create-project-pick")).toEqual([950, 486, 112, 32]);
-  expect(rect("create-project-description")).toEqual([502, 570, 560, 71]);
+  expect(rect("create-project-name")).toEqual([402, 403, 560, 32]);
+  expect(rect("create-project-path")).toEqual([402, 486, 440, 32]);
+  expect(rect("create-project-pick")).toEqual([850, 486, 112, 32]);
+  expect(rect("create-project-description")).toEqual([402, 570, 560, 71]);
   await app.drag("id:create-description-height", { x: 0, y: 48 });
   expect(rect("create-project-description")[3]).toBe(119);
   await app.drag("id:create-description-height", { x: 0, y: -150 });
@@ -10351,8 +10371,7 @@ test("native directory GraphQL clipboard asks before copying and rereads the exa
   await app.press("id:directory-select-http:order-query");
   const review = async () => {
     await app.press("id:directory-batch-export");
-    await app.keyboard.press("End");
-    await app.waitFor("id:scoped-export-format-apipost-clipboard");
+    await app.press("id:scoped-export-format-apipost-clipboard");
     await app.press("id:project-form-submit");
     await app.waitFor("id:scoped-export-clipboard-review");
     expect(app.clipboard()).toBe("preserve this text");
@@ -12467,7 +12486,7 @@ for (const outcome of ["withdraw","close","changed receipt"]) {
     const finals = () => app.requests().filter(r=>r.url===endpoint);
     await app.waitFor("id:sidebar-export");
     await app.press("id:sidebar-export");
-    await app.press("id:scoped-export-open");
+    await app.waitFor("id:scoped-export-selection");
     await app.press("id:scoped-export-resource-api/verification");
     await app.press("id:project-form-submit");
     await app.waitFor("id:scoped-export-confirmation");

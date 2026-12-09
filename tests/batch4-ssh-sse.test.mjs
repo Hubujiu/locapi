@@ -73,7 +73,10 @@ test("Batch 4 · SSH combined auth connects and forwards against MFA servers req
     try {
       const reply = once(tunnel1.stream, "data");
       tunnel1.stream.write("mfa-plain-" + authOrder.join(","));
-      assert.equal((await reply)[0].toString(), "mfa-plain-" + authOrder.join(","));
+      assert.equal(
+        (await reply)[0].toString(),
+        "mfa-plain-" + authOrder.join(","),
+      );
     } finally {
       tunnel1.close();
       await tunnel1.closed;
@@ -309,29 +312,52 @@ test("Batch 4 · SSE streaming aggregation supports Gemini, Claude, Ollama (NDJS
     if (req.url === "/ollama-chat-ndjson") {
       res.writeHead(200, { "content-type": "application/x-ndjson" });
       res.write(
-        JSON.stringify({ model: "llama3", message: { role: "assistant", content: "Hello " }, done: false }) + "\n",
+        JSON.stringify({
+          model: "llama3",
+          message: { role: "assistant", content: "Hello " },
+          done: false,
+        }) + "\n",
       );
       res.write(
-        JSON.stringify({ model: "llama3", message: { role: "assistant", content: "Ollama" }, done: false }) + "\n",
+        JSON.stringify({
+          model: "llama3",
+          message: { role: "assistant", content: "Ollama" },
+          done: false,
+        }) + "\n",
       );
       res.write(
-        JSON.stringify({ model: "llama3", message: { role: "assistant", content: "" }, done: true, done_reason: "stop" }) + "\n",
+        JSON.stringify({
+          model: "llama3",
+          message: { role: "assistant", content: "" },
+          done: true,
+          done_reason: "stop",
+        }) + "\n",
       );
       res.end();
       return;
     }
     if (req.url === "/ollama-gen-sse-err") {
       res.writeHead(200, { "content-type": "text/event-stream" });
-      res.write(`data: ${JSON.stringify({ model: "qwen", response: "Part1 ", done: false })}\n\n`);
-      res.write(`data: ${JSON.stringify({ model: "qwen", response: "Part2", done: true, done_reason: "length" })}\n\n`);
-      res.write(`data: ${JSON.stringify({ error: "model 'missing' not found" })}\n\n`);
+      res.write(
+        `data: ${JSON.stringify({ model: "qwen", response: "Part1 ", done: false })}\n\n`,
+      );
+      res.write(
+        `data: ${JSON.stringify({ model: "qwen", response: "Part2", done: true, done_reason: "length" })}\n\n`,
+      );
+      res.write(
+        `data: ${JSON.stringify({ error: "model 'missing' not found" })}\n\n`,
+      );
       res.end();
       return;
     }
     if (req.url === "/openai-ok") {
       res.writeHead(200, { "content-type": "text/event-stream" });
-      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: "Open" }, finish_reason: null }] })}\n\n`);
-      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: "AI" }, finish_reason: "stop" }] })}\n\n`);
+      res.write(
+        `data: ${JSON.stringify({ choices: [{ delta: { content: "Open" }, finish_reason: null }] })}\n\n`,
+      );
+      res.write(
+        `data: ${JSON.stringify({ choices: [{ delta: { content: "AI" }, finish_reason: "stop" }] })}\n\n`,
+      );
       res.write(`data: [DONE]\n\n`);
       res.end();
       return;
@@ -350,15 +376,23 @@ test("Batch 4 · SSE streaming aggregation supports Gemini, Claude, Ollama (NDJS
   assert.equal(geminiAgg.errors.length, 0);
 
   const geminiErrCap = await captureSSE({ url: `${baseUrl}/gemini-err` });
-  const geminiErrAgg = aggregateSSEEvents(geminiErrCap.events, { format: "gemini" });
+  const geminiErrAgg = aggregateSSEEvents(geminiErrCap.events, {
+    format: "gemini",
+  });
   assert.equal(geminiErrAgg.text, "Partial");
   assert.equal(geminiErrAgg.errors.length, 1);
-  assert.match(geminiErrAgg.errors[0].message, /RESOURCE_EXHAUSTED.*Quota exceeded/);
+  assert.match(
+    geminiErrAgg.errors[0].message,
+    /RESOURCE_EXHAUSTED.*Quota exceeded/,
+  );
 
   // 2. Claude (via interactive ProtocolSessions to verify wire event metadata + raw event preservation)
   const sessions = new ProtocolSessions();
   t.after(() => sessions.close());
-  const claudeSession = sessions.start({ type: "sse", url: `${baseUrl}/claude-ok` });
+  const claudeSession = sessions.start({
+    type: "sse",
+    url: `${baseUrl}/claude-ok`,
+  });
   await waitUntil(() => sessions.snapshot(claudeSession.id).state === "closed");
   const claudeReceived = sessions
     .snapshot(claudeSession.id)
@@ -373,7 +407,9 @@ test("Batch 4 · SSE streaming aggregation supports Gemini, Claude, Ollama (NDJS
   assert.equal(claudeAgg.errors.length, 0);
 
   const claudeErrCap = await captureSSE({ url: `${baseUrl}/claude-err` });
-  const claudeErrAgg = aggregateSSEEvents(claudeErrCap.events, { format: "claude" });
+  const claudeErrAgg = aggregateSSEEvents(claudeErrCap.events, {
+    format: "claude",
+  });
   assert.equal(claudeErrAgg.text, "Hi");
   assert.equal(claudeErrAgg.errors.length, 1);
   assert.equal(claudeErrAgg.errors[0].message, "overloaded_error: Overloaded");
@@ -395,9 +431,13 @@ test("Batch 4 · SSE streaming aggregation supports Gemini, Claude, Ollama (NDJS
   assert.equal(ollamaAgg.errors.length, 0);
 
   // Ollama /api/generate + error over SSE
-  const ollamaGenCap = await captureSSE({ url: `${baseUrl}/ollama-gen-sse-err` });
+  const ollamaGenCap = await captureSSE({
+    url: `${baseUrl}/ollama-gen-sse-err`,
+  });
   assert.equal(ollamaGenCap.events.length, 3);
-  const ollamaGenAgg = aggregateSSEEvents(ollamaGenCap.events, { format: "ollama" });
+  const ollamaGenAgg = aggregateSSEEvents(ollamaGenCap.events, {
+    format: "ollama",
+  });
   assert.equal(ollamaGenAgg.text, "Part1 Part2");
   assert.equal(ollamaGenAgg.done, true);
   assert.equal(ollamaGenAgg.finishReason, "length");

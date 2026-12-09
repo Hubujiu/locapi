@@ -62,7 +62,10 @@ import {
 } from "./active-project-import.mjs";
 import { MCPDatabaseGrants } from "./mcp-database-grants.mjs";
 
-import { resolveNativeMockRoute, resolveWorkbenchMockRoute } from "./native-mock-route.mjs";
+import {
+  resolveNativeMockRoute,
+  resolveWorkbenchMockRoute,
+} from "./native-mock-route.mjs";
 import { allowMockAddress } from "./mock-config.mjs";
 
 import { sqliteProcessFailureDetails } from "./sqlite-process-diagnostics.mjs";
@@ -917,12 +920,14 @@ export async function createApp({
         if (!r) {
           try {
             const mockPath = "/" + parts.slice(offset + 1).join("/");
-            r = workbenchMockAlias ? resolveWorkbenchMockRoute(p, req.method, mockPath) : resolveNativeMockRoute(
-              p,
-              req.method,
-              "/" + parts.slice(offset + 1).join("/"),
-              u.searchParams,
-            );
+            r = workbenchMockAlias
+              ? resolveWorkbenchMockRoute(p, req.method, mockPath)
+              : resolveNativeMockRoute(
+                  p,
+                  req.method,
+                  "/" + parts.slice(offset + 1).join("/"),
+                  u.searchParams,
+                );
           } catch (error) {
             if (error.statusCode === 409)
               return json(res, 409, { error: error.message });
@@ -949,7 +954,9 @@ export async function createApp({
           incoming = JSON.parse(raw);
         } catch {}
         if (
-          (r.nativeMock === undefined || r.mockConfig?.rules !== undefined || r.mockConfig?.fallback !== undefined) &&
+          (r.nativeMock === undefined ||
+            r.mockConfig?.rules !== undefined ||
+            r.mockConfig?.fallback !== undefined) &&
           u.searchParams.getAll("example").length > 1
         )
           throw Error("Mock示例索引不能重复");
@@ -959,22 +966,23 @@ export async function createApp({
           headers: req.headers,
           body: incoming,
         };
-        const selected = r.mockConfig || p.settings?.mockWorkspace
-          ? await (await import("./mock-workspace-runtime.mjs")).workspaceMockResponse(p, r, mockInput)
-          : r.nativeMock !== undefined
+        const selected =
+          r.mockConfig || p.settings?.mockWorkspace
             ? await (
-                await import("./native-mock-runtime.mjs")
-              ).nativeMockResponse(p, r, mockInput)
-            : await (async () => {
-                const { schemaMockResponse } = await import(
-                  "./mock-fields.mjs"
-                );
-                return selectMockResponse(
-                  r,
-                  mockInput,
-                  () => schemaMockResponse(p, r),
-                );
-              })();
+                await import("./mock-workspace-runtime.mjs")
+              ).workspaceMockResponse(p, r, mockInput)
+            : r.nativeMock !== undefined
+              ? await (
+                  await import("./native-mock-runtime.mjs")
+                ).nativeMockResponse(p, r, mockInput)
+              : await (async () => {
+                  const { schemaMockResponse } = await import(
+                    "./mock-fields.mjs"
+                  );
+                  return selectMockResponse(r, mockInput, () =>
+                    schemaMockResponse(p, r),
+                  );
+                })();
         if (selected.delayMs)
           await new Promise((resolve) => setTimeout(resolve, selected.delayMs));
         res.writeHead(selected.status, {
@@ -1571,7 +1579,8 @@ export async function createApp({
                   headers: [
                     {
                       key: "Accept",
-                      value: "application/json, application/yaml, text/yaml, */*",
+                      value:
+                        "application/json, application/yaml, text/yaml, */*",
                       enabled: true,
                     },
                   ],
@@ -1646,7 +1655,12 @@ export async function createApp({
             }
           }
           if (
-            ["import-preview", "import-apply", "import-new-preview", "import-new-apply"].includes(action)
+            [
+              "import-preview",
+              "import-apply",
+              "import-new-preview",
+              "import-new-apply",
+            ].includes(action)
           ) {
             if (parts.length !== 4 || u.searchParams.size)
               return json(res, 400, {
@@ -1673,7 +1687,10 @@ export async function createApp({
                 sessionId: `${manualImportInstanceId}:owner`,
                 signal: controller.signal,
               };
-              const method = action === "import-preview" ? "previewManualImport" : "applyManualImport";
+              const method =
+                action === "import-preview"
+                  ? "previewManualImport"
+                  : "applyManualImport";
               const result = action.startsWith("import-new-")
                 ? await store.importNewProject(p.id, input, {
                     ...options,
@@ -1841,7 +1858,9 @@ export async function createApp({
           if (action === "case-reports") {
             if (req.method === "DELETE" && parts.length === 5) {
               const deleted = await deleteCaseBatchReport(
-                store.root, p.id, decodeURIComponent(parts[4]),
+                store.root,
+                p.id,
+                decodeURIComponent(parts[4]),
               );
               return json(res, 200, { deleted });
             }
@@ -1909,8 +1928,7 @@ export async function createApp({
               return json(res, 404, { error: "文档版本路径无效" });
             if (req.method === "GET") {
               const documentId = u.searchParams.get("documentId") || "";
-              if (!documentId.trim())
-                throw Error("请指定 documentId 参数");
+              if (!documentId.trim()) throw Error("请指定 documentId 参数");
               if (singleVersion) {
                 const versionId = u.searchParams.get("versionId") || "";
                 try {
@@ -1956,8 +1974,7 @@ export async function createApp({
                     p.id,
                     doc.id,
                     {
-                      title:
-                        typeof b.title === "string" ? b.title : doc.title,
+                      title: typeof b.title === "string" ? b.title : doc.title,
                       content:
                         typeof b.content === "string" ? b.content : doc.content,
                       source: b.source === "restore" ? "restore" : "manual",
@@ -3137,9 +3154,23 @@ export async function createApp({
             res.once("close", disconnected);
             try {
               if (res.destroyed) return;
-              const metadata = await mysqlDictionaryMetadata(databaseSessions, p.id, data, controller.signal);
-              if (!res.destroyed) json(res, 200, data.table === undefined
-                ? metadata : previewParameterImport(metadata, p.parameterDictionary || []));
+              const metadata = await mysqlDictionaryMetadata(
+                databaseSessions,
+                p.id,
+                data,
+                controller.signal,
+              );
+              if (!res.destroyed)
+                json(
+                  res,
+                  200,
+                  data.table === undefined
+                    ? metadata
+                    : previewParameterImport(
+                        metadata,
+                        p.parameterDictionary || [],
+                      ),
+                );
               return;
             } finally {
               res.removeListener("close", disconnected);
@@ -3152,18 +3183,35 @@ export async function createApp({
               200,
               previewParameterImport(
                 data.format === "requests"
-                  ? parameterDefinitionsFromRequests(p.requests, data.requestIds)
+                  ? parameterDefinitionsFromRequests(
+                      p.requests,
+                      data.requestIds,
+                    )
                   : parseParameterImport(data.source, data.format, data.naming),
                 p.parameterDictionary || [],
               ),
             );
           }
-          if (action === "mock-preview" && parts.length === 4 && req.method === "POST") {
+          if (
+            action === "mock-preview" &&
+            parts.length === 4 &&
+            req.method === "POST"
+          ) {
             const { request, response } = await body(req);
-            if (!request || !Array.isArray(request.responses) || !Array.isArray(request.examples))
+            if (
+              !request ||
+              !Array.isArray(request.responses) ||
+              !Array.isArray(request.examples)
+            )
               throw Error("Mock 预览缺少接口响应定义");
-            const { previewWorkspaceMock } = await import("./mock-workspace-runtime.mjs");
-            return json(res, 200, await previewWorkspaceMock(p, request, response));
+            const { previewWorkspaceMock } = await import(
+              "./mock-workspace-runtime.mjs"
+            );
+            return json(
+              res,
+              200,
+              await previewWorkspaceMock(p, request, response),
+            );
           }
           if (action === "sample" && req.method === "POST") {
             const b = await body(req);
@@ -3355,9 +3403,15 @@ export async function createApp({
                   ),
                   variables: structuredClone(single.variables),
                 });
-              const cancelled = single.status === "cancelled" && !result?.response;
+              const cancelled =
+                single.status === "cancelled" && !result?.response;
               if (!result) {
-                if (cancelled) return json(res, 200, { runId, cancelled: true, error: "请求已取消" });
+                if (cancelled)
+                  return json(res, 200, {
+                    runId,
+                    cancelled: true,
+                    error: "请求已取消",
+                  });
                 throw Error("请求未返回执行记录");
               }
               const receipt = await appendExecutionRecord(

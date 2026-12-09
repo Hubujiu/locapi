@@ -21,7 +21,9 @@ test("request references resolve project models created outside an OpenAPI impor
   const ref = componentSchemaReference(model.id);
   const original = { description: "Request envelope" };
   assert.throws(() => editSchemaReference(original, [], ref), /引用目标不存在/);
-  const linked = editSchemaReference(original, [], ref, { [model.id]: model.schema });
+  const linked = editSchemaReference(original, [], ref, {
+    [model.id]: model.schema,
+  });
   assert.deepEqual(linked, { ...original, $ref: ref });
   assert.deepEqual(sampleProjectSchema(project, linked), { auditId: "local" });
   saveModel(
@@ -31,7 +33,10 @@ test("request references resolve project models created outside an OpenAPI impor
     "unused",
   );
   assert.equal(sampleProjectSchema(project, linked), "updated");
-  assert.throws(() => sampleProjectSchema({ dictionary: [] }, linked), /引用不存在/);
+  assert.throws(
+    () => sampleProjectSchema({ dictionary: [] }, linked),
+    /引用不存在/,
+  );
 });
 
 test("editing an imported model preserves its identity and folder and updates its linked component", () => {
@@ -68,16 +73,38 @@ test("editing an imported model preserves its identity and folder and updates it
 
 test("a model alias is optional metadata and does not change the model identity", () => {
   const project = { dictionary: [] };
-  const created = saveModel(project, undefined, {
-    name: "Envelope", alias: "  Routing Alias  ", schema: {},
-  }, "model");
+  const created = saveModel(
+    project,
+    undefined,
+    {
+      name: "Envelope",
+      alias: "  Routing Alias  ",
+      schema: {},
+    },
+    "model",
+  );
   assert.equal(created.alias, "Routing Alias");
-  const edited = saveModel(project, 0, { name: "Renamed", schema: {} }, "unused");
+  const edited = saveModel(
+    project,
+    0,
+    { name: "Renamed", schema: {} },
+    "unused",
+  );
   assert.equal(edited.alias, "Routing Alias");
   assert.equal(edited.id, "model");
-  assert.equal(saveModel(project, 0, { name: "Renamed", alias: " ", schema: {} }, "unused").alias, undefined);
+  assert.equal(
+    saveModel(project, 0, { name: "Renamed", alias: " ", schema: {} }, "unused")
+      .alias,
+    undefined,
+  );
   assert.throws(
-    () => saveModel(project, 0, { name: "Renamed", alias: "a".repeat(201), schema: {} }, "unused"),
+    () =>
+      saveModel(
+        project,
+        0,
+        { name: "Renamed", alias: "a".repeat(201), schema: {} },
+        "unused",
+      ),
     /模型别名/,
   );
 });

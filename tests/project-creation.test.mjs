@@ -150,9 +150,14 @@ test("the owner project index returns each same-name project's stored descriptio
   const rows = await response.json();
   assert.deepEqual(
     new Map(rows.map((row) => [row.id, row.description])),
-    new Map([[first.id, first.description], [second.id, second.description]]),
+    new Map([
+      [first.id, first.description],
+      [second.id, second.description],
+    ]),
   );
-  assert.ok((await app.store.list()).every((row) => !Object.hasOwn(row, "description")));
+  assert.ok(
+    (await app.store.list()).every((row) => !Object.hasOwn(row, "description")),
+  );
 });
 
 test("a second Store cannot observe an incomplete registration during a fixed create interleaving", async (t) => {

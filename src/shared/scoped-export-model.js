@@ -231,9 +231,13 @@ export function assertScopedExportResult(result, preview) {
     !Object.hasOwn(result, "document") ||
     result.document === null ||
     typeof result.document !== "object" ||
-    ["projectId", "format", "configRevision", "documentBytes", "fileBytes"].some(
-      (k) => result[k] !== preview[k],
-    ) ||
+    [
+      "projectId",
+      "format",
+      "configRevision",
+      "documentBytes",
+      "fileBytes",
+    ].some((k) => result[k] !== preview[k]) ||
     JSON.stringify(result.scope) !== JSON.stringify(preview.scope) ||
     JSON.stringify(result.warnings) !== JSON.stringify(preview.warnings) ||
     JSON.stringify(result.options) !== JSON.stringify(preview.options) ||
