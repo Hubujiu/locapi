@@ -1,0 +1,19 @@
+{
+  "platform": "linux",
+  "crash": false,
+  "uiDispatches": 2,
+  "peerReceipts": 2,
+  "scriptHTTPReceipts": 2,
+  "diskReceipts": 2,
+  "generations": [
+    {
+      "renderer": "/buildwork/dist/LocalAPI/resources/native/LocalAPI",
+      "toolkit": "libgtk-4"
+    },
+    {
+      "renderer": "/buildwork/dist/LocalAPI/resources/native/LocalAPI",
+      "toolkit": "libgtk-4"
+    }
+  ],
+  "drainedProtocolSessions": 1
+}

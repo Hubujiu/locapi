@@ -1,0 +1,28 @@
+{
+  "platform": "linux",
+  "crash": true,
+  "uiDispatches": 2,
+  "peerReceipts": 2,
+  "scriptHTTPReceipts": 2,
+  "diskReceipts": 2,
+  "generations": [
+    {
+      "renderer": "/buildwork/dist/LocalAPI/resources/native/LocalAPI",
+      "toolkit": "libgtk-4"
+    },
+    {
+      "renderer": "/buildwork/dist/LocalAPI/resources/native/LocalAPI",
+      "toolkit": "libgtk-4"
+    }
+  ],
+  "drainedProtocolSessions": 0,
+  "receiptRequires": [
+    "verified async HTTP response",
+    "QuickJS CryptoJS SHA256 abc via Chai deep equality",
+    "escaped post-response Handlebars rendered via pm.Visualizing",
+    "named after-phase assertion: callable modern JSON, header collection, cross-phase request-local, exact selected environment, iteration and quoted CSV"
+  ],
+  "seedSHA256": "84e0b681f734477c53c1e519e6652921043dc41c0e7f214442c2b50e04b8ef54",
+  "runtimeTestSHA256": "b2b8c786715426366e4eeff138d6966681f082a49a8b920e791ab23a321f03f5",
+  "packageEvidence": "c-native-linux-package-provenance.json"
+}

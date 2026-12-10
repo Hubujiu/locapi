@@ -1,0 +1,19 @@
+✔ saved POST SSE and first-data TCP execute, preserve evidence, restore and isolate projects (597.5926ms)
+✔ frozen plan carries POST body and TCP completion without definition drift (13.2247ms)
+✔ SSE session sends identical POST input and existing GET remains GET (11.166ms)
+✔ SSE transports structured bodies with the selected HTTP method (20.2651ms)
+✔ interactive SSE executes hooks around the streamed response (866.1864ms)
+✔ invalid options fail before transport; TCP first-data retains timeout and cancellation guards (204.5277ms)
+✔ saved bounded protocol duration survives normalization and freezes into plans (0.6564ms)
+✔ interactive TCP retains multiple sends and closes deterministically (36.8184ms)
+✔ invalid connection attempts do not retain an unbounded session registry (3.3886ms)
+✔ terminal lifecycle retains failed receipts within fifty states, binds synchronous failures and expires only saved evidence (2.6511ms)
+✔ deadline and expiry callbacks close real TCP once, and observer failure cannot skip cleanup (19.6128ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2539.8941

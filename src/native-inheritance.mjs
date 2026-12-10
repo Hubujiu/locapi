@@ -774,6 +774,7 @@ export function resolveNativeInheritance(
         .filter(
           (folder) =>
             folder.layer.scripts?.enabled !== false &&
+            folder.layer.scripts?.[phase + "Enabled"] !== false &&
             folder.layer.scripts?.[codeField]?.trim(),
         )
         .map((folder, index) => ({

@@ -1,0 +1,600 @@
+globals exact head 16cf9c6264b89dd66ac1a2bf5e8d924114834da0
+{"conclusion": "failure", "databaseId": 39360235336, "headSha": "16cf9c6264b89dd66ac1a2bf5e8d924114834da0", "name": "Validate Local API", "status": "completed"}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 118424472064}
+{"name": "source-format", "conclusion": "success", "databaseId": 118424472245}
+{"name": "database-integration", "conclusion": "success", "databaseId": 118424472261}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 118424472300}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 118424472315}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 118424472364}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 118424472377}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 118424472388}
+{"name": "browser", "conclusion": "failure", "databaseId": 118424472396}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 118424472428}
+console sha256 500d5107b7607be6a75fcbc353224cfffe503046f0a1cb41eef17d6eee1e1ad6 bytes 627946
+1643: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T02:41:31.8607024Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.291489ms)
+1644: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T02:41:31.8676143Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (1.080808ms)
+1665: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T02:41:31.9370365Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (6.014468ms)
+2424: core (macos-latest)	UNKNOWN STEP	2026-10-20T02:41:35.9220280Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.208166ms)
+2425: core (macos-latest)	UNKNOWN STEP	2026-10-20T02:41:35.9322250Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.683709ms)
+2446: core (macos-latest)	UNKNOWN STEP	2026-10-20T02:41:35.9800870Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.829084ms)
+3208: core (windows-latest)	UNKNOWN STEP	2026-10-20T02:42:05.5821677Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.7451ms)
+3209: core (windows-latest)	UNKNOWN STEP	2026-10-20T02:42:05.5852288Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.749ms)
+3230: core (windows-latest)	UNKNOWN STEP	2026-10-20T02:42:05.5931334Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.3221ms)
+3968: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+
+globals-fixed exact head c32b768c737645d3680252465f0cf03dac5e4758
+{"conclusion": "failure", "databaseId": 39360846438, "headSha": "c32b768c737645d3680252465f0cf03dac5e4758", "name": "Validate Local API", "status": "completed"}
+{"name": "core (windows-latest)", "conclusion": "failure", "databaseId": 118427750234}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 118427750842}
+{"name": "source-format", "conclusion": "success", "databaseId": 118427751386}
+{"name": "database-integration", "conclusion": "success", "databaseId": 118427751581}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 118427775513}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 118427776117}
+{"name": "browser", "conclusion": "success", "databaseId": 118427776971}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 118427796453}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 118427797919}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 118427798539}
+console sha256 e11dd3faefeaee999f761e5844789473574c71e298bd34e2e9bd3f417b2fe95c bytes 619488
+254: core (windows-latest)	UNKNOWN STEP	2026-10-20T02:53:27.5279418Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.7927ms)
+255: core (windows-latest)	UNKNOWN STEP	2026-10-20T02:53:27.5315426Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (4.6014ms)
+276: core (windows-latest)	UNKNOWN STEP	2026-10-20T02:53:27.5360963Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.0037ms)
+753: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T02:48:19.0206280Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.433504ms)
+754: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T02:48:19.0208250Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (1.229767ms)
+775: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T02:48:19.0286918Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.504624ms)
+2293: core (macos-latest)	UNKNOWN STEP	2026-10-20T02:48:17.0459720Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.439875ms)
+2294: core (macos-latest)	UNKNOWN STEP	2026-10-20T02:48:17.0460470Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.438542ms)
+2315: core (macos-latest)	UNKNOWN STEP	2026-10-20T02:48:17.0738890Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.070834ms)
+3328: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+
+images exact head 1359f20dffdda63c524ff5f09e5b778d805bb86a
+{"conclusion": "success", "databaseId": 39622688416, "headSha": "1359f20dffdda63c524ff5f09e5b778d805bb86a", "name": "Validate Local API", "status": "completed"}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 119299976486}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 119299976812}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 119299976815}
+{"name": "source-format", "conclusion": "success", "databaseId": 119299976840}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 119299976875}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 119299976944}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 119299976991}
+{"name": "browser", "conclusion": "success", "databaseId": 119299977130}
+{"name": "database-integration", "conclusion": "success", "databaseId": 119299977182}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 119299977219}
+console sha256 f0c34b85f7a6748d826906d412082a7b30e6ce7d2f8c97993ce78f989b1902b5 bytes 650624
+898: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T15:06:48.2339358Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.213666ms)
+899: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T15:06:48.2340946Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.766041ms)
+919: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T15:06:48.2375698Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.384617ms)
+921: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T15:06:48.2379238Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.735205ms)
+923: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T15:06:48.2382689Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.498968ms)
+1934: core (windows-latest)	UNKNOWN STEP	2026-10-21T15:07:24.7573637Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.8108ms)
+1935: core (windows-latest)	UNKNOWN STEP	2026-10-21T15:07:24.7595191Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (1.6717ms)
+1955: core (windows-latest)	UNKNOWN STEP	2026-10-21T15:07:24.7686031Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.429ms)
+1957: core (windows-latest)	UNKNOWN STEP	2026-10-21T15:07:24.7688879Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.8101ms)
+1959: core (windows-latest)	UNKNOWN STEP	2026-10-21T15:07:24.7691994Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.4642ms)
+3047: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+4222: core (macos-latest)	UNKNOWN STEP	2026-10-21T15:06:53.1000460Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.442959ms)
+4223: core (macos-latest)	UNKNOWN STEP	2026-10-21T15:06:53.1001320Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.533709ms)
+4243: core (macos-latest)	UNKNOWN STEP	2026-10-21T15:06:53.2328680Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (4.376333ms)
+4245: core (macos-latest)	UNKNOWN STEP	2026-10-21T15:06:53.2532230Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.416334ms)
+4247: core (macos-latest)	UNKNOWN STEP	2026-10-21T15:06:53.2735170Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.777541ms)
+
+ddl exact head b8add750f27623b826d96667e20af7c4889395bc
+{"conclusion": "success", "databaseId": 39733528691, "headSha": "b8add750f27623b826d96667e20af7c4889395bc", "name": "Validate Local API", "status": "completed"}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 119673824433}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 119673824435}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 119673824500}
+{"name": "source-format", "conclusion": "success", "databaseId": 119673824502}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 119673824539}
+{"name": "browser", "conclusion": "success", "databaseId": 119673824554}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 119673824590}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 119673824606}
+{"name": "database-integration", "conclusion": "success", "databaseId": 119673824657}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 119673824678}
+console sha256 fa8f5a1c3c9a588aafc48155912410a3ad8167e2c8b8c8da8169e6bdbaccd318 bytes 691528
+283: core (windows-latest)	UNKNOWN STEP	2026-10-22T06:23:16.6022615Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.0305ms)
+284: core (windows-latest)	UNKNOWN STEP	2026-10-22T06:23:16.6023471Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.5878ms)
+304: core (windows-latest)	UNKNOWN STEP	2026-10-22T06:23:16.6072937Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (5.161ms)
+306: core (windows-latest)	UNKNOWN STEP	2026-10-22T06:23:16.6075532Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.5788ms)
+308: core (windows-latest)	UNKNOWN STEP	2026-10-22T06:23:16.6077422Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (3.4359ms)
+2376: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+3088: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T06:22:59.9515358Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.037721ms)
+3089: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T06:22:59.9517572Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.781181ms)
+3109: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T06:22:59.9591009Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.510514ms)
+3111: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T06:22:59.9593890Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.887249ms)
+3113: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T06:22:59.9597352Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.036578ms)
+4591: core (macos-latest)	UNKNOWN STEP	2026-10-22T06:22:54.6614280Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.917125ms)
+4592: core (macos-latest)	UNKNOWN STEP	2026-10-22T06:22:54.6615030Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.454417ms)
+4612: core (macos-latest)	UNKNOWN STEP	2026-10-22T06:22:54.6630630Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (4.342041ms)
+4614: core (macos-latest)	UNKNOWN STEP	2026-10-22T06:22:54.6632040Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.419583ms)
+4616: core (macos-latest)	UNKNOWN STEP	2026-10-22T06:22:54.6633490Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.79125ms)
+
+document exact head eb30174e39730095fdd4131e935a416e14773a0d
+{"conclusion": "failure", "databaseId": 39878199528, "headSha": "eb30174e39730095fdd4131e935a416e14773a0d", "name": "Validate Local API", "status": "completed"}
+{"name": "database-integration", "conclusion": "success", "databaseId": 120168917485}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 120168917677}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 120168917684}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 120168917695}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 120168917701}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 120168917704}
+{"name": "browser", "conclusion": "failure", "databaseId": 120168917709}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 120168917728}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 120168917769}
+{"name": "source-format", "conclusion": "success", "databaseId": 120168917779}
+console sha256 4b00a58f64c8b95f34fde911bee153ab7b2a9f76b7e08d5479dc322557193331 bytes 846012
+1381: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4054530Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.695916ms)
+1382: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4055430Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.461375ms)
+1412: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4103140Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (4.091209ms)
+1414: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4104540Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (1.424625ms)
+1416: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4105950Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.228417ms)
+2640: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8688143Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.245125ms)
+2641: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8688887Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.418704ms)
+2671: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8842337Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (4.090806ms)
+2673: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8844152Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.432014ms)
+2675: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8845936Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.632356ms)
+3899: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1097971Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.7536ms)
+3900: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1099864Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.7962ms)
+3930: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1169757Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.8043ms)
+3932: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1173452Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.8725ms)
+3934: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1177261Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.0587ms)
+4801: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+
+document-narrow exact head dded9ccc7995f3fb394d22c6faad0aaab37633c2
+{"conclusion": "success", "databaseId": 39880538834, "headSha": "dded9ccc7995f3fb394d22c6faad0aaab37633c2", "name": "Validate Local API", "status": "completed"}
+{"name": "database-integration", "conclusion": "success", "databaseId": 120176589110}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 120176589255}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 120176589268}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 120176589271}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 120176589323}
+{"name": "source-format", "conclusion": "success", "databaseId": 120176589327}
+{"name": "browser", "conclusion": "success", "databaseId": 120176589374}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 120176589421}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 120176589436}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 120176589474}
+console sha256 eeda37187a36a4aaaa088ffae7490c1a87da17000bd3a8cdbb3ece0a97cfad7b bytes 853249
+1373: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:07.4716468Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.223785ms)
+1426: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0334366Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.443869ms)
+1427: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0385056Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.492847ms)
+1457: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0460968Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (4.424576ms)
+1459: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0462750Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.490013ms)
+1461: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0464537Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.637704ms)
+3741: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+4092: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:07.5499960Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.1335ms)
+4145: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7937870Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.856708ms)
+4146: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7938690Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.464458ms)
+4176: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7989990Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (4.007875ms)
+4178: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7991560Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.392584ms)
+4180: core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7993180Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.3455ms)
+5344: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:51:51.7631440Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.253ms)
+5397: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9805354Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.7953ms)
+5398: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9807220Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.7939ms)
+5428: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9897619Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.9885ms)
+5430: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9899182Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.9167ms)
+5432: core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9900818Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.9129ms)
+
+go-exports exact head 7cd11390a49df6c0a256a614dae77aeba204cafa
+{"conclusion": "failure", "databaseId": 42087352450, "headSha": "7cd11390a49df6c0a256a614dae77aeba204cafa", "name": "Validate Local API", "status": "completed"}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 127455914457}
+{"name": "source-format", "conclusion": "success", "databaseId": 127455914705}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 127455914722}
+{"name": "browser", "conclusion": "success", "databaseId": 127455914879}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 127455915023}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 127455915025}
+{"name": "database-integration", "conclusion": "success", "databaseId": 127455915166}
+{"name": "core (ubuntu-latest, shard 4/12)", "conclusion": "success", "databaseId": 127455916487}
+{"name": "core (macos-latest, shard 7/12)", "conclusion": "success", "databaseId": 127455916501}
+{"name": "core (ubuntu-latest, shard 5/12)", "conclusion": "success", "databaseId": 127455916533}
+{"name": "core (macos-latest, shard 11/12)", "conclusion": "success", "databaseId": 127455916542}
+{"name": "core (ubuntu-latest, shard 7/12)", "conclusion": "success", "databaseId": 127455916585}
+{"name": "core (ubuntu-latest, shard 12/12)", "conclusion": "success", "databaseId": 127455916589}
+{"name": "core (macos-latest, shard 9/12)", "conclusion": "success", "databaseId": 127455916594}
+{"name": "core (macos-latest, shard 10/12)", "conclusion": "success", "databaseId": 127455916601}
+{"name": "core (ubuntu-latest, shard 6/12)", "conclusion": "success", "databaseId": 127455916613}
+{"name": "core (ubuntu-latest, shard 8/12)", "conclusion": "success", "databaseId": 127455916641}
+{"name": "core (ubuntu-latest, shard 2/12)", "conclusion": "failure", "databaseId": 127455916663}
+{"name": "core (windows-latest, shard 7/12)", "conclusion": "success", "databaseId": 127455916713}
+{"name": "core (windows-latest, shard 1/12)", "conclusion": "success", "databaseId": 127455916752}
+{"name": "core (ubuntu-latest, shard 10/12)", "conclusion": "success", "databaseId": 127455916768}
+{"name": "core (ubuntu-latest, shard 1/12)", "conclusion": "success", "databaseId": 127455916773}
+{"name": "core (windows-latest, shard 6/12)", "conclusion": "success", "databaseId": 127455916778}
+{"name": "core (ubuntu-latest, shard 9/12)", "conclusion": "success", "databaseId": 127455916787}
+{"name": "core (windows-latest, shard 2/12)", "conclusion": "success", "databaseId": 127455916791}
+{"name": "core (ubuntu-latest, shard 11/12)", "conclusion": "success", "databaseId": 127455916894}
+{"name": "core (macos-latest, shard 5/12)", "conclusion": "success", "databaseId": 127455916898}
+{"name": "core (ubuntu-latest, shard 3/12)", "conclusion": "success", "databaseId": 127455916915}
+{"name": "core (macos-latest, shard 3/12)", "conclusion": "success", "databaseId": 127455916942}
+{"name": "core (macos-latest, shard 1/12)", "conclusion": "success", "databaseId": 127455916955}
+{"name": "core (windows-latest, shard 12/12)", "conclusion": "success", "databaseId": 127455916963}
+{"name": "core (windows-latest, shard 11/12)", "conclusion": "success", "databaseId": 127455916982}
+{"name": "core (windows-latest, shard 9/12)", "conclusion": "success", "databaseId": 127455917009}
+{"name": "core (windows-latest, shard 4/12)", "conclusion": "success", "databaseId": 127455917035}
+{"name": "core (windows-latest, shard 5/12)", "conclusion": "success", "databaseId": 127455917063}
+{"name": "core (windows-latest, shard 3/12)", "conclusion": "success", "databaseId": 127455917105}
+{"name": "core (macos-latest, shard 4/12)", "conclusion": "success", "databaseId": 127455917154}
+{"name": "core (windows-latest, shard 8/12)", "conclusion": "success", "databaseId": 127455917174}
+{"name": "core (macos-latest, shard 8/12)", "conclusion": "success", "databaseId": 127455917213}
+{"name": "core (macos-latest, shard 6/12)", "conclusion": "success", "databaseId": 127455917410}
+{"name": "core (macos-latest, shard 2/12)", "conclusion": "success", "databaseId": 127455917778}
+{"name": "core (windows-latest, shard 10/12)", "conclusion": "success", "databaseId": 127455917783}
+{"name": "core (macos-latest, shard 12/12)", "conclusion": "success", "databaseId": 127455918046}
+too many API requests needed to fetch logs; try narrowing down to a specific job with the `--job` option
+
+go-split exact head ffe05d287ad806c800c8a9e9819c848939bfd82c
+{"conclusion": "failure", "databaseId": 42093157480, "headSha": "ffe05d287ad806c800c8a9e9819c848939bfd82c", "name": "Validate Local API", "status": "completed"}
+{"name": "source-format", "conclusion": "success", "databaseId": 127476207887}
+{"name": "database-integration", "conclusion": "success", "databaseId": 127476208130}
+{"name": "browser", "conclusion": "success", "databaseId": 127476208180}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 127476208355}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 127476208436}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 127476208459}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 127476208711}
+{"name": "core (ubuntu-latest, shard 2/12)", "conclusion": "success", "databaseId": 127476208723}
+{"name": "core (macos-latest, shard 8/12)", "conclusion": "success", "databaseId": 127476208726}
+{"name": "core (macos-latest, shard 9/12)", "conclusion": "success", "databaseId": 127476208731}
+{"name": "core (ubuntu-latest, shard 3/12)", "conclusion": "success", "databaseId": 127476208736}
+{"name": "core (windows-latest, shard 8/12)", "conclusion": "success", "databaseId": 127476208757}
+{"name": "core (windows-latest, shard 6/12)", "conclusion": "success", "databaseId": 127476208765}
+{"name": "core (ubuntu-latest, shard 4/12)", "conclusion": "success", "databaseId": 127476208787}
+{"name": "core (windows-latest, shard 5/12)", "conclusion": "success", "databaseId": 127476208805}
+{"name": "core (windows-latest, shard 1/12)", "conclusion": "failure", "databaseId": 127476208812}
+{"name": "core (ubuntu-latest, shard 8/12)", "conclusion": "success", "databaseId": 127476208813}
+{"name": "core (ubuntu-latest, shard 9/12)", "conclusion": "success", "databaseId": 127476208814}
+{"name": "core (ubuntu-latest, shard 7/12)", "conclusion": "success", "databaseId": 127476208815}
+{"name": "core (macos-latest, shard 12/12)", "conclusion": "success", "databaseId": 127476208817}
+{"name": "core (windows-latest, shard 2/12)", "conclusion": "success", "databaseId": 127476208828}
+{"name": "core (windows-latest, shard 4/12)", "conclusion": "success", "databaseId": 127476208832}
+{"name": "core (windows-latest, shard 9/12)", "conclusion": "success", "databaseId": 127476208839}
+{"name": "core (windows-latest, shard 3/12)", "conclusion": "failure", "databaseId": 127476208857}
+{"name": "core (ubuntu-latest, shard 12/12)", "conclusion": "success", "databaseId": 127476208858}
+{"name": "core (ubuntu-latest, shard 11/12)", "conclusion": "success", "databaseId": 127476208863}
+{"name": "core (ubuntu-latest, shard 5/12)", "conclusion": "success", "databaseId": 127476208869}
+{"name": "core (windows-latest, shard 10/12)", "conclusion": "success", "databaseId": 127476208871}
+{"name": "core (ubuntu-latest, shard 1/12)", "conclusion": "success", "databaseId": 127476208896}
+{"name": "core (macos-latest, shard 10/12)", "conclusion": "success", "databaseId": 127476208906}
+{"name": "core (windows-latest, shard 7/12)", "conclusion": "success", "databaseId": 127476208927}
+{"name": "core (ubuntu-latest, shard 6/12)", "conclusion": "success", "databaseId": 127476208950}
+{"name": "core (macos-latest, shard 4/12)", "conclusion": "success", "databaseId": 127476208972}
+{"name": "core (windows-latest, shard 12/12)", "conclusion": "success", "databaseId": 127476208981}
+{"name": "core (macos-latest, shard 6/12)", "conclusion": "success", "databaseId": 127476208997}
+{"name": "core (macos-latest, shard 5/12)", "conclusion": "success", "databaseId": 127476209013}
+{"name": "core (ubuntu-latest, shard 10/12)", "conclusion": "success", "databaseId": 127476209091}
+{"name": "core (macos-latest, shard 1/12)", "conclusion": "success", "databaseId": 127476209188}
+{"name": "core (macos-latest, shard 7/12)", "conclusion": "success", "databaseId": 127476209299}
+{"name": "core (macos-latest, shard 11/12)", "conclusion": "success", "databaseId": 127476209389}
+{"name": "core (macos-latest, shard 3/12)", "conclusion": "success", "databaseId": 127476209420}
+{"name": "core (windows-latest, shard 11/12)", "conclusion": "success", "databaseId": 127476210277}
+{"name": "core (macos-latest, shard 2/12)", "conclusion": "success", "databaseId": 127476210342}
+too many API requests needed to fetch logs; try narrowing down to a specific job with the `--job` option
+
+go-wait exact head ccea109c6225a1ebf2dcc72f2bd76670ebd982e1
+{"conclusion": "success", "databaseId": 42095609638, "headSha": "ccea109c6225a1ebf2dcc72f2bd76670ebd982e1", "name": "Validate Local API", "status": "completed"}
+{"name": "browser", "conclusion": "success", "databaseId": 127484700318}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 127484700803}
+{"name": "database-integration", "conclusion": "success", "databaseId": 127484700829}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 127484701190}
+{"name": "source-format", "conclusion": "success", "databaseId": 127484701191}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 127484701214}
+{"name": "core (windows-latest, shard 12/12)", "conclusion": "success", "databaseId": 127484701255}
+{"name": "core (windows-latest, shard 4/12)", "conclusion": "success", "databaseId": 127484701261}
+{"name": "core (ubuntu-latest, shard 1/12)", "conclusion": "success", "databaseId": 127484701292}
+{"name": "core (ubuntu-latest, shard 10/12)", "conclusion": "success", "databaseId": 127484701299}
+{"name": "core (macos-latest, shard 11/12)", "conclusion": "success", "databaseId": 127484701340}
+{"name": "core (ubuntu-latest, shard 9/12)", "conclusion": "success", "databaseId": 127484701341}
+{"name": "core (windows-latest, shard 3/12)", "conclusion": "success", "databaseId": 127484701388}
+{"name": "core (ubuntu-latest, shard 7/12)", "conclusion": "success", "databaseId": 127484701399}
+{"name": "core (ubuntu-latest, shard 11/12)", "conclusion": "success", "databaseId": 127484701406}
+{"name": "core (macos-latest, shard 5/12)", "conclusion": "success", "databaseId": 127484701412}
+{"name": "core (macos-latest, shard 1/12)", "conclusion": "success", "databaseId": 127484701422}
+{"name": "core (ubuntu-latest, shard 8/12)", "conclusion": "success", "databaseId": 127484701425}
+{"name": "core (windows-latest, shard 6/12)", "conclusion": "success", "databaseId": 127484701426}
+{"name": "core (windows-latest, shard 11/12)", "conclusion": "success", "databaseId": 127484701430}
+{"name": "core (windows-latest, shard 5/12)", "conclusion": "success", "databaseId": 127484701484}
+{"name": "core (macos-latest, shard 4/12)", "conclusion": "success", "databaseId": 127484701494}
+{"name": "core (windows-latest, shard 10/12)", "conclusion": "success", "databaseId": 127484701504}
+{"name": "core (windows-latest, shard 8/12)", "conclusion": "success", "databaseId": 127484701507}
+{"name": "core (ubuntu-latest, shard 2/12)", "conclusion": "success", "databaseId": 127484701510}
+{"name": "core (windows-latest, shard 7/12)", "conclusion": "success", "databaseId": 127484701524}
+{"name": "core (windows-latest, shard 1/12)", "conclusion": "success", "databaseId": 127484701525}
+{"name": "core (ubuntu-latest, shard 4/12)", "conclusion": "success", "databaseId": 127484701547}
+{"name": "core (macos-latest, shard 2/12)", "conclusion": "success", "databaseId": 127484701548}
+{"name": "core (ubuntu-latest, shard 3/12)", "conclusion": "success", "databaseId": 127484701549}
+{"name": "core (ubuntu-latest, shard 5/12)", "conclusion": "success", "databaseId": 127484701575}
+{"name": "core (windows-latest, shard 9/12)", "conclusion": "success", "databaseId": 127484701586}
+{"name": "core (ubuntu-latest, shard 12/12)", "conclusion": "success", "databaseId": 127484701587}
+{"name": "core (ubuntu-latest, shard 6/12)", "conclusion": "success", "databaseId": 127484701595}
+{"name": "core (macos-latest, shard 9/12)", "conclusion": "success", "databaseId": 127484701632}
+{"name": "core (macos-latest, shard 3/12)", "conclusion": "success", "databaseId": 127484701658}
+{"name": "core (macos-latest, shard 10/12)", "conclusion": "success", "databaseId": 127484701674}
+{"name": "core (macos-latest, shard 12/12)", "conclusion": "success", "databaseId": 127484701785}
+{"name": "core (macos-latest, shard 8/12)", "conclusion": "success", "databaseId": 127484701825}
+{"name": "core (windows-latest, shard 2/12)", "conclusion": "success", "databaseId": 127484701971}
+{"name": "core (macos-latest, shard 7/12)", "conclusion": "success", "databaseId": 127484701977}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 127484702174}
+{"name": "core (macos-latest, shard 6/12)", "conclusion": "success", "databaseId": 127484703420}
+too many API requests needed to fetch logs; try narrowing down to a specific job with the `--job` option
+
+go-version exact head fe2ac16343f9d3d68eb429292c7c2a13028e8186
+{"conclusion": "skipped", "databaseId": 45070493595, "headSha": "fe2ac16343f9d3d68eb429292c7c2a13028e8186", "name": "Disposable enterprise database acceptance", "status": "completed"}
+{"name": "real-service", "conclusion": "skipped", "databaseId": 137356133579}
+{"name": "real-dameng", "conclusion": "skipped", "databaseId": 137356134134}
+console sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes 0
+{"conclusion": "skipped", "databaseId": 45070493616, "headSha": "fe2ac16343f9d3d68eb429292c7c2a13028e8186", "name": "Opt-in disposable Windows product journey", "status": "completed"}
+{"name": "build-product", "conclusion": "skipped", "databaseId": 137356133916}
+{"name": "native-standard-user", "conclusion": "skipped", "databaseId": 137356134588}
+{"name": "native-product", "conclusion": "skipped", "databaseId": 137356134717}
+{"name": "author-pair", "conclusion": "skipped", "databaseId": 137356178905}
+console sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes 0
+{"conclusion": "success", "databaseId": 45070493656, "headSha": "fe2ac16343f9d3d68eb429292c7c2a13028e8186", "name": "Validate Local API", "status": "completed"}
+{"name": "browser", "conclusion": "success", "databaseId": 137356132656}
+{"name": "source-format", "conclusion": "success", "databaseId": 137356132897}
+{"name": "core (ubuntu-latest, shard 6/12)", "conclusion": "success", "databaseId": 137356132904}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 137356132917}
+{"name": "core (ubuntu-latest, shard 3/12)", "conclusion": "success", "databaseId": 137356132919}
+{"name": "core (windows-latest, shard 3/12)", "conclusion": "success", "databaseId": 137356132943}
+{"name": "core (ubuntu-latest, shard 4/12)", "conclusion": "success", "databaseId": 137356132948}
+{"name": "core (windows-latest, shard 5/12)", "conclusion": "success", "databaseId": 137356132949}
+{"name": "core (ubuntu-latest, shard 10/12)", "conclusion": "success", "databaseId": 137356132963}
+{"name": "core (windows-latest, shard 7/12)", "conclusion": "success", "databaseId": 137356132965}
+{"name": "core (ubuntu-latest, shard 11/12)", "conclusion": "success", "databaseId": 137356132967}
+{"name": "core (ubuntu-latest, shard 9/12)", "conclusion": "success", "databaseId": 137356132970}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 137356132974}
+{"name": "database-integration", "conclusion": "success", "databaseId": 137356132976}
+{"name": "core (ubuntu-latest, shard 1/12)", "conclusion": "success", "databaseId": 137356132978}
+{"name": "core (ubuntu-latest, shard 12/12)", "conclusion": "success", "databaseId": 137356132980}
+{"name": "core (macos-latest, shard 1/12)", "conclusion": "success", "databaseId": 137356132981}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 137356132982}
+{"name": "core (ubuntu-latest, shard 2/12)", "conclusion": "success", "databaseId": 137356132987}
+{"name": "core (windows-latest, shard 6/12)", "conclusion": "success", "databaseId": 137356132993}
+{"name": "core (windows-latest, shard 8/12)", "conclusion": "success", "databaseId": 137356132999}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 137356133000}
+{"name": "core (macos-latest, shard 7/12)", "conclusion": "success", "databaseId": 137356133005}
+{"name": "core (macos-latest, shard 9/12)", "conclusion": "success", "databaseId": 137356133020}
+{"name": "core (ubuntu-latest, shard 7/12)", "conclusion": "success", "databaseId": 137356133025}
+{"name": "core (ubuntu-latest, shard 5/12)", "conclusion": "success", "databaseId": 137356133032}
+{"name": "core (macos-latest, shard 6/12)", "conclusion": "success", "databaseId": 137356133034}
+{"name": "core (macos-latest, shard 2/12)", "conclusion": "success", "databaseId": 137356133036}
+{"name": "core (macos-latest, shard 5/12)", "conclusion": "success", "databaseId": 137356133037}
+{"name": "core (macos-latest, shard 11/12)", "conclusion": "success", "databaseId": 137356133038}
+{"name": "core (windows-latest, shard 1/12)", "conclusion": "success", "databaseId": 137356133042}
+{"name": "core (windows-latest, shard 12/12)", "conclusion": "success", "databaseId": 137356133060}
+{"name": "core (windows-latest, shard 9/12)", "conclusion": "success", "databaseId": 137356133085}
+{"name": "core (macos-latest, shard 10/12)", "conclusion": "success", "databaseId": 137356133089}
+{"name": "core (macos-latest, shard 8/12)", "conclusion": "success", "databaseId": 137356133090}
+{"name": "core (windows-latest, shard 2/12)", "conclusion": "success", "databaseId": 137356133091}
+{"name": "core (windows-latest, shard 4/12)", "conclusion": "success", "databaseId": 137356133094}
+{"name": "core (macos-latest, shard 3/12)", "conclusion": "success", "databaseId": 137356133101}
+{"name": "core (windows-latest, shard 10/12)", "conclusion": "success", "databaseId": 137356133108}
+{"name": "core (windows-latest, shard 11/12)", "conclusion": "success", "databaseId": 137356133159}
+{"name": "core (macos-latest, shard 12/12)", "conclusion": "success", "databaseId": 137356133180}
+{"name": "core (macos-latest, shard 4/12)", "conclusion": "success", "databaseId": 137356133191}
+{"name": "core (ubuntu-latest, shard 8/12)", "conclusion": "success", "databaseId": 137356133230}
+{"name": "downloaded portable (ubuntu-22.04)", "conclusion": "success", "databaseId": 137358689064}
+{"name": "downloaded portable (windows-latest)", "conclusion": "success", "databaseId": 137358689065}
+{"name": "downloaded portable (macos-latest)", "conclusion": "success", "databaseId": 137358689075}
+{"name": "required", "conclusion": "success", "databaseId": 137375186950}
+too many API requests needed to fetch logs; try narrowing down to a specific job with the `--job` option
+
+native-auth exact head 2556d79d18f068c077aaceb00253340447bbe9cb
+{"conclusion": "success", "databaseId": 40210125305, "headSha": "2556d79d18f068c077aaceb00253340447bbe9cb", "name": "Validate Local API", "status": "completed"}
+{"name": "browser", "conclusion": "success", "databaseId": 121219363169}
+{"name": "source-format", "conclusion": "success", "databaseId": 121219363384}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 121219363399}
+{"name": "database-integration", "conclusion": "success", "databaseId": 121219363409}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 121219363410}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 121219363413}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 121219363454}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 121219363458}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 121219363465}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 121219363525}
+console sha256 dec946d8491ea3dc6a2f3ac47b8358c5321f4e3ab126ae0d5b787e6fb5e5b6ee bytes 1088034
+260: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+2560: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:34.5572304Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.2526ms)
+2617: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:53.4818850Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.7796ms)
+2618: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:53.4820714Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.9013ms)
+2662: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:53.4913514Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (3.5927ms)
+2663: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:53.4914904Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (51.7504ms)
+2664: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:53.4916649Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (2.3135ms)
+2665: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:53.4918247Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (1.0691ms)
+2666: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:53.4919556Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (18.5158ms)
+2667: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:53.4921060Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (269.4276ms)
+2688: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:57.0092754Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.7662ms)
+2690: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:57.0096673Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.8388ms)
+2692: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:08:57.0101679Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.9346ms)
+3009: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:09:32.1474087Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (720.5467ms)
+5160: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:07:55.6854850Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.230818ms)
+5217: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:11.6651658Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.553028ms)
+5218: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:11.6653247Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.902903ms)
+5262: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:11.6725260Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (3.329811ms)
+5263: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:11.6726640Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (70.928147ms)
+5264: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:11.6728444Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (2.592998ms)
+5265: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:11.6730123Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (0.813014ms)
+5266: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:11.6731645Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (16.356431ms)
+5267: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:11.6733133Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (125.927333ms)
+5288: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:13.3308583Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.997199ms)
+5290: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:13.3346739Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.981047ms)
+5292: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:13.3351387Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.164131ms)
+5609: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:08:40.6540915Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (694.665718ms)
+6422: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:07:54.9682460Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.217458ms)
+6479: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:12.9795870Z ✔ global parameters snapshot once; old plans never acquire new defaults (3.229542ms)
+6480: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:12.9806530Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.668125ms)
+6524: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:12.9859860Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (2.605792ms)
+6525: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:12.9862340Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (29.708541ms)
+6526: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:12.9863470Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (1.327416ms)
+6527: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:12.9864690Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (0.319334ms)
+6528: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:12.9865560Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (14.87425ms)
+6529: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:12.9866330Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (193.020916ms)
+6550: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:14.4981380Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (6.17775ms)
+6552: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:14.4983430Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.930875ms)
+6554: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:14.4985390Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.078125ms)
+6871: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:08:39.6231630Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (603.302542ms)
+
+native-auth-query exact head ff1c5569671e8b0f4476342ec83b561025ad56d7
+{"conclusion": "success", "databaseId": 40210862753, "headSha": "ff1c5569671e8b0f4476342ec83b561025ad56d7", "name": "Validate Local API", "status": "completed"}
+{"name": "browser", "conclusion": "success", "databaseId": 121221579878}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 121221580017}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 121221580050}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 121221580054}
+{"name": "database-integration", "conclusion": "success", "databaseId": 121221580072}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 121221580134}
+{"name": "source-format", "conclusion": "success", "databaseId": 121221580151}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 121221580169}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 121221580174}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 121221580184}
+console sha256 ead6284feef72cb37d62ef55ce88e6ef06db575b7b867d9f5faeb5476b9217db bytes 1078959
+262: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+795: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:04.7454540Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.216167ms)
+852: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:22.7926560Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.404333ms)
+853: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:22.8013750Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.536541ms)
+897: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1193970Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (4.008ms)
+898: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1194790Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (24.810625ms)
+899: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1195900Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (2.265125ms)
+900: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1196860Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (0.657875ms)
+901: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1197780Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (13.511708ms)
+902: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1198640Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (134.463625ms)
+923: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1356420Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (12.419209ms)
+925: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1389260Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.408208ms)
+927: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:23.1391300Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (3.143417ms)
+1244: core (macos-latest)	UNKNOWN STEP	2026-10-25T16:17:46.6003350Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (636.555209ms)
+2516: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:14.8691198Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.247261ms)
+2573: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:31.0789234Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.453048ms)
+2574: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:31.0790958Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.796643ms)
+2618: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:31.0855308Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (4.052845ms)
+2619: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:31.0856072Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (74.281665ms)
+2620: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:31.0857044Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (2.449841ms)
+2621: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:31.0857958Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (0.798707ms)
+2622: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:31.0858834Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (18.963872ms)
+2623: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:31.0859643Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (132.394706ms)
+2644: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:32.7725301Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (8.272509ms)
+2646: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:32.7729485Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (1.034938ms)
+2648: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:17:32.7735404Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.174048ms)
+2965: core (ubuntu-latest)	UNKNOWN STEP	2026-10-25T16:18:01.0447461Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (707.652968ms)
+6409: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:36.0511929Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.395ms)
+6466: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:54.7022323Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.8059ms)
+6467: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:54.7025421Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.8525ms)
+6511: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:55.1019498Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (4.6528ms)
+6512: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:55.1037055Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (86.8898ms)
+6513: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:55.1054654Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (3.7547ms)
+6514: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:55.1080052Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (1.6676ms)
+6515: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:55.1207538Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (38.0849ms)
+6516: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:55.4535262Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (334.9416ms)
+6537: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:59.8499288Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (8.1743ms)
+6539: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:59.8506391Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.8721ms)
+6541: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:17:59.8511075Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.1346ms)
+6858: core (windows-latest)	UNKNOWN STEP	2026-10-25T16:18:35.2939093Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (721.2817ms)
+
+iso8583 exact head 609487e4945807c7d6b87e7443f9da7731d5fc27
+{"conclusion": "success", "databaseId": 40104679189, "headSha": "609487e4945807c7d6b87e7443f9da7731d5fc27", "name": "Validate Local API", "status": "completed"}
+{"name": "source-format", "conclusion": "success", "databaseId": 120903795693}
+{"name": "browser", "conclusion": "success", "databaseId": 120903795742}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 120903795752}
+{"name": "database-integration", "conclusion": "success", "databaseId": 120903795789}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 120903795790}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 120903795805}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 120903795820}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 120903795831}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 120903795849}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 120903795900}
+console sha256 25d0aa9dc19aa890f9b5cfd904d8780a39645dfbb89440c0515902c53ddb4e62 bytes 1052696
+522: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+1049: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:22.1724591Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.2543ms)
+1106: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:41.4274965Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.8603ms)
+1107: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:41.4277887Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.8177ms)
+1151: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:41.6138087Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (3.4868ms)
+1152: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:41.6140037Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (51.5552ms)
+1153: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:41.6143865Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (2.3357ms)
+1154: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:41.6145879Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (0.7571ms)
+1155: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:41.6147639Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (19.0117ms)
+1156: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:41.6149404Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (237.9934ms)
+1177: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:46.0286024Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.8022ms)
+1179: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:46.0289958Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.8249ms)
+1181: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:57:46.0293305Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.038ms)
+1492: core (windows-latest)	UNKNOWN STEP	2026-10-24T14:58:19.9095770Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (709.8702ms)
+4632: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:56:44.5696640Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.130084ms)
+4689: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2679250Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.820583ms)
+4690: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2680270Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.443917ms)
+4734: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2724560Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (1.683417ms)
+4735: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2725330Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (20.563ms)
+4736: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2726420Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (0.8465ms)
+4737: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2728330Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (0.211833ms)
+4738: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2729600Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (8.070458ms)
+4739: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2730500Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (64.467291ms)
+4760: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2779790Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (4.169958ms)
+4762: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2781720Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.391791ms)
+4764: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:01.2783330Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.3205ms)
+5075: core (macos-latest)	UNKNOWN STEP	2026-10-24T14:57:14.9917370Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (438.875667ms)
+6294: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:56:59.6404024Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.267711ms)
+6351: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:15.3595546Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.200988ms)
+6352: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:15.3597193Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.744872ms)
+6396: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:15.3696672Z ✔ ISO8583 known ASCII primary vector and two-byte length are exact (2.995357ms)
+6397: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:15.3698243Z ✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (54.5718ms)
+6398: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:15.3700137Z ✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (2.341333ms)
+6399: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:15.3701863Z ✔ ISO8583 payload snapshots its decode profile before a request can mutate it (0.730407ms)
+6400: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:15.3703475Z ✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (16.656048ms)
+6401: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:15.3717241Z ✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (83.744841ms)
+6422: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:16.8012298Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.301718ms)
+6424: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:16.8028138Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.861911ms)
+6426: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:16.8029757Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (6.796292ms)
+6737: core (ubuntu-latest)	UNKNOWN STEP	2026-10-24T14:57:41.4961406Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (610.545223ms)
+
+final-body exact head 90f1e191ddfa821ab17e5e805e78e1e822cc5ff8
+{"conclusion": "success", "databaseId": 39951347709, "headSha": "90f1e191ddfa821ab17e5e805e78e1e822cc5ff8", "name": "Validate Local API", "status": "completed"}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 120406295500}
+{"name": "browser", "conclusion": "success", "databaseId": 120406295671}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 120406295683}
+{"name": "database-integration", "conclusion": "success", "databaseId": 120406295738}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 120406295786}
+{"name": "source-format", "conclusion": "success", "databaseId": 120406295802}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 120406295820}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 120406295838}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 120406295865}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 120406296618}
+console sha256 2fa1d57cfd08c166f57669889ac55f9c23b82185a040d920d43b3951277b5fde bytes 881585
+703: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+3200: core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:16.3456336Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.3082ms)
+3256: core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5389167Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.6877ms)
+3257: core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5391306Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.7901ms)
+3293: core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5450223Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (8.0729ms)
+3295: core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5451797Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.9588ms)
+3297: core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5453458Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.0606ms)
+3589: core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:57.3878307Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (742.3831ms)
+4160: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:10:49.1091282Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.217066ms)
+4216: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3810267Z ✔ global parameters snapshot once; old plans never acquire new defaults (1.360513ms)
+4217: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3811051Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.489565ms)
+4253: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3867693Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (3.998232ms)
+4255: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3869167Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.474863ms)
+4257: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3870806Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (2.506252ms)
+4549: core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:13.4131751Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (420.094606ms)
+5534: core (macos-latest)	UNKNOWN STEP	2026-10-23T12:10:59.4865960Z ✔ document parameter tables expose a keyboard-focusable scroll region and bounded columns (0.12425ms)
+5590: core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.2662100Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.523208ms)
+5591: core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.2770950Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.617458ms)
+5627: core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.6168060Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (11.157083ms)
+5629: core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.6306850Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (1.310916ms)
+5631: core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.6421610Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (3.291583ms)
+5923: core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:37.9941550Z ✔ final raw body helper returns and writes the resolved phase source without post-response exposure (689.675ms)
+
+parity-current exact head dde1ea720242bb9dda15eae985563fa05a7146b6
+{"conclusion": "success", "databaseId": 39743195242, "headSha": "dde1ea720242bb9dda15eae985563fa05a7146b6", "name": "Validate Local API", "status": "completed"}
+{"name": "browser", "conclusion": "success", "databaseId": 119705209383}
+{"name": "desktop (macos-latest)", "conclusion": "success", "databaseId": 119705209463}
+{"name": "desktop (ubuntu-22.04)", "conclusion": "success", "databaseId": 119705209467}
+{"name": "database-integration", "conclusion": "success", "databaseId": 119705209528}
+{"name": "quickjs-reproducible", "conclusion": "success", "databaseId": 119705209538}
+{"name": "core (ubuntu-latest)", "conclusion": "success", "databaseId": 119705209554}
+{"name": "desktop (windows-latest)", "conclusion": "success", "databaseId": 119705209661}
+{"name": "source-format", "conclusion": "success", "databaseId": 119705209677}
+{"name": "core (windows-latest)", "conclusion": "success", "databaseId": 119705209703}
+{"name": "core (macos-latest)", "conclusion": "success", "databaseId": 119705209767}
+console sha256 618c8a8bf2739252c93d285e201e7c121bbb66b8c04ab67894ddae8c363108d8 bytes 747161
+452: browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+3128: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1154356Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.256819ms)
+3129: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1156282Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.74794ms)
+3149: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1201901Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.201503ms)
+3151: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1208074Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.955456ms)
+3153: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1239710Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.927794ms)
+4441: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.5050491Z ✔ global parameters snapshot once; old plans never acquire new defaults (2.7121ms)
+4442: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.5053177Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.8615ms)
+4462: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.5131586Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (8.4899ms)
+4464: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.5139548Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.8603ms)
+4466: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.5143860Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (5.074ms)
+5070: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6120360Z ✔ global parameters snapshot once; old plans never acquire new defaults (3.577417ms)
+5071: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6122900Z ✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.524334ms)
+5091: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6166620Z ✔ offline Markdown embeds bounded PNG images without enabling remote or active images (7.195333ms)
+5093: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6170940Z ✔ Markdown caps aggregate declared image pixels and resets budget per render (0.795334ms)
+5095: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6175150Z ✔ Markdown disables HTML, active links, remote image loading and oversized previews (4.668ms)

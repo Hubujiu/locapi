@@ -1,0 +1,19 @@
+{
+  "sourceTarSHA256": "35c91ed75834bb7f07a6fcf927a3ca44029f837a2753b4bdb16b29c6bd3f7242",
+  "node": "24.22.3",
+  "platform": "Ubuntu 24.04 x64 under WSL, isolated root and Xvfb",
+  "runner": "nsh-linux-app v0.8.0 built from pinned Cargo package",
+  "damengHelper": "supplied Linux helper from captured source tree",
+  "sha256": {
+    "tests/desktop-native-runtime.py": "d54456abb1629cd0be246136b746fa6412b065ec951b85c183e9c051dbfcd82b",
+    "tests/helpers/native-window-project.mjs": "d7037c7f708a426a653673c96a1a2b74f3fda9262561649c9ed155a204627f21",
+    "src/vendor/dameng-native/workbench-dameng-read": "aa22c6b6fdb15bd73618a5480b08320dcb24ab57a036117d2bd2a96220000532",
+    "dist/LocalAPI/LocalAPI": "31040036aa0c524c9f53d0603d036502593a44f981e8c89b17924e4b45030e4d",
+    "dist/LocalAPI/resources/native/LocalAPI": "a38ee30e49080f17a9342946dc68b0547853ca50e7c40910b667af98bd4c6912"
+  },
+  "controls": {
+    "normal": "c-native-linux-package-clean.json",
+    "crash": "c-native-linux-package-crash.json",
+    "wrongAssertionName": "c-native-linux-package-wrong-assertion.log"
+  }
+}

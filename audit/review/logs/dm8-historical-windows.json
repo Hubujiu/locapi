@@ -1,0 +1,152 @@
+{
+  "archive": "windows-vendor-database-evidence.zip",
+  "root": "test-results/enterprise-vendor-mx65ip2a",
+  "sha256": "81afa5cc2decf241ad61e0001b2b216dd414a551e35960e3cc117528939c7807",
+  "manifestSha256": "09344810d01dd692174b7753711261dbef73a3b849f430ce799be74a63089409",
+  "membersVerifiedInZipAndDisk": [
+    {
+      "name": "dm8-source.json",
+      "bytes": 226,
+      "sha256": "6680cec077f9f0ec70c38ba03cc034bec341fc46cc225a113a99f318984e2499"
+    },
+    {
+      "name": "dm8-ready.json",
+      "bytes": 262,
+      "sha256": "38d82f4f51b06ae0287dd60235f04405dee0a9f6b7ddf7da2d10444985154de4"
+    },
+    {
+      "name": "dm8-version-and-native-query.txt",
+      "bytes": 897,
+      "sha256": "9cfef6fd6f43a109c41911b889ac61568e683ee56247ea579e82c1f87cce6d5e"
+    },
+    {
+      "name": "dm8-windows-final.tap",
+      "bytes": 546,
+      "sha256": "558c747f90fe674c8061c23dc79f7a6f5242de9c1b20a0d880ebbe82e139d68d"
+    },
+    {
+      "name": "dm8-browser-final.log",
+      "bytes": 26,
+      "sha256": "aaf695aab43da0a09a6128b776eee22982128df74babf87b26b780d47c4e0756"
+    },
+    {
+      "name": "dm8-desktop-final.log",
+      "bytes": 26,
+      "sha256": "371fe0fd73e80b56a321323c12d1d468500d88c106307f78f486e2aebaebe066"
+    },
+    {
+      "name": "dm8-browser-row.png",
+      "bytes": 6685,
+      "sha256": "5f0ba641f9b6cbe5e89bcc22f7c89f5849ba01c5efe6d46c8f3fe5dc587a8ee6"
+    },
+    {
+      "name": "dm8-desktop-row.png",
+      "bytes": 6885,
+      "sha256": "3bf7bfc71f8193dacdc479849d5f9e5dad01fde7e28133a3cfea16fbfbc8aaf7"
+    },
+    {
+      "name": "apipost-dm8-mtls-handshake.json",
+      "bytes": 123,
+      "sha256": "7f0f2edb5b89ff2996ab815fd30461ee3d7edeff79ec647b4a12208c1646e3cd"
+    },
+    {
+      "name": "apipost-dm8-native-connection.json",
+      "bytes": 11,
+      "sha256": "e966af4b78b6782f8f572a02f2f83d74d3dbbb59a48daf8472a6f9316dda92a7"
+    },
+    {
+      "name": "apipost-probe-expected.json",
+      "bytes": 304,
+      "sha256": "1f79294ce69bb5db85d2a42b84df1822b0694fbfa658db1011ac3aa644ba26e9"
+    },
+    {
+      "name": "apipost-dm8-result.json",
+      "bytes": 208,
+      "sha256": "80af4674d30a95273edcc76664ed73b0064a91e42cc205411604d1c90b3571cb"
+    },
+    {
+      "name": "apipost-dm8-result.png",
+      "bytes": 7258,
+      "sha256": "d77f487b3b8274b389276b16a2b9d8e7007fcc31be234692be35c656d009a8b5"
+    },
+    {
+      "name": "apipost-http-receipt.json",
+      "bytes": 53,
+      "sha256": "142957eeb611f0b406c6d6bd916a3c7cdf0f14df7b547a5c50b67efc0b6dc06a"
+    },
+    {
+      "name": "windows-database-regression.tap",
+      "bytes": 20164,
+      "sha256": "cee6621734006b2f3496132bf21a2c25a02df9d21eb1cbe37ca1454639556e92"
+    },
+    {
+      "name": "goldendb-experience-login.png",
+      "bytes": 823574,
+      "sha256": "89d718b139b8cac74bfdcf4795e8f33f84216a666b1ca29dd0211f73360a8333"
+    },
+    {
+      "name": "goldendb-trial-application.png",
+      "bytes": 134798,
+      "sha256": "cc988789a4f19d5001c5766a488c916c6b8fa62a0435c6993ab9c6ca0a68223f"
+    }
+  ],
+  "recordedDate": "2026-12-02",
+  "platforms": [
+    "Windows 11 Pro x64",
+    "local WSL2, Linux x86_64"
+  ],
+  "vendorVersion": "2.0.1",
+  "ready": {
+    "phase": "native-read-passed",
+    "imageId": "sha256:06e711491c23bd76ffdaea4387176ffe3d8cab48b30ea330a860ec352bb31e8c",
+    "tls": "mutual"
+  },
+  "sdkConsole": {
+    "asNumber": "12345678901234570000",
+    "decimal": "12345678901234567890.125",
+    "hex": "0001FF",
+    "markerMatches": true
+  },
+  "connect": [
+    "success"
+  ],
+  "handshake": [
+    "Network connection failed: Dmdb connect error: Error: [20012] 初始化SSL环境失败 Error: sslPath can not be empty."
+  ],
+  "uiRecorder": "d75672f084ad4253af712782ca2c2a82a552fda7:tests/dameng-real-ui.mjs",
+  "counts": {
+    "dm8-windows-final.tap": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0
+    },
+    "windows-database-regression.tap": {
+      "tests": 86,
+      "pass": 86,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "screenObservations": {
+    "dm8-browser-row.png": [
+      "ID 1",
+      "12345678901234567890.125",
+      "AAH/"
+    ],
+    "dm8-desktop-row.png": [
+      "ID 1",
+      "12345678901234567890.125",
+      "AAH/"
+    ],
+    "apipost-dm8-result.png": [
+      "12345678901234570000",
+      "12345678901234567890.125",
+      "0001FF"
+    ]
+  },
+  "noticeSha256": {
+    "installed": "c951f48596192f375ae942706da8ff1a831d81630dfc17213f8f0223261fb6cb",
+    "built": "c951f48596192f375ae942706da8ff1a831d81630dfc17213f8f0223261fb6cb"
+  }
+}

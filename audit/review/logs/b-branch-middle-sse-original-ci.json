@@ -1,0 +1,9 @@
+{
+  "id": 42160577011,
+  "head_sha": "c1f8aa65cc805e72602e53de627184f81323e31d",
+  "conclusion": "failure",
+  "run_attempt": 1,
+  "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/42160577011",
+  "reviewedCandidate": "2532d67136fbc89000ecaf079f826ed229600e86",
+  "isAncestor": true
+}

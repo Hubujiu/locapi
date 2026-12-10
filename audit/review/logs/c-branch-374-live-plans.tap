@@ -1,0 +1,35 @@
+✔ live references are persisted but cannot execute without explicit materialization (7.6287ms)
+✔ a missing, deleted, duplicate or unsupported reference fails before any plan can run (1.1033ms)
+✔ API tasks do not leak into the plan's frozen task definition (0.6985ms)
+✔ legacy frozen plans remain byte-for-byte unchanged (0.3085ms)
+✔ manual import graph treats live request IDs as typed API dependencies (9.2748ms)
+✔ live requests retain the plan's SDK script mode without reusing stale URL runtime (538.9848ms)
+✔ live materialization rejects a plan task that depends on collection scope (0.8365ms)
+✔ restore rejects live reference accessors and hidden descriptors before cloning (1.8554ms)
+✔ live expansion is bounded before accumulating repeated large request snapshots (19.2301ms)
+✔ budget counts UTF-8 and frozen siblings, and does not change oversized legacy plans (26.2228ms)
+✔ live collections require exact unchanged identity including disabled nested leaves (1.7741ms)
+✔ live collections validate frozen disabled siblings and malformed registries (1.1502ms)
+✔ matching collections refresh HTTP configuration but preserve template task ownership and detached output (0.8844ms)
+✔ live references freeze all current definitions once per owner run (2870.6227ms)
+✔ official MCP SDK, CLI and restored project materialize the same project-local reference (1567.8343ms)
+✔ cancel during live snapshot refresh prevents every request and releases run ID (278.9992ms)
+✔ cancel during staged live refresh retains the complete zero-work SSE report (173.2185ms)
+✔ staged live references freeze the whole definition once across iterations (381.7397ms)
+✔ pre-cancelled MCP live plan saves cancelled evidence without sending HTTP (277.5345ms)
+✔ bound HTTP load preserves collection layers and isolates concurrent and later iterations (7427.0769ms)
+✔ collection load rejects missing bindings before effects and prevents failed/forged stages leaking (3302.0849ms)
+✔ collection load cancellation stops main HTTP and never persists pre-stage changes (432.6875ms)
+✔ owner load uses bound debug overrides without publishing scopes or changing saved project (2076.9894ms)
+✔ collection child HTTP cancellation and duration retain existing stop semantics (1382.2011ms)
+✔ malformed collection types and scripted redirect reject before effects; pre-abort and unbound writes remain safe (360.0839ms)
+✔ GraphQL string templates preserve owner/MCP environment switching, JSON escaping and missing-variable zero-send (2282.1927ms)
+✔ GraphQL template definitions stay frozen through backup/restart and native exporters cannot erase the contract (692.7311ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15939.8267

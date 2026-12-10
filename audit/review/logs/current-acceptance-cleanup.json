@@ -1,0 +1,26 @@
+{
+  "previousChecklist": 1191,
+  "retiredFromChecklist": {
+    "historical": 1152,
+    "productDecisions": 6,
+    "optionalCandidates": 10
+  },
+  "currentReviewed": 23,
+  "currentClosed": 5,
+  "currentRemaining": 18,
+  "closedSpans": [
+    "342:8986:9075",
+    "342:9834:9853",
+    "342:9902:9928",
+    "368:6836:6988",
+    "512:1529:1663"
+  ],
+  "dependencyGroups": {
+    "A": 7,
+    "B": 10,
+    "C": 2,
+    "D": 1
+  },
+  "reviewRowsWithoutArchivedText": 1684,
+  "candidateOnlyEvidenceFilesRemoved": 8
+}

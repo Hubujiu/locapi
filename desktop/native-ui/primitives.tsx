@@ -87,8 +87,9 @@ export function Badge(p: {
       testID={p.id}
       style={{
         ...row,
-        height: sm() ? 20 : 24,
+        minHeight: sm() ? 20 : 24,
         paddingHorizontal: sm() ? 6 : 8,
+        paddingVertical: 1,
         gap: 4,
         borderRadius: sm() ? 4 : cornerRadius,
         borderWidth: 1,
@@ -493,6 +494,7 @@ export function SearchField(p: {
         borderRadius: cornerRadius,
         backgroundColor: colors().subtle,
         minWidth: 0,
+        overflow: "hidden",
         ...p.style,
         borderColor: isFocused() ? colors().blue : (p.style?.borderColor ?? colors().line),
       }}
@@ -762,7 +764,7 @@ export function NoticeToast(p: { message: string; onDismiss?: () => void }) {
               endingClass={reduceAppMotion() ? undefined : "opacity-0 translate-y-1 scale-95"}
             >
               <StatusDot color={t().ink} size={7} />
-              <Label wrap style={{ flexShrink: 1 }}>{p.message}</Label>
+              <Label wrap style={{ flexShrink: 1, minWidth: 0 }}>{p.message}</Label>
             </Toast>
           </ToastStack>
         </View>

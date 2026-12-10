@@ -1,0 +1,231 @@
+{
+  "run": 47465518797,
+  "attempt": 1,
+  "head": "78755923fbd4e2e4ec7ff841c80f51925e106102",
+  "branch": "main",
+  "jobRequired": 145508442522,
+  "platforms": {
+    "Windows": {
+      "runner": "windows-latest",
+      "buildJob": 145501201939,
+      "downloadJob": 145507433400,
+      "portableArtifact": {
+        "name": "LocalAPI-Windows-portable",
+        "id": 15909861730,
+        "digest": "sha256:6d4bb7f8ad84d12fdc61a249e25418bfb7895b1e0c2e35350ab4dde9f1ee57b8",
+        "size_in_bytes": 109682608,
+        "expired": false
+      },
+      "verifiedDownloadedFiles": {
+        "arch": "x64",
+        "bytes": 378830310,
+        "files": 18299,
+        "head": "78755923fbd4e2e4ec7ff841c80f51925e106102",
+        "links": 0,
+        "platform": "win32"
+      },
+      "journeyArtifact": {
+        "name": "downloaded-portable-journey-Windows",
+        "id": 15910186915,
+        "digest": "sha256:e5f6aefabc837673710a7e584b563d6c99ebe803ef8e6b97097b189135cfba0f",
+        "size_in_bytes": 2928,
+        "expired": false,
+        "verifiedArchiveSha256": "e5f6aefabc837673710a7e584b563d6c99ebe803ef8e6b97097b189135cfba0f"
+      },
+      "journeys": {
+        "clean": {
+          "path": "desktop-restart-evidence/runtime.json",
+          "sha256": "f286011f74ae1a33db97b0e5b6d49d4446bc092d7ccbbc1618d9e9abb26734d8",
+          "result": {
+            "platform": "win32",
+            "crash": false,
+            "uiDispatches": 2,
+            "peerReceipts": 2,
+            "diskReceipts": 2,
+            "generations": [
+              {
+                "renderer": "D:\\a\\_temp\\localapi-launch-package\\resources\\native\\Local API.exe",
+                "toolkit": "user32.dll"
+              },
+              {
+                "renderer": "D:\\a\\_temp\\localapi-launch-package\\resources\\native\\Local API.exe",
+                "toolkit": "user32.dll"
+              }
+            ],
+            "drainedProtocolSessions": 1
+          }
+        },
+        "crash": {
+          "path": "desktop-crash-evidence/runtime.json",
+          "sha256": "e40087d5ea82b5800cafe83a6b05f5e2a0abe095f511efe6aae2344e7a835d2d",
+          "result": {
+            "platform": "win32",
+            "crash": true,
+            "uiDispatches": 2,
+            "peerReceipts": 2,
+            "diskReceipts": 2,
+            "generations": [
+              {
+                "renderer": "D:\\a\\_temp\\localapi-launch-package\\resources\\native\\Local API.exe",
+                "toolkit": "user32.dll"
+              },
+              {
+                "renderer": "D:\\a\\_temp\\localapi-launch-package\\resources\\native\\Local API.exe",
+                "toolkit": "user32.dll"
+              }
+            ],
+            "drainedProtocolSessions": 0
+          }
+        }
+      }
+    },
+    "macOS": {
+      "runner": "macos-latest",
+      "buildJob": 145501201955,
+      "downloadJob": 145507433450,
+      "portableArtifact": {
+        "name": "LocalAPI-macOS-portable",
+        "id": 15909283539,
+        "digest": "sha256:4a6d76de80c683d8a16f2fe8013b8d894c79046cbdef12fc9466e4c6ea19bf30",
+        "size_in_bytes": 104474555,
+        "expired": false
+      },
+      "verifiedDownloadedFiles": {
+        "arch": "arm64",
+        "bytes": 415265330,
+        "files": 18281,
+        "head": "78755923fbd4e2e4ec7ff841c80f51925e106102",
+        "links": 9,
+        "platform": "darwin"
+      },
+      "journeyArtifact": {
+        "name": "downloaded-portable-journey-macOS",
+        "id": 15910199251,
+        "digest": "sha256:9c5f332e5328613a6d14f65c4ece5b8103025c29e27be4160a09a3af5b802d6f",
+        "size_in_bytes": 941290,
+        "expired": false,
+        "verifiedArchiveSha256": "9c5f332e5328613a6d14f65c4ece5b8103025c29e27be4160a09a3af5b802d6f"
+      },
+      "journeys": {
+        "clean": {
+          "path": "desktop-restart-evidence/runtime.json",
+          "sha256": "7cbcb7ff2f962164481217de5bb17f43b1a0df2bdf4f74cbdfe37012fee202db",
+          "result": {
+            "platform": "darwin",
+            "crash": false,
+            "uiDispatches": 2,
+            "peerReceipts": 2,
+            "diskReceipts": 2,
+            "generations": [
+              {
+                "renderer": "/Users/runner/work/_temp/localapi-launch-package/LocalAPI.app/Contents/MacOS/WorkbenchWindow",
+                "toolkit": "AppKit.framework"
+              },
+              {
+                "renderer": "/Users/runner/work/_temp/localapi-launch-package/LocalAPI.app/Contents/MacOS/WorkbenchWindow",
+                "toolkit": "AppKit.framework"
+              }
+            ],
+            "drainedProtocolSessions": 1
+          }
+        },
+        "crash": {
+          "path": "desktop-crash-evidence/runtime.json",
+          "sha256": "e3736fb45653cc89e4c55377834cf9cb78947c7158a2ffb50bafbe098c191663",
+          "result": {
+            "platform": "darwin",
+            "crash": true,
+            "uiDispatches": 2,
+            "peerReceipts": 2,
+            "diskReceipts": 2,
+            "generations": [
+              {
+                "renderer": "/Users/runner/work/_temp/localapi-launch-package/LocalAPI.app/Contents/MacOS/WorkbenchWindow",
+                "toolkit": "AppKit.framework"
+              },
+              {
+                "renderer": "/Users/runner/work/_temp/localapi-launch-package/LocalAPI.app/Contents/MacOS/WorkbenchWindow",
+                "toolkit": "AppKit.framework"
+              }
+            ],
+            "drainedProtocolSessions": 0
+          }
+        }
+      }
+    },
+    "Linux": {
+      "runner": "ubuntu-24.04",
+      "buildJob": 145501202142,
+      "downloadJob": 145507433394,
+      "portableArtifact": {
+        "name": "LocalAPI-Linux-portable",
+        "id": 15909711328,
+        "digest": "sha256:f5e7502305d25fda67812285501bb86c16d9d9fa192a04d5778d9572fad3bef0",
+        "size_in_bytes": 111417136,
+        "expired": false
+      },
+      "verifiedDownloadedFiles": {
+        "arch": "x64",
+        "bytes": 424292693,
+        "files": 18281,
+        "head": "78755923fbd4e2e4ec7ff841c80f51925e106102",
+        "links": 9,
+        "platform": "linux"
+      },
+      "journeyArtifact": {
+        "name": "downloaded-portable-journey-Linux",
+        "id": 15908919066,
+        "digest": "sha256:a2b9cee7b51202efe35083e05f578a24a08423bab88d7c424d23bf323c3bb420",
+        "size_in_bytes": 410659,
+        "expired": false,
+        "verifiedArchiveSha256": "a2b9cee7b51202efe35083e05f578a24a08423bab88d7c424d23bf323c3bb420"
+      },
+      "journeys": {
+        "clean": {
+          "path": "desktop-restart-evidence/runtime.json",
+          "sha256": "82281ddfef5261f4891cac090184d4311423ff3455361048139b9fc2f164bc37",
+          "result": {
+            "platform": "linux",
+            "crash": false,
+            "uiDispatches": 2,
+            "peerReceipts": 2,
+            "diskReceipts": 2,
+            "generations": [
+              {
+                "renderer": "/home/runner/work/_temp/localapi-launch-package/resources/native/LocalAPI",
+                "toolkit": "libgtk-4"
+              },
+              {
+                "renderer": "/home/runner/work/_temp/localapi-launch-package/resources/native/LocalAPI",
+                "toolkit": "libgtk-4"
+              }
+            ],
+            "drainedProtocolSessions": 1
+          }
+        },
+        "crash": {
+          "path": "desktop-crash-evidence/runtime.json",
+          "sha256": "07eeeeece4c817d354f9ec3d7c21b5d2cd59aadbc9a9a5e94c63c39c7348ceb0",
+          "result": {
+            "platform": "linux",
+            "crash": true,
+            "uiDispatches": 2,
+            "peerReceipts": 2,
+            "diskReceipts": 2,
+            "generations": [
+              {
+                "renderer": "/home/runner/work/_temp/localapi-launch-package/resources/native/LocalAPI",
+                "toolkit": "libgtk-4"
+              },
+              {
+                "renderer": "/home/runner/work/_temp/localapi-launch-package/resources/native/LocalAPI",
+                "toolkit": "libgtk-4"
+              }
+            ],
+            "drainedProtocolSessions": 0
+          }
+        }
+      }
+    }
+  }
+}

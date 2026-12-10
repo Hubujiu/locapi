@@ -1,0 +1,166 @@
+TAP version 13
+# Subtest: Swagger body migration survives owner persistence, frozen execution, OpenAPI export, CLI, backup and official SDK HTTP/stdio
+ok 1 - Swagger body migration survives owner persistence, frozen execution, OpenAPI export, CLI, backup and official SDK HTTP/stdio
+  ---
+  duration_ms: 3951.1738
+  type: 'test'
+  ...
+# Subtest: Swagger invalid mixed batches leave memory and disk unchanged; file placeholders never connect
+ok 2 - Swagger invalid mixed batches leave memory and disk unchanged; file placeholders never connect
+  ---
+  duration_ms: 747.6975
+  type: 'test'
+  ...
+# Subtest: Swagger JSON bodies preserve explicit schema examples including false, zero, null and empty text
+ok 3 - Swagger JSON bodies preserve explicit schema examples including false, zero, null and empty text
+  ---
+  duration_ms: 3.0561
+  type: 'test'
+  ...
+# Subtest: Swagger absent examples retain editable JSON/text drafts, not generated or default-substituted payloads
+ok 4 - Swagger absent examples retain editable JSON/text drafts, not generated or default-substituted payloads
+  ---
+  duration_ms: 0.3105
+  type: 'test'
+  ...
+# Subtest: Swagger path and operation parameters override by location plus name without removing inherited entries
+ok 5 - Swagger path and operation parameters override by location plus name without removing inherited entries
+  ---
+  duration_ms: 0.7442
+  type: 'test'
+  ...
+# Subtest: Swagger consumes uses own operation override, JSON preference and otherwise the first media without silent fallback
+ok 6 - Swagger consumes uses own operation override, JSON preference and otherwise the first media without silent fallback
+  ---
+  duration_ms: 0.5293
+  type: 'test'
+  ...
+# Subtest: Swagger scalar form defaults, required flags and constraints feed the existing form body and export pipeline
+ok 7 - Swagger scalar form defaults, required flags and constraints feed the existing form body and export pipeline
+  ---
+  duration_ms: 1.4301
+  type: 'test'
+  ...
+# Subtest: Swagger entirely optional forms do not make the whole request body required
+ok 8 - Swagger entirely optional forms do not make the whole request body required
+  ---
+  duration_ms: 0.3133
+  type: 'test'
+  ...
+# Subtest: Swagger multipart names reject encoder-lossy characters without restricting URL encoded names
+ok 9 - Swagger multipart names reject encoder-lossy characters without restricting URL encoded names
+  ---
+  duration_ms: 0.3623
+  type: 'test'
+  ...
+# Subtest: Swagger multipart file becomes a selection-required placeholder, never a path or inline payload
+ok 10 - Swagger multipart file becomes a selection-required placeholder, never a path or inline payload
+  ---
+  duration_ms: 0.3852
+  type: 'test'
+  ...
+# Subtest: Swagger unsupported serialization and malformed parameter contracts reject instead of dropping a body
+ok 11 - Swagger unsupported serialization and malformed parameter contracts reject instead of dropping a body
+  ---
+  duration_ms: 0.5704
+  type: 'test'
+  ...
+# Subtest: Swagger operation projection removes legacy media and transport fields and retains canonical body annotations
+ok 12 - Swagger operation projection removes legacy media and transport fields and retains canonical body annotations
+  ---
+  duration_ms: 0.3385
+  type: 'test'
+  ...
+# Subtest: Swagger multipart byte preflight fails closed while file and URL-encoded byte retain existing semantics
+ok 13 - Swagger multipart byte preflight fails closed while file and URL-encoded byte retain existing semantics
+  ---
+  duration_ms: 0.3188
+  type: 'test'
+  ...
+# Subtest: Swagger security metadata survives PR58 inheritance and explicit auth overrides
+ok 14 - Swagger security metadata survives PR58 inheritance and explicit auth overrides
+  ---
+  duration_ms: 905.1703
+  type: 'test'
+  ...
+# Subtest: Swagger2 security metadata survives owner save, restart, OpenAPI reimport and backup restore without executing credentials
+ok 15 - Swagger2 security metadata survives owner save, restart, OpenAPI reimport and backup restore without executing credentials
+  ---
+  duration_ms: 1547.5583
+  type: 'test'
+  ...
+# Subtest: Swagger2 invalid batches and scheme collisions are atomic in memory and owner storage; reordered equivalent schemes are accepted
+ok 16 - Swagger2 invalid batches and scheme collisions are atomic in memory and owner storage; reordered equivalent schemes are accepted
+  ---
+  duration_ms: 1658.8224
+  type: 'test'
+  ...
+# Subtest: Swagger2 security converts Basic and header/query APIKey definitions without credentials
+ok 17 - Swagger2 security converts Basic and header/query APIKey definitions without credentials
+  ---
+  duration_ms: 1.4415
+  type: 'test'
+  ...
+# Subtest: Swagger2 security maps all four OAuth2 flows and preserves applicable URL references and scopes
+ok 18 - Swagger2 security maps all four OAuth2 flows and preserves applicable URL references and scopes
+  ---
+  duration_ms: 0.4528
+  type: 'test'
+  ...
+# Subtest: Swagger2 security validates root and owned operation OR/AND/empty/anonymous requirements without rewriting them
+ok 19 - Swagger2 security validates root and owned operation OR/AND/empty/anonymous requirements without rewriting them
+  ---
+  duration_ms: 0.4701
+  type: 'test'
+  ...
+# Subtest: Swagger2 security preserves description and opaque extension JSON, including literal external $ref
+ok 20 - Swagger2 security preserves description and opaque extension JSON, including literal external $ref
+  ---
+  duration_ms: 0.2731
+  type: 'test'
+  ...
+# Subtest: Swagger2 security rejects malformed registries, unresolved references and unsupported component names
+ok 21 - Swagger2 security rejects malformed registries, unresolved references and unsupported component names
+  ---
+  duration_ms: 0.6217
+  type: 'test'
+  ...
+# Subtest: Swagger2 security rejects invalid scheme fields instead of silently losing metadata
+ok 22 - Swagger2 security rejects invalid scheme fields instead of silently losing metadata
+  ---
+  duration_ms: 0.2364
+  type: 'test'
+  ...
+# Subtest: Swagger2 security rejects unsupported OAuth flow, missing or inapplicable URLs and malformed scope definitions
+ok 23 - Swagger2 security rejects unsupported OAuth flow, missing or inapplicable URLs and malformed scope definitions
+  ---
+  duration_ms: 0.9859
+  type: 'test'
+  ...
+# Subtest: Swagger2 security requirement validation uses only source definitions and declared OAuth scopes
+ok 24 - Swagger2 security requirement validation uses only source definitions and declared OAuth scopes
+  ---
+  duration_ms: 0.6079
+  type: 'test'
+  ...
+# Subtest: Swagger2 hybrid source component containers fail closed and equivalent key order does not conflict
+ok 25 - Swagger2 hybrid source component containers fail closed and equivalent key order does not conflict
+  ---
+  duration_ms: 0.5125
+  type: 'test'
+  ...
+# Subtest: Swagger2 security conversion remains source-atomic when a late definition fails
+ok 26 - Swagger2 security conversion remains source-atomic when a late definition fails
+  ---
+  duration_ms: 0.2423
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5957.3814

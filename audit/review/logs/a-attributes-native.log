@@ -1,0 +1,3 @@
+✓ bundled tests\workbench-fixture.tsx (2327328 B in 457.4 ms)
+✓ tests\workbench.test.tsx › design request options keep invalid typed attributes local and preserve historical TLS and multipart fields (3.0s)
+✓ 1 test: 1 passed, 0 failed (3.1s)

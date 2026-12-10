@@ -6,6 +6,8 @@
 
 本节是 2026-11-12 记录时点的候选验收入口；下方 2026-10-28 及更早章节保留其原时点含义，不以新的成功改判旧失败。
 
+本节中的 Electron 指 2026-11-12 当时的桌面宿主；2026-12-03 起当前桌面宿主为 NSH（Native Shell）。
+
 - 当前已核验候选为 [PR #210](https://github.com/Hubujiu/local-api-workbench/pull/210) head `adf8dbbf2efc35bf41128404cc7887f08cbade42`，tree `4d8765ad4b2ea44b716d2ac98df1bf861918caff`；[原 CI 43148687129](https://github.com/Hubujiu/local-api-workbench/actions/runs/43148687129) attempt 1 completed/success，43/43 jobs 成功。PR 仍为 draft/open，未合并或部署，不是正式发行或完整复刻交付。
 - 堆叠关系为 #208（`c402ce3e1d699efa5b38494c2ada94264f99b957`）→ #209（`80cb576cfac865a17d471267837f2abdb72027aa`）→ #210。#209 补 GUI 中 preserve 原生继承项目的请求回收/恢复接线与并发保护；#210 仅在 Electron 测试启动显式设置 `acceptDownloads: true`，没有改产品下载实现、预算或安全设置。
 - Windows job [130952481393](https://github.com/Hubujiu/local-api-workbench/actions/runs/43148687129/job/130952481393)、Linux job [130952481581](https://github.com/Hubujiu/local-api-workbench/actions/runs/43148687129/job/130952481581)、macOS job [130952481681](https://github.com/Hubujiu/local-api-workbench/actions/runs/43148687129/job/130952481681) 的日志均含精确 BUILD_HEAD、两代 `DESKTOP_RESTART_CLEAN_EXIT` 与 `PACKAGED_DESKTOP_RESTART_JOURNEY_PASS`。实际完成打包 Electron 的备份、退出重启、历史读取、恢复、重新授权及再次执行，不再只是浏览器/服务进程重启。三平台上传步骤成功；未将产物上传成功等同于全部 ZIP 字节已独立验收。

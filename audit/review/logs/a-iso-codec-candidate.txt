@@ -1,0 +1,3 @@
+short { length: 17, bytesRead: 18 }
+trailing { length: 19, bytesRead: 18 }
+LLVAR ASCII narrows Unicode in the dependency; the adapter refuses it.

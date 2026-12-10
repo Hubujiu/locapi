@@ -1,0 +1,1 @@
+PowerShell synthetic receipt: exact independently pinned SHA-256 passes regardless of hex letter case; wrong digest fails before materialization.

@@ -7,6 +7,7 @@ import {
   computed,
   effect,
   signal,
+  windowSize,
   type ScrollRef,
   type ViewRef,
   type ViewStyle,
@@ -360,7 +361,11 @@ export function UnderlineTabs(p: {
                 style={{ width: 34, height: Math.min(30, height() - 6) }}
               />
             }
-            popupStyle={{ minWidth: 152 }}
+            popupStyle={{
+              minWidth: 152,
+              maxWidth: Math.min(280, windowSize().width - 24),
+              maxHeight: Math.min(280, windowSize().height * 0.54),
+            }}
           >
             <Each of={clipped()} key={(item) => item.key}>
               {(item) => (

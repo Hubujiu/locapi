@@ -1,0 +1,538 @@
+TAP version 13
+# Subtest: disconnect cancels in-flight load and releases run ID without launching subsequent iterations
+ok 1 - disconnect cancels in-flight load and releases run ID without launching subsequent iterations
+  ---
+  duration_ms: 163.2389
+  type: 'test'
+  ...
+# Subtest: disconnect interrupts the script subrequest before the main load request
+ok 2 - disconnect interrupts the script subrequest before the main load request
+  ---
+  duration_ms: 503.8865
+  type: 'test'
+  ...
+# Subtest: CSV data supports BOM, quoted commas, doubled quotes and multiline strings
+ok 3 - CSV data supports BOM, quoted commas, doubled quotes and multiline strings
+  ---
+  duration_ms: 1.347
+  type: 'test'
+  ...
+# Subtest: CSV rejects invalid shape, ambiguous syntax, dangerous keys and oversized input
+ok 4 - CSV rejects invalid shape, ambiguous syntax, dangerous keys and oversized input
+  ---
+  duration_ms: 0.6532
+  type: 'test'
+  ...
+# Subtest: load data cycles by iteration, stays isolated, and invalid data sends no HTTP
+ok 5 - load data cycles by iteration, stays isolated, and invalid data sends no HTTP
+  ---
+  duration_ms: 1209.3071
+  type: 'test'
+  ...
+# Subtest: duration load aborts in-flight primary HTTP and reports deadline rather than cancellation
+ok 6 - duration load aborts in-flight primary HTTP and reports deadline rather than cancellation
+  ---
+  duration_ms: 1013.7511
+  type: 'test'
+  ...
+# Subtest: duration load preserves cap, completed failures and CSV evidence instead of claiming full duration
+ok 7 - duration load preserves cap, completed failures and CSV evidence instead of claiming full duration
+  ---
+  duration_ms: 836.5631
+  type: 'test'
+  ...
+# Subtest: manual cancellation wins over a future duration deadline and cancels script child HTTP
+ok 8 - manual cancellation wins over a future duration deadline and cancels script child HTTP
+  ---
+  duration_ms: 393.7401
+  type: 'test'
+  ...
+# Subtest: invalid duration settings reject before network, count mode remains default
+ok 9 - invalid duration settings reject before network, count mode remains default
+  ---
+  duration_ms: 8.5879
+  type: 'test'
+  ...
+# Subtest: duration expiration interrupts a pending script subrequest without sending primary HTTP
+ok 10 - duration expiration interrupts a pending script subrequest without sending primary HTTP
+  ---
+  duration_ms: 1006.7749
+  type: 'test'
+  ...
+# Subtest: already cancelled duration run starts no request
+ok 11 - already cancelled duration run starts no request
+  ---
+  duration_ms: 1.7073
+  type: 'test'
+  ...
+# Subtest: shared capability never refunds reservations; untrusted JSON is not authority
+ok 12 - shared capability never refunds reservations; untrusted JSON is not authority
+  ---
+  duration_ms: 1.246
+  type: 'test'
+  ...
+# Subtest: exhaustion rejects before the next connection and retains actual response
+ok 13 - exhaustion rejects before the next connection and retains actual response
+  ---
+  duration_ms: 17.5072
+  type: 'test'
+  ...
+# Subtest: load runs the actual script and dynamic pipeline with isolated variable scopes and truthful summaries
+ok 14 - load runs the actual script and dynamic pipeline with isolated variable scopes and truthful summaries
+  ---
+  duration_ms: 1919.402
+  type: 'test'
+  ...
+# Subtest: read-only MCP advertises closed load receipt schemas and returns list metadata versus exact detail
+ok 15 - read-only MCP advertises closed load receipt schemas and returns list metadata versus exact detail
+  ---
+  duration_ms: 4.6953
+  type: 'test'
+  ...
+# Subtest: load receipt reads deny ungranted projects before Store access and never fall back across projects
+ok 16 - load receipt reads deny ungranted projects before Store access and never fall back across projects
+  ---
+  duration_ms: 0.9146
+  type: 'test'
+  ...
+# Subtest: archived projects and Store failures expose only the fixed failure text
+ok 17 - archived projects and Store failures expose only the fixed failure text
+  ---
+  duration_ms: 1.1721
+  type: 'test'
+  ...
+# Subtest: cancellation is checked before Store access and again after asynchronous reads
+ok 18 - cancellation is checked before Store access and again after asynchronous reads
+  ---
+  duration_ms: 0.6303
+  type: 'test'
+  ...
+# Subtest: list returns all 50 terminal and 10 pending receipts without synthesizing summaries or paging
+ok 19 - list returns all 50 terminal and 10 pending receipts without synthesizing summaries or paging
+  ---
+  duration_ms: 4.3156
+  type: 'test'
+  ...
+# Subtest: legacy absence means an empty list, not reconstructed old execution evidence
+ok 20 - legacy absence means an empty list, not reconstructed old execution evidence
+  ---
+  duration_ms: 0.3443
+  type: 'test'
+  ...
+# Subtest: malformed stored receipts and unknown sensitive fields fail closed rather than getting projected away
+ok 21 - malformed stored receipts and unknown sensitive fields fail closed rather than getting projected away
+  ---
+  duration_ms: 1.4677
+  type: 'test'
+  ...
+# Subtest: invalid and additional arguments fail before Store reads with no sensitive error reflection
+ok 22 - invalid and additional arguments fail before Store reads with no sensitive error reflection
+  ---
+  duration_ms: 0.6622
+  type: 'test'
+  ...
+# Subtest: unsafe JSON-RPC IDs are never reflected and cannot trigger Store reads
+ok 23 - unsafe JSON-RPC IDs are never reflected and cannot trigger Store reads
+  ---
+  duration_ms: 0.8124
+  type: 'test'
+  ...
+# Subtest: RPC and project identifier byte limits enforce UTF-8 boundaries before reads
+ok 24 - RPC and project identifier byte limits enforce UTF-8 boundaries before reads
+  ---
+  duration_ms: 0.7159
+  type: 'test'
+  ...
+# Subtest: argument and evidence projection rejects accessors, hidden fields and hooks without invoking them
+ok 25 - argument and evidence projection rejects accessors, hidden fields and hooks without invoking them
+  ---
+  duration_ms: 1.1161
+  type: 'test'
+  ...
+# Subtest: fixed Store error handling does not inspect hostile exception properties
+ok 26 - fixed Store error handling does not inspect hostile exception properties
+  ---
+  duration_ms: 0.4156
+  type: 'test'
+  ...
+# Subtest: official SDK http reads only owner opt-in load evidence across restart without executing or mutating
+ok 27 - official SDK http reads only owner opt-in load evidence across restart without executing or mutating
+  ---
+  duration_ms: 913.906
+  type: 'test'
+  ...
+# Subtest: official SDK stdio reads only owner opt-in load evidence across restart without executing or mutating
+ok 28 - official SDK stdio reads only owner opt-in load evidence across restart without executing or mutating
+  ---
+  duration_ms: 2231.4945
+  type: 'test'
+  ...
+# Subtest: dispatch cancellation after a real receipt read suppresses result with fixed failure and no mutation
+ok 29 - dispatch cancellation after a real receipt read suppresses result with fixed failure and no mutation
+  ---
+  duration_ms: 361.9064
+  type: 'test'
+  ...
+# Subtest: one-shot load receipts are opt-in, bounded private summaries, queryable after restart
+ok 30 - one-shot load receipts are opt-in, bounded private summaries, queryable after restart
+  ---
+  duration_ms: 342.4411
+  type: 'test'
+  ...
+# Subtest: one-shot explicit cancel finalizes the pending receipt without exposing payloads
+ok 31 - one-shot explicit cancel finalizes the pending receipt without exposing payloads
+  ---
+  duration_ms: 216.7451
+  type: 'test'
+  ...
+# Subtest: one-shot disconnect finalizes the pending receipt without exposing payloads
+ok 32 - one-shot disconnect finalizes the pending receipt without exposing payloads
+  ---
+  duration_ms: 178.3946
+  type: 'test'
+  ...
+# Subtest: staged load receipts are opt-in, bounded private summaries, queryable after restart
+ok 33 - staged load receipts are opt-in, bounded private summaries, queryable after restart
+  ---
+  duration_ms: 292.4438
+  type: 'test'
+  ...
+# Subtest: staged explicit cancel finalizes the pending receipt without exposing payloads
+ok 34 - staged explicit cancel finalizes the pending receipt without exposing payloads
+  ---
+  duration_ms: 229.8072
+  type: 'test'
+  ...
+# Subtest: staged disconnect finalizes the pending receipt without exposing payloads
+ok 35 - staged disconnect finalizes the pending receipt without exposing payloads
+  ---
+  duration_ms: 267.5946
+  type: 'test'
+  ...
+# Subtest: one-shot preflight failure settles its receipt without storing diagnostic strings
+ok 36 - one-shot preflight failure settles its receipt without storing diagnostic strings
+  ---
+  duration_ms: 192.9666
+  type: 'test'
+  ...
+# Subtest: staged preflight failure settles its receipt without storing diagnostic strings
+ok 37 - staged preflight failure settles its receipt without storing diagnostic strings
+  ---
+  duration_ms: 229.8912
+  type: 'test'
+  ...
+# Subtest: one-shot pending save failure returns 503 without executing or replaying
+ok 38 - one-shot pending save failure returns 503 without executing or replaying
+  ---
+  duration_ms: 101.0157
+  type: 'test'
+  ...
+# Subtest: one-shot pending commit uncertainty returns 503 without executing or replaying
+ok 39 - one-shot pending commit uncertainty returns 503 without executing or replaying
+  ---
+  duration_ms: 124.8824
+  type: 'test'
+  ...
+# Subtest: one-shot terminal commit uncertainty preserves the execution result and queryable evidence without replay
+ok 40 - one-shot terminal commit uncertainty preserves the execution result and queryable evidence without replay
+  ---
+  duration_ms: 211.6032
+  type: 'test'
+  ...
+# Subtest: one-shot cancellation during pending save produces one zero-work cancelled receipt
+ok 41 - one-shot cancellation during pending save produces one zero-work cancelled receipt
+  ---
+  duration_ms: 199.4196
+  type: 'test'
+  ...
+# Subtest: staged pending save failure returns 503 without executing or replaying
+ok 42 - staged pending save failure returns 503 without executing or replaying
+  ---
+  duration_ms: 138.6041
+  type: 'test'
+  ...
+# Subtest: staged pending commit uncertainty returns 503 without executing or replaying
+ok 43 - staged pending commit uncertainty returns 503 without executing or replaying
+  ---
+  duration_ms: 166.547
+  type: 'test'
+  ...
+# Subtest: staged terminal commit uncertainty preserves the execution result and queryable evidence without replay
+ok 44 - staged terminal commit uncertainty preserves the execution result and queryable evidence without replay
+  ---
+  duration_ms: 242.5485
+  type: 'test'
+  ...
+# Subtest: staged cancellation during pending save produces one zero-work cancelled receipt
+ok 45 - staged cancellation during pending save produces one zero-work cancelled receipt
+  ---
+  duration_ms: 204.3258
+  type: 'test'
+  ...
+# Subtest: owner report reads require token and stay within project identity
+ok 46 - owner report reads require token and stay within project identity
+  ---
+  duration_ms: 254.0328
+  type: 'test'
+  ...
+# Subtest: one-shot ten concurrent owner loads retain ten unique terminal receipts across restart
+ok 47 - one-shot ten concurrent owner loads retain ten unique terminal receipts across restart
+  ---
+  duration_ms: 969.3625
+  type: 'test'
+  ...
+# Subtest: staged ten concurrent owner loads retain ten unique terminal receipts across restart
+ok 48 - staged ten concurrent owner loads retain ten unique terminal receipts across restart
+  ---
+  duration_ms: 1054.4211
+  type: 'test'
+  ...
+# Subtest: redirect admission rejects every active executable dynamic source without evaluating it
+ok 49 - redirect admission rejects every active executable dynamic source without evaluating it
+  ---
+  duration_ms: 2.1573
+  type: 'test'
+  ...
+# Subtest: redirect admission permits fixed/variable values without processing chains
+ok 50 - redirect admission permits fixed/variable values without processing chains
+  ---
+  duration_ms: 0.4025
+  type: 'test'
+  ...
+# Subtest: redirect admission checks nonredirect leaves in a mixed plan and never evaluates script text
+ok 51 - redirect admission checks nonredirect leaves in a mixed plan and never evaluates script text
+  ---
+  duration_ms: 0.5522
+  type: 'test'
+  ...
+# Subtest: no-redirect admission retains the old execution contract and adds no dynamic restrictions
+ok 52 - no-redirect admission retains the old execution contract and adds no dynamic restrictions
+  ---
+  duration_ms: 0.1238
+  type: 'test'
+  ...
+# Subtest: mixed redirect worst-hop admission is conservative and exact at its 100-operation bound
+ok 53 - mixed redirect worst-hop admission is conservative and exact at its 100-operation bound
+  ---
+  duration_ms: 0.1681
+  type: 'test'
+  ...
+# Subtest: load network capability cannot be reconstructed from JSON and exhausted reservations cannot start new work
+ok 54 - load network capability cannot be reconstructed from JSON and exhausted reservations cannot start new work
+  ---
+  duration_ms: 0.734
+  type: 'test'
+  ...
+# Subtest: one-shot redirect load rejects 51x2 before network and admits exactly 50x2 with one shared budget
+ok 55 - one-shot redirect load rejects 51x2 before network and admits exactly 50x2 with one shared budget
+  ---
+  duration_ms: 92.1537
+  type: 'test'
+  ...
+# Subtest: one-shot redirect load refuses cross-origin before any target hit
+ok 56 - one-shot redirect load refuses cross-origin before any target hit
+  ---
+  duration_ms: 8.7471
+  type: 'test'
+  ...
+# Subtest: one-shot redirect load preserves the complete supported status/method matrix
+ok 57 - one-shot redirect load preserves the complete supported status/method matrix
+  ---
+  duration_ms: 20.6379
+  type: 'test'
+  ...
+# Subtest: one-shot redirect load cancellation interrupts the second hop and starts no later iteration
+ok 58 - one-shot redirect load cancellation interrupts the second hop and starts no later iteration
+  ---
+  duration_ms: 5.6297
+  type: 'test'
+  ...
+# Subtest: one-shot redirect load shares cookies only within an iteration and never mutates its seed
+ok 59 - one-shot redirect load shares cookies only within an iteration and never mutates its seed
+  ---
+  duration_ms: 19.3149
+  type: 'test'
+  ...
+# Subtest: staged redirect load rejects 51x2 before network and admits exactly 50x2 with one shared budget
+ok 60 - staged redirect load rejects 51x2 before network and admits exactly 50x2 with one shared budget
+  ---
+  duration_ms: 67.571
+  type: 'test'
+  ...
+# Subtest: staged redirect load refuses cross-origin before any target hit
+ok 61 - staged redirect load refuses cross-origin before any target hit
+  ---
+  duration_ms: 6.0714
+  type: 'test'
+  ...
+# Subtest: staged redirect load preserves the complete supported status/method matrix
+ok 62 - staged redirect load preserves the complete supported status/method matrix
+  ---
+  duration_ms: 17.9311
+  type: 'test'
+  ...
+# Subtest: staged redirect load cancellation interrupts the second hop and starts no later iteration
+ok 63 - staged redirect load cancellation interrupts the second hop and starts no later iteration
+  ---
+  duration_ms: 4.8561
+  type: 'test'
+  ...
+# Subtest: staged redirect load shares cookies only within an iteration and never mutates its seed
+ok 64 - staged redirect load shares cookies only within an iteration and never mutates its seed
+  ---
+  duration_ms: 9.4954
+  type: 'test'
+  ...
+# Subtest: one-shot redirect load rejects script and native-task definitions before network or VM execution
+ok 65 - one-shot redirect load rejects script and native-task definitions before network or VM execution
+  ---
+  duration_ms: 1.9629
+  type: 'test'
+  ...
+# Subtest: staged redirect load rejects script and native-task definitions before network or VM execution
+ok 66 - staged redirect load rejects script and native-task definitions before network or VM execution
+  ---
+  duration_ms: 2.4336
+  type: 'test'
+  ...
+# Subtest: one-shot redirect load timeout on an incomplete second response never starts its advertised next hop
+ok 67 - one-shot redirect load timeout on an incomplete second response never starts its advertised next hop
+  ---
+  duration_ms: 154.4008
+  type: 'test'
+  ...
+# Subtest: staged redirect load timeout on an incomplete second response never starts its advertised next hop
+ok 68 - staged redirect load timeout on an incomplete second response never starts its advertised next hop
+  ---
+  duration_ms: 154.8452
+  type: 'test'
+  ...
+# Subtest: staged mixed redirect and ordinary leaves count logical requests separately from shared network hops
+ok 69 - staged mixed redirect and ordinary leaves count logical requests separately from shared network hops
+  ---
+  duration_ms: 10.2589
+  type: 'test'
+  ...
+# Subtest: staged progress reports share a monotonic network budget across a VU stage transition
+ok 70 - staged progress reports share a monotonic network budget across a VU stage transition
+  ---
+  duration_ms: 2019.2755
+  type: 'test'
+  ...
+# Subtest: receipts preserve concurrent configuration and other activities; terminal commits are idempotent
+ok 71 - receipts preserve concurrent configuration and other activities; terminal commits are idempotent
+  ---
+  duration_ms: 427.0238
+  type: 'test'
+  ...
+# Subtest: bounded transitions refuse 11th pending and retain exactly 50 terminal records
+ok 72 - bounded transitions refuse 11th pending and retain exactly 50 terminal records
+  ---
+  duration_ms: 21.8429
+  type: 'test'
+  ...
+# Subtest: uncertain admission/terminal writes retain attempted identity without retries or secret errors
+ok 73 - uncertain admission/terminal writes retain attempted identity without retries or secret errors
+  ---
+  duration_ms: 135.61
+  type: 'test'
+  ...
+# Subtest: restart leaves pending unconfirmed and never reconstructs execution
+ok 74 - restart leaves pending unconfirmed and never reconstructs execution
+  ---
+  duration_ms: 93.6256
+  type: 'test'
+  ...
+# Subtest: twelve independent Stores serialize receipt admission and ten terminal transitions without revision retries
+ok 75 - twelve independent Stores serialize receipt admission and ten terminal transitions without revision retries
+  ---
+  duration_ms: 994.0283
+  type: 'test'
+  ...
+# Subtest: classification preserves existing status policies and separates assertions
+ok 76 - classification preserves existing status policies and separates assertions
+  ---
+  duration_ms: 1.0942
+  type: 'test'
+  ...
+# Subtest: fixed vocabulary cannot carry remote messages and errors are not parsed
+ok 77 - fixed vocabulary cannot carry remote messages and errors are not parsed
+  ---
+  duration_ms: 0.2639
+  type: 'test'
+  ...
+# Subtest: classification is a read-only projection of execution records
+ok 78 - classification is a read-only projection of execution records
+  ---
+  duration_ms: 0.5865
+  type: 'test'
+  ...
+# Subtest: load receipts have separate private history storage, survive reopen and journal recovery, and never affect definition fingerprint
+ok 79 - load receipts have separate private history storage, survive reopen and journal recovery, and never affect definition fingerprint
+  ---
+  duration_ms: 66.3597
+  type: 'test'
+  ...
+# Subtest: legacy projects and restores do not acquire fabricated load receipts
+ok 80 - legacy projects and restores do not acquire fabricated load receipts
+  ---
+  duration_ms: 32.1972
+  type: 'test'
+  ...
+# Subtest: backup restore preserves pending and terminal evidence unchanged under new project identity
+ok 81 - backup restore preserves pending and terminal evidence unchanged under new project identity
+  ---
+  duration_ms: 0.5056
+  type: 'test'
+  ...
+# Subtest: invalid records are rejected before publication and during read/recovery/restore
+ok 82 - invalid records are rejected before publication and during read/recovery/restore
+  ---
+  duration_ms: 36.9921
+  type: 'test'
+  ...
+# Subtest: owner and existing MCP project envelopes omit receipts without changing nested user literals
+ok 83 - owner and existing MCP project envelopes omit receipts without changing nested user literals
+  ---
+  duration_ms: 0.5732
+  type: 'test'
+  ...
+# Subtest: definition selection and native interchange cannot export or forge load receipts
+ok 84 - definition selection and native interchange cannot export or forge load receipts
+  ---
+  duration_ms: 21.8976
+  type: 'test'
+  ...
+# Subtest: existing MCP project-returning tools do not acquire load receipt visibility
+ok 85 - existing MCP project-returning tools do not acquire load receipt visibility
+  ---
+  duration_ms: 2.1746
+  type: 'test'
+  ...
+# Subtest: Store restart and full restore preserve receipts without exposing them as project-list metadata
+ok 86 - Store restart and full restore preserve receipts without exposing them as project-list metadata
+  ---
+  duration_ms: 121.7893
+  type: 'test'
+  ...
+# Subtest: load receipt manifest fails closed for missing evidence, embedded history and unknown versions
+ok 87 - load receipt manifest fails closed for missing evidence, embedded history and unknown versions
+  ---
+  duration_ms: 69.013
+  type: 'test'
+  ...
+# Subtest: legacy unmarked projects do not gain evidence from an orphan history file
+ok 88 - legacy unmarked projects do not gain evidence from an orphan history file
+  ---
+  duration_ms: 31.4785
+  type: 'test'
+  ...
+1..88
+# tests 88
+# suites 0
+# pass 88
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28416.2272

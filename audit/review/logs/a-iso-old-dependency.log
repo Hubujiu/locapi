@@ -1,0 +1,18 @@
+{
+  "license": "ISC",
+  "dependencies": {
+    "date-fns": "^2.9.0",
+    "jxon": "^2.0.0-beta.5"
+  }
+}
+{
+  "version": "0.4.0",
+  "license": "MIT"
+}
+
+up to date in 2s
+
+1 package is looking for funding
+  run `npm fund` for details
+{'vulnerabilities': {'info': 0, 'low': 0, 'moderate': 2, 'high': 0, 'critical': 1, 'total': 3}, 'dependencies': {'prod': 6, 'dev': 0, 'optional': 0, 'peer': 0, 'peerOptional': 0, 'total': 5}}
+[('iso_8583', 'moderate', []), ('jxon', 'moderate', ['iso_8583']), ('xmldom', 'critical', ['jxon'])]

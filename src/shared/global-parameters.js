@@ -1,4 +1,35 @@
 export const globalParameterKinds = ["headers", "query", "cookies", "form"];
+export const systemHeaderDefaults = Object.freeze({
+  Accept: "*/*",
+  "Accept-Encoding": "gzip, deflate, br",
+  "User-Agent": "LocalAPIWorkbench/1.0",
+  Connection: "keep-alive",
+});
+
+export function systemHeaderRows(settings, httpVersion) {
+  return Object.entries(systemHeaderDefaults).map(([key, value]) => ({
+    key,
+    value,
+    enabled:
+      settings?.systemHeaders?.[key] !== false &&
+      (httpVersion !== "2" || key !== "Connection"),
+  }));
+}
+
+export function validateSystemHeaders(value) {
+  if (
+    value !== undefined &&
+    (!value ||
+      typeof value !== "object" ||
+      Array.isArray(value) ||
+      Object.entries(value).some(
+        ([key, enabled]) =>
+          !Object.hasOwn(systemHeaderDefaults, key) ||
+          typeof enabled !== "boolean",
+      ))
+  )
+    throw Error("系统 Header 配置无效");
+}
 export const directoryParameterTypes = [
   "string",
   "number",
@@ -31,13 +62,11 @@ export function validateGlobalParameters(value = {}, { folder = false } = {}) {
             Array.isArray(row) ||
             Object.keys(row).some(
               (key) =>
-                !["key", "value", "enabled"].includes(key) &&
-                !(
-                  folder && ["description", "required", "schema"].includes(key)
-                ),
+                !["key", "value", "enabled", "description"].includes(key) &&
+                !(folder && ["required", "schema"].includes(key)),
             )
           )
-            throw Error("全局参数仅接受 key、value、enabled");
+            throw Error("全局参数字段无效");
           if (
             typeof row.key !== "string" ||
             !row.key.trim() ||
@@ -47,12 +76,15 @@ export function validateGlobalParameters(value = {}, { folder = false } = {}) {
           )
             throw Error("全局参数名和值必须为文本，名称不可为空");
           if (
+            row.description !== undefined &&
+            (typeof row.description !== "string" ||
+              row.description.length > 10000)
+          )
+            throw Error("参数说明必须为最多10000字符的文本");
+          if (
             folder &&
             ((row.required !== undefined &&
               typeof row.required !== "boolean") ||
-              (row.description !== undefined &&
-                (typeof row.description !== "string" ||
-                  row.description.length > 10000)) ||
               (row.schema !== undefined &&
                 (!row.schema ||
                   typeof row.schema !== "object" ||
@@ -85,7 +117,7 @@ export function validateGlobalParameters(value = {}, { folder = false } = {}) {
             ...(folder && row.schema !== undefined
               ? { schema: { ...row.schema } }
               : {}),
-            ...(folder && row.description !== undefined
+            ...(row.description !== undefined
               ? { description: row.description }
               : {}),
             ...(folder && row.required !== undefined

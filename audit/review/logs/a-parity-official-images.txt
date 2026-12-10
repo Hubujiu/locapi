@@ -1,0 +1,10 @@
+https://offline.apipost.net/images/apipost-desktop-light.png (1328, 875) 7edf654fbe4473bd1abf99e4fc8184720986a9a9054b0aea7b2b92b848a5de29
+warm pale rail and tree, dark golden send button, request above response, search and type selector, visible method colors and blue status dot, vertical assistant, top project and right-side MCP toggle
+https://offline.apipost.net/images/apipost-desktop.png (1328, 875) c80ef67217e3fc2daa46ad28fd7a1b4b902fc6c30c209818c39abc906960e442
+warm dark rail and tree with pale golden send button; same visible workbench controls
+https://offline.apipost.net/images/mcp-connection.png (1400, 1240) f1092eb0855df187e84d14b38e505b083c02140b76ff33e91fd28d60453137f6
+settings navigation lists Mock and shared resources, MCP has service and write switches, project allowlist, six client labels and key regeneration
+https://offline.apipost.net/images/help/executions/ai-created-flow.png (2240, 2365) fdb1d262520b5417350d4e039a01083f5326e55b4aa25ccd6eb8678dec1c56ed
+left plan list, selected environment, last modified, plan description and delete, repeated step controls and orange AI data markers
+https://offline.apipost.net/images/help/executions/ai-execution-record.png (1596, 1130) c6bd76ba79af70e6fb1e55e66b110eacfa9a000a82808437a8bf05725dd85fbc
+expanded failed run with pass/fail steps, red failure text, origin labels and later passed step after an earlier failure

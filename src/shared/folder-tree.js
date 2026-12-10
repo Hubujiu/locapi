@@ -205,6 +205,14 @@ export function moveFolderTree(project, previous, next) {
   for (const item of folderResources(result))
     if (item.folder) item.folder = change(item.folder);
   result.settings ??= {};
+  if (Array.isArray(result.settings.workspaceTreeOrder))
+    result.settings.workspaceTreeOrder =
+      result.settings.workspaceTreeOrder.flatMap((key) => {
+        if (typeof key !== "string" || !key.startsWith("folder/")) return [key];
+        const path = key.slice("folder/".length);
+        if (!within(path, previous)) return [key];
+        return next === null ? [] : ["folder/" + change(path)];
+      });
   for (const key of folderSettingMaps)
     if (result.settings[key])
       result.settings[key] = Object.fromEntries(

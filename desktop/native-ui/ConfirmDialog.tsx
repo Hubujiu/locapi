@@ -21,7 +21,8 @@ import {
   points,
   row,
 } from "./controls";
-import { reduceAppMotion, OriginSpringSurface } from "./Motion";
+import { reduceAppMotion } from "./Motion";
+import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
 
 export type ConfirmTone = "warning" | "danger" | "info";
 export type ConfirmActionTone = "primary" | "secondary" | "danger";
@@ -161,20 +162,6 @@ function ConfirmDialogCard(p: { prompt: PendingPrompt }) {
   const cancelAction = actions.find((a) => a.role === "cancel");
   const allowEscape = opts.closeOnEscape ?? !!cancelAction;
   const allowBackdrop = opts.closeOnBackdropPress ?? !!cancelAction;
-  const dismiss = () => settleActive(cancelAction ? cancelAction.id : null);
-
-  mountProjectDialog(true);
-  cleanup(
-    keymap.bind(
-      {
-        escape: () => {
-          if (allowEscape) dismiss();
-        },
-      },
-      { scope: "app", when: "always", overFocused: true },
-    ),
-  );
-
   const refs = new Map<string, ViewRef>();
   const measuredHeight = signal(0);
   const width = () => Math.min(440, Math.max(280, windowSize().width - 32));
@@ -192,10 +179,35 @@ function ConfirmDialogCard(p: { prompt: PendingPrompt }) {
       : 0;
     return Math.min(maxHeight(), Math.max(156, 118 + descLines * 22));
   };
-  const top = () => {
-    const h = measuredHeight() || estimatedHeight();
-    return Math.max(16, Math.round((windowSize().height - h) / 2));
-  };
+  const dialogHeight = () => measuredHeight() || estimatedHeight();
+  const top = () =>
+    Math.max(16, Math.round((windowSize().height - dialogHeight()) / 2));
+  const left = () =>
+    Math.max(16, Math.round((windowSize().width - width()) / 2));
+
+  const genie = createDialogGenie({
+    frame: () => ({
+      left: left(),
+      top: top(),
+      width: width(),
+      height: dialogHeight(),
+    }),
+  });
+  const choose = (action: string | null) =>
+    genie.dismiss(() => settleActive(action));
+  const dismiss = () => choose(cancelAction ? cancelAction.id : null);
+
+  mountProjectDialog(true);
+  cleanup(
+    keymap.bind(
+      {
+        escape: () => {
+          if (allowEscape) dismiss();
+        },
+      },
+      { scope: "app", when: "always", overFocused: true },
+    ),
+  );
 
   function focusInitial() {
     const primaryIdx = tones.findIndex((t) => t === "primary");
@@ -227,29 +239,40 @@ function ConfirmDialogCard(p: { prompt: PendingPrompt }) {
       role="alertdialog"
       accessibilityLabel={title}
       accessibilityDescription={description || undefined}
-      animation={reduceAppMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
       closeOnEscape={false}
-      closeOnBackdropPress={allowBackdrop}
-      onOpen={() => requestAnimationFrame(focusInitial)}
+      closeOnBackdropPress={!genie.active() && allowBackdrop}
+      onCancel={() => {
+        if (genie.active() && allowBackdrop) dismiss();
+      }}
+      onOpen={() => requestAnimationFrame(() => { if (!genie.closing()) focusInitial(); })}
       onOpenChange={(e) => {
         if (!e.open && allowBackdrop) dismiss();
       }}
-      backdropStyle={dialogBackdrop()}
+      backdropStyle={{
+        ...dialogBackdrop(),
+        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
+      }}
       style={{
         position: "absolute",
-        left: Math.max(16, Math.round((windowSize().width - width()) / 2)),
+        left: left(),
         top: top(),
         width: width(),
         maxHeight: maxHeight(),
-        ...dialogSurfaceStyle(),
+        ...(!genie.active() ? dialogSurfaceStyle() : {}),
       }}
     >
-      <OriginSpringSurface
-        origin="center center"
-        fromScale={0.94}
-        offsetY={8}
+      <GenieDialogSurface
+        genie={genie}
+        autoHeight
+        fallbackOrigin="center center"
+        fallbackScale={0.94}
+        fallbackOffsetY={8}
         testID="confirm-dialog-frame"
-        style={{ width: "100%" }}
+        style={{
+          width: "100%",
+          ...(genie.active() ? dialogSurfaceStyle() : {}),
+        }}
       >
         <View
           onLayout={(e) => {
@@ -326,7 +349,7 @@ function ConfirmDialogCard(p: { prompt: PendingPrompt }) {
                       else refs.delete(item().id);
                     }}
                     onKey={(key) => moveFocus(i(), key)}
-                    onPress={() => settleActive(item().id)}
+                    onPress={() => choose(item().id)}
                     style={{
                       height: 34,
                       minWidth: isSecondary() ? 74 : 84,
@@ -349,7 +372,7 @@ function ConfirmDialogCard(p: { prompt: PendingPrompt }) {
             </Each>
           </View>
         </View>
-      </OriginSpringSurface>
+      </GenieDialogSurface>
     </Dialog>
   );
 }

@@ -1,0 +1,7 @@
+{
+  "url": "https://repo.mongodb.org/apt/ubuntu/dists/noble/mongodb-org/8.0/multiverse/binary-amd64/mongodb-org-server_8.0.38_amd64.deb",
+  "version": "8.0.38",
+  "sha256": "095bb91b05ae0cf37a85855bd72c0324d7a9cfe7d02989636343f8fd2f4a5f9b",
+  "bytes": 43426830,
+  "metadata": "https://repo.mongodb.org/apt/ubuntu/dists/noble/mongodb-org/8.0/multiverse/binary-amd64/Packages.gz"
+}

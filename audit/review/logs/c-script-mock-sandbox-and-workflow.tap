@@ -1,0 +1,472 @@
+TAP version 13
+# Subtest: script Mock artifact retains exact reviewed source, input graph and both MIT notices
+ok 1 - script Mock artifact retains exact reviewed source, input graph and both MIT notices
+  ---
+  duration_ms: 8.2541
+  type: 'test'
+  ...
+# Subtest: script Mock source wiring charges read and eager install inside the existing activity envelope
+ok 2 - script Mock source wiring charges read and eager install inside the existing activity envelope
+  ---
+  duration_ms: 1.3141
+  type: 'test'
+  ...
+# Subtest: Mock pure adapter clones own JSON data without evaluating getter or toJSON
+ok 3 - Mock pure adapter clones own JSON data without evaluating getter or toJSON
+  ---
+  duration_ms: 3.8489
+  type: 'test'
+  ...
+# Subtest: Mock pure admission rejects unsupported graph and rules before generator
+ok 4 - Mock pure admission rejects unsupported graph and rules before generator
+  ---
+  duration_ms: 5.2562
+  type: 'test'
+  ...
+# Subtest: Mock pure bounds charge array selection candidate work rather than selected output
+ok 5 - Mock pure bounds charge array selection candidate work rather than selected output
+  ---
+  duration_ms: 0.8449
+  type: 'test'
+  ...
+# Subtest: Mock pure preflight rejects multiplicative expansion before any generator allocation
+ok 6 - Mock pure preflight rejects multiplicative expansion before any generator allocation
+  ---
+  duration_ms: 3.813
+  type: 'test'
+  ...
+# Subtest: Mock pure exact UTF-8 JSON sizing covers escaping and lone surrogates
+ok 7 - Mock pure exact UTF-8 JSON sizing covers escaping and lone surrogates
+  ---
+  duration_ms: 6.2625
+  type: 'test'
+  ...
+# Subtest: Mock pure descriptor graph detects transitive native function changes
+ok 8 - Mock pure descriptor graph detects transitive native function changes
+  ---
+  duration_ms: 1.2249
+  type: 'test'
+  ...
+# Subtest: Mock pure surface guard rejects both native descriptor kind conversions without invoking accessors
+ok 9 - Mock pure surface guard rejects both native descriptor kind conversions without invoking accessors
+  ---
+  duration_ms: 1.203
+  type: 'test'
+  ...
+# Subtest: Mock pure surface guard refuses inherited numeric array getters before generator execution
+ok 10 - Mock pure surface guard refuses inherited numeric array getters before generator execution
+  ---
+  duration_ms: 0.9667
+  type: 'test'
+  ...
+# Subtest: Mock pure post-traversal guard rejects Proxy-induced inherited pollution without getter execution
+ok 11 - Mock pure post-traversal guard rejects Proxy-induced inherited pollution without getter execution
+  ---
+  duration_ms: 0.8249
+  type: 'test'
+  ...
+# Subtest: Mock pure host ledger debits rejected inputs and saturates caught exhaustion
+ok 12 - Mock pure host ledger debits rejected inputs and saturates caught exhaustion
+  ---
+  duration_ms: 1.0136
+  type: 'test'
+  ...
+# Subtest: Mock pure error diagnostics preserve the no-Mock shape but retain relevant attempt and zero-credit exhaustion
+ok 13 - Mock pure error diagnostics preserve the no-Mock shape but retain relevant attempt and zero-credit exhaustion
+  ---
+  duration_ms: 0.2303
+  type: 'test'
+  ...
+# Subtest: Mock pure final checkpoint rejects publication without replenishing work credits
+ok 14 - Mock pure final checkpoint rejects publication without replenishing work credits
+  ---
+  duration_ms: 0.6499
+  type: 'test'
+  ...
+# Subtest: script Mock comparison reference is the exact locked apipost-mock public package
+ok 15 - script Mock comparison reference is the exact locked apipost-mock public package
+  ---
+  duration_ms: 8.3433
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: null
+ok 16 - script Mock admitted-core reference: null
+  ---
+  duration_ms: 1.11
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: false
+ok 17 - script Mock admitted-core reference: false
+  ---
+  duration_ms: 0.2421
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: true
+ok 18 - script Mock admitted-core reference: true
+  ---
+  duration_ms: 0.1176
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: zero
+ok 19 - script Mock admitted-core reference: zero
+  ---
+  duration_ms: 0.1545
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: negative zero
+ok 20 - script Mock admitted-core reference: negative zero
+  ---
+  duration_ms: 0.088
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: finite positive fraction
+ok 21 - script Mock admitted-core reference: finite positive fraction
+  ---
+  duration_ms: 0.0717
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: finite negative fraction
+ok 22 - script Mock admitted-core reference: finite negative fraction
+  ---
+  duration_ms: 0.0876
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: empty string
+ok 23 - script Mock admitted-core reference: empty string
+  ---
+  duration_ms: 0.1986
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: Unicode string
+ok 24 - script Mock admitted-core reference: Unicode string
+  ---
+  duration_ms: 0.1935
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: empty object
+ok 25 - script Mock admitted-core reference: empty object
+  ---
+  duration_ms: 0.3235
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: empty array
+ok 26 - script Mock admitted-core reference: empty array
+  ---
+  duration_ms: 0.1907
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: fixed numeric rules do not draw
+ok 27 - script Mock admitted-core reference: fixed numeric rules do not draw
+  ---
+  duration_ms: 0.3156
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: equal numeric ranges still draw in key order
+ok 28 - script Mock admitted-core reference: equal numeric ranges still draw in key order
+  ---
+  duration_ms: 0.268
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: range generation preserves round rather than floor
+ok 29 - script Mock admitted-core reference: range generation preserves round rather than floor
+  ---
+  duration_ms: 0.1703
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: safe integer extremes with safe spans
+ok 30 - script Mock admitted-core reference: safe integer extremes with safe spans
+  ---
+  duration_ms: 0.1232
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: fixed array repetition preserves the full mixed sequence without draws
+ok 31 - script Mock admitted-core reference: fixed array repetition preserves the full mixed sequence without draws
+  ---
+  duration_ms: 0.2089
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: zero repetition skips children but an empty range array still parses its range
+ok 32 - script Mock admitted-core reference: zero repetition skips children but an empty range array still parses its range
+  ---
+  duration_ms: 0.1336
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: empty pick does not draw
+ok 33 - script Mock admitted-core reference: empty pick does not draw
+  ---
+  duration_ms: 0.0734
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: pick generates every candidate before natural selection and later sibling
+ok 34 - script Mock admitted-core reference: pick generates every candidate before natural selection and later sibling
+  ---
+  duration_ms: 0.1843
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: pick visits nested numeric rules in mixed candidates before selecting an array
+ok 35 - script Mock admitted-core reference: pick visits nested numeric rules in mixed candidates before selecting an array
+  ---
+  duration_ms: 0.1548
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: single candidate pick still consumes its natural draw
+ok 36 - script Mock admitted-core reference: single candidate pick still consumes its natural draw
+  ---
+  duration_ms: 0.8825
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: one-to-one array range draws before children and returns an array
+ok 37 - script Mock admitted-core reference: one-to-one array range draws before children and returns an array
+  ---
+  duration_ms: 0.1816
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: zero-to-zero array range draws but does not generate its children
+ok 38 - script Mock admitted-core reference: zero-to-zero array range draws but does not generate its children
+  ---
+  duration_ms: 0.0908
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: variable repetition draws count before each full template sequence
+ok 39 - script Mock admitted-core reference: variable repetition draws count before each full template sequence
+  ---
+  duration_ms: 0.1069
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: nested repetitions preserve depth-first draws across repeated objects
+ok 40 - script Mock admitted-core reference: nested repetitions preserve depth-first draws across repeated objects
+  ---
+  duration_ms: 0.18
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: literal at-sign keys are not value placeholders
+ok 41 - script Mock admitted-core reference: literal at-sign keys are not value placeholders
+  ---
+  duration_ms: 0.1177
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: dense root arrays use no rules for their own numeric indices
+ok 42 - script Mock admitted-core reference: dense root arrays use no rules for their own numeric indices
+  ---
+  duration_ms: 0.1047
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: projected numeric keys preserve ordinary JavaScript key order
+ok 43 - script Mock admitted-core reference: projected numeric keys preserve ordinary JavaScript key order
+  ---
+  duration_ms: 0.2472
+  type: 'test'
+  ...
+# Subtest: script Mock admitted-core reference: null-prototype input objects preserve values and own key order
+ok 44 - script Mock admitted-core reference: null-prototype input objects preserve values and own key order
+  ---
+  duration_ms: 0.1584
+  type: 'test'
+  ...
+# Subtest: script Mock admitted core returns fresh independent trees across calls on one generator
+ok 45 - script Mock admitted core returns fresh independent trees across calls on one generator
+  ---
+  duration_ms: 0.3115
+  type: 'test'
+  ...
+# Subtest: script Mock admitted factory captures its random source while retaining the locked reference sequence
+ok 46 - script Mock admitted factory captures its random source while retaining the locked reference sequence
+  ---
+  duration_ms: 0.1181
+  type: 'test'
+  ...
+# Subtest: script Mock keeps JSON primitives and differentiates array selection from sequence repetition
+ok 47 - script Mock keeps JSON primitives and differentiates array selection from sequence repetition
+  ---
+  duration_ms: 451.9891
+  type: 'test'
+  ...
+# Subtest: script Mock exposes only its frozen single-argument facade and grants no modules or XHR
+ok 48 - script Mock exposes only its frozen single-argument facade and grants no modules or XHR
+  ---
+  duration_ms: 416.7196
+  type: 'test'
+  ...
+# Subtest: script Mock private core ignores ordinary function-local and user-script lexical Math shadows
+ok 49 - script Mock private core ignores ordinary function-local and user-script lexical Math shadows
+  ---
+  duration_ms: 426.4577
+  type: 'test'
+  ...
+# Subtest: script Mock rejects placeholder code and accessors without evaluating data or silently falling back
+ok 50 - script Mock rejects placeholder code and accessors without evaluating data or silently falling back
+  ---
+  duration_ms: 377.5064
+  type: 'test'
+  ...
+# Subtest: script Mock refuses Math.random replacement before invoking the public core
+ok 51 - script Mock refuses Math.random replacement before invoking the public core
+  ---
+  duration_ms: 417.4478
+  type: 'test'
+  ...
+# Subtest: script Mock refuses Array.prototype.push replacement before invoking the public core
+ok 52 - script Mock refuses Array.prototype.push replacement before invoking the public core
+  ---
+  duration_ms: 408.9522
+  type: 'test'
+  ...
+# Subtest: script Mock refuses inherited enumerable getter before invoking the public core
+ok 53 - script Mock refuses inherited enumerable getter before invoking the public core
+  ---
+  duration_ms: 390.6669
+  type: 'test'
+  ...
+# Subtest: script Mock refuses function-owned call override before invoking the public core
+ok 54 - script Mock refuses function-owned call override before invoking the public core
+  ---
+  duration_ms: 403.0146
+  type: 'test'
+  ...
+# Subtest: script Mock rechecks primordials after Proxy descriptor traps and never feeds that Proxy to the core
+ok 55 - script Mock rechecks primordials after Proxy descriptor traps and never feeds that Proxy to the core
+  ---
+  duration_ms: 375.218
+  type: 'test'
+  ...
+# Subtest: script Mock accepts exact lower caller quotas and reports the trusted work debit
+ok 56 - script Mock accepts exact lower caller quotas and reports the trusted work debit
+  ---
+  duration_ms: 402.6007
+  type: 'test'
+  ...
+# Subtest: script Mock charges a caught invalid JSON data attempt before validation
+ok 57 - script Mock charges a caught invalid JSON data attempt before validation
+  ---
+  duration_ms: 403.2376
+  type: 'test'
+  ...
+# Subtest: script Mock charges a caught wrong argument count attempt before validation
+ok 58 - script Mock charges a caught wrong argument count attempt before validation
+  ---
+  duration_ms: 373.7784
+  type: 'test'
+  ...
+# Subtest: script Mock charges a caught constructor invocation attempt before validation
+ok 59 - script Mock charges a caught constructor invocation attempt before validation
+  ---
+  duration_ms: 406.0737
+  type: 'test'
+  ...
+# Subtest: script Mock charges a caught modified primordial attempt before validation
+ok 60 - script Mock charges a caught modified primordial attempt before validation
+  ---
+  duration_ms: 404.4938
+  type: 'test'
+  ...
+# Subtest: script Mock call exhaustion remains sticky when caught and a fresh independent run recovers
+ok 61 - script Mock call exhaustion remains sticky when caught and a fresh independent run recovers
+  ---
+  duration_ms: 794.0549
+  type: 'test'
+  ...
+# Subtest: script Mock call credits cannot reset at an ordinary script scope boundary
+ok 62 - script Mock call credits cannot reset at an ordinary script scope boundary
+  ---
+  duration_ms: 1158.6591
+  type: 'test'
+  ...
+# Subtest: caught script Mock call exhaustion cannot be replenished by the next fresh scope VM
+ok 63 - caught script Mock call exhaustion cannot be replenished by the next fresh scope VM
+  ---
+  duration_ms: 908.5579
+  type: 'test'
+  ...
+# Subtest: script Mock node exhaustion remains sticky when caught and a fresh independent run recovers
+ok 64 - script Mock node exhaustion remains sticky when caught and a fresh independent run recovers
+  ---
+  duration_ms: 906.205
+  type: 'test'
+  ...
+# Subtest: script Mock node credits cannot reset at an ordinary script scope boundary
+ok 65 - script Mock node credits cannot reset at an ordinary script scope boundary
+  ---
+  duration_ms: 1276.017
+  type: 'test'
+  ...
+# Subtest: caught script Mock node exhaustion cannot be replenished by the next fresh scope VM
+ok 66 - caught script Mock node exhaustion cannot be replenished by the next fresh scope VM
+  ---
+  duration_ms: 846.5026
+  type: 'test'
+  ...
+# Subtest: script Mock byte exhaustion remains sticky when caught and a fresh independent run recovers
+ok 67 - script Mock byte exhaustion remains sticky when caught and a fresh independent run recovers
+  ---
+  duration_ms: 865.1271
+  type: 'test'
+  ...
+# Subtest: script Mock byte credits cannot reset at an ordinary script scope boundary
+ok 68 - script Mock byte credits cannot reset at an ordinary script scope boundary
+  ---
+  duration_ms: 817.5325
+  type: 'test'
+  ...
+# Subtest: caught script Mock byte exhaustion cannot be replenished by the next fresh scope VM
+ok 69 - caught script Mock byte exhaustion cannot be replenished by the next fresh scope VM
+  ---
+  duration_ms: 830.9092
+  type: 'test'
+  ...
+# Subtest: script Mock array selection reserves every generated candidate rather than only its selected scalar
+ok 70 - script Mock array selection reserves every generated candidate rather than only its selected scalar
+  ---
+  duration_ms: 1287.2091
+  type: 'test'
+  ...
+# Subtest: script Mock caller limits reject negative, fractional, nonnumeric and oversized quotas
+ok 71 - script Mock caller limits reject negative, fractional, nonnumeric and oversized quotas
+  ---
+  duration_ms: 0.7187
+  type: 'test'
+  ...
+# Subtest: script Mock rejects prototype keys and projected collisions before reserving core work and a fresh valid call still succeeds
+ok 72 - script Mock rejects prototype keys and projected collisions before reserving core work and a fresh valid call still succeeds
+  ---
+  duration_ms: 422.5843
+  type: 'test'
+  ...
+# Subtest: script Mock rejects unsupported mutation and typed rules before reserving core work and a fresh valid call still succeeds
+ok 73 - script Mock rejects unsupported mutation and typed rules before reserving core work and a fresh valid call still succeeds
+  ---
+  duration_ms: 416.1738
+  type: 'test'
+  ...
+# Subtest: script Mock rejects oversized nested and byte expansion before reserving core work and a fresh valid call still succeeds
+ok 74 - script Mock rejects oversized nested and byte expansion before reserving core work and a fresh valid call still succeeds
+  ---
+  duration_ms: 522.9996
+  type: 'test'
+  ...
+# Subtest: persisted script Mock PRE to HTTP to POST to consumer survives frozen definitions, isolated environments and backup restart
+ok 75 - persisted script Mock PRE to HTTP to POST to consumer survives frozen definitions, isolated environments and backup restart
+  ---
+  duration_ms: 5065.9738
+  type: 'test'
+  ...
+# Subtest: script Mock refusal sends no PRE request and preserves POST wire evidence without publishing failed-phase variables
+ok 76 - script Mock refusal sends no PRE request and preserves POST wire evidence without publishing failed-phase variables
+  ---
+  duration_ms: 1996.466
+  type: 'test'
+  ...
+# Subtest: concurrent script Mock requests keep source templates, guest state and project writes isolated
+ok 77 - concurrent script Mock requests keep source templates, guest state and project writes isolated
+  ---
+  duration_ms: 929.3091
+  type: 'test'
+  ...
+1..77
+# tests 77
+# suites 0
+# pass 77
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17207.2765

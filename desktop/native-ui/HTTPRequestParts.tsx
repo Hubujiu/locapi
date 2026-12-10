@@ -19,7 +19,7 @@ import { UnderlineTabs } from "./UnderlineTabs";
 import { RequestActions } from "./RequestActions";
 import { RawRequestBody } from "./RawRequestBody";
 import { EmptyState } from "./primitives";
-import { Button, Choice, DropdownArrow, DropdownItem, DropdownMenu, DropdownPopover, Field, Glyph, Label, TooltipBubble, caption, colors, options, row } from "./controls";
+import { Button, Choice, DropdownArrow, DropdownItem, DropdownMenu, DropdownPopover, Field, Glyph, Label, TooltipBubble, caption, colors, options, points, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 const responses = [
@@ -83,6 +83,7 @@ function RequestFields(p: { w: Workspace; casePreview?: boolean }) {
 export function HTTPResponsePane(p: {
   w: Workspace;
   split: boolean;
+  canSplit?: boolean;
   changeSplit?: (value: boolean) => void;
   casePreview?: boolean;
 }) {
@@ -113,9 +114,6 @@ export function HTTPResponsePane(p: {
   const compactIdle = () =>
     idle() && height() > 0 && height() < 160 &&
     ["实时响应", "响应头", "Cookie"].includes(selected());
-  const parked = () =>
-    idle() && selected() === "实时响应" &&
-    windowSize().width >= 1000 && windowSize().height >= 830;
   const tabs = () => responses.filter((tab) => !p.casePreview || tab !== "响应示例")
     .map((k) => ({
       key: k,
@@ -139,6 +137,65 @@ export function HTTPResponsePane(p: {
   const width = signal(850);
   const layoutMenu = signal(false);
   const timingOpen = signal(false);
+  const layoutControl = () => (
+    <DropdownMenu
+      placement="bottom"
+      align="end"
+      offset={4}
+      open={layoutMenu()}
+      onOpenChange={(event) => layoutMenu.set(event.open)}
+      trigger={
+        <Button
+          id="response-layout"
+          title={caption("响应区布局")}
+          icon={p.split ? "workspace-split" : "workspace-stack"}
+          size={16}
+          expanded={layoutMenu()}
+          hasPopup
+          tooltip={layoutMenu() ? false : caption("响应区布局")}
+          style={{
+            width: 30,
+            height: 28,
+            paddingHorizontal: 0,
+          }}
+        />
+      }
+      popupStyle={{
+        width: 136,
+      }}
+    >
+      <Each of={["上下分屏", "左右分屏"]}>
+        {(name, i) => (
+          <DropdownItem
+            accessibilityLabel={caption(name())}
+            role="menuitemradio"
+            checked={p.split === Boolean(i())}
+            disabled={i() === 1 && !(p.canSplit ?? windowSize().width >= 760)}
+            onSelect={() => p.changeSplit?.(Boolean(i()))}
+            style={{
+              ...row,
+              gap: 5,
+              minHeight: 39,
+              paddingHorizontal: 5,
+              borderRadius: cornerRadius,
+            }}
+          >
+            <Glyph
+              name={i() ? "workspace-split" : "workspace-stack"}
+              size={16}
+            />
+            <Label
+              color={
+                p.split === Boolean(i()) ? colors().blue : colors().text
+              }
+            >
+              {caption(name())}
+            </Label>
+          </DropdownItem>
+        )}
+      </Each>
+    </DropdownMenu>
+  );
   function panel() {
     const section = active(),
       res = result();
@@ -185,7 +242,7 @@ export function HTTPResponsePane(p: {
           />
         </View>
         <DropdownMenu align="end" popupStyle={{ width: 148 }} trigger={
-          <Button id="response-more-views" icon="more" title={caption("更多响应视图")}
+          <Button id="response-more-views" icon="table-columns" title={caption("更多响应视图")}
             tooltip={tools().includes(active()) ? caption(active()) : undefined}
             selected={tools().includes(active())} style={{ width: 29, height: 28, paddingHorizontal: 0 }} />
         }>
@@ -200,7 +257,12 @@ export function HTTPResponsePane(p: {
           {() => (
             <View
               accessibilityLabel="响应指标"
-              style={{ ...row, gap: width() < 300 ? 4 : 8, paddingLeft: 4 }}
+              style={{
+                ...row,
+                flexShrink: 0,
+                gap: width() < 340 ? 4 : 8,
+                paddingLeft: 4,
+              }}
             >
               <View
                 testID="http-response-status"
@@ -213,6 +275,7 @@ export function HTTPResponsePane(p: {
                 style={{
                   paddingHorizontal: 6,
                   paddingVertical: 2,
+                  maxWidth: width() < 320 ? 104 : 160,
                   borderWidth: 1,
                   borderRadius: cornerRadius,
                   borderColor: statusInk() + "55",
@@ -220,9 +283,9 @@ export function HTTPResponsePane(p: {
                 }}
                 focusVisibleStyle={{ outlineWidth: 2, outlineColor: statusInk() }}
               >
-                <Label bold size={12} tabular color={statusInk()}>{statusLabel()}</Label>
+                <Label bold size={12} tabular color={statusInk()} style={{ flexShrink: 1, minWidth: 0 }}>{statusLabel()}</Label>
               </View>
-              <If when={Number.isFinite(result()!.duration)}>
+              <If when={Number.isFinite(result()!.duration) && width() >= 280}>
                 {() =>
                   result()!.timing ? (
                     <DropdownPopover
@@ -320,12 +383,13 @@ export function HTTPResponsePane(p: {
                   )
                 }
               </If>
-              <If when={Number.isFinite(result()!.size)}>
+              <If when={Number.isFinite(result()!.size) && width() >= 340}>
                 {() => <Label size={11} tabular color={colors().muted}>{result()!.size} B</Label>}
               </If>
             </View>
           )}
         </If>
+        <If when={p.changeSplit}>{layoutControl}</If>
       </View>
       <Each
         of={[
@@ -340,81 +404,6 @@ export function HTTPResponsePane(p: {
       >
         {() => <Each of={[result() || null]}>{() => panel()}</Each>}
       </Each>
-      <If when={p.changeSplit}>{() => <View
-        style={
-          compactIdle()
-            ? { position: "absolute", right: 10, bottom: 4 }
-            : parked()
-            ? { position: "absolute", right: p.split ? 10 : 26, bottom: 41 }
-            : {
-                ...row,
-                justifyContent: "flex-end",
-                height: 40,
-                paddingRight: 10,
-              }
-        }
-      >
-        <DropdownMenu
-          placement="left"
-          align="center"
-          offset={12}
-          open={layoutMenu()}
-          onOpenChange={(event) => layoutMenu.set(event.open)}
-          trigger={
-            <Button
-              id="response-layout"
-              title={caption("响应区布局")}
-              icon={p.split ? "workspace-split" : "workspace-stack"}
-              size={16}
-              expanded={layoutMenu()}
-              hasPopup
-              tooltip={layoutMenu() ? false : caption("响应区布局")}
-              outline
-              style={{
-                width: 34,
-                height: 32,
-                paddingHorizontal: 0,
-                borderColor: colors().line,
-                backgroundColor: colors().panel,
-              }}
-            />
-          }
-          popupStyle={{
-            width: 136,
-          }}
-        >
-          <Each of={["上下分屏", "左右分屏"]}>
-            {(name, i) => (
-              <DropdownItem
-                accessibilityLabel={caption(name())}
-                role="menuitemradio"
-                checked={p.split === Boolean(i())}
-                disabled={i() === 1 && windowSize().width < 760}
-                onSelect={() => p.changeSplit?.(Boolean(i()))}
-                style={{
-                  ...row,
-                  gap: 5,
-                  minHeight: 39,
-                  paddingHorizontal: 5,
-                  borderRadius: cornerRadius,
-                }}
-              >
-                <Glyph
-                  name={i() ? "workspace-split" : "workspace-stack"}
-                  size={16}
-                />
-                <Label
-                  color={
-                    p.split === Boolean(i()) ? colors().blue : colors().text
-                  }
-                >
-                  {caption(name())}
-                </Label>
-              </DropdownItem>
-            )}
-          </Each>
-        </DropdownMenu>
-      </View>}</If>
     </View>
   );
 }
@@ -599,7 +588,7 @@ export function RequestSplitButton(p: {
           </Button>
         }
         popupStyle={{
-          width: p.width,
+          minWidth: Math.max(152, p.width),
         }}
       >
         <Each of={p.actions} key={(action) => action.label}>
@@ -666,8 +655,16 @@ export function RequestEndpoint(p: {
 }) {
   const w = p.w;
   const r = () => w.current() || {};
+  const endpointWidth = signal(0);
+  const tightEndpoint = () => endpointWidth() > 0 && endpointWidth() < points(340);
+  const showVersion = () => {
+    if (p.showVersion === false) return false;
+    if (endpointWidth() > 0) return endpointWidth() >= points(340);
+    return p.showVersion ?? windowSize().width > 760;
+  };
   return (
     <View
+      onLayout={(e) => endpointWidth.set(e.bounds.size.width)}
       style={{
         ...row,
         borderWidth: 1,
@@ -675,6 +672,7 @@ export function RequestEndpoint(p: {
         borderRadius: cornerRadius,
         backgroundColor: colors().subtle,
         height: 40,
+        overflow: "hidden",
         ...(p.stacked
           ? { minHeight: 40, flexShrink: 0, alignSelf: "stretch" as const }
           : { flex: 1 }),
@@ -690,7 +688,8 @@ export function RequestEndpoint(p: {
         change={(v) => w.edit({ method: v })}
         valueColor={httpMethodColor}
         style={{
-          width: 118,
+          width: tightEndpoint() ? Math.max(92, points(88)) : Math.max(112, points(108)),
+          flexShrink: 0,
           height: 34,
           backgroundColor: colors().bg,
         }}
@@ -711,7 +710,7 @@ export function RequestEndpoint(p: {
           backgroundColor: "transparent",
         }}
       />
-      <If when={p.showVersion ?? windowSize().width > 760}>
+      <If when={showVersion()}>
         {() => (
           <Choice
             disabled={p.disabled}
@@ -722,7 +721,7 @@ export function RequestEndpoint(p: {
               { value: "2", label: "http/2" },
             ]}
             change={(v) => w.edit({ httpVersion: v })}
-            style={{ width: 94 }}
+            style={{ width: Math.max(94, points(92)), flexShrink: 0 }}
           />
         )}
       </If>
@@ -733,6 +732,7 @@ export function RequestEndpoint(p: {
 export function HTTPRequestParameters(p: {
   w: Workspace;
   split: boolean;
+  short?: boolean;
   expanded?: boolean;
   expand?: (v: boolean) => void;
   items?: { key: string; label: string; count?: number }[];
@@ -802,7 +802,7 @@ export function HTTPRequestParameters(p: {
             {() => (
               <View style={{ flex: 1, minHeight: 0, paddingBottom: 12 }}>
                 <If when={!p.expanded}>
-                  {() => <BodySelector w={w} split={split()} />}
+                  {() => <BodySelector w={w} split={split()} compact={p.short} />}
                 </If>
                 <If
                   when={raw()}
@@ -844,7 +844,8 @@ export function HTTPRequestParameters(p: {
                       of={[JSON.stringify([w.project()?.id, w.selected()])]}
                       key={(owner) => owner}
                     >
-                      {() => <RawRequestBody w={w} split={split()} expanded={p.expanded} expand={p.expand} />}
+                      {() => <RawRequestBody w={w} split={split()} dense={p.short && !p.expanded}
+                        expanded={p.expanded} expand={p.expand} />}
                     </Each>
                   )}
                 </If>

@@ -1,0 +1,13 @@
+✔ visual composition rows expose nested branches without changing sibling constraints (2.667ms)
+✔ adding typed branches is atomic and preserves existing composition and parent constraints (1.1181ms)
+✔ branch removal cannot shift local reference targets or drop real identifiers (1.2001ms)
+✔ composition visual editing keeps size and shape limits and permits branch-local fields and references (1.8441ms)
+✔ edited compositions retain JSON Schema conjunction and exact-one semantics (128.4842ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 254.9568

@@ -1,0 +1,62 @@
+{
+  "mock.asar": {
+    "sha256": "abd23fa807fe729469e99676ae5db545c1118be1d2e52d035063c8205a09de71",
+    "members": {
+      "doc-sharing-dist/umi.201ced6a.js": {
+        "offset": 25584383,
+        "size": 2384040,
+        "sha256": "59236aa15352b9b8256ef4aa2a1d9bf1a440dd7548dd19b3df4d555bbde0d59c"
+      },
+      "doc-sharing-dist/umi.2897e17f.js": {
+        "offset": 27968423,
+        "size": 2383914,
+        "sha256": "131653cc4d9a208ad9d4f5c331caa27aee805caf4c8edde299fbad614e88a667"
+      },
+      "doc-sharing-dist/umi.71aee85e.js": {
+        "offset": 30352337,
+        "size": 2384040,
+        "sha256": "6dad48b8d32081a212de782b8eae7572093c732e10b9b033bf3c9ee31b2aeae2"
+      },
+      "doc-sharing-dist/umi.cdf2272b.js": {
+        "offset": 32736377,
+        "size": 2383914,
+        "sha256": "16204d232e28efdd751da3c4ea032c071356c75a260fc6fbf34c240423d806ea"
+      },
+      "server.js": {
+        "offset": 98245491,
+        "size": 35706,
+        "sha256": "600c088cb686609e5befc3d39b87616b44acba1bfc2dacc21d6b559de30baa3e"
+      }
+    }
+  },
+  "send.asar": {
+    "sha256": "6487bc1a34b752e319a88fe4fdb5427d201f6997cdcfec24ec388f1da28f873f",
+    "members": {
+      "index.js": {
+        "offset": 129946,
+        "size": 64204052,
+        "sha256": "576762eab0b77505d26176b546fdc1f81805dfa1762778ccf598a34111be30de"
+      }
+    }
+  },
+  "work.asar": {
+    "sha256": "1e36cb0b1dcdab0ed7bc9d2ff56289ac4d52d370f0c228ba19af208c391c8c74",
+    "members": {
+      "index-462eb6d8a545.js": {
+        "offset": 8438634,
+        "size": 3827115,
+        "sha256": "6feeb8e3ed496491581f0a24f34b6e78d3de75397b49e47f720563e3426f2b4c"
+      },
+      "monaco-editor/vs/editor/editor.main.js": {
+        "offset": 13222837,
+        "size": 3012295,
+        "sha256": "1ee7252557c8fc64a59c717a1a002a5cdc8d1f4b81a3dc0268608a0ca84169dd"
+      },
+      "vendor-b5df25c4786a.js": {
+        "offset": 24047354,
+        "size": 31085295,
+        "sha256": "d83f2b526b6be0c22046dbfaf7d70faf4f57258f0f50108c151b23424476266f"
+      }
+    }
+  }
+}

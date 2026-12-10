@@ -1,6 +1,6 @@
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Scroll, View, signal, windowSize, cleanup } from "nsh";
+import { Scroll, View, signal, cleanup } from "nsh";
 import {
   isHTTPPlanStep,
   planStepSummary,
@@ -20,6 +20,7 @@ import {
   Label,
   TooltipBubble,
   colors,
+  points,
   row,
 } from "./controls";
 import type { NativePlans } from "./plan-state";
@@ -34,12 +35,14 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
   const stepId = signal(""),
     inspection = signal(""),
     menuOwner = signal<RecordData | null>(null);
-  const compact = () => windowSize().width <= 820,
+  const layoutWidth = signal(0);
+  const compact = () => layoutWidth() < points(760),
     locked = () => s.pending() || !!s.activeRun() || busy();
   const current = s.current,
     existing = () =>
       !!current() &&
       (!s.drafts()[s.selected()] || !!s.drafts()[s.selected()].base);
+  const empty = () => !current() && !s.rows().length;
   const envs = (): RecordData[] => w.project()?.environments || [],
     env = () =>
       envs().find(
@@ -66,6 +69,10 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
       if (s.selected() === id && s.tab() === "plans") nameField?.focus();
     }, 50);
   }
+  const createButton = () => (
+    <Button id="plan-new" primary label="新建计划" disabled={locked()}
+      style={{ height: 32, paddingHorizontal: 14 }} onPress={newPlan} />
+  );
   async function change(patch: RecordData) {
     const stored = existing();
     s.edit(patch);
@@ -387,6 +394,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
   return (
     <Scroll
       testID="plans-page"
+      onLayout={(event) => layoutWidth.set(event.bounds.size.width)}
       style={{ flex: 1, minHeight: 0, backgroundColor: colors().bg }}
     >
       <View
@@ -455,13 +463,13 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
           style={{
             backgroundColor: colors().panel,
             borderRadius: cornerRadius,
-            paddingVertical: 24,
-            minHeight: s.tab() === "plans" ? 468 : 132,
+            paddingVertical: empty() && s.tab() === "plans" ? 20 : 24,
+            minHeight: s.tab() === "runs" ? 132 : empty() ? 0 : 468,
           }}
         >
           <If
             when={s.tab() === "runs"}
-            else={
+            else={<If when={empty()} else={
               <View
                 style={{
                   flexDirection: compact() ? "column" : "row",
@@ -484,14 +492,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                     <Label bold style={{ flex: 1 }}>
                       执行计划
                     </Label>
-                    <Button
-                      id="plan-new"
-                      primary
-                      label="新建计划"
-                      disabled={locked()}
-                      style={{ height: 28, paddingHorizontal: 15 }}
-                      onPress={newPlan}
-                    />
+                    {createButton()}
                   </View>
                   <Each of={s.rows()} key={(it) => it.id}>
                     {(it) => (
@@ -508,9 +509,6 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                       />
                     )}
                   </Each>
-                  <If when={!s.rows().length}>
-                    {() => <Label color={colors().muted}>暂无执行计划</Label>}
-                  </If>
                 </View>
                 <View
                   style={{
@@ -717,7 +715,15 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                   </If>
                 </View>
               </View>
-            }
+            }>
+              {() => (
+                <View style={{ ...row, flexWrap: "wrap", justifyContent: "space-between",
+                  gap: 12, paddingHorizontal: compact() ? 16 : 24 }}>
+                  <Label wrap color={colors().secondary}>请选择或新建一个执行计划</Label>
+                  {createButton()}
+                </View>
+              )}
+            </If>}
           >
             {() => <PlanHistory w={w} s={s} />}
           </If>

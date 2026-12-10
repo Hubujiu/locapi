@@ -1,0 +1,13 @@
+Inert Windows installer historical run and compile-job evidence
+134679118234	build-fixture	success
+134679289544	native-lifecycle	success
+currently listed artifacts: 0
+Job 134679118234
+Job 134679289544
+140:2026-11-18T08:38:05.0575512Z MSI registration contract passed, including advertised recovery observations
+144:2026-11-18T08:38:05.1951250Z [36;1m./scripts/test_windows_msi_lifecycle.ps1 -FixtureDirectory $fixture -EvidenceDirectory $evidence -ExecuteInDisposableRunner[0m
+166:2026-11-18T08:38:13.4994350Z SHA256 digest of uploaded artifact zip is ae1205089deb593d23bea28ba48b29d0a519f8e2d922b10e3e4c54878f8058f1
+168:2026-11-18T08:38:13.9099560Z Artifact native-msi-evidence.zip successfully finalized. Artifact ID 14411741168
+596:2026-11-18T08:37:33.5676068Z Ran 7 tests in 0.198s
+658:2026-11-18T08:37:34.6322690Z SHA256 digest of uploaded artifact zip is 9e1d3295d7dadf0283c43d718e5f80065a505f5d533cded74525a08a4f7639ee
+660:2026-11-18T08:37:34.9469518Z Artifact inert-msi-fixture.zip successfully finalized. Artifact ID 14410424631

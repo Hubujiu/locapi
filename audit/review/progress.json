@@ -1,0 +1,759 @@
+{
+  "sourceSpans": 33984,
+  "final": 33968,
+  "open": 0,
+  "blocked": 16,
+  "byReviewStatus": {
+    "historical": 16206,
+    "judgment": 1383,
+    "superseded": 1465,
+    "blocked": 16,
+    "checked": 13033,
+    "restatement": 1763,
+    "duplicate": 118
+  },
+  "byInitialClassification": {
+    "descriptive": {
+      "historical": 13280,
+      "judgment": 1002,
+      "superseded": 1098,
+      "blocked": 14,
+      "checked": 8789,
+      "restatement": 1454,
+      "duplicate": 108
+    },
+    "enforceable": {
+      "judgment": 288,
+      "historical": 2493,
+      "superseded": 328,
+      "checked": 3864,
+      "restatement": 287,
+      "duplicate": 10,
+      "blocked": 2
+    },
+    "judgment": {
+      "checked": 380,
+      "historical": 433,
+      "judgment": 93,
+      "superseded": 39,
+      "restatement": 22
+    }
+  },
+  "initial5080Candidates": {
+    "judgment": 219,
+    "historical": 976,
+    "superseded": 249,
+    "checked": 3374,
+    "restatement": 250,
+    "duplicate": 10,
+    "blocked": 2
+  },
+  "checkedOutsideInitialEnforceable": {
+    "descriptive": 8789,
+    "judgment": 380
+  },
+  "currentFileDispositions": {
+    "retained": 23,
+    "updated": 7,
+    "retained with blocked evidence": 6,
+    "retained human or historical reference": 181,
+    "retired (baseline blob retained in Git)": 322,
+    "moved to src/licenses/markdown-packages.txt": 1
+  },
+  "blockedClaims": [
+    {
+      "path": "HANDOFF.md",
+      "blob": "399f9afa372b993cf328db5c51407b18985ccf42",
+      "span": [
+        9,
+        4145,
+        4177
+      ],
+      "status": "blocked",
+      "reason": "Need the exact publisher-signed final Windows installer and approved clean-device journey. macOS needs a controlled current build install and tray run. Historical unsigned and present Linux current packages do not supply those artifacts. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "docs/visual/APIPOST-WINDOWS-ACCEPTANCE.md",
+        "docs/INSTALLER-RELEASE-ACCEPTANCE.md:107",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "windows-qualification-replay.json",
+        "c-native-linux-package-clean.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。C 组需提供最终 macOS 与 Linux 介质、目标平台及原生安装环境。",
+        "dependencies": [
+          "B",
+          "C"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/DELIVERY-STATUS.md",
+      "blob": "c7a76d5e1c430404f7234dcc2a748d4e781041b9",
+      "span": [
+        342,
+        7216,
+        7268
+      ],
+      "status": "blocked",
+      "reason": "Protected main CI 47465518797 attempt 1 on 78755923fbd4e2e4ec7ff841c80f51925e106102 passed required and all three downloaded portable checks. Independent package verification matches each served archive's digest, head, file inventory and native clean/crash journey. The same-head native loopback plan, the MCP-backed plan test and packaged MCP smoke supply separate receipts. The combined packaged journey that creates a plan via MCP, runs it in the native window and inspects its human-readable evidence remains pending.",
+      "evidence": [
+        "scripts/delivery-index.mjs:5",
+        "scripts/delivery-index.mjs:19",
+        "scripts/delivery-index.mjs:28",
+        "scripts/delivery-index.mjs:37",
+        "scripts/delivery-index.mjs:50",
+        ".github/workflows/ci.yml:281",
+        ".github/workflows/ci.yml:312",
+        ".github/workflows/ci.yml:316",
+        ".github/workflows/ci.yml:339",
+        ".github/workflows/ci.yml:345",
+        ".github/workflows/ci.yml:368",
+        "desktop/native-ui/tests/workbench.test.tsx:2912",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47237947450/attempts/2",
+        "https://github.com/Hubujiu/local-api-workbench/pull/452",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797/attempts/1",
+        "audit/review/logs/followup-desktop-main-scenario-index.json"
+      ],
+      "logs": [
+        "b-delivery-live-index.log",
+        "b-native-ui-b031.log",
+        "native-protocol-stop.red.log",
+        "native-plan-history-roundtrip.red.log",
+        "current-desktop-attempt2-audit-failure.json",
+        "current-desktop-locked-source-repair.log",
+        "current-desktop-dependency-regressions.tap",
+        "current-desktop-ci-attempt2.json",
+        "followup-desktop-pr-attempt1.json",
+        "followup-desktop-pr-attempt1-linux-package.json",
+        "followup-desktop-dependency-native-live-retry.tap",
+        "followup-desktop-history-browser-retry.log",
+        "followup-desktop-protected-merge.json",
+        "followup-desktop-pr-attempt2.json",
+        "followup-desktop-pr-attempt2-download-journeys.json",
+        "followup-desktop-main-ci.json",
+        "followup-desktop-main-download-journeys.json",
+        "followup-desktop-main-scenario-index.json",
+        "followup-desktop-main-package-linux.json",
+        "followup-desktop-main-package-macos.json",
+        "followup-desktop-main-package-windows.json"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "同一候选的成品端内完成 MCP 创建计划、原生执行并查看可读证据的组合旅程。",
+        "dependencies": [
+          "A"
+        ],
+        "batch": "F13",
+        "executionState": "partial-journey"
+      }
+    },
+    {
+      "path": "docs/DELIVERY-STATUS.md",
+      "blob": "c7a76d5e1c430404f7234dcc2a748d4e781041b9",
+      "span": [
+        342,
+        8966,
+        8986
+      ],
+      "status": "blocked",
+      "reason": "Protected main CI 47465518797 attempt 1 on 78755923fbd4e2e4ec7ff841c80f51925e106102 passed required and all three downloaded portable checks. Independent package verification matches each served archive's digest, head, file inventory and native clean/crash journey. The protected-main CI confirms the three packaged runtime journeys and the matching downloaded files. Full native product acceptance still needs a combined journey that exercises creation, import, editing, recovery, plans, history and export.",
+      "evidence": [
+        "scripts/delivery-index.mjs:5",
+        "scripts/delivery-index.mjs:19",
+        "scripts/delivery-index.mjs:28",
+        "scripts/delivery-index.mjs:37",
+        "scripts/delivery-index.mjs:50",
+        ".github/workflows/ci.yml:281",
+        ".github/workflows/ci.yml:312",
+        ".github/workflows/ci.yml:316",
+        ".github/workflows/ci.yml:339",
+        ".github/workflows/ci.yml:345",
+        ".github/workflows/ci.yml:368",
+        "desktop/native-ui/tests/workbench.test.tsx:2912",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47237947450/attempts/2",
+        "https://github.com/Hubujiu/local-api-workbench/pull/452",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797/attempts/1",
+        "audit/review/logs/followup-desktop-main-scenario-index.json"
+      ],
+      "logs": [
+        "b-delivery-live-index.log",
+        "b-native-ui-b031.log",
+        "native-protocol-stop.red.log",
+        "native-plan-history-roundtrip.red.log",
+        "current-desktop-attempt2-audit-failure.json",
+        "current-desktop-locked-source-repair.log",
+        "current-desktop-dependency-regressions.tap",
+        "current-desktop-ci-attempt2.json",
+        "followup-desktop-pr-attempt1.json",
+        "followup-desktop-pr-attempt1-linux-package.json",
+        "followup-desktop-dependency-native-live-retry.tap",
+        "followup-desktop-history-browser-retry.log",
+        "followup-desktop-protected-merge.json",
+        "followup-desktop-pr-attempt2.json",
+        "followup-desktop-pr-attempt2-download-journeys.json",
+        "followup-desktop-main-ci.json",
+        "followup-desktop-main-download-journeys.json",
+        "followup-desktop-main-scenario-index.json",
+        "followup-desktop-main-package-linux.json",
+        "followup-desktop-main-package-macos.json",
+        "followup-desktop-main-package-windows.json"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "补齐下载包中的完整创建、导入、编辑、冲突恢复、计划、历史和导出旅程。",
+        "dependencies": [
+          "A"
+        ],
+        "batch": "F13",
+        "executionState": "partial-journey"
+      }
+    },
+    {
+      "path": "docs/DELIVERY-STATUS.md",
+      "blob": "c7a76d5e1c430404f7234dcc2a748d4e781041b9",
+      "span": [
+        342,
+        9077,
+        9169
+      ],
+      "status": "blocked",
+      "reason": "Protected main CI 47465518797 attempt 1 on 78755923fbd4e2e4ec7ff841c80f51925e106102 passed required and all three downloaded portable checks. Independent package verification matches each served archive's digest, head, file inventory and native clean/crash journey. The same-head scenario index links passing cases and scopes. The packaged gaps listed there remain open, including first-use creation/import, draft conflict recovery, modal cancel/return, and project isolation.",
+      "evidence": [
+        "scripts/delivery-index.mjs:5",
+        "scripts/delivery-index.mjs:19",
+        "scripts/delivery-index.mjs:28",
+        "scripts/delivery-index.mjs:37",
+        "scripts/delivery-index.mjs:50",
+        ".github/workflows/ci.yml:281",
+        ".github/workflows/ci.yml:312",
+        ".github/workflows/ci.yml:316",
+        ".github/workflows/ci.yml:339",
+        ".github/workflows/ci.yml:345",
+        ".github/workflows/ci.yml:368",
+        "desktop/native-ui/tests/workbench.test.tsx:2912",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47237947450/attempts/2",
+        "https://github.com/Hubujiu/local-api-workbench/pull/452",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797/attempts/1",
+        "audit/review/logs/followup-desktop-main-scenario-index.json"
+      ],
+      "logs": [
+        "b-delivery-live-index.log",
+        "b-native-ui-b031.log",
+        "native-protocol-stop.red.log",
+        "native-plan-history-roundtrip.red.log",
+        "current-desktop-attempt2-audit-failure.json",
+        "current-desktop-locked-source-repair.log",
+        "current-desktop-dependency-regressions.tap",
+        "current-desktop-ci-attempt2.json",
+        "followup-desktop-pr-attempt1.json",
+        "followup-desktop-pr-attempt1-linux-package.json",
+        "followup-desktop-dependency-native-live-retry.tap",
+        "followup-desktop-history-browser-retry.log",
+        "followup-desktop-protected-merge.json",
+        "followup-desktop-pr-attempt2.json",
+        "followup-desktop-pr-attempt2-download-journeys.json",
+        "followup-desktop-main-ci.json",
+        "followup-desktop-main-download-journeys.json",
+        "followup-desktop-main-scenario-index.json",
+        "followup-desktop-main-package-linux.json",
+        "followup-desktop-main-package-macos.json",
+        "followup-desktop-main-package-windows.json"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "按同版逐场景索引补齐成品端的首次使用、冲突恢复、取消返回与跨项目隔离回执。",
+        "dependencies": [
+          "A"
+        ],
+        "batch": "F13",
+        "executionState": "partial-journey"
+      }
+    },
+    {
+      "path": "docs/DELIVERY-STATUS.md",
+      "blob": "c7a76d5e1c430404f7234dcc2a748d4e781041b9",
+      "span": [
+        342,
+        9804,
+        9832
+      ],
+      "status": "blocked",
+      "reason": "Protected main CI 47465518797 attempt 1 on 78755923fbd4e2e4ec7ff841c80f51925e106102 passed required and all three downloaded portable checks. Independent package verification matches each served archive's digest, head, file inventory and native clean/crash journey. The protected head and tree are fixed and all required hosted jobs passed. Final integrated product acceptance still needs a combined user workflow across the uncovered native package scenarios.",
+      "evidence": [
+        "scripts/delivery-index.mjs:5",
+        "scripts/delivery-index.mjs:19",
+        "scripts/delivery-index.mjs:28",
+        "scripts/delivery-index.mjs:37",
+        "scripts/delivery-index.mjs:50",
+        ".github/workflows/ci.yml:281",
+        ".github/workflows/ci.yml:312",
+        ".github/workflows/ci.yml:316",
+        ".github/workflows/ci.yml:339",
+        ".github/workflows/ci.yml:345",
+        ".github/workflows/ci.yml:368",
+        "desktop/native-ui/tests/workbench.test.tsx:2912",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47237947450/attempts/2",
+        "https://github.com/Hubujiu/local-api-workbench/pull/452",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797/attempts/1",
+        "audit/review/logs/followup-desktop-main-scenario-index.json"
+      ],
+      "logs": [
+        "b-delivery-live-index.log",
+        "b-native-ui-b031.log",
+        "native-protocol-stop.red.log",
+        "native-plan-history-roundtrip.red.log",
+        "current-desktop-attempt2-audit-failure.json",
+        "current-desktop-locked-source-repair.log",
+        "current-desktop-dependency-regressions.tap",
+        "current-desktop-ci-attempt2.json",
+        "followup-desktop-pr-attempt1.json",
+        "followup-desktop-pr-attempt1-linux-package.json",
+        "followup-desktop-dependency-native-live-retry.tap",
+        "followup-desktop-history-browser-retry.log",
+        "followup-desktop-protected-merge.json",
+        "followup-desktop-pr-attempt2.json",
+        "followup-desktop-pr-attempt2-download-journeys.json",
+        "followup-desktop-main-ci.json",
+        "followup-desktop-main-download-journeys.json",
+        "followup-desktop-main-scenario-index.json",
+        "followup-desktop-main-package-linux.json",
+        "followup-desktop-main-package-macos.json",
+        "followup-desktop-main-package-windows.json"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "在同一受保护提交的下载包补齐端到端的综合原生流程，引用逐场景运行回执。",
+        "dependencies": [
+          "A"
+        ],
+        "batch": "F13",
+        "executionState": "partial-journey"
+      }
+    },
+    {
+      "path": "docs/DELIVERY-STATUS.md",
+      "blob": "c7a76d5e1c430404f7234dcc2a748d4e781041b9",
+      "span": [
+        342,
+        10637,
+        10658
+      ],
+      "status": "blocked",
+      "reason": "Protected main CI 47465518797 attempt 1 on 78755923fbd4e2e4ec7ff841c80f51925e106102 passed required and all three downloaded portable checks. Independent package verification matches each served archive's digest, head, file inventory and native clean/crash journey. The same-head evidence covers an opened window, request dispatch, storage receipts, clean restart and hard-stop recovery. Packaged GUI evaluation remains open for empty/error states, unsaved modification decisions and cross-project workflows.",
+      "evidence": [
+        "scripts/delivery-index.mjs:5",
+        "scripts/delivery-index.mjs:19",
+        "scripts/delivery-index.mjs:28",
+        "scripts/delivery-index.mjs:37",
+        "scripts/delivery-index.mjs:50",
+        ".github/workflows/ci.yml:281",
+        ".github/workflows/ci.yml:312",
+        ".github/workflows/ci.yml:316",
+        ".github/workflows/ci.yml:339",
+        ".github/workflows/ci.yml:345",
+        ".github/workflows/ci.yml:368",
+        "desktop/native-ui/tests/workbench.test.tsx:2912",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47237947450/attempts/2",
+        "https://github.com/Hubujiu/local-api-workbench/pull/452",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797/attempts/1",
+        "audit/review/logs/followup-desktop-main-scenario-index.json"
+      ],
+      "logs": [
+        "b-delivery-live-index.log",
+        "b-native-ui-b031.log",
+        "native-protocol-stop.red.log",
+        "native-plan-history-roundtrip.red.log",
+        "current-desktop-attempt2-audit-failure.json",
+        "current-desktop-locked-source-repair.log",
+        "current-desktop-dependency-regressions.tap",
+        "current-desktop-ci-attempt2.json",
+        "followup-desktop-pr-attempt1.json",
+        "followup-desktop-pr-attempt1-linux-package.json",
+        "followup-desktop-dependency-native-live-retry.tap",
+        "followup-desktop-history-browser-retry.log",
+        "followup-desktop-protected-merge.json",
+        "followup-desktop-pr-attempt2.json",
+        "followup-desktop-pr-attempt2-download-journeys.json",
+        "followup-desktop-main-ci.json",
+        "followup-desktop-main-download-journeys.json",
+        "followup-desktop-main-scenario-index.json",
+        "followup-desktop-main-package-linux.json",
+        "followup-desktop-main-package-macos.json",
+        "followup-desktop-main-package-windows.json"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "补跑成品空态与错误态、未保存修改决策及跨项目流程，逐项引用实际回执。",
+        "dependencies": [
+          "A"
+        ],
+        "batch": "F13",
+        "executionState": "partial-journey"
+      }
+    },
+    {
+      "path": "docs/DELIVERY-STATUS.md",
+      "blob": "c7a76d5e1c430404f7234dcc2a748d4e781041b9",
+      "span": [
+        342,
+        10660,
+        10697
+      ],
+      "status": "blocked",
+      "reason": "Protected main CI 47465518797 attempt 1 on 78755923fbd4e2e4ec7ff841c80f51925e106102 passed required and all three downloaded portable checks. Independent package verification matches each served archive's digest, head, file inventory and native clean/crash journey. The downloaded builds check fresh fixture-profile launch, Enter dispatch and two restart modes. Component tests check focus recovery and cancel. The packaged scope still needs an unseeded first launch, full keyboard navigation, unsaved changes, cancel/return, error/empty states and a two-project isolation run.",
+      "evidence": [
+        "scripts/delivery-index.mjs:5",
+        "scripts/delivery-index.mjs:19",
+        "scripts/delivery-index.mjs:28",
+        "scripts/delivery-index.mjs:37",
+        "scripts/delivery-index.mjs:50",
+        ".github/workflows/ci.yml:281",
+        ".github/workflows/ci.yml:312",
+        ".github/workflows/ci.yml:316",
+        ".github/workflows/ci.yml:339",
+        ".github/workflows/ci.yml:345",
+        ".github/workflows/ci.yml:368",
+        "desktop/native-ui/tests/workbench.test.tsx:2912",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47237947450/attempts/2",
+        "https://github.com/Hubujiu/local-api-workbench/pull/452",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/47465518797/attempts/1",
+        "audit/review/logs/followup-desktop-main-scenario-index.json"
+      ],
+      "logs": [
+        "b-delivery-live-index.log",
+        "b-native-ui-b031.log",
+        "native-protocol-stop.red.log",
+        "native-plan-history-roundtrip.red.log",
+        "current-desktop-attempt2-audit-failure.json",
+        "current-desktop-locked-source-repair.log",
+        "current-desktop-dependency-regressions.tap",
+        "current-desktop-ci-attempt2.json",
+        "followup-desktop-pr-attempt1.json",
+        "followup-desktop-pr-attempt1-linux-package.json",
+        "followup-desktop-dependency-native-live-retry.tap",
+        "followup-desktop-history-browser-retry.log",
+        "followup-desktop-protected-merge.json",
+        "followup-desktop-pr-attempt2.json",
+        "followup-desktop-pr-attempt2-download-journeys.json",
+        "followup-desktop-main-ci.json",
+        "followup-desktop-main-download-journeys.json",
+        "followup-desktop-main-scenario-index.json",
+        "followup-desktop-main-package-linux.json",
+        "followup-desktop-main-package-macos.json",
+        "followup-desktop-main-package-windows.json"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "以同一下载包覆盖空白首次启动、完整键盘导航、未保存修改、取消返回、错误空态和双项目隔离。",
+        "dependencies": [
+          "A"
+        ],
+        "batch": "F13",
+        "executionState": "partial-journey"
+      }
+    },
+    {
+      "path": "docs/INSTALLER-RELEASE-ACCEPTANCE.md",
+      "blob": "c8b6e3eea447e310f0fdaebb199c1408431dc390",
+      "span": [
+        347,
+        3707,
+        3735
+      ],
+      "status": "blocked",
+      "reason": "Current final trusted Windows media, Developer ID notarized/stapled macOS distribution and selected Linux distribution channel were unavailable. No exact final clean-machine upgrade/uninstall receipts could be independently checked. Preserve this release gate. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        ".github/workflows/windows-release.yml:127",
+        "docs/INSTALLER-RELEASE-ACCEPTANCE.md:107",
+        "https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool",
+        "https://developer.apple.com/documentation/security/customizing-the-notarization-workflow",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "a-release-published-state.log",
+        "resumed-portable-snapshot-verifier.log",
+        "a-windows-native-historical.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。C 组需提供最终 macOS 与 Linux 介质、目标平台及原生安装环境。",
+        "dependencies": [
+          "B",
+          "C"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/WINDOWS-INSTALLED-PRODUCT-JOURNEY.md",
+      "blob": "676a232056b06f184ff1e509413182692033dfcc",
+      "span": [
+        368,
+        4400,
+        4598
+      ],
+      "status": "blocked",
+      "reason": "The journey source and historical native results cover the stated product operations for one old candidate, with test-only acceptance options. Final trusted signing, ICE and current release system acceptance require their own evidence. The current verified portable build cannot supply it. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "git:77c4e29e:.github/workflows/windows-product-journey.yml:123",
+        "docs/DELIVERY-STATUS.md:15",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/44268567980",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "a-windows-native-historical.log",
+        "resumed-portable-snapshot-verifier.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。",
+        "dependencies": [
+          "B"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/WINDOWS-INSTALLED-PRODUCT-JOURNEY.md",
+      "blob": "676a232056b06f184ff1e509413182692033dfcc",
+      "span": [
+        368,
+        11837,
+        11975
+      ],
+      "status": "blocked",
+      "reason": "The historical optional scenario subsequently ran successfully, including a separate hosted standard-user job. Current release acceptance still needs the exact signed installed NSH build and corresponding clean controlled execution and ICE evidence. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "git:25865de0:tests/desktop-installed-product-journey.mjs:433",
+        "docs/DELIVERY-STATUS.md:15",
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/44268567980",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "a-windows-native-historical.log",
+        "resumed-portable-snapshot-verifier.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。",
+        "dependencies": [
+          "B"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/WINDOWS-LIFECYCLE-MSI-CANDIDATE.md",
+      "blob": "84a124fb0943ddbdac3af0d8125c69f4e0bcc943",
+      "span": [
+        370,
+        6690,
+        7014
+      ],
+      "status": "blocked",
+      "reason": "The corrected old inert run and old full Electron journey satisfy scoped historical checks. Remaining current release gates require the exact signed installer, clean controlled native standard-user journey, ICE output, trust prompts, on-device concurrent/reparse and locked-file conditions, and application migration evidence. The current isolated portable verification cannot close them. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "https://github.com/Hubujiu/local-api-workbench/actions/runs/44268568051",
+        "docs/WINDOWS-RELEASE.md",
+        "audit/review/logs/resumed-portable-snapshot-verifier.log",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "a-windows-inert-historical.log",
+        "resumed-portable-snapshot-verifier.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。",
+        "dependencies": [
+          "B"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/WINDOWS-RELEASE.md",
+      "blob": "b6998d47fc4053d05bfbb1c7db3210d994889ca8",
+      "span": [
+        372,
+        803,
+        839
+      ],
+      "status": "blocked",
+      "reason": "Acceptance helper implements expected MSI/package identity, current and previous signed media, installation inventory and preserved synthetic profiles, current-user registration, executable launch and uninstallation checks. Final trusted Windows media and clean authorized current x64 OS acceptance are unavailable; earlier unsigned candidate results cannot instantiate these claims. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "scripts/accept_windows_release.ps1:43",
+        "scripts/accept_windows_release.ps1:55",
+        "scripts/accept_windows_release.ps1:69",
+        "docs/INSTALLER-RELEASE-ACCEPTANCE.md:107",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "a-windows-native-historical.log",
+        "resumed-portable-snapshot-verifier.log",
+        "a-release-published-state.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。",
+        "dependencies": [
+          "B"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/WINDOWS-RELEASE.md",
+      "blob": "b6998d47fc4053d05bfbb1c7db3210d994889ca8",
+      "span": [
+        372,
+        839,
+        888
+      ],
+      "status": "blocked",
+      "reason": "Acceptance helper implements expected MSI/package identity, current and previous signed media, installation inventory and preserved synthetic profiles, current-user registration, executable launch and uninstallation checks. Final trusted Windows media and clean authorized current x64 OS acceptance are unavailable; earlier unsigned candidate results cannot instantiate these claims. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "scripts/accept_windows_release.ps1:43",
+        "scripts/accept_windows_release.ps1:55",
+        "scripts/accept_windows_release.ps1:69",
+        "docs/INSTALLER-RELEASE-ACCEPTANCE.md:107",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "a-windows-native-historical.log",
+        "resumed-portable-snapshot-verifier.log",
+        "a-release-published-state.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。",
+        "dependencies": [
+          "B"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/WINDOWS-RELEASE.md",
+      "blob": "b6998d47fc4053d05bfbb1c7db3210d994889ca8",
+      "span": [
+        372,
+        888,
+        954
+      ],
+      "status": "blocked",
+      "reason": "Acceptance helper implements expected MSI/package identity, current and previous signed media, installation inventory and preserved synthetic profiles, current-user registration, executable launch and uninstallation checks. Final trusted Windows media and clean authorized current x64 OS acceptance are unavailable; earlier unsigned candidate results cannot instantiate these claims. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "scripts/accept_windows_release.ps1:43",
+        "scripts/accept_windows_release.ps1:55",
+        "scripts/accept_windows_release.ps1:69",
+        "docs/INSTALLER-RELEASE-ACCEPTANCE.md:107",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "a-windows-native-historical.log",
+        "resumed-portable-snapshot-verifier.log",
+        "a-release-published-state.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。",
+        "dependencies": [
+          "B"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/WINDOWS-RELEASE.md",
+      "blob": "b6998d47fc4053d05bfbb1c7db3210d994889ca8",
+      "span": [
+        372,
+        954,
+        973
+      ],
+      "status": "blocked",
+      "reason": "Acceptance helper implements expected MSI/package identity, current and previous signed media, installation inventory and preserved synthetic profiles, current-user registration, executable launch and uninstallation checks. Final trusted Windows media and clean authorized current x64 OS acceptance are unavailable; earlier unsigned candidate results cannot instantiate these claims. Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "scripts/accept_windows_release.ps1:43",
+        "scripts/accept_windows_release.ps1:55",
+        "scripts/accept_windows_release.ps1:69",
+        "docs/INSTALLER-RELEASE-ACCEPTANCE.md:107",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "a-windows-native-historical.log",
+        "resumed-portable-snapshot-verifier.log",
+        "a-release-published-state.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。",
+        "dependencies": [
+          "B"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    },
+    {
+      "path": "docs/branch-audit-2026-11-17.md",
+      "blob": "8735a8327e57eb60b6bd34464dbb0af65ab6711d",
+      "span": [
+        374,
+        8487,
+        8507
+      ],
+      "status": "blocked",
+      "reason": "Windows 便携包、启动及下载核验已实测。独立正式签名安装介质与干净标准用户安装/升级/卸载证据需签名产物和受控干净系统。 Signed release and related final installation-media acceptance were deferred by the user.",
+      "evidence": [
+        "git:8735a8327e57eb60b6bd34464dbb0af65ab6711d:109",
+        ".github/workflows/windows-installer-lifecycle.yml:15-86",
+        "audit/review/logs/resumed-portable-after-response-draft-receipt.json#/files",
+        "audit/review/current-acceptance-inputs.md"
+      ],
+      "logs": [
+        "resumed-portable-after-response-draft.log"
+      ],
+      "followup": {
+        "scope": "current",
+        "requiredInput": "签名发行执行暂缓。恢复后仍需以下材料。 B 组需提供签名 Windows x64 MSI 及普通用户生命周期回执，或获准的签名和标准用户 runner。",
+        "dependencies": [
+          "B"
+        ],
+        "batch": "F09",
+        "executionState": "deferred"
+      }
+    }
+  ],
+  "sourceGapsOutsideOriginalSpans": {
+    "total": 2142,
+    "byStatus": {
+      "duplicate": 1071,
+      "historical": 793,
+      "checked": 51,
+      "judgment": 72,
+      "superseded": 35,
+      "restatement": 120
+    },
+    "blockedClaims": []
+  }
+}

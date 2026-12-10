@@ -172,7 +172,11 @@ export function GraphQLBody(p: { w: Workspace }) {
       : selected() === "variablesSource"
         ? "variablesSource"
         : "query";
-  const wide = () => windowSize().width >= 1040;
+  const containerWidth = signal(0);
+  const compact = () =>
+    containerWidth() > 0 ? containerWidth() < 560 : windowSize().width < 790;
+  const wide = () =>
+    containerWidth() > 0 ? containerWidth() >= 820 : windowSize().width >= 1040;
   function edit(text: string) {
     const r = w.current();
     if (!r) return;
@@ -193,16 +197,17 @@ export function GraphQLBody(p: { w: Workspace }) {
   }
   return (
     <View
+      onLayout={(e) => containerWidth.set(e.bounds.size.width)}
       style={{
         flex: 1,
         gap: 4,
         minWidth: 0,
         minHeight: 0,
-        flexDirection: windowSize().width < 790 ? "column" : "row",
+        flexDirection: compact() ? "column" : "row",
         paddingVertical: 6,
       }}
     >
-      <NamedQueries w={w} />
+      <NamedQueries w={w} compact={compact()} />
       <View
         style={{
           flex: 1,

@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: native protocol controls exchange bytes with local peers and save terminal receipts
+    # Subtest: native UI journeys
+    ok 1 - native UI journeys
+      ---
+      duration_ms: 61447.371
+      type: 'test'
+      ...
+    # Subtest: local peers receive the expected traffic
+    ok 2 - local peers receive the expected traffic
+      ---
+      duration_ms: 0.5709
+      type: 'test'
+      ...
+    # Subtest: saved project, share and protocol receipts match the UI
+    ok 3 - saved project, share and protocol receipts match the UI
+      ---
+      duration_ms: 91.8124
+      type: 'test'
+      ...
+    # Subtest: saved dictionary matches the model draft
+    ok 4 - saved dictionary matches the model draft
+      ---
+      duration_ms: 0.2516
+      type: 'test'
+      ...
+    1..4
+ok 1 - native protocol controls exchange bytes with local peers and save terminal receipts
+  ---
+  duration_ms: 61742.6847
+  type: 'test'
+  ...
+1..1
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62528.5331

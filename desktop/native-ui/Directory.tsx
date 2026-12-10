@@ -1,4 +1,4 @@
-import { Scroll, View, signal, windowSize, type InputRef } from "nsh";
+import { Scroll, View, signal, type InputRef } from "nsh";
 import { openSavedShare } from "./share-data";
 import { DirectoryList } from "./DirectoryList";
 import type { DirectoryResourceControls } from "./DirectoryStructureDialog";
@@ -7,7 +7,7 @@ import { DirectorySettings } from "./DirectorySettings";
 import { directoryDetails, editDirectoryDetails } from "./directory-scopes";
 import { createDirectoryListState } from "./directory-list-state";
 import { SegmentedTabs } from "./SegmentedTabs";
-import { Button, Field, caption, colors, row } from "./controls";
+import { Button, Field, caption, colors, points, row } from "./controls";
 import type { Workspace, RecordData } from "./workspace";
 
 const panels = [
@@ -36,14 +36,14 @@ export function Directory(p: {
   let nameField: InputRef | undefined;
   w.directoryLists.set(path, state);
   const tab = state.activePanel;
-  const frame = signal(650);
-  const compact = () => windowSize().width <= 650;
-  const stacked = () => windowSize().width <= 500;
+  const frame = signal({ width: 600, height: 650 });
+  const compact = () => frame().width < points(490);
+  const stacked = () => frame().width < points(350);
   const expanded = () => tab() === "description" && state.descriptionExpanded();
   const editorHeight = () =>
     Math.max(
       320,
-      frame() -
+      frame().height -
         31 -
         (expanded() ? 0 : compact() ? 242 : 169) -
         (stacked() && !expanded() ? 43 : 0),
@@ -53,7 +53,11 @@ export function Directory(p: {
   return (
     <Scroll
       testID="directory-workspace"
-      onLayout={(event) => frame.set(event.bounds.size.height)}
+      onLayout={(event) => {
+        const size = event.bounds.size;
+        if (size.width !== frame().width || size.height !== frame().height)
+          frame.set(size);
+      }}
       style={{
         flex: 1,
         minHeight: 0,

@@ -1,0 +1,42 @@
+✔ active forms reject inconsistent modes with a generic actionable diagnostic (1.1402ms)
+✔ compatible and inactive rows remain unchanged (1.0418ms)
+✔ definition normalization and JSON cloning keep even inconsistent rows intact (3.0891ms)
+✔ runtime uses the preflight after normalization and before its abort check (never dispatches) (1.5263ms)
+✔ literal cURL and code share the normalized guard without changing ordinary export limits (2.5892ms)
+✔ invalid lexical draft never overwrites canonical data, remains linked across reorder, and can clear (3.0526ms)
+✔ native/imported, GraphQL and SDK requests never acquire an ordinary wait (1.5269ms)
+✔ ordinary draft addition is genuine, exact and bounded (0.5461ms)
+✔ versioned waits survive definition normalization and validate all rows and ranges (8.0234ms)
+✔ complete new ordinary list is admitted before preceding DB or execution can start (2.2626ms)
+✔ ordinary Wait is serial before scripts, disabled Wait skips, and wire never receives it (724.455ms)
+✔ abort or pre-dispatch deadline during Wait prevents remaining operations, script and wire (108.5185ms)
+✔ expired dynamic nodes and a cancelled running transform never start later transforms (10.3788ms)
+✔ ordinary Wait plus imported dynamic compatibility template rejects before DB or wire (0.5131ms)
+✔ unmarked ordinary Wait is retained for read and backup but has no execution admission (0.5972ms)
+✔ Wait admission reads no linear request, phase, row, or marker hooks (1.0794ms)
+✔ unsupported surfaces fail closed rather than dropping enabled or disabled Wait (2.6677ms)
+✔ owner manual API executes one loopback request only for a valid explicit dispatch (1122.729ms)
+✔ insert after the selection-end line without splitting its token or deleting earlier text (1.3541ms)
+✔ literal rows preserve occurrences and exact fragment, including all off then restore (6.2365ms)
+✔ malformed, ambiguous, foreign and inadmissible state never validates (8.2874ms)
+✔ restart and complete backup restore private state through the transactional ignored file (966.0576ms)
+✔ normal writer omission preserves unchanged URL, but URL change then ABA never restores dormant data (581.0034ms)
+✔ out-of-process request file change and ABA cannot revive its stale witness (252.7529ms)
+✔ interrupted journal reconciles both active URL and its matching private rows (264.0687ms)
+✔ runtime, cURL, definitions, history and MCP disclose only canonical active request (398.1119ms)
+✔ an intentional bad sidecar or activity write cannot alter committed owner state (340.3689ms)
+✔ explicit owner backup route retains exact state; physical state metadata cannot live in tracked manifest (401.6727ms)
+✔ normal identical request regeneration and same-byte journal recovery preserve the sidecar (337.4634ms)
+✔ Store rejects a proxy before inspecting the added editor properties (211.9633ms)
+✔ missing or malformed private sidecar leaves canonical reads, config and activity available without erasure (803.2246ms)
+✔ a committed canonical journal rolls forward while preserving an invalid private file and marker (268.9035ms)
+✔ degraded owner reads diagnose without disclosing private bytes; incomplete backups are refused (434.8809ms)
+✔ Git clone keeps the effective URL while prior active values stay in local history (817.9753ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8553.9676

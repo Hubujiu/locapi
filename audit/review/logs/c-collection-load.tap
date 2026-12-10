@@ -1,0 +1,21 @@
+✔ bound HTTP load preserves collection layers and isolates concurrent and later iterations (6928.684ms)
+✔ collection load rejects missing bindings before effects and prevents failed/forged stages leaking (3687.1869ms)
+✔ collection load cancellation stops main HTTP and never persists pre-stage changes (605.8477ms)
+✔ owner load uses bound debug overrides without publishing scopes or changing saved project (2698.3773ms)
+✔ collection child HTTP cancellation and duration retain existing stop semantics (1479.3877ms)
+✔ malformed collection types and scripted redirect reject before effects; pre-abort and unbound writes remain safe (467.4668ms)
+✔ preparation validates disabled collection identities and registry before environment access (6.571ms)
+✔ direct execution revalidates prepared bindings against current project before scopes and reports (2.1378ms)
+✔ owner SSE composes A/B/unbound/A and retains environment debug precedence without publishing (2052.6746ms)
+✔ owner collection cancellation terminates SSE without admitting next step or persisting writes (574.6414ms)
+✔ owner admission rejects over-budget collection plans before SSE or network effects (135.2161ms)
+✔ owner concurrent iterations retain distinct collection writes and reset reused VU sessions (2640.1395ms)
+✔ owner script failure keeps collection writes private and errors out of reports (609.4456ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24322.8165

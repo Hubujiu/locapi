@@ -1,0 +1,4 @@
+✓ bundled tests\workbench-fixture.tsx (2426356 B in 386.2 ms)
+✓ tests\workbench.test.tsx › plan history discards a held refresh after returning to the same tab (788ms)
+✓ tests\workbench.test.tsx › plan history discards a held refresh after returning to the same workspace (190ms)
+✓ 2 tests: 2 passed, 0 failed (1.1s)

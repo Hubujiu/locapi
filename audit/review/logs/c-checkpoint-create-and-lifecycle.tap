@@ -1,0 +1,58 @@
+﹣ real main SIGINT saves TCP/WS/SSE once and restart never reconnects (1.2866ms) # Windows child.kill does not deliver catchable POSIX signals
+﹣ real main SIGTERM saves TCP/WS/SSE once and restart never reconnects (0.1603ms) # Windows child.kill does not deliver catchable POSIX signals
+﹣ real main save failure exits 2 with redacted outcome and never replays (0.1159ms) # Windows child.kill is not a catchable POSIX signal
+﹣ real signals join while an owned HTTP request finishes naturally (0.0728ms) # Windows child.kill is not a catchable POSIX signal
+✔ successful shutdown preserves an existing unsuccessful host exit status (5.4659ms)
+✔ a failed diagnostic write makes an acknowledged shutdown unsuccessful (0.5776ms)
+✔ signals during startup and repeated signals join one persistence drain (2.043ms)
+✔ unsaved, unknown, startup rejection and close rejection are fixed redacted failures (0.7399ms)
+✔ owner recycle-folder before-journal filesystem failure reconciles folder state without replay (1025.4205ms)
+✔ owner restore-folder before-journal filesystem failure reconciles folder state without replay (1097.4776ms)
+✔ owner recycle-folder after-journal filesystem failure reconciles folder state without replay (1031.1629ms)
+✔ owner restore-folder after-journal filesystem failure reconciles folder state without replay (1174.5699ms)
+✔ native graph Store save retains queued cancellation, unchanged disk and subsequent restore (810.1414ms)
+✔ creation requires a new identified receipt and a healthy registry match (2.8413ms)
+﹣ owner POST unwritable custom base fails before registration and does not poison restart or next creation (1.3047ms) # SKIP
+﹣ definite pre-journal failure retires only its intent, preserving user directory data (0.1969ms) # SKIP
+✔ custom, explicit-root and ordinary creation persist independently and absent registry clears stale locations (482.837ms)
+✔ a second Store cannot observe an incomplete registration during a fixed create interleaving (335.9605ms)
+✔ uncertain custom creation remains registered, blocks concurrent creation and recovers exactly once (260.9804ms)
+✔ post-commit registry publication failure preserves durable intent and uncertain identity (187.474ms)
+✔ post-commit registry lock cleanup failure retains typed uncertainty and the completed project (206.4259ms)
+✔ pending intent never erases a published registration when committed data becomes unavailable (88.5002ms)
+✔ malformed or conflicting creation intent is retained rather than treated as an absent project (54.5855ms)
+✔ generated ID collision cannot overwrite an unregistered custom project or user directory (73.0051ms)
+✔ process interruption at before-journal reconciles intent without removing user data (1204.3986ms)
+✔ process interruption at journal reconciles intent without removing user data (1251.4251ms)
+✔ process interruption at applied reconciles intent without removing user data (1258.334ms)
+✔ an interrupted custom creation with unknown lock does not prevent server restart or healthy project reads (8290.4723ms)
+﹣ unreadable pending custom directory is retained while unrelated healthy projects remain usable (0.1458ms) # SKIP
+✔ complete custom commit followed by failed readback retains identity and does not replay (167.3641ms)
+✔ owner create preserves optional project description and rejects invalid values before registration (319.1005ms)
+✔ concurrent native startup requests share one atomically seeded project (386.5817ms)
+✔ native bootstrap recovers after the owner loses a committed response (214.4249ms)
+✔ native bootstrap does not mask an unresolved project with a new default (63.0358ms)
+✔ project-bound interactive TCP sends twice, rejects foreign/global access, finalizes once and restores inert evidence (834.6939ms)
+✔ SSE remote completion and WebSocket event-window truncation retain honest session outcomes (775.8627ms)
+✔ uncertain session storage outcome is reconciled on retry without a duplicate record or another send (567.5276ms)
+✔ session previews flag truncation without splitting a surrogate pair and snapshots cannot mutate live events (1.377ms)
+✔ failed connections remain failed after stop and pre-write storage failures retry storage only (563.2391ms)
+✔ large SSE display framing retains a bounded honest preview without lowering the existing session byte budget (543.6689ms)
+✔ remote TCP, WebSocket and SSE terminal histories persist without stop and survive restart (1061.5422ms)
+✔ failed automatic save shares concurrent storage-only retries without repeating transport (551.176ms)
+▶ real pre-journal and post-journal filesystem failures retain readable receipts and reconcile storage only
+  ✔ before (529.5157ms)
+  ✔ after (615.2562ms)
+✔ real pre-journal and post-journal filesystem failures retain readable receipts and reconcile storage only (1146.037ms)
+✔ graceful shutdown waits for automatic live-session saves and never reconnects on restart (902.3883ms)
+✔ real SSE and WebSocket rejected handshakes automatically save failed evidence without stop (741.9601ms)
+✔ application close reports real unsaved shutdown evidence instead of equating settled with durable (389.1676ms)
+✔ shutdown freezes the retry set even when an authenticated stop body completes after close begins (352.006ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 7
+ℹ todo 0
+ℹ duration_ms 19093.4153

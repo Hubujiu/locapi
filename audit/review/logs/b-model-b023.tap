@@ -1,0 +1,33 @@
+✔ task provenance is preserved as inert source, independently of the editable program (3.0184ms)
+✔ task provenance validates states, total source size and array/object shapes without invoking accessors (0.5132ms)
+✔ serialized imported task provenance is bounded after JSON escaping (1.3121ms)
+✔ inert task scope origins survive validation and render escaped without accessor execution (0.2954ms)
+✔ model folder create/rename/move preserves model identity and resolves paths (1.2762ms)
+✔ invalid folder moves/edits and nonempty deletion reject atomically; empty removal is precise (0.6034ms)
+✔ a rename retains imported folder metadata and an explicit empty description clears it (0.1643ms)
+✔ model groups escape names, preserve original action indexes and reject invalid hierarchy (1.1825ms)
+✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (153.7712ms)
+✔ XML model inference shares the explicit JSON mapping without guessing text types (4.334ms)
+✔ qualified names, attributes and leaf content retain their text across ignored nodes (0.8358ms)
+✔ XML and converted model each enforce their own structural limits (8.0536ms)
+✔ XML model inference rejects DTD entities malformed and mixed-content input before draft mutation (1.9614ms)
+✔ native browser XML error documents are rejected across Gecko and WebKit namespaces (0.4409ms)
+✔ literal identifier-shaped annotations do not prevent deleting a schema property (2.218ms)
+✔ identifier-shaped property names are not schema identifiers (0.1948ms)
+✔ actual identifiers in typed schema positions still block deletion atomically (2.1465ms)
+✔ visual schema edits preserve nested constraints and typed false zero null examples (1.7967ms)
+✔ visual schema add remove are atomic and reject dangling local references and duplicate keys (0.8507ms)
+✔ visual response definitions retain media examples headers and unrelated responses (0.6321ms)
+✔ visual constraint edits preserve advanced keywords and validate atomically (0.5846ms)
+✔ literal reference-shaped examples do not block field edits while nested schema references still do (0.3115ms)
+✔ visual local schema references resolve schema positions and preserve siblings atomically (0.5207ms)
+✔ response schema copy refuses an existing Content-Type without mutating either format (0.3366ms)
+✔ response settings never synthesize media or mutate unrelated responses (0.3021ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 766.9629

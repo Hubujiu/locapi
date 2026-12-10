@@ -1,0 +1,107 @@
+TAP version 13
+# Subtest: temporary input clones saved rows and preserves request configuration
+ok 1 - temporary input clones saved rows and preserves request configuration
+  ---
+  duration_ms: 2.1241
+  type: 'test'
+  ...
+# Subtest: temporary parameter overrides enable every matching row and preserve other rows
+not ok 2 - temporary parameter overrides enable every matching row and preserve other rows
+  ---
+  duration_ms: 1.1616
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\mcp-request-input.test.mjs:37:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+          enabled: true,
+          key: 'q',
+          value: ''
+        },
+        {
+    +     enabled: false,
+    -     enabled: true,
+          key: 'q',
+    +     value: 'second'
+    -     value: ''
+        },
+        {
+          enabled: false,
+          key: 'keep',
+          value: 'retained'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      key: 'q'
+      value: ''
+      enabled: true
+    1:
+      key: 'q'
+      value: ''
+      enabled: true
+    2:
+      key: 'keep'
+      value: 'retained'
+      enabled: false
+  actual:
+    0:
+      key: 'q'
+      value: ''
+      enabled: true
+    1:
+      key: 'q'
+      value: 'second'
+      enabled: false
+    2:
+      key: 'keep'
+      value: 'retained'
+      enabled: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/mcp-request-input.test.mjs:48:12)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: unknown overrides and auth type changes fail without mutating saved data
+ok 3 - unknown overrides and auth type changes fail without mutating saved data
+  ---
+  duration_ms: 0.5697
+  type: 'test'
+  ...
+# Subtest: form overrides cannot introduce file data and raw bodies require strings
+ok 4 - form overrides cannot introduce file data and raw bodies require strings
+  ---
+  duration_ms: 0.3653
+  type: 'test'
+  ...
+# Subtest: temporary inputs enforce JSON size and safety boundaries
+ok 5 - temporary inputs enforce JSON size and safety boundaries
+  ---
+  duration_ms: 1.7413
+  type: 'test'
+  ...
+# Subtest: explicit inputs override cached SDK URL state without rewriting raw query or retaining dynamic providers
+ok 6 - explicit inputs override cached SDK URL state without rewriting raw query or retaining dynamic providers
+  ---
+  duration_ms: 481.6738
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 588.0173

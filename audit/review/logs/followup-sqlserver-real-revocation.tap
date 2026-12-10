@@ -1,0 +1,17 @@
+TAP version 13
+# SQLSERVER_REAL_REVOCATION_PASS 16.0.4225.2 server-blocked/session-closed/no-result/no-reconnect {"sessionId":81,"elapsedBeforeRevokeMs":120,"serverGoneAfterMs":22,"connectionAttempts":1}
+# Subtest: real SQL Server stops an already blocked read when its project grant is revoked
+ok 1 - real SQL Server stops an already blocked read when its project grant is revoked
+  ---
+  duration_ms: 1118.4295
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1518.2863

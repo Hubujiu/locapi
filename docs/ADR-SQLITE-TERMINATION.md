@@ -1,5 +1,9 @@
 # SQLite native execution termination
 
+> Host note: the Electron-specific child-launch detail below applies to pre-NSH
+> builds. Current NSH builds launch child processes from the Node service; the
+> termination, ownership, and evidence contract is unchanged.
+
 The previous worker deadline could reject a query while a long native SQLite call continued running. `Worker.terminate()` did not interrupt that native call promptly. A real recursive-query reproduction kept its Node caller alive beyond an outer seven-second boundary after reporting a two-second timeout.
 
 Bounded reads and opt-in writes now execute once in an owned, non-shell child process. The existing two-second deadline and execution worker’s 64 MiB JavaScript old-generation limit are unchanged. A separate 16 MiB supervisor heap keeps lifecycle handling responsive while SQLite executes in that worker. The limit is not a total native-memory/RSS guarantee. The child never evaluates SQL as JavaScript, loads SQLite extensions, or starts descendant processes. Its supervisor kills the entire owned process on its own deadline or parent-channel disconnection, so a lost parent cannot abandon a native query. At the deadline the parent requests hard termination and only settles after the child's close event. Receiving an IPC message or successfully sending a kill signal alone is not termination evidence.

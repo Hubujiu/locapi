@@ -35,7 +35,7 @@ import {
   selectedLeaves,
 } from "../../src/shared/graphql-field-selection.js";
 
-export function NamedQueries(p: { w: Workspace }) {
+export function NamedQueries(p: { w: Workspace; compact?: boolean }) {
   const w = p.w,
     request = () => w.current()!,
     data = () => readGraphQLNamedQueries(request());
@@ -132,7 +132,7 @@ export function NamedQueries(p: { w: Workspace }) {
       </DropdownMenu>
     );
   }
-  const compact = () => windowSize().width < 790;
+  const compact = () => p.compact ?? windowSize().width < 790;
   const addQuery = () =>
     w.act(() =>
       apply({

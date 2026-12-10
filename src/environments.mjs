@@ -49,7 +49,11 @@ export function effectiveServiceId(project, request) {
     /^(?:https?:\/\/|\{\{)/i.test(String(request.url || ""))
   )
     return "";
-  return project.settings?.folderServices?.[request.folder] || "";
+  return (
+    project.settings?.folderServices?.[request.folder] ||
+    project.settings?.defaultServerId ||
+    ""
+  );
 }
 export function freezeServiceBinding(
   project,
@@ -244,7 +248,10 @@ export function manageEnvironment(project, operation, args = {}) {
       };
     }
     case "delete_environment_server": {
-      if (project.nativeMCPDefaults?.serverId === args.serverId)
+      if (
+        project.nativeMCPDefaults?.serverId === args.serverId ||
+        project.settings?.defaultServerId === args.serverId
+      )
         throw Error("默认服务不能删除");
       if (!project.servers.some((s) => s.id === args.serverId))
         throw Error("服务不存在");

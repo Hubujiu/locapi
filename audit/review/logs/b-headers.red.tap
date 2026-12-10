@@ -1,0 +1,35 @@
+TAP version 13
+# Subtest: same-origin Mock cannot replace workbench isolation or browser-state headers
+ok 1 - same-origin Mock cannot replace workbench isolation or browser-state headers
+  ---
+  duration_ms: 0.9748
+  type: 'test'
+  ...
+# Subtest: actual Mock HTML responses are sandboxed and never cacheable at the workbench origin
+not ok 2 - actual Mock HTML responses are sandboxed and never cacheable at the workbench origin
+  ---
+  duration_ms: 137.6841
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\mock-isolation.test.mjs:29:1'
+  failureType: 'testCodeFailure'
+  error: "form-action 'none'"
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/mock-isolation.test.mjs:72:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 913.4378

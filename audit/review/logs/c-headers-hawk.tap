@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: Hawk matches Mozilla documented request and payload MAC vectors
+ok 1 - Hawk matches Mozilla documented request and payload MAC vectors
+  ---
+  duration_ms: 1.7472
+  type: 'test'
+  ...
+# Subtest: Hawk rejects invalid configuration and supports explicit payload-hash opt out
+ok 2 - Hawk rejects invalid configuration and supports explicit payload-hash opt out
+  ---
+  duration_ms: 0.4527
+  type: 'test'
+  ...
+# Subtest: real outgoing Hawk request passes server MAC and payload validation
+ok 3 - real outgoing Hawk request passes server MAC and payload validation
+  ---
+  duration_ms: 22.2037
+  type: 'test'
+  ...
+# Subtest: Hawk Postman import translates official field names and preserves payload-hash choice
+ok 4 - Hawk Postman import translates official field names and preserves payload-hash choice
+  ---
+  duration_ms: 2.4054
+  type: 'test'
+  ...
+# Subtest: HTTP/1 and HTTP/2 preserve enabled duplicate ordinary header values
+ok 5 - HTTP/1 and HTTP/2 preserve enabled duplicate ordinary header values
+  ---
+  duration_ms: 43.4919
+  type: 'test'
+  ...
+# Subtest: ambiguous control headers and unverified signed duplicate headers reject before network
+ok 6 - ambiguous control headers and unverified signed duplicate headers reject before network
+  ---
+  duration_ms: 1.6449
+  type: 'test'
+  ...
+# Subtest: Hawk duplicate Host and Content-Type remain rejected as ambiguous signed inputs
+ok 7 - Hawk duplicate Host and Content-Type remain rejected as ambiguous signed inputs
+  ---
+  duration_ms: 0.4143
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 730.6288

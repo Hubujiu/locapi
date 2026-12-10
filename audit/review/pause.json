@@ -1,0 +1,71 @@
+{
+  "status": "paused",
+  "resumed": true,
+  "latestReview": "audit/review/progress.json",
+  "date": "2026-12-04",
+  "timeZone": "Asia/Shanghai",
+  "sourceCommit": "d3b193c8c51c163dc6741a674a01ed8cc3af2115",
+  "counts": {
+    "sourceSpans": 33984,
+    "final": 19305,
+    "open": 14661,
+    "blocked": 18,
+    "initial5080Candidates": {
+      "open": 2207,
+      "historical": 398,
+      "checked": 2116,
+      "superseded": 124,
+      "judgment": 33,
+      "blocked": 2,
+      "restatement": 190,
+      "duplicate": 10
+    },
+    "sourceGapsOutsideOriginalSpans": {
+      "total": 2142,
+      "byStatus": {
+        "open": 1074,
+        "historical": 561,
+        "duplicate": 500,
+        "checked": 7
+      }
+    }
+  },
+  "progress": "audit/review/progress.json",
+  "batches": "audit/review/batches.tsv",
+  "verification": "audit/review/verification.tsv",
+  "cachedHistoricalRuns": 170,
+  "cachedConsoles": "audit/review/logs/checkpoint-original-consoles.partial.json.gz",
+  "scratchDirectory": "C:\\Users\\Hubujiu\\AppData\\Local\\Temp\\workbench-semantic-review-20261204",
+  "resume": [
+    {
+      "area": "A",
+      "lastBatch": "A028",
+      "recordedIncludingBlocked": 3433,
+      "total": 4164,
+      "next": "A029 草稿尚未入账。复核 #14、#16 的断言行号和自动导入测试，再核实 #73 Linux 运行及 DDL 预览。#104 图片用例仍红，需要真实完整解码、插入与保存。"
+    },
+    {
+      "area": "B",
+      "lastBatch": "B019",
+      "recordedIncludingBlocked": 3418,
+      "total": 5259,
+      "next": "B020 尚未入账。复核锁时限、MCP 环境、部分 TCP、Digest 空用户名、原生无效端口的红绿日志，以及 MongoDB 8.0.38 普通与 TLS 实库日志。MySQL verifyMySQLWrites 未运行。"
+    },
+    {
+      "area": "C",
+      "lastBatch": "C034",
+      "recordedIncludingBlocked": 3296,
+      "total": 5500,
+      "next": "从 #277 继续。tests/helpers/native-window-project.mjs、tests/desktop-native-runtime.py 的新增脚本上下文种子仅通过语法检查。五个旧测试套件尚待核实：script-draft、sse-capture-owner、sse-workbench、protocol-history-export、workspace-global-variables。"
+    },
+    {
+      "area": "主清单",
+      "lastBatch": "root-windows-workspace-oracles",
+      "next": "复核 #516 的历史截图采集流程与像素比较、#518 的余项、#336 的历史 CI 原始日志及剩余的已删测试。将新增的原生历史断言与设计 Query 测试逐项关联。重新校准有移动的证据行号。"
+    },
+    {
+      "area": "集成验证",
+      "next": "核心测试上一次完整运行 6892 项，6867 通过、25 跳过。其后新增改动须重新做集成验证。原始单任务盲测只适用于该任务。"
+    }
+  ]
+}

@@ -1,0 +1,430 @@
+TAP version 13
+# Subtest: JWT HMAC variants preserve payload bytes and verify independently
+ok 1 - JWT HMAC variants preserve payload bytes and verify independently
+  ---
+  duration_ms: 7.6487
+  type: 'test'
+  ...
+# Subtest: JWT RSA, PSS and ECDSA variants verify with independent Node crypto
+ok 2 - JWT RSA, PSS and ECDSA variants verify with independent Node crypto
+  ---
+  duration_ms: 45.7874
+  type: 'test'
+  ...
+# Subtest: JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes
+ok 3 - JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes
+  ---
+  duration_ms: 0.7259
+  type: 'test'
+  ...
+# Subtest: JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP
+ok 4 - JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP
+  ---
+  duration_ms: 512.3425
+  type: 'test'
+  ...
+# Subtest: JWT import preserves explicit fields and refuses unknown dependencies
+ok 5 - JWT import preserves explicit fields and refuses unknown dependencies
+  ---
+  duration_ms: 1.9754
+  type: 'test'
+  ...
+# Subtest: JWT OpenAPI export describes security without exporting signing secrets
+ok 6 - JWT OpenAPI export describes security without exporting signing secrets
+  ---
+  duration_ms: 2.3763
+  type: 'test'
+  ...
+# Subtest: modern Apipost JWT import preserves signing configuration without executing it
+ok 7 - modern Apipost JWT import preserves signing configuration without executing it
+  ---
+  duration_ms: 7.4893
+  type: 'test'
+  ...
+# Subtest: JWT definition algorithm domain remains the twelve existing algorithms
+ok 8 - JWT definition algorithm domain remains the twelve existing algorithms
+  ---
+  duration_ms: 1.4432
+  type: 'test'
+  ...
+# Subtest: JWT HS256 header definition has exact eight-field native inverse
+ok 9 - JWT HS256 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.7326
+  type: 'test'
+  ...
+# Subtest: JWT HS256 queryParam definition has exact eight-field native inverse
+ok 10 - JWT HS256 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.2027
+  type: 'test'
+  ...
+# Subtest: JWT HS384 header definition has exact eight-field native inverse
+ok 11 - JWT HS384 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1734
+  type: 'test'
+  ...
+# Subtest: JWT HS384 queryParam definition has exact eight-field native inverse
+ok 12 - JWT HS384 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1631
+  type: 'test'
+  ...
+# Subtest: JWT HS512 header definition has exact eight-field native inverse
+ok 13 - JWT HS512 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1364
+  type: 'test'
+  ...
+# Subtest: JWT HS512 queryParam definition has exact eight-field native inverse
+ok 14 - JWT HS512 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1087
+  type: 'test'
+  ...
+# Subtest: JWT RS256 header definition has exact eight-field native inverse
+ok 15 - JWT RS256 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1234
+  type: 'test'
+  ...
+# Subtest: JWT RS256 queryParam definition has exact eight-field native inverse
+ok 16 - JWT RS256 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1481
+  type: 'test'
+  ...
+# Subtest: JWT RS384 header definition has exact eight-field native inverse
+ok 17 - JWT RS384 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.2835
+  type: 'test'
+  ...
+# Subtest: JWT RS384 queryParam definition has exact eight-field native inverse
+ok 18 - JWT RS384 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1602
+  type: 'test'
+  ...
+# Subtest: JWT RS512 header definition has exact eight-field native inverse
+ok 19 - JWT RS512 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1339
+  type: 'test'
+  ...
+# Subtest: JWT RS512 queryParam definition has exact eight-field native inverse
+ok 20 - JWT RS512 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1001
+  type: 'test'
+  ...
+# Subtest: JWT PS256 header definition has exact eight-field native inverse
+ok 21 - JWT PS256 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.0831
+  type: 'test'
+  ...
+# Subtest: JWT PS256 queryParam definition has exact eight-field native inverse
+ok 22 - JWT PS256 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.0843
+  type: 'test'
+  ...
+# Subtest: JWT PS384 header definition has exact eight-field native inverse
+ok 23 - JWT PS384 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.0751
+  type: 'test'
+  ...
+# Subtest: JWT PS384 queryParam definition has exact eight-field native inverse
+ok 24 - JWT PS384 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.0713
+  type: 'test'
+  ...
+# Subtest: JWT PS512 header definition has exact eight-field native inverse
+ok 25 - JWT PS512 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.071
+  type: 'test'
+  ...
+# Subtest: JWT PS512 queryParam definition has exact eight-field native inverse
+ok 26 - JWT PS512 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.1766
+  type: 'test'
+  ...
+# Subtest: JWT ES256 header definition has exact eight-field native inverse
+ok 27 - JWT ES256 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.088
+  type: 'test'
+  ...
+# Subtest: JWT ES256 queryParam definition has exact eight-field native inverse
+ok 28 - JWT ES256 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.0633
+  type: 'test'
+  ...
+# Subtest: JWT ES384 header definition has exact eight-field native inverse
+ok 29 - JWT ES384 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.066
+  type: 'test'
+  ...
+# Subtest: JWT ES384 queryParam definition has exact eight-field native inverse
+ok 30 - JWT ES384 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.0779
+  type: 'test'
+  ...
+# Subtest: JWT ES512 header definition has exact eight-field native inverse
+ok 31 - JWT ES512 header definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.0605
+  type: 'test'
+  ...
+# Subtest: JWT ES512 queryParam definition has exact eight-field native inverse
+ok 32 - JWT ES512 queryParam definition has exact eight-field native inverse
+  ---
+  duration_ms: 0.055
+  type: 'test'
+  ...
+# Subtest: JWT omission remains omission, and omitted defaults never become explicit fields
+ok 33 - JWT omission remains omission, and omitted defaults never become explicit fields
+  ---
+  duration_ms: 0.4371
+  type: 'test'
+  ...
+# Subtest: every combination of own JWT fields preserves presence instead of filling defaults
+ok 34 - every combination of own JWT fields preserves presence instead of filling defaults
+  ---
+  duration_ms: 10.5483
+  type: 'test'
+  ...
+# Subtest: empty strings preserve the existing import definition domain
+ok 35 - empty strings preserve the existing import definition domain
+  ---
+  duration_ms: 0.1867
+  type: 'test'
+  ...
+# Subtest: JWT Base64 marker boolean:true preserves type and exact value
+ok 36 - JWT Base64 marker boolean:true preserves type and exact value
+  ---
+  duration_ms: 0.1045
+  type: 'test'
+  ...
+# Subtest: JWT Base64 marker boolean:false preserves type and exact value
+ok 37 - JWT Base64 marker boolean:false preserves type and exact value
+  ---
+  duration_ms: 0.097
+  type: 'test'
+  ...
+# Subtest: JWT Base64 marker string:true preserves type and exact value
+ok 38 - JWT Base64 marker string:true preserves type and exact value
+  ---
+  duration_ms: 0.0786
+  type: 'test'
+  ...
+# Subtest: JWT Base64 marker string:false preserves type and exact value
+ok 39 - JWT Base64 marker string:false preserves type and exact value
+  ---
+  duration_ms: 0.0644
+  type: 'test'
+  ...
+# Subtest: JWT PEM definition preserves LF and original JSON text without key parsing
+ok 40 - JWT PEM definition preserves LF and original JSON text without key parsing
+  ---
+  duration_ms: 0.1833
+  type: 'test'
+  ...
+# Subtest: JWT PEM definition preserves CRLF and original JSON text without key parsing
+ok 41 - JWT PEM definition preserves CRLF and original JSON text without key parsing
+  ---
+  duration_ms: 0.1097
+  type: 'test'
+  ...
+# Subtest: secret payload and header templates are retained literally without evaluation
+ok 42 - secret payload and header templates are retained literally without evaluation
+  ---
+  duration_ms: 0.1324
+  type: 'test'
+  ...
+# Subtest: definition export does not pretend to validate runtime signer material
+ok 43 - definition export does not pretend to validate runtime signer material
+  ---
+  duration_ms: 0.1986
+  type: 'test'
+  ...
+# Subtest: ordinary frozen own data fields remain valid, including null-prototype definitions
+ok 44 - ordinary frozen own data fields remain valid, including null-prototype definitions
+  ---
+  duration_ms: 0.0898
+  type: 'test'
+  ...
+# Subtest: known JWT field algorithm rejects own undefined instead of losing it in JSON
+ok 45 - known JWT field algorithm rejects own undefined instead of losing it in JSON
+  ---
+  duration_ms: 0.6597
+  type: 'test'
+  ...
+# Subtest: known JWT field secret rejects own undefined instead of losing it in JSON
+ok 46 - known JWT field secret rejects own undefined instead of losing it in JSON
+  ---
+  duration_ms: 0.112
+  type: 'test'
+  ...
+# Subtest: known JWT field isSecretBase64Encoded rejects own undefined instead of losing it in JSON
+ok 47 - known JWT field isSecretBase64Encoded rejects own undefined instead of losing it in JSON
+  ---
+  duration_ms: 0.1053
+  type: 'test'
+  ...
+# Subtest: known JWT field payload rejects own undefined instead of losing it in JSON
+ok 48 - known JWT field payload rejects own undefined instead of losing it in JSON
+  ---
+  duration_ms: 0.0734
+  type: 'test'
+  ...
+# Subtest: known JWT field headerPrefix rejects own undefined instead of losing it in JSON
+ok 49 - known JWT field headerPrefix rejects own undefined instead of losing it in JSON
+  ---
+  duration_ms: 0.0975
+  type: 'test'
+  ...
+# Subtest: known JWT field queryParamKey rejects own undefined instead of losing it in JSON
+ok 50 - known JWT field queryParamKey rejects own undefined instead of losing it in JSON
+  ---
+  duration_ms: 0.0714
+  type: 'test'
+  ...
+# Subtest: known JWT field header rejects own undefined instead of losing it in JSON
+ok 51 - known JWT field header rejects own undefined instead of losing it in JSON
+  ---
+  duration_ms: 0.0879
+  type: 'test'
+  ...
+# Subtest: known JWT field addTokenTo rejects own undefined instead of losing it in JSON
+ok 52 - known JWT field addTokenTo rejects own undefined instead of losing it in JSON
+  ---
+  duration_ms: 0.0915
+  type: 'test'
+  ...
+# Subtest: JWT malformed field types reject without leaking configuration values
+ok 53 - JWT malformed field types reject without leaking configuration values
+  ---
+  duration_ms: 6.1996
+  type: 'test'
+  ...
+# Subtest: unknown JWT fields reject every value, including undefined, without echoing arbitrary property names
+ok 54 - unknown JWT fields reject every value, including undefined, without echoing arbitrary property names
+  ---
+  duration_ms: 0.7813
+  type: 'test'
+  ...
+# Subtest: hidden known/type/unknown fields and symbols reject without silently dropping data
+ok 55 - hidden known/type/unknown fields and symbols reject without silently dropping data
+  ---
+  duration_ms: 0.509
+  type: 'test'
+  ...
+# Subtest: descriptor preflight rejects type/known/unknown accessors without invoking any getter or setter
+ok 56 - descriptor preflight rejects type/known/unknown accessors without invoking any getter or setter
+  ---
+  duration_ms: 0.9791
+  type: 'test'
+  ...
+# Subtest: nonplain definitions and inherited JWT tags reject instead of flattening prototypes
+ok 57 - nonplain definitions and inherited JWT tags reject instead of flattening prototypes
+  ---
+  duration_ms: 0.3459
+  type: 'test'
+  ...
+# Subtest: existing AWS Hawk and EdgeGrid native definition inverses remain unchanged
+ok 58 - existing AWS Hawk and EdgeGrid native definition inverses remain unchanged
+  ---
+  duration_ms: 0.779
+  type: 'test'
+  ...
+# Subtest: inherited JWT type getter is rejected before dispatch without being invoked
+ok 59 - inherited JWT type getter is rejected before dispatch without being invoked
+  ---
+  duration_ms: 0.1287
+  type: 'test'
+  ...
+# Subtest: root apipost JWT inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 60 - root apipost JWT inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 4549.0779
+  type: 'test'
+  ...
+# Subtest: root apipost-directory JWT inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 61 - root apipost-directory JWT inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 4483.3235
+  type: 'test'
+  ...
+# Subtest: owner JWT twelve algorithms Header/Query dual-native roundtrip freezes definitions across save, restart, restore and explicit execution
+ok 62 - owner JWT twelve algorithms Header/Query dual-native roundtrip freezes definitions across save, restart, restore and explicit execution
+  ---
+  duration_ms: 4962.937
+  type: 'test'
+  ...
+# Subtest: owner JWT omitted/empty/boolean/template definitions survive both formats while unsafe execution remains blocked and failed export is atomic
+ok 63 - owner JWT omitted/empty/boolean/template definitions survive both formats while unsafe execution remains blocked and failed export is atomic
+  ---
+  duration_ms: 2048.6757
+  type: 'test'
+  ...
+# Subtest: owner JWT inherited/own/no-auth execution and existing SDK/CLI remain isolated while unsupported shared-scope export rejects atomically
+ok 64 - owner JWT inherited/own/no-auth execution and existing SDK/CLI remain isolated while unsupported shared-scope export rejects atomically
+  ---
+  duration_ms: 2172.7521
+  type: 'test'
+  ...
+# Subtest: native HTTP projection http rejects whole unsupported flows before I/O while canonical protocols and restored HTTP remain usable
+ok 65 - native HTTP projection http rejects whole unsupported flows before I/O while canonical protocols and restored HTTP remain usable
+  ---
+  duration_ms: 2900.0302
+  type: 'test'
+  ...
+# Subtest: native HTTP projection stdio rejects whole unsupported flows before I/O while canonical protocols and restored HTTP remain usable
+ok 66 - native HTTP projection stdio rejects whole unsupported flows before I/O while canonical protocols and restored HTTP remain usable
+  ---
+  duration_ms: 5747.6752
+  type: 'test'
+  ...
+# Subtest: native HTTP plans retain full HTTP/empty definitions without inspecting request data as step types
+ok 67 - native HTTP plans retain full HTTP/empty definitions without inspecting request data as step types
+  ---
+  duration_ms: 1.2351
+  type: 'test'
+  ...
+# Subtest: native plans reject explicit and marker-only nonHTTP including disabled and mixed steps
+ok 68 - native plans reject explicit and marker-only nonHTTP including disabled and mixed steps
+  ---
+  duration_ms: 1.5925
+  type: 'test'
+  ...
+# Subtest: native results reject nonHTTP snapshots, result discriminants and legacy marker-only evidence
+ok 69 - native results reject nonHTTP snapshots, result discriminants and legacy marker-only evidence
+  ---
+  duration_ms: 0.4888
+  type: 'test'
+  ...
+# Subtest: native sparse legacy summaries remain sparse and HTTP response protocol stays ordinary data
+ok 70 - native sparse legacy summaries remain sparse and HTTP response protocol stays ordinary data
+  ---
+  duration_ms: 0.1947
+  type: 'test'
+  ...
+1..70
+# tests 70
+# suites 0
+# pass 70
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10274.1508

@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: desktop exports respect the user's destination and cancellation, and preferences survive restart
+ok 1 - desktop exports respect the user's destination and cancellation, and preferences survive restart
+  ---
+  duration_ms: 73.0515
+  type: 'test'
+  ...
+# Subtest: directory imports read only the folder the user picked and reject changed or unrecognized entries
+ok 2 - directory imports read only the folder the user picked and reject changed or unrecognized entries
+  ---
+  duration_ms: 13.1959
+  type: 'test'
+  ...
+# Subtest: native picker sends headers while open, then delivers its single result or error
+ok 3 - native picker sends headers while open, then delivers its single result or error
+  ---
+  duration_ms: 6.8307
+  type: 'test'
+  ...
+# Subtest: empty model folders are preserved rather than silently discarded
+ok 4 - empty model folders are preserved rather than silently discarded
+  ---
+  duration_ms: 11.1148
+  type: 'test'
+  ...
+# Subtest: static reusable graph and request/response links survive editing, owner dual-format double roundtrip, HTTP, restore and restart
+ok 5 - static reusable graph and request/response links survive editing, owner dual-format double roundtrip, HTTP, restore and restart
+  ---
+  duration_ms: 3384.0167
+  type: 'test'
+  ...
+# Subtest: unsupported model graphs and naming are rejected atomically
+ok 6 - unsupported model graphs and naming are rejected atomically
+  ---
+  duration_ms: 8.2458
+  type: 'test'
+  ...
+# Subtest: boolean models remain definitions while direct API booleans reject before normalization
+ok 7 - boolean models remain definitions while direct API booleans reject before normalization
+  ---
+  duration_ms: 5.6362
+  type: 'test'
+  ...
+# Subtest: explicit preserve names survives project renames, both formats and frozen directory snapshots without changing defaults
+ok 8 - explicit preserve names survives project renames, both formats and frozen directory snapshots without changing defaults
+  ---
+  duration_ms: 23.7226
+  type: 'test'
+  ...
+# Subtest: owner preserve option is explicit, atomic, persisted through backup/restart and isolated
+ok 9 - owner preserve option is explicit, atomic, persisted through backup/restart and isolated
+  ---
+  duration_ms: 1043.5316
+  type: 'test'
+  ...
+# Subtest: model rewriting distinguishes literal instance data and property names from schema references
+ok 10 - model rewriting distinguishes literal instance data and property names from schema references
+  ---
+  duration_ms: 2.122
+  type: 'test'
+  ...
+# Subtest: real nested schema references are rebased while schema maps preserve their names
+ok 11 - real nested schema references are rebased while schema maps preserve their names
+  ---
+  duration_ms: 0.6249
+  type: 'test'
+  ...
+# Subtest: literal data remains subject to the same total node and depth budgets
+ok 12 - literal data remains subject to the same total node and depth budgets
+  ---
+  duration_ms: 2.6448
+  type: 'test'
+  ...
+# Subtest: model folders preserve hierarchy, empty groups and schema reference identity
+ok 13 - model folders preserve hierarchy, empty groups and schema reference identity
+  ---
+  duration_ms: 0.2563
+  type: 'test'
+  ...
+# Subtest: model folders reject missing parents, cycles, model parents and unexpected schema loss
+ok 14 - model folders reject missing parents, cycles, model parents and unexpected schema loss
+  ---
+  duration_ms: 0.4212
+  type: 'test'
+  ...
+# Subtest: model folder create/rename/move preserves model identity and resolves paths
+ok 15 - model folder create/rename/move preserves model identity and resolves paths
+  ---
+  duration_ms: 1.2164
+  type: 'test'
+  ...
+# Subtest: invalid folder moves/edits and nonempty deletion reject atomically; empty removal is precise
+ok 16 - invalid folder moves/edits and nonempty deletion reject atomically; empty removal is precise
+  ---
+  duration_ms: 0.55
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5212.6192

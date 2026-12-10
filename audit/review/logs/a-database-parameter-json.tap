@@ -1,0 +1,11 @@
+✔ database parameter parser rejects nonfinite and unsafe numbers at every nesting position (1.1557ms)
+✔ database parameter parser preserves valid JSON and documents decimal limits (0.7437ms)
+✔ UI serialization cannot silently turn rejected numbers into persisted SQLite NULL (56.6387ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 127.336

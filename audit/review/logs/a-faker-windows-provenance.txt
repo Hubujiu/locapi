@@ -1,0 +1,57 @@
+Rows 1445 HTTP 0
+2026-10-26T06:35:54.4086004Z ✔ new native forms retain generated object schema and duplicate payload keys still fail (0.7312ms)
+2026-10-26T06:35:54.4089438Z ✔ non-object form root types fail explicitly (0.5673ms)
+2026-10-26T06:35:54.7772133Z ✔ OpenAPI text/XML and JSON-suffix media retain body and content type (7.2252ms)
+2026-10-26T06:35:54.7782195Z ✔ OpenAPI scalar forms preserve examples and multipart files require selection (1.841ms)
+2026-10-26T06:35:54.7788754Z ✔ unsupported binary media and complex encodings fail explicitly instead of sending fake JSON (0.8519ms)
+2026-10-26T06:37:00.5946261Z ✔ script sequences validate explicit budgets even without runnable stages (3.342ms)
+2026-10-26T06:37:00.5947904Z ✔ script sequences honor smaller activity and wall budgets rather than resetting defaults (388.4656ms)
+2026-10-26T06:37:00.5950323Z ✔ script sequence zero quotas reject work before issuing HTTP or scheduling operations (1268.7416ms)
+2026-10-26T06:37:00.5952170Z ✔ lower sequence quotas are cumulative across fresh script scopes (1429.8115ms)
+2026-10-26T06:37:00.5953375Z ✔ reported sequence activity uses the requested initial budget (251.8666ms)
+2026-10-26T06:37:00.5954762Z ✔ a reduced network quota covers the entire sequence and retains completed request evidence (947.7725ms)
+2026-10-26T06:37:01.4117826Z ✔ script stages settle callback work before propagating request and variable state (1456.5632ms)
+2026-10-26T06:37:01.6550523Z ✔ failed assertions stop later stages and preserve failure evidence (243.3352ms)
+2026-10-26T06:37:04.6324555Z ✔ script stage execution shares the original aggregate activity and wall deadlines (2976.9791ms)
+2026-10-26T06:37:04.8858649Z ✔ script sequences reject oversized aggregate source and malformed scope descriptors (249.9328ms)
+2026-10-26T06:37:10.6116954Z ✖ stage boundaries cannot reset network, timer, Faker, assertion or log quotas (5727.2062ms)
+2026-10-26T06:37:10.6133454Z ℹ {"case":"最多100次","sample":0,"sequenceElapsedMs":498,"scriptStage":"async-completion","scriptScope":"b","scriptDiagnostics":{"activityBudgetMs":234,"fakerCalls":0,"timerCount":40,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"microtaskCPUUs":0,"callbackCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":11,"fakerLoadMs":0,"functionL
+2026-10-26T06:37:10.6153694Z ℹ {"case":"最多1000次","sample":0,"sequenceElapsedMs":627,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"activityBudgetMs":166,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":15000,"functionLibraryCPUUs":0,"userScriptCPUUs":47000,"promiseStateCPUUs":0,"compatibilityMs":12,"fakerLoadMs":19,"functionLibraryMs":0,"userScriptMs":53,"micro
+2026-10-26T06:37:10.6170007Z ℹ {"case":"最多1000次","sample":1,"sequenceElapsedMs":610,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"activityBudgetMs":151,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":47000,"promiseStateCPUUs":0,"compatibilityMs":8,"fakerLoadMs":18,"functionLibraryMs":0,"userScriptMs":48,"microtaskM
+2026-10-26T06:37:10.6183833Z ℹ {"case":"最多1000次","sample":2,"sequenceElapsedMs":563,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"activityBudgetMs":179,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":32000,"promiseStateCPUUs":0,"compatibilityMs":11,"fakerLoadMs":18,"functionLibraryMs":0,"userScriptMs":46,"microtask
+2026-10-26T06:37:10.6198777Z ℹ {"case":"最多1000次","sample":3,"sequenceElapsedMs":511,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"activityBudgetMs":179,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":16000,"functionLibraryCPUUs":0,"userScriptCPUUs":47000,"promiseStateCPUUs":0,"compatibilityMs":9,"fakerLoadMs":18,"functionLibraryMs":0,"userScriptMs":45,"microt
+2026-10-26T06:37:10.6213691Z ℹ {"case":"最多1000次","sample":4,"sequenceElapsedMs":502,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"activityBudgetMs":176,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":47000,"promiseStateCPUUs":0,"compatibilityMs":8,"fakerLoadMs":17,"functionLibraryMs":0,"userScriptMs":44,"microtaskM
+2026-10-26T06:37:10.6229372Z ℹ {"case":"最多1000次","sample":5,"sequenceElapsedMs":987,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"activityBudgetMs":25,"fakerCalls":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":15000,"functionLibraryCPUUs":0,"compatibilityMs":30,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":0,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serial
+2026-10-26T06:37:10.6236977Z ℹ {"probe":"empty","elapsedMs":328,"status":"returned","activityMs":16,"scriptDiagnostics":{"fakerCalls":0,"compatibilityMs":14,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":0,"microtaskMs":0,"callbackMs":0,"promiseStateMs":1,"serializationMs":0}}
+2026-10-26T06:37:10.6240928Z ℹ {"probe":"faker-once","elapsedMs":288,"status":"returned","activityMs":39,"scriptDiagnostics":{"fakerCalls":1,"compatibilityMs":15,"fakerLoadMs":21,"functionLibraryMs":0,"userScriptMs":23,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0}}
+2026-10-26T06:37:10.6244569Z ℹ {"probe":"faker-600","elapsedMs":303,"status":"returned","activityMs":92,"scriptDiagnostics":{"fakerCalls":600,"compatibilityMs":11,"fakerLoadMs":23,"functionLibraryMs":0,"userScriptMs":80,"microtaskMs":0,"callbackMs":0,"promiseStateMs":1,"serializationMs":0}}
+2026-10-26T06:37:10.6495918Z ✔ skip records an explicit non-executed assertion and index follows registration including async tests (630.7425ms)
+2026-10-26T06:37:10.6641569Z ✔ skipped assertions consume the same per-sequence assertion budget (493.9159ms)
+2026-10-26T06:37:11.9127200Z ✔ SDK Path export rejects lossy bindings and preserves concrete HTTP path after import (19.1136ms)
+2026-10-26T06:37:11.9128715Z ✔ SDK OpenAPI rejects ambiguous service-relative paths instead of emitting invalid path keys (0.5206ms)
+2026-10-26T06:37:13.1322540Z ✔ actual plan pipeline resolves URL query providers once and retains post-phase SDK metadata (963.3099ms)
+2026-10-26T06:37:13.1324826Z ✔ URL query providers share the existing aggregate dynamic limits with other fields (24.8052ms)
+2026-10-26T06:37:13.7230536Z ✔ active Path rows use whole-segment conversion and SDK variable mutation with a shared provider budget (595.5582ms)
+2026-10-26T06:37:21.0586063Z ✔ XML element names stay data and namespace-qualified names remain explicit (327.6941ms)
+2026-10-26T06:37:21.3649744Z ✔ XML preflight ignores literal markup in CDATA and comments (308.4931ms)
+2026-10-26T06:37:21.8225430Z ✔ script can set variables and record deterministic assertions (372.9657ms)
+2026-10-26T06:37:21.8227103Z ✔ script VM does not expose process, filesystem or unrestricted network APIs (266.9004ms)
+2026-10-26T06:37:21.8228504Z ✔ infinite scripts are interrupted without hanging the runner (478.4544ms)
+2026-10-26T06:37:38.5522359Z ✔ Socket.IO rejects insecure overrides, reserved events, oversized data and failed authentication truthfully (37.8994ms)
+2026-10-26T06:37:39.0719523Z ✔ Socket.IO HTTP project APIs persist definitions and final evidence, isolate projects and retry storage only (970.4129ms)
+2026-10-26T06:37:39.2255155Z ✔ Socket.IO enforces active limits, explicit watch filters and bounded retained history (152.4386ms)
+2026-10-26T06:37:39.2950103Z ✔ Socket.IO preserves TLS verification and mTLS, drops closed transports and bounds received frames (74.5363ms)
+2026-10-26T06:37:39.4922537Z ✔ Socket.IO cumulative budget closes the transport and preserves explicit bounded truncation (199.0053ms)
+2026-10-26T06:37:40.7771970Z ✔ SQLite diagnostic codes reject arbitrary error content (1.2165ms)
+2026-10-26T06:37:40.7773396Z ✔ status-only IPC is not a completed result and actual worker errors remain redacted (251.2167ms)
+2026-10-26T06:37:48.0281564Z ✔ field-level scope persistence keeps unrelated edits and rejects same-variable conflicts (249.5611ms)
+2026-10-26T06:37:48.0283124Z ✔ debug effective values become runtime deltas, not copies that mask later scope changes (1.7127ms)
+2026-10-26T06:37:48.9225514Z ✔ script scoped APIs keep environment/global maps separate and report no half-write on errors (895.139ms)
+2026-10-26T06:37:49.2139121Z ✔ plan commits pre-script scopes before HTTP and retains them when HTTP fails (293.2019ms)
+2026-10-26T06:37:49.5649475Z ✔ extraction destination scopes control post-script visibility and persistence failures preserve response evidence (258.6829ms)
+2026-10-26T06:37:56.3381357Z 
+2026-10-26T06:37:56.3381664Z test at tests\script-sequence.test.mjs:114:1
+2026-10-26T06:37:56.3382838Z ✖ stage boundaries cannot reset network, timer, Faker, assertion or log quotas (5727.2062ms)
+2026-10-26T06:37:56.3384270Z   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /最多1000次/. Input:
+2026-10-26T06:37:56.3385526Z   
+stderr 

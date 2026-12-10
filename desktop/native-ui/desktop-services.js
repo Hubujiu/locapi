@@ -3,27 +3,12 @@ import { Application, Tray, Window } from "nsh/desktop";
 import trayIcon from "./workbench-tray.png";
 import { localSession, serviceFetch } from "./session.js";
 
-export function desktopServices(launchUrl, genie) {
+export function desktopServices(launchUrl) {
   let listener,
     requested = false,
     forceQuit = false;
-  const show = (event, fromTray = false) => {
+  const show = () => {
     const win = Window.get("main");
-    const state = win?.state();
-    const target = fromTray ? "tray" : "taskbar";
-    const anchor =
-      fromTray && event?.bounds
-        ? genie?.rememberTrayAnchor(event.bounds, state?.bounds)
-        : undefined;
-    const phase = genie?.phase();
-    const shouldExpand =
-      !state?.visible ||
-      state?.minimized ||
-      phase === "collapsed" ||
-      phase === "collapsing";
-    if (shouldExpand) {
-      genie?.expand(target, anchor);
-    }
     win?.show();
     win?.focus();
   };
@@ -57,28 +42,23 @@ export function desktopServices(launchUrl, genie) {
       Tray.set({
         icon: trayIcon,
         tooltip: "Locapi",
-        onClick: (event) => show(event, true),
+        onClick: show,
         menu: [
           {
             label: language === "en" ? "Show workbench" : "打开工作台",
-            onSelect: () => show(undefined, true),
+            onSelect: show,
           },
           { type: "separator" },
           {
             label: language === "en" ? "Quit" : "退出",
             onSelect: () => {
-              show(undefined, true);
+              show();
               return close(true);
             },
           },
         ],
       });
-      const hideMain = () => Window.get("main")?.hide();
-      if (genie?.enabled) {
-        genie.collapse("tray", hideMain);
-      } else {
-        hideMain();
-      }
+      Window.get("main")?.hide();
     },
   };
   if (launchUrl) {

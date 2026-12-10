@@ -1,0 +1,13 @@
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:03:27.2514220Z ✔ source Base64 text stages match independent Unicode and URL-safe vectors (3043.886916ms)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:03:29.2463640Z ✖ Base64 stages reject unsupported byte inputs and preserve bounds without custom-code access (1990.461167ms)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:04:33.1772620Z ✔ native binary metadata remains explicit unsupported while canonical runtime preserves Base64 bytes (0.377792ms)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:04:44.4468200Z ✔ native binary model 0: base64, 8 encoded bytes (9.723958ms)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:04:44.4473110Z ✔ native binary model 3: base64, 12 encoded bytes (0.6ms)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:04:44.4477550Z ✔ native binary model 5: base64, 0 encoded bytes (0.620041ms)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:04:44.4479010Z ✔ native binary model 7: base64, 65536 encoded bytes (1.657875ms)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:06:15.1983460Z ✖ failing tests:
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:06:15.1986250Z test at tests/apipost-base64-pipeline.test.mjs:39:1
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:06:15.1987420Z ✖ Base64 stages reject unsupported byte inputs and preserve bounds without custom-code access (1990.461167ms)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:06:15.2000050Z   'Error: 脚本执行超时'
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:06:15.2007070Z       at async TestContext.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/apipost-base64-pipeline.test.mjs:56:3)
+core (macos-latest)	UNKNOWN STEP	2026-11-04T11:06:15.2015730Z     actual: Error: 脚本执行超时

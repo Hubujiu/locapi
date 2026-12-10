@@ -1,0 +1,12 @@
+{
+  "head": "f59b11ac3dc96c567db155dd871ef08ba445937c",
+  "version": "0.1.0",
+  "embeddedManifestSha256": "2cff9e380a9719e4f8b0d9262ec62eba4a54702180a1e307297f444b2ef6f469",
+  "matchingFileHashes": 18144,
+  "sourcePin": {
+    "id": 14350955078,
+    "name": "LocalAPI-Windows-portable",
+    "sha256": "380da9823403679ff7ead1a24a62f38f4526bc0046e4b0bc73c3326ca829b1bb"
+  },
+  "msiSha256": "2abc73608b4de5f2e0159f67cbb9f3027b821912df9a79fae03315c64a00a89d"
+}

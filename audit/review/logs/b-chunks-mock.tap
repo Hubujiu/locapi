@@ -1,0 +1,137 @@
+TAP version 13
+# Subtest: chunk preflight matches JSON UTF-8 bytes for escapes, lone surrogates, Unicode, numbers, arrays and own prototype-like keys
+ok 1 - chunk preflight matches JSON UTF-8 bytes for escapes, lone surrogates, Unicode, numbers, arrays and own prototype-like keys
+  ---
+  duration_ms: 12.2038
+  type: 'test'
+  ...
+# Subtest: chunk serializer rejects callbacks, traps, unsupported data and cycles without invoking them
+ok 2 - chunk serializer rejects callbacks, traps, unsupported data and cycles without invoking them
+  ---
+  duration_ms: 0.6208
+  type: 'test'
+  ...
+# Subtest: chunk serializer does not call inherited toJSON hooks on plain objects or arrays
+ok 3 - chunk serializer does not call inherited toJSON hooks on plain objects or arrays
+  ---
+  duration_ms: 0.2333
+  type: 'test'
+  ...
+# Subtest: chunk preflight enforces escaped serialized bytes, value count and depth before record stringify
+ok 4 - chunk preflight enforces escaped serialized bytes, value count and depth before record stringify
+  ---
+  duration_ms: 71.0534
+  type: 'test'
+  ...
+# Subtest: chunk arguments require own bounded JSON scalars, safe byte offsets, strict sizes and pinned continuation
+ok 5 - chunk arguments require own bounded JSON scalars, safe byte offsets, strict sizes and pinned continuation
+  ---
+  duration_ms: 0.6069
+  type: 'test'
+  ...
+# Subtest: new tool validates malicious direct arguments before generic enumeration, performs no store reads, and does not echo keys
+ok 6 - new tool validates malicious direct arguments before generic enumeration, performs no store reads, and does not echo keys
+  ---
+  duration_ms: 2.2043
+  type: 'test'
+  ...
+# Subtest: maximum chunk and bounded identifier metadata fit well below an 8 MiB double-JSON RPC frame
+ok 7 - maximum chunk and bounded identifier metadata fit well below an 8 MiB double-JSON RPC frame
+  ---
+  duration_ms: 9.4723
+  type: 'test'
+  ...
+# Subtest: chunk-only storage failures are fixed short errors, without changing legacy error behavior
+ok 8 - chunk-only storage failures are fixed short errors, without changing legacy error behavior
+  ---
+  duration_ms: 0.4693
+  type: 'test'
+  ...
+# Subtest: large saved evidence crosses the real stdio frame boundary, reconstructs via both SDKs without replay, and survives isolated backup/restart reads
+ok 9 - large saved evidence crosses the real stdio frame boundary, reconstructs via both SDKs without replay, and survives isolated backup/restart reads
+  ---
+  duration_ms: 8444.8458
+  type: 'test'
+  ...
+# response 2098191 bytes; persisted record 4198084 bytes; stdio/http/restored chunks 17/17/17; 6 total loopback requests, one large
+# Subtest: official SDK reconstructs real API and flow records over HTTP and stdio without replay, then after restart and backup restore
+ok 10 - official SDK reconstructs real API and flow records over HTTP and stdio without replay, then after restart and backup restore
+  ---
+  duration_ms: 3799.3179
+  type: 'test'
+  ...
+# Subtest: SDK chunk continuation rechecks persisted identity, authorization, archive, edits, duplicate IDs and retention on every call
+ok 11 - SDK chunk continuation rechecks persisted identity, authorization, archive, edits, duplicate IDs and retention on every call
+  ---
+  duration_ms: 1803.604
+  type: 'test'
+  ...
+# Subtest: Mock examples preserve explicit empty bodies, literal headers and delay instead of inventing JSON
+ok 12 - Mock examples preserve explicit empty bodies, literal headers and delay instead of inventing JSON
+  ---
+  duration_ms: 1.33
+  type: 'test'
+  ...
+# Subtest: Mock example final responses reject informational status, malformed values and transport-header overrides
+ok 13 - Mock example final responses reject informational status, malformed values and transport-header overrides
+  ---
+  duration_ms: 0.4162
+  type: 'test'
+  ...
+# Subtest: example edits preserve metadata and validate all changes before replacing an example
+ok 14 - example edits preserve metadata and validate all changes before replacing an example
+  ---
+  duration_ms: 6.9227
+  type: 'test'
+  ...
+# Subtest: shared literal header validation agrees with the HTTP engine for allowed values
+ok 15 - shared literal header validation agrees with the HTTP engine for allowed values
+  ---
+  duration_ms: 16.697
+  type: 'test'
+  ...
+# Subtest: Mock sends exact example bodies and headers over HTTP and suppresses bodies for 204/205/304
+ok 16 - Mock sends exact example bodies and headers over HTTP and suppresses bodies for 204/205/304
+  ---
+  duration_ms: 1054.3233
+  type: 'test'
+  ...
+# Subtest: explicit Mock example selection never silently returns a different or invented response
+ok 17 - explicit Mock example selection never silently returns a different or invented response
+  ---
+  duration_ms: 0.5299
+  type: 'test'
+  ...
+# Subtest: explicit example selection bypasses conditional rules but ordinary Mock retains rule priority
+ok 18 - explicit example selection bypasses conditional rules but ordinary Mock retains rule priority
+  ---
+  duration_ms: 0.1335
+  type: 'test'
+  ...
+# Subtest: Mock debug targets preserve unrelated query values and do not mutate source rows
+ok 19 - Mock debug targets preserve unrelated query values and do not mutate source rows
+  ---
+  duration_ms: 1.0556
+  type: 'test'
+  ...
+# Subtest: same-origin Mock cannot replace workbench isolation or browser-state headers
+ok 20 - same-origin Mock cannot replace workbench isolation or browser-state headers
+  ---
+  duration_ms: 1.0358
+  type: 'test'
+  ...
+# Subtest: actual Mock HTML responses are sandboxed and never cacheable at the workbench origin
+ok 21 - actual Mock HTML responses are sandboxed and never cacheable at the workbench origin
+  ---
+  duration_ms: 215.5175
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9600.6445

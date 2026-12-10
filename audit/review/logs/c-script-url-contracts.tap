@@ -1,0 +1,250 @@
+TAP version 13
+# Subtest: SDK cURL definition export preserves raw and table query encodings without mutating source
+ok 1 - SDK cURL definition export preserves raw and table query encodings without mutating source
+  ---
+  duration_ms: 12.2297
+  type: 'test'
+  ...
+# Subtest: SDK cURL refuses unresolved dynamic providers and pre-request effects
+ok 2 - SDK cURL refuses unresolved dynamic providers and pre-request effects
+  ---
+  duration_ms: 13.2909
+  type: 'test'
+  ...
+# Subtest: SDK cURL API resolves selected variables and service binding but rejects inherited scripts before providers
+ok 3 - SDK cURL API resolves selected variables and service binding but rejects inherited scripts before providers
+  ---
+  duration_ms: 907.1263
+  type: 'test'
+  ...
+# Subtest: facade routes all query helpers through the same live SDK URL
+ok 4 - facade routes all query helpers through the same live SDK URL
+  ---
+  duration_ms: 6.644
+  type: 'test'
+  ...
+# Subtest: replacement detaches old references and rejected assignments leave the live URL untouched
+ok 5 - replacement detaches old references and rejected assignments leave the live URL untouched
+  ---
+  duration_ms: 6.4233
+  type: 'test'
+  ...
+# Subtest: SDK URL update replaces members without inheriting stale table encoding or dynamic metadata
+ok 6 - SDK URL update replaces members without inheriting stale table encoding or dynamic metadata
+  ---
+  duration_ms: 3.1846
+  type: 'test'
+  ...
+# Subtest: URL object mode is explicit and survives request/plan JSON snapshots without changing legacy defaults
+ok 7 - URL object mode is explicit and survives request/plan JSON snapshots without changing legacy defaults
+  ---
+  duration_ms: 1113.5043
+  type: 'test'
+  ...
+# Subtest: SDK Path definitions export placeholders while cURL renders concrete examples
+ok 8 - SDK Path definitions export placeholders while cURL renders concrete examples
+  ---
+  duration_ms: 7.9029
+  type: 'test'
+  ...
+# Subtest: URL facade runtime assets have a closed exact-byte dependency manifest
+ok 9 - URL facade runtime assets have a closed exact-byte dependency manifest
+  ---
+  duration_ms: 3.699
+  type: 'test'
+  ...
+# Subtest: URL origin envelopes reject inherited/accessor fields and forged encodings without executing getters
+ok 10 - URL origin envelopes reject inherited/accessor fields and forged encodings without executing getters
+  ---
+  duration_ms: 1.1488
+  type: 'test'
+  ...
+# Subtest: explicit malformed runtime state never silently resets the SDK URL
+ok 11 - explicit malformed runtime state never silently resets the SDK URL
+  ---
+  duration_ms: 0.6929
+  type: 'test'
+  ...
+# Subtest: SDK initialization preflights raw input and table sizes before constructing collections
+ok 12 - SDK initialization preflights raw input and table sizes before constructing collections
+  ---
+  duration_ms: 1.2518
+  type: 'test'
+  ...
+# Subtest: SDK initialization rejects array metadata before lossy conversion without reading it
+ok 13 - SDK initialization rejects array metadata before lossy conversion without reading it
+  ---
+  duration_ms: 0.1927
+  type: 'test'
+  ...
+# Subtest: static SDK URL definitions export logical query values and preserve table metadata
+ok 14 - static SDK URL definitions export logical query values and preserve table metadata
+  ---
+  duration_ms: 21.9787
+  type: 'test'
+  ...
+# Subtest: SDK OpenAPI export refuses executable, unresolved or ambiguous definitions atomically
+ok 15 - SDK OpenAPI export refuses executable, unresolved or ambiguous definitions atomically
+  ---
+  duration_ms: 13.5407
+  type: 'test'
+  ...
+# Subtest: SDK definition OpenAPI roundtrip preserves decoded query values on real HTTP
+ok 16 - SDK definition OpenAPI roundtrip preserves decoded query values on real HTTP
+  ---
+  duration_ms: 198.6262
+  type: 'test'
+  ...
+# Subtest: static SDK Path definitions preserve placeholders and metadata instead of baking example values
+ok 17 - static SDK Path definitions preserve placeholders and metadata instead of baking example values
+  ---
+  duration_ms: 4.0541
+  type: 'test'
+  ...
+# Subtest: SDK Path export rejects lossy bindings and preserves concrete HTTP path after import
+ok 18 - SDK Path export rejects lossy bindings and preserves concrete HTTP path after import
+  ---
+  duration_ms: 13.3977
+  type: 'test'
+  ...
+# Subtest: SDK OpenAPI rejects ambiguous service-relative paths instead of emitting invalid path keys
+ok 19 - SDK OpenAPI rejects ambiguous service-relative paths instead of emitting invalid path keys
+  ---
+  duration_ms: 0.8771
+  type: 'test'
+  ...
+# Subtest: actual plan pipeline resolves URL query providers once and retains post-phase SDK metadata
+ok 20 - actual plan pipeline resolves URL query providers once and retains post-phase SDK metadata
+  ---
+  duration_ms: 1135.0157
+  type: 'test'
+  ...
+# Subtest: URL query providers share the existing aggregate dynamic limits with other fields
+ok 21 - URL query providers share the existing aggregate dynamic limits with other fields
+  ---
+  duration_ms: 10.4991
+  type: 'test'
+  ...
+# Subtest: active Path rows use whole-segment conversion and SDK variable mutation with a shared provider budget
+ok 22 - active Path rows use whole-segment conversion and SDK variable mutation with a shared provider budget
+  ---
+  duration_ms: 804.3827
+  type: 'test'
+  ...
+# Subtest: disabled Path rows retain metadata without entering SDK lookup or evaluating providers
+ok 23 - disabled Path rows retain metadata without entering SDK lookup or evaluating providers
+  ---
+  duration_ms: 387.6387
+  type: 'test'
+  ...
+# Subtest: SDK URL edits reach actual HTTP/2 without duplicate query encoding
+ok 24 - SDK URL edits reach actual HTTP/2 without duplicate query encoding
+  ---
+  duration_ms: 391.207
+  type: 'test'
+  ...
+# Subtest: unsupported SDK phase data fails before transport and cannot mutate the saved source
+ok 25 - unsupported SDK phase data fails before transport and cannot mutate the saved source
+  ---
+  duration_ms: 387.0268
+  type: 'test'
+  ...
+# Subtest: phase snapshot preserves SDK syntax, flag rows, disabled rows and metadata
+ok 26 - phase snapshot preserves SDK syntax, flag rows, disabled rows and metadata
+  ---
+  duration_ms: 7.9402
+  type: 'test'
+  ...
+# Subtest: typed variable JSON survives without executing hooks and key-like names stay data
+ok 27 - typed variable JSON survives without executing hooks and key-like names stay data
+  ---
+  duration_ms: 2.7083
+  type: 'test'
+  ...
+# Subtest: accessors, hidden fields, symbols, sparse arrays, cycles and unknown fields reject atomically
+ok 28 - accessors, hidden fields, symbols, sparse arrays, cycles and unknown fields reject atomically
+  ---
+  duration_ms: 1.6612
+  type: 'test'
+  ...
+# Subtest: snapshot budgets reject before phase use without changing input
+ok 29 - snapshot budgets reject before phase use without changing input
+  ---
+  duration_ms: 4.1921
+  type: 'test'
+  ...
+# Subtest: fresh isolated phases transfer only bounded JSON state and retain flag metadata
+ok 30 - fresh isolated phases transfer only bounded JSON state and retain flag metadata
+  ---
+  duration_ms: 164.0708
+  type: 'test'
+  ...
+# Subtest: capture avoids SDK serialization loss and rejects function values before transfer
+ok 31 - capture avoids SDK serialization loss and rejects function values before transfer
+  ---
+  duration_ms: 1.0141
+  type: 'test'
+  ...
+# Subtest: snapshot byte limits include JSON escaping and UTF-8 exactly
+ok 32 - snapshot byte limits include JSON escaping and UTF-8 exactly
+  ---
+  duration_ms: 25.1828
+  type: 'test'
+  ...
+# Subtest: query shortcuts ignore URL delimiters inside unresolved template names
+ok 33 - query shortcuts ignore URL delimiters inside unresolved template names
+  ---
+  duration_ms: 628.3075
+  type: 'test'
+  ...
+# Subtest: batch removal keeps placeholder values whole and retains untouched raw URI spelling
+ok 34 - batch removal keeps placeholder values whole and retains untouched raw URI spelling
+  ---
+  duration_ms: 940.5767
+  type: 'test'
+  ...
+# Subtest: literal query changes preserve unusual variable names through actual interpolation and HTTP
+ok 35 - literal query changes preserve unusual variable names through actual interpolation and HTTP
+  ---
+  duration_ms: 619.306
+  type: 'test'
+  ...
+# Subtest: encoded query additions preserve interpolation names and decode only literal spans
+ok 36 - encoded query additions preserve interpolation names and decode only literal spans
+  ---
+  duration_ms: 750.454
+  type: 'test'
+  ...
+# Subtest: removing template-named query keys decodes literal spans but never percent or plus inside tokens
+ok 37 - removing template-named query keys decodes literal spans but never percent or plus inside tokens
+  ---
+  duration_ms: 1413.3839
+  type: 'test'
+  ...
+# Subtest: template-named query removal happens before resolution and actual HTTP
+ok 38 - template-named query removal happens before resolution and actual HTTP
+  ---
+  duration_ms: 349.4828
+  type: 'test'
+  ...
+# Subtest: SDK facade coexists with existing sandbox libraries and async completion budgets
+ok 39 - SDK facade coexists with existing sandbox libraries and async completion budgets
+  ---
+  duration_ms: 701.4492
+  type: 'test'
+  ...
+# Subtest: shared stages carry URL data without preserving VM globals or regenerating values
+ok 40 - shared stages carry URL data without preserving VM globals or regenerating values
+  ---
+  duration_ms: 899.6665
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5330.3474

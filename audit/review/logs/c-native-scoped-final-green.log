@@ -1,0 +1,5 @@
+✓ bundled tests\binary-response-fixture.tsx (2341776 B in 426.5 ms)
+✓ tests\workbench.test.tsx › native scoped final read is single-use after withdraw (4.3s)
+✓ tests\workbench.test.tsx › native scoped final read is single-use after close (3.8s)
+✓ tests\workbench.test.tsx › native scoped final read is single-use after changed receipt (3.6s)
+✓ 3 tests: 3 passed, 0 failed (11.8s)

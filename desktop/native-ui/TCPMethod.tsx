@@ -1,6 +1,6 @@
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Scroll, View, cleanup, computed, signal, windowSize } from "nsh";
+import { Scroll, View, cleanup, computed, signal } from "nsh";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import {
   Button,
@@ -43,6 +43,7 @@ const messageFormatOptions = tcpMessageFormats.map(({ value, label }) => ({
 }));
 
 export function TCPMethod(p: {
+  width: number;
   w: Workspace;
   tab: Wire;
   register: (actions: { connect: () => void; save: () => void }) => void;
@@ -53,7 +54,7 @@ export function TCPMethod(p: {
   const state = tab.tcp!,
     def = tab.def,
     result = tab.output;
-  const compact = () => windowSize().width <= 650;
+  const compact = () => p.width < 520;
   const busy = () => tab.pending() || w.lifecycle();
   const saved = () =>
     w

@@ -1,0 +1,33 @@
+﹣ owner POST unwritable custom base fails before registration and does not poison restart or next creation (0.6827ms) # SKIP
+﹣ definite pre-journal failure retires only its intent, preserving user directory data (0.0825ms) # SKIP
+✔ custom, explicit-root and ordinary creation persist independently and absent registry clears stale locations (325.4648ms)
+✔ a second Store cannot observe an incomplete registration during a fixed create interleaving (236.4976ms)
+✔ uncertain custom creation remains registered, blocks concurrent creation and recovers exactly once (151.4462ms)
+✔ post-commit registry publication failure preserves durable intent and uncertain identity (144.5094ms)
+✔ post-commit registry lock cleanup failure retains typed uncertainty and the completed project (106.0213ms)
+✔ pending intent never erases a published registration when committed data becomes unavailable (70.174ms)
+✔ malformed or conflicting creation intent is retained rather than treated as an absent project (38.3388ms)
+✔ generated ID collision cannot overwrite an unregistered custom project or user directory (64.525ms)
+✔ process interruption at before-journal reconciles intent without removing user data (870.6724ms)
+✔ process interruption at journal reconciles intent without removing user data (871.7836ms)
+✔ process interruption at applied reconciles intent without removing user data (921.3696ms)
+✔ an interrupted custom creation with unknown lock does not prevent server restart or healthy project reads (8240.6041ms)
+﹣ unreadable pending custom directory is retained while unrelated healthy projects remain usable (0.1305ms) # SKIP
+✔ complete custom commit followed by failed readback retains identity and does not replay (106.995ms)
+✔ owner create preserves optional project description and rejects invalid values before registration (212.0895ms)
+✔ concurrent native startup requests share one atomically seeded project (223.0572ms)
+✔ native bootstrap recovers after the owner loses a committed response (134.4849ms)
+✔ native bootstrap does not mask an unresolved project with a new default (37.6846ms)
+✔ session, project persistence, permission boundary, mock and snapshot plan (563.356ms)
+✔ HTTP MCP is disabled by default and enforces token, project and write grants (139.5612ms)
+✔ UI bootstrap token is not available to unauthenticated loopback clients (18.5796ms)
+✔ manual debug variables remain project scoped and can be cleared (778.9419ms)
+✔ bounded load execution reports actual requests and assertion failures (12012.5387ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 14336.4595

@@ -1,0 +1,27 @@
+✔ native JSON directory assembly preserves supported records without source mutation (2.4428ms)
+✔ native directory rejects traversal, duplicate paths, missing or stale indexes and unknown data (2.1792ms)
+✔ directory selection rejects unknown files and aggregate size before reading bytes (1.43ms)
+✔ native JSON subset imports atomically and preserves environment resolution on real HTTP (533.8969ms)
+✔ native subset retains model and sample group links through existing atomic import (2.4388ms)
+✔ cancelled directory selection stops before reading remaining files (0.4384ms)
+✔ synthetic native directory templates retain shared functions and scope scripts through real HTTP (1598.8952ms)
+✔ explicit service binding in a case resolves in each selected environment despite snapshot flags (21.1168ms)
+✔ flat modern samples become independent cases linked to imported APIs (7.6612ms)
+✔ imported root samples preserve selected-environment service addresses and folder scripts without executing origin API tasks (1536.6769ms)
+✔ unsupported or conflicting samples reject the whole import before mutation (9.9268ms)
+✔ HTTP import, restart, explicit case execution and local restore preserve sample linkage (734.0946ms)
+✔ sample array and record accessors are rejected without invocation (0.7325ms)
+✔ sample groups preserve hierarchy and grouped requests include API ancestry while roots do not (751.8761ms)
+✔ empty sample groups survive import and invalid group graphs or collisions are atomic (2.6032ms)
+✔ official Offline2 native-echo-original.json preserves the observed request through import, persistence and backup restore (233.6106ms)
+✔ official Offline2 native-echo-reexport.json preserves the observed request through import, persistence and backup restore (205.165ms)
+✔ synthetic variations remove only mirrored query occurrences and retain independent raw fields (264.1655ms)
+✔ genuine original script export executes pre-variable HTTP post-response scopes with persistence and project isolation (2180.5957ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9341.3652

@@ -1,0 +1,8 @@
+Mutant drops project ID from case session key; native shell exit 1
+✓ bundled tests\workbench-fixture.tsx (2331873 B in 356.1 ms)
+✗ tests\workbench.test.tsx › case batch cancellation replaces only selected evidence and a restored copy has its own session (631ms)
+    expected true to be false
+    at <anonymous> (tests/workbench.test.tsx:7453:84)
+    on screen: "Local API", "单机版", "＋ 新建/导入项目", "恢复副本", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "全部", "全部接口", "示例接口", "(1)", "POST", "创建用户", "＋ 新建", "POST", "创建用户", "‹", "›", "默认环境", "设计", "调试", "接口用例", "一键压测", "Mock", "开发中", "接口用例", "请求快照", "创建执行计划", "用例说明", "全选", "已选 2 项", "运行所选", "移动所选", "删除所选", "添加分组", "添加用例", "全部运行", "已取消 1 / 2 · 通过 1 · 未通过 0 ", "POST", "A", "地址", "运行用例", "编辑快照", "删除", "通过 · HTTP 200", "POST", "B", "地址", "运行用例", "编辑快照", "删除", "通过 · HTTP 200", "{\n  \"status\": 200,\n  \"outcome\": \"passed\",\n  \"body\": \"evidence-B\"\n}", "POST", "C", "地址", "运行用例", "编辑快照", "删除", "本批次未运行 · 未发送", "{\n  \"outcome\": \"not-run\",\n  \"reason\": \"本批次已取消，未发送此用例\"\n}", "恢复完成"
+error 1 test: 0 passed, 1 failed (747ms)
+

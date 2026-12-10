@@ -1,11 +1,11 @@
 import { assumedHTTPSNote } from "../../src/shared/import-notes.js";
-import { computed, effect, PanResponder, Scroll, View, signal, windowSize, type ViewRef } from "nsh";
+import { computed, effect, PanResponder, View, signal, windowSize, type ViewRef } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import { RequestModes } from "./RequestModes";
 import { LoadWorkspace } from "./LoadWorkspace";
 import { RequestToolbar, requestModeWidth, type RequestPanel } from "./RequestToolbar";
 import { RequestPanels } from "./RequestPanels";
-import { Button, Label, TooltipBubble, caption, colors, row } from "./controls";
+import { Button, Label, TooltipBubble, caption, colors, points, row } from "./controls";
 import type { Workspace } from "./workspace";
 import { HTTPRequestParameters, HTTPResponsePane, RequestEndpoint, RequestSplitButton, RequestButtonLabel } from "./HTTPRequestParts";
 
@@ -92,14 +92,21 @@ export function RequestEditor(p: {
   createPlan: () => void;
   saveAll: () => Promise<void>;
   w: Workspace;
+  width: number;
   expanded: boolean;
   expand: (v: boolean) => void;
   popup: (name: string) => void;
   split: boolean;
   changeSplit: (value: boolean) => void;
 }) {
-  const split = () => p.split && windowSize().width >= 760;
-  const actionWidth = () => (windowSize().width < 630 ? 66 : 94);
+  const editorWidth = signal(0);
+  const canSplit = () =>
+    editorWidth() > 0 ? editorWidth() >= 600 : windowSize().width >= 760;
+  const split = () => p.split && canSplit();
+  const actionWidth = () =>
+    (editorWidth() > 0 ? editorWidth() < 480 : windowSize().width < 630)
+      ? Math.max(72, points(68))
+      : Math.max(94, points(94));
   const w = p.w,
     r = () => w.current() || {};
   const requestNeedsSave = computed(() => w.requestUnsaved(w.selected()));
@@ -128,34 +135,49 @@ export function RequestEditor(p: {
       p.expand(false);
     }
   });
-  const editorWidth = signal(0);
-  const compactToolbar = () => editorWidth() > 0 && editorWidth() < 650;
-  const stackedURL = () => editorWidth() > 0 && editorWidth() < 320;
+  const contentWidth = () => editorWidth() || p.width;
+  const compactToolbar = () => contentWidth() < requestModeWidth() + points(430) + 32;
+  const inlineToolbar = () => contentWidth() >= points(400);
+  const toolbarHeight = () => compactToolbar() && !inlineToolbar() ? 80 : 56;
+  const stackedURL = () => editorWidth() > 0 && editorWidth() < 360;
   const paneSize = signal({ width: 0, height: 0 });
+  const short = () => paneSize().height > 0 && paneSize().height < 365;
   const widthShare = signal(0.5);
   const heightShare = signal<number>();
+  const editingBody = () => ["body", "graphql"].includes(w.parameter());
   const sharedSize = () =>
     Math.max(
       0,
       Math.floor((split() ? paneSize().width : paneSize().height) - paneDividerSize),
     );
   const requestMin = () =>
-    Math.min(split() ? 216 : 112, Math.floor(sharedSize() * 0.33));
+    split()
+      ? Math.min(240, Math.floor(sharedSize() * 0.36))
+      : editingBody()
+        ? Math.min(points(172), Math.floor(sharedSize() * 0.49))
+        : Math.min(112, Math.floor(sharedSize() * 0.33));
   const requestMax = () =>
-    sharedSize() - Math.min(split() ? 248 : 176, Math.floor(sharedSize() * 0.45));
+    sharedSize() - Math.min(
+      split() ? 248 : 176,
+      Math.floor(sharedSize() * (!split() && short() ? 0.36 : 0.45)),
+    );
   const clampRequest = (value: number) =>
     Math.max(requestMin(), Math.min(requestMax(), Math.round(value)));
   function requestSize() {
     if (split()) return clampRequest(sharedSize() * widthShare());
     const share = heightShare();
-    if (share === undefined && windowSize().width >= 1000) {
-      const rawBody = w.parameter() === "body" &&
-        ["json", "raw", "msgpack"].includes(r().bodyType);
+    if (share === undefined) {
+      if (editingBody() && inlineToolbar() && editorWidth() < points(685))
+        return clampRequest(Math.max(sharedSize() * 0.52, 195));
+      if (short())
+        return clampRequest(Math.max(sharedSize() * 0.44, editingBody() ? 190 : 154));
+      if (windowSize().width < 1000) return clampRequest(sharedSize() * 0.44);
+      const rawBody = editingBody() && ["json", "raw", "msgpack"].includes(r().bodyType);
       return clampRequest(
         Math.max(185, Math.round(windowSize().height * 0.323)) + 43 + (rawBody ? 48 : 0),
       );
     }
-    return clampRequest(sharedSize() * (share ?? 0.44));
+    return clampRequest(sharedSize() * share);
   }
   function resizeRequest(value: number) {
     const size = sharedSize();
@@ -171,31 +193,15 @@ export function RequestEditor(p: {
       <If when={!p.expanded}>
         {() => (
           <View style={{ paddingHorizontal: 16 }}>
-            <Scroll
-              horizontal
-              scrollbar={false}
-              style={{ height: compactToolbar() ? 80 : 56, flexGrow: 0, flexShrink: 0 }}
-            >
-              <View
-                style={{
-                  ...row,
-                  height: compactToolbar() ? 80 : 56,
-                  gap: 6,
-                  width: compactToolbar() ? Math.max(0, editorWidth() - 32) : Math.max(
-                    editorWidth() - 32,
-                    requestModeWidth() +
-                      (windowSize().width >= 1090 ? 465 : 430),
-                  ),
-                }}
-              >
-                <RequestToolbar
-                  w={w}
-                  compact={compactToolbar()}
-                  open={openPanel}
-                  share={() => p.popup("share")}
-                />
-              </View>
-            </Scroll>
+            <View style={{ ...row, height: toolbarHeight(), minWidth: 0, gap: 6 }}>
+              <RequestToolbar
+                w={w}
+                compact={compactToolbar()}
+                inline={inlineToolbar()}
+                open={openPanel}
+                share={() => p.popup("share")}
+              />
+            </View>
             <If
               when={
                 w.mode() === "调试" &&
@@ -391,6 +397,7 @@ export function RequestEditor(p: {
               <HTTPRequestParameters
                 w={w}
                 split={split()}
+                short={short() || editorWidth() < points(685)}
                 expanded={p.expanded}
                 expand={p.expand}
               />
@@ -405,7 +412,12 @@ export function RequestEditor(p: {
                     max={requestMax()}
                     change={resizeRequest}
                   />
-                  <HTTPResponsePane w={w} split={split()} changeSplit={p.changeSplit} />
+                  <HTTPResponsePane
+                    w={w}
+                    split={split()}
+                    canSplit={canSplit()}
+                    changeSplit={p.changeSplit}
+                  />
                 </>
               )}
             </If>

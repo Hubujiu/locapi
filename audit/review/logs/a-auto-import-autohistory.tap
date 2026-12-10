@@ -1,0 +1,296 @@
+TAP version 13
+# (node:37124) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ten sources and a 24-hour interval are accepted and only the latest twenty runs survive reload
+not ok 1 - ten sources and a 24-hour interval are accepted and only the latest twenty runs survive reload
+  ---
+  duration_ms: 1456.9871
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\active-project-import.test.mjs:601:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        {
+          finishedAt: '1970-01-01T00:00:01.021Z',
+          imported: 1,
+          sourceId: 'source-one',
+    ...
+        },
+    +   {
+    +     finishedAt: '1970-01-01T00:00:01.001Z',
+    +     imported: 1,
+    +     sourceId: 'source-one',
+    +     startedAt: '1970-01-01T00:00:01.001Z',
+    +     status: 'success'
+    +   }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.021Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.021Z'
+    1:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.020Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.020Z'
+    2:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.019Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.019Z'
+    3:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.018Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.018Z'
+    4:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.017Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.017Z'
+    5:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.016Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.016Z'
+    6:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.015Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.015Z'
+    7:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.014Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.014Z'
+    8:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.013Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.013Z'
+    9:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.012Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.012Z'
+    10:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.011Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.011Z'
+    11:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.010Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.010Z'
+    12:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.009Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.009Z'
+    13:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.008Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.008Z'
+    14:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.007Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.007Z'
+    15:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.006Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.006Z'
+    16:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.005Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.005Z'
+    17:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.004Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.004Z'
+    18:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.003Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.003Z'
+    19:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.002Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.002Z'
+  actual:
+    0:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.021Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.021Z'
+    1:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.020Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.020Z'
+    2:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.019Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.019Z'
+    3:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.018Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.018Z'
+    4:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.017Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.017Z'
+    5:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.016Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.016Z'
+    6:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.015Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.015Z'
+    7:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.014Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.014Z'
+    8:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.013Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.013Z'
+    9:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.012Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.012Z'
+    10:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.011Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.011Z'
+    11:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.010Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.010Z'
+    12:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.009Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.009Z'
+    13:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.008Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.008Z'
+    14:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.007Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.007Z'
+    15:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.006Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.006Z'
+    16:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.005Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.005Z'
+    17:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.004Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.004Z'
+    18:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.003Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.003Z'
+    19:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.002Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.002Z'
+    20:
+      sourceId: 'source-one'
+      startedAt: '1970-01-01T00:00:01.001Z'
+      status: 'success'
+      imported: 1
+      finishedAt: '1970-01-01T00:00:01.001Z'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/active-project-import.test.mjs:619:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2201.4071

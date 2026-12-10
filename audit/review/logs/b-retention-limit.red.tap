@@ -1,0 +1,141 @@
+TAP version 13
+# Subtest: activity reads keep running rows and the newest 50 closed rows, and new work prunes old records
+not ok 1 - activity reads keep running rows and the newest 50 closed rows, and new work prunes old records
+  ---
+  duration_ms: 111.0728
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\mcp-activity-retention.test.mjs:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        '5fbb4b8a-baec-4551-bcff-56086a515c8d',
+        'ac049cd9-32d7-44f2-8e6a-7a9754cf43ea',
+        '5333ef0f-953c-4714-bf17-c0f9c3bb5066',
+        '582082b4-6890-48d1-a4c7-169973a7bb25',
+    ...
+        '830690eb-b417-428c-9926-dc503a3e1b6f',
+    -   '7505a522-98bc-445c-bb4e-29426f74f1a4'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '5fbb4b8a-baec-4551-bcff-56086a515c8d'
+    1: 'ac049cd9-32d7-44f2-8e6a-7a9754cf43ea'
+    2: '5333ef0f-953c-4714-bf17-c0f9c3bb5066'
+    3: '582082b4-6890-48d1-a4c7-169973a7bb25'
+    4: 'b8e5b45b-e8a2-4d85-8053-bdebaae72146'
+    5: '190efeb7-a985-4421-9b2a-3f3b8eb55823'
+    6: 'f62b5406-6594-4c3b-9750-c98bf058b3aa'
+    7: '9120f726-70df-4f11-a135-341f7015a374'
+    8: '6827e967-6efd-4484-a875-f04e0e4caf71'
+    9: '0cc07121-2fff-42e9-a17d-2a5e4ed1bbd4'
+    10: '0a01dab8-7d96-4b12-b933-4a4f0fc48530'
+    11: '09e3e497-1a99-41dd-86e6-bfd51156b779'
+    12: '5962afd2-cec9-4e08-acea-56b6998f8436'
+    13: 'f1173c8a-655a-4607-8dfa-b46d6acd8d8d'
+    14: 'ac0de570-01d2-49ba-87e9-bdbaae57b0a8'
+    15: 'fac0e4b5-0f0f-4b45-aee4-40ce589aa2af'
+    16: '96355ce3-5bca-44b0-8876-0e39cd8d234f'
+    17: 'b3aa763b-a549-47b1-99e5-943e6cb3c935'
+    18: 'b172c6b4-8d9b-4f43-83f8-7cd66f2b9150'
+    19: 'd63c069f-f342-40ed-ab77-865379cc288c'
+    20: '449d07b3-812d-48b1-8fb8-d22a4513f0a8'
+    21: '08d96da2-c35b-4a9a-be12-04bf90b23b60'
+    22: 'cb27ebc7-45ee-48d7-91c5-d91e9466ffcf'
+    23: '44aa8dfb-6d78-44a5-b477-e38506654002'
+    24: '477ef17a-29dc-4f62-95db-155664300794'
+    25: 'eba89101-4fab-4cd6-85ba-6dca0346da96'
+    26: '5519ba8b-2930-4b19-9ccd-22c2960e54c3'
+    27: '7298fe72-47aa-4f15-91cb-048c3551183f'
+    28: '9d583b38-75e9-4aff-82fe-789673593eb4'
+    29: '04114a20-cc08-469f-8fec-7105eff20a07'
+    30: '1ac303eb-7bd6-47fe-9df2-378a2f62a013'
+    31: '17739a03-e847-4b08-990a-a76f8fc6e77d'
+    32: 'ebbd6dc1-ca67-4552-a74f-8e75ec95d492'
+    33: '5af2c0f3-0398-4f37-b0b3-4351e8df639c'
+    34: 'b2f196c3-5551-4ae7-9c37-08fda7d32490'
+    35: 'a1f884f1-9fb6-4350-9477-328b5a2b7446'
+    36: '8a520a7f-06ce-49e1-8055-ad432854a273'
+    37: 'ed0fbddf-a0ff-4adc-8f47-1907a2d95dc6'
+    38: 'baabba6d-823b-47c2-91a9-069e209dc99e'
+    39: '67c103ce-e378-41fa-b6c6-2956205e042d'
+    40: '97bd8e4b-565a-4461-94ff-f7bf0bd0d1ab'
+    41: 'efc2a560-9672-40f4-a58b-2ae8c1234b77'
+    42: '15260c97-f2cc-4f0d-b9d1-54efc9976b2f'
+    43: '8ced8806-1d91-4e77-aabb-d3ec092c4b75'
+    44: '1dd7a8a0-9755-41d8-8ad4-205c948be8d1'
+    45: '62cc8693-b745-4045-a111-e8383850db28'
+    46: '02306ef2-892c-4557-825b-15e02fa369b5'
+    47: '9dd3c544-b609-4cc2-ba33-531dceff7b91'
+    48: '830690eb-b417-428c-9926-dc503a3e1b6f'
+    49: '7505a522-98bc-445c-bb4e-29426f74f1a4'
+  actual:
+    0: '5fbb4b8a-baec-4551-bcff-56086a515c8d'
+    1: 'ac049cd9-32d7-44f2-8e6a-7a9754cf43ea'
+    2: '5333ef0f-953c-4714-bf17-c0f9c3bb5066'
+    3: '582082b4-6890-48d1-a4c7-169973a7bb25'
+    4: 'b8e5b45b-e8a2-4d85-8053-bdebaae72146'
+    5: '190efeb7-a985-4421-9b2a-3f3b8eb55823'
+    6: 'f62b5406-6594-4c3b-9750-c98bf058b3aa'
+    7: '9120f726-70df-4f11-a135-341f7015a374'
+    8: '6827e967-6efd-4484-a875-f04e0e4caf71'
+    9: '0cc07121-2fff-42e9-a17d-2a5e4ed1bbd4'
+    10: '0a01dab8-7d96-4b12-b933-4a4f0fc48530'
+    11: '09e3e497-1a99-41dd-86e6-bfd51156b779'
+    12: '5962afd2-cec9-4e08-acea-56b6998f8436'
+    13: 'f1173c8a-655a-4607-8dfa-b46d6acd8d8d'
+    14: 'ac0de570-01d2-49ba-87e9-bdbaae57b0a8'
+    15: 'fac0e4b5-0f0f-4b45-aee4-40ce589aa2af'
+    16: '96355ce3-5bca-44b0-8876-0e39cd8d234f'
+    17: 'b3aa763b-a549-47b1-99e5-943e6cb3c935'
+    18: 'b172c6b4-8d9b-4f43-83f8-7cd66f2b9150'
+    19: 'd63c069f-f342-40ed-ab77-865379cc288c'
+    20: '449d07b3-812d-48b1-8fb8-d22a4513f0a8'
+    21: '08d96da2-c35b-4a9a-be12-04bf90b23b60'
+    22: 'cb27ebc7-45ee-48d7-91c5-d91e9466ffcf'
+    23: '44aa8dfb-6d78-44a5-b477-e38506654002'
+    24: '477ef17a-29dc-4f62-95db-155664300794'
+    25: 'eba89101-4fab-4cd6-85ba-6dca0346da96'
+    26: '5519ba8b-2930-4b19-9ccd-22c2960e54c3'
+    27: '7298fe72-47aa-4f15-91cb-048c3551183f'
+    28: '9d583b38-75e9-4aff-82fe-789673593eb4'
+    29: '04114a20-cc08-469f-8fec-7105eff20a07'
+    30: '1ac303eb-7bd6-47fe-9df2-378a2f62a013'
+    31: '17739a03-e847-4b08-990a-a76f8fc6e77d'
+    32: 'ebbd6dc1-ca67-4552-a74f-8e75ec95d492'
+    33: '5af2c0f3-0398-4f37-b0b3-4351e8df639c'
+    34: 'b2f196c3-5551-4ae7-9c37-08fda7d32490'
+    35: 'a1f884f1-9fb6-4350-9477-328b5a2b7446'
+    36: '8a520a7f-06ce-49e1-8055-ad432854a273'
+    37: 'ed0fbddf-a0ff-4adc-8f47-1907a2d95dc6'
+    38: 'baabba6d-823b-47c2-91a9-069e209dc99e'
+    39: '67c103ce-e378-41fa-b6c6-2956205e042d'
+    40: '97bd8e4b-565a-4461-94ff-f7bf0bd0d1ab'
+    41: 'efc2a560-9672-40f4-a58b-2ae8c1234b77'
+    42: '15260c97-f2cc-4f0d-b9d1-54efc9976b2f'
+    43: '8ced8806-1d91-4e77-aabb-d3ec092c4b75'
+    44: '1dd7a8a0-9755-41d8-8ad4-205c948be8d1'
+    45: '62cc8693-b745-4045-a111-e8383850db28'
+    46: '02306ef2-892c-4557-825b-15e02fa369b5'
+    47: '9dd3c544-b609-4cc2-ba33-531dceff7b91'
+    48: '830690eb-b417-428c-9926-dc503a3e1b6f'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/mcp-activity-retention.test.mjs:25:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189.2801

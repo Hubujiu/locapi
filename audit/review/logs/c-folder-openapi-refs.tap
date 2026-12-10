@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: explicit recursive mode inherits ancestors with nearest overrides and disabled masks
+ok 1 - explicit recursive mode inherits ancestors with nearest overrides and disabled masks
+  ---
+  duration_ms: 3.2848
+  type: 'test'
+  ...
+# Subtest: existing projects remain exact-scoped and frozen snapshots never gain ancestors
+ok 2 - existing projects remain exact-scoped and frozen snapshots never gain ancestors
+  ---
+  duration_ms: 0.6294
+  type: 'test'
+  ...
+# Subtest: recursive scopes reach HTTP in order while snapshots remain frozen
+ok 3 - recursive scopes reach HTTP in order while snapshots remain frozen
+  ---
+  duration_ms: 1659.0244
+  type: 'test'
+  ...
+# Subtest: exact folder defaults override global rows and never leak into siblings or descendants
+ok 4 - exact folder defaults override global rows and never leak into siblings or descendants
+  ---
+  duration_ms: 6.3687
+  type: 'test'
+  ...
+# Subtest: folder parameter rename and deletion are atomic and preserve independent snapshots
+ok 5 - folder parameter rename and deletion are atomic and preserve independent snapshots
+  ---
+  duration_ms: 0.5936
+  type: 'test'
+  ...
+# Subtest: folder parameter scope, row and UTF-8 budgets accept their boundary and reject one beyond
+ok 6 - folder parameter scope, row and UTF-8 budgets accept their boundary and reject one beyond
+  ---
+  duration_ms: 5.1245
+  type: 'test'
+  ...
+# Subtest: relative requests inherit exact folder service while explicit and absolute destinations stay authoritative
+ok 7 - relative requests inherit exact folder service while explicit and absolute destinations stay authoritative
+  ---
+  duration_ms: 7.4815
+  type: 'test'
+  ...
+# Subtest: saved plan and case execute against frozen service after folder binding changes
+ok 8 - saved plan and case execute against frozen service after folder binding changes
+  ---
+  duration_ms: 1212.1711
+  type: 'test'
+  ...
+# Subtest: recursive 3.1 references retain sibling constraints at every recursion boundary
+ok 9 - recursive 3.1 references retain sibling constraints at every recursion boundary
+  ---
+  duration_ms: 110.9903
+  type: 'test'
+  ...
+# Subtest: 3.0 schema export uses composition instead of ignored Reference Object siblings
+ok 10 - 3.0 schema export uses composition instead of ignored Reference Object siblings
+  ---
+  duration_ms: 0.9501
+  type: 'test'
+  ...
+# Subtest: recursive sibling constraints survive project persistence, export and reimport
+ok 11 - recursive sibling constraints survive project persistence, export and reimport
+  ---
+  duration_ms: 40.1968
+  type: 'test'
+  ...
+# Subtest: export does not repair invalid allOf siblings or non-string references
+ok 12 - export does not repair invalid allOf siblings or non-string references
+  ---
+  duration_ms: 0.6721
+  type: 'test'
+  ...
+# Subtest: recursive siblings still resolve their own schema children, but never payload references
+ok 13 - recursive siblings still resolve their own schema children, but never payload references
+  ---
+  duration_ms: 19.0763
+  type: 'test'
+  ...
+# Subtest: reference export preserves existing allOf and property-local constraints without flattening
+ok 14 - reference export preserves existing allOf and property-local constraints without flattening
+  ---
+  duration_ms: 24.5759
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5516.7405

@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: locale-backed names addresses commerce and dates resolve as bounded test data
+ok 1 - locale-backed names addresses commerce and dates resolve as bounded test data
+  ---
+  duration_ms: 16.7732
+  type: 'test'
+  ...
+# Subtest: sandbox can request locale-backed values but cannot load Faker or arbitrary modules
+ok 2 - sandbox can request locale-backed values but cannot load Faker or arbitrary modules
+  ---
+  duration_ms: 1239.4623
+  type: 'test'
+  ...
+# Subtest: every advertised locale-backed alias returns bounded data without module path traversal
+ok 3 - every advertised locale-backed alias returns bounded data without module path traversal
+  ---
+  duration_ms: 4.321
+  type: 'test'
+  ...
+# Subtest: browser builtin catalogue exactly matches runtime supported names
+ok 4 - browser builtin catalogue exactly matches runtime supported names
+  ---
+  duration_ms: 1.5573
+  type: 'test'
+  ...
+# Subtest: Faker bridge preserves primitive types for the fixed catalogue and reports bounded failure counters
+ok 5 - Faker bridge preserves primitive types for the fixed catalogue and reports bounded failure counters
+  ---
+  duration_ms: 781.3692
+  type: 'test'
+  ...
+# Subtest: real replaceIn and direct Faker calls share the same remaining stage quota
+ok 6 - real replaceIn and direct Faker calls share the same remaining stage quota
+  ---
+  duration_ms: 3051.7152
+  type: 'test'
+  ...
+# Subtest: non-null JSON constants export as equivalent singleton enums
+ok 7 - non-null JSON constants export as equivalent singleton enums
+  ---
+  duration_ms: 110.4211
+  type: 'test'
+  ...
+# Subtest: constant and existing enum/allOf remain an intersection, including impossible schemas
+ok 8 - constant and existing enum/allOf remain an intersection, including impossible schemas
+  ---
+  duration_ms: 41.3523
+  type: 'test'
+  ...
+# Subtest: numeric exclusive bounds preserve the stricter inclusive or exclusive constraint
+ok 9 - numeric exclusive bounds preserve the stricter inclusive or exclusive constraint
+  ---
+  duration_ms: 80.929
+  type: 'test'
+  ...
+# Subtest: bound intersections agree at negative, fractional, zero, and extreme finite boundaries
+ok 10 - bound intersections agree at negative, fractional, zero, and extreme finite boundaries
+  ---
+  duration_ms: 487.0314
+  type: 'test'
+  ...
+# Subtest: nested const/bounds support positive/negative composition, items and additional properties
+ok 11 - nested const/bounds support positive/negative composition, items and additional properties
+  ---
+  duration_ms: 45.0841
+  type: 'test'
+  ...
+# Subtest: reference siblings keep constant and bounds constraints as Schema Object conjunctions
+ok 12 - reference siblings keep constant and bounds constraints as Schema Object conjunctions
+  ---
+  duration_ms: 10.5808
+  type: 'test'
+  ...
+# Subtest: all OpenAPI Schema positions convert while schema-looking data stays opaque
+ok 13 - all OpenAPI Schema positions convert while schema-looking data stays opaque
+  ---
+  duration_ms: 0.6884
+  type: 'test'
+  ...
+# Subtest: imported OpenAPI 3.1 request schemas can export and reimport without value-set changes
+ok 14 - imported OpenAPI 3.1 request schemas can export and reimport without value-set changes
+  ---
+  duration_ms: 14.7855
+  type: 'test'
+  ...
+# Subtest: workflow fixture preserves referenced components, parameter and response constraints through pure project roundtrip
+ok 15 - workflow fixture preserves referenced components, parameter and response constraints through pure project roundtrip
+  ---
+  duration_ms: 5.3546
+  type: 'test'
+  ...
+# Subtest: existing OpenAPI 3.0 boolean exclusivity stays unchanged
+ok 16 - existing OpenAPI 3.0 boolean exclusivity stays unchanged
+  ---
+  duration_ms: 0.3191
+  type: 'test'
+  ...
+# Subtest: null constants and unrelated unsupported dialect constructs still reject
+ok 17 - null constants and unrelated unsupported dialect constructs still reject
+  ---
+  duration_ms: 0.473
+  type: 'test'
+  ...
+# Subtest: new conversions reject nonfinite numbers and malformed companion bounds
+ok 18 - new conversions reject nonfinite numbers and malformed companion bounds
+  ---
+  duration_ms: 0.9183
+  type: 'test'
+  ...
+# Subtest: constant literal traversal retains existing depth/node bounds
+ok 19 - constant literal traversal retains existing depth/node bounds
+  ---
+  duration_ms: 26.1564
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5620.2271

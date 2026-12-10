@@ -1,0 +1,18 @@
+sender SHA256 5dabd6d0b85214084895a7044f9b045bb005cb010ecec156e98cf883a914ceff
+844076 claimed neighborhood 37647016 closest verified offset 37647022
+clientConfig claimed neighborhood 37648980 closest verified offset 37648986
+requestOptions claimed neighborhood 37654343 closest verified offset 37654314
+connect claimed neighborhood 37667512 closest verified offset 37667519
+1.0.35 claimed neighborhood 59098970 closest verified offset 59099048
+557643 claimed neighborhood 37834776 closest verified offset 37834782
+wss claimed neighborhood 37840129 closest verified offset 37840167
+request claimed neighborhood 37843452 closest verified offset 37843481
+response claimed neighborhood 37843855 closest verified offset 37843863
+101 claimed neighborhood 37844406 closest verified offset 37844434
+842216 claimed neighborhood 33600000 closest verified offset 33549350
+renderer static identities
+renderer SHA256 20bb6e21fd678ead16bd91807dc9623b8cd3e7019d44ac874a167c31a37f39fb
+export_module bytes 2778912 2780623 recognized fields ['db_link', 'intro', 'sort']
+import_module bytes 3725436 3725746 recognized fields ['intro', 'sort']
+editor_defaults bytes 3521469 3521970 recognized fields ['database', 'db_config', 'intro', 'ssh', 'password', 'host']
+Only UTF-8 source text inspected, neither original renderer nor sender executed

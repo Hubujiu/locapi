@@ -1,0 +1,31 @@
+✖ native schema-only Mock import persists through reopen and sends its generated response (4671.7917ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5642.1096
+
+✖ failing tests:
+
+test at desktop\native-live.test.mjs:534:1
+✖ native schema-only Mock import persists through reopen and sends its generated response (4671.7917ms)
+  AssertionError [ERR_ASSERTION]: ✓ bundled App.tsx (2340918 B in 332.5 ms)
+  ✗ mock.test.tsx › import, reopen and send (4.5s)
+      expected "{}" to be "\"persisted-schema-reply\""
+      at exerciseSchemaMock (D:/Workspace/local-api-workbench/desktop/native-ui/tests/live-schema-mock.ts:64:30)
+      on screen: "Local API", "单机版", "＋ 新建/导入项目", "Native Mock import", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "全部", "全部接口", "GET", "原生窗口 Schema Mock", "＋ 新建", "GET", "原生窗口 Schema Mock", "‹", "›", "默认环境", "设计", "调试", "接口用例", "一键压测", "Mock", "开发中", "分享", "GET", "http/1.1", "发 送", "保存", "Header", "Query", "Path", "Body", "认证", "Cookie", "预执行操作", "后执行操作", "响应示例", "断言", "提取变量", "none", "form-data", "urlencoded", "binary", "msgpack", "raw", "当前请求未包含 Body", "实时响应", "响应头 (9)", "Cookie", "响应示例", "实际请求", "控制台", "可视化", "脚本视图", "断言结果", "提取变量", "201", "28.91 ms", "2 B", "美化", "原生", "预览", "可视化", "JSON", "UTF-8", "保存为响应示例", "1", "{}", "断\n言\n与\n校\n验", "已复制响应正文"
+  error 1 test: 0 passed, 1 failed (4.5s)
+      at TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/desktop/native-live.test.mjs:560:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }

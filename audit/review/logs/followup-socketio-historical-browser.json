@@ -1,0 +1,11 @@
+{
+  "runUrl": "https://github.com/Hubujiu/local-api-workbench/actions/runs/43332687577",
+  "run": 43332687577,
+  "head": "00e197c5747746af4d70993882c8503be645c6f1",
+  "jobUrl": "https://github.com/Hubujiu/local-api-workbench/actions/runs/43332687577/job/131581012479",
+  "attempt": 1,
+  "archiveSha256": "2df19ec60f04d959fe79de1d2028acda25af96d5ba443b99a7aab1b7cd6fc405",
+  "member": "16_browser.txt",
+  "marker": "2026-11-12T23:57:46.5563793Z SOCKETIO_BROWSER_PASS definition/save/reload/connect/receive/ack/unknown-no-replay/reload-recovery/stop-record/runtime-isolation/stale-list",
+  "matchingSource": "tests/helpers/socketio-ui.mjs"
+}

@@ -1,0 +1,238 @@
+TAP version 13
+# Subtest: official HTTP MCP read-only preview is complete, private, session-bound and non-mutating
+ok 1 - official HTTP MCP read-only preview is complete, private, session-bound and non-mutating
+  ---
+  duration_ms: 313.7877
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP applies only the same session/source/configuration and exposes no saved credentials
+ok 2 - official HTTP MCP applies only the same session/source/configuration and exposes no saved credentials
+  ---
+  duration_ms: 546.6044
+  type: 'test'
+  ...
+# Subtest: HTTP MCP delegates strict nested input checks and supports explicit empty no-op without revisions
+ok 3 - HTTP MCP delegates strict nested input checks and supports explicit empty no-op without revisions
+  ---
+  duration_ms: 503.2635
+  type: 'test'
+  ...
+# Subtest: direct MCP requires host session context and rejects envelope getters without invoking them
+ok 4 - direct MCP requires host session context and rejects envelope getters without invoking them
+  ---
+  duration_ms: 164.5958
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP cancel aborts manual apply at the last pre-publication gate
+ok 5 - official HTTP MCP cancel aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 312.0035
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP delete-session aborts manual apply at the last pre-publication gate
+ok 6 - official HTTP MCP delete-session aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 302.2122
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP revoke-write aborts manual apply at the last pre-publication gate
+ok 7 - official HTTP MCP revoke-write aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 300.7655
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP revoke-project aborts manual apply at the last pre-publication gate
+ok 8 - official HTTP MCP revoke-project aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 303.6212
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP close-server aborts manual apply at the last pre-publication gate
+ok 9 - official HTTP MCP close-server aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 3269.8667
+  type: 'test'
+  ...
+# Subtest: authorization epoch changes invalidate a prior preview even after write is restored
+ok 10 - authorization epoch changes invalidate a prior preview even after write is restored
+  ---
+  duration_ms: 418.7993
+  type: 'test'
+  ...
+# Subtest: HTTP MCP preserves uncertain-commit metadata and recovery imports exactly once after a real publication fault
+ok 11 - HTTP MCP preserves uncertain-commit metadata and recovery imports exactly once after a real publication fault
+  ---
+  duration_ms: 343.6822
+  type: 'test'
+  ...
+# Subtest: pure plan imports all typed resources with final sample/model/environment and registry references
+ok 12 - pure plan imports all typed resources with final sample/model/environment and registry references
+  ---
+  duration_ms: 12.5764
+  type: 'test'
+  ...
+# Subtest: selecting Socket.IO definitions includes and rebinds the editor's referenced model
+ok 13 - selecting Socket.IO definitions includes and rebinds the editor's referenced model
+  ---
+  duration_ms: 2.8169
+  type: 'test'
+  ...
+# Subtest: explicit sample-only selection closes its API, groups, model cycles and configuration dependencies
+ok 14 - explicit sample-only selection closes its API, groups, model cycles and configuration dependencies
+  ---
+  duration_ms: 2.3963
+  type: 'test'
+  ...
+# Subtest: explicit empty is no-op and both folders never silently merge into an existing path
+ok 15 - explicit empty is no-op and both folders never silently merge into an existing path
+  ---
+  duration_ms: 2.9269
+  type: 'test'
+  ...
+# Subtest: API modes use exact keys, ignore drops unused dependencies, and ambiguous or double claims block
+ok 16 - API modes use exact keys, ignore drops unused dependencies, and ambiguous or double claims block
+  ---
+  duration_ms: 1.3803
+  type: 'test'
+  ...
+# Subtest: safe globals conflict atomically instead of overwriting existing variables or dropping source metadata
+ok 17 - safe globals conflict atomically instead of overwriting existing variables or dropping source metadata
+  ---
+  duration_ms: 3.0785
+  type: 'test'
+  ...
+# Subtest: clear recycles scoped leaf IDs, preserves shells and evidence, then restores alongside the new definitions
+ok 18 - clear recycles scoped leaf IDs, preserves shells and evidence, then restores alongside the new definitions
+  ---
+  duration_ms: 3.8208
+  type: 'test'
+  ...
+# Subtest: model name overwrite blocks unselected live consumers rather than silently changing their schema
+ok 19 - model name overwrite blocks unselected live consumers rather than silently changing their schema
+  ---
+  duration_ms: 2.4903
+  type: 'test'
+  ...
+# Subtest: non-schema component references stay complete and require their globals bundle
+ok 20 - non-schema component references stay complete and require their globals bundle
+  ---
+  duration_ms: 3.0741
+  type: 'test'
+  ...
+# Subtest: model overwrite automatically scans live reverse consumers without caller-provided evidence
+ok 21 - model overwrite automatically scans live reverse consumers without caller-provided evidence
+  ---
+  duration_ms: 2.7476
+  type: 'test'
+  ...
+# Subtest: explicit sample dependency binding reuses its existing ancestor folder without changing the API
+ok 22 - explicit sample dependency binding reuses its existing ancestor folder without changing the API
+  ---
+  duration_ms: 1.8628
+  type: 'test'
+  ...
+# Subtest: global values and component records are atomic, not recursively merged complementary data
+ok 23 - global values and component records are atomic, not recursively merged complementary data
+  ---
+  duration_ms: 6.5422
+  type: 'test'
+  ...
+# Subtest: selective import rejects live plans but permits unrelated API selection
+ok 24 - selective import rejects live plans but permits unrelated API selection
+  ---
+  duration_ms: 1.8264
+  type: 'test'
+  ...
+# Subtest: a frozen request attribute named liveRequestId is not a live API reference
+ok 25 - a frozen request attribute named liveRequestId is not a live API reference
+  ---
+  duration_ms: 1.4302
+  type: 'test'
+  ...
+# Subtest: stdio supplies stable host session bindings and cancels both import tools without execution activities
+ok 26 - stdio supplies stable host session bindings and cancels both import tools without execution activities
+  ---
+  duration_ms: 8.2882
+  type: 'test'
+  ...
+# Subtest: official stdio SDK read scope previews without writes; per-process identity prevents token replay
+ok 27 - official stdio SDK read scope previews without writes; per-process identity prevents token replay
+  ---
+  duration_ms: 3418.1796
+  type: 'test'
+  ...
+# Subtest: official stdio SDK explicit empty selection keeps all target bytes and revisions unchanged
+ok 28 - official stdio SDK explicit empty selection keeps all target bytes and revisions unchanged
+  ---
+  duration_ms: 1090.4357
+  type: 'test'
+  ...
+# Subtest: official stdio SDK cancellation aborts real manual apply before journal publication
+ok 29 - official stdio SDK cancellation aborts real manual apply before journal publication
+  ---
+  duration_ms: 1244.6852
+  type: 'test'
+  ...
+# Subtest: real stdio EOF aborts manual apply and waits for Store cleanup before process exit
+ok 30 - real stdio EOF aborts manual apply and waits for Store cleanup before process exit
+  ---
+  duration_ms: 1205.8131
+  type: 'test'
+  ...
+# Subtest: owner previews without persistence, atomically applies all supported metadata, then reopens and restores a backup
+ok 31 - owner previews without persistence, atomically applies all supported metadata, then reopens and restores a backup
+  ---
+  duration_ms: 482.7814
+  type: 'test'
+  ...
+# Subtest: explicit empty selection is a genuine no-op and clear cannot turn empty selection into deletion
+ok 32 - explicit empty selection is a genuine no-op and clear cannot turn empty selection into deletion
+  ---
+  duration_ms: 248.4711
+  type: 'test'
+  ...
+# Subtest: owner cannot apply a changed source, selection, token or stale configuration, and neither route bypasses authorization
+ok 33 - owner cannot apply a changed source, selection, token or stale configuration, and neither route bypasses authorization
+  ---
+  duration_ms: 487.8012
+  type: 'test'
+  ...
+# Subtest: clear is a recoverable scoped leaf replacement, not a destructive folder or sibling operation
+ok 34 - clear is a recoverable scoped leaf replacement, not a destructive folder or sibling operation
+  ---
+  duration_ms: 354.1201
+  type: 'test'
+  ...
+# Subtest: owner malformed input never reflects secret text and close cancels before journal publication
+ok 35 - owner malformed input never reflects secret text and close cancels before journal publication
+  ---
+  duration_ms: 3209.5222
+  type: 'test'
+  ...
+# Subtest: owner applies complete modern and native directory resource closures, reopens, and backs up without effects
+ok 36 - owner applies complete modern and native directory resource closures, reopens, and backs up without effects
+  ---
+  duration_ms: 675.636
+  type: 'test'
+  ...
+# Subtest: owner Postman registry survives final mapped IDs and explicit sample-only selection closes references
+ok 37 - owner Postman registry survives final mapped IDs and explicit sample-only selection closes references
+  ---
+  duration_ms: 711.0034
+  type: 'test'
+  ...
+# Subtest: owner OpenAPI schema cycles resolve after final IDs, while unsupported discriminators refuse without persistence
+ok 38 - owner OpenAPI schema cycles resolve after final IDs, while unsupported discriminators refuse without persistence
+  ---
+  duration_ms: 264.3012
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15322.8034

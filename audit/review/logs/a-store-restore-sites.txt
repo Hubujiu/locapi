@@ -1,0 +1,61 @@
+56 tests/apipost-database-import.test.mjs old:58 restoreProject(JSON.stringify(loaded)) new:53 restore(JSON.stringify(loaded)) mode:fresh adjacent persistence
+57 tests/apipost-directory-export.test.mjs old:174 restoreProject(p) new:173 restore(p) mode:fresh adjacent persistence
+58 tests/apipost-directory-export.test.mjs old:400 restoreProject(before) new:398 restore(before) mode:fresh adjacent persistence
+59 tests/apipost-export.test.mjs old:399 restoreProject(await store.get(p.id)) new:398 restore(await store.get(p.id)) mode:fresh adjacent persistence
+60 tests/apipost-mock-export.test.mjs old:164 restoreProject(before) new:164 restore(before) mode:fresh adjacent persistence
+61 tests/apipost-mock-media-export.test.mjs old:173 restoreProject(disk) new:172 restore(disk) mode:fresh adjacent persistence
+62 tests/apipost-mock-media-export.test.mjs old:179 restoreProject(current) new:177 restore(current) mode:fresh adjacent persistence
+63 tests/apipost-sample-export.test.mjs old:318 restoreProject(backup) new:313 restore(backup) mode:fresh adjacent persistence
+64 tests/digest-replay.test.mjs old:388 restoreProject(stored) new:388 restore(stored) mode:fresh adjacent persistence
+65 tests/http-extraction-atomic.test.mjs old:232 restoreProject(backup) new:232 restore(backup) mode:fresh adjacent persistence
+66 tests/http-redirect-root-workflow.test.mjs old:150 restoreProject(disk) new:149 restore(disk) mode:fresh adjacent persistence
+67 tests/http-redirect-root-workflow.test.mjs old:282 restoreProject(disk) new:280 restore(disk) mode:fresh adjacent persistence
+68 tests/http-redirect-storage.test.mjs old:46 restoreProject(JSON.parse(JSON.stringify(reopened))) new:46 restore(JSON.parse(JSON.stringify(reopened))) mode:fresh adjacent persistence
+69 tests/imported-native-flow-source.test.mjs old:264 restoreProject(restarted) new:264 restore(restarted) mode:fresh adjacent persistence
+70 tests/imported-native-task-source.test.mjs old:146 restoreProject(restarted) new:146 restore(restarted) mode:fresh adjacent persistence
+71 tests/imported-native-task-source.test.mjs old:376 restoreProject(reloaded) new:375 restore(reloaded) mode:fresh adjacent persistence
+72 tests/mcp-inheritance-roundtrip-sdk.test.mjs old:262 restoreProject(persisted) new:261 restore(persisted) mode:fresh adjacent persistence
+73 tests/mcp-project-roundtrip-sdk.test.mjs old:766 restoreProject(executed) new:762 restore(executed) mode:fresh adjacent persistence
+74 tests/native-database-integration.mjs old:232 restoreProject(await app.store.get(project.id)) new:230 restore(await app.store.get(project.id)) mode:fresh adjacent persistence
+75 tests/native-database-scopes.mjs old:110 restoreProject(saved) new:110 restore(saved) mode:fresh adjacent persistence
+76 tests/native-flow-task-isolation.test.mjs old:159 restoreProject(p) new:158 restore(p) mode:fresh adjacent persistence
+77 tests/native-grpc-metadata.test.mjs old:153 restoreProject(p) new:148 restore(p) mode:fresh adjacent persistence
+78 tests/native-grpc-tls.test.mjs old:94 restoreProject(p) new:94 restore(p) mode:fresh adjacent persistence
+79 tests/native-inheritance-flow.test.mjs old:456 restoreProject(p) new:455 restore(p) mode:fresh adjacent persistence
+80 tests/native-inheritance-form.test.mjs old:412 restoreProject(stored) new:412 restore(stored) mode:fresh adjacent persistence
+81 tests/native-inheritance-store-cancellation.test.mjs old:76 restoreProject(persisted) new:76 restore(persisted) mode:fresh adjacent persistence
+82 tests/native-inheritance-workflow.test.mjs old:205 restoreProject(persisted) new:205 restore(persisted) mode:fresh adjacent persistence
+83 tests/native-inheritance-workflow.test.mjs old:516 restoreProject(loaded) new:515 restore(loaded) mode:fresh adjacent persistence
+84 tests/native-mcp-environments.test.mjs old:432 restoreProject(await app.store.get(p.id)) new:432 restore(await app.store.get(p.id)) mode:fresh adjacent persistence
+85 tests/native-mcp-workflows.test.mjs old:294 restoreProject(p) new:294 restore(p) mode:fresh adjacent persistence
+86 tests/native-mcp-workflows.test.mjs old:533 restoreProject(await store.get(p.id)) new:532 restore(await store.get(p.id)) mode:fresh adjacent persistence
+87 tests/native-mock-export-entrypoints.test.mjs old:387 restoreProject(persisted) new:386 restore(persisted) mode:fresh adjacent persistence
+88 tests/native-mock-route.test.mjs old:33 restoreProject(JSON.stringify(saved)) new:29 restore(JSON.stringify(saved)) mode:fresh adjacent persistence
+89 tests/native-mock.test.mjs old:45 restoreProject(JSON.stringify(saved)) new:41 restore(JSON.stringify(saved)) mode:fresh adjacent persistence
+90 tests/native-mongodb-integration.mjs old:188 restoreProject(saved) new:184 restore(saved) mode:fresh adjacent persistence
+91 tests/native-redis-cli-integration.mjs old:167 restoreProject(saved) new:163 restore(saved) mode:fresh adjacent persistence
+92 tests/native-redis-integration.mjs old:188 restoreProject(saved) new:184 restore(saved) mode:fresh adjacent persistence
+93 tests/native-redis-owner-integration.mjs old:136 restoreProject(saved) new:136 restore(saved) mode:fresh adjacent persistence
+94 tests/native-socketio-handshake.test.mjs old:95 restoreProject(p) new:90 restore(p) mode:fresh adjacent persistence
+95 tests/native-task-plan.test.mjs old:76 restoreProject(JSON.stringify(reloaded)) new:71 restore(JSON.stringify(reloaded)) mode:fresh adjacent persistence
+96 tests/original-directory-artifacts.test.mjs old:62 restoreProject(structuredClone(loaded)) new:62 restore(structuredClone(loaded)) mode:fresh adjacent persistence
+97 tests/original-execution-import.test.mjs old:161 restoreProject(structuredClone(saved)) new:161 restore(structuredClone(saved)) mode:fresh adjacent persistence
+98 tests/original-mcp-flow-import.test.mjs old:217 restoreProject(JSON.stringify(saved)) new:217 restore(JSON.stringify(saved)) mode:fresh adjacent persistence
+99 tests/original-offline2-import.test.mjs old:63 restoreProject(structuredClone(loaded)) new:63 restore(structuredClone(loaded)) mode:fresh adjacent persistence
+100 tests/plan-repeat-consumers.test.mjs old:226 restoreProject(current) new:226 restore(current) mode:fresh adjacent persistence
+101 tests/plan-repeat-consumers.test.mjs old:371 restoreProject(current) new:370 restore(current) mode:fresh adjacent persistence
+102 tests/postman-graphql-root-workflow.test.mjs old:133 restoreProject(JSON.parse(JSON.stringify(backup))) new:132 restore(JSON.parse(JSON.stringify(backup))) mode:fresh adjacent persistence
+103 tests/postman-graphql-root-workflow.test.mjs old:194 restoreProject(JSON.parse(JSON.stringify(disk))) new:192 restore(JSON.parse(JSON.stringify(disk))) mode:fresh adjacent persistence
+104 tests/progress-evidence-combined-entrypoints.test.mjs old:295 restoreProject(JSON.parse(JSON.stringify(recovered))) new:295 restore(JSON.parse(JSON.stringify(recovered))) mode:fresh adjacent persistence
+105 tests/protocol-extraction-atomic.test.mjs old:484 restoreProject(JSON.stringify(backup)) new:484 restore(JSON.stringify(backup)) mode:fresh adjacent persistence
+106 tests/protocol-handshake.test.mjs old:158 restoreProject(p) new:153 restore(p) mode:fresh adjacent persistence
+107 tests/apipost-export.test.mjs old:72 restoreProject(saved) new:72 restore(saved) mode:fresh persistence separated only by reads/assertions or unrelated setup
+108 tests/aws-query-signature.test.mjs old:648 restoreProject(backup) new:647 restore(backup) mode:fresh persistence separated only by reads/assertions or unrelated setup
+109 tests/native-document-lifecycle.test.mjs old:504 restoreProject(deleted) new:504 restore(deleted) mode:fresh persistence separated only by reads/assertions or unrelated setup
+110 tests/native-noauth-entrypoints.test.mjs old:377 restoreProject(persisted) new:373 restore(persisted) mode:fresh persistence separated only by reads/assertions or unrelated setup
+111 tests/native-signing-entrypoints.test.mjs old:234 restoreProject(persisted) new:234 restore(persisted) mode:fresh persistence separated only by reads/assertions or unrelated setup
+112 tests/native-mongodb-integer-precision.test.mjs old:109 restoreProject(JSON.stringify(await app.store.get(project.id))) new:105 restore(JSON.stringify(await app.store.get(project.id))) mode:fresh persistence separated only by exact numeric assertions
+113 tests/original-execution-import.test.mjs old:730 restoreProject(await new Store(root).get(p.id)) new:731 restore(await new Store(root).get(p.id)) mode:loop mixed original and fresh restore: only fresh branch persisted once
+114 tests/plan-repeat-workflow.test.mjs old:267 restoreProject(saved) new:268 restore(restoreDocument) mode:pre-first-persist mutation: cloned raw backup environment edited before one restore
+115 tests/native-mock-media.test.mjs old:126 restoreProject(JSON.stringify(saved)) new:133 restore(restoreDocument) mode:pre-first-persist mutation: JSON-cloned raw backup mock fallback/header edited then validated and restored once
+row matches 60 of 60

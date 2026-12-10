@@ -22,6 +22,7 @@ import {
   row,
 } from "./controls";
 import { reduceAppMotion, createDrawerMotion } from "./Motion";
+import { recordGenieTrigger } from "./DialogGenie";
 
 const inset = 12;
 const enterDuration = 240;
@@ -192,7 +193,19 @@ export function SidePanel(p: {
           ...motion.style,
         }}
       >
-        {content()}
+        <View
+          onTouchStartCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
+          onTouchEndCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
+          onMouseUp={(e) =>
+            recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
+          }
+          onContextMenu={(e) =>
+            recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
+          }
+          style={{ flex: 1, minHeight: 0 }}
+        >
+          {content()}
+        </View>
       </Dialog>
     );
   }
@@ -221,7 +234,19 @@ export function SidePanel(p: {
         ...motion.style,
       }}
     >
-      {content()}
+      <View
+        onTouchStartCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
+        onTouchEndCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
+        onMouseUp={(e) =>
+          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
+        }
+        onContextMenu={(e) =>
+          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
+        }
+        style={{ flex: 1, minHeight: 0 }}
+      >
+        {content()}
+      </View>
     </Overlay>
   );
 }

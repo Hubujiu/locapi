@@ -22,10 +22,12 @@ function Test-ProjectFiles {
 }
 function Save-JourneyProfile([string]$label) {
   $record = Join-Path $out ($label + '-projects.json')
+  # Current NSH products ship resources/native. The Playwright/Electron journey is
+  # retained only for pre-NSH packages reachable through an older release upgrade.
   if (Test-Path -LiteralPath (Join-Path $target 'resources/native/Local API.exe') -PathType Leaf) {
     & python tests/desktop-native-runtime.py --package-root $target --evidence (Join-Path $out $label) --retain-profile-receipt $record
   } else {
-    & node tests/desktop-restart-journey.mjs --package-root $target --retain-profile-receipt $record
+    & node tests/desktop-restart-journey-legacy-electron.mjs --package-root $target --retain-profile-receipt $record
   }
   if ($LASTEXITCODE) { throw "Installed application restart journey failed at $label" }
   $profiles.Add($record)

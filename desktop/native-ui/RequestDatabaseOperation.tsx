@@ -11,12 +11,14 @@ export function DatabaseOperationDialog(p: {
   phase: Phase;
   index: number;
   connections: RecordData[];
+  draft?: { rows: () => RecordData[]; change: (rows: RecordData[]) => void };
   close: () => void;
 }) {
   const w = p.w,
     id = w.selected(),
     project = w.project()?.id,
-    original = w.current()?.[p.phase]?.[p.index];
+    source = () => p.draft?.rows() ?? w.current()?.[p.phase] ?? [],
+    original = source()[p.index];
   const existing = original?.connectionId,
     initial =
       p.connections.find((c) => c.id === existing)?.id ||
@@ -29,13 +31,13 @@ export function DatabaseOperationDialog(p: {
     error = signal("");
   function apply() {
     try {
-      const rows: RecordData[] = w.current()?.[p.phase] || [];
+      const rows: RecordData[] = source();
       if (
         w.project()?.id !== project ||
-        w.selected() !== id ||
-        w.mode() !== "调试" ||
-        w.pane() !== "apis" ||
-        w.parameter() !== p.phase ||
+        (!p.draft && (w.selected() !== id ||
+          w.mode() !== "调试" ||
+          w.pane() !== "apis" ||
+          w.parameter() !== p.phase)) ||
         (original && rows[p.index] !== original)
       )
         throw Error("操作已改变，请重新打开编辑器");
@@ -51,11 +53,11 @@ export function DatabaseOperationDialog(p: {
         p.index,
         p.connections,
       );
-      w.edit({
-        [p.phase]: original
-          ? rows.map((item, i) => (i === p.index ? replacement : item))
-          : [...rows, replacement],
-      });
+      const next = original
+        ? rows.map((item, i) => (i === p.index ? replacement : item))
+        : [...rows, replacement];
+      if (p.draft) p.draft.change(next);
+      else w.edit({ [p.phase]: next });
       p.close();
     } catch (e) {
       error.set((e as Error).message);

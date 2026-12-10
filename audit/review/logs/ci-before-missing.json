@@ -1,0 +1,10 @@
+{
+  "actualInputs": {
+    "desktop": {
+      "result": "success"
+    }
+  },
+  "actualExit": 0,
+  "stdout": "All validation jobs succeeded\n",
+  "requiredExit": 1
+}

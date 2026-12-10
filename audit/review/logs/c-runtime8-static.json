@@ -1,0 +1,32 @@
+{
+  "source": "https://registry.npmjs.org/apipost-runtime8/3.1.9",
+  "tarball": "https://registry.npmjs.org/apipost-runtime8/-/apipost-runtime8-3.1.9.tgz",
+  "package": "apipost-runtime8",
+  "version": "3.1.9",
+  "license": "ISC",
+  "tarSHA1": "4dca7d8012bbcf062ef70511a5316d4b84d29bc9",
+  "distIndexSHA256": "eeb8ba558f72965ba0edd544052c0cb1b16b7ad328c30099acb46248f8967f55",
+  "observations": {
+    "alias": {
+      "offsets": [
+        25731
+      ],
+      "count": 1,
+      "source": "const apt = fox = ea = echoapi = insomnia = pm;"
+    },
+    "getName": {
+      "offsets": [
+        19135,
+        19416
+      ],
+      "count": 2
+    },
+    "getCollection": {
+      "offsets": [
+        19231,
+        19510
+      ],
+      "count": 2
+    }
+  }
+}

@@ -1,0 +1,39 @@
+✔ first-use invalid import preserves the project and a corrected import survives restart (2418.7184ms)
+✔ owner previews without persistence, atomically applies all supported metadata, then reopens and restores a backup (659.2248ms)
+✔ explicit empty selection is a genuine no-op and clear cannot turn empty selection into deletion (396.6153ms)
+✔ owner cannot apply a changed source, selection, token or stale configuration, and neither route bypasses authorization (684.2212ms)
+✔ clear is a recoverable scoped leaf replacement, not a destructive folder or sibling operation (539.7025ms)
+✔ owner malformed input never reflects secret text and close cancels before journal publication (3297.158ms)
+✔ owner applies complete modern and native directory resource closures, reopens, and backs up without effects (966.0341ms)
+✔ owner Postman registry survives final mapped IDs and explicit sample-only selection closes references (941.0539ms)
+✔ owner OpenAPI schema cycles resolve after final IDs, while unsupported discriminators refuse without persistence (388.2367ms)
+✔ owner import refuses a missing or unreadable project without creating a replacement (327.8529ms)
+✔ official SDK http apipost default namespaced interchange is permission-scoped, atomic, persistent and execution-free (3854.5904ms)
+✔ official SDK http apipost preserve interchange is permission-scoped, atomic, persistent and execution-free (3378.2361ms)
+✔ official SDK http apipost-directory default namespaced interchange is permission-scoped, atomic, persistent and execution-free (3252.865ms)
+✔ official SDK http apipost-directory preserve interchange is permission-scoped, atomic, persistent and execution-free (2895.6259ms)
+✔ official SDK stdio apipost default namespaced interchange is permission-scoped, atomic, persistent and execution-free (4756.05ms)
+✔ official SDK stdio apipost preserve interchange is permission-scoped, atomic, persistent and execution-free (4559.9801ms)
+✔ official SDK stdio apipost-directory default namespaced interchange is permission-scoped, atomic, persistent and execution-free (4503.2871ms)
+✔ official SDK stdio apipost-directory preserve interchange is permission-scoped, atomic, persistent and execution-free (4541.9753ms)
+✔ official SDK stdio rejects the full escaped output frame and oversized error text without losing the session (1915.1531ms)
+✔ split project files isolate API diffs and recover an interrupted transaction (70.5295ms)
+✔ Store migrates legacy files on save while keeping the original backup (157.8223ms)
+✔ external Git-style API edits are read and cannot be overwritten by a stale UI save (205.4471ms)
+✔ offline Git clone reopens a Workbench project and restores an API without importing runtime history (1331.1331ms)
+✔ owner apipost scoped sample/model export composes two-step URL overwrite, reopen and selected re-export without loss (2258.5155ms)
+✔ owner apipost-directory scoped sample/model export composes two-step URL overwrite, reopen and selected re-export without loss (1802.8002ms)
+✔ official HTTP SDK manual preview, scoped export and apply retain session/grant boundaries (1373.324ms)
+✔ official stdio SDK manual preview, scoped export and apply retain session/grant boundaries (3947.8294ms)
+✔ official HTTP scoped export cannot carry a manual-import grant past real journal-publication revocation (880.8583ms)
+✔ Selection receipt contract and roundtrip through real owner HTTP: apipost (529.7813ms)
+✔ Selection receipt contract and roundtrip through real owner HTTP: apipost-directory (527.324ms)
+✔ Selection receipt contract and roundtrip through real owner HTTP: postman-collection-v2.1 (477.2812ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34919.9243

@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: final verification CLI fails closed on incomplete staged package without launching it
+ok 1 - final verification CLI fails closed on incomplete staged package without launching it
+  ---
+  duration_ms: 179.0386
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 247.1352

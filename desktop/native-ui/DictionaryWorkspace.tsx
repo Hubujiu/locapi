@@ -101,7 +101,8 @@ export function DictionaryWorkspace(p: {
     const selectedIds = new Set(sourceRequestIds());
     return matchingRequests().filter((request) => selectedIds.has(request.id)).length;
   };
-  const small = () => windowSize().width <= 790;
+  const layoutWidth = signal(0);
+  const small = () => layoutWidth() - (p.sidebarWidth ?? 0) < points(520);
   const inset = () => (windowSize().width <= 560 ? 12 : 20);
   const paneWidth = signal(0);
   const compact = () => paneWidth() - 2 * inset() < points(540);
@@ -1158,6 +1159,7 @@ export function DictionaryWorkspace(p: {
   }
   const workspace = () => (
     <View
+      onLayout={(e) => layoutWidth.set(e.bounds.size.width)}
       style={{
         flex: 1,
         flexDirection: small() ? "column" : "row",
@@ -1172,7 +1174,7 @@ export function DictionaryWorkspace(p: {
             style={{
               width: p.sidebarWidth,
               flexShrink: 0,
-              paddingHorizontal: 12,
+              paddingHorizontal: (p.sidebarWidth ?? 240) < 214 ? 8 : 12,
               paddingVertical: 12,
               backgroundColor: colors().panel,
               borderRightWidth: 1,

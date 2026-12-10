@@ -1,0 +1,17 @@
+✔ SSH uses pinned host identity, password/key authentication and one explicit forward without a local listener (121.6163ms)
+✔ SSH rejects wrong host key before credentials, rejects bad auth/forward and never falls back direct (98.0992ms)
+✔ SSH session credentials remain project-scoped, redacted and nonpersistent (1.2411ms)
+✔ SSH forwarding does not weaken database TLS hostname and CA checks (109.4177ms)
+✔ SSH five-channel limit is released after close and forwarding failure (128.2362ms)
+✔ SSH handshake stalls time out and do not establish a database connection (3002.913ms)
+✔ a live pinned SSH channel remains usable at 7999ms and closes at 8000ms (124.5498ms)
+✔ SDK managed project, atomic OpenAPI sync and confirmed soft delete survive restart without inherited grants (1780.9505ms)
+✔ remembered MCP configuration cannot persist native session grants through a later canonical create (339.766ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3734.6847

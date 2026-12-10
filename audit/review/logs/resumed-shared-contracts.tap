@@ -1,0 +1,184 @@
+TAP version 13
+# Subtest: skips remain distinct from passes, and a contradictory failure is never hidden
+ok 1 - skips remain distinct from passes, and a contradictory failure is never hidden
+  ---
+  duration_ms: 1.0173
+  type: 'test'
+  ...
+# Subtest: switching scalar type cannot drop incompatible format, constraints or examples
+ok 2 - switching scalar type cannot drop incompatible format, constraints or examples
+  ---
+  duration_ms: 2.1074
+  type: 'test'
+  ...
+# Subtest: a named provisional scalar round-trips through local project persistence and OpenAPI without wire coercion
+ok 3 - a named provisional scalar round-trips through local project persistence and OpenAPI without wire coercion
+  ---
+  duration_ms: 138.4561
+  type: 'test'
+  ...
+# Subtest: unnamed query settings offer four scalar types and only become rows after naming
+ok 4 - unnamed query settings offer four scalar types and only become rows after naming
+  ---
+  duration_ms: 0.2719
+  type: 'test'
+  ...
+# Subtest: pending connect rejects a second request before a second POST
+ok 5 - pending connect rejects a second request before a second POST
+  ---
+  duration_ms: 1.648
+  type: 'test'
+  ...
+# Subtest: old poll cannot resurrect stopped session or schedule a timer
+ok 6 - old poll cannot resurrect stopped session or schedule a timer
+  ---
+  duration_ms: 0.3969
+  type: 'test'
+  ...
+# Subtest: stop during held connect claims cancellation; late start is ignored
+ok 7 - stop during held connect claims cancellation; late start is ignored
+  ---
+  duration_ms: 0.2189
+  type: 'test'
+  ...
+# Subtest: send is single-flight and stop defeats late send response without clearing message input
+ok 8 - send is single-flight and stop defeats late send response without clearing message input
+  ---
+  duration_ms: 0.5332
+  type: 'test'
+  ...
+# Subtest: unknown send survives read reconciliation and reload without replay
+ok 9 - unknown send survives read reconciliation and reload without replay
+  ---
+  duration_ms: 0.4877
+  type: 'test'
+  ...
+# Subtest: unknown start reload recovers by GET only and never restarts
+ok 10 - unknown start reload recovers by GET only and never restarts
+  ---
+  duration_ms: 0.2557
+  type: 'test'
+  ...
+# Subtest: unknown stop cannot be cleared by stale open read; explicit stop remains available
+ok 11 - unknown stop cannot be cleared by stale open read; explicit stop remains available
+  ---
+  duration_ms: 0.2696
+  type: 'test'
+  ...
+# Subtest: storage write failure prevents connecting or sending external effects
+ok 12 - storage write failure prevents connecting or sending external effects
+  ---
+  duration_ms: 0.1803
+  type: 'test'
+  ...
+# Subtest: malformed storage fails closed; instance change never replays old intent
+ok 13 - malformed storage fails closed; instance change never replays old intent
+  ---
+  duration_ms: 0.3166
+  type: 'test'
+  ...
+# Subtest: wrong identity and incomplete successful receipt preserve unknown state
+ok 14 - wrong identity and incomplete successful receipt preserve unknown state
+  ---
+  duration_ms: 0.3171
+  type: 'test'
+  ...
+# Subtest: held real HTTP connect responses create only one TCP connection
+ok 15 - held real HTTP connect responses create only one TCP connection
+  ---
+  duration_ms: 60.6072
+  type: 'test'
+  ...
+# Subtest: successful start with failed receipt persistence retains known ID for cleanup and reload intent
+ok 16 - successful start with failed receipt persistence retains known ID for cleanup and reload intent
+  ---
+  duration_ms: 0.3993
+  type: 'test'
+  ...
+# Subtest: unknown delivery warning survives terminal cleanup and same-tab reload
+ok 17 - unknown delivery warning survives terminal cleanup and same-tab reload
+  ---
+  duration_ms: 0.2749
+  type: 'test'
+  ...
+# Subtest: cancelled receipt with live transport and malformed events cannot falsely unlock connect
+ok 18 - cancelled receipt with live transport and malformed events cannot falsely unlock connect
+  ---
+  duration_ms: 0.2109
+  type: 'test'
+  ...
+# Subtest: late old poll does not block polling of a newer generation
+ok 19 - late old poll does not block polling of a newer generation
+  ---
+  duration_ms: 0.1864
+  type: 'test'
+  ...
+# Subtest: real TCP send held receipt remains uncertain after stop, late receipt and reload
+ok 20 - real TCP send held receipt remains uncertain after stop, late receipt and reload
+  ---
+  duration_ms: 33.2609
+  type: 'test'
+  ...
+# Subtest: unknown start can export recovery evidence and existing snapshot fields remain unchanged
+ok 21 - unknown start can export recovery evidence and existing snapshot fields remain unchanged
+  ---
+  duration_ms: 0.8276
+  type: 'test'
+  ...
+# Subtest: real manager throw write failure with HTTP 200 preserves unknown delivery
+ok 22 - real manager throw write failure with HTTP 200 preserves unknown delivery
+  ---
+  duration_ms: 29.0445
+  type: 'test'
+  ...
+# Subtest: real manager callback write failure with HTTP 200 preserves unknown delivery
+ok 23 - real manager callback write failure with HTTP 200 preserves unknown delivery
+  ---
+  duration_ms: 26.6063
+  type: 'test'
+  ...
+# Subtest: real manager late-callback write failure with HTTP 200 preserves unknown delivery
+ok 24 - real manager late-callback write failure with HTTP 200 preserves unknown delivery
+  ---
+  duration_ms: 30.0095
+  type: 'test'
+  ...
+# Subtest: refresh reconciles lost start response without reload or second POST
+ok 25 - refresh reconciles lost start response without reload or second POST
+  ---
+  duration_ms: 0.2942
+  type: 'test'
+  ...
+# Subtest: terminal snapshots reconcile lost send or stop without replay or losing delivery warning
+ok 26 - terminal snapshots reconcile lost send or stop without replay or losing delivery warning
+  ---
+  duration_ms: 0.3688
+  type: 'test'
+  ...
+# Subtest: unknown server start without terminal evidence remains blocked after refresh
+ok 27 - unknown server start without terminal evidence remains blocked after refresh
+  ---
+  duration_ms: 0.1147
+  type: 'test'
+  ...
+# Subtest: expired receipt with live transport cannot unlock a new connection
+ok 28 - expired receipt with live transport cannot unlock a new connection
+  ---
+  duration_ms: 0.093
+  type: 'test'
+  ...
+# Subtest: real HTTP lost connect response refreshes the one existing TCP connection
+ok 29 - real HTTP lost connect response refreshes the one existing TCP connection
+  ---
+  duration_ms: 26.1539
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 980.5694

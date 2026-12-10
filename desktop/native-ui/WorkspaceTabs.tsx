@@ -70,6 +70,7 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
   utilities?: (compact: boolean, navigation: WorkspaceTabNavigation) => JSX.Element;
 }) {
   const zoneWidth = signal(0);
+  const barWidth = signal(0);
   const inlineWidth = signal(0);
   const stripWidth = signal(0);
   const contentWidth = signal(0);
@@ -147,7 +148,7 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
     );
   }
   return (
-    <View testID={p.id}
+    <View testID={p.id} onLayout={(e) => barWidth.set(e.bounds.size.width)}
       style={{
         ...row, display: p.visible === false ? "none" : "flex",
         height: workspaceTabBarHeight, minWidth: 0,
@@ -192,7 +193,8 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
       <If when={!!p.utilities}>
         <If when={compactUtilities()} else={p.utilities?.(false, navigation)}>
           <Scroll horizontal scrollbar={false} accessibilityLabel="标签工具"
-            style={{ width: "35%", minWidth: 94, height: 28, flexGrow: 0, flexShrink: 0 }}>
+            style={{ width: barWidth() >= 440 ? 256 : "35%", minWidth: 94,
+              height: 28, flexGrow: 0, flexShrink: 0 }}>
             <View style={{ ...row, height: 28 }}>
               {actions(true)}
               {p.utilities?.(true, navigation)}
@@ -652,8 +654,9 @@ export function EnvironmentCapsule(p: {
   value: string;
   compact?: boolean;
   onChange: (id: string) => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (opener?: ViewRef) => void;
 }) {
+  let settingsButton: ViewRef | undefined;
   const isLight = () => colors().bg === "#ffffff";
   const activeName = () =>
     p.environments.find((e) => e.id === p.value)?.name ||
@@ -754,7 +757,9 @@ export function EnvironmentCapsule(p: {
         )}
       </If>
       <Button
+        id="open-environment-manager"
         icon="env-manage"
+        bind={(value) => { settingsButton = value; }}
         title={caption("环境管理")}
         size={14}
         style={{
@@ -763,7 +768,7 @@ export function EnvironmentCapsule(p: {
           paddingHorizontal: 0,
           borderRadius: 4,
         }}
-        onPress={p.onOpenSettings}
+        onPress={() => p.onOpenSettings(settingsButton)}
       />
     </View>
   );

@@ -1,0 +1,45 @@
+✔ no-op visual collection preserves agent extensions, absent fields, IDs and frozen nested graph (6.6228ms)
+✔ explicit patches only change selected count, interval, nested name and enabled status (1.016ms)
+✔ visual eq writes the exact backend condition contract (0.7433ms)
+✔ visual neq writes the exact backend condition contract (0.481ms)
+✔ visual gt writes the exact backend condition contract (0.5484ms)
+✔ visual gte writes the exact backend condition contract (0.4826ms)
+✔ visual lt writes the exact backend condition contract (0.4352ms)
+✔ visual lte writes the exact backend condition contract (0.4789ms)
+✔ visual contains writes the exact backend condition contract (0.5982ms)
+✔ visual notContains writes the exact backend condition contract (0.5417ms)
+✔ explicit variable scopes and boolean/null literals retain their types (0.4455ms)
+✔ repeat until is only added or removed by explicit toggle; untouched children survive (0.525ms)
+✔ invalid numeric/type/source edits reject without changing source (0.7894ms)
+✔ unsupported condition or data-row fields are preserved rather than projected (0.3027ms)
+✔ advanced edits retain every child and condition while changing repeat count (5.8396ms)
+✔ invalid advanced edits reject without changing original (0.4339ms)
+✔ add http produces inert explicit snapshot without modifying input (2.0387ms)
+✔ add repeat produces inert explicit snapshot without modifying input (0.321ms)
+✔ add if produces inert explicit snapshot without modifying input (0.1922ms)
+✔ same-parent reorder preserves all opaque fields and identities; boundary moves are no-ops (0.2449ms)
+✔ last child cannot be removed but whole group can be removed from parent (1.0836ms)
+✔ invalid structural path/action rejects atomically {"action":"remove","parentPath":[1],"index":0} (0.2364ms)
+✔ invalid structural path/action rejects atomically {"action":"remove","parentPath":[-1],"index":0} (0.3353ms)
+✔ invalid structural path/action rejects atomically {"action":"remove","parentPath":["0"],"index":0} (0.1398ms)
+✔ invalid structural path/action rejects atomically {"action":"remove","parentPath":[0],"index":2} (0.1536ms)
+✔ invalid structural path/action rejects atomically {"action":"remove","parentPath":[0],"index":0.5} (0.1821ms)
+✔ invalid structural path/action rejects atomically {"action":"teleport","parentPath":[0],"index":0} (0.1398ms)
+✔ identity collisions with any plan sibling and malformed allocated identities reject (0.4668ms)
+✔ four control layers admitted, fifth rejected even disabled (6.4679ms)
+✔ 200 siblings accepted, 201st rejected without truncating existing steps (1.6855ms)
+✔ local structural edits preserve unknown group fields for authoritative rejection rather than strip (0.7159ms)
+✔ expanded budget remains a whole-plan server validation requirement, not per-node UI promise (1.1703ms)
+✔ actual HTTP plan validation returns only acknowledgement and never saves or executes (184.1319ms)
+✔ invalid plan graph and stale revision fail without candidate persistence (176.3631ms)
+✔ owner authentication and exact preview/save paths cannot become writes (202.0348ms)
+✔ protocol candidate validation creates no TCP connection or execution record (138.2776ms)
+✔ existing and archived project previews preserve owner save policy without changing plans (307.6843ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1893.7894

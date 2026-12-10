@@ -1,0 +1,21 @@
+{
+  "candidate": "2532d67136fbc89000ecaf079f826ed229600e86",
+  "candidateTree": "a46b06ae47a828ad533d641f0bf951f641bef1b7",
+  "mergeTreeFromGitHub": "a46b06ae47a828ad533d641f0bf951f641bef1b7",
+  "checkedBranches": 336,
+  "matchingBlobInventories": 94,
+  "comparedGitCommitCounts": 236,
+  "outcomes": {
+    "该标题是指定依赖基线的名字，精确对应分支记录的 scope。": 35,
+    "限定原审查执行范围或当次合入决策。按分支号定位其原始记录，产品行为另有独立条目。": 344,
+    "以 git rev-list 重新计算该头至固定候选的差集提交数量。": 42,
+    "当时归档的该分支精确 head 运行列表为空。": 31,
+    "按原变化路径重新比较两棵 Git 树中的 blob，核对总数及相同路径集合。": 71,
+    "已在固定候选提交图找到该分支头。": 59,
+    "实际比较本地固定候选 Git tree 和 GitHub 合并提交返回的 tree ID。": 108,
+    "直接读取该次 TAP 的 tests/pass/fail/skipped 计数，仅代表当时的专项运行。": 36,
+    "核对归档时精确分支头的工作流 conclusion 和运行记录。": 25,
+    "固定提交中的链接确实指向这个文件的现有行；链接本身只标识历史代码位置。": 125,
+    "直接读取这次 SDK 日志页尾同名字段。": 15
+  }
+}

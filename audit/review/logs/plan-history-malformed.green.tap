@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: read selects only saved history, leaves drafts and CAS/authority untouched
+ok 1 - read selects only saved history, leaves drafts and CAS/authority untouched
+  ---
+  duration_ms: 1.2928
+  type: 'test'
+  ...
+# Subtest: late read rejected when project or page changed
+ok 2 - late read rejected when project or page changed
+  ---
+  duration_ms: 0.3691
+  type: 'test'
+  ...
+# Subtest: late read rejected when same-id project reopened
+ok 3 - late read rejected when same-id project reopened
+  ---
+  duration_ms: 0.1163
+  type: 'test'
+  ...
+# Subtest: late read rejected when draft edited
+ok 4 - late read rejected when draft edited
+  ---
+  duration_ms: 0.0879
+  type: 'test'
+  ...
+# Subtest: late read rejected when execution started
+ok 5 - late read rejected when execution started
+  ---
+  duration_ms: 0.1146
+  type: 'test'
+  ...
+# Subtest: concurrent run adoption cannot be overwritten
+ok 6 - concurrent run adoption cannot be overwritten
+  ---
+  duration_ms: 0.1445
+  type: 'test'
+  ...
+# Subtest: latest refresh wins, old response cannot replace evidence
+ok 7 - latest refresh wins, old response cannot replace evidence
+  ---
+  duration_ms: 0.1706
+  type: 'test'
+  ...
+# Subtest: malformed or wrong-owner receipt leaves history intact {"id":"other","runs":[]}
+ok 8 - malformed or wrong-owner receipt leaves history intact {"id":"other","runs":[]}
+  ---
+  duration_ms: 0.153
+  type: 'test'
+  ...
+# Subtest: malformed or wrong-owner receipt leaves history intact {"id":"p"}
+ok 9 - malformed or wrong-owner receipt leaves history intact {"id":"p"}
+  ---
+  duration_ms: 0.1252
+  type: 'test'
+  ...
+# Subtest: malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[null]}
+ok 10 - malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[null]}
+  ---
+  duration_ms: 0.1643
+  type: 'test'
+  ...
+# Subtest: malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[],"status":"passed"},{"id":"a","results":[],"status":"passed"}]}
+ok 11 - malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[],"status":"passed"},{"id":"a","results":[],"status":"passed"}]}
+  ---
+  duration_ms: 0.1341
+  type: 'test'
+  ...
+# Subtest: malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a"}]}
+ok 12 - malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a"}]}
+  ---
+  duration_ms: 0.1178
+  type: 'test'
+  ...
+# Subtest: malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[null],"status":"passed"}]}
+ok 13 - malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[null],"status":"passed"}]}
+  ---
+  duration_ms: 0.1412
+  type: 'test'
+  ...
+# Subtest: malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[{"assertions":{}}],"status":"passed"}]}
+ok 14 - malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[{"assertions":{}}],"status":"passed"}]}
+  ---
+  duration_ms: 0.0865
+  type: 'test'
+  ...
+# Subtest: malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[{"assertions":[null]}],"status":"passed"}]}
+ok 15 - malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[{"assertions":[null]}],"status":"passed"}]}
+  ---
+  duration_ms: 0.6799
+  type: 'test'
+  ...
+# Subtest: read error leaves cached evidence and draft intact
+ok 16 - read error leaves cached evidence and draft intact
+  ---
+  duration_ms: 0.1858
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 73.4137

@@ -1,0 +1,51 @@
+✔ accepted 400k-value native archive survives owner import, restart, backup restore and SDK HTTP/stdio byte readback (4379.21ms)
+ℹ synthetic source bytes=2000140; legacy full RPC bytes=8800521; values=400000
+✔ SDK chunks preserve lexical bytes, isolate source/runtime IDs, and recheck digest, archive and permissions on every call (3615.8064ms)
+✔ owner and both read-only SDK transports reject index details across backup/restart without changing real source records (5107.8475ms)
+✔ empty and populated archives never expose their reserved index as a run detail (2.716ms)
+✔ source index and case-distinct run names retain pagination, full objects and exact chunk digests (7.4672ms)
+✔ missing sources and runs remain missing rather than falling back to an index or another source (0.3788ms)
+✔ reserved-name handling does not bypass existing malformed-ID or chunk validation (0.2617ms)
+✔ official SDK cancellation stays session-scoped and persists server-side terminal evidence (5961.9509ms)
+✔ official SDK reconstructs real API and flow records over HTTP and stdio without replay, then after restart and backup restore (5650.2367ms)
+✔ SDK chunk continuation rechecks persisted identity, authorization, archive, edits, duplicate IDs and retention on every call (3426.3218ms)
+✔ native HTTP projection http rejects whole unsupported flows before I/O while canonical protocols and restored HTTP remain usable (5440.4749ms)
+✔ native HTTP projection stdio rejects whole unsupported flows before I/O while canonical protocols and restored HTTP remain usable (9986.7707ms)
+✔ official Offline2 native-echo-original.json preserves the observed request through import, persistence and backup restore (435.3265ms)
+✔ official Offline2 native-echo-reexport.json preserves the observed request through import, persistence and backup restore (367.1375ms)
+✔ synthetic variations remove only mirrored query occurrences and retain independent raw fields (447.1619ms)
+✔ genuine original script export executes pre-variable HTTP post-response scopes with persistence and project isolation (3717.9397ms)
+✔ owner scoped apipost preview/export preserves selected ancestry and remains read-only (683.4032ms)
+✔ owner scoped apipost-directory preview/export preserves selected ancestry and remains read-only (578.6006ms)
+✔ owner explicit empty selection refuses rather than exporting a complete secret-bearing project (448.9355ms)
+✔ owner requires exact preview dependencies, output digest and current config; failures preserve complete storage (1104.7119ms)
+✔ owner route and argument boundaries fail closed while existing complete backup remains unchanged (1045.3649ms)
+✔ unselected unsupported raw definition does not poison export; selected raw remains explicit failure (558.8792ms)
+✔ owner selected sample closes live owner and groups, persists a new target and reopens without replay (871.4591ms)
+✔ owner body arriving after configuration change previews a fresh locked Store snapshot (474.3619ms)
+✔ owner API selection closes recursive models and preserves literal ref data through both native imports (1383.7372ms)
+✔ owner native selection requires explicit database rebind and exports only inert connection placeholders (606.7558ms)
+✔ official HTTP read-only SDK exports both native selections and persists public-importer roundtrips without effects (1947.81ms)
+✔ official stdio read-only SDK exports both native selections and persists public-importer roundtrips without effects (3722.5673ms)
+✔ official HTTP SDK requires exact dependencies, digest, revision and project authority (945.9917ms)
+✔ official stdio SDK requires exact dependencies, digest, revision and project authority (2028.7377ms)
+✔ official HTTP SDK cancellation and owner grant revocation suppress queued Store.get preview/export artifacts (1072.6447ms)
+✔ official HTTP scoped database rebind roundtrips definitions without runtime credentials or execution (1258.628ms)
+✔ official stdio scoped database rebind roundtrips definitions without runtime credentials or execution (2177.3689ms)
+✔ official stdio SDK cancellation suppresses the real entrypoint's queued preview/export artifacts (2967.6378ms)
+✔ official HTTP and stdio SDK previews reject an artifact below 4 MiB whose complete encoded frame exceeds 8 MiB (3410.1372ms)
+✔ resource inventory has inferred ancestor folders, live models and indivisible bundles, never credential values (1.8089ms)
+✔ malformed preview / changed document or warnings fail closed (1.8771ms)
+✔ Postman omissions stay explicit and invalid format options reject (0.6021ms)
+✔ deleted model is not resurrected in choices by its backing schema (0.4136ms)
+✔ Selection receipt contract and roundtrip through real owner HTTP: apipost (694.0489ms)
+✔ Selection receipt contract and roundtrip through real owner HTTP: apipost-directory (612.5192ms)
+✔ Selection receipt contract and roundtrip through real owner HTTP: postman-collection-v2.1 (555.3953ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53240.4055

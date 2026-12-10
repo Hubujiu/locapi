@@ -13,6 +13,7 @@ import {
   type ViewRef,
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
+import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
 import { Dialog } from "nsh/base";
 import { CodeEditor, CodePreview } from "./CodeEditor";
 import { confirmDialog, confirmDialogOpen } from "./ConfirmDialog";
@@ -834,54 +835,82 @@ export function RequestPanels(p: {
 
 function DescriptionPanel(p: { w: Workspace; close: () => void }) {
   mountProjectDialog();
+  let input: any;
+  const width = () => Math.min(850, windowSize().width - 24);
+  const height = () => Math.min(568, windowSize().height - 24);
+  const left = () => (windowSize().width - width()) / 2;
+  const top = () => (windowSize().height - height()) / 2;
+  const genie = createDialogGenie({
+    frame: () => ({
+      left: left(),
+      top: top(),
+      width: width(),
+      height: height(),
+    }),
+  });
+  const close = () => genie.dismiss(p.close);
   cleanup(
     keymap.bind(
       {
         escape: () => {
-          if (!confirmDialogOpen()) p.close();
+          if (!confirmDialogOpen()) close();
         },
       },
       { scope: "app", when: "always", overFocused: true },
     ),
   );
-  let input: any;
-  const width = () => Math.min(850, windowSize().width - 24);
-  const height = () => Math.min(568, windowSize().height - 24);
   return (
     <Dialog
       testID="request-description-panel"
       accessibilityLabel={caption("接口说明")}
-      animation={reduceAppMotion() ? "none" : "fade"}
-      closeOnBackdropPress
+      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
+      closeOnBackdropPress={!genie.active()}
       closeOnEscape={false}
-      onOpen={() => input?.focus()}
-      onOpenChange={(e) => {
-        if (!e.open) p.close();
+      onCancel={() => {
+        if (genie.active() && !confirmDialogOpen()) close();
       }}
-      backdropStyle={dialogBackdrop()}
+      onOpen={() => {
+        if (!genie.closing()) input?.focus();
+      }}
+      onOpenChange={(e) => {
+        if (!e.open) close();
+      }}
+      backdropStyle={{
+        ...dialogBackdrop(),
+        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
+      }}
       style={{
         position: "absolute",
-        left: (windowSize().width - width()) / 2,
-        top: (windowSize().height - height()) / 2,
+        left: left(),
+        top: top(),
         width: width(),
         height: height(),
-        ...dialogSurfaceStyle(),
+        ...(!genie.active() ? dialogSurfaceStyle() : {}),
       }}
     >
-      <DialogHeader
-        title={caption("接口说明")}
-        titleSize={15}
-        height={48}
-        paddingHorizontal={12}
-        onClose={p.close}
-      />
-      <View style={{ padding: 12 }}>
-        <DesignMetadata
-          w={p.w}
-          height={height() - 132}
-          bindInput={(v) => (input = v)}
+      <GenieDialogSurface
+        genie={genie}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          ...(genie.active() ? dialogSurfaceStyle() : {}),
+        }}
+      >
+        <DialogHeader
+          title={caption("接口说明")}
+          titleSize={15}
+          height={48}
+          paddingHorizontal={12}
+          onClose={close}
         />
-      </View>
+        <View style={{ padding: 12 }}>
+          <DesignMetadata
+            w={p.w}
+            height={height() - 132}
+            bindInput={(v) => (input = v)}
+          />
+        </View>
+      </GenieDialogSurface>
     </Dialog>
   );
 }

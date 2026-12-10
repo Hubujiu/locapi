@@ -1,0 +1,32 @@
+✔ native explicit noauth and none opt out without changing generic or absent legacy inheritance (4.2469ms)
+✔ native json source auth isolation on actual owner HTTP, frozen plans, restore and restart (5560.9075ms)
+✔ native directory source auth isolation on actual owner HTTP, frozen plans, restore and restart (4676.5458ms)
+✔ exact folder defaults override global rows and never leak into siblings or descendants (6.1964ms)
+✔ folder parameter rename and deletion are atomic and preserve independent snapshots (0.6542ms)
+✔ folder parameter scope, row and UTF-8 budgets accept their boundary and reject one beyond (6.1612ms)
+✔ project parameters merge without mutating sources, request overrides include disabled rows (4.13ms)
+✔ global parameters snapshot once; old plans never acquire new defaults (3.9915ms)
+✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.6593ms)
+✔ real HTTP debug, cURL, load, plan and case consume defaults at creation only (1656.1686ms)
+✔ ISO8583 known ASCII primary vector and two-byte length are exact (2.4854ms)
+✔ ISO8583 secondary, binary and variable fields roundtrip without invented field specs (28.7665ms)
+✔ ISO8583 guards reject Unicode corruption, malformed profiles, reserved fields and parser truncation/trailing bytes (1.2757ms)
+✔ ISO8583 payload snapshots its decode profile before a request can mutate it (0.4509ms)
+✔ ISO8583 real TCP echo reports decoded fields and preserves raw malformed responses (15.615ms)
+✔ ISO8583 HTTP execution and project backup restore reuse the exact packet definition (338.4848ms)
+✔ explicit imported noauth http/apipost stays isolated through real frozen MCP CLI and restore (2744.0788ms)
+✔ explicit imported noauth stdio/apipost-directory stays isolated through real frozen MCP CLI and restore (3939.8814ms)
+✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (2440.0635ms)
+✔ explicit imported noauth stdio/openapi stays isolated through real frozen MCP CLI and restore (3123.7415ms)
+✔ shared authentication obeys request, exact folder and project precedence with explicit no-auth (4.6754ms)
+✔ new auth snapshots freeze credentials templates; legacy plans never acquire defaults (4.613ms)
+✔ shared authentication validation rejects malformed or oversized scope definitions (1.0731ms)
+✔ shared credentials reach real HTTP and cURL while old plan templates stay frozen (1148.6105ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17411.4872

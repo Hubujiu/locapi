@@ -1,0 +1,12 @@
+✔ interactive TCP retains multiple sends and closes deterministically (31.5267ms)
+✔ invalid connection attempts do not retain an unbounded session registry (3.3228ms)
+✔ terminal lifecycle retains failed receipts within fifty states, binds synchronous failures and expires only saved evidence (2.499ms)
+✔ deadline and expiry callbacks close real TCP once, and observer failure cannot skip cleanup (20.0426ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 461.1927

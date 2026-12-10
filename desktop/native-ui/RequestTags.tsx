@@ -19,6 +19,7 @@ export function RequestTags(p: { w: Workspace }) {
   const w = p.w;
   const query = signal("");
   const opened = signal(false);
+  const focused = signal(false);
   const width = signal(0);
   const tags = (): string[] => w.current()?.tags || [];
   const available = computed(() => projectInterfaceTags(w.project() || {}));
@@ -56,7 +57,7 @@ export function RequestTags(p: { w: Workspace }) {
         paddingHorizontal: 4,
         borderWidth: 1,
         borderRadius: cornerRadius,
-        borderColor: opened() ? colors().blue : colors().edge,
+        borderColor: opened() || focused() ? colors().blue : colors().edge,
         backgroundColor: colors().bg,
       }}
     >
@@ -81,8 +82,11 @@ export function RequestTags(p: { w: Workspace }) {
         placeholder={tags().length ? "" : caption("请输入或选择标签")}
         value={query()}
         maxLength={100}
-        cell
-        focus={() => opened.set(true)}
+        focus={() => {
+          focused.set(true);
+          opened.set(true);
+        }}
+        blur={() => focused.set(false)}
         press={() => opened.set(true)}
         cancel={close}
         submit={() => add(typed() || suggestions()[0])}
@@ -96,6 +100,8 @@ export function RequestTags(p: { w: Workspace }) {
           minWidth: 0,
           height: 30,
           paddingHorizontal: 6,
+          borderWidth: 0,
+          backgroundColor: "transparent",
         }}
       />
       <DropdownPopover

@@ -107,7 +107,7 @@ export function RequestActionRows(p: {
             label={items().length + " 条声明式操作（先于本阶段 JavaScript）"}
             expanded={!p.collapsed}
             icon={p.collapsed ? "chevron-right" : "chevron-down"}
-            style={{ alignSelf: "flex-start" }}
+            style={{ alignSelf: "flex-start", maxWidth: "100%" }}
             onPress={p.collapse}
           />
         )}
@@ -228,8 +228,8 @@ export function RequestActionRows(p: {
                           style={{
                             ...row,
                             minHeight: 29,
-                            gap: 12,
-                            flexWrap: narrow() ? "wrap" : "nowrap",
+                            gap: 10,
+                            flexWrap: "wrap",
                           }}
                         >
                           <Toggle
@@ -243,15 +243,18 @@ export function RequestActionRows(p: {
                             color={
                               colorScheme() === "dark" ? "#efb870" : "#995113"
                             }
-                            style={{ width: 42 }}
+                            style={{ minWidth: 36, flexShrink: 0 }}
                           >
                             等待
                           </Label>
                           <View
                             style={{
                               ...row,
-                              width: narrow() ? 128 : 218,
-                              minWidth: 0,
+                              flexGrow: 1,
+                              flexShrink: 1,
+                              flexBasis: narrow() ? 120 : 180,
+                              minWidth: 110,
+                              maxWidth: 218,
                               gap: 6,
                             }}
                           >

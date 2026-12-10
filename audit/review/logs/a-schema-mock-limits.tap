@@ -1,0 +1,22 @@
+✔ field glob matching supports bounded stars, questions, classes, negation and alternatives (1.6283ms)
+✔ field mock generation is seeded, type-aware and preserves explicit schema examples (2.8149ms)
+✔ field rules are ordered, opt-in builtins and bounded data expressions never execute code (0.5886ms)
+✔ schema-based Mock and request sample API share field rules while explicit responses retain priority (489.3046ms)
+✔ field matching enforces per-pattern size, combined token count and a shared exact step budget (25.7927ms)
+✔ editing an imported model preserves its identity and folder and updates its linked component (2.4152ms)
+✔ invalid model edits are atomic and new models can explicitly select a valid folder (0.3703ms)
+✔ duplicate model names are rejected atomically while editing the same model remains valid (0.3321ms)
+✔ name, identifier and UTF-8 schema limits reject without changing either collection (5.8846ms)
+✔ editing keeps caller, dictionary and linked component schema trees independent (0.2393ms)
+✔ JSON example inference preserves structure and example without inventing required fields (1.7757ms)
+✔ JSON inference retains heterogeneous array alternatives and safe literal property names (0.2258ms)
+✔ JSON inference rejects unsafe numbers and bounded-input violations without truncation (1.0495ms)
+✔ JSON inference accepts each exact structural limit and rejects the next input (2.2591ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1010.2478

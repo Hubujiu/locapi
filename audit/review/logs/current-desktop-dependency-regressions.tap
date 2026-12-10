@@ -1,0 +1,38 @@
+✔ postgres: SDK HTTP cancellation closes native driver sockets, isolates projects and survives restart without grants (3736.7685ms)
+✔ postgres: actual SDK stdio child cancels a native API and does not inherit grants on restart (2768.7585ms)
+✔ postgres: stdio EOF closes native driver socket and saves cancelled flow before process exit (2660.2762ms)
+✔ mysql: SDK HTTP cancellation closes native driver sockets, isolates projects and survives restart without grants (3580.6521ms)
+✔ mysql: actual SDK stdio child cancels a native API and does not inherit grants on restart (2899.2314ms)
+✔ mysql: stdio EOF closes native driver socket and saves cancelled flow before process exit (2631.6712ms)
+✔ official stdio SDK keeps one challenge socket, deduplicates and EOF persists terminal history (1269.578ms)
+✔ stdio exposes WebSocket only with both startup grants (3290.2594ms)
+✔ two stdio processes have separate five-slot pools and cannot read each other's operations (2489.9431ms)
+✔ HTTP token rotation and permission reduction do not revoke independent stdio startup grants (1206.4296ms)
+✔ real Socket.IO lost incoming ack HTTP response recovers by exact local receipt without retransmission (512.4239ms)
+✔ bounded official Socket.IO polling supports namespace auth, binary ack and clean shutdown (67.4601ms)
+✔ bounded polling upgrades once through official Engine.IO and keeps TLS verification (154.9025ms)
+✔ polling refuses redirects without forwarding credentials or connecting the redirected destination (13.9201ms)
+✔ polling stops oversized chunked responses while reading instead of buffering their full body (53.3418ms)
+✔ polling saved definitions execute through fixed plans and restore without transport secrets (1010.2565ms)
+✔ polling cancels pending handshake requests and refuses protocol-control query/header overrides (22.5773ms)
+✔ polling rejects oversized declarations, invalid UTF-8, unsolicited compression and HTTP denial without fallback (48.8422ms)
+✔ polling acquisition pool is bounded and cancelling transports releases every pending request (6.9118ms)
+✔ malformed Engine.IO handshake cannot hang or crash the client process (138.1686ms)
+✔ WebSocket transport applies the same malformed-handshake guard before upstream processing (138.6189ms)
+✔ Engine.IO handshake guards validate metadata and clamp only the client payload budget (0.6725ms)
+✔ Socket.IO real namespace auth, bounded WebSocket transport, event and binary acknowledgments close without shared state (49.3088ms)
+✔ Socket.IO timeout retains uncertain outcome and never retries; server-requested ack is explicit and one-use (157.7798ms)
+✔ Socket.IO rejects insecure overrides, reserved events, oversized data and failed authentication truthfully (26.9136ms)
+✔ Socket.IO HTTP project APIs persist definitions and final evidence, isolate projects and retry storage only (1283.0031ms)
+✔ Socket.IO enforces active limits, explicit watch filters and bounded retained history (93.3954ms)
+✔ Socket.IO preserves TLS verification and mTLS, drops closed transports and bounds received frames (44.2502ms)
+✔ Socket.IO cumulative budget closes the transport and preserves explicit bounded truncation (159.4555ms)
+✔ throwing incoming ack callback records unknown and consumes ID without replay (13.619ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19349.4599

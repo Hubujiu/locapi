@@ -1,0 +1,453 @@
+{
+  "sourceCommit": "d3b193c8c51c163dc6741a674a01ed8cc3af2115",
+  "status": "all indexed source reviewed with evidence blockers",
+  "currentReview": {
+    "inventory": "audit/inventory.tsv",
+    "progressAndBlockers": "audit/review/progress.json",
+    "perBatch": "audit/review/batches.tsv",
+    "verificationLogs": "audit/review/verification.tsv",
+    "perSpan": "audit/review/batches/*.jsonl.gz",
+    "originalSourceIndex": "audit/claims.jsonl.gz",
+    "additionalOriginalSourceLines": "audit/review/supplemental.jsonl.gz",
+    "combinedOriginalTextAndDecisions": "test-results/context-audit-59989da973/final/claim-review.jsonl.gz",
+    "blockedOriginalTextAndMissingEvidence": "test-results/context-audit-59989da973/final/blocked-claims.tsv",
+    "exportVerificationLog": "audit/review/logs/followup-export-receipt.json",
+    "resumedFrom": "audit/review/pause.json",
+    "verifiedRetirements": "audit/review/logs/retired-files.json",
+    "exportWithOriginalText": "python audit/claims.py --export audit-claims-export.jsonl",
+    "verify": "python audit/claims.py --verify",
+    "files": 540,
+    "primarySpans": 33984,
+    "primaryResolved": 33968,
+    "primaryBlocked": 16,
+    "supplementalSpans": 2142,
+    "supplementalResolved": 2142,
+    "supplementalBlocked": 0,
+    "unreviewed": 0,
+    "retiredDocuments": 200,
+    "retiredDocumentGitBytes": 1100212,
+    "removedPublicTrackedFiles": 287
+  },
+  "resumedValidation": {
+    "coreRegression": {
+      "log": "audit/review/logs/resumed-windows-core.log",
+      "platform": "Windows x64",
+      "tests": 6950,
+      "passed": 6925,
+      "failed": 0,
+      "skipped": 25,
+      "scope": "Full core run before the default-project bootstrap change."
+    },
+    "afterDefaultProjectBootstrap": {
+      "coreLog": "audit/review/logs/resumed-integrated-after-bootstrap.tap",
+      "corePassed": 55,
+      "coreSkipped": 3,
+      "nativeLog": "audit/review/logs/resumed-native-after-bootstrap.log",
+      "nativePassed": 215,
+      "portableLog": "audit/review/logs/resumed-portable-after-bootstrap.log",
+      "portableReceipt": "audit/review/logs/resumed-portable-after-bootstrap-receipt.json",
+      "portableFilesVerified": 18363
+    },
+    "afterResponseDraftGuard": {
+      "nativeLog": "audit/review/logs/resumed-native-after-response-draft.log",
+      "nativePassed": 217,
+      "portableLog": "audit/review/logs/resumed-portable-after-response-draft.log",
+      "portableReceipt": "audit/review/logs/resumed-portable-after-response-draft-receipt.json",
+      "portableFilesVerified": 18363,
+      "scope": "Completed before the SSE MCP tool-description adjustment."
+    },
+    "targetedContracts": {
+      "runtimeRowsPassed": 468,
+      "runtimeRowsLog": "audit/review/logs/resumed-runtime-row-ownership-and-bounds.tap",
+      "journalProgressAndDiagnosticsPassed": 124,
+      "journalProgressAndDiagnosticsLog": "audit/review/logs/resumed-checkpoint-real-failstop-and-diagnostics.tap",
+      "downloadVerifierPassed": 21,
+      "downloadVerifierLog": "audit/review/logs/resumed-portable-stream-bounds-and-paths.log",
+      "downloadVerifierMutation": "audit/review/logs/resumed-portable-windows-reparse-red.log"
+    },
+    "latestCandidate": {
+      "nativeLog": "audit/review/logs/resumed-native-final-candidate.log",
+      "nativePassed": 221,
+      "nativeTypeCheckLog": "audit/review/logs/resumed-native-check-final.log",
+      "portableLog": "audit/review/logs/resumed-exact-final-package.log",
+      "portableReceipt": "audit/review/logs/resumed-exact-final-package-receipt.json",
+      "portableFilesVerified": 18363,
+      "sharedScopeLog": "audit/review/logs/resumed-shared-scope-entrypoints-green.tap",
+      "sharedScopePassed": 10,
+      "legacyEnvironmentAndSwaggerLog": "audit/review/logs/resumed-swagger-and-legacy-env-final.tap",
+      "legacyEnvironmentAndSwaggerPassed": 46,
+      "selectedEnvironmentLog": "audit/review/logs/resumed-selected-environment-owners.tap",
+      "selectedEnvironmentPassed": 36,
+      "portablePythonLog": "audit/review/logs/resumed-portable-all-python.log",
+      "portablePythonTests": 106,
+      "portablePythonSkipped": 17,
+      "brokenHumanMarkdownLinks": 0
+    }
+  },
+  "ablation": {
+    "task": "Preserve literal extension values during OpenAPI 3.0 export while normalizing real x-prefixed definitions, enforcing traversal limits and returning detached output.",
+    "workers": "gpt-6.2-sol",
+    "judges": "gpt-6.2-astra",
+    "decisionRule": "Begin at C, compare B and then A. Retain a larger set only for a median increase of at least 2/10.",
+    "conditions": {
+      "A": {
+        "files": 411,
+        "bytes": 3169247,
+        "totals": [
+          10,
+          10,
+          10
+        ],
+        "median": 10,
+        "distinctDocumentNamesListed": 28,
+        "treatmentFilesOpened": 0
+      },
+      "B": {
+        "files": 2,
+        "bytes": 4508,
+        "totals": [
+          10,
+          10,
+          10
+        ],
+        "median": 10,
+        "distinctDocumentNamesListed": 1,
+        "treatmentFilesOpened": 0
+      },
+      "C": {
+        "files": 0,
+        "bytes": 0,
+        "totals": [
+          10,
+          10,
+          10
+        ],
+        "median": 10,
+        "distinctDocumentNamesListed": 0,
+        "treatmentFilesOpened": 0
+      }
+    },
+    "selected": "C",
+    "judging": "Eight registered probe groups on compiled ESM and two binary points from an independent model seeing the anonymous diff and bundle. Strip Git metadata and condition information. Each registered probe has been replayed from the archived bundles.",
+    "infrastructure": "All nine initial CLI shell runs failed before producing edits. An adapter was registered before any replacement run or scoring. It exposed filenames and returned requested file contents to fresh isolated model sessions. Four built-in skill descriptions were present in every system context. No installed skill body or treatment document was opened.",
+    "scope": "One task, three runs per condition and a ceiling score. No document content entered the successful trials. Filename exposure varied. Measured changes concern on-demand availability. Per-document causal effects, forced reading, release tasks and human operating guides are unmeasured.",
+    "supplemental": {
+      "wideExtensionMaps": "One candidate in every condition bypassed the 50,000-entry limit.",
+      "candidateTests": "All nine candidate tests failed on the original code. One B test and one C test still failed on their own candidate due to assuming aliases inside one detached output are independent.",
+      "permanentRegression": "tests/openapi-extension-containers.test.mjs"
+    },
+    "files": {
+      "registration": "audit/ablation/registration.json",
+      "methodAmendment": "audit/ablation/adapter-registration.json",
+      "perReplicateAndUnopenedPaths": "audit/ablation/scorecard.json",
+      "blindPacketsAndTranscripts": "audit/ablation/blind-evidence.zip",
+      "registrationCommitsAndConditionTrees": "audit/ablation/git-evidence.zip",
+      "offlineReplay": "python -X utf8 audit/ablation/verify.py"
+    }
+  },
+  "initialScreeningSnapshot": {
+    "sourceCommit": "d3b193c8c51c163dc6741a674a01ed8cc3af2115",
+    "sourceEdits": {
+      "initialModifiedOrUntrackedFilesBackedUp": 41,
+      "backup": "test-results/context-audit-59989da973/pre-audit-edits.zip",
+      "backupSHA256": "c5cfbe181f50035ed35e2ae8ccbbe0d270bd17b84a08af2653174f30b327d051",
+      "retiredPublicEntriesRemoved": 22,
+      "unrelatedPreAuditEditsInArchive": 19
+    },
+    "inventory": {
+      "file": "audit/inventory.tsv",
+      "files": 540,
+      "gitBytes": 7637433,
+      "checkoutBytes": 7773112,
+      "initialFileRoles": {
+        "executable policy": 10,
+        "repository guidance": 404,
+        "legal or upstream": 14,
+        "operator guide": 5,
+        "evidence or machine data": 103,
+        "fixture provenance": 2,
+        "test data": 1,
+        "executable input": 1
+      },
+      "fileDisposition": {
+        "retained": 23,
+        "updated": 8,
+        "retired (baseline blob retained in Git)": 508,
+        "moved to src/licenses/markdown-packages.txt": 1
+      },
+      "firstPartyProseFiles": 411,
+      "repoInstructionFiles": {
+        "AGENTS.md": 0,
+        "SKILL.md": 0,
+        "Cursor": 0
+      },
+      "externalUserInstruction": {
+        "path": "D:/Data/.codex/RTK.md",
+        "bytes": 554,
+        "includedInTreatment": false,
+        "purpose": "Host command-output wrapper and operator judgment about rerunning a command when its output is unusable."
+      }
+    },
+    "claims": {
+      "index": "audit/claims.jsonl.gz",
+      "expandedReport": "test-results/context-audit-59989da973/full-claims.jsonl",
+      "spans": 33984,
+      "labels": {
+        "descriptive": 25745,
+        "enforceable": 7272,
+        "judgment": 967
+      },
+      "evidence": {
+        "source history": 21283,
+        "related test": 4956,
+        "co-changed test": 2556,
+        "named file": 374,
+        "checked": 82,
+        "superseded": 2,
+        "retired UI": 1,
+        "snapshot value": 4730
+      },
+      "method": "Split first-party prose into sentence, list and table-cell spans outside inline code. Exclude headings, separators, fenced examples, legal text, raw evidence files and executable configuration. Classify by wording, references and source history, with targeted review of actual assertions. Descriptive marks candidates for restating code, types or recorded facts. Enforceable marks candidate obligations. Judgment marks candidate choices.",
+      "limits": "Span classifications are heuristic. A filename, a co-change, a related test or a past run provides traceability. Directly checked entries have a separate status. The audit does not establish complete semantic coverage.",
+      "guidanceEnforcement": {
+        "candidates": 5160,
+        "withDirectEvidence": 80,
+        "pending": 5080,
+        "originalFilesWithPending": 378,
+        "pendingEvidence": {
+          "source history": 824,
+          "related test": 1676,
+          "co-changed test": 2556,
+          "named file": 24
+        },
+        "retention": "Unverified active candidate clauses have their exact original text retained in the compressed structured inventory. They remain open. Reading this queue needs no historic Git objects."
+      },
+      "commands": [
+        "python -X utf8 audit/claims.py --verify",
+        "python -X utf8 audit/claims.py --pending",
+        "python -X utf8 audit/claims.py docs/ADR-NATIVE-RESPONSE-ASSERTIONS.md --pending",
+        "python -X utf8 audit/claims.py --export <new-output.jsonl>"
+      ]
+    },
+    "disposition": {
+      "repositoryGuidanceRemoved": 404,
+      "extraRootInstructionsOrRepositorySkills": 0,
+      "humanOperatorFiles": [
+        "README.md",
+        "docs/ENTERPRISE-DATABASE-PREVIEW.md",
+        "docs/PORTABLE-QUICKSTART.md",
+        "docs/WINDOWS-RELEASE.md",
+        "native/dameng/README.md"
+      ],
+      "otherPreservedMaterial": "Fixture provenance, licenses and executable rules remain available.",
+      "browserWorkbench": {
+        "publicRemoved": true,
+        "formerTrackedPublicFiles": 287,
+        "retainedSharedJSModules": 138,
+        "readerAssets": [
+          "src/share-reader/document-share-reader.css",
+          "src/share-reader/document-share-reader.js"
+        ],
+        "removed": "General static-file server, browser workbench, dedicated browser build and CI job, corresponding UI fixtures and obsolete maintenance scripts.",
+        "retained": "Native desktop, local API, MCP, scoped documentation shares and offline document export. Historical Windows installer fixture recognition stays in place."
+      },
+      "enforcedExamples": [
+        "tests/ci-audit.test.mjs",
+        "tests/document-share.test.mjs",
+        "tests/portable-integrity.test.mjs",
+        "tests/openapi-extension-containers.test.mjs",
+        "tests/scoped-export-model.test.mjs",
+        "tests/protocol-definition-edit.test.mjs"
+      ],
+      "staleClaims": [
+        {
+          "document": "docs/ADR-BOOLEAN-SCHEMA-FIDELITY.md",
+          "claim": "Numeric exclusive bounds are rejected.",
+          "currentEvidence": "tests/openapi31-schema-export.test.mjs:135"
+        },
+        {
+          "document": "docs/ADR-NATIVE-RESPONSE-ASSERTIONS.md",
+          "claim": "regularmatch is rejected.",
+          "currentEvidence": "tests/native-regularmatch-assertions.test.mjs:56"
+        }
+      ]
+    },
+    "validation": {
+      "platform": "Windows x64",
+      "node": "24.22.3",
+      "core": {
+        "tests": 6825,
+        "pass": 6800,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 25
+      },
+      "coreCommand": "node --test --test-concurrency=4 tests/*.test.mjs",
+      "additionalFocusedChecks": {
+        "pass": 18,
+        "skip": 5,
+        "fail": 0,
+        "notes": "Includes retained domain tests, share routing and the final license check. Counts overlap the root run."
+      },
+      "nativeComponentTests": {
+        "passed": 141,
+        "failed": 0
+      },
+      "desktopHostTests": {
+        "passed": 6,
+        "failed": 0
+      },
+      "pythonPortable": {
+        "run": 104,
+        "skipped": 17,
+        "failed": 0
+      },
+      "portablePackage": {
+        "files": 18358,
+        "links": 0,
+        "apiAndShareSmoke": "passed",
+        "licenseBytesMatchedSources": true,
+        "built": "Windows portable package",
+        "installer": "not built"
+      },
+      "sandboxVendorFilesRegeneratedAndMatched": 22,
+      "formatAndSyntax": "passed",
+      "nativeLive": {
+        "journeysPassed": 6,
+        "journeysFailed": 1,
+        "realPeerTraffic": "passed",
+        "savedProjectShareProtocolReceipts": "passed",
+        "savedDictionaryReceipt": "failed after UI failure",
+        "observed": "Escape left the new model field visible. The same dictionary assertion failed in the pre-audit checkout when isolated. The original combined journey timed out at 30 seconds before reaching that assertion. The split keeps the individual scenario deadlines and assertions."
+      },
+      "ciScope": "Local Windows validation. Hosted Linux/macOS, remote database and installer release workflows were not run."
+    },
+    "localValidationLogs": {
+      "core.tap": "d44bd8bd04fd1ecabedea2142f27c35872db1a7a9cd60070d003da6a0149db87",
+      "native-components.log": "fda7ed8dd2b3bf85883abcd4ca7332f902806af106d048dcc6862041706209e1",
+      "native-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native-live.tap": "ec07e3f4a92262196b42a850fa16a65f7670574ce860df36685167f5ed01a06f",
+      "original-native-live.log": "8e6ac055803af2ad81d93e4c54924ab97e36097f2348fcddcf31d6d28919257e",
+      "original-dictionary-isolated.log": "6746e4886a99227ef09962475ab0623ae4e7287d9c4b3aad71da0e2c1da8fa1a",
+      "desktop-host.log": "cc556aed8cf4cb237110a4a7e24d7630c59067e93926bcc65c9126d0846e0612",
+      "portable-python.log": "d55a67cb87e2a29af199144969f645014d7fadd3dcde887ddf6d038d83b07dff",
+      "windows-package.log": "f54a876ae4052e8a08de4536ce999c2eb3e61fd4d96115f03c12b42aeb500cc0",
+      "packaged-smoke.log": "7ad2f3ffa3e5541fb965a44195b32a61882d5e579e7912d3940577f77092ac46",
+      "sandbox-rebuild.log": "62140472ecac0ee82e4046cfb90bb05f5302a2a2d723ca48cabacbb964eb3bff",
+      "source-format.log": "f0886849c81fe6e7419baf5bd4e303723273f04b171c5867fd396baebd343ad5",
+      "final-contracts.log": "114102ceb1c27a3380c25df694106ac3692b464b85d6b995958f2fbbb114fc1e",
+      "retained-models.log": "f8d06fdf2ec8a8333ec7cc2940fb33fecb4ef7b57497bc8923203df0c7b70252",
+      "ablation-replay.log": "5c6029b6e3059088de2cdb6bc831bcbb0550fe626160f64a31c4e72b6e86566c"
+    }
+  },
+  "blockerFollowup": {
+    "initialBlockers": 1249,
+    "resolvedInFollowup": 65,
+    "blockersWithIndividualInput": 16,
+    "remainingToReview": 0,
+    "byScope": {
+      "current": 16
+    },
+    "batchLog": "audit/review/followup-batches.tsv",
+    "verificationLog": "audit/review/verification.tsv",
+    "checklist": "test-results/context-audit-59989da973/final/blocked-claims.tsv",
+    "newContracts": {
+      "deliveryIndex": "audit/review/logs/followup-delivery-index.tap",
+      "documentShareTokenRotation": "audit/review/logs/followup-document-share-rotation.tap",
+      "documentShareRotationMutation": "audit/review/logs/followup-document-share-rotation-red.log",
+      "nativeGrpcDefinitionSave": "audit/review/logs/followup-native-grpc-cas.log",
+      "nativeGrpcLegacyGuardMutation": "audit/review/logs/followup-native-grpc-legacy-guard-red.log",
+      "targetedCore": "audit/review/logs/followup-core-final.tap",
+      "nativeSuite": "audit/review/logs/followup-native-full.log",
+      "nativeTestsPassed": 222,
+      "nativeTypecheck": "audit/review/logs/followup-native-typecheck.log"
+    },
+    "releaseEvidence": "audit/review/logs/current-acceptance-ci.json",
+    "retiredFromBlockerFollowup": {
+      "historical": 1152,
+      "productDecisions": 6,
+      "optionalCandidates": 10
+    },
+    "latestCurrentClosed": 7,
+    "currentAcceptanceInputs": "audit/review/current-acceptance-inputs.md",
+    "currentAcceptanceExecution": {
+      "batch": "F09",
+      "rechecked": 18,
+      "closed": 0,
+      "awaitingEvidence": 8,
+      "deferred": 10,
+      "desktop": {
+        "remaining": 7,
+        "version": "0.1.1",
+        "ciRun": 47237947450,
+        "attempt": 2,
+        "conclusion": "failure",
+        "ciJobs": {
+          "success": 39,
+          "failure": 5,
+          "skipped": 1
+        },
+        "terminalReceipt": "audit/review/logs/current-desktop-ci-attempt2.json",
+        "localDependencyRegressionsPassed": 30,
+        "localLockedSourceRepair": "audit/review/logs/current-desktop-locked-source-repair.log"
+      },
+      "sqlServer": {
+        "remaining": 1,
+        "span": "512:2411:2428",
+        "version": "SQL Server 2022 CU22",
+        "realGate": "awaiting-fixture",
+        "environment": "audit/review/logs/current-sqlserver-revocation-environment.json",
+        "providerRegressionsPassed": 18,
+        "optInRejectedMissingConfig": true
+      }
+    },
+    "sqlServerInFlightRevocation": {
+      "batch": "F10",
+      "closed": 1,
+      "span": "512:2411:2428",
+      "version": "16.0.4225.2",
+      "client": "Windows x64 / Node 24.22.3",
+      "server": "SQL Server 2022 CU22 Developer, Linux amd64, ephemeral Docker",
+      "receipt": {
+        "sessionId": 81,
+        "elapsedBeforeRevokeMs": 120,
+        "serverGoneAfterMs": 22,
+        "connectionAttempts": 1
+      },
+      "positive": "audit/review/logs/followup-sqlserver-real-revocation.tap",
+      "negative": "audit/review/logs/followup-sqlserver-real-no-revoke-negative.tap"
+    },
+    "desktopFollowupExecution": {
+      "batch": "F13",
+      "pr": 452,
+      "commit": "8732b16abd79baa3857ccbc1a6ba309999b20ebb",
+      "changedPaths": [
+        "package-lock.json",
+        "package.json"
+      ],
+      "prCiRun": 47461904943,
+      "failedPrAttempt": 1,
+      "prRetry": 2,
+      "remainingDesktop": 6,
+      "remainingActive": 6,
+      "deferredRelease": 10,
+      "protectedMerge": "78755923fbd4e2e4ec7ff841c80f51925e106102",
+      "protectedTree": "ee218fc9cf083dbd59920bc8cdb1dcdbf9c2b46d",
+      "mainRun": 47465518797,
+      "mainCiState": "success",
+      "prRetryConclusion": "success",
+      "mainAttempt": 1,
+      "mainJobCounts": {
+        "success": 47
+      },
+      "packagedPlatforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "scenarioIndex": "audit/review/logs/followup-desktop-main-scenario-index.json",
+      "indexedScenarios": 13,
+      "closedDesktopSpan": "342:9853:9902"
+    }
+  }
+}

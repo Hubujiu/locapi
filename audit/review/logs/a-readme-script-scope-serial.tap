@@ -1,0 +1,14 @@
+✔ explicit recursive mode inherits ancestors with nearest overrides and disabled masks (2.9236ms)
+✔ existing projects remain exact-scoped and frozen snapshots never gain ancestors (0.5815ms)
+✔ recursive scopes reach HTTP in order while snapshots remain frozen (1521.7762ms)
+✔ shared script sources are frozen for debug/cases but never implicitly added to plans (6.4001ms)
+✔ shared callbacks finish in explicit project-folder-interface order and post source is not interpolated (2298.9775ms)
+✔ shared script settings reject unknown operations and oversized combined phase before HTTP (2.5043ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4965.9459

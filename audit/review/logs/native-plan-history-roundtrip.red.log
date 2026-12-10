@@ -1,0 +1,10 @@
+✓ bundled tests\workbench-fixture.tsx (2425913 B in 307.8 ms)
+✗ tests\workbench.test.tsx › plan history discards a held refresh after returning to the same tab (540ms)
+    expected false to be true
+    at <anonymous> (tests/workbench.test.tsx:8512:66)
+    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "AI执行计划", "手动编排接口步骤，执行后查看报告；AI 可通过已授权的 MCP 连接协助操作。", "执行计划", "执行记录", "刷新执行记录", "为避免本地文件过大，执行记录仅保留最近 50 条", "来源未知", "业务流程执行 · late-history", "1/1/2026, 8:00:00 AM", "通过", "已刷新已保存记录"
+✗ tests\workbench.test.tsx › plan history discards a held refresh after returning to the same workspace (90ms)
+    expected false to be true
+    at <anonymous> (tests/workbench.test.tsx:8512:66)
+    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "AI执行计划", "手动编排接口步骤，执行后查看报告；AI 可通过已授权的 MCP 连接协助操作。", "执行计划", "执行记录", "刷新执行记录", "为避免本地文件过大，执行记录仅保留最近 50 条", "来源未知", "业务流程执行 · late-history", "1/1/2026, 8:00:00 AM", "通过", "已刷新已保存记录"
+error 2 tests: 0 passed, 2 failed (712ms)

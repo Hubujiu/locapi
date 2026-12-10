@@ -1,0 +1,4 @@
+Started isolated PostgreSQL on a random loopback port
+postgres verifyNativeDatabaseFlow passed
+postgres verifyNativeImportHTTPFlow passed
+postgres verifyNativeDatabaseScopes passed

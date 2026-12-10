@@ -1,4 +1,6 @@
 import { randomUUID as id } from "node:crypto";
+import { validateSystemHeaders } from "./shared/global-parameters.js";
+import { validateProjectWaits } from "./shared/project-operations.js";
 import { validateGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
 import { validateCookieObjectRequest } from "./openapi-cookie-objects.mjs";
 import { validateHeaderObjectRequest } from "./openapi-header-objects.mjs";
@@ -43,6 +45,7 @@ import { normalizeInterfaceTags } from "./shared/resource-view.js";
 import { validateAuth } from "./shared/auth-model.js";
 
 export function normalizeRequest(r = {}) {
+  validateSystemHeaders(r.systemHeaders);
   const rawPolicy = postmanRawBodyPolicy(r);
   const editorVersion = graphQLEditorVersion(r);
   const namedQueries = normalizeGraphQLNamedQueries(r);
@@ -111,6 +114,8 @@ export function normalizeRequest(r = {}) {
       throw Error(key + " 必须是对象数组");
   }
   validateHTTPPreWaitDefinition(r);
+  validateProjectWaits(r.before);
+  validateProjectWaits(r.after);
   validateQueryArrayRequest(r);
   validateHeaderObjectRequest(r);
   validateCookieObjectRequest(r);
@@ -161,6 +166,9 @@ export function normalizeRequest(r = {}) {
     serviceId: String(r.serviceId || ""),
     serviceSnapshot: r.serviceSnapshot === true,
     parametersSnapshot: r.parametersSnapshot === true,
+    ...(r.systemHeaders === undefined
+      ? {}
+      : { systemHeaders: { ...r.systemHeaders } }),
     authSnapshot: r.authSnapshot === true,
     sharedScriptsSnapshot: r.sharedScriptsSnapshot === true,
     inheritSharedScripts: r.inheritSharedScripts !== false,

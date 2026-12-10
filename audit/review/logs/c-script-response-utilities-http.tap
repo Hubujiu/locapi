@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: bounded callback HTTP scripts complete before variable persistence and retain subrequest evidence
+ok 1 - bounded callback HTTP scripts complete before variable persistence and retain subrequest evidence
+  ---
+  duration_ms: 529.4961
+  type: 'test'
+  ...
+# Subtest: network permission is absent in pure function scripts and unsupported APIs fail without sending
+ok 2 - network permission is absent in pure function scripts and unsupported APIs fail without sending
+  ---
+  duration_ms: 1925.9822
+  type: 'test'
+  ...
+# Subtest: script HTTP callback failures do not become successful plans
+ok 3 - script HTTP callback failures do not become successful plans
+  ---
+  duration_ms: 1365.3246
+  type: 'test'
+  ...
+# Subtest: script HTTP cancellation aborts in-flight work
+ok 4 - script HTTP cancellation aborts in-flight work
+  ---
+  duration_ms: 491.5537
+  type: 'test'
+  ...
+# Subtest: script HTTP request count, response size and callback compute remain bounded
+ok 5 - script HTTP request count, response size and callback compute remain bounded
+  ---
+  duration_ms: 2020.6885
+  type: 'test'
+  ...
+# Subtest: callback assertions await brokered HTTP without losing registration order
+ok 6 - callback assertions await brokered HTTP without losing registration order
+  ---
+  duration_ms: 398.866
+  type: 'test'
+  ...
+# Subtest: Promise HTTP and async callback scripts preserve actual subrequest evidence
+ok 7 - Promise HTTP and async callback scripts preserve actual subrequest evidence
+  ---
+  duration_ms: 1180.8672
+  type: 'test'
+  ...
+# Subtest: rejected root scripts fail before waiting for unrelated pending HTTP
+ok 8 - rejected root scripts fail before waiting for unrelated pending HTTP
+  ---
+  duration_ms: 410.1927
+  type: 'test'
+  ...
+# Subtest: Apipost response uses parsed JSON and keyed headers/cookies while Postman keeps callable readers
+ok 9 - Apipost response uses parsed JSON and keyed headers/cookies while Postman keeps callable readers
+  ---
+  duration_ms: 499.3408
+  type: 'test'
+  ...
+# Subtest: bounded response assertion chains record positive negative and unsupported checks accurately
+ok 10 - bounded response assertion chains record positive negative and unsupported checks accurately
+  ---
+  duration_ms: 443.8772
+  type: 'test'
+  ...
+# Subtest: missing responses and malformed JSON do not create false successful checks
+ok 11 - missing responses and malformed JSON do not create false successful checks
+  ---
+  duration_ms: 990.3727
+  type: 'test'
+  ...
+# Subtest: response assertions use real HTTP evidence and a mismatch fails the plan
+ok 12 - response assertions use real HTTP evidence and a mismatch fails the plan
+  ---
+  duration_ms: 1158.4807
+  type: 'test'
+  ...
+# Subtest: jsonBody checks JSON validity, own nested paths and deep values without silent no-ops
+ok 13 - jsonBody checks JSON validity, own nested paths and deep values without silent no-ops
+  ---
+  duration_ms: 541.7704
+  type: 'test'
+  ...
+# Subtest: jsonBody guards malformed data, missing response, invalid arity and excessive paths
+ok 14 - jsonBody guards malformed data, missing response, invalid arity and excessive paths
+  ---
+  duration_ms: 1361.7459
+  type: 'test'
+  ...
+# Subtest: responseSize exposes recorded bytes, including zero, without inventing missing measurements
+ok 15 - responseSize exposes recorded bytes, including zero, without inventing missing measurements
+  ---
+  duration_ms: 1326.6471
+  type: 'test'
+  ...
+# Subtest: responseSize measures HTTP body bytes in main and callback responses, not UTF-16 text or headers
+ok 16 - responseSize measures HTTP body bytes in main and callback responses, not UTF-16 text or headers
+  ---
+  duration_ms: 812.2537
+  type: 'test'
+  ...
+# Subtest: isolated lodash moment and uuid expose useful globals and exact aliases
+ok 17 - isolated lodash moment and uuid expose useful globals and exact aliases
+  ---
+  duration_ms: 536.2207
+  type: 'test'
+  ...
+# Subtest: utility timers and templates retain completion and isolation boundaries
+ok 18 - utility timers and templates retain completion and isolation boundaries
+  ---
+  duration_ms: 1633.5344
+  type: 'test'
+  ...
+# Subtest: script output cap counts UTF-8 bytes rather than JavaScript code units
+ok 19 - script output cap counts UTF-8 bytes rather than JavaScript code units
+  ---
+  duration_ms: 469.1676
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9017.361

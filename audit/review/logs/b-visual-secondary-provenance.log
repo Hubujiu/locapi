@@ -1,0 +1,11 @@
+Original implementation and capture helper identity.
+3699e1905e3c2dd3df667412b79c6a7a72da29f3 275dc6f52230d19303beb389a60f8fb377b9e209 Align additional Workbench screens to native Apipost visual references
+3202f64884fabfbb31c4116c52d8adace472a07b
+3d712b9f945205c9ee06cce7401d915b7a69833e
+Original raw paired screenshot set is absent from the known current test-results/dist roots.
+context-audit-59989da973
+enterprise-vendor-mx65ip2a
+windows-44296180-mx610v8u
+Current native layout 264px panel and owned empty environment initialization.
+desktop/native-ui/ProjectEnvironment.tsx:100:          mode === "environment" && !env ? {} : variables(env) || {},
+desktop/native-ui/Plans.tsx:445:                    width: compact() ? undefined : 264,

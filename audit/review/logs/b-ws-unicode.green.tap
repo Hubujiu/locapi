@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: HTTP WebSocket service binds owner/project/epoch and deduplicates real challenge-response
+ok 1 - HTTP WebSocket service binds owner/project/epoch and deduplicates real challenge-response
+  ---
+  duration_ms: 57.6768
+  type: 'test'
+  ...
+# Subtest: pending start reserves operation before store read and disposal prevents late network admission
+ok 2 - pending start reserves operation before store read and disposal prevents late network admission
+  ---
+  duration_ms: 3.8017
+  type: 'test'
+  ...
+# Subtest: unconfirmed send rejects concurrency; terminal unknown and late callback never replay
+ok 3 - unconfirmed send rejects concurrency; terminal unknown and late callback never replay
+  ---
+  duration_ms: 9.139
+  type: 'test'
+  ...
+# Subtest: explicit lease renewal is bounded; reads do not renew and expired sockets cannot revive
+ok 4 - explicit lease renewal is bounded; reads do not renew and expired sockets cannot revive
+  ---
+  duration_ms: 15.0983
+  type: 'test'
+  ...
+# Subtest: renew cannot extend the fifteen-minute absolute bound and event pages stay bounded
+ok 5 - renew cannot extend the fifteen-minute absolute bound and event pages stay bounded
+  ---
+  duration_ms: 17.414
+  type: 'test'
+  ...
+# Subtest: short lease physically closes without polling or another tool call
+ok 6 - short lease physically closes without polling or another tool call
+  ---
+  duration_ms: 86.7622
+  type: 'test'
+  ...
+# Subtest: MCP and owner connections consume the same five-slot pool; full ledger never evicts replay protection
+ok 7 - MCP and owner connections consume the same five-slot pool; full ledger never evicts replay protection
+  ---
+  duration_ms: 25.0703
+  type: 'test'
+  ...
+# Subtest: stop and ownership disposal drain pending evidence without claiming storage success or resending
+ok 8 - stop and ownership disposal drain pending evidence without claiming storage success or resending
+  ---
+  duration_ms: 30.8389
+  type: 'test'
+  ...
+# Subtest: project revocation drains matching evidence and pending start without closing another project
+ok 9 - project revocation drains matching evidence and pending start without closing another project
+  ---
+  duration_ms: 35.6056
+  type: 'test'
+  ...
+# Subtest: unknown definitions, script behavior, gRPC and temporary targets make no connections
+ok 10 - unknown definitions, script behavior, gRPC and temporary targets make no connections
+  ---
+  duration_ms: 2.5375
+  type: 'test'
+  ...
+# Subtest: malformed, oversized and non-text messages are rejected before ledger or network submission
+ok 11 - malformed, oversized and non-text messages are rejected before ledger or network submission
+  ---
+  duration_ms: 28.9356
+  type: 'test'
+  ...
+# Subtest: project revocation skips discarded saved history and still closes and drains live connections
+ok 12 - project revocation skips discarded saved history and still closes and drains live connections
+  ---
+  duration_ms: 21.7037
+  type: 'test'
+  ...
+# Subtest: a saved default remains unsent, explicit empty text is sent, and received binary and Unicode pages retain their evidence
+ok 13 - a saved default remains unsent, explicit empty text is sent, and received binary and Unicode pages retain their evidence
+  ---
+  duration_ms: 19.9918
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 858.1731

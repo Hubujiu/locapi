@@ -1,0 +1,2 @@
+tests/case-run-admission.test.ts(87,24): error TS2339: Property 'toBeInstanceOf' does not exist on type 'Expectation'.
+error type check failed (exit code: 1)

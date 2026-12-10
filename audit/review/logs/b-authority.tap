@@ -1,0 +1,292 @@
+TAP version 13
+# Subtest: owner disable cannot be overwritten by an older canonical create completion
+ok 1 - owner disable cannot be overwritten by an older canonical create completion
+  ---
+  duration_ms: 520.6516
+  type: 'test'
+  ...
+# Subtest: owner rotate cannot be overwritten by an older canonical create completion
+ok 2 - owner rotate cannot be overwritten by an older canonical create completion
+  ---
+  duration_ms: 558.3497
+  type: 'test'
+  ...
+# Subtest: owner forget cannot be overwritten by an older canonical create completion
+ok 3 - owner forget cannot be overwritten by an older canonical create completion
+  ---
+  duration_ms: 457.6075
+  type: 'test'
+  ...
+# Subtest: queued archive rejects stale owner grants, preserves unrelated create and survives restart
+ok 4 - queued archive rejects stale owner grants, preserves unrelated create and survives restart
+  ---
+  duration_ms: 895.3997
+  type: 'test'
+  ...
+# Subtest: failed reduction stays denied while failed expansion preserves prior policy
+ok 5 - failed reduction stays denied while failed expansion preserves prior policy
+  ---
+  duration_ms: 334.7391
+  type: 'test'
+  ...
+# Subtest: native in-flight creation survives unrelated archive but never owner replacement or restart
+ok 6 - native in-flight creation survives unrelated archive but never owner replacement or restart
+  ---
+  duration_ms: 1106.5904
+  type: 'test'
+  ...
+# Subtest: queued archive and delayed old create cannot undo an immediate project reduction
+ok 7 - queued archive and delayed old create cannot undo an immediate project reduction
+  ---
+  duration_ms: 751.3876
+  type: 'test'
+  ...
+# Subtest: an admitted auxiliary filesystem write precedes disable, rotation and forgetting
+ok 8 - an admitted auxiliary filesystem write precedes disable, rotation and forgetting
+  ---
+  duration_ms: 52.3985
+  type: 'test'
+  ...
+# Subtest: old auxiliary queued behind owner is skipped; current same-policy creates are preserved
+ok 9 - old auxiliary queued behind owner is skipped; current same-policy creates are preserved
+  ---
+  duration_ms: 15.055
+  type: 'test'
+  ...
+# Subtest: failed real rename leaves memory unchanged, cleans temporary file and queue recovers
+ok 10 - failed real rename leaves memory unchanged, cleans temporary file and queue recovers
+  ---
+  duration_ms: 18.1093
+  type: 'test'
+  ...
+# Subtest: pre-write failure preserves prior durable bytes and FIFO owner publication recovers
+ok 11 - pre-write failure preserves prior durable bytes and FIFO owner publication recovers
+  ---
+  duration_ms: 19.6872
+  type: 'test'
+  ...
+# Subtest: MCP-only database grants use real SQLite and official SDK across revoke, rotate, project change and restart
+ok 12 - MCP-only database grants use real SQLite and official SDK across revoke, rotate, project change and restart
+  ---
+  duration_ms: 9939.6753
+  type: 'test'
+  ...
+# Subtest: MCP grant epochs reject stale registration and discard in-flight results
+ok 13 - MCP grant epochs reject stale registration and discard in-flight results
+  ---
+  duration_ms: 149.1681
+  type: 'test'
+  ...
+# Subtest: official SDK cancellation stays session-scoped and persists server-side terminal evidence
+ok 14 - official SDK cancellation stays session-scoped and persists server-side terminal evidence
+  ---
+  duration_ms: 4971.2074
+  type: 'test'
+  ...
+# Subtest: successive reductions supersede old publication and persist their intersection
+ok 15 - successive reductions supersede old publication and persist their intersection
+  ---
+  duration_ms: 424.5891
+  type: 'test'
+  ...
+# Subtest: owner disable fences before actual project lock releases the older publication
+ok 16 - owner disable fences before actual project lock releases the older publication
+  ---
+  duration_ms: 316.4414
+  type: 'test'
+  ...
+# Subtest: owner write fences before actual project lock releases the older publication
+ok 17 - owner write fences before actual project lock releases the older publication
+  ---
+  duration_ms: 306.2137
+  type: 'test'
+  ...
+# Subtest: owner execute fences before actual project lock releases the older publication
+ok 18 - owner execute fences before actual project lock releases the older publication
+  ---
+  duration_ms: 287.5698
+  type: 'test'
+  ...
+# Subtest: owner projects fences before actual project lock releases the older publication
+ok 19 - owner projects fences before actual project lock releases the older publication
+  ---
+  duration_ms: 279.0961
+  type: 'test'
+  ...
+# Subtest: partial MCP and owner bodies cannot cross a later revocation fence
+ok 20 - partial MCP and owner bodies cannot cross a later revocation fence
+  ---
+  duration_ms: 134.5626
+  type: 'test'
+  ...
+# Subtest: finite policy states admit only strict capability and project attenuation
+ok 21 - finite policy states admit only strict capability and project attenuation
+  ---
+  duration_ms: 7.8535
+  type: 'test'
+  ...
+# Subtest: invalid, mixed, retention and rotation inputs never acquire a partial fence
+ok 22 - invalid, mixed, retention and rotation inputs never acquire a partial fence
+  ---
+  duration_ms: 1.4053
+  type: 'test'
+  ...
+# Subtest: older publication cannot regrant after a fence at entry
+ok 23 - older publication cannot regrant after a fence at entry
+  ---
+  duration_ms: 1.5418
+  type: 'test'
+  ...
+# Subtest: older publication cannot regrant after a fence at validation
+ok 24 - older publication cannot regrant after a fence at validation
+  ---
+  duration_ms: 0.4679
+  type: 'test'
+  ...
+# Subtest: older publication cannot regrant after a fence at write
+ok 25 - older publication cannot regrant after a fence at write
+  ---
+  duration_ms: 0.2468
+  type: 'test'
+  ...
+# Subtest: normal owner FIFO is not superseded by ordinary policy replacements
+ok 26 - normal owner FIFO is not superseded by ordinary policy replacements
+  ---
+  duration_ms: 0.2845
+  type: 'test'
+  ...
+# Subtest: archive removals and newer reductions survive old create identity and save completion
+ok 27 - archive removals and newer reductions survive old create identity and save completion
+  ---
+  duration_ms: 0.4805
+  type: 'test'
+  ...
+# Subtest: official SDK stdio owner grant cancels a native Mongo API, closes its real driver socket and saves fresh history
+ok 28 - official SDK stdio owner grant cancels a native Mongo API, closes its real driver socket and saves fresh history
+  ---
+  duration_ms: 5263.5623
+  type: 'test'
+  ...
+# Subtest: raw stdio EOF with owner grant terminates the native Mongo worker and persists a cancelled plan before exit
+ok 29 - raw stdio EOF with owner grant terminates the native Mongo worker and persists a cancelled plan before exit
+  ---
+  duration_ms: 4629.0721
+  type: 'test'
+  ...
+# Subtest: startup grants reuse CLI connection maps with real SQLite, project isolation, copied allowlist and deterministic close
+ok 30 - startup grants reuse CLI connection maps with real SQLite, project isolation, copied allowlist and deterministic close
+  ---
+  duration_ms: 328.8377
+  type: 'test'
+  ...
+# Subtest: equal aliases in different explicitly granted projects remain project scoped
+ok 31 - equal aliases in different explicitly granted projects remain project scoped
+  ---
+  duration_ms: 338.4212
+  type: 'test'
+  ...
+# Subtest: owner file is read once, never watched; deletion keeps current grants, new load needs an explicit file
+ok 32 - owner file is read once, never watched; deletion keeps current grants, new load needs an explicit file
+  ---
+  duration_ms: 574.3559
+  type: 'test'
+  ...
+# Subtest: permission and allowlist validation precedes any credential file read
+ok 33 - permission and allowlist validation precedes any credential file read
+  ---
+  duration_ms: 33.3396
+  type: 'test'
+  ...
+# Subtest: strict UTF-8 JSON rejects duplicate escaped keys, dangerous map keys, invalid grammar and depth
+ok 34 - strict UTF-8 JSON rejects duplicate escaped keys, dangerous map keys, invalid grammar and depth
+  ---
+  duration_ms: 184.9332
+  type: 'test'
+  ...
+# Subtest: strict envelope and explicit config preflight rejects mixed batches before any registration or resolution
+ok 35 - strict envelope and explicit config preflight rejects mixed batches before any registration or resolution
+  ---
+  duration_ms: 380.6078
+  type: 'test'
+  ...
+# Subtest: native bindings require unique current source and matching type, Mongo authSource, SSH pin and complete batch preflight
+ok 36 - native bindings require unique current source and matching type, Mongo authSource, SSH pin and complete batch preflight
+  ---
+  duration_ms: 124.9747
+  type: 'test'
+  ...
+# Subtest: native UUID remapping retains dynamic current catalog checks before any network use
+ok 37 - native UUID remapping retains dynamic current catalog checks before any network use
+  ---
+  duration_ms: 43.2903
+  type: 'test'
+  ...
+# Subtest: resolution and registration failures are redacted and rollback the entire unpublished batch
+ok 38 - resolution and registration failures are redacted and rollback the entire unpublished batch
+  ---
+  duration_ms: 46.4405
+  type: 'test'
+  ...
+# Subtest: 20-grant total cap spans projects, accepts its boundary and rejects over-limit batches before registration
+ok 39 - 20-grant total cap spans projects, accepts its boundary and rejects over-limit batches before registration
+  ---
+  duration_ms: 54.2572
+  type: 'test'
+  ...
+# Subtest: exact 1MiB file is accepted without unbounded reads and read errors still close the file
+ok 40 - exact 1MiB file is accepted without unbounded reads and read errors still close the file
+  ---
+  duration_ms: 44.7986
+  type: 'test'
+  ...
+# Subtest: explicit configs never merge project credentials or expand environment-like strings
+ok 41 - explicit configs never merge project credentials or expand environment-like strings
+  ---
+  duration_ms: 54.937
+  type: 'test'
+  ...
+# Subtest: real filesystem rejects directories, oversized files, symlinks, FIFOs and permissive POSIX modes without opening them
+ok 42 - real filesystem rejects directories, oversized files, symlinks, FIFOs and permissive POSIX modes without opening them
+  ---
+  duration_ms: 53.9273
+  type: 'test'
+  ...
+# Subtest: real file replacement between lstat and open is rejected and its FD is closed
+ok 43 - real file replacement between lstat and open is rejected and its FD is closed
+  ---
+  duration_ms: 53.6628
+  type: 'test'
+  ...
+# Subtest: real mid-read same-size mutation, growth and pathname replacement are rejected with bounded reads and FD cleanup
+ok 44 - real mid-read same-size mutation, growth and pathname replacement are rejected with bounded reads and FD cleanup
+  ---
+  duration_ms: 70.5293
+  type: 'test'
+  ...
+# Subtest: stdio argument parsing requires explicit file authority and rejects ambiguous arguments
+ok 45 - stdio argument parsing requires explicit file authority and rejects ambiguous arguments
+  ---
+  duration_ms: 3.8481
+  type: 'test'
+  ...
+# Subtest: official SDK stdio explicit SQLite grant runs through HTTP and persistence without leaking or crossing projects
+ok 46 - official SDK stdio explicit SQLite grant runs through HTTP and persistence without leaking or crossing projects
+  ---
+  duration_ms: 11763.2153
+  type: 'test'
+  ...
+# Subtest: stdio startup grant failure exits with only redacted stderr before reading protocol
+ok 47 - stdio startup grant failure exits with only redacted stderr before reading protocol
+  ---
+  duration_ms: 1287.6753
+  type: 'test'
+  ...
+1..47
+# tests 47
+# suites 0
+# pass 47
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32612.3745

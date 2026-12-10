@@ -1,0 +1,29 @@
+{
+  "run": 40356149275,
+  "attempt": 1,
+  "head": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+  "url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40356149275/job/121689038749",
+  "conclusion": "failure",
+  "sha256": "54d530995e9e5221b089ffa76d518557ced7da493d095b696d4d4a0571ba9b3a",
+  "member": "8_core (windows-latest).txt",
+  "observed": {
+    "timestamp": "2026-10-26T16:12:16.4545825Z",
+    "completedStage": {
+      "activityBudgetMs": 250,
+      "fakerCalls": 600,
+      "compatibilityMs": 71,
+      "userScriptMs": 114,
+      "fakerLoadMs": 57,
+      "activityMs": 184
+    },
+    "failedStage": {
+      "activityBudgetMs": 66,
+      "fakerCalls": 107,
+      "compatibilityMs": 13,
+      "userScriptMs": 59,
+      "fakerLoadMs": 41
+    },
+    "expectedCase": "最多1000次",
+    "sampleZeroBased": 1
+  }
+}

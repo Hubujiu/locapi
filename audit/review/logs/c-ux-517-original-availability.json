@@ -1,0 +1,903 @@
+{
+  "sourceSpanDocument": "docs/visual/APIPOST-UX-ACCEPTANCE.md",
+  "handoffCommit": "556a04a206f77cd20a0f371baf411d69dc5c1668",
+  "handoffTree": "cad30129c8fb0bf2b1805cbc17b5a79b118c2cd7",
+  "expectedRoots": {
+    "dist/apipost-followup-2026-12-02": false,
+    "dist/apipost-completion-2026-12-02": false
+  },
+  "searchedRoots": [
+    "D:\\Workspace\\local-api-workbench\\dist",
+    "D:\\Workspace\\local-api-workbench\\audit\\review\\logs",
+    "C:\\Users\\Hubujiu\\AppData\\Local\\Temp\\workbench-semantic-review-20261204"
+  ],
+  "exactNamedInputs": {
+    "apipost-file-preview-browser.log": {
+      "ordinals": [
+        529
+      ],
+      "matches": []
+    },
+    "apipost-file-preview-core.log": {
+      "ordinals": [
+        529
+      ],
+      "matches": []
+    },
+    "apipost-file-preview-desktop.log": {
+      "ordinals": [
+        529
+      ],
+      "matches": []
+    },
+    "body-json-preference-wire.jsonl": {
+      "ordinals": [
+        437
+      ],
+      "matches": []
+    },
+    "current-accepted-desktop-smoke.log": {
+      "ordinals": [
+        549
+      ],
+      "matches": []
+    },
+    "current-accepted-desktop-source.log": {
+      "ordinals": [
+        549
+      ],
+      "matches": []
+    },
+    "current-protocol-and-import-regression.log": {
+      "ordinals": [
+        554
+      ],
+      "matches": []
+    },
+    "environment-binding-wire.jsonl": {
+      "ordinals": [
+        435
+      ],
+      "matches": []
+    },
+    "final-model-desktop-smoke.log": {
+      "ordinals": [
+        521
+      ],
+      "matches": []
+    },
+    "final-serial-node.log": {
+      "ordinals": [
+        554
+      ],
+      "matches": []
+    },
+    "graphql-cache-export-browser.log": {
+      "ordinals": [
+        534
+      ],
+      "matches": []
+    },
+    "graphql-cache-export-desktop.log": {
+      "ordinals": [
+        534
+      ],
+      "matches": []
+    },
+    "graphql-fields-desktop.log": {
+      "ordinals": [
+        532
+      ],
+      "matches": []
+    },
+    "graphql-native-cache-core.log": {
+      "ordinals": [
+        529
+      ],
+      "matches": []
+    },
+    "grpc-advanced-metadata-browser-final.log": {
+      "ordinals": [
+        525
+      ],
+      "matches": []
+    },
+    "grpc-advanced-metadata-desktop-final.log": {
+      "ordinals": [
+        525
+      ],
+      "matches": []
+    },
+    "grpc-advanced-metadata-final-core.log": {
+      "ordinals": [
+        525
+      ],
+      "matches": []
+    },
+    "grpc-advanced-metadata-wire.jsonl": {
+      "ordinals": [
+        463
+      ],
+      "matches": []
+    },
+    "grpc-metadata-core.log": {
+      "ordinals": [
+        523
+      ],
+      "matches": []
+    },
+    "grpc-metadata-export-browser.log": {
+      "ordinals": [
+        523
+      ],
+      "matches": []
+    },
+    "grpc-metadata-export-desktop.log": {
+      "ordinals": [
+        523
+      ],
+      "matches": []
+    },
+    "json-script-wire.jsonl": {
+      "ordinals": [
+        504
+      ],
+      "matches": []
+    },
+    "json-wire.jsonl": {
+      "ordinals": [
+        504
+      ],
+      "matches": []
+    },
+    "last-focused-node.log": {
+      "ordinals": [
+        521
+      ],
+      "matches": []
+    },
+    "latest-full-node.log": {
+      "ordinals": [
+        517
+      ],
+      "matches": []
+    },
+    "models-and-directory-focused-node.log": {
+      "ordinals": [
+        539
+      ],
+      "matches": []
+    },
+    "mysql-ssh-native-key-wire.jsonl": {
+      "ordinals": [
+        481
+      ],
+      "matches": []
+    },
+    "mysql-ssh-native-wire.jsonl": {
+      "ordinals": [
+        481
+      ],
+      "matches": []
+    },
+    "native-advanced-socketio-readback.json": {
+      "ordinals": [
+        473
+      ],
+      "matches": []
+    },
+    "native-advanced-workbench-readback.json": {
+      "ordinals": [
+        473
+      ],
+      "matches": []
+    },
+    "native-completion-native-grpc-bidi-unsupported.png": {
+      "ordinals": [
+        479
+      ],
+      "matches": []
+    },
+    "native-completion-native-grpc-client-stream-ui.png": {
+      "ordinals": [
+        479
+      ],
+      "matches": []
+    },
+    "native-completion-native-grpc-stream-cancelled.png": {
+      "ordinals": [
+        479
+      ],
+      "matches": []
+    },
+    "native-completion-native-grpc-watch-received.png": {
+      "ordinals": [
+        479
+      ],
+      "matches": []
+    },
+    "native-completion-portable-grpc-native-wire-small.png": {
+      "ordinals": [
+        477
+      ],
+      "matches": []
+    },
+    "native-composition-readback.json": {
+      "ordinals": [
+        473
+      ],
+      "matches": []
+    },
+    "native-composition-samples.json": {
+      "ordinals": [
+        473
+      ],
+      "matches": []
+    },
+    "native-graphql-cache-workbench-return.json": {
+      "ordinals": [
+        471
+      ],
+      "matches": []
+    },
+    "native-graphql-native-example-before-cancel.png": {
+      "ordinals": [
+        467
+      ],
+      "matches": []
+    },
+    "native-graphql-native-schema-fetched.png": {
+      "ordinals": [
+        467
+      ],
+      "matches": []
+    },
+    "native-graphql-native-selected-argument.png": {
+      "ordinals": [
+        469
+      ],
+      "matches": []
+    },
+    "native-graphql-workbench-return-open.png": {
+      "ordinals": [
+        471
+      ],
+      "matches": []
+    },
+    "native-graphql-workbench-return-second-query.png": {
+      "ordinals": [
+        471
+      ],
+      "matches": []
+    },
+    "native-grpc-advanced-metadata-readback.json": {
+      "ordinals": [
+        463
+      ],
+      "matches": []
+    },
+    "native-grpc-advanced-workbench-return.json": {
+      "ordinals": [
+        463
+      ],
+      "matches": []
+    },
+    "native-grpc-metadata-cancelled-close.png": {
+      "ordinals": [
+        461
+      ],
+      "matches": []
+    },
+    "native-grpc-metadata-return.json": {
+      "ordinals": [
+        461
+      ],
+      "matches": []
+    },
+    "native-grpc-metadata-save-and-close.png": {
+      "ordinals": [
+        461
+      ],
+      "matches": []
+    },
+    "native-grpc-native-advanced-metadata-reordered.png": {
+      "ordinals": [
+        463
+      ],
+      "matches": []
+    },
+    "native-grpc-native-response-after-real-reply.png": {
+      "ordinals": [
+        465
+      ],
+      "matches": []
+    },
+    "native-grpc-response-readback.json": {
+      "ordinals": [
+        465
+      ],
+      "matches": []
+    },
+    "native-grpc-saved-wire.png": {
+      "ordinals": [
+        459
+      ],
+      "matches": []
+    },
+    "native-json-preference-precise-off-unchanged.png": {
+      "ordinals": [
+        437
+      ],
+      "matches": []
+    },
+    "native-json-preference-precise-on-unchanged.png": {
+      "ordinals": [
+        437
+      ],
+      "matches": []
+    },
+    "native-linked-model-clean-export.json": {
+      "ordinals": [
+        475
+      ],
+      "matches": []
+    },
+    "native-listener-desktop-clipboard-restored.png": {
+      "ordinals": [
+        439
+      ],
+      "matches": []
+    },
+    "native-listener-native-self-import-preview.png": {
+      "ordinals": [
+        493
+      ],
+      "matches": []
+    },
+    "native-listener-native-self-import-result.png": {
+      "ordinals": [
+        493
+      ],
+      "matches": []
+    },
+    "native-model-clean-desktop.log": {
+      "ordinals": [
+        475
+      ],
+      "matches": []
+    },
+    "native-model-clean-subset.log": {
+      "ordinals": [
+        475
+      ],
+      "matches": []
+    },
+    "native-portable-grpc-readback.json": {
+      "ordinals": [
+        477
+      ],
+      "matches": []
+    },
+    "native-project-binding-native-alternate-address.png": {
+      "ordinals": [
+        435
+      ],
+      "matches": []
+    },
+    "native-project-binding-native-default-address.png": {
+      "ordinals": [
+        435
+      ],
+      "matches": []
+    },
+    "native-project-config-native-description-saved.png": {
+      "ordinals": [
+        433
+      ],
+      "matches": []
+    },
+    "native-project-config-native-name-saved.png": {
+      "ordinals": [
+        433
+      ],
+      "matches": []
+    },
+    "native-same-folder-native-move-second.png": {
+      "ordinals": [
+        429
+      ],
+      "matches": []
+    },
+    "native-same-name-project-export.json": {
+      "ordinals": [
+        431
+      ],
+      "matches": []
+    },
+    "native-slow-stream-wire.jsonl": {
+      "ordinals": [
+        479
+      ],
+      "matches": []
+    },
+    "native-socketio-binary-request-modes.json": {
+      "ordinals": [
+        455
+      ],
+      "matches": []
+    },
+    "native-socketio-binary-response-desktop-copy-restored.png": {
+      "ordinals": [
+        443
+      ],
+      "matches": []
+    },
+    "native-socketio-live-switch-settled.png": {
+      "ordinals": [
+        439
+      ],
+      "matches": []
+    },
+    "native-socketio-mock-rule.json": {
+      "ordinals": [
+        447
+      ],
+      "matches": []
+    },
+    "native-socketio-model-default-trial.json": {
+      "ordinals": [
+        451
+      ],
+      "matches": []
+    },
+    "native-socketio-model-hidden-trial.json": {
+      "ordinals": [
+        451
+      ],
+      "matches": []
+    },
+    "native-socketio-model-overrides.json": {
+      "ordinals": [
+        451
+      ],
+      "matches": []
+    },
+    "native-socketio-model-workbench-return.json": {
+      "ordinals": [
+        449
+      ],
+      "matches": []
+    },
+    "native-socketio-native-binary-hexadecimal-wire.png": {
+      "ordinals": [
+        455
+      ],
+      "matches": []
+    },
+    "native-socketio-native-bounded-mock-rule.png": {
+      "ordinals": [
+        447
+      ],
+      "matches": []
+    },
+    "native-socketio-native-model-checked-cancel.png": {
+      "ordinals": [
+        449
+      ],
+      "matches": []
+    },
+    "native-socketio-native-request-generated.png": {
+      "ordinals": [
+        453
+      ],
+      "matches": []
+    },
+    "native-socketio-native-workbench-request-binary-return.png": {
+      "ordinals": [
+        457
+      ],
+      "matches": []
+    },
+    "native-socketio-request-structure.json": {
+      "ordinals": [
+        453
+      ],
+      "matches": []
+    },
+    "native-socketio-response-structure-desktop-copy-restored.png": {
+      "ordinals": [
+        443
+      ],
+      "matches": []
+    },
+    "native-socketio-template-native-wire-case.png": {
+      "ordinals": [
+        441
+      ],
+      "matches": []
+    },
+    "native-socketio-visual-fields-native-readback.png": {
+      "ordinals": [
+        445
+      ],
+      "matches": []
+    },
+    "native-socketio-visual-fields-readback.json": {
+      "ordinals": [
+        445
+      ],
+      "matches": []
+    },
+    "native-socketio-wire-type-input.json": {
+      "ordinals": [
+        455
+      ],
+      "matches": []
+    },
+    "native-socketio-workbench-model-return-linked.png": {
+      "ordinals": [
+        449
+      ],
+      "matches": []
+    },
+    "native-socketio-workbench-request-binary-readback.json": {
+      "ordinals": [
+        457
+      ],
+      "matches": []
+    },
+    "portable-grpc-wire.jsonl": {
+      "ordinals": [
+        477
+      ],
+      "matches": []
+    },
+    "replay-header-assertions.log": {
+      "ordinals": [
+        517
+      ],
+      "matches": []
+    },
+    "replay-mcp-sdk.log": {
+      "ordinals": [
+        517
+      ],
+      "matches": []
+    },
+    "replay-text-and-variable.log": {
+      "ordinals": [
+        517
+      ],
+      "matches": []
+    },
+    "replay-xml-assertions.log": {
+      "ordinals": [
+        517
+      ],
+      "matches": []
+    },
+    "same-name-protocol-ui-smoke-serial.log": {
+      "ordinals": [
+        565
+      ],
+      "matches": []
+    },
+    "send-json-workbench.log": {
+      "ordinals": [
+        437
+      ],
+      "matches": []
+    },
+    "serial-checkpoint-failures-replay.log": {
+      "ordinals": [
+        554
+      ],
+      "matches": []
+    },
+    "serial-expected-expansion-replay.log": {
+      "ordinals": [
+        554
+      ],
+      "matches": []
+    },
+    "serial-mock-quota-replay.log": {
+      "ordinals": [
+        554
+      ],
+      "matches": []
+    },
+    "socketio-examples-export-regression.log": {
+      "ordinals": [
+        557
+      ],
+      "matches": []
+    },
+    "socketio-examples-full-ui-smoke.log": {
+      "ordinals": [
+        557
+      ],
+      "matches": []
+    },
+    "socketio-field-and-request-core.log": {
+      "ordinals": [
+        542
+      ],
+      "matches": []
+    },
+    "socketio-fields-desktop.log": {
+      "ordinals": [
+        532
+      ],
+      "matches": []
+    },
+    "socketio-literal-event-desktop.log": {
+      "ordinals": [
+        441
+      ],
+      "matches": []
+    },
+    "socketio-mock-fields-browser.log": {
+      "ordinals": [
+        536
+      ],
+      "matches": []
+    },
+    "socketio-mock-fields-desktop.log": {
+      "ordinals": [
+        536
+      ],
+      "matches": []
+    },
+    "socketio-model-native-default-desktop.log": {
+      "ordinals": [
+        542
+      ],
+      "matches": []
+    },
+    "socketio-model-native-hidden-desktop.log": {
+      "ordinals": [
+        542
+      ],
+      "matches": []
+    },
+    "socketio-models-browser.log": {
+      "ordinals": [
+        539
+      ],
+      "matches": []
+    },
+    "socketio-models-desktop.log": {
+      "ordinals": [
+        539
+      ],
+      "matches": []
+    },
+    "socketio-native-request-structure-browser.log": {
+      "ordinals": [
+        542
+      ],
+      "matches": []
+    },
+    "socketio-native-request-structure-desktop.log": {
+      "ordinals": [
+        542
+      ],
+      "matches": []
+    },
+    "socketio-native-self-copy-ui.log": {
+      "ordinals": [
+        451
+      ],
+      "matches": []
+    },
+    "socketio-request-binary-browser.log": {
+      "ordinals": [
+        545
+      ],
+      "matches": []
+    },
+    "socketio-request-binary-core.log": {
+      "ordinals": [
+        455,
+        545
+      ],
+      "matches": []
+    },
+    "socketio-request-binary-desktop-replay.log": {
+      "ordinals": [
+        545
+      ],
+      "matches": []
+    },
+    "socketio-request-binary-final-ui-smoke.log": {
+      "ordinals": [
+        545
+      ],
+      "matches": []
+    },
+    "socketio-request-structure-wire.jsonl": {
+      "ordinals": [
+        453,
+        455
+      ],
+      "matches": []
+    },
+    "socketio-response-schema-core.log": {
+      "ordinals": [
+        560
+      ],
+      "matches": []
+    },
+    "socketio-response-schema-native-readback.json": {
+      "ordinals": [
+        443
+      ],
+      "matches": []
+    },
+    "socketio-template-wire.jsonl": {
+      "ordinals": [
+        441
+      ],
+      "matches": []
+    },
+    "workbench-advanced-socketio-desktop.png": {
+      "ordinals": [
+        473
+      ],
+      "matches": []
+    },
+    "workbench-desktop-apipost-file-preview.png": {
+      "ordinals": [
+        431
+      ],
+      "matches": []
+    },
+    "workbench-desktop-graphql-cache.png": {
+      "ordinals": [
+        467
+      ],
+      "matches": []
+    },
+    "workbench-desktop-graphql-field-selection.png": {
+      "ordinals": [
+        469
+      ],
+      "matches": []
+    },
+    "workbench-desktop-grpc-edit-save-reopen.png": {
+      "ordinals": [
+        459
+      ],
+      "matches": []
+    },
+    "workbench-desktop-grpc-metadata.png": {
+      "ordinals": [
+        461
+      ],
+      "matches": []
+    },
+    "workbench-desktop-same-folder-independent-pastes.png": {
+      "ordinals": [
+        429
+      ],
+      "matches": []
+    },
+    "workbench-desktop-socketio-listeners.png": {
+      "ordinals": [
+        439
+      ],
+      "matches": []
+    },
+    "workbench-desktop-socketio-mock-fields.png": {
+      "ordinals": [
+        447
+      ],
+      "matches": []
+    },
+    "workbench-desktop-socketio-model-field-settings.png": {
+      "ordinals": [
+        451
+      ],
+      "matches": []
+    },
+    "workbench-desktop-socketio-model-picker.png": {
+      "ordinals": [
+        449
+      ],
+      "matches": []
+    },
+    "workbench-desktop-socketio-request-structure.png": {
+      "ordinals": [
+        453
+      ],
+      "matches": []
+    },
+    "workbench-desktop-socketio-response-raw.png": {
+      "ordinals": [
+        443
+      ],
+      "matches": []
+    },
+    "workbench-desktop-socketio-visual-fields.png": {
+      "ordinals": [
+        445
+      ],
+      "matches": []
+    },
+    "workbench-goldendb-ssh-live.png": {
+      "ordinals": [
+        481
+      ],
+      "matches": []
+    },
+    "workbench-grpc-request-tab-cancel.log": {
+      "ordinals": [
+        521
+      ],
+      "matches": []
+    },
+    "workbench-grpc-watch-cancelled.png": {
+      "ordinals": [
+        479
+      ],
+      "matches": []
+    },
+    "workbench-model-file-desktop-preview.png": {
+      "ordinals": [
+        475
+      ],
+      "matches": []
+    },
+    "workbench-model-file-protocol-selection.png": {
+      "ordinals": [
+        475
+      ],
+      "matches": []
+    },
+    "workbench-mysql-ssh-key.log": {
+      "ordinals": [
+        481
+      ],
+      "matches": []
+    },
+    "workbench-portable-grpc-export.png": {
+      "ordinals": [
+        477
+      ],
+      "matches": []
+    },
+    "workbench-project-config-saved.png": {
+      "ordinals": [
+        433
+      ],
+      "matches": []
+    },
+    "workbench-same-name-native-file-scope.png": {
+      "ordinals": [
+        431
+      ],
+      "matches": []
+    },
+    "workbench-same-name-native-return-readback.png": {
+      "ordinals": [
+        431
+      ],
+      "matches": []
+    },
+    "workbench-service-binding-addresses.png": {
+      "ordinals": [
+        435
+      ],
+      "matches": []
+    },
+    "workbench-socketio-request-binary-desktop.json": {
+      "ordinals": [
+        457
+      ],
+      "matches": []
+    }
+  },
+  "separateHostedUXCaptureCount": 31,
+  "separateHostedOriginalAvailable": 0,
+  "separateHostedTargetsAtHandoffHead": []
+}

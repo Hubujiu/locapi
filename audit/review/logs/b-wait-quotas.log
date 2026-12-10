@@ -1,0 +1,1 @@
+PASS inclusive 1000 ms, wall deadline 700 ms, 32 active / 100 total timers, zero timer quota, authorized callback during wait

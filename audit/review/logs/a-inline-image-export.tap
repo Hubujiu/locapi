@@ -1,0 +1,11 @@
+✔ offline Markdown embeds bounded PNG images without enabling remote or active images (5.1116ms)
+✔ inline images enforce byte and pixel ceilings and offline export enables data images only (1.3811ms)
+✔ Markdown caps aggregate declared image pixels and resets budget per render (0.4941ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.8134

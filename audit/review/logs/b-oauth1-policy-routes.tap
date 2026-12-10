@@ -1,0 +1,250 @@
+TAP version 13
+# Subtest: root apipost OAuth1 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 1 - root apipost OAuth1 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 7129.9047
+  type: 'test'
+  ...
+# Subtest: root apipost-directory OAuth1 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 2 - root apipost-directory OAuth1 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 7060.0311
+  type: 'test'
+  ...
+# Subtest: native OAuth1 two-format policy roundtrip verifies HMAC/RSA header/query/form, frozen restore/reopen, canonical/native SDK and CLI
+ok 3 - native OAuth1 two-format policy roundtrip verifies HMAC/RSA header/query/form, frozen restore/reopen, canonical/native SDK and CLI
+  ---
+  duration_ms: 6597.8716
+  type: 'test'
+  ...
+# Subtest: native OAuth1 malformed switches/export state reject atomically and wrong credentials are never replayed
+ok 4 - native OAuth1 malformed switches/export state reject atomically and wrong credentials are never replayed
+  ---
+  duration_ms: 5780.7436
+  type: 'test'
+  ...
+# Subtest: native OAuth1 imported policy cancellation persists one signed attempt and stops later steps
+ok 5 - native OAuth1 imported policy cancellation persists one signed attempt and stops later steps
+  ---
+  duration_ms: 813.8118
+  type: 'test'
+  ...
+# Subtest: native OAuth1 explicit four-switch and supported-method matrix roundtrips canonically without signing
+ok 6 - native OAuth1 explicit four-switch and supported-method matrix roundtrips canonically without signing
+  ---
+  duration_ms: 14.6785
+  type: 'test'
+  ...
+# Subtest: native OAuth1 never guesses omitted switches or coerces legacy/dynamic values
+ok 7 - native OAuth1 never guesses omitted switches or coerces legacy/dynamic values
+  ---
+  duration_ms: 1.3599
+  type: 'test'
+  ...
+# Subtest: native OAuth1 string defaults, method/version controls and explicit export policy preserve intended meaning
+ok 8 - native OAuth1 string defaults, method/version controls and explicit export policy preserve intended meaning
+  ---
+  duration_ms: 0.8249
+  type: 'test'
+  ...
+# Subtest: native OAuth1 opaque credentials and templates are preserved without interpolation or key parsing
+ok 9 - native OAuth1 opaque credentials and templates are preserved without interpolation or key parsing
+  ---
+  duration_ms: 0.4836
+  type: 'test'
+  ...
+# Subtest: native OAuth1 fields are strict data and unknown inactive aliases do not disappear
+ok 10 - native OAuth1 fields are strict data and unknown inactive aliases do not disappear
+  ---
+  duration_ms: 1.6698
+  type: 'test'
+  ...
+# Subtest: native OAuth1 descriptor admission never invokes getters or serialization hooks
+ok 11 - native OAuth1 descriptor admission never invokes getters or serialization hooks
+  ---
+  duration_ms: 2.812
+  type: 'test'
+  ...
+# Subtest: native OAuth1 source and canonical UTF-8 caps include defaults and remain inversely exportable
+ok 12 - native OAuth1 source and canonical UTF-8 caps include defaults and remain inversely exportable
+  ---
+  duration_ms: 4.4315
+  type: 'test'
+  ...
+# Subtest: native OAuth1 adapter hooks read only the selected data section
+ok 13 - native OAuth1 adapter hooks read only the selected data section
+  ---
+  duration_ms: 0.7713
+  type: 'test'
+  ...
+# Subtest: native OAuth1 accepts owned null-prototype data and sparse explicit-policy Workbench definitions
+ok 14 - native OAuth1 accepts owned null-prototype data and sparse explicit-policy Workbench definitions
+  ---
+  duration_ms: 0.4774
+  type: 'test'
+  ...
+# Subtest: native OAuth1 export rejects malformed nested policy and excess canonical bytes without mutating frozen inputs
+ok 15 - native OAuth1 export rejects malformed nested policy and excess canonical bytes without mutating frozen inputs
+  ---
+  duration_ms: 1.5245
+  type: 'test'
+  ...
+# Subtest: OAuth1 normalization and raw plan gates reject owned-data violations before cloning, scripts or execution
+ok 16 - OAuth1 normalization and raw plan gates reject owned-data violations before cloning, scripts or execution
+  ---
+  duration_ms: 9.5751
+  type: 'test'
+  ...
+# Subtest: OAuth1 installed normalization source matches the pinned public tag
+ok 17 - OAuth1 installed normalization source matches the pinned public tag
+  ---
+  duration_ms: 8.5957
+  type: 'test'
+  ...
+# Subtest: OAuth1 complete static policy accepts all typed combinations without mutation
+ok 18 - OAuth1 complete static policy accepts all typed combinations without mutation
+  ---
+  duration_ms: 2.5832
+  type: 'test'
+  ...
+# Subtest: OAuth1 static policy rejects partial, extra, null, dynamic and coerced fields
+ok 19 - OAuth1 static policy rejects partial, extra, null, dynamic and coerced fields
+  ---
+  duration_ms: 1.2719
+  type: 'test'
+  ...
+# Subtest: OAuth1 policy descriptors reject hidden, inherited and accessor definitions without invocation
+ok 20 - OAuth1 policy descriptors reject hidden, inherited and accessor definitions without invocation
+  ---
+  duration_ms: 0.3688
+  type: 'test'
+  ...
+# Subtest: shared scopes admit only validated OAuth1 policy and keep existing nested and byte guards
+ok 21 - shared scopes admit only validated OAuth1 policy and keep existing nested and byte guards
+  ---
+  duration_ms: 3.0118
+  type: 'test'
+  ...
+# Subtest: OAuth1 explicit-policy credentials reject hidden/inherited/accessor data before normalization
+ok 22 - OAuth1 explicit-policy credentials reject hidden/inherited/accessor data before normalization
+  ---
+  duration_ms: 0.8582
+  type: 'test'
+  ...
+# Subtest: OAuth1 policy real owner shared/own signing, frozen live edits, backup/restart, canonical SDK and CLI keep exact wire intent
+ok 23 - OAuth1 policy real owner shared/own signing, frozen live edits, backup/restart, canonical SDK and CLI keep exact wire intent
+  ---
+  duration_ms: 3530.2996
+  type: 'test'
+  ...
+# Subtest: OAuth1 static-policy owner save/import/restore/plan/execute rejection is atomic before any wire request
+ok 24 - OAuth1 static-policy owner save/import/restore/plan/execute rejection is atomic before any wire request
+  ---
+  duration_ms: 1256.9989
+  type: 'test'
+  ...
+# Subtest: OAuth1 policy owner cancellation preserves one signed request and stops the later plan step
+ok 25 - OAuth1 policy owner cancellation preserves one signed request and stops the later plan step
+  ---
+  duration_ms: 307.7373
+  type: 'test'
+  ...
+# Subtest: root OAuth1 nested shared policies freeze across live edits, restore/restart and actual stdio SDK execution
+ok 26 - root OAuth1 nested shared policies freeze across live edits, restore/restart and actual stdio SDK execution
+  ---
+  duration_ms: 2653.9516
+  type: 'test'
+  ...
+# Subtest: root OAuth1 nested cancellation stops after the third actually signed request
+ok 27 - root OAuth1 nested cancellation stops after the third actually signed request
+  ---
+  duration_ms: 388.9069
+  type: 'test'
+  ...
+# Subtest: root OAuth1 nested admission rejects malformed policy even beneath disabled groups before cloning or work
+ok 28 - root OAuth1 nested admission rejects malformed policy even beneath disabled groups before cloning or work
+  ---
+  duration_ms: 2.9848
+  type: 'test'
+  ...
+# Subtest: root OAuth1 explicit redirect remains refused before signing transport for all policy placements
+ok 29 - root OAuth1 explicit redirect remains refused before signing transport for all policy placements
+  ---
+  duration_ms: 3.3271
+  type: 'test'
+  ...
+# Subtest: OAuth1 actual HTTP2 TLS query/form/header signatures use exact bytes and retain certificate verification
+ok 30 - OAuth1 actual HTTP2 TLS query/form/header signatures use exact bytes and retain certificate verification
+  ---
+  duration_ms: 66.3304
+  type: 'test'
+  ...
+# Subtest: OAuth1 actual HTTP proxy signs the target query/form and does not follow default redirects
+ok 31 - OAuth1 actual HTTP proxy signs the target query/form and does not follow default redirects
+  ---
+  duration_ms: 18.792
+  type: 'test'
+  ...
+# Subtest: OAuth1 explicit policy HMAC-SHA1 signs actual header, query and form bytes independently
+ok 32 - OAuth1 explicit policy HMAC-SHA1 signs actual header, query and form bytes independently
+  ---
+  duration_ms: 15.0285
+  type: 'test'
+  ...
+# Subtest: OAuth1 explicit policy HMAC-SHA256 signs actual header, query and form bytes independently
+ok 33 - OAuth1 explicit policy HMAC-SHA256 signs actual header, query and form bytes independently
+  ---
+  duration_ms: 8.8298
+  type: 'test'
+  ...
+# Subtest: OAuth1 explicit policy RSA-SHA1 signs actual header, query and form bytes independently
+ok 34 - OAuth1 explicit policy RSA-SHA1 signs actual header, query and form bytes independently
+  ---
+  duration_ms: 22.968
+  type: 'test'
+  ...
+# Subtest: OAuth1 empty core parameters are visible in query/form, omitted when disabled, and ambiguous header empties reject
+ok 35 - OAuth1 empty core parameters are visible in query/form, omitted when disabled, and ambiguous header empties reject
+  ---
+  duration_ms: 2.2739
+  type: 'test'
+  ...
+# Subtest: OAuth1 explicit raw header permits unambiguous ASCII only while encoded header preserves Unicode
+ok 36 - OAuth1 explicit raw header permits unambiguous ASCII only while encoded header preserves Unicode
+  ---
+  duration_ms: 2.1257
+  type: 'test'
+  ...
+# Subtest: OAuth1 policy keeps collision, body-mode, multipart, key and post-append size failures closed
+ok 37 - OAuth1 policy keeps collision, body-mode, multipart, key and post-append size failures closed
+  ---
+  duration_ms: 127.4074
+  type: 'test'
+  ...
+# Subtest: OAuth1 legacy header and new absent-policy request outputs are identical, including Host and IPv6
+ok 38 - OAuth1 legacy header and new absent-policy request outputs are identical, including Host and IPv6
+  ---
+  duration_ms: 1.1468
+  type: 'test'
+  ...
+# Subtest: OAuth1 generated nonce remains cryptographic and each execution signs independently
+ok 39 - OAuth1 generated nonce remains cryptographic and each execution signs independently
+  ---
+  duration_ms: 3.3945
+  type: 'test'
+  ...
+# Subtest: OAuth1 independent verifier rejects altered payloads, missing fields and unparsed header material
+ok 40 - OAuth1 independent verifier rejects altered payloads, missing fields and unparsed header material
+  ---
+  duration_ms: 4.3554
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22564.7355

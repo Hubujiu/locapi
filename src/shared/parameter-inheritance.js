@@ -1,5 +1,6 @@
 import { folderScopePaths } from "./folder-scopes.js";
 import {
+  systemHeaderRows,
   validateFolderParameters,
   validateGlobalParameters,
 } from "./global-parameters.js";
@@ -49,10 +50,14 @@ export function requestParameterInheritance(project, request) {
         { rows: request[kind] || [], activeOverrides: true },
       ]).filter(({ scope }) => scope !== undefined);
   }
-  return globalParameterInheritance(project, request);
+  return globalParameterInheritance(project, request, { display: true });
 }
 
-export function globalParameterInheritance(project, request) {
+export function globalParameterInheritance(
+  project,
+  request,
+  { display = false } = {},
+) {
   if (
     request.parametersSnapshot === true ||
     request.inheritGlobalParameters === false
@@ -60,6 +65,10 @@ export function globalParameterInheritance(project, request) {
     return () => [];
   const settings = project.settings;
   const defaults = validateGlobalParameters(settings?.globalParameters);
+  const system =
+    !display || settings?.nativeInheritance
+      ? []
+      : systemHeaderRows(settings, request.httpVersion);
   const folders = validateFolderParameters(settings?.folderParameters);
   const scopes = folderScopePaths(settings, request.folder);
   const root = scopes.findIndex(
@@ -67,6 +76,7 @@ export function globalParameterInheritance(project, request) {
   );
   return (kind) =>
     mergeParameterLayers(kind, [
+      ...(kind === "headers" ? [{ rows: system, scope: "" }] : []),
       { rows: defaults[kind], scope: "" },
       ...scopes.map((path, index) => ({
         rows: Object.hasOwn(folders, path) ? folders[path][kind] || [] : [],
@@ -74,5 +84,8 @@ export function globalParameterInheritance(project, request) {
         activeOverrides: root >= 0 && index >= root,
       })),
       { rows: request[kind] || [], activeOverrides: root >= 0 },
-    ]).filter(({ scope, row }) => scope !== undefined && row.enabled);
+    ]).filter(
+      ({ scope, row }) =>
+        scope !== undefined && (row.enabled || (display && kind === "headers")),
+    );
 }

@@ -98,3 +98,42 @@ export function workspaceTreeGroups(project, items) {
     root: byFolder.get("") || [],
   };
 }
+
+export function workspaceTreeEntries(project, items) {
+  const model = workspaceTreeGroups(
+    project,
+    items.filter((item) => !item.deletedAt),
+  );
+  const order = project?.settings?.workspaceTreeOrder;
+  const rank = new Map(
+    Array.isArray(order) ? order.map((key, index) => [key, index]) : [],
+  );
+  const unranked = Array.isArray(order) ? order.length : 0;
+  const sorted = (entries) =>
+    entries.sort(
+      (a, b) => (rank.get(a.key) ?? unranked) - (rank.get(b.key) ?? unranked),
+    );
+  const leaf = (item) => ({
+    key: item.kind + "/" + item.id,
+    path: item.folder || "",
+    parent: item.folder || "",
+    name: item.name,
+    item,
+  });
+  const branch = (node, parent) => ({
+    key: "folder/" + node.path,
+    path: node.path,
+    parent,
+    name: node.name,
+    count: model.counts.get(node.path) || 0,
+    children: sorted([
+      ...(model.byFolder.get(node.path) || []).map(leaf),
+      ...node.children.map((child) => branch(child, node.path)),
+    ]),
+  });
+  return sorted([
+    ...model.root.filter((item) => item.kind === "document").map(leaf),
+    ...model.branches.map((node) => branch(node, "")),
+    ...model.root.filter((item) => item.kind !== "document").map(leaf),
+  ]);
+}

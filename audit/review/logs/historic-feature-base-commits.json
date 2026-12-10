@@ -1,0 +1,112 @@
+{
+  "412": {
+    "pull": 173,
+    "cited": "8017694a",
+    "sourceCommit": "8017694ac244b5253e34ed35f2c1aa8bae16ae07",
+    "head": "8017694ac244b5253e34ed35f2c1aa8bae16ae07",
+    "base": "89a3681dca424676ef521c2e4598d3123b890843",
+    "ref": "feat/load-report-classification",
+    "state": "closed",
+    "sourceTree": "b492bc480e4270d3dc51a567d9a870bd05265919",
+    "isAncestor": true
+  },
+  "435": {
+    "pull": 157,
+    "cited": "c462071d",
+    "sourceCommit": "c462071dd822aedf059119151d36e1e9ba9df808",
+    "head": "c462071dd822aedf059119151d36e1e9ba9df808",
+    "base": "7bf3e20d6c4bed00d30621c9f99cad89ed0778ab",
+    "ref": "fix/native-append-legacy-plans",
+    "state": "closed",
+    "sourceTree": "867cfe06afde663673363527e74a2bc8acd163c9",
+    "isAncestor": true
+  },
+  "439": {
+    "pull": 156,
+    "cited": "7bf3e20d",
+    "sourceCommit": "7bf3e20d6c4bed00d30621c9f99cad89ed0778ab",
+    "head": "7bf3e20d6c4bed00d30621c9f99cad89ed0778ab",
+    "base": "846e62416269157e9b8f16b858a9776bbcdfd8ea",
+    "ref": "feat/native-safe-append-20261106",
+    "state": "closed",
+    "sourceTree": "0356f41d6af9f138880a6bbd518b3d54d311f800",
+    "isAncestor": true
+  },
+  "442": {
+    "pull": 155,
+    "cited": "846e6241",
+    "sourceCommit": "846e62416269157e9b8f16b858a9776bbcdfd8ea",
+    "head": "846e62416269157e9b8f16b858a9776bbcdfd8ea",
+    "base": "c9350522a83bd6bb6d1b07170c19402dc17f491f",
+    "ref": "test/desktop-lifecycle-observations",
+    "state": "closed",
+    "sourceTree": "b255946d995724dd81ccd4ca1a3ca5af57e6bd83",
+    "isAncestor": true
+  },
+  "445": {
+    "pull": 165,
+    "cited": "7682c9b",
+    "sourceCommit": null,
+    "head": "068a5f7514299aa6e795fb8a093762b2d6cf5e5b",
+    "base": "c24537538fdbdb7d77c35e1290410f06d79c5242",
+    "ref": "fix/openapi-nullable-source",
+    "state": "closed",
+    "sourceTree": null,
+    "isAncestor": false
+  },
+  "455": {
+    "pull": 161,
+    "cited": "71e2bb69",
+    "sourceCommit": "71e2bb69d912d2b8a5e0952b3e80c273ab9275be",
+    "head": "71e2bb69d912d2b8a5e0952b3e80c273ab9275be",
+    "base": "1f9a6630eee33fca37ec5c0b22aeb9d265086e75",
+    "ref": "fix/openapi-object-header-cookie",
+    "state": "closed",
+    "sourceTree": "65a1d1601f3300fe389314dabd8c478a98493546",
+    "isAncestor": true
+  },
+  "462": {
+    "pull": 160,
+    "cited": "1f9a6630",
+    "sourceCommit": "1f9a6630eee33fca37ec5c0b22aeb9d265086e75",
+    "head": "1f9a6630eee33fca37ec5c0b22aeb9d265086e75",
+    "base": "1d91d3aea2a12b055be9d9236062640866a422cc",
+    "ref": "fix/openapi-scalar-allow-reserved",
+    "state": "closed",
+    "sourceTree": "2cacdf3fce68e56ebdb1038d58c26efe86362336",
+    "isAncestor": true
+  },
+  "467": {
+    "pull": 169,
+    "cited": "7209638a",
+    "sourceCommit": "7209638aede4e5c114355b9dd9fd6dfb72342af3",
+    "head": "7209638aede4e5c114355b9dd9fd6dfb72342af3",
+    "base": "8e00aa35e9cad2deb06927efd43640c443087501",
+    "ref": "fix/parameter-schema-source",
+    "state": "closed",
+    "sourceTree": "8999e72fbf6d9eb32f2d81db3ba926dc3974467e",
+    "isAncestor": true
+  },
+  "472": {
+    "pull": 166,
+    "cited": "d958133a",
+    "sourceCommit": "d958133aab918ecfb6efec8c0267590b9f0cbd3d",
+    "head": "d958133aab918ecfb6efec8c0267590b9f0cbd3d",
+    "base": "068a5f7514299aa6e795fb8a093762b2d6cf5e5b",
+    "ref": "feat/openapi-cookie-object-pairs-pr165",
+    "state": "closed",
+    "sourceTree": "95886bcfe2af81373a8726910dde200015432d47",
+    "isAncestor": true
+  },
+  "477": {
+    "pull": 159,
+    "cited": "1d91d3ae",
+    "sourceCommit": "1d91d3aea2a12b055be9d9236062640866a422cc",
+    "head": "1d91d3aea2a12b055be9d9236062640866a422cc",
+    "base": "83fe11dd0a1b0a1ee30654beb53535480323e5ec",
+    "ref": "fix/import-shutdown-read-drain",
+    "state": "closed",
+    "sourceTree": "cc0c788bb701cf3519c10ea4500e91d7a72ccbd1",
+    "isAncestor": true
+  }
+}

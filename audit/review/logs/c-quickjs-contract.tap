@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: verified compiled WASM is shareable while runtime globals and rejection state remain isolated
+ok 1 - verified compiled WASM is shareable while runtime globals and rejection state remain isolated
+  ---
+  duration_ms: 28.6734
+  type: 'test'
+  ...
+# Subtest: QuickJS accounts actual allocation size and returns to the same count after free
+ok 2 - QuickJS accounts actual allocation size and returns to the same count after free
+  ---
+  duration_ms: 31.2595
+  type: 'test'
+  ...
+# Subtest: reviewed regexp patch identity and manifest source digest fields are consistent
+ok 3 - reviewed regexp patch identity and manifest source digest fields are consistent
+  ---
+  duration_ms: 2.3399
+  type: 'test'
+  ...
+# Subtest: reviewed upstream Unicode Script OOM repair is the separate one-line patch
+ok 4 - reviewed upstream Unicode Script OOM repair is the separate one-line patch
+  ---
+  duration_ms: 1.7281
+  type: 'test'
+  ...
+# Subtest: ordinary regex keeps no-flags UTF-16, coercion, lookaround and backreference behavior
+ok 5 - ordinary regex keeps no-flags UTF-16, coercion, lookaround and backreference behavior
+  ---
+  duration_ms: 56.8493
+  type: 'test'
+  ...
+# Subtest: native rejection tracking sees detached async errors, clears handled rejections and releases contexts
+ok 6 - native rejection tracking sees detached async errors, clears handled rejections and releases contexts
+  ---
+  duration_ms: 31.9794
+  type: 'test'
+  ...
+# Subtest: rejection reporting does not invoke user getters or coercion hooks
+ok 7 - rejection reporting does not invoke user getters or coercion hooks
+  ---
+  duration_ms: 10.3581
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 445.6955

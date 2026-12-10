@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: progress projects only bounded scalar fields and safe relative paths
+ok 1 - progress projects only bounded scalar fields and safe relative paths
+  ---
+  duration_ms: 1.4108
+  type: 'test'
+  ...
+# Subtest: progress caps lines and bytes but drains every remaining event
+ok 2 - progress caps lines and bytes but drains every remaining event
+  ---
+  duration_ms: 152.5593
+  type: 'test'
+  ...
+# Subtest: progress accepts only revalidated worker packets with actual event location
+ok 3 - progress accepts only revalidated worker packets with actual event location
+  ---
+  duration_ms: 0.8098
+  type: 'test'
+  ...
+# Subtest: worker diagnostic rows share the original JSONL cap and full drain
+ok 4 - worker diagnostic rows share the original JSONL cap and full drain
+  ---
+  duration_ms: 153.5043
+  type: 'test'
+  ...
+# Subtest: launcher preserves success and failure with spec TAP and JSONL together
+ok 5 - launcher preserves success and failure with spec TAP and JSONL together
+  ---
+  duration_ms: 411.158
+  type: 'test'
+  ...
+# Subtest: completion is persisted before process exit and cancellation stays nonzero
+ok 6 - completion is persisted before process exit and cancellation stays nonzero
+  ---
+  duration_ms: 110.2634
+  type: 'test'
+  ...
+# Subtest: worker observation preserves the reviewed bounded stage and wall/CPU fields
+ok 7 - worker observation preserves the reviewed bounded stage and wall/CPU fields
+  ---
+  duration_ms: 1.8627
+  type: 'test'
+  ...
+# Subtest: worker observation never invokes proxy traps, Error getters or serialization hooks
+ok 8 - worker observation never invokes proxy traps, Error getters or serialization hooks
+  ---
+  duration_ms: 0.2518
+  type: 'test'
+  ...
+# Subtest: worker observation retains its proxy detector after builtin ESM export synchronization
+ok 9 - worker observation retains its proxy detector after builtin ESM export synchronization
+  ---
+  duration_ms: 0.5402
+  type: 'test'
+  ...
+# Subtest: worker observation captures stringify and emits only null-prototype output
+ok 10 - worker observation captures stringify and emits only null-prototype output
+  ---
+  duration_ms: 0.3053
+  type: 'test'
+  ...
+# Subtest: worker observation bounds graph depth, node count, cycles and packets
+ok 11 - worker observation bounds graph depth, node count, cycles and packets
+  ---
+  duration_ms: 3.3712
+  type: 'test'
+  ...
+# Subtest: worker observation trims an oversized full-schema packet without inventing values
+ok 12 - worker observation trims an oversized full-schema packet without inventing values
+  ---
+  duration_ms: 0.8157
+  type: 'test'
+  ...
+# Subtest: worker observation leaves all original Error descriptors and graph identities untouched
+ok 13 - worker observation leaves all original Error descriptors and graph identities untouched
+  ---
+  duration_ms: 0.4521
+  type: 'test'
+  ...
+# Subtest: worker observation does not use poisoned array iterators, indices or regexp hooks
+ok 14 - worker observation does not use poisoned array iterators, indices or regexp hooks
+  ---
+  duration_ms: 0.4483
+  type: 'test'
+  ...
+# Subtest: worker diagnostic parser rejects unknown, forged and out-of-range packet content
+ok 15 - worker diagnostic parser rejects unknown, forged and out-of-range packet content
+  ---
+  duration_ms: 1.7665
+  type: 'test'
+  ...
+# Subtest: observer guard accepts only an explicit repository test-file main process
+ok 16 - observer guard accepts only an explicit repository test-file main process
+  ---
+  duration_ms: 10.231
+  type: 'test'
+  ...
+# Subtest: core launcher captures pre-IPC worker observations without changing regex failure or success
+ok 17 - core launcher captures pre-IPC worker observations without changing regex failure or success
+  ---
+  duration_ms: 251.9742
+  type: 'test'
+  ...
+# Subtest: nested concurrent observations retain actual declaration location without guessed case identity
+ok 18 - nested concurrent observations retain actual declaration location without guessed case identity
+  ---
+  duration_ms: 202.1711
+  type: 'test'
+  ...
+# Subtest: per-file observation cap does not lose failures or suppress the next file
+ok 19 - per-file observation cap does not lose failures or suppress the next file
+  ---
+  duration_ms: 371.985
+  type: 'test'
+  ...
+# Subtest: inherited preload skips non-test main entries before loading node:test
+ok 20 - inherited preload skips non-test main entries before loading node:test
+  ---
+  duration_ms: 181.4237
+  type: 'test'
+  ...
+# Subtest: missing eligible observer setup leaves original pass and fail outcomes unchanged
+ok 21 - missing eligible observer setup leaves original pass and fail outcomes unchanged
+  ---
+  duration_ms: 120.8992
+  type: 'test'
+  ...
+# Subtest: independent successful rejection run stays exit zero without observations
+ok 22 - independent successful rejection run stays exit zero without observations
+  ---
+  duration_ms: 209.5741
+  type: 'test'
+  ...
+# Subtest: diagnostic emitter failure never replaces the original assertion failure
+ok 23 - diagnostic emitter failure never replaces the original assertion failure
+  ---
+  duration_ms: 200.3589
+  type: 'test'
+  ...
+# Subtest: script result settles only after isolated worker exits and closes message ports
+ok 24 - script result settles only after isolated worker exits and closes message ports
+  ---
+  duration_ms: 4909.1179
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7526.3494

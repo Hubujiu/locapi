@@ -1,0 +1,26 @@
+✔ batch case moves preserve snapshots and unrelated cases (1.4273ms)
+✔ batch deletion keeps folders, other APIs and historical evidence (0.9562ms)
+✔ invalid selections and cross-interface moves do not partially change cases (0.6442ms)
+✔ interface cases are independent editable request snapshots linked to their source (3.1435ms)
+✔ explicit recursive mode inherits ancestors with nearest overrides and disabled masks (2.9765ms)
+✔ existing projects remain exact-scoped and frozen snapshots never gain ancestors (0.5568ms)
+✔ recursive scopes reach HTTP in order while snapshots remain frozen (1554.5523ms)
+✔ project parameters merge without mutating sources, request overrides include disabled rows (4.7859ms)
+✔ global parameters snapshot once; old plans never acquire new defaults (3.7355ms)
+✔ global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data (0.5875ms)
+✔ real HTTP debug, cURL, load, plan and case consume defaults at creation only (1264.1359ms)
+✔ two independent Stores serialize same-revision folder recycle and restore without replay (569.6369ms)
+✔ folder recycle real post-journal disk failure recovers one owner transaction without replay (387.38ms)
+✔ folder restore real post-journal disk failure recovers one owner transaction without replay (411.9292ms)
+✔ native samples http/apipost preserve frozen case graphs through SDK CLI and restored history (2785.0062ms)
+✔ native samples http/apipost-directory preserve frozen case graphs through SDK CLI and restored history (2862.0857ms)
+✔ native samples stdio/apipost preserve frozen case graphs through SDK CLI and restored history (4640.2544ms)
+✔ native samples stdio/apipost-directory preserve frozen case graphs through SDK CLI and restored history (4932.1446ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22781.7424

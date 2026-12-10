@@ -1,0 +1,1720 @@
+TAP version 13
+# Subtest: combined native inheritance guard and imported noauth definition lifecycle
+ok 1 - combined native inheritance guard and imported noauth definition lifecycle
+  ---
+  duration_ms: 965.5131
+  type: 'test'
+  ...
+# Subtest: canonical basic/bearer/API keys project only public mechanisms and reuse definitions
+ok 2 - canonical basic/bearer/API keys project only public mechanisms and reuse definitions
+  ---
+  duration_ms: 2.3419
+  type: 'test'
+  ...
+# Subtest: closed noauth and snapshots override stale security without enabling credentials
+ok 3 - closed noauth and snapshots override stale security without enabling credentials
+  ---
+  duration_ms: 0.2107
+  type: 'test'
+  ...
+# Subtest: untouched imported OR/AND/optional metadata wins over shared runtime overlay
+ok 4 - untouched imported OR/AND/optional metadata wins over shared runtime overlay
+  ---
+  duration_ms: 0.2883
+  type: 'test'
+  ...
+# Subtest: native shared global/folder/recursive/snapshot precedence is reused without project leakage
+ok 5 - native shared global/folder/recursive/snapshot precedence is reused without project leakage
+  ---
+  duration_ms: 1.1067
+  type: 'test'
+  ...
+# Subtest: invalid registries, collisions and unsupported definitions fail without mutation or secret diagnostics
+ok 6 - invalid registries, collisions and unsupported definitions fail without mutation or secret diagnostics
+  ---
+  duration_ms: 0.8703
+  type: 'test'
+  ...
+# Subtest: JWT/ASAP retain legacy names and scheme definitions
+ok 7 - JWT/ASAP retain legacy names and scheme definitions
+  ---
+  duration_ms: 0.2441
+  type: 'test'
+  ...
+# Subtest: closed native scopes, folder none and nonrecursive settings stay isolated and immutable
+ok 8 - closed native scopes, folder none and nonrecursive settings stay isolated and immutable
+  ---
+  duration_ms: 0.446
+  type: 'test'
+  ...
+# Subtest: API Key query names are bounded well-formed public text without controls
+ok 9 - API Key query names are bounded well-formed public text without controls
+  ---
+  duration_ms: 0.2829
+  type: 'test'
+  ...
+# Subtest: new mechanism registry equality ignores key order but rejects extra or changed properties
+ok 10 - new mechanism registry equality ignores key order but rejects extra or changed properties
+  ---
+  duration_ms: 0.5759
+  type: 'test'
+  ...
+# Subtest: preserved native graphs reject before stale metadata or closed noauth can hide inherited inputs
+ok 11 - preserved native graphs reject before stale metadata or closed noauth can hide inherited inputs
+  ---
+  duration_ms: 0.4447
+  type: 'test'
+  ...
+# Subtest: owner auth definitions survive save/restart/backup/reimport; credentials require explicit reconfiguration
+ok 12 - owner auth definitions survive save/restart/backup/reimport; credentials require explicit reconfiguration
+  ---
+  duration_ms: 1265.4477
+  type: 'test'
+  ...
+# Subtest: boolean request schemas survive normalization, import and workbench JSON persistence
+ok 13 - boolean request schemas survive normalization, import and workbench JSON persistence
+  ---
+  duration_ms: 5.5433
+  type: 'test'
+  ...
+# Subtest: local boolean schema references retain their constraints and compatible siblings
+ok 14 - local boolean schema references retain their constraints and compatible siblings
+  ---
+  duration_ms: 0.6781
+  type: 'test'
+  ...
+# Subtest: OpenAPI 3.0 export uses object equivalents instead of weakening boolean request schemas
+ok 15 - OpenAPI 3.0 export uses object equivalents instead of weakening boolean request schemas
+  ---
+  duration_ms: 3.0275
+  type: 'test'
+  ...
+# Subtest: schema conversion follows schema positions, preserving boolean data and permitted additionalProperties
+ok 16 - schema conversion follows schema positions, preserving boolean data and permitted additionalProperties
+  ---
+  duration_ms: 0.6577
+  type: 'test'
+  ...
+# Subtest: OpenAPI parameter, response, component and named callback schemas are converted without touching examples
+ok 17 - OpenAPI parameter, response, component and named callback schemas are converted without touching examples
+  ---
+  duration_ms: 1.7987
+  type: 'test'
+  ...
+# Subtest: form schemas retain forbidden properties and explicit boolean root constraints
+ok 18 - form schemas retain forbidden properties and explicit boolean root constraints
+  ---
+  duration_ms: 1.3597
+  type: 'test'
+  ...
+# Subtest: OpenAPI 3.0 export rejects unsupported schema dialect constructs instead of silently weakening them
+ok 19 - OpenAPI 3.0 export rejects unsupported schema dialect constructs instead of silently weakening them
+  ---
+  duration_ms: 1.5218
+  type: 'test'
+  ...
+# Subtest: schema conversion rejects cyclic/deep inputs with a bounded error and invalid local reference targets
+ok 20 - schema conversion rejects cyclic/deep inputs with a bounded error and invalid local reference targets
+  ---
+  duration_ms: 0.549
+  type: 'test'
+  ...
+# Subtest: real project save, server restart and export retain a forbidden schema without broadening it
+ok 21 - real project save, server restart and export retain a forbidden schema without broadening it
+  ---
+  duration_ms: 467.6282
+  type: 'test'
+  ...
+# Subtest: OAS3 import ignores reserved Content-Type parameters case-insensitively, using only the body media
+ok 22 - OAS3 import ignores reserved Content-Type parameters case-insensitively, using only the body media
+  ---
+  duration_ms: 1.2243
+  type: 'test'
+  ...
+# Subtest: supported body media roundtrip as one Content-Type, never a redundant header parameter
+ok 23 - supported body media roundtrip as one Content-Type, never a redundant header parameter
+  ---
+  duration_ms: 1.064
+  type: 'test'
+  ...
+# Subtest: OpenAPI form export preserves an explicit urlencoded charset media instead of silently resetting it
+ok 24 - OpenAPI form export preserves an explicit urlencoded charset media instead of silently resetting it
+  ---
+  duration_ms: 0.357
+  type: 'test'
+  ...
+# Subtest: disabled Content-Type is not a conflict; multipart retains the generated-boundary contract
+ok 25 - disabled Content-Type is not a conflict; multipart retains the generated-boundary contract
+  ---
+  duration_ms: 0.2282
+  type: 'test'
+  ...
+# Subtest: OpenAPI export rejects duplicate or nonrepresentable explicit Content-Type rather than normalizing away semantics
+ok 26 - OpenAPI export rejects duplicate or nonrepresentable explicit Content-Type rather than normalizing away semantics
+  ---
+  duration_ms: 0.5216
+  type: 'test'
+  ...
+# Subtest: native JSON and directory cannot silently erase Cookie object wire metadata in live or disabled rows
+ok 27 - native JSON and directory cannot silently erase Cookie object wire metadata in live or disabled rows
+  ---
+  duration_ms: 17.1724
+  type: 'test'
+  ...
+# Subtest: native frozen samples and independent plans cannot lose Cookie object metadata through an unmarked live API
+ok 28 - native frozen samples and independent plans cannot lose Cookie object metadata through an unmarked live API
+  ---
+  duration_ms: 16.4372
+  type: 'test'
+  ...
+# Subtest: explicit Cookie pairs preserve owner/SDK HTTP+stdio wire, OpenAPI roundtrip and frozen backup/restart
+ok 29 - explicit Cookie pairs preserve owner/SDK HTTP+stdio wire, OpenAPI roundtrip and frozen backup/restart
+  ---
+  duration_ms: 2529.3094
+  type: 'test'
+  ...
+# Subtest: Cookie objects interpolate parsed values and reject dynamic malformed or colliding values before network
+ok 30 - Cookie objects interpolate parsed values and reject dynamic malformed or colliding values before network
+  ---
+  duration_ms: 19.2911
+  type: 'test'
+  ...
+# Subtest: Cookie pairs reach real HTTP/1.1, HTTP/2 and curl; empty objects produce no pairs
+ok 31 - Cookie pairs reach real HTTP/1.1, HTTP/2 and curl; empty objects produce no pairs
+  ---
+  duration_ms: 37.6444
+  type: 'test'
+  ...
+# Subtest: real Cookie jar retains priority over object pairs and removes the header when enabled but empty
+ok 32 - real Cookie jar retains priority over object pairs and removes the header when enabled but empty
+  ---
+  duration_ms: 78.3187
+  type: 'test'
+  ...
+# Subtest: unsupported Cookie object imports reject atomically via owner and official SDK without disk or network changes
+ok 33 - unsupported Cookie object imports reject atomically via owner and official SDK without disk or network changes
+  ---
+  duration_ms: 1273.6713
+  type: 'test'
+  ...
+# Subtest: official SDK HTTP and stdio replace Cookie source templates without defining unused variables
+ok 34 - official SDK HTTP and stdio replace Cookie source templates without defining unused variables
+  ---
+  duration_ms: 2015.6144
+  type: 'test'
+  ...
+# Subtest: explicit Cookie dialect serializes object pairs and retains typed definitions on roundtrip
+ok 35 - explicit Cookie dialect serializes object pairs and retains typed definitions on roundtrip
+  ---
+  duration_ms: 11.7486
+  type: 'test'
+  ...
+# Subtest: ambiguous unmarked objects and unsupported source contracts fail closed
+ok 36 - ambiguous unmarked objects and unsupported source contracts fail closed
+  ---
+  duration_ms: 2.5518
+  type: 'test'
+  ...
+# Subtest: selection, names, literals and empty objects are explicit
+ok 37 - selection, names, literals and empty objects are explicit
+  ---
+  duration_ms: 1.6058
+  type: 'test'
+  ...
+# Subtest: marked request rejects collisions, nonraw policy, Cookie Header and auth overwrite
+ok 38 - marked request rejects collisions, nonraw policy, Cookie Header and auth overwrite
+  ---
+  duration_ms: 2.7394
+  type: 'test'
+  ...
+# Subtest: legacy Cookie bytes and policies remain unchanged without a marker
+ok 39 - legacy Cookie bytes and policies remain unchanged without a marker
+  ---
+  duration_ms: 0.156
+  type: 'test'
+  ...
+# Subtest: marker location and disabled definitions are validated without invoking accessors
+ok 40 - marker location and disabled definitions are validated without invoking accessors
+  ---
+  duration_ms: 2.7135
+  type: 'test'
+  ...
+# Subtest: typed values, closed dictionaries and encoded aggregate budgets are enforced
+ok 41 - typed values, closed dictionaries and encoded aggregate budgets are enforced
+  ---
+  duration_ms: 2.3873
+  type: 'test'
+  ...
+# Subtest: interpolation and MCP temporary object input preserve JSON grammar and frozen source
+ok 42 - interpolation and MCP temporary object input preserve JSON grammar and frozen source
+  ---
+  duration_ms: 4.0056
+  type: 'test'
+  ...
+# Subtest: Schema constraints remain metadata and edited JSON duplicate keys use the existing last-value contract
+ok 43 - Schema constraints remain metadata and edited JSON duplicate keys use the existing last-value contract
+  ---
+  duration_ms: 0.8553
+  type: 'test'
+  ...
+# Subtest: extension payloads remain detached data in Paths, Responses and Callback Objects
+ok 44 - extension payloads remain detached data in Paths, Responses and Callback Objects
+  ---
+  duration_ms: 1.717
+  type: 'test'
+  ...
+# Subtest: literal extensions count towards the exporter entry budget
+ok 45 - literal extensions count towards the exporter entry budget
+  ---
+  duration_ms: 44.9454
+  type: 'test'
+  ...
+# Subtest: review freezes the exact UTF-8 file bytes, including CRLF and BOM
+ok 46 - review freezes the exact UTF-8 file bytes, including CRLF and BOM
+  ---
+  duration_ms: 1.9978
+  type: 'test'
+  ...
+# Subtest: preview only admits coherent non-destructive plans and exact apply receipts
+ok 47 - preview only admits coherent non-destructive plans and exact apply receipts
+  ---
+  duration_ms: 0.9609
+  type: 'test'
+  ...
+# Subtest: selection projects labels only from the proven direct GET inventory
+ok 48 - selection projects labels only from the proven direct GET inventory
+  ---
+  duration_ms: 1.0363
+  type: 'test'
+  ...
+# Subtest: actual owner preview accepts a frozen subset token, not the older all token
+ok 49 - actual owner preview accepts a frozen subset token, not the older all token
+  ---
+  duration_ms: 329.9881
+  type: 'test'
+  ...
+# Subtest: whole encoding map rejects malformed entries and orphan keys, including keys absent from examples
+ok 50 - whole encoding map rejects malformed entries and orphan keys, including keys absent from examples
+  ---
+  duration_ms: 1.9266
+  type: 'test'
+  ...
+# Subtest: absent and empty default encoding remain unchanged through form import/export/reimport
+ok 51 - absent and empty default encoding remain unchanged through form import/export/reimport
+  ---
+  duration_ms: 1.9353
+  type: 'test'
+  ...
+# Subtest: encoding validation is selected-form-only and never infers MIME serialization
+ok 52 - encoding validation is selected-form-only and never infers MIME serialization
+  ---
+  duration_ms: 0.6257
+  type: 'test'
+  ...
+# Subtest: multipart transfer declarations fail closed without mutating data; version annotations stay literal
+ok 53 - multipart transfer declarations fail closed without mutating data; version annotations stay literal
+  ---
+  duration_ms: 1.4818
+  type: 'test'
+  ...
+# Subtest: mixed transfer fixture begins with a genuinely valid operation
+ok 54 - mixed transfer fixture begins with a genuinely valid operation
+  ---
+  duration_ms: 0.3196
+  type: 'test'
+  ...
+# Subtest: form root constraints and annotations survive export and reimport without broadening validation
+ok 55 - form root constraints and annotations survive export and reimport without broadening validation
+  ---
+  duration_ms: 52.7972
+  type: 'test'
+  ...
+# Subtest: example-only fields do not become schema declarations and relax a closed form
+ok 56 - example-only fields do not become schema declarations and relax a closed form
+  ---
+  duration_ms: 12.1141
+  type: 'test'
+  ...
+# Subtest: only applying a deliberate multipart file conversion declares an example-only field
+ok 57 - only applying a deliberate multipart file conversion declares an example-only field
+  ---
+  duration_ms: 1.823
+  type: 'test'
+  ...
+# Subtest: unrepresented required names and absent object type are preserved
+ok 58 - unrepresented required names and absent object type are preserved
+  ---
+  duration_ms: 0.5919
+  type: 'test'
+  ...
+# Subtest: file schema constraints and extensions survive multipart export
+ok 59 - file schema constraints and extensions survive multipart export
+  ---
+  duration_ms: 0.5784
+  type: 'test'
+  ...
+# Subtest: unsupported 3.1 form root keywords are rejected by 3.0 export rather than discarded
+ok 60 - unsupported 3.1 form root keywords are rejected by 3.0 export rather than discarded
+  ---
+  duration_ms: 0.7273
+  type: 'test'
+  ...
+# Subtest: explicitly disabled or removed declared fields stay removed while root constraints remain
+ok 61 - explicitly disabled or removed declared fields stay removed while root constraints remain
+  ---
+  duration_ms: 0.6621
+  type: 'test'
+  ...
+# Subtest: new native forms retain generated object schema and duplicate payload keys still fail
+ok 62 - new native forms retain generated object schema and duplicate payload keys still fail
+  ---
+  duration_ms: 0.5537
+  type: 'test'
+  ...
+# Subtest: non-object form root types fail explicitly
+ok 63 - non-object form root types fail explicitly
+  ---
+  duration_ms: 0.4589
+  type: 'test'
+  ...
+# Subtest: existing scalar selection errors retain their diagnostic contract
+ok 64 - existing scalar selection errors retain their diagnostic contract
+  ---
+  duration_ms: 1.8862
+  type: 'test'
+  ...
+# Subtest: Header/Cookie object admission checks delegated fallbacks as well as selected examples
+ok 65 - Header/Cookie object admission checks delegated fallbacks as well as selected examples
+  ---
+  duration_ms: 0.5782
+  type: 'test'
+  ...
+# Subtest: non-object schemas, unselected defaults and literal annotations retain precedence
+ok 66 - non-object schemas, unselected defaults and literal annotations retain precedence
+  ---
+  duration_ms: 0.1939
+  type: 'test'
+  ...
+# Subtest: Header/Cookie content serialization refuses distinctly even for scalar media
+ok 67 - Header/Cookie content serialization refuses distinctly even for scalar media
+  ---
+  duration_ms: 0.1922
+  type: 'test'
+  ...
+# Subtest: schema and array traversal is cycle-safe without walking literal object annotations
+ok 68 - schema and array traversal is cycle-safe without walking literal object annotations
+  ---
+  duration_ms: 0.163
+  type: 'test'
+  ...
+# Subtest: native JSON and directory cannot silently erase Header object wire metadata in live or disabled rows
+ok 69 - native JSON and directory cannot silently erase Header object wire metadata in live or disabled rows
+  ---
+  duration_ms: 18.5099
+  type: 'test'
+  ...
+# Subtest: native frozen samples and independent plans cannot lose Header object metadata through an unmarked live API
+ok 70 - native frozen samples and independent plans cannot lose Header object metadata through an unmarked live API
+  ---
+  duration_ms: 17.3735
+  type: 'test'
+  ...
+# Subtest: Header objects retain exact wire through owner/CLI/SDK HTTP+stdio, OpenAPI, backups and frozen Store reopen
+ok 71 - Header objects retain exact wire through owner/CLI/SDK HTTP+stdio, OpenAPI, backups and frozen Store reopen
+  ---
+  duration_ms: 2851.7686
+  type: 'test'
+  ...
+# Subtest: Header object scripts preserve metadata and dynamic values are encoded after resolution
+ok 72 - Header object scripts preserve metadata and dynamic values are encoded after resolution
+  ---
+  duration_ms: 794.9778
+  type: 'test'
+  ...
+# Subtest: mixed supported/unsupported Header object imports reject atomically without durable writes or requests
+ok 73 - mixed supported/unsupported Header object imports reject atomically without durable writes or requests
+  ---
+  duration_ms: 961.7588
+  type: 'test'
+  ...
+# Subtest: empty object and mixed ordinary/object headers reach HTTP/1.1 and HTTP/2 without coercion
+ok 74 - empty object and mixed ordinary/object headers reach HTTP/1.1 and HTTP/2 without coercion
+  ---
+  duration_ms: 21.1884
+  type: 'test'
+  ...
+# Subtest: generated cURL sends identical Header object bytes through the real curl executable
+ok 75 - generated cURL sends identical Header object bytes through the real curl executable
+  ---
+  duration_ms: 28.0324
+  type: 'test'
+  ...
+# Subtest: PR162 Header const/enum intersections preserve exact wire through owner export/reimport and Store reopen
+ok 76 - PR162 Header const/enum intersections preserve exact wire through owner export/reimport and Store reopen
+  ---
+  duration_ms: 369.9829
+  type: 'test'
+  ...
+# Subtest: OAS3 Header flat objects use RFC6570 simple/explode and preserve definitions on roundtrip
+ok 77 - OAS3 Header flat objects use RFC6570 simple/explode and preserve definitions on roundtrip
+  ---
+  duration_ms: 14.1127
+  type: 'test'
+  ...
+# Subtest: Header object interpolation escapes JSON grammar before serializing components
+ok 78 - Header object interpolation escapes JSON grammar before serializing components
+  ---
+  duration_ms: 1.5893
+  type: 'test'
+  ...
+# Subtest: Header object dynamic values, MCP temporary values and frozen snapshots retain codec
+ok 79 - Header object dynamic values, MCP temporary values and frozen snapshots retain codec
+  ---
+  duration_ms: 3.4912
+  type: 'test'
+  ...
+# Subtest: Header object marker rejects relocation, corruption and malformed or nested values, including disabled rows
+ok 80 - Header object marker rejects relocation, corruption and malformed or nested values, including disabled rows
+  ---
+  duration_ms: 2.731
+  type: 'test'
+  ...
+# Subtest: Header object selection supports defaults, one explicit example and empty objects
+ok 81 - Header object selection supports defaults, one explicit example and empty objects
+  ---
+  duration_ms: 1.5577
+  type: 'test'
+  ...
+# Subtest: Header object reference and path inheritance preserve simple serialization
+ok 82 - Header object reference and path inheritance preserve simple serialization
+  ---
+  duration_ms: 1.5224
+  type: 'test'
+  ...
+# Subtest: Header objects enforce marker data properties, individual and aggregate encoding limits
+ok 83 - Header objects enforce marker data properties, individual and aggregate encoding limits
+  ---
+  duration_ms: 2.3104
+  type: 'test'
+  ...
+# Subtest: bare object schemas and typed dictionaries retain scalar property values without inference
+ok 84 - bare object schemas and typed dictionaries retain scalar property values without inference
+  ---
+  duration_ms: 1.7047
+  type: 'test'
+  ...
+# Subtest: OpenAPI cannot silently collapse repeated Header object/scalar rows
+ok 85 - OpenAPI cannot silently collapse repeated Header object/scalar rows
+  ---
+  duration_ms: 1.4236
+  type: 'test'
+  ...
+# Subtest: PR162 const/enum normalization keeps Header root and property constraints reimportable
+ok 86 - PR162 const/enum normalization keeps Header root and property constraints reimportable
+  ---
+  duration_ms: 5.341
+  type: 'test'
+  ...
+# Subtest: Header enum-only intersections do not admit general composed or nested schemas
+ok 87 - Header enum-only intersections do not admit general composed or nested schemas
+  ---
+  duration_ms: 1.0158
+  type: 'test'
+  ...
+# Subtest: Header enum-only conjunctions preserve typed dictionaries and generated-entry capacity
+ok 88 - Header enum-only conjunctions preserve typed dictionaries and generated-entry capacity
+  ---
+  duration_ms: 33.8967
+  type: 'test'
+  ...
+# Subtest: Header conjunction arrays reject sparse and accessor definitions without invoking getters
+ok 89 - Header conjunction arrays reject sparse and accessor definitions without invoking getters
+  ---
+  duration_ms: 1.2851
+  type: 'test'
+  ...
+# Subtest: OpenAPI text/XML and JSON-suffix media retain body and content type
+ok 90 - OpenAPI text/XML and JSON-suffix media retain body and content type
+  ---
+  duration_ms: 5.1605
+  type: 'test'
+  ...
+# Subtest: OpenAPI scalar forms preserve examples and multipart files require selection
+ok 91 - OpenAPI scalar forms preserve examples and multipart files require selection
+  ---
+  duration_ms: 1.1059
+  type: 'test'
+  ...
+# Subtest: unsupported binary media and complex encodings fail explicitly instead of sending fake JSON
+ok 92 - unsupported binary media and complex encodings fail explicitly instead of sending fake JSON
+  ---
+  duration_ms: 0.3973
+  type: 'test'
+  ...
+# Subtest: text and scalar form media survive OpenAPI export and reimport
+ok 93 - text and scalar form media survive OpenAPI export and reimport
+  ---
+  duration_ms: 5.9508
+  type: 'test'
+  ...
+# Subtest: text and URL encoded imported bodies arrive at a real server; unselected file is rejected
+ok 94 - text and URL encoded imported bodies arrive at a real server; unselected file is rejected
+  ---
+  duration_ms: 122.0849
+  type: 'test'
+  ...
+# Subtest: OpenAPI request body annotations survive media regeneration without overriding its schema
+ok 95 - OpenAPI request body annotations survive media regeneration without overriding its schema
+  ---
+  duration_ms: 2.0377
+  type: 'test'
+  ...
+# Subtest: OpenAPI body annotations preserve explicit false and empty values but do not resurrect a removed body
+ok 96 - OpenAPI body annotations preserve explicit false and empty values but do not resurrect a removed body
+  ---
+  duration_ms: 0.8771
+  type: 'test'
+  ...
+# Subtest: OpenAPI local requestBody references retain their annotations on export
+ok 97 - OpenAPI local requestBody references retain their annotations on export
+  ---
+  duration_ms: 0.5701
+  type: 'test'
+  ...
+# Subtest: OpenAPI malformed request body annotations fail explicitly instead of coercing values
+ok 98 - OpenAPI malformed request body annotations fail explicitly instead of coercing values
+  ---
+  duration_ms: 0.3665
+  type: 'test'
+  ...
+# Subtest: mixed nullable provenance survives persisted Store reopen and backup restore
+ok 99 - mixed nullable provenance survives persisted Store reopen and backup restore
+  ---
+  duration_ms: 153.1224
+  type: 'test'
+  ...
+# Subtest: known source versions retain 3.0 nullable and remove inert 3.1 nullable
+ok 100 - known source versions retain 3.0 nullable and remove inert 3.1 nullable
+  ---
+  duration_ms: 12.0042
+  type: 'test'
+  ...
+# Subtest: mixed-source requests and components retain their own semantics
+ok 101 - mixed-source requests and components retain their own semantics
+  ---
+  duration_ms: 1.8513
+  type: 'test'
+  ...
+# Subtest: nested schemas and references preserve origins without interpreting literal examples
+ok 102 - nested schemas and references preserve origins without interpreting literal examples
+  ---
+  duration_ms: 0.8756
+  type: 'test'
+  ...
+# Subtest: source metadata survives normalization and JSON restore; export/reimport is stable
+ok 103 - source metadata survives normalization and JSON restore; export/reimport is stable
+  ---
+  duration_ms: 3.1244
+  type: 'test'
+  ...
+# Subtest: external reserved-extension collisions reject rather than overwrite data
+ok 104 - external reserved-extension collisions reject rather than overwrite data
+  ---
+  duration_ms: 0.2661
+  type: 'test'
+  ...
+# Subtest: old ambiguous schemas and stale metadata fail closed; unambiguous old data remains supported
+ok 105 - old ambiguous schemas and stale metadata fail closed; unambiguous old data remains supported
+  ---
+  duration_ms: 1.3968
+  type: 'test'
+  ...
+# Subtest: direct conversion uses the real input dialect, not the target dialect
+ok 106 - direct conversion uses the real input dialect, not the target dialect
+  ---
+  duration_ms: 0.2489
+  type: 'test'
+  ...
+# Subtest: MCP detached conversion preserves sources and rejects cross-dialect component replacement atomically
+ok 107 - MCP detached conversion preserves sources and rejects cross-dialect component replacement atomically
+  ---
+  duration_ms: 2.2952
+  type: 'test'
+  ...
+# Subtest: nullable provenance covers every component category containing schemas
+ok 108 - nullable provenance covers every component category containing schemas
+  ---
+  duration_ms: 1.7708
+  type: 'test'
+  ...
+# Subtest: 3.0 nullable reference siblings are refused instead of reinterpreted
+ok 109 - 3.0 nullable reference siblings are refused instead of reinterpreted
+  ---
+  duration_ms: 0.7856
+  type: 'test'
+  ...
+# Subtest: 3.1 reusable pathItems cannot leak unconverted schemas or internal origins into 3.0
+ok 110 - 3.1 reusable pathItems cannot leak unconverted schemas or internal origins into 3.0
+  ---
+  duration_ms: 0.7964
+  type: 'test'
+  ...
+# Subtest: unsupported top-level schema locations fail rather than pass through unconverted
+ok 111 - unsupported top-level schema locations fail rather than pass through unconverted
+  ---
+  duration_ms: 0.1577
+  type: 'test'
+  ...
+# Subtest: 3.0.3 rejects unsupported header object contracts and compound selected values
+ok 112 - 3.0.3 rejects unsupported header object contracts and compound selected values
+  ---
+  duration_ms: 5.9745
+  type: 'test'
+  ...
+# Subtest: 3.0.3 header object refusal is atomic for ordinary import and all MCP cover modes
+ok 113 - 3.0.3 header object refusal is atomic for ordinary import and all MCP cover modes
+  ---
+  duration_ms: 27.3606
+  type: 'test'
+  ...
+# Subtest: 3.0.3 rejects unsupported cookie object contracts and compound selected values
+ok 114 - 3.0.3 rejects unsupported cookie object contracts and compound selected values
+  ---
+  duration_ms: 1.9589
+  type: 'test'
+  ...
+# Subtest: 3.0.3 cookie object refusal is atomic for ordinary import and all MCP cover modes
+ok 115 - 3.0.3 cookie object refusal is atomic for ordinary import and all MCP cover modes
+  ---
+  duration_ms: 28.1757
+  type: 'test'
+  ...
+# Subtest: 3.1.0 rejects unsupported header object contracts and compound selected values
+ok 116 - 3.1.0 rejects unsupported header object contracts and compound selected values
+  ---
+  duration_ms: 1.2704
+  type: 'test'
+  ...
+# Subtest: 3.1.0 header object refusal is atomic for ordinary import and all MCP cover modes
+ok 117 - 3.1.0 header object refusal is atomic for ordinary import and all MCP cover modes
+  ---
+  duration_ms: 19.434
+  type: 'test'
+  ...
+# Subtest: 3.1.0 rejects unsupported cookie object contracts and compound selected values
+ok 118 - 3.1.0 rejects unsupported cookie object contracts and compound selected values
+  ---
+  duration_ms: 1.2655
+  type: 'test'
+  ...
+# Subtest: 3.1.0 cookie object refusal is atomic for ordinary import and all MCP cover modes
+ok 119 - 3.1.0 cookie object refusal is atomic for ordinary import and all MCP cover modes
+  ---
+  duration_ms: 25.6754
+  type: 'test'
+  ...
+# Subtest: resolved and inherited object Header/Cookie parameters cannot bypass admission
+ok 120 - resolved and inherited object Header/Cookie parameters cannot bypass admission
+  ---
+  duration_ms: 1.6698
+  type: 'test'
+  ...
+# Subtest: ignored OAS3 Content-Type object parameters do not block valid body media
+ok 121 - ignored OAS3 Content-Type object parameters do not block valid body media
+  ---
+  duration_ms: 1.3022
+  type: 'test'
+  ...
+# Subtest: scalar values, literal JSON text and annotations retain OpenAPI roundtrip and cURL
+ok 122 - scalar values, literal JSON text and annotations retain OpenAPI roundtrip and cURL
+  ---
+  duration_ms: 9.1906
+  type: 'test'
+  ...
+# Subtest: legacy Swagger/manual rows and primitive arrays are not reinterpreted
+ok 123 - legacy Swagger/manual rows and primitive arrays are not reinterpreted
+  ---
+  duration_ms: 0.5648
+  type: 'test'
+  ...
+# Subtest: 3.0.3 owner object header refusal preserves complete Store and HTTP views without effects
+ok 124 - 3.0.3 owner object header refusal preserves complete Store and HTTP views without effects
+  ---
+  duration_ms: 1065.1394
+  type: 'test'
+  ...
+# Subtest: 3.0.3 SDK object header refusal preserves complete Store and HTTP views without effects
+ok 125 - 3.0.3 SDK object header refusal preserves complete Store and HTTP views without effects
+  ---
+  duration_ms: 2968.1827
+  type: 'test'
+  ...
+# Subtest: 3.0.3 owner object cookie refusal preserves complete Store and HTTP views without effects
+ok 126 - 3.0.3 owner object cookie refusal preserves complete Store and HTTP views without effects
+  ---
+  duration_ms: 1219.8639
+  type: 'test'
+  ...
+# Subtest: 3.0.3 SDK object cookie refusal preserves complete Store and HTTP views without effects
+ok 127 - 3.0.3 SDK object cookie refusal preserves complete Store and HTTP views without effects
+  ---
+  duration_ms: 3369.3303
+  type: 'test'
+  ...
+# Subtest: 3.1.0 owner object header refusal preserves complete Store and HTTP views without effects
+ok 128 - 3.1.0 owner object header refusal preserves complete Store and HTTP views without effects
+  ---
+  duration_ms: 886.8841
+  type: 'test'
+  ...
+# Subtest: 3.1.0 SDK object header refusal preserves complete Store and HTTP views without effects
+ok 129 - 3.1.0 SDK object header refusal preserves complete Store and HTTP views without effects
+  ---
+  duration_ms: 2652.3491
+  type: 'test'
+  ...
+# Subtest: 3.1.0 owner object cookie refusal preserves complete Store and HTTP views without effects
+ok 130 - 3.1.0 owner object cookie refusal preserves complete Store and HTTP views without effects
+  ---
+  duration_ms: 1100.8191
+  type: 'test'
+  ...
+# Subtest: 3.1.0 SDK object cookie refusal preserves complete Store and HTTP views without effects
+ok 131 - 3.1.0 SDK object cookie refusal preserves complete Store and HTTP views without effects
+  ---
+  duration_ms: 3653.6646
+  type: 'test'
+  ...
+# Subtest: 3.0.3 scalar Header/Cookie values retain real wire after export reimport and Store reopen
+ok 132 - 3.0.3 scalar Header/Cookie values retain real wire after export reimport and Store reopen
+  ---
+  duration_ms: 375.9028
+  type: 'test'
+  ...
+# Subtest: 3.1.0 scalar Header/Cookie values retain real wire after export reimport and Store reopen
+ok 133 - 3.1.0 scalar Header/Cookie values retain real wire after export reimport and Store reopen
+  ---
+  duration_ms: 408.1363
+  type: 'test'
+  ...
+# Subtest: TRACE presence rejects the entire mixed Path Item set without mutation
+ok 134 - TRACE presence rejects the entire mixed Path Item set without mutation
+  ---
+  duration_ms: 1.9612
+  type: 'test'
+  ...
+# Subtest: only request Path Items participate; empty items and literal metadata remain allowed
+ok 135 - only request Path Items participate; empty items and literal metadata remain allowed
+  ---
+  duration_ms: 0.2151
+  type: 'test'
+  ...
+# Subtest: Paths Object extensions are literal; reusable x-prefixed Path Items still resolve
+ok 136 - Paths Object extensions are literal; reusable x-prefixed Path Items still resolve
+  ---
+  duration_ms: 0.1765
+  type: 'test'
+  ...
+# Subtest: OpenAPI rejects colliding path/method definitions instead of overwriting requests
+ok 137 - OpenAPI rejects colliding path/method definitions instead of overwriting requests
+  ---
+  duration_ms: 5.8506
+  type: 'test'
+  ...
+# Subtest: OpenAPI retains distinct methods and excludes deleted collisions
+ok 138 - OpenAPI retains distinct methods and excludes deleted collisions
+  ---
+  duration_ms: 0.9108
+  type: 'test'
+  ...
+# Subtest: HTTP export reports collisions without partial data and native backup keeps both requests
+ok 139 - HTTP export reports collisions without partial data and native backup keeps both requests
+  ---
+  duration_ms: 472.9757
+  type: 'test'
+  ...
+# Subtest: 3.0.3 owner rejects scalar allowReserved mixed batches without durable or network effects
+ok 140 - 3.0.3 owner rejects scalar allowReserved mixed batches without durable or network effects
+  ---
+  duration_ms: 583.2498
+  type: 'test'
+  ...
+# Subtest: 3.0.3 SDK rejects scalar allowReserved mixed batches without durable or network effects
+ok 141 - 3.0.3 SDK rejects scalar allowReserved mixed batches without durable or network effects
+  ---
+  duration_ms: 1332.0879
+  type: 'test'
+  ...
+# Subtest: 3.1.0 owner rejects scalar allowReserved mixed batches without durable or network effects
+ok 142 - 3.1.0 owner rejects scalar allowReserved mixed batches without durable or network effects
+  ---
+  duration_ms: 438.0738
+  type: 'test'
+  ...
+# Subtest: 3.1.0 SDK rejects scalar allowReserved mixed batches without durable or network effects
+ok 143 - 3.1.0 SDK rejects scalar allowReserved mixed batches without durable or network effects
+  ---
+  duration_ms: 1180.7831
+  type: 'test'
+  ...
+# Subtest: absent and false scalar allowReserved keep exact encoded wire after import and Store reopen
+ok 144 - absent and false scalar allowReserved keep exact encoded wire after import and Store reopen
+  ---
+  duration_ms: 1097.6483
+  type: 'test'
+  ...
+# Subtest: 3.0.3 scalar query rejects unsupported or malformed allowReserved
+ok 145 - 3.0.3 scalar query rejects unsupported or malformed allowReserved
+  ---
+  duration_ms: 4.2843
+  type: 'test'
+  ...
+# Subtest: 3.0.3 absent and false scalar allowReserved preserve ordinary encoding
+ok 146 - 3.0.3 absent and false scalar allowReserved preserve ordinary encoding
+  ---
+  duration_ms: 3.9487
+  type: 'test'
+  ...
+# Subtest: 3.0.3 invalid scalar reserved semantics reject whole mixed batch without mutation
+ok 147 - 3.0.3 invalid scalar reserved semantics reject whole mixed batch without mutation
+  ---
+  duration_ms: 11.4979
+  type: 'test'
+  ...
+# Subtest: 3.1.0 scalar query rejects unsupported or malformed allowReserved
+ok 148 - 3.1.0 scalar query rejects unsupported or malformed allowReserved
+  ---
+  duration_ms: 0.6134
+  type: 'test'
+  ...
+# Subtest: 3.1.0 absent and false scalar allowReserved preserve ordinary encoding
+ok 149 - 3.1.0 absent and false scalar allowReserved preserve ordinary encoding
+  ---
+  duration_ms: 0.697
+  type: 'test'
+  ...
+# Subtest: 3.1.0 invalid scalar reserved semantics reject whole mixed batch without mutation
+ok 150 - 3.1.0 invalid scalar reserved semantics reject whole mixed batch without mutation
+  ---
+  duration_ms: 10.0415
+  type: 'test'
+  ...
+# Subtest: 2.0 scalar query rejects unsupported or malformed allowReserved
+ok 151 - 2.0 scalar query rejects unsupported or malformed allowReserved
+  ---
+  duration_ms: 1.3144
+  type: 'test'
+  ...
+# Subtest: 2.0 absent and false scalar allowReserved preserve ordinary encoding
+ok 152 - 2.0 absent and false scalar allowReserved preserve ordinary encoding
+  ---
+  duration_ms: 0.6248
+  type: 'test'
+  ...
+# Subtest: 2.0 invalid scalar reserved semantics reject whole mixed batch without mutation
+ok 153 - 2.0 invalid scalar reserved semantics reject whole mixed batch without mutation
+  ---
+  duration_ms: 2.7791
+  type: 'test'
+  ...
+# Subtest: resolved and inherited scalar allowReserved cannot bypass admission
+ok 154 - resolved and inherited scalar allowReserved cannot bypass admission
+  ---
+  duration_ms: 0.7806
+  type: 'test'
+  ...
+# Subtest: array integration verifier retains the published AWS S3 signature oracle
+ok 155 - array integration verifier retains the published AWS S3 signature oracle
+  ---
+  duration_ms: 1.493
+  type: 'test'
+  ...
+# Subtest: OAS3 and Swagger multi survive MCP dynamic replacement and actual AWS query signing without sorting or collapsing wire elements
+ok 156 - OAS3 and Swagger multi survive MCP dynamic replacement and actual AWS query signing without sorting or collapsing wire elements
+  ---
+  duration_ms: 30.8538
+  type: 'test'
+  ...
+# Subtest: CSV presign guard rejects after dynamic empty baseline resolves and after global or folder auth inheritance, with no outbound request
+ok 157 - CSV presign guard rejects after dynamic empty baseline resolves and after global or folder auth inheritance, with no outbound request
+  ---
+  duration_ms: 495.3697
+  type: 'test'
+  ...
+# Subtest: native JSON and directory reject valid live array definitions, including empty and disabled rows, rather than dropping markers
+ok 158 - native JSON and directory reject valid live array definitions, including empty and disabled rows, rather than dropping markers
+  ---
+  duration_ms: 17.2796
+  type: 'test'
+  ...
+# Subtest: native JSON and directory reject valid array markers in frozen samples without relying on live API rejection
+ok 159 - native JSON and directory reject valid array markers in frozen samples without relying on live API rejection
+  ---
+  duration_ms: 20.755
+  type: 'test'
+  ...
+# Subtest: native directory rejects array markers present only in independent frozen plan snapshots
+ok 160 - native directory rejects array markers present only in independent frozen plan snapshots
+  ---
+  duration_ms: 12.5052
+  type: 'test'
+  ...
+# Subtest: query arrays retain element boundaries through owner import, frozen plan, CLI, OpenAPI, backup and SDK HTTP/stdio
+ok 161 - query arrays retain element boundaries through owner import, frozen plan, CLI, OpenAPI, backup and SDK HTTP/stdio
+  ---
+  duration_ms: 3262.7391
+  type: 'test'
+  ...
+# Subtest: query array import and MCP sync reject unsupported mixed batches atomically, retain scopes and raw query spelling
+ok 162 - query array import and MCP sync reject unsupported mixed batches atomically, retain scopes and raw query spelling
+  ---
+  duration_ms: 1197.3398
+  type: 'test'
+  ...
+# Subtest: OAS3 default explode emits repeated independently encoded elements
+ok 163 - OAS3 default explode emits repeated independently encoded elements
+  ---
+  duration_ms: 1.7449
+  type: 'test'
+  ...
+# Subtest: non-exploded form preserves encoded commas inside elements and literal separators
+ok 164 - non-exploded form preserves encoded commas inside elements and literal separators
+  ---
+  duration_ms: 0.224
+  type: 'test'
+  ...
+# Subtest: Swagger csv default and multi preserve scalar items/default without conflating formats
+ok 165 - Swagger csv default and multi preserve scalar items/default without conflating formats
+  ---
+  duration_ms: 0.276
+  type: 'test'
+  ...
+# Subtest: empty and unspecified arrays omit wire parameters but keep exportable definitions
+ok 166 - empty and unspecified arrays omit wire parameters but keep exportable definitions
+  ---
+  duration_ms: 0.1731
+  type: 'test'
+  ...
+# Subtest: schema/default and single named examples retain false/zero values
+ok 167 - schema/default and single named examples retain false/zero values
+  ---
+  duration_ms: 0.8061
+  type: 'test'
+  ...
+# Subtest: raw query spelling, ordinary rows, disabled rows and addEqual policy stay unchanged
+ok 168 - raw query spelling, ordinary rows, disabled rows and addEqual policy stay unchanged
+  ---
+  duration_ms: 0.7829
+  type: 'test'
+  ...
+# Subtest: unsupported formats, ambiguous examples and lossy arrays fail explicitly
+ok 169 - unsupported formats, ambiguous examples and lossy arrays fail explicitly
+  ---
+  duration_ms: 0.5314
+  type: 'test'
+  ...
+# Subtest: closed marker, schema, value size, count, Unicode and encoded budget are enforced
+ok 170 - closed marker, schema, value size, count, Unicode and encoded budget are enforced
+  ---
+  duration_ms: 0.6115
+  type: 'test'
+  ...
+# Subtest: supplied nulls, composed or union arrays and ambiguous example selection fail closed
+ok 171 - supplied nulls, composed or union arrays and ambiguous example selection fail closed
+  ---
+  duration_ms: 0.2882
+  type: 'test'
+  ...
+# Subtest: metadata rejects accessors, hidden keys, symbols and prototypes without reading getters
+ok 172 - metadata rejects accessors, hidden keys, symbols and prototypes without reading getters
+  ---
+  duration_ms: 0.2919
+  type: 'test'
+  ...
+# Subtest: static cURL projection rejects active dynamic arrays rather than exporting stale baseline
+ok 173 - static cURL projection rejects active dynamic arrays rather than exporting stale baseline
+  ---
+  duration_ms: 0.278
+  type: 'test'
+  ...
+# Subtest: CSV rejects AWS query presigning without blocking header auth, repeated arrays or omitted arrays
+ok 174 - CSV rejects AWS query presigning without blocking header auth, repeated arrays or omitted arrays
+  ---
+  duration_ms: 0.2702
+  type: 'test'
+  ...
+# Subtest: unmarked boolean parameter schemas remain boolean
+ok 175 - unmarked boolean parameter schemas remain boolean
+  ---
+  duration_ms: 0.0974
+  type: 'test'
+  ...
+# Subtest: native JSON and directory refuse Query object contracts including disabled live definitions
+ok 176 - native JSON and directory refuse Query object contracts including disabled live definitions
+  ---
+  duration_ms: 17.4993
+  type: 'test'
+  ...
+# Subtest: native serializers reject own Query object marker presence even with malformed or undefined metadata
+ok 177 - native serializers reject own Query object marker presence even with malformed or undefined metadata
+  ---
+  duration_ms: 3.476
+  type: 'test'
+  ...
+# Subtest: native frozen samples and independent frozen plans refuse Query object contracts without losing them through plain live APIs
+ok 178 - native frozen samples and independent frozen plans refuse Query object contracts without losing them through plain live APIs
+  ---
+  duration_ms: 18.7315
+  type: 'test'
+  ...
+# Subtest: query object produces encoded property pairs through actual HTTP/1.1, HTTP/2 and curl
+ok 179 - query object produces encoded property pairs through actual HTTP/1.1, HTTP/2 and curl
+  ---
+  duration_ms: 77.472
+  type: 'test'
+  ...
+# Subtest: query object OpenAPI roundtrip, frozen Store/reopen/backup and SDK temporary input preserve the contract
+ok 180 - query object OpenAPI roundtrip, frozen Store/reopen/backup and SDK temporary input preserve the contract
+  ---
+  duration_ms: 1886.8394
+  type: 'test'
+  ...
+# Subtest: query object dynamic/temporary inputs do not evaluate replaced source examples and reject unsafe values before network
+ok 181 - query object dynamic/temporary inputs do not evaluate replaced source examples and reject unsafe values before network
+  ---
+  duration_ms: 1317.722
+  type: 'test'
+  ...
+# Subtest: query object basic and bearer authentication preserve the exact request target
+ok 182 - query object basic and bearer authentication preserve the exact request target
+  ---
+  duration_ms: 14.0523
+  type: 'test'
+  ...
+# Subtest: query object collisions and unsupported combinations fail before network or durable import
+ok 183 - query object collisions and unsupported combinations fail before network or durable import
+  ---
+  duration_ms: 137.4195
+  type: 'test'
+  ...
+# Subtest: query object runtime key, BEFORE-script and URL changes reject collisions before HTTP
+ok 184 - query object runtime key, BEFORE-script and URL changes reject collisions before HTTP
+  ---
+  duration_ms: 409.7176
+  type: 'test'
+  ...
+# Subtest: global and folder Query defaults cannot collide with object properties after environment resolution
+ok 185 - global and folder Query defaults cannot collide with object properties after environment resolution
+  ---
+  duration_ms: 506.007
+  type: 'test'
+  ...
+# Subtest: form object emits property names, literal percent contract, deterministic limits
+ok 186 - form object emits property names, literal percent contract, deterministic limits
+  ---
+  duration_ms: 7.3608
+  type: 'test'
+  ...
+# Subtest: only explicitly supported OAS shape is admitted
+ok 187 - only explicitly supported OAS shape is admitted
+  ---
+  duration_ms: 1.6542
+  type: 'test'
+  ...
+# Subtest: all marker boundaries reject malformed definitions, URL projection, SDK and auth before erasure
+ok 188 - all marker boundaries reject malformed definitions, URL projection, SDK and auth before erasure
+  ---
+  duration_ms: 3.7678
+  type: 'test'
+  ...
+# Subtest: expanded names collide with scalar, array and other object while ordinary repeats outside scope stay unchanged
+ok 189 - expanded names collide with scalar, array and other object while ordinary repeats outside scope stay unchanged
+  ---
+  duration_ms: 1.1277
+  type: 'test'
+  ...
+# Subtest: post-interpolation collision and raw URL rejection, replacement leaves source and active types intact
+ok 190 - post-interpolation collision and raw URL rejection, replacement leaves source and active types intact
+  ---
+  duration_ms: 4.0981
+  type: 'test'
+  ...
+# Subtest: OpenAPI object export cannot bypass effective auth or silently omit shared Query
+ok 191 - OpenAPI object export cannot bypass effective auth or silently omit shared Query
+  ---
+  duration_ms: 1.8472
+  type: 'test'
+  ...
+# Subtest: recursive 3.1 references retain sibling constraints at every recursion boundary
+ok 192 - recursive 3.1 references retain sibling constraints at every recursion boundary
+  ---
+  duration_ms: 83.1016
+  type: 'test'
+  ...
+# Subtest: 3.0 schema export uses composition instead of ignored Reference Object siblings
+ok 193 - 3.0 schema export uses composition instead of ignored Reference Object siblings
+  ---
+  duration_ms: 0.7259
+  type: 'test'
+  ...
+# Subtest: recursive sibling constraints survive project persistence, export and reimport
+ok 194 - recursive sibling constraints survive project persistence, export and reimport
+  ---
+  duration_ms: 29.2264
+  type: 'test'
+  ...
+# Subtest: export does not repair invalid allOf siblings or non-string references
+ok 195 - export does not repair invalid allOf siblings or non-string references
+  ---
+  duration_ms: 0.5843
+  type: 'test'
+  ...
+# Subtest: recursive siblings still resolve their own schema children, but never payload references
+ok 196 - recursive siblings still resolve their own schema children, but never payload references
+  ---
+  duration_ms: 15.2798
+  type: 'test'
+  ...
+# Subtest: reference export preserves existing allOf and property-local constraints without flattening
+ok 197 - reference export preserves existing allOf and property-local constraints without flattening
+  ---
+  duration_ms: 15.1905
+  type: 'test'
+  ...
+# Subtest: literal reference-looking request and response examples are not resolved and reach the actual wire unchanged
+ok 198 - literal reference-looking request and response examples are not resolved and reach the actual wire unchanged
+  ---
+  duration_ms: 18.8107
+  type: 'test'
+  ...
+# Subtest: schema annotations are literal data while identically named properties remain real schema positions
+ok 199 - schema annotations are literal data while identically named properties remain real schema positions
+  ---
+  duration_ms: 0.8241
+  type: 'test'
+  ...
+# Subtest: named Example Object references resolve without interpreting their value as another reference
+ok 200 - named Example Object references resolve without interpreting their value as another reference
+  ---
+  duration_ms: 0.4435
+  type: 'test'
+  ...
+# Subtest: path item, request body, response and header references still resolve in their typed positions
+ok 201 - path item, request body, response and header references still resolve in their typed positions
+  ---
+  duration_ms: 0.75
+  type: 'test'
+  ...
+# Subtest: Swagger response example maps remain literal while schema references resolve
+ok 202 - Swagger response example maps remain literal while schema references resolve
+  ---
+  duration_ms: 0.195
+  type: 'test'
+  ...
+# Subtest: reference expansion has a node budget even for a shallow acyclic fan-out graph
+ok 203 - reference expansion has a node budget even for a shallow acyclic fan-out graph
+  ---
+  duration_ms: 41.5107
+  type: 'test'
+  ...
+# Subtest: OpenAPI 3.1 resolved schemas preserve independent JSON Schema 2020 validation results
+ok 204 - OpenAPI 3.1 resolved schemas preserve independent JSON Schema 2020 validation results
+  ---
+  duration_ms: 121.7231
+  type: 'test'
+  ...
+# Subtest: portable reference sibling constraints survive OpenAPI export and reimport
+ok 205 - portable reference sibling constraints survive OpenAPI export and reimport
+  ---
+  duration_ms: 11.3394
+  type: 'test'
+  ...
+# Subtest: annotation-only referenced multipart fields retain file classification
+ok 206 - annotation-only referenced multipart fields retain file classification
+  ---
+  duration_ms: 0.67
+  type: 'test'
+  ...
+# Subtest: composed form roots and fields reject instead of becoming empty or text-only forms
+ok 207 - composed form roots and fields reject instead of becoming empty or text-only forms
+  ---
+  duration_ms: 0.6487
+  type: 'test'
+  ...
+# Subtest: malformed allOf siblings are not repaired silently by inserting the reference
+ok 208 - malformed allOf siblings are not repaired silently by inserting the reference
+  ---
+  duration_ms: 0.3918
+  type: 'test'
+  ...
+# Subtest: legacy unmarked reference helper keeps its established overlay contract
+ok 209 - legacy unmarked reference helper keeps its established overlay contract
+  ---
+  duration_ms: 0.1274
+  type: 'test'
+  ...
+# Subtest: native JSON and directory cannot silently erase reserved scalar wire metadata in live or disabled rows
+ok 210 - native JSON and directory cannot silently erase reserved scalar wire metadata in live or disabled rows
+  ---
+  duration_ms: 19.0505
+  type: 'test'
+  ...
+# Subtest: native frozen samples and independent plans cannot lose reserved scalar metadata through an unmarked live API
+ok 211 - native frozen samples and independent plans cannot lose reserved scalar metadata through an unmarked live API
+  ---
+  duration_ms: 18.2233
+  type: 'test'
+  ...
+# Subtest: reserved scalar preserves literal URL spelling through actual HTTP/1.1, HTTP/2 and curl
+ok 212 - reserved scalar preserves literal URL spelling through actual HTTP/1.1, HTTP/2 and curl
+  ---
+  duration_ms: 65.6007
+  type: 'test'
+  ...
+# Subtest: reserved scalar OpenAPI roundtrip, frozen Store/reopen/backup and SDK temporary input preserve the contract
+ok 213 - reserved scalar OpenAPI roundtrip, frozen Store/reopen/backup and SDK temporary input preserve the contract
+  ---
+  duration_ms: 1837.7823
+  type: 'test'
+  ...
+# Subtest: reserved scalar dynamic/temporary inputs do not evaluate replaced source examples and reject unsafe values before network
+ok 214 - reserved scalar dynamic/temporary inputs do not evaluate replaced source examples and reject unsafe values before network
+  ---
+  duration_ms: 1364.807
+  type: 'test'
+  ...
+# Subtest: reserved scalar basic and bearer authentication preserve the exact request target
+ok 215 - reserved scalar basic and bearer authentication preserve the exact request target
+  ---
+  duration_ms: 14.6098
+  type: 'test'
+  ...
+# Subtest: reserved scalar encoder preserves safe reserved and percent spelling without parameter injection
+ok 216 - reserved scalar encoder preserves safe reserved and percent spelling without parameter injection
+  ---
+  duration_ms: 6.2887
+  type: 'test'
+  ...
+# Subtest: raw URL query spelling survives appending and authentication field replacement
+ok 217 - raw URL query spelling survives appending and authentication field replacement
+  ---
+  duration_ms: 0.8309
+  type: 'test'
+  ...
+# Subtest: descriptor survives OpenAPI roundtrip, scalar selection and local refs
+ok 218 - descriptor survives OpenAPI roundtrip, scalar selection and local refs
+  ---
+  duration_ms: 7.9905
+  type: 'test'
+  ...
+# Subtest: unsupported combinations and malformed descriptors are rejected even if disabled
+ok 219 - unsupported combinations and malformed descriptors are rejected even if disabled
+  ---
+  duration_ms: 2.4835
+  type: 'test'
+  ...
+# Subtest: MCP and dynamic scalars replace source examples without metadata interpolation
+ok 220 - MCP and dynamic scalars replace source examples without metadata interpolation
+  ---
+  duration_ms: 2.9352
+  type: 'test'
+  ...
+# Subtest: OpenAPI projection and SDK facade cannot silently rewrite reserved/raw query contracts
+ok 221 - OpenAPI projection and SDK facade cannot silently rewrite reserved/raw query contracts
+  ---
+  duration_ms: 1.162
+  type: 'test'
+  ...
+# Subtest: all inline JSON and text/XML response examples are materialized without fetching external values
+ok 222 - all inline JSON and text/XML response examples are materialized without fetching external values
+  ---
+  duration_ms: 9.4984
+  type: 'test'
+  ...
+# Subtest: editing, moving, deleting and adding bound response examples updates OpenAPI without stale source values
+ok 223 - editing, moving, deleting and adding bound response examples updates OpenAPI without stale source values
+  ---
+  duration_ms: 1.8407
+  type: 'test'
+  ...
+# Subtest: all manual examples survive export/import even with identical labels
+ok 224 - all manual examples survive export/import even with identical labels
+  ---
+  duration_ms: 0.8986
+  type: 'test'
+  ...
+# Subtest: response example import rejects ambiguous, malformed, oversized and unsupported inline data
+ok 225 - response example import rejects ambiguous, malformed, oversized and unsupported inline data
+  ---
+  duration_ms: 7.5444
+  type: 'test'
+  ...
+# Subtest: stale or duplicate managed bindings and invalid JSON wire bodies fail instead of losing data
+ok 226 - stale or duplicate managed bindings and invalid JSON wire bodies fail instead of losing data
+  ---
+  duration_ms: 1.2263
+  type: 'test'
+  ...
+# Subtest: raw source annotation conflicts are detected even when its flat example was deleted
+ok 227 - raw source annotation conflicts are detected even when its flat example was deleted
+  ---
+  duration_ms: 0.5868
+  type: 'test'
+  ...
+# Subtest: visual status changes move managed bindings atomically without changing explicit per-example overrides
+ok 228 - visual status changes move managed bindings atomically without changing explicit per-example overrides
+  ---
+  duration_ms: 3.2531
+  type: 'test'
+  ...
+# Subtest: Swagger 2 response examples retain their media and values
+ok 229 - Swagger 2 response examples retain their media and values
+  ---
+  duration_ms: 1.1083
+  type: 'test'
+  ...
+# Subtest: source metadata and prototype-looking example names remain data without pollution
+ok 230 - source metadata and prototype-looking example names remain data without pollution
+  ---
+  duration_ms: 0.7528
+  type: 'test'
+  ...
+# Subtest: aggregate response body budget and explicit empty labels are preserved
+ok 231 - aggregate response body budget and explicit empty labels are preserved
+  ---
+  duration_ms: 23.4114
+  type: 'test'
+  ...
+# Subtest: every imported named/text/XML example is selectable over actual HTTP after persistence
+ok 232 - every imported named/text/XML example is selectable over actual HTTP after persistence
+  ---
+  duration_ms: 496.8806
+  type: 'test'
+  ...
+# Subtest: binding versions, response shapes and empty Swagger media fail clearly while annotation key ordering is harmless
+ok 233 - binding versions, response shapes and empty Swagger media fail clearly while annotation key ordering is harmless
+  ---
+  duration_ms: 1.2081
+  type: 'test'
+  ...
+# Subtest: retained external definitions and newly added cases share the export count budget
+ok 234 - retained external definitions and newly added cases share the export count budget
+  ---
+  duration_ms: 5.9121
+  type: 'test'
+  ...
+# Subtest: root scalar selection coexists with exploded CSV and empty query arrays through actual wire and OpenAPI roundtrip
+ok 235 - root scalar selection coexists with exploded CSV and empty query arrays through actual wire and OpenAPI roundtrip
+  ---
+  duration_ms: 26.3771
+  type: 'test'
+  ...
+# Subtest: native JSON and directory keep their text-only scalar-row boundary without coercing newly selected booleans or zero
+ok 236 - native JSON and directory keep their text-only scalar-row boundary without coercing newly selected booleans or zero
+  ---
+  duration_ms: 25.9828
+  type: 'test'
+  ...
+# Subtest: native sample and independent frozen-plan exporters cannot silently stringify selected scalar values
+ok 237 - native sample and independent frozen-plan exporters cannot silently stringify selected scalar values
+  ---
+  duration_ms: 18.9158
+  type: 'test'
+  ...
+# Subtest: scalar examples preserve typed rows and real wire through owner cURL OpenAPI backup restart frozen plans and scoped MCP
+ok 238 - scalar examples preserve typed rows and real wire through owner cURL OpenAPI backup restart frozen plans and scoped MCP
+  ---
+  duration_ms: 1011.8542
+  type: 'test'
+  ...
+# Subtest: malformed scalar selections reject whole owner and HTTP/stdio MCP batches without changing source project or saved bytes
+ok 239 - malformed scalar selections reject whole owner and HTTP/stdio MCP batches without changing source project or saved bytes
+  ---
+  duration_ms: 1802.3062
+  type: 'test'
+  ...
+# Subtest: direct and single named scalar values preserve false zero and empty text by presence
+ok 240 - direct and single named scalar values preserve false zero and empty text by presence
+  ---
+  duration_ms: 0.724
+  type: 'test'
+  ...
+# Subtest: default then schema example is an explicit compatible editor policy, not schema generation
+ok 241 - default then schema example is an explicit compatible editor policy, not schema generation
+  ---
+  duration_ms: 0.7108
+  type: 'test'
+  ...
+# Subtest: ambiguous or external named examples reject rather than silently falling back
+ok 242 - ambiguous or external named examples reject rather than silently falling back
+  ---
+  duration_ms: 0.4834
+  type: 'test'
+  ...
+# Subtest: explicit null compounds unsafe and nonfinite numeric selections are not coerced or treated as absent
+ok 243 - explicit null compounds unsafe and nonfinite numeric selections are not coerced or treated as absent
+  ---
+  duration_ms: 0.3897
+  type: 'test'
+  ...
+# Subtest: compound encodings remain owned by their existing import paths
+ok 244 - compound encodings remain owned by their existing import paths
+  ---
+  duration_ms: 0.1165
+  type: 'test'
+  ...
+# Subtest: selection leaves source schemas annotations and literal template spellings unchanged
+ok 245 - selection leaves source schemas annotations and literal template spellings unchanged
+  ---
+  duration_ms: 0.5828
+  type: 'test'
+  ...
+# Subtest: server defaults materialize once without touching source, scopes or same-named path parameters
+ok 246 - server defaults materialize once without touching source, scopes or same-named path parameters
+  ---
+  duration_ms: 7.0111
+  type: 'test'
+  ...
+# Subtest: operation then path then root selects only the first server at that level
+ok 247 - operation then path then root selects only the first server at that level
+  ---
+  duration_ms: 1.5595
+  type: 'test'
+  ...
+# Subtest: empty defaults, replacement metacharacters and encoded URL bytes stay literal
+ok 248 - empty defaults, replacement metacharacters and encoded URL bytes stay literal
+  ---
+  duration_ms: 6.315
+  type: 'test'
+  ...
+# Subtest: literal default metacharacters, empty strings, Unicode and spaces preserve their real wire target on roundtrip
+ok 249 - literal default metacharacters, empty strings, Unicode and spaces preserve their real wire target on roundtrip
+  ---
+  duration_ms: 26.0362
+  type: 'test'
+  ...
+# Subtest: server definitions and defaults are own properties, including ordinary prototype-like names
+ok 250 - server definitions and defaults are own properties, including ordinary prototype-like names
+  ---
+  duration_ms: 0.8179
+  type: 'test'
+  ...
+# Subtest: legacy base placeholders and mixed server defaults retain the same executable target through export
+ok 251 - legacy base placeholders and mixed server defaults retain the same executable target through export
+  ---
+  duration_ms: 3.1397
+  type: 'test'
+  ...
+# Subtest: non-prefix legacy workbench templates still import, but unsupported export fails instead of losing the target
+ok 252 - non-prefix legacy workbench templates still import, but unsupported export fails instead of losing the target
+  ---
+  duration_ms: 1.2615
+  type: 'test'
+  ...
+# Subtest: invalid or ambiguous server substitutions fail closed before any project mutation
+ok 253 - invalid or ambiguous server substitutions fail closed before any project mutation
+  ---
+  duration_ms: 16.9421
+  type: 'test'
+  ...
+# Subtest: server substitution bounds reject oversized output, definitions and malformed selected lists
+ok 254 - server substitution bounds reject oversized output, definitions and malformed selected lists
+  ---
+  duration_ms: 0.9644
+  type: 'test'
+  ...
+# Subtest: HTTP import, execution, Store restart, OpenAPI reimport and backup restore keep the actual target
+ok 255 - HTTP import, execution, Store restart, OpenAPI reimport and backup restore keep the actual target
+  ---
+  duration_ms: 1200.3195
+  type: 'test'
+  ...
+# Subtest: direct import and all sync modes reject mixed/ref TRACE atomically while retaining legal literals
+ok 256 - direct import and all sync modes reject mixed/ref TRACE atomically while retaining legal literals
+  ---
+  duration_ms: 9.0097
+  type: 'test'
+  ...
+# Subtest: owner and official SDK HTTP/stdio preserve saved bytes on TRACE rejection and accept legal paths after restart
+ok 257 - owner and official SDK HTTP/stdio preserve saved bytes on TRACE rejection and accept legal paths after restart
+  ---
+  duration_ms: 1398.0076
+  type: 'test'
+  ...
+# Subtest: OpenAPI includes literal URL query values instead of silently dropping them
+ok 258 - OpenAPI includes literal URL query values instead of silently dropping them
+  ---
+  duration_ms: 7.9565
+  type: 'test'
+  ...
+# Subtest: OpenAPI refuses ambiguous query definitions instead of emitting duplicate or lost parameters
+ok 259 - OpenAPI refuses ambiguous query definitions instead of emitting duplicate or lost parameters
+  ---
+  duration_ms: 1.4251
+  type: 'test'
+  ...
+# Subtest: OpenAPI separates query and fragment from relative or templated base paths
+ok 260 - OpenAPI separates query and fragment from relative or templated base paths
+  ---
+  duration_ms: 1.2496
+  type: 'test'
+  ...
+# Subtest: fragment-only runtime templates do not block OpenAPI export or change the reimported target
+ok 261 - fragment-only runtime templates do not block OpenAPI export or change the reimported target
+  ---
+  duration_ms: 1.6881
+  type: 'test'
+  ...
+# Subtest: exported and reimported literal Query definitions send the same decoded values over real HTTP
+ok 262 - exported and reimported literal Query definitions send the same decoded values over real HTTP
+  ---
+  duration_ms: 115.3115
+  type: 'test'
+  ...
+# Subtest: OpenAPI preserves falsy JSON request and response examples
+ok 263 - OpenAPI preserves falsy JSON request and response examples
+  ---
+  duration_ms: 5.8558
+  type: 'test'
+  ...
+# Subtest: OpenAPI imports cookie parameters as cookies, not lost metadata
+ok 264 - OpenAPI imports cookie parameters as cookies, not lost metadata
+  ---
+  duration_ms: 0.9327
+  type: 'test'
+  ...
+# Subtest: OpenAPI named examples select inline values without fetching external content
+ok 265 - OpenAPI named examples select inline values without fetching external content
+  ---
+  duration_ms: 0.3949
+  type: 'test'
+  ...
+# Subtest: imported false JSON and cookie parameters reach a real HTTP service
+ok 266 - imported false JSON and cookie parameters reach a real HTTP service
+  ---
+  duration_ms: 107.2456
+  type: 'test'
+  ...
+# Subtest: owner imports 3.1 schemas, exports 3.0, restarts and executes reimported definitions without changing the source
+ok 267 - owner imports 3.1 schemas, exports 3.0, restarts and executes reimported definitions without changing the source
+  ---
+  duration_ms: 571.0069
+  type: 'test'
+  ...
+# Subtest: official SDK HTTP imports 3.1 schemas, exports 3.0, restarts and executes reimported definitions without changing the source
+ok 268 - official SDK HTTP imports 3.1 schemas, exports 3.0, restarts and executes reimported definitions without changing the source
+  ---
+  duration_ms: 560.1883
+  type: 'test'
+  ...
+# Subtest: non-null JSON constants export as equivalent singleton enums
+ok 269 - non-null JSON constants export as equivalent singleton enums
+  ---
+  duration_ms: 93.6486
+  type: 'test'
+  ...
+# Subtest: constant and existing enum/allOf remain an intersection, including impossible schemas
+ok 270 - constant and existing enum/allOf remain an intersection, including impossible schemas
+  ---
+  duration_ms: 36.0726
+  type: 'test'
+  ...
+# Subtest: numeric exclusive bounds preserve the stricter inclusive or exclusive constraint
+ok 271 - numeric exclusive bounds preserve the stricter inclusive or exclusive constraint
+  ---
+  duration_ms: 72.4141
+  type: 'test'
+  ...
+# Subtest: bound intersections agree at negative, fractional, zero, and extreme finite boundaries
+ok 272 - bound intersections agree at negative, fractional, zero, and extreme finite boundaries
+  ---
+  duration_ms: 437.5131
+  type: 'test'
+  ...
+# Subtest: nested const/bounds support positive/negative composition, items and additional properties
+ok 273 - nested const/bounds support positive/negative composition, items and additional properties
+  ---
+  duration_ms: 38.4405
+  type: 'test'
+  ...
+# Subtest: reference siblings keep constant and bounds constraints as Schema Object conjunctions
+ok 274 - reference siblings keep constant and bounds constraints as Schema Object conjunctions
+  ---
+  duration_ms: 8.7216
+  type: 'test'
+  ...
+# Subtest: all OpenAPI Schema positions convert while schema-looking data stays opaque
+ok 275 - all OpenAPI Schema positions convert while schema-looking data stays opaque
+  ---
+  duration_ms: 0.6272
+  type: 'test'
+  ...
+# Subtest: imported OpenAPI 3.1 request schemas can export and reimport without value-set changes
+ok 276 - imported OpenAPI 3.1 request schemas can export and reimport without value-set changes
+  ---
+  duration_ms: 12.6111
+  type: 'test'
+  ...
+# Subtest: workflow fixture preserves referenced components, parameter and response constraints through pure project roundtrip
+ok 277 - workflow fixture preserves referenced components, parameter and response constraints through pure project roundtrip
+  ---
+  duration_ms: 4.3849
+  type: 'test'
+  ...
+# Subtest: existing OpenAPI 3.0 boolean exclusivity stays unchanged
+ok 278 - existing OpenAPI 3.0 boolean exclusivity stays unchanged
+  ---
+  duration_ms: 0.2814
+  type: 'test'
+  ...
+# Subtest: null constants and unrelated unsupported dialect constructs still reject
+ok 279 - null constants and unrelated unsupported dialect constructs still reject
+  ---
+  duration_ms: 0.4334
+  type: 'test'
+  ...
+# Subtest: new conversions reject nonfinite numbers and malformed companion bounds
+ok 280 - new conversions reject nonfinite numbers and malformed companion bounds
+  ---
+  duration_ms: 0.8132
+  type: 'test'
+  ...
+# Subtest: constant literal traversal retains existing depth/node bounds
+ok 281 - constant literal traversal retains existing depth/node bounds
+  ---
+  duration_ms: 24.4337
+  type: 'test'
+  ...
+# Subtest: official Offline2 native-echo-original.json preserves the observed request through import, persistence and backup restore
+ok 282 - official Offline2 native-echo-original.json preserves the observed request through import, persistence and backup restore
+  ---
+  duration_ms: 191.7172
+  type: 'test'
+  ...
+# Subtest: official Offline2 native-echo-reexport.json preserves the observed request through import, persistence and backup restore
+ok 283 - official Offline2 native-echo-reexport.json preserves the observed request through import, persistence and backup restore
+  ---
+  duration_ms: 126.1035
+  type: 'test'
+  ...
+# Subtest: synthetic variations remove only mirrored query occurrences and retain independent raw fields
+ok 284 - synthetic variations remove only mirrored query occurrences and retain independent raw fields
+  ---
+  duration_ms: 155.7874
+  type: 'test'
+  ...
+# Subtest: genuine original script export executes pre-variable HTTP post-response scopes with persistence and project isolation
+ok 285 - genuine original script export executes pre-variable HTTP post-response scopes with persistence and project isolation
+  ---
+  duration_ms: 2159.2555
+  type: 'test'
+  ...
+1..285
+# tests 285
+# suites 0
+# pass 285
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86527.6843

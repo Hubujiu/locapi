@@ -1,0 +1,6 @@
+✓ bundled tests\workbench-fixture.tsx (2327608 B in 277.7 ms)
+✗ tests\workbench.test.tsx › JSON model inference previews explain example precedence and preserve the editable draft until accepted (2.8s)
+    expected false to be true
+    at <anonymous> (tests/workbench.test.tsx:7378:82)
+    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "数据字典", "数据库管理", "数据模型", "全部模型", "＋ 新建", "数据字典", "数据库管理", "数据模型", "模型草稿", "放弃草稿", "应用到项目草稿", "模型目录", "根目录", "返回字典", "数据结构", "Raw编辑", "根节点", "object", "", "应用后仍是本地草稿。使用「保存项目」写入磁盘。", "Raw", "1", "2", "3", "4", "{", "  \"type\": \"object\",", "  \"properties\": {}", "}", "格式化", "复制", "从 JSON / XML / MySQL DDL 生成 Schema", "JSON 样例", "生成预览", "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"name\": {\n      \"type\": \"string\"\n    }\n  },\n  \"example\": {\n    \"name\": \"示例\"\n  }\n}", "使用预览", "更多", "取消", "应用到模型草稿"
+error 1 test: 0 passed, 1 failed (2.8s)

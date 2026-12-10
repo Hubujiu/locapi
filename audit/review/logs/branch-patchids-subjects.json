@@ -1,0 +1,1696 @@
+{
+  "candidate": "2532d67136fbc89000ecaf079f826ed229600e86",
+  "decisionCounts": {
+    "提交历史已纳入": 236,
+    "补丁等价已纳入": 13,
+    "语义已整合或由后续实现替代": 76,
+    "隔离保留，不并入主线": 5,
+    "旧文档已被替代": 1,
+    "本轮补回遗漏回归和历史": 1,
+    "旧实现已被准备层替代": 1,
+    "本轮补回遗漏功能和历史": 2,
+    "业务已整合，本轮补回SDK回归": 1
+  },
+  "byBranch": {
+    "checkpoint/backend-before-definition-history-81398a4": {
+      "subject": "WIP: add raw media root owner and late-variable contracts",
+      "unmatchedNonmergeCount": null,
+      "head": "81398a4fc23df5409e27b2aa12d2a72ae322d1c2"
+    },
+    "checkpoint/runtime-rows-core-20261104": {
+      "subject": "Fix runtime rows CLI fixture name",
+      "unmatchedNonmergeCount": null,
+      "head": "de09a8a7349e1318529b81d256164ca2d5850010"
+    },
+    "ci/core-test-sharding": {
+      "subject": "ci: refresh frozen complete-file weights without relaxing budgets",
+      "unmatchedNonmergeCount": 0,
+      "head": "c974cb1bb02fed98120897ed4eab14b2e4b8750f"
+    },
+    "ci/seven-core-shards": {
+      "subject": "Balance complete core suite across seven shards",
+      "unmatchedNonmergeCount": 0,
+      "head": "5bdbf759036be0ddc7613f0e3226cc549a5da55c"
+    },
+    "ci/twelve-core-shards": {
+      "subject": "Split complete core suite into twelve shards",
+      "unmatchedNonmergeCount": null,
+      "head": "2118b96814b79718b47c66aa42b004e1f78d0498"
+    },
+    "ci/verify-downloaded-portable": {
+      "subject": "ci: verify downloaded portable artifacts without executing package code",
+      "unmatchedNonmergeCount": null,
+      "head": "aadb49896579084e91c628e17be21f9c98c85e8e"
+    },
+    "deps/api-definition-history-base": {
+      "subject": "WIP: correct OAuth1 SDK fixture without weakening signer restrictions",
+      "unmatchedNonmergeCount": null,
+      "head": "8f42653300e25cad795c51dcb4d7f755e5148f34"
+    },
+    "deps/bounded-plan-repeat-base": {
+      "subject": "deps: join frozen graph, native task, CLI grant and MCP cancellation consumers without repeat feature ancestry",
+      "unmatchedNonmergeCount": null,
+      "head": "f540b5246f037c6e666ca5199acbe92bc41c50d4"
+    },
+    "deps/canonical-if-base": {
+      "subject": "deps: join bounded repeat and explicit plan admission for canonical IF",
+      "unmatchedNonmergeCount": 27,
+      "head": "2e9d8fdbdecaee7a59ad218b729ccef6025433c8"
+    },
+    "deps/database-session-revoke-base": {
+      "subject": "deps: fix read cancellation, MCP and CLI database grant base",
+      "unmatchedNonmergeCount": 0,
+      "head": "f147a3b0f3183f3af08d3b0393c00b2674c0b997"
+    },
+    "deps/file-lock-recovery-base": {
+      "subject": "test: close cookie cancellation queue, publication and owner/CLI workflows",
+      "unmatchedNonmergeCount": 2,
+      "head": "1f4598253ced5d0ee8fad42335f96724910428b9"
+    },
+    "deps/grpc-live-sessions-base": {
+      "subject": "chore: pin minimal lifecycle and session receipt dependencies for gRPC live sessions",
+      "unmatchedNonmergeCount": null,
+      "head": "5bec1b033c91df6ff169ccbb2907070ee1efd70e"
+    },
+    "deps/grpc-plan-scripts-base": {
+      "subject": "chore: pin minimal safe runtime dependencies for gRPC plan scripts",
+      "unmatchedNonmergeCount": null,
+      "head": "ecb8dc59c566619feb7d9a062d2fc7055113e801"
+    },
+    "deps/manual-resource-import-base": {
+      "subject": "fix(history): preserve exact-capacity backups across owner rebinding",
+      "unmatchedNonmergeCount": null,
+      "head": "991e6158d70f94a0fdc255486de4d1837ad2bb43"
+    },
+    "deps/mcp-project-model-name-base": {
+      "subject": "chore: join trusted saved-case execution fix for native inheritance",
+      "unmatchedNonmergeCount": null,
+      "head": "9e033cd3a0b89cd31a7e751c3f5c90bc7abc68bf"
+    },
+    "deps/native-assertions-runtime-base": {
+      "subject": "chore: isolate native assertion runtime prerequisites",
+      "unmatchedNonmergeCount": null,
+      "head": "4a79927b16f7691bb85f5dbf124b1e6a8af4f4f1"
+    },
+    "deps/native-binary-import-base": {
+      "subject": "deps: reuse verified PR32 Base64 expansion preflight",
+      "unmatchedNonmergeCount": 0,
+      "head": "ee13e2b5fdd6ac3c3520b873058b07a8888c3eb9"
+    },
+    "deps/native-code-export-base": {
+      "subject": "test(export): distinguish unknown auth from malformed native OAuth2",
+      "unmatchedNonmergeCount": 34,
+      "head": "79bf5f54cb4a877fb1576ce595790e6f6df592cb"
+    },
+    "deps/native-cookie-evidence": {
+      "subject": "refactor: share existing bounded transport cookie evidence without feature ancestry",
+      "unmatchedNonmergeCount": null,
+      "head": "875943c81e777ec79cadbeeff77b9aabc2998186"
+    },
+    "deps/native-description-export-base": {
+      "subject": "test(export): distinguish unknown auth from malformed native OAuth2",
+      "unmatchedNonmergeCount": 34,
+      "head": "79bf5f54cb4a877fb1576ce595790e6f6df592cb"
+    },
+    "deps/native-digest-export-base": {
+      "subject": "deps: join existing native export base with verified Digest challenge policy",
+      "unmatchedNonmergeCount": 3,
+      "head": "0b99b0c37876e503f6b7b5f3215f1a1e403ba395"
+    },
+    "deps/native-inheritance-export-base": {
+      "subject": "fix: retain API-local sample and sibling group execution order",
+      "unmatchedNonmergeCount": null,
+      "head": "9c66155ceeff7f57afda1b2368004cb3cf355f02"
+    },
+    "deps/native-mock-export-base": {
+      "subject": "chore: join native WebSocket fidelity prerequisite without export ancestry",
+      "unmatchedNonmergeCount": null,
+      "head": "03b3e52bd5e3e26b389611939e862e67b1c80b52"
+    },
+    "deps/native-oauth1-export-base": {
+      "subject": "chore: join verified OAuth1 runtime into native export dependencies",
+      "unmatchedNonmergeCount": 9,
+      "head": "129a4a67fb58af3d7b65a3d003e8380fc5b1a4bc"
+    },
+    "deps/native-oauth2-acquisition-base": {
+      "subject": "fix(oauth2): reject malformed callback encoding before token exchange; CI pending",
+      "unmatchedNonmergeCount": null,
+      "head": "6350e7ef07b18ccef2956bdf793b2bde91419821"
+    },
+    "deps/native-oauth2-export-base": {
+      "subject": "chore: prepare isolated native OAuth2 export runtime dependencies (WIP)",
+      "unmatchedNonmergeCount": 14,
+      "head": "77a0dcbfd9149a567b58366152fa09ab48f90075"
+    },
+    "deps/native-pick-runtime-base": {
+      "subject": "deps: isolate native pick base with shared evidence and verified bounded runtime",
+      "unmatchedNonmergeCount": null,
+      "head": "f8965e98d46a12386d259a94bdd4caaf51191efe"
+    },
+    "deps/native-redis-set-owner-base": {
+      "subject": "chore: join narrow native Redis owner prerequisites without integration ancestry",
+      "unmatchedNonmergeCount": 3,
+      "head": "b07afdbfcf296d9dd1245202a073eebf9cca4e12"
+    },
+    "deps/native-resource-lifecycle-base": {
+      "subject": "test(mcp): verify mixed and disabled canonical positive controls",
+      "unmatchedNonmergeCount": 8,
+      "head": "d87da10d0be32912b4e9bc36f5f62340b6221666"
+    },
+    "deps/native-task-export-base": {
+      "subject": "Join native export and bounded task dependencies without new feature behavior",
+      "unmatchedNonmergeCount": null,
+      "head": "2eded2761576222049651b31eda9f53b5ea2be9a"
+    },
+    "deps/native-task-export-runtime-base": {
+      "subject": "deps: join native task runtime with verified script budget guards",
+      "unmatchedNonmergeCount": 0,
+      "head": "70f49d2bc5d089c44da01225a1852dcfe65b2f7f"
+    },
+    "deps/native-ws-binary-export-base": {
+      "subject": "deps: carry isolated strict websocket2 binary import mapper",
+      "unmatchedNonmergeCount": 15,
+      "head": "0a34519d55062f7f17aab70273e6e805a3ee3e1d"
+    },
+    "deps/plan-failure-policy-base": {
+      "subject": "fix: retain cancellation priority while IF terminal reporting settles",
+      "unmatchedNonmergeCount": 33,
+      "head": "b839507e7bdf9aa93f6eae1b2be919126eed256f"
+    },
+    "deps/postman-collection-scopes": {
+      "subject": "chore: isolate cancellation and debug publication prerequisites for collection scopes",
+      "unmatchedNonmergeCount": 3,
+      "head": "b58d3bf131cdcd7e3aad038d3f359fdde31f04bc"
+    },
+    "deps/postman-oauth1-pr73": {
+      "subject": "test(oauth1): use canonical SDK tools available in develop baseline",
+      "unmatchedNonmergeCount": 5,
+      "head": "27ed173c9614b261ca28f3033f1d9c93f54701af"
+    },
+    "deps/postman-raw-media-pr51": {
+      "subject": "fix: honor disabled Postman bodies and active form selection without reading files",
+      "unmatchedNonmergeCount": 3,
+      "head": "0118e16c1f0b2f949d7801d9590a8f878581d480"
+    },
+    "deps/read-database-runtime-base": {
+      "subject": "deps: include verified script budget protections for read cancellation",
+      "unmatchedNonmergeCount": 0,
+      "head": "295cccb5b9ab8b5f2e9b6f457946eb3197dd2de0"
+    },
+    "deps/scoped-definition-export-base": {
+      "subject": "WIP: integrate history identity-neutral quota and full-store baselines",
+      "unmatchedNonmergeCount": null,
+      "head": "c7fbe040adba48830fca4c704a5a0ecd99fa07c7"
+    },
+    "deps/script-mock-templates-base": {
+      "subject": "chore(deps): pin tracked QuickJS protections for bounded script Mock templates",
+      "unmatchedNonmergeCount": null,
+      "head": "4f50dea63efdfcfec1bf2c2bfcd7b7f2ae0dd6e0"
+    },
+    "deps/sqlite-diagnostics-ci-base": {
+      "subject": "ci: preserve bounded worker observations before assertion error IPC serialization",
+      "unmatchedNonmergeCount": null,
+      "head": "5e1354b1b5a4885a7c66a734a8a67f044412a572"
+    },
+    "deps/wire-plan-scripts-base": {
+      "subject": "chore: pin safe script phases and current wire template/framing dependencies",
+      "unmatchedNonmergeCount": null,
+      "head": "d898e4b059fdbac37b7e89caf6379ce3b815126d"
+    },
+    "develop": {
+      "subject": "fix(scripts): preserve JSON input data and own response headers",
+      "unmatchedNonmergeCount": null,
+      "head": "88f70bb515c48b93536b28b7fe3ec780f2e150f3"
+    },
+    "diagnostic/macos-grpc-counter-20261104": {
+      "subject": "Add bounded one-off macOS gRPC counter diagnostic",
+      "unmatchedNonmergeCount": 1,
+      "head": "d3669c7da260d8d79fe1f4a08317f84d00746b75"
+    },
+    "docs/clean-machine-installer-acceptance": {
+      "subject": "docs: define installer and signature acceptance for clean machines",
+      "unmatchedNonmergeCount": null,
+      "head": "a2a084904694442cf2a736a90d7086ba24610538"
+    },
+    "docs/current-backend-candidate": {
+      "subject": "docs: pin current backend candidate packages and delivery boundaries",
+      "unmatchedNonmergeCount": 1,
+      "head": "365af86b43be180311580d88b01db4432e8832b8"
+    },
+    "docs/delivery-status-235": {
+      "subject": "docs: narrow session guarantee and label historical pending result",
+      "unmatchedNonmergeCount": null,
+      "head": "74762c5c4a282f147ce4efec35de87922a5348e0"
+    },
+    "docs/desktop-ci-checkpoint-2026-11-12": {
+      "subject": "docs: reconcile exact desktop CI acceptance without rewriting history",
+      "unmatchedNonmergeCount": null,
+      "head": "adc150c481b05e34b043e8e90781c57e7d7591d6"
+    },
+    "docs/standalone-parity-delivery-20261117": {
+      "subject": "docs: reconcile standalone Apipost parity and delivery requirements",
+      "unmatchedNonmergeCount": null,
+      "head": "65819ce3b9379ca41c6738ac58e2ec3fffa183e6"
+    },
+    "docs/verified-portable-candidate-247": {
+      "subject": "docs: index verified portable candidate downloads",
+      "unmatchedNonmergeCount": null,
+      "head": "b5e4899b27e3986c8044ed31a0e624eac8654a0c"
+    },
+    "docs/verified-portable-quickstart": {
+      "subject": "docs: add exact verified portable candidate quickstart",
+      "unmatchedNonmergeCount": null,
+      "head": "c1048acd527cd94a3f7543b6977ca03f5a8a2c1e"
+    },
+    "feat/active-project-import": {
+      "subject": "test(auto-import): cover delayed save ownership with gated HTTP and real persistence",
+      "unmatchedNonmergeCount": null,
+      "head": "07a86468726ef1bf5aaa47070890b0abf19f8330"
+    },
+    "feat/api-definition-history": {
+      "subject": "fix(history): preserve exact-capacity backups across owner rebinding",
+      "unmatchedNonmergeCount": null,
+      "head": "991e6158d70f94a0fdc255486de4d1837ad2bb43"
+    },
+    "feat/apipost-auth-import": {
+      "subject": "fix(import): preserve explicit Postman and OpenAPI auth opt-outs",
+      "unmatchedNonmergeCount": null,
+      "head": "426d423fbbfaf09fbba541d3a3330a494efd8bc9"
+    },
+    "feat/apipost-database-tasks": {
+      "subject": "test(database): preserve native SSH policy checks with explicit PostgreSQL identity",
+      "unmatchedNonmergeCount": null,
+      "head": "23871b56ff21905ab1f9c75dfef5bdbf6b365edd"
+    },
+    "feat/apipost-multiple-fields": {
+      "subject": "test: provide real monotonic clock to trusted generator fixture",
+      "unmatchedNonmergeCount": null,
+      "head": "7aec51b68430c73b1dc4a88e59deb3b500d400bf"
+    },
+    "feat/aws-query-presigning": {
+      "subject": "feat(auth): bounded S3 query presigning without silent header fallback (WIP)",
+      "unmatchedNonmergeCount": null,
+      "head": "7e1f5b78f00f50ab3e5258f71c113ae3e332316e"
+    },
+    "feat/bounded-load-redirect": {
+      "subject": "feat: bound same-origin redirect load runs with shared network budget",
+      "unmatchedNonmergeCount": null,
+      "head": "41d542866a6dfced42f548ff73dd00a7b7071d41"
+    },
+    "feat/bounded-plan-repeat": {
+      "subject": "test: target nested leaves in evidence and restore fixture assertions",
+      "unmatchedNonmergeCount": 21,
+      "head": "adc89ac359ebb0999b6f081213693c75878dc0ed"
+    },
+    "feat/bounded-same-origin-http-redirects": {
+      "subject": "fix: validate generated redirect headers before any proxy tunnel",
+      "unmatchedNonmergeCount": 5,
+      "head": "f631fc6242e4c79fb0c12e8af5ee91fb414e0ac5"
+    },
+    "feat/canonical-grpc-until-20261106": {
+      "subject": "docs: preserve historical protocol-chain coverage scope",
+      "unmatchedNonmergeCount": null,
+      "head": "0e2d83067e54ac172496ca96d66feca7229ce731"
+    },
+    "feat/canonical-if": {
+      "subject": "fix: retain cancellation priority while IF terminal reporting settles",
+      "unmatchedNonmergeCount": 33,
+      "head": "b839507e7bdf9aa93f6eae1b2be919126eed256f"
+    },
+    "feat/canonical-if-grpc": {
+      "subject": "Support canonical IF gRPC with independent executor preflight",
+      "unmatchedNonmergeCount": null,
+      "head": "7205b0eb5d4c9aef0bc1023634d8068b314ab0f8"
+    },
+    "feat/canonical-socketio-until-20261106": {
+      "subject": "feat: admit canonical Socket.IO repeat-until",
+      "unmatchedNonmergeCount": null,
+      "head": "bd57ba40cc88d9f6472c700804a10480d4fc3c27"
+    },
+    "feat/canonical-sse-until-20261106": {
+      "subject": "feat: admit canonical SSE repeat-until",
+      "unmatchedNonmergeCount": null,
+      "head": "c1f8aa65cc805e72602e53de627184f81323e31d"
+    },
+    "feat/canonical-ws-until-20261106": {
+      "subject": "feat: admit canonical WebSocket repeat-until plans",
+      "unmatchedNonmergeCount": null,
+      "head": "59d563369704ac5f66ce20c568ff2cc202804eda"
+    },
+    "feat/cli-database-grants": {
+      "subject": "fix(cli): bind Mongo document tasks and require explicit auth source",
+      "unmatchedNonmergeCount": null,
+      "head": "a3ffbcd00134d5846b2a8550a5d096cec9139b7f"
+    },
+    "feat/curl-attached-short-options": {
+      "subject": "feat: support bounded attached curl short option values",
+      "unmatchedNonmergeCount": null,
+      "head": "51cf36703497a951ff09c7c03d4eb460ad49bc71"
+    },
+    "feat/database-session-read-revocation": {
+      "subject": "docs(database): distinguish observed revocation cleanup from remote guarantees",
+      "unmatchedNonmergeCount": 4,
+      "head": "a18ff714dfc9cfd9e67b58f5ea23cf70681b84fb"
+    },
+    "feat/graphql-variable-strings": {
+      "subject": "test: verify inherited GraphQL aggregate deadline",
+      "unmatchedNonmergeCount": null,
+      "head": "89a3681dca424676ef521c2e4598d3123b890843"
+    },
+    "feat/grpc-live-sessions": {
+      "subject": "test: harden gRPC session unknown receipts and real owner recovery workflows",
+      "unmatchedNonmergeCount": null,
+      "head": "406f40036fe041d72af713a7dc98c7f230a812fd"
+    },
+    "feat/grpc-plan-scripts": {
+      "subject": "fix: harden gRPC script cancellation boundaries and strict input projection",
+      "unmatchedNonmergeCount": null,
+      "head": "0c515c90668e292c4476bcb9812dd21c9d8d2752"
+    },
+    "feat/grpc-request-example": {
+      "subject": "Retain finite-number validation when normalizing enums",
+      "unmatchedNonmergeCount": null,
+      "head": "70c08f1d7b58844909bc6c349e60523a08760b73"
+    },
+    "feat/grpc-stream-workbench": {
+      "subject": "test: retain bounded XML failure diagnostics in Node reporters",
+      "unmatchedNonmergeCount": null,
+      "head": "d2d0900b4de2f52b85315593f3898f97c5260bf5"
+    },
+    "feat/grpc-unary-ui": {
+      "subject": "test: update UI fixture dependencies for gRPC navigation",
+      "unmatchedNonmergeCount": null,
+      "head": "4fb2551287632888eec02bc23937bca2db768d16"
+    },
+    "feat/if-socketio-plans-20261105": {
+      "subject": "Support canonical IF Socket.IO with independent executor preflight",
+      "unmatchedNonmergeCount": null,
+      "head": "c65809fa83776222efabbe8a4f54542dbb345c57"
+    },
+    "feat/if-socketio-upload-20261105": {
+      "subject": "Prepare reviewed canonical IF Socket.IO: tests/plan-if-tcp-model.test.mjs",
+      "unmatchedNonmergeCount": 7,
+      "head": "e0214a68b9dd6ec9b14db2d70534cbd74412e74e"
+    },
+    "feat/integrated-plan-controls": {
+      "subject": "feat(plans): integrate reviewed visual controls with execution ownership",
+      "unmatchedNonmergeCount": null,
+      "head": "90683f02c8ebfae7135ef35df75b359bbae29404"
+    },
+    "feat/integrated-plan-structure-diagnostics": {
+      "subject": "test(plans): integrate exact reviewed heap diagnostics with visual structure",
+      "unmatchedNonmergeCount": null,
+      "head": "192c6985934d9e17b7e923733d56e10acd34c607"
+    },
+    "feat/live-collection-scopes-20261105": {
+      "subject": "feat: admit matching collection scopes in live HTTP plans",
+      "unmatchedNonmergeCount": null,
+      "head": "9cc387488a17e7f20c457f2d512b4db782b92624"
+    },
+    "feat/live-plan-references": {
+      "subject": "Test pre-cancelled live MCP runs",
+      "unmatchedNonmergeCount": 1,
+      "head": "75c88ae0d345b64837abb6637efac7e775adb472"
+    },
+    "feat/load-collection-scopes-20261105": {
+      "subject": "feat: isolate collection variable scopes in HTTP load runs",
+      "unmatchedNonmergeCount": null,
+      "head": "77bfc8081250540c03d0b9513124218191135473"
+    },
+    "feat/load-receipts-mcp-read": {
+      "subject": "test: account for read-only load receipt MCP tools",
+      "unmatchedNonmergeCount": null,
+      "head": "22029af311fb218be5790ea33fbe5595adad7189"
+    },
+    "feat/load-report-classification": {
+      "subject": "feat: classify load reports and verify zero-work cancellation",
+      "unmatchedNonmergeCount": null,
+      "head": "8017694ac244b5253e34ed35f2c1aa8bae16ae07"
+    },
+    "feat/load-report-receipts": {
+      "subject": "feat: add opt-in owner load report receipts",
+      "unmatchedNonmergeCount": null,
+      "head": "62029bd19b2bf699e13c816f08b5892db84400c7"
+    },
+    "feat/manual-resource-import-plan": {
+      "subject": "Merge fixed PR97 compatibility dependency and verify atomic import boundaries",
+      "unmatchedNonmergeCount": null,
+      "head": "2327c52956852ffc7cde4e88ecb0f0687bb0a659"
+    },
+    "feat/mcp-database-grants": {
+      "subject": "test(mcp): supply explicit PostgreSQL identity in SSH grant policy fixture",
+      "unmatchedNonmergeCount": null,
+      "head": "3024e59e5b6431d879164ca2272364fa79e0d1e9"
+    },
+    "feat/mcp-http-cancellation": {
+      "subject": "test(mcp): release held persistence before fixture shutdown",
+      "unmatchedNonmergeCount": 5,
+      "head": "b82adc210485caecf7d994a2437e0d26468e4b44"
+    },
+    "feat/mcp-http-grpc-bidi": {
+      "subject": "test: preserve safe XML CLI failure diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "9f794256814a54446e491681e1978af451f04658"
+    },
+    "feat/mcp-http-websocket-pr182": {
+      "subject": "feat: add bounded HTTP MCP WebSocket sessions",
+      "unmatchedNonmergeCount": null,
+      "head": "ddf061d8f3f8ff20dfe4ccea258b2d6951017bf5"
+    },
+    "feat/mcp-project-roundtrip": {
+      "subject": "chore(mcp): finalize native inheritance dependency with saved-case execution",
+      "unmatchedNonmergeCount": null,
+      "head": "1ef5fc2f5a329b7fcfafacd098a5f2d6cb66a044"
+    },
+    "feat/mcp-stdio-grpc-bidi": {
+      "subject": "feat: add bounded stdio MCP gRPC bidi sessions",
+      "unmatchedNonmergeCount": null,
+      "head": "4be550df4a279df01030ddd25a3b8dd74103a961"
+    },
+    "feat/mcp-stdio-websocket": {
+      "subject": "feat: add bounded stdio MCP WebSocket sessions",
+      "unmatchedNonmergeCount": null,
+      "head": "d0d926030c9c4285f724015a1af63c2b554857d4"
+    },
+    "feat/mcp-tcp-sessions": {
+      "subject": "test: record bounded cookie capture lifecycle on failure",
+      "unmatchedNonmergeCount": null,
+      "head": "bb5e58df2805be660c1d56b99d5ebc1e32a4f5c4"
+    },
+    "feat/multipart-part-media-types": {
+      "subject": "test(mcp): compose bounded SDK failure diagnostics",
+      "unmatchedNonmergeCount": 7,
+      "head": "3b468d426082dcba7d9e84a992883169e83d7478"
+    },
+    "feat/native-attribute-export": {
+      "subject": "fix: preserve inherited attribute rejection diagnostics",
+      "unmatchedNonmergeCount": 38,
+      "head": "794eb7769475daa1873dd48503217f047954d29f"
+    },
+    "feat/native-bounded-wait": {
+      "subject": "test: record bounded restart and upstream traces for wait workflow failures",
+      "unmatchedNonmergeCount": null,
+      "head": "15c75beb47c536dbc06bff02c0114b4b94999432"
+    },
+    "feat/native-code-export": {
+      "subject": "test(export): retain saved state when native code export is refused",
+      "unmatchedNonmergeCount": 37,
+      "head": "8d7886e6c8057daf98aee189622a9ed6277df502"
+    },
+    "feat/native-conditional-mock": {
+      "subject": "test(mock): use reviewed shared script runtime prerequisite",
+      "unmatchedNonmergeCount": null,
+      "head": "5bb93908b177dbd880d340978b278dde1bf73f37"
+    },
+    "feat/native-description-export": {
+      "subject": "test(export): verify both native description conversion entrypoints",
+      "unmatchedNonmergeCount": 37,
+      "head": "4b234240b50ae0b596a3ce3044d8193d746cc871"
+    },
+    "feat/native-document-lifecycle": {
+      "subject": "fix(resources): retain witnessed implicit parents without reviving later deletions",
+      "unmatchedNonmergeCount": 10,
+      "head": "0bd4fbf48a7a41cee01a99b3721ca8bd26a067c5"
+    },
+    "feat/native-inheritance-graph": {
+      "subject": "test(native-inheritance): verify concurrent folder transitions and journal recovery",
+      "unmatchedNonmergeCount": 4,
+      "head": "bef868242baceb7d45228c35c9647860841f1e2e"
+    },
+    "feat/native-mcp-workflows": {
+      "subject": "test(mcp): verify mixed and disabled canonical positive controls",
+      "unmatchedNonmergeCount": 8,
+      "head": "d87da10d0be32912b4e9bc36f5f62340b6221666"
+    },
+    "feat/native-oauth2-token-policy": {
+      "subject": "test(auth): verify direct native refresh cancellation and owner authorization",
+      "unmatchedNonmergeCount": 7,
+      "head": "fc529bf4da1f97538125f3f9f5f623f43a3ac3bd"
+    },
+    "feat/native-project-export": {
+      "subject": "WIP: preserve websocket2 empty binary intent in exact native exports",
+      "unmatchedNonmergeCount": 37,
+      "head": "7df8280d9b9ed73f12af3f23288f0bdc598b7f4a"
+    },
+    "feat/native-protocol-import": {
+      "subject": "WIP: compose verified PR32 dependency after exact CI failure",
+      "unmatchedNonmergeCount": 2,
+      "head": "66c94aa9f7a4e75539e1db673672adb3414355d9"
+    },
+    "feat/native-redis-set-owner": {
+      "subject": "test(native-write): close owner revoke, failure, restore and denied-entrypoint flows",
+      "unmatchedNonmergeCount": 7,
+      "head": "3183d4c726cabb26a44b32d9e9c896bd506e27ce"
+    },
+    "feat/native-response-assertions": {
+      "subject": "test: retain bounded XML execution-result diagnostics on assertion failure",
+      "unmatchedNonmergeCount": 3,
+      "head": "5613c6a50904ed52f33c7996ba735ddee6bc82f6"
+    },
+    "feat/native-response-extraction": {
+      "subject": "test(native): retain bounded XML rejection failure evidence",
+      "unmatchedNonmergeCount": 4,
+      "head": "51a3296cf1b4328dbd5d6f681d3d628e50016093"
+    },
+    "feat/native-safe-append-20261106": {
+      "subject": "feat: append same-source native HTTP graphs through signed import",
+      "unmatchedNonmergeCount": null,
+      "head": "7bf3e20d6c4bed00d30621c9f99cad89ed0778ab"
+    },
+    "feat/native-task-export": {
+      "subject": "deps(native): retain task export atop verified script budget guards",
+      "unmatchedNonmergeCount": 3,
+      "head": "b56fa9776e8a434ca7b3fdfa068bc70cbe78f7ab"
+    },
+    "feat/ntlmv2-mic": {
+      "subject": "test: cover NTLMv2 MIC execution, cancellation and persisted evidence workflows",
+      "unmatchedNonmergeCount": 3,
+      "head": "482055181ab5d30059481994cbf121ece33864b6"
+    },
+    "feat/oauth1-callback": {
+      "subject": "fix(oauth1): recheck ownership before publishing exchange results",
+      "unmatchedNonmergeCount": null,
+      "head": "5aa96e820186e30bde00f1aeecda4f580da5561a"
+    },
+    "feat/oauth1-request-policy": {
+      "subject": "test(oauth1): use canonical SDK tools available in develop baseline",
+      "unmatchedNonmergeCount": 5,
+      "head": "27ed173c9614b261ca28f3033f1d9c93f54701af"
+    },
+    "feat/offline2-directory-import": {
+      "subject": "fix(import): preserve original directory catalogs as inert artifacts",
+      "unmatchedNonmergeCount": null,
+      "head": "2d1654a10fd73db70e098d02138bca77464b5d76"
+    },
+    "feat/offline2-execution-import": {
+      "subject": "fix(history): reject archive indexes consistently across full and chunk reads",
+      "unmatchedNonmergeCount": 4,
+      "head": "3935a48a6743ed666f5e1cb6128226c081090efd"
+    },
+    "feat/openapi31-schema-export": {
+      "subject": "feat: export common OpenAPI 3.1 schema constraints",
+      "unmatchedNonmergeCount": null,
+      "head": "9662c161d7e05b3ad5f62829e3db945683749a6b"
+    },
+    "feat/openapi-cookie-object-pairs-pr165": {
+      "subject": "feat: support explicit OpenAPI Cookie object pairs",
+      "unmatchedNonmergeCount": null,
+      "head": "d958133aab918ecfb6efec8c0267590b9f0cbd3d"
+    },
+    "feat/openapi-header-object-serialization": {
+      "subject": "Merge Redis command isolation into Header object branch",
+      "unmatchedNonmergeCount": null,
+      "head": "c24537538fdbdb7d77c35e1290410f06d79c5242"
+    },
+    "feat/openapi-query-object-safe": {
+      "subject": "feat: add restricted OpenAPI form exploded Query objects",
+      "unmatchedNonmergeCount": null,
+      "head": "8a0060133059fc82ef134e03e916767ed9e40c08"
+    },
+    "feat/openapi-reserved-scalar": {
+      "subject": "feat: support bounded scalar OpenAPI reserved query values",
+      "unmatchedNonmergeCount": null,
+      "head": "50476cfcab8b1b2630b3ac3f82b7ec5faca9760c"
+    },
+    "feat/oracle-readonly-wip": {
+      "subject": "test(oracle): retain safe per-capability TCPS preflight diagnostics",
+      "unmatchedNonmergeCount": 6,
+      "head": "161c20f71bc95bd5e1c25b5e8ea9b67e8dc72081"
+    },
+    "feat/plan-failure-policy": {
+      "subject": "test: verify real pre-script failure and cancellation priority",
+      "unmatchedNonmergeCount": 36,
+      "head": "7c5d1062e7210ed12aed35eda7cfb9fdc4e1cebe"
+    },
+    "feat/plan-if-iteration-data": {
+      "subject": "Allow canonical IF to inspect inline data rows",
+      "unmatchedNonmergeCount": null,
+      "head": "50b3a7161cabe421f9bdc5b5e3fdeb19f7734cc3"
+    },
+    "feat/plan-if-text-match": {
+      "subject": "Add strict text matching to plan conditions",
+      "unmatchedNonmergeCount": null,
+      "head": "aa5a1fdcf55157457ff165823d0f7787b555a829"
+    },
+    "feat/plan-inline-data-rows": {
+      "subject": "Exercise data rows through protocol script transports",
+      "unmatchedNonmergeCount": null,
+      "head": "0aca695139709ac0145f738b3fbf7a2c75eaf061"
+    },
+    "feat/plan-repeat-interval": {
+      "subject": "Add bounded cancellable repeat intervals",
+      "unmatchedNonmergeCount": null,
+      "head": "4e0396d3e1b58a9a2128ab0f32141076caf6ed50"
+    },
+    "feat/postman-collection-variable-scope": {
+      "subject": "test: match feature retirement evidence to its persisted run receipt",
+      "unmatchedNonmergeCount": 9,
+      "head": "48be18b3957a360a0c7abd72325e8c42f348ea8c"
+    },
+    "feat/postman-definition-export": {
+      "subject": "feat: add bounded Postman collection definition export",
+      "unmatchedNonmergeCount": null,
+      "head": "39a2a2ca9df93485214ea7ccb2406d0a4fdf7199"
+    },
+    "feat/postman-environment-import": {
+      "subject": "feat: import bounded Postman environment JSON text",
+      "unmatchedNonmergeCount": null,
+      "head": "b0bb23ab64be3c05123ce2a94c1177d0946de7d5"
+    },
+    "feat/postman-graphql-body-import": {
+      "subject": "fix: honor disabled Postman bodies and active form selection without reading files",
+      "unmatchedNonmergeCount": 3,
+      "head": "0118e16c1f0b2f949d7801d9590a8f878581d480"
+    },
+    "feat/postman-oauth1-import": {
+      "subject": "fix: retain legacy OAuth1 type marker and compare frozen definitions",
+      "unmatchedNonmergeCount": 11,
+      "head": "266f935de8fc0f765265f00efe50da371487da07"
+    },
+    "feat/postman-oauth2-policy": {
+      "subject": "feat(auth): preserve inert Postman metadata and preflight MCP policy patches",
+      "unmatchedNonmergeCount": 3,
+      "head": "9ee11d1bbc8f44a243e651257947e904cbc5d66e"
+    },
+    "feat/postman-raw-media": {
+      "subject": "docs(postman): distinguish feature evidence and root transition checks",
+      "unmatchedNonmergeCount": 10,
+      "head": "d036a8d7afd92d4961a47625e78c21219b45fbec"
+    },
+    "feat/protocol-history-filter": {
+      "subject": "feat: filter loaded protocol evidence without replay",
+      "unmatchedNonmergeCount": null,
+      "head": "ad2182e9582421d3dfa38548ef80720f1e4c9bb7"
+    },
+    "feat/protocol-history-ui": {
+      "subject": "test: wait for reloaded protocol history identity",
+      "unmatchedNonmergeCount": null,
+      "head": "8acb8b8adec8b94800d3a5a4aa9271a09742a10a"
+    },
+    "feat/protocol-record-export": {
+      "subject": "feat: explicitly export one saved protocol record",
+      "unmatchedNonmergeCount": null,
+      "head": "2dffce796b8233b64d29a5a0d5ea0ff0d6305c5a"
+    },
+    "feat/protocol-request-semantics": {
+      "subject": "test: cover complete TCP delimiter execution, evidence and recovery workflows",
+      "unmatchedNonmergeCount": null,
+      "head": "3da8f619f183e7071d9fec44143c1cc67e24c2b9"
+    },
+    "feat/protocol-text-templates": {
+      "subject": "test(protocols): inject legacy read faults without weakening disk ID validation",
+      "unmatchedNonmergeCount": null,
+      "head": "2dbe12c868aa383850117a33528542e58c4972eb"
+    },
+    "feat/redis-pinned-ssh": {
+      "subject": "fix: isolate Redis policy and add SQLite rejection diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "85567408e83f8ba37d8a6fb0eeb04dc778e1c014"
+    },
+    "feat/repeat-until-condition": {
+      "subject": "Add bounded post-iteration completion conditions",
+      "unmatchedNonmergeCount": null,
+      "head": "bfa5a74b845d8f3d8852fc7ac2faf62dcb1c1bd3"
+    },
+    "feat/repeat-until-tcp-20261105": {
+      "subject": "feat: support canonical TCP repeat-until plans",
+      "unmatchedNonmergeCount": null,
+      "head": "fcc755fdcf2a2311adc70c15aba5c8775af037c1"
+    },
+    "feat/request-code-generation": {
+      "subject": "Reject empty query delimiters the generators drop",
+      "unmatchedNonmergeCount": 2,
+      "head": "ac17ee9912a49309b5732d5167749a52e0258367"
+    },
+    "feat/runtime-row-grpc-20261106": {
+      "subject": "feat: admit canonical gRPC runtime-row execution",
+      "unmatchedNonmergeCount": null,
+      "head": "759892a650a1d0e6eb2716da12bbc9ead59ea52d"
+    },
+    "feat/runtime-row-tcp-20261106": {
+      "subject": "test: update cross-feature TCP runtime row boundaries",
+      "unmatchedNonmergeCount": null,
+      "head": "62c442a351c8ab9fb2105a6f8a4252cdda491c00"
+    },
+    "feat/runtime-row-ws-20261106": {
+      "subject": "feat: admit canonical WebSocket runtime-row children",
+      "unmatchedNonmergeCount": null,
+      "head": "2021566bc780d0b1c3e95b8dbc9dac8bc5f3001d"
+    },
+    "feat/scoped-definition-export": {
+      "subject": "test: verify scoped exports over real SDK transports and cancellation",
+      "unmatchedNonmergeCount": 3,
+      "head": "5c90486e776a02010649013bbf2783dab634988e"
+    },
+    "feat/scoped-export-ui-20261112": {
+      "subject": "feat: expose explicit scoped definition export with dependency consent",
+      "unmatchedNonmergeCount": null,
+      "head": "5d0a983ab7a5c99e1632f39e1f2ad77d691960e0"
+    },
+    "feat/script-host-lifecycle": {
+      "subject": "Preserve safe diagnostics for restore execution failures",
+      "unmatchedNonmergeCount": null,
+      "head": "5ea410ae43f839ab70ea8c4990c329e91b241ee5"
+    },
+    "feat/script-mock-templates": {
+      "subject": "fix(mock): rebuild bounded licensed subset and preserve cross-platform source provenance",
+      "unmatchedNonmergeCount": null,
+      "head": "023fdd27f2e89bf12f01acd7d285ff8b6575e9cd"
+    },
+    "feat/script-startup-diagnostics": {
+      "subject": "Preserve compatibility timings in CLI diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "cab9728bea578d7a9e2fd9f7e626661615a35aa0"
+    },
+    "feat/socketio-incoming-ack-ui": {
+      "subject": "feat: bounded explicit incoming Socket.IO acknowledgement UI",
+      "unmatchedNonmergeCount": null,
+      "head": "fa657641d79d8ac1c81dd2ac0e9587864103a9f1"
+    },
+    "feat/socketio-runtime-rows-20261106": {
+      "subject": "test: update mixed IF Socket.IO row admission expectations",
+      "unmatchedNonmergeCount": null,
+      "head": "f981d31555a71b7891e846f8ca5d2f5d4ae99c4b"
+    },
+    "feat/socketio-workbench-ui": {
+      "subject": "feat: expose Socket.IO event workbench with explicit recovery",
+      "unmatchedNonmergeCount": null,
+      "head": "00e197c5747746af4d70993882c8503be645c6f1"
+    },
+    "feat/sqlserver-readonly-wip": {
+      "subject": "fix: resolve SQL Server WIP dependency audit through compatible Azure Identity release",
+      "unmatchedNonmergeCount": 6,
+      "head": "29a6ceeff2d32426d7d509a1f19da3767aee83e1"
+    },
+    "feat/sse-runtime-rows-20261106": {
+      "subject": "feat: admit canonical SSE runtime rows",
+      "unmatchedNonmergeCount": null,
+      "head": "c9350522a83bd6bb6d1b07170c19402dc17f491f"
+    },
+    "feat/staged-collection-scopes-20261105": {
+      "subject": "feat: isolate collection scopes in staged plan load",
+      "unmatchedNonmergeCount": null,
+      "head": "f9b238160213f62ebeed00738e8725ab8a8d305a"
+    },
+    "feat/staged-plan-load": {
+      "subject": "Cover nested load admission and write isolation",
+      "unmatchedNonmergeCount": null,
+      "head": "e8f37c8b6a7bd1889a66e9e8ab5dce41b9f613ca"
+    },
+    "feat/visual-plan-controls": {
+      "subject": "feat(plans): edit existing repeat and if controls visually without field loss",
+      "unmatchedNonmergeCount": 0,
+      "head": "f5826814bca47d62b4b7035a6f9ffeb94e5f1980"
+    },
+    "feat/visual-plan-structure-20261112": {
+      "subject": "feat(plans): edit nested structure with read-only preflight",
+      "unmatchedNonmergeCount": null,
+      "head": "c9606aefa6a997532df6c6c9b7bb56bd854a47a1"
+    },
+    "feat/windows-first-install-candidate": {
+      "subject": "Build: prepare controlled Windows first-install candidate",
+      "unmatchedNonmergeCount": null,
+      "head": "e77bb59e52144c70afdd6a043d6f0653121b8fe9"
+    },
+    "feat/windows-first-install-inventory": {
+      "subject": "test: verify Windows first-install payload inventory read-only",
+      "unmatchedNonmergeCount": null,
+      "head": "19bd7cbd57c99804fb712430ea6f8ede498938b0"
+    },
+    "feat/windows-first-install-pending-promotion": {
+      "subject": "Build: stage Windows first-install files before no-replace promotion",
+      "unmatchedNonmergeCount": null,
+      "head": "7d7453b91a5c12b4a731e08d6ecfa24a439306fb"
+    },
+    "feat/windows-install-record-lifecycle-evidence": {
+      "subject": "test: bring peer observation fix into Windows candidate stack",
+      "unmatchedNonmergeCount": null,
+      "head": "2532d67136fbc89000ecaf079f826ed229600e86"
+    },
+    "feat/windows-installer-payload-stage": {
+      "subject": "Build: stage Windows installer payload without installation",
+      "unmatchedNonmergeCount": null,
+      "head": "68087048ddbda905db15a90e3f97275ad8919faa"
+    },
+    "feat/wire-plan-scripts": {
+      "subject": "test: use valid HTTP export fixtures and exact protocol-script rejection assertions",
+      "unmatchedNonmergeCount": null,
+      "head": "29067dfc257997b597b3e1fb1dfa059564fc737f"
+    },
+    "feat/wire-session-autosave": {
+      "subject": "fix(protocol): preserve explicit TCP session receive encoding; CI pending",
+      "unmatchedNonmergeCount": null,
+      "head": "b4a180b65ddc1f068cb1e73994876bf8c9d501c9"
+    },
+    "feat/workbench-digest-step-overrides": {
+      "subject": "test: synchronize stdio TCP pool checks on peer challenge",
+      "unmatchedNonmergeCount": null,
+      "head": "6d34f7a2283be2ccec96738642ff57066bca4ed2"
+    },
+    "feature/canonical-if-sse-20261105": {
+      "subject": "Add labelled diagnostics to invalid Header boundary cases",
+      "unmatchedNonmergeCount": null,
+      "head": "288226c3412d7e9f7aced168fc5ae6e501a5c1cc"
+    },
+    "feature/canonical-if-tcp-20261104": {
+      "subject": "Add safe diagnostics for gRPC collection count failure",
+      "unmatchedNonmergeCount": null,
+      "head": "22efe52c618e92f855470ba279dd08de42fefced"
+    },
+    "feature/canonical-if-websocket-20261105": {
+      "subject": "Clarify canonical IF WebSocket support in existing contract",
+      "unmatchedNonmergeCount": null,
+      "head": "b1b550f633dc0527107304ee7ec5cc3063ea0806"
+    },
+    "feature/plan-history-manual-refresh": {
+      "subject": "test: repair execution ownership harness registration",
+      "unmatchedNonmergeCount": null,
+      "head": "9c44eca4dfd28bc3bbe5610bfe70483d7e1d7962"
+    },
+    "feature/python-utf8-export-20261105": {
+      "subject": "test: accept native Python stdout line endings",
+      "unmatchedNonmergeCount": null,
+      "head": "4d822ba51a27162c90b0b3000ee0c7579be327ac"
+    },
+    "feature/sqlserver-contract-20261105": {
+      "subject": "feat: add inert bounded SQL Server read contract",
+      "unmatchedNonmergeCount": null,
+      "head": "53acffadde503e934751be14ca9495eb949aeac5"
+    },
+    "feature/sqlserver-driver-prep-20261105": {
+      "subject": "test: classify reported CLI errors in bounded failure metadata",
+      "unmatchedNonmergeCount": null,
+      "head": "de9b04764e03be63f6e10f06d9649030bba4f63d"
+    },
+    "feature/staged-runtime-rows-20261104": {
+      "subject": "Support transient runtime rows in staged HTTP load plans",
+      "unmatchedNonmergeCount": null,
+      "head": "5289fce02a027171a12098a152da5d11f13f274c"
+    },
+    "fix/apipost-native-query-import": {
+      "subject": "test(import): verify actual Offline2 script execution and scope persistence",
+      "unmatchedNonmergeCount": null,
+      "head": "7167ce31e30ef356d51cc974c8b99940fe2cbe1e"
+    },
+    "fix/auth-header-case-20261105": {
+      "subject": "fix: normalize API-key header names before body preparation",
+      "unmatchedNonmergeCount": null,
+      "head": "f715d6d0e939cfcf957eda18ce23c834e52c893d"
+    },
+    "fix/base64-expansion-preflight": {
+      "subject": "test: retain Base64 worker phase diagnostics without altering matchers or budgets",
+      "unmatchedNonmergeCount": null,
+      "head": "1de4f4d7cbf521dd17a2595f9e062a7687f402ee"
+    },
+    "fix/case-write-ownership": {
+      "subject": "fix(cases): preserve draft ownership after uncertain case writes",
+      "unmatchedNonmergeCount": null,
+      "head": "41ca841a836a099c00c7d3f49b69d2df9d078122"
+    },
+    "fix/clickhouse-decimal-precision": {
+      "subject": "fix: complete ClickHouse Decimal precision and authorization roundtrip safeguards",
+      "unmatchedNonmergeCount": 3,
+      "head": "ff343854eb46eccc86d5f99a28593105eb4f5b12"
+    },
+    "fix/clickhouse-integer-precision": {
+      "subject": "fix: reject unsafe ClickHouse integer parameters before transport",
+      "unmatchedNonmergeCount": null,
+      "head": "50893afaa865a4b7eac72840ceabb32c849711d6"
+    },
+    "fix/clickhouse-unicode-fidelity": {
+      "subject": "fix: reject malformed ClickHouse request Unicode before transport",
+      "unmatchedNonmergeCount": null,
+      "head": "31db8fc74a3e5b615743ba1bb8aecb610f937da0"
+    },
+    "fix/cookie-request-cancellation": {
+      "subject": "test: close cookie cancellation queue, publication and owner/CLI workflows",
+      "unmatchedNonmergeCount": 2,
+      "head": "1f4598253ced5d0ee8fad42335f96724910428b9"
+    },
+    "fix/database-ui-numeric-fidelity": {
+      "subject": "test: wait for reopened database editor before checking saved parameters",
+      "unmatchedNonmergeCount": null,
+      "head": "df481ea29288afc26bd2d6f013bfeec1d931e948"
+    },
+    "fix/debug-variable-publication": {
+      "subject": "fix: prevent stale debug runtime publication after edits and clear",
+      "unmatchedNonmergeCount": 1,
+      "head": "c26d8b90cca6f546e0d05d2d160ff6209d90caaa"
+    },
+    "fix/digest-entity-replay": {
+      "subject": "fix(auth): accept validated Digest policy in shared scopes",
+      "unmatchedNonmergeCount": 4,
+      "head": "9fd1d485695d8ca355a5ef713037b89dc040514d"
+    },
+    "fix/document-import-metadata-closure": {
+      "subject": "fix: preserve metadata dependencies in selective document import",
+      "unmatchedNonmergeCount": null,
+      "head": "83fe11dd0a1b0a1ee30654beb53535480323e5ec"
+    },
+    "fix/empty-json-export-20261105": {
+      "subject": "test: require both Windows cleanup receipts within the existing deadline",
+      "unmatchedNonmergeCount": 3,
+      "head": "ccea109c6225a1ebf2dcc72f2bd76670ebd982e1"
+    },
+    "fix/empty-multipart-curl-20261105": {
+      "subject": "fix: preserve empty multipart framing in curl export",
+      "unmatchedNonmergeCount": 1,
+      "head": "40aa7dd26fc3f124370464efcdb4d2d4ec2950d0"
+    },
+    "fix/execution-elapsed-clocks": {
+      "subject": "fix(execution): use monotonic aggregate and load deadlines",
+      "unmatchedNonmergeCount": 1,
+      "head": "7986621bffae509eb0573d9054ba0f3b8e650a72"
+    },
+    "fix/execution-save-receipts": {
+      "subject": "test: bound plan evidence CLI fixtures and clean subprocess timers",
+      "unmatchedNonmergeCount": null,
+      "head": "7c5afb162c6814964ea7cc7ce8047caddcadc603"
+    },
+    "fix/execution-write-ownership": {
+      "subject": "test(ui): scope execution plan fields to active editor",
+      "unmatchedNonmergeCount": null,
+      "head": "38717504f6b6e7c508996ea551bfee2062b0689d"
+    },
+    "fix/file-lock-recovery-ownership": {
+      "subject": "test(storage): finish resource cleanup even on child exit errors",
+      "unmatchedNonmergeCount": 9,
+      "head": "2f8b665bb45873c1042336d964009d1b1adf6772"
+    },
+    "fix/generated-body-ownership": {
+      "subject": "fix(editor): retain draft ownership across delayed body generation",
+      "unmatchedNonmergeCount": null,
+      "head": "d61070323622a8c210c264fa93eac86004c63845"
+    },
+    "fix/git-local-history-roundtrip": {
+      "subject": "fix: keep private history out of Git project manifests",
+      "unmatchedNonmergeCount": null,
+      "head": "3a80f0af012287bf5be32792d66e426c4f16cee6"
+    },
+    "fix/http-content-encoding-case-20261105": {
+      "subject": "fix: match HTTP content codings case-insensitively",
+      "unmatchedNonmergeCount": null,
+      "head": "23a88ed06976b238dde5ce7c7e98191a9711e14c"
+    },
+    "fix/http-extract-atomic": {
+      "subject": "test: use actual accepted scope persistence receipt in HTTP chain",
+      "unmatchedNonmergeCount": null,
+      "head": "8f14ba761da673120a0b4864932301d2c19807dd"
+    },
+    "fix/http-no-body-decompression-20261105": {
+      "subject": "fix: skip decompression for HTTP responses without message content",
+      "unmatchedNonmergeCount": null,
+      "head": "814920876e772832a56e7ad0cd70544c460673f0"
+    },
+    "fix/http-proxy-request-target": {
+      "subject": "test(http): require real existing target and exact MCP grant rejection",
+      "unmatchedNonmergeCount": null,
+      "head": "a59eba6b30c4b4bb34b734559b6af20661690e94"
+    },
+    "fix/http-response-protocol-20261105": {
+      "subject": "fix: select MessagePack responses by media subtype",
+      "unmatchedNonmergeCount": null,
+      "head": "f7a510947508afe75eefc02853f4e069c712dcf7"
+    },
+    "fix/import-preview-ownership-20261112": {
+      "subject": "test: navigate preview fixture through the actual settings resource panel",
+      "unmatchedNonmergeCount": null,
+      "head": "a84e004487063bee32d4d4197fb140d5f49cb5bc"
+    },
+    "fix/import-response-ownership": {
+      "subject": "test(import): own browser fixture and retain restore wire contract",
+      "unmatchedNonmergeCount": null,
+      "head": "6e27108c49bc46c2cd657526d0821cbc8ac0d7e4"
+    },
+    "fix/import-shutdown-read-drain": {
+      "subject": "fix: drain guarded reads during import shutdown",
+      "unmatchedNonmergeCount": null,
+      "head": "1d91d3aea2a12b055be9d9236062640866a422cc"
+    },
+    "fix/load-disconnect": {
+      "subject": "Cover parallel in-flight disconnect cancellation",
+      "unmatchedNonmergeCount": 2,
+      "head": "4d213e5a5b5853a613a82b0bb00bb1f3e1022dec"
+    },
+    "fix/lock-first-attempt": {
+      "subject": "Canonicalize lock test fixture paths",
+      "unmatchedNonmergeCount": null,
+      "head": "38c927fd2b7d931be371f02ad342826a18b0aa8c"
+    },
+    "fix/mcp-config-publication": {
+      "subject": "test(mcp): cover revocation body and successive publication races",
+      "unmatchedNonmergeCount": 9,
+      "head": "491d3821c2778025063a27ff509511b1db2fcc93"
+    },
+    "fix/mock-schema-unique-items": {
+      "subject": "fix: validate tuple containers before accessing them",
+      "unmatchedNonmergeCount": 6,
+      "head": "fef693ac2345b12253e18d918b6dc4ca41d78d72"
+    },
+    "fix/mongo-cancellation-event-gate": {
+      "subject": "test: cancel Mongo calls at isolated handshake events",
+      "unmatchedNonmergeCount": null,
+      "head": "f1afa202d36e29e13fb6d996850a370633c674e1"
+    },
+    "fix/mongodb-direct-port": {
+      "subject": "fix: reject ambiguous MongoDB direct-query ports",
+      "unmatchedNonmergeCount": null,
+      "head": "a2170cf8c1b2e2121f48d8c2b871eccce7cfa3b2"
+    },
+    "fix/mongodb-integer-filter-precision": {
+      "subject": "fix(mongodb): validate numeric EJSON wrapper boundaries together",
+      "unmatchedNonmergeCount": 3,
+      "head": "244e7c2767b7da2f4a99e634f5bc05ecb85c1ad9"
+    },
+    "fix/mongodb-port-ui": {
+      "subject": "test: initialize port UI parameters before selecting MongoDB",
+      "unmatchedNonmergeCount": null,
+      "head": "236db2eada997255b08233931df93b785b777a62"
+    },
+    "fix/mongodb-unicode-fidelity": {
+      "subject": "fix: reject malformed MongoDB Unicode before worker admission",
+      "unmatchedNonmergeCount": null,
+      "head": "502628ee1babd811379ac5922ffd8a5bbd06c609"
+    },
+    "fix/mysql-connection-unicode": {
+      "subject": "fix: reject malformed MySQL connection Unicode before admission",
+      "unmatchedNonmergeCount": null,
+      "head": "06d20a3a7a93b244df5349215b3f8fe17b44b3a1"
+    },
+    "fix/mysql-port-ui": {
+      "subject": "fix: validate MySQL port text before UI coercion",
+      "unmatchedNonmergeCount": null,
+      "head": "70f97c6cec53052df19903dba19437b5d7b04393"
+    },
+    "fix/mysql-read-port-validation": {
+      "subject": "fix: reject invalid MySQL read ports before transport admission",
+      "unmatchedNonmergeCount": null,
+      "head": "a5e90f2abff15621f5466fbc314e4437e237307d"
+    },
+    "fix/mysql-write-lifecycle": {
+      "subject": "fix: handle early MySQL TLS errors and preserve final transaction acknowledgements",
+      "unmatchedNonmergeCount": null,
+      "head": "567bc1ea1f037558367f1fcb8b3daebb8c9aaf18"
+    },
+    "fix/native-append-legacy-plans": {
+      "subject": "fix: preserve legacy plan admission in native append replay",
+      "unmatchedNonmergeCount": null,
+      "head": "c462071dd822aedf059119151d36e1e9ba9df808"
+    },
+    "fix/native-mock-budgets": {
+      "subject": "test: make native Mock cumulative quota regression independent of scheduler timing",
+      "unmatchedNonmergeCount": null,
+      "head": "a739f02c97e91e652e04d349c576dec0826f8186"
+    },
+    "fix/oauth2-token-lifecycle": {
+      "subject": "fix(oauth2): reject malformed callback encoding before token exchange; CI pending",
+      "unmatchedNonmergeCount": null,
+      "head": "6350e7ef07b18ccef2956bdf793b2bde91419821"
+    },
+    "fix/openapi-auth-definition-export": {
+      "subject": "fix(openapi): refuse unresolved native inheritance auth projection",
+      "unmatchedNonmergeCount": 3,
+      "head": "de09ec25bd7753fa7d6ef970985ec1a3983ffe3f"
+    },
+    "fix/openapi-nullable-source": {
+      "subject": "fix: preserve nullable source dialect through OpenAPI export",
+      "unmatchedNonmergeCount": null,
+      "head": "068a5f7514299aa6e795fb8a093762b2d6cf5e5b"
+    },
+    "fix/openapi-object-header-cookie": {
+      "subject": "fix: retain established scalar import diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "71e2bb69d912d2b8a5e0952b3e80c273ab9275be"
+    },
+    "fix/openapi-query-array-serialization": {
+      "subject": "fix(import): retain boolean schemas and closed URL facade boundaries",
+      "unmatchedNonmergeCount": 2,
+      "head": "919a0b63d0fef2ec8441d77da0393d2ee4d0df1c"
+    },
+    "fix/openapi-scalar-allow-reserved": {
+      "subject": "test: retain directory restart execution failure details",
+      "unmatchedNonmergeCount": null,
+      "head": "1f9a6630eee33fca37ec5c0b22aeb9d265086e75"
+    },
+    "fix/openapi-scalar-parameter-values": {
+      "subject": "fix(import): preserve selected scalar OpenAPI parameter examples and defaults",
+      "unmatchedNonmergeCount": 1,
+      "head": "64f3762a9f8c4259a656f14bd498cd12b1b3528b"
+    },
+    "fix/openapi-scalar-path-serialization": {
+      "subject": "fix(path): preserve service-relative definitions without accepting network-path authorities",
+      "unmatchedNonmergeCount": 6,
+      "head": "0cb7f42f4eb4ba49db60293eb4b001315dfe041a"
+    },
+    "fix/openapi-unsupported-trace": {
+      "subject": "fix(openapi): atomically reject unsupported TRACE operations without dropping metadata",
+      "unmatchedNonmergeCount": 1,
+      "head": "8e55115c47bb2839019970b625a29cad7f05a591"
+    },
+    "fix/ordinary-mock-condition-budget": {
+      "subject": "test(mock): cover inert conversion and safe path boundaries",
+      "unmatchedNonmergeCount": 3,
+      "head": "d4a7e700d58bfd7612cd48ee10dac4979a0a52e4"
+    },
+    "fix/parameter-schema-source": {
+      "subject": "fix: keep marked parameter source schemas out of runtime interpolation",
+      "unmatchedNonmergeCount": null,
+      "head": "7209638aede4e5c114355b9dd9fd6dfb72342af3"
+    },
+    "fix/plan-history-refresh-focus": {
+      "subject": "test: distinguish exact MCP status poll from history traffic",
+      "unmatchedNonmergeCount": null,
+      "head": "cfbacf067163e94367f84bed86b73c0ef31bc66a"
+    },
+    "fix/portable-package-integrity": {
+      "subject": "fix(packaging): preserve portable links and verify complete artifact contents",
+      "unmatchedNonmergeCount": 1,
+      "head": "6678ddc808a96917f25bee5f8b0dc91fb6cb7494"
+    },
+    "fix/postgres-explicit-credentials": {
+      "subject": "test(postgres): verify TLS negotiation and reject untrusted identities",
+      "unmatchedNonmergeCount": null,
+      "head": "9a99f763159ed05f23e3bac46b714d51fe0a10c9"
+    },
+    "fix/postgres-write-lifecycle": {
+      "subject": "test(postgres): verify real row-lock timeout, acknowledged rollback and readback",
+      "unmatchedNonmergeCount": null,
+      "head": "6238c56456dd3509c55487ed856ff8ff521015fb"
+    },
+    "fix/postman-event-script-import": {
+      "subject": "test(import): verify Postman event owner persistence and restore workflow",
+      "unmatchedNonmergeCount": 3,
+      "head": "24ab203d42697f4bc3e981a5273f8b7344c61d6d"
+    },
+    "fix/postman-path-variable-segments": {
+      "subject": "fix: preserve complete Postman path variable identities",
+      "unmatchedNonmergeCount": null,
+      "head": "2e5c56c502b9035f32a19fd4f547d96863b569d8"
+    },
+    "fix/postman-request-shorthand": {
+      "subject": "fix(import): preserve raw authority and finalize structured URL workflow boundaries",
+      "unmatchedNonmergeCount": null,
+      "head": "28c6590cdf930f7d0725b8df7b0e4e37f83c476f"
+    },
+    "fix/postman-response-example-headers": {
+      "subject": "fix(import): retain safe Postman response media headers",
+      "unmatchedNonmergeCount": 1,
+      "head": "8463f0227cef4efb2676f6c23be56bbe160d1f1e"
+    },
+    "fix/preserve-native-request-lifecycle-ui": {
+      "subject": "fix(ui): preserve native request lifecycle and reload drafts",
+      "unmatchedNonmergeCount": null,
+      "head": "80cb576cfac865a17d471267837f2abdb72027aa"
+    },
+    "fix/project-archive-grant-atomicity": {
+      "subject": "fix: preserve MCP grants on rejected project archive",
+      "unmatchedNonmergeCount": 1,
+      "head": "faf6a660d7e7b66990200b135119bf2dd12a2117"
+    },
+    "fix/project-commit-outcomes": {
+      "subject": "test: pass MCP preload as file URL on Windows",
+      "unmatchedNonmergeCount": 7,
+      "head": "621122a2c91ba28512555835b6d6ac08bc0bff52"
+    },
+    "fix/project-draft-save-recovery-20261112": {
+      "subject": "fix(projects): preserve drafts across uncertain save outcomes",
+      "unmatchedNonmergeCount": null,
+      "head": "ae093e5a9770b4b442d0aec9655742aaae952814"
+    },
+    "fix/project-export-query-contract": {
+      "subject": "fix: preserve explicit historical backup export alias",
+      "unmatchedNonmergeCount": null,
+      "head": "4fb12a92b0860b48dbb941f56e5979cd98c74d05"
+    },
+    "fix/protocol-draft-unload-guard": {
+      "subject": "test: prove dismissed protocol reload retains original document",
+      "unmatchedNonmergeCount": null,
+      "head": "85a0b717ab522707f28af872762290d4416464a7"
+    },
+    "fix/protocol-elapsed-clocks": {
+      "subject": "fix(protocols): use monotonic reflection and acknowledgement deadlines",
+      "unmatchedNonmergeCount": 1,
+      "head": "97651ea4495e9ab94536456a51caa57681f43b1d"
+    },
+    "fix/protocol-extract-atomic": {
+      "subject": "test(protocol): verify atomic extraction through real storage and lifecycle failures",
+      "unmatchedNonmergeCount": null,
+      "head": "c9b902ecde8448da1b344de9cdfdf530f1763d4b"
+    },
+    "fix/quickjs-heap-accounting": {
+      "subject": "test: verify heap exhaustion rollback through real request and plan workflows",
+      "unmatchedNonmergeCount": null,
+      "head": "355bf9a2c68766a56769ba5359922dbff9432f5b"
+    },
+    "fix/quickjs-regexp-interrupt": {
+      "subject": "test: prove bounded Unicode compile OOM cleanup and recovery",
+      "unmatchedNonmergeCount": null,
+      "head": "05c8f5834285b0dce866f4b8703fc4d7ba63c94e"
+    },
+    "fix/read-database-cancellation": {
+      "subject": "deps(database): adopt verified cumulative script budget protections",
+      "unmatchedNonmergeCount": 0,
+      "head": "19f7833eb3764818a527a0b011b837e43639d96f"
+    },
+    "fix/recoverable-protocol-intents-20261112": {
+      "subject": "fix: recover protocol session intents without replay",
+      "unmatchedNonmergeCount": null,
+      "head": "1e877c7119679b823099e0b3dd48e912362f91c7"
+    },
+    "fix/redis-auth-unicode-fidelity": {
+      "subject": "fix: reject malformed Redis AUTH text before transport",
+      "unmatchedNonmergeCount": null,
+      "head": "ed3c4d8428c7cea1fcbd46a11d5f85fd8697e902"
+    },
+    "fix/redis-read-argument-fidelity": {
+      "subject": "fix: reject lossy Redis read command arguments before dispatch",
+      "unmatchedNonmergeCount": null,
+      "head": "4914962b180bf87f43321235c21ce8f3f0e48bb4"
+    },
+    "fix/redis-write-lifecycle": {
+      "subject": "fix(redis): reject unsupported SSH before network access",
+      "unmatchedNonmergeCount": 3,
+      "head": "cc917637a6e7640f5ba5ec1b56919da74babb6c3"
+    },
+    "fix/reject-unknown-plan-steps": {
+      "subject": "fix: retain each legacy plan at most once",
+      "unmatchedNonmergeCount": 6,
+      "head": "35ee364709386fc69bf47bd4df6521ffa5e6972e"
+    },
+    "fix/run-service-context": {
+      "subject": "fix: capture service routing configuration for each execution",
+      "unmatchedNonmergeCount": null,
+      "head": "a6e62ee34237ab8032995a37cececef3a0d353d4"
+    },
+    "fix/runtime-row-scope-failstop-20261106": {
+      "subject": "fix: stop runtime-row plans on uncertain protocol scope commits",
+      "unmatchedNonmergeCount": null,
+      "head": "99abb63588c904e9bb243dca7c7456d61f0a88c9"
+    },
+    "fix/script-sequence-budgets": {
+      "subject": "test(scripts): inspect monotonic accounting with LF and CRLF",
+      "unmatchedNonmergeCount": null,
+      "head": "d28127c0a88fae15cdf7dc45c6fed7a5da25187a"
+    },
+    "fix/socketio-safe-errors-20261106": {
+      "subject": "fix: keep Socket.IO peer diagnostics out of retained evidence",
+      "unmatchedNonmergeCount": null,
+      "head": "cd7f9649789022d5bc58823b5bafea3a41cdcfea"
+    },
+    "fix/sql-unicode-fidelity": {
+      "subject": "fix: reject malformed SQL Unicode before database execution",
+      "unmatchedNonmergeCount": null,
+      "head": "0074631108be4a6a87bdb077aa433f119fd2ae43"
+    },
+    "fix/sqlite-filename-fidelity": {
+      "subject": "fix: reject malformed SQLite filenames before selecting a file",
+      "unmatchedNonmergeCount": null,
+      "head": "bea505026a7be843bbd77c12709f7b9299c3ee45"
+    },
+    "fix/sqlite-process-diagnostics": {
+      "subject": "chore(ci): join pinned adopted CI isolation baseline without changing SQLite feature",
+      "unmatchedNonmergeCount": 0,
+      "head": "72f27d678de00ae11e917ad36a5585de77db6023"
+    },
+    "fix/sqlite-ssh-dispatch-boundary": {
+      "subject": "fix(sqlite): reject unsupported SSH before manual database dispatch",
+      "unmatchedNonmergeCount": 2,
+      "head": "8457f020f550a00f3621fcc45e34637e8d1d1c93"
+    },
+    "fix/structured-plan-editor": {
+      "subject": "test(plans): navigate through the actual top-bar plan entry",
+      "unmatchedNonmergeCount": null,
+      "head": "12092b83b662631fe3b9801c5194ee036a87c244"
+    },
+    "fix/swagger2-request-body-import": {
+      "subject": "fix(openapi): canonicalize request Content-Type through body media",
+      "unmatchedNonmergeCount": 4,
+      "head": "00459cd60aaf9f3e0702f0b7b36338c7eaf2052d"
+    },
+    "fix/swagger2-security-definitions": {
+      "subject": "test(import): assert precise invalid security requirement rejection",
+      "unmatchedNonmergeCount": 2,
+      "head": "94ceaf3839b5fa3b78a561d4f5c4e94e7d53f386"
+    },
+    "integration/backend-ci-hardening": {
+      "subject": "Integrate backend and CI hardening",
+      "unmatchedNonmergeCount": null,
+      "head": "ee47529c052a5116ea27ae3a923e0dd73bf9347a"
+    },
+    "integration/if-protocol-chain-20261105": {
+      "subject": "Enforce fail-closed unknown-scope contract for active IF plans",
+      "unmatchedNonmergeCount": null,
+      "head": "5bdaebd87cee034f62efb7da89c1bfdb9c8467a2"
+    },
+    "integration/staged-runtime-rows-if-tcp-20261104": {
+      "subject": "Integrate staged runtime rows and canonical IF TCP boundary tests",
+      "unmatchedNonmergeCount": null,
+      "head": "6b6add6c70ddc5d92f97ec3642e7df5970d10cf4"
+    },
+    "main": {
+      "subject": "Initial commit",
+      "unmatchedNonmergeCount": null,
+      "head": "5af2f63913e097efd6fb3325103bd5fd2ee0f6a1"
+    },
+    "perf/intrinsic-snapshot-descriptors-20261105": {
+      "subject": "perf: reduce intrinsic snapshot descriptor overhead",
+      "unmatchedNonmergeCount": null,
+      "head": "66c7ec2f59268c2108a2fa3a2492a3ae73a024f8"
+    },
+    "review/integration-2026-11-15": {
+      "subject": "test: distinguish exact MCP status poll from history traffic",
+      "unmatchedNonmergeCount": null,
+      "head": "cfbacf067163e94367f84bed86b73c0ef31bc66a"
+    },
+    "test/agent-register-login-evidence": {
+      "subject": "test: verify agent registration login and visible saved evidence",
+      "unmatchedNonmergeCount": 0,
+      "head": "93853092713e6b8ba2af67c61f6b03b3b497acdb"
+    },
+    "test/bounded-cookie-capture-fixture-20261112": {
+      "subject": "test(cookies): bound pre-capture fixture failure and preserve phase diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "c8c1b4d7d14811373b141e605e21add3e3c24682"
+    },
+    "test/canonical-windows-stage-fixture": {
+      "subject": "Test: canonicalize CLI staging temporary fixture root",
+      "unmatchedNonmergeCount": null,
+      "head": "407d724d02a2d0b8272f905bf2693a63bf3b40ed"
+    },
+    "test/combined-protocol-draft-agent-evidence": {
+      "subject": "test: combine draft unload and agent registration acceptance",
+      "unmatchedNonmergeCount": null,
+      "head": "e8138dad4ac902e4fa04479a00564b5907eb90fa"
+    },
+    "test/cookie-budget-deterministic-20261105": {
+      "subject": "test: make Cookie request deadline coverage deterministic",
+      "unmatchedNonmergeCount": null,
+      "head": "5c01bdb69819766c46ebbeee652b90b5238b4afc"
+    },
+    "test/cookie-clock-integer-20261106": {
+      "subject": "test: use integer clock origin for cookie request budgets",
+      "unmatchedNonmergeCount": null,
+      "head": "817d071b21acc279627d4f94ee5ba00a1f001da5"
+    },
+    "test/database-real-tls": {
+      "subject": "test: isolate MySQL global transport refusal and add safe diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "89835079f1ed58ffa8db2fd055e0cf2500792a4b"
+    },
+    "test/desktop-cleanup-stages-20261106": {
+      "subject": "test: observe bounded desktop smoke cleanup stages",
+      "unmatchedNonmergeCount": null,
+      "head": "600f29b0bf47bba6d11299d6b172c2ae10bd3915"
+    },
+    "test/desktop-lifecycle-observations": {
+      "subject": "test: observe desktop exit lifecycle without altering cleanup",
+      "unmatchedNonmergeCount": null,
+      "head": "846e62416269157e9b8f16b858a9776bbcdfd8ea"
+    },
+    "test/downloaded-portable-launch": {
+      "subject": "test: launch verified downloaded portable through restart journeys",
+      "unmatchedNonmergeCount": null,
+      "head": "1382554d7d2a8452717be4f18610c954846f4015"
+    },
+    "test/electron-restart-download-events": {
+      "subject": "test: explicitly accept Electron restart journey downloads",
+      "unmatchedNonmergeCount": null,
+      "head": "adf8dbbf2efc35bf41128404cc7887f08cbade42"
+    },
+    "test/first-use-import-recovery": {
+      "subject": "test: reconcile rejected import before corrected first-use submission",
+      "unmatchedNonmergeCount": 2,
+      "head": "6f977444c899bb4e51569f20dda156d5ebe046d3"
+    },
+    "test/gui-restart-journey": {
+      "subject": "test: scope journey locators and await project rerender",
+      "unmatchedNonmergeCount": null,
+      "head": "ef01b56fcc41fbde4591b4face63238308c29f4d"
+    },
+    "test/heap-workflow-failure-diagnostics-20261112": {
+      "subject": "test: preserve OOM failure phase and bounded worker diagnostics",
+      "unmatchedNonmergeCount": 0,
+      "head": "7097bb74ad30c4707e0c19ace32c514b9d25f4d3"
+    },
+    "test/integrated-download-import-recovery": {
+      "subject": "test: integrate import recovery with downloaded application acceptance",
+      "unmatchedNonmergeCount": null,
+      "head": "3a8d9ee8e66b1744e11256396635663621f32b35"
+    },
+    "test/native-automation-rejection": {
+      "subject": "test: verify native automation rejection across import entrypoints",
+      "unmatchedNonmergeCount": null,
+      "head": "8e00aa35e9cad2deb06927efd43640c443087501"
+    },
+    "test/native-automation-semantic-boundaries": {
+      "subject": "test: document native automation semantics and preserve refusal",
+      "unmatchedNonmergeCount": null,
+      "head": "afefbef328c793e0ccd4a4a0957b3718080a121b"
+    },
+    "test/native-restart-cli-diagnostics-20261105": {
+      "subject": "test: retain restart CLI failure diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "e69e96037355d55a5a495d4b29a62f1f293c1d7b"
+    },
+    "test/packaged-electron-restart-journey": {
+      "subject": "test: add packaged Electron restart journey with shared UI assertions",
+      "unmatchedNonmergeCount": null,
+      "head": "c402ce3e1d699efa5b38494c2ada94264f99b957"
+    },
+    "test/packaged-hard-stop-recovery": {
+      "subject": "test(desktop): terminate the owned Windows process tree on hard stop",
+      "unmatchedNonmergeCount": null,
+      "head": "ab41891679e60a8738ccfc3d283bc3b68570feb3"
+    },
+    "test/plan-history-refresh-delayed-get": {
+      "subject": "test: verify delayed history refresh across tab replacement",
+      "unmatchedNonmergeCount": null,
+      "head": "794cff388991bcb4535aebc3810e8bac118ddaca"
+    },
+    "test/project-save-conflict-browser": {
+      "subject": "test: verify real owner save conflict and explicit UI recovery",
+      "unmatchedNonmergeCount": null,
+      "head": "95c634acc2b02d15441f21d828ef8913e3423a33"
+    },
+    "test/protocol-draft-electron-close-cancel": {
+      "subject": "test: verify Electron protocol draft close cancellation",
+      "unmatchedNonmergeCount": null,
+      "head": "420acf74edd271651154cc0e14c1f8fa3737caf9"
+    },
+    "test/socketio-fixture-diagnostics": {
+      "subject": "test: retain bounded Socket.IO cancellation fixture diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "a29374777889a94e597614d76b53657d1c6711f5"
+    },
+    "test/sqlite-commit-boundary-evidence-20261105": {
+      "subject": "test: demonstrate SQLite commit boundary outcome ambiguity",
+      "unmatchedNonmergeCount": null,
+      "head": "4412e15166acdedb147dca2e1cb3da3fd373edcb"
+    },
+    "test/sqlserver-input-contract": {
+      "subject": "test: define inert SQL Server input adaptation contract",
+      "unmatchedNonmergeCount": null,
+      "head": "fefcf7baa9ff89264beeb5d978c25bad75c1afe8"
+    },
+    "test/sqlserver-real-service-gate": {
+      "subject": "test: add opt-in SQL Server real-service gate",
+      "unmatchedNonmergeCount": null,
+      "head": "f9b5b996d03f223245c413e23205fcfaf0de6a1e"
+    },
+    "test/sqlserver-synthetic-protocol": {
+      "subject": "test: verify SQL Server adapter TLS against synthetic TDS peer",
+      "unmatchedNonmergeCount": null,
+      "head": "9d151f533973e60d5f20b836bf14e0a424ba2913"
+    },
+    "test/text-cli-failure-diagnostics": {
+      "subject": "test: retain safe diagnostics for Text CLI exit failures",
+      "unmatchedNonmergeCount": null,
+      "head": "eb60367347d6c021ee961bc893131024f068782b"
+    },
+    "test/windows-native-payload-stage": {
+      "subject": "Test: exercise verified Windows payload staging natively",
+      "unmatchedNonmergeCount": null,
+      "head": "448691ebd035e1f5126e493fe78a67d28fea455d"
+    },
+    "test/xml-cli-exit-diagnostics": {
+      "subject": "test: retain safe diagnostics at XML CLI exit assertions",
+      "unmatchedNonmergeCount": null,
+      "head": "ff327295253f2549a9e07967a63c469b0726ad7c"
+    },
+    "wip/attribute-mock-integration": {
+      "subject": "fix: preserve inherited attribute rejection diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "835251263cdd841715abdb75fcf3a045fbf96429"
+    },
+    "wip/attribute-oauth-integration": {
+      "subject": "WIP: integrate attributes with OAuth-safe plan checks",
+      "unmatchedNonmergeCount": 1,
+      "head": "01b169f869e22d4bf605535ac69289bb83015be1"
+    },
+    "wip/attribute-plan-integration": {
+      "subject": "test: strengthen combined plan and attribute contracts",
+      "unmatchedNonmergeCount": 2,
+      "head": "7062e906786b3951b0dcce038ee009fee85595ea"
+    },
+    "wip/auto-import-session-integration": {
+      "subject": "wip: integrate auto-import session ownership repair; exact feature CI pending",
+      "unmatchedNonmergeCount": null,
+      "head": "4be142f2e739313a6ea6a30fa6c26e7b7fef074f"
+    },
+    "wip/auto-import-session-races": {
+      "subject": "test(auto-import): cover delayed save ownership with gated HTTP and real persistence",
+      "unmatchedNonmergeCount": null,
+      "head": "07a86468726ef1bf5aaa47070890b0abf19f8330"
+    },
+    "wip/backend-integration": {
+      "subject": "test: retain bounded XML result diagnostics in combined workflows",
+      "unmatchedNonmergeCount": null,
+      "head": "3875f89be57bc6cc0c9cb8c0708773b7799bcf13"
+    },
+    "wip/core-weights-integration": {
+      "subject": "ci: compose refreshed complete-file scheduling weights",
+      "unmatchedNonmergeCount": null,
+      "head": "c7a06402727ed48437604b2905a736bcfc775340"
+    },
+    "wip/core-worker-observations": {
+      "subject": "ci: preserve bounded worker observations before assertion error IPC serialization",
+      "unmatchedNonmergeCount": null,
+      "head": "5e1354b1b5a4885a7c66a734a8a67f044412a572"
+    },
+    "wip/definition-history-integration": {
+      "subject": "WIP: integrate history identity-neutral quota and full-store baselines",
+      "unmatchedNonmergeCount": null,
+      "head": "c7fbe040adba48830fca4c704a5a0ecd99fa07c7"
+    },
+    "wip/failure-policy-backend-integration": {
+      "subject": "WIP test: verify root failure-policy composition boundaries and consumers",
+      "unmatchedNonmergeCount": null,
+      "head": "f11e4bbcb9d2b707a35893693ab6c8852a858847"
+    },
+    "wip/grpc-code-examples-integration": {
+      "subject": "Balance complete core suite across seven shards",
+      "unmatchedNonmergeCount": 0,
+      "head": "5bdbf759036be0ddc7613f0e3226cc549a5da55c"
+    },
+    "wip/grpc-live-sessions-integration": {
+      "subject": "test: integrate phase diagnostics and deterministic cumulative budget evidence",
+      "unmatchedNonmergeCount": null,
+      "head": "02004a2e43b032204115bc63352b00d931d550b4"
+    },
+    "wip/grpc-plan-scripts-integration": {
+      "subject": "style: format gRPC concurrent flow fixture without changing assertions",
+      "unmatchedNonmergeCount": null,
+      "head": "78493b6947474811b4e46b14e1978cf5f5cb569b"
+    },
+    "wip/if-backend-integration": {
+      "subject": "WIP test: compare IF persisted SDK evidence at the JSON boundary",
+      "unmatchedNonmergeCount": null,
+      "head": "533c62eeb5bf511c80702a98130a6d0679dd7557"
+    },
+    "wip/native-attribute-integration": {
+      "subject": "test: fix combined catalogue validation fixtures",
+      "unmatchedNonmergeCount": 3,
+      "head": "ed9e4094fa1f84c62a26e076c48495076209e250"
+    },
+    "wip/oracle-lite-capability-probe": {
+      "subject": "ci(oracle): add bounded read-only approved Lite capability inventory (WIP)",
+      "unmatchedNonmergeCount": 7,
+      "head": "a1b879e327f0308b936935c0bcaa6a0e31e70f28"
+    },
+    "wip/oracle-lite-inventory-code": {
+      "subject": "test(oracle-ci): gate inventory on offline typed-template regression",
+      "unmatchedNonmergeCount": 9,
+      "head": "a1b6e29e80ec691aa10509db35d6b136d37fd2d8"
+    },
+    "wip/plan-step-type-integration": {
+      "subject": "fix: preserve repeat admission diagnostics",
+      "unmatchedNonmergeCount": null,
+      "head": "3269b3b99b30b0979a3ee20781fda92b000ced5b"
+    },
+    "wip/postman-oauth1-integration": {
+      "subject": "WIP: correct OAuth1 SDK fixture without weakening signer restrictions",
+      "unmatchedNonmergeCount": null,
+      "head": "8f42653300e25cad795c51dcb4d7f755e5148f34"
+    },
+    "wip/raw-media-root-20261104": {
+      "subject": "WIP: add raw media root owner and late-variable contracts",
+      "unmatchedNonmergeCount": null,
+      "head": "81398a4fc23df5409e27b2aa12d2a72ae322d1c2"
+    },
+    "wip/read-revocation-integration": {
+      "subject": "WIP: align read revocation consumer assertions with canonical root contracts",
+      "unmatchedNonmergeCount": null,
+      "head": "e84c67891a405776213b1202ee6e050647de635f"
+    },
+    "wip/redis-ssh-root-checkpoint": {
+      "subject": "fix(redis): integrate no-SSH-downgrade boundary (WIP)",
+      "unmatchedNonmergeCount": null,
+      "head": "74d959ae7777cf9d030b5b994230fe2b03889fa1"
+    },
+    "wip/scoped-binary-integration": {
+      "subject": "WIP: verify binary scoped interchange and history isolation",
+      "unmatchedNonmergeCount": null,
+      "head": "5f7ebe26d125d969f1058f6b77c2b020556472e3"
+    },
+    "wip/scoped-export-integration": {
+      "subject": "WIP: verify scoped export and manual import composition",
+      "unmatchedNonmergeCount": null,
+      "head": "c6b0c254e7a35638a38ec83f151b807d5afba404"
+    },
+    "wip/script-mock-integration": {
+      "subject": "wip: integrate narrowed licensed script Mock candidate; exact CI pending",
+      "unmatchedNonmergeCount": null,
+      "head": "dbdb29f6ee4351a5abfe74335dad72ede9d8f15c"
+    },
+    "wip/script-mock-templates-revision": {
+      "subject": "fix(mock): rebuild bounded licensed subset and preserve cross-platform source provenance",
+      "unmatchedNonmergeCount": null,
+      "head": "023fdd27f2e89bf12f01acd7d285ff8b6575e9cd"
+    },
+    "wip/sdk-xml-observation": {
+      "subject": "WIP: retain exact query delimiter guard",
+      "unmatchedNonmergeCount": null,
+      "head": "ff7cff1759641f0084a4d5b32a2d97391d946808"
+    },
+    "wip/sqlite-ci-baseline": {
+      "subject": "chore(ci): join pinned adopted CI isolation baseline without changing SQLite feature",
+      "unmatchedNonmergeCount": 0,
+      "head": "72f27d678de00ae11e917ad36a5585de77db6023"
+    },
+    "wip/sqlite-operation-diagnostics": {
+      "subject": "test: preserve SQLite result channels despite diagnostic IPC faults and limits",
+      "unmatchedNonmergeCount": null,
+      "head": "17600cf056e32c48a7f019e5c3c8e3a87fd2b9b8"
+    },
+    "wip/sqlite-ssh-root-checkpoint": {
+      "subject": "fix(sqlite): integrate unsupported SSH rejection (WIP)",
+      "unmatchedNonmergeCount": null,
+      "head": "3edac584c5b2d488ea0e765dc092fff991504d3f"
+    },
+    "wip/store-missing-file-integration": {
+      "subject": "docs(storage): retain failed CI evidence and describe precise fixture correction",
+      "unmatchedNonmergeCount": null,
+      "head": "aa75ff6a2a5968ceb4065a05e0fc6bdfc5ce012d"
+    },
+    "wip/store-missing-file-save": {
+      "subject": "test(store): use valid legacy environments before migration and permission checks",
+      "unmatchedNonmergeCount": 4,
+      "head": "12e8a961c4c1d1d7f1e9a86c991c03a4fa251013"
+    },
+    "wip/trusted-bundle-bytecode": {
+      "subject": "WIP: validate private lazy schema bytecode against final engine",
+      "unmatchedNonmergeCount": 5,
+      "head": "a423f480b1c52f40c7e7669a2b0ada6a77ac0eee"
+    },
+    "wip/wire-plan-scripts-integration": {
+      "subject": "ci: retain safe pre-serialization worker observations in integrated backend tests",
+      "unmatchedNonmergeCount": null,
+      "head": "bef86c21d34d0830824c198af1c3730097cce9b2"
+    },
+    "wip/xml-result-diagnostics-integration": {
+      "subject": "test: retain bounded XML result diagnostics in combined workflows",
+      "unmatchedNonmergeCount": null,
+      "head": "3875f89be57bc6cc0c9cb8c0708773b7799bcf13"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+Selected diagnostics and terminal markers from exact immutable GitHub jobs
+Job 129973446414
+419:2026-11-10T16:43:10.8024301Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e13ce5eb549fcae42930e6e0d612d344b213948d:refs/remotes/pull/163/merge
+421:2026-11-10T16:43:11.9084689Z  * [new ref]         e13ce5eb549fcae42930e6e0d612d344b213948d -> pull/163/merge
+449:2026-11-10T16:43:11.9894438Z e13ce5eb549fcae42930e6e0d612d344b213948d
+568:2026-11-10T16:45:07.3761475Z REAL_REDIS_SSH_PASSWORD_KEY_GET_SET_NX_XX_TTL_LOCAL_CLOSE_PASS
+569:2026-11-10T16:45:10.7490787Z REAL_REDIS_SSH_LOST_ACK_ONE_SET_UNCERTAIN_READBACK_PASS
+573:2026-11-10T16:45:31.6877986Z REAL_REDIS_SSH_MCP_STDIO_GRANTS_ISOLATION_RESTART_SECRETS_PASS
+574:2026-11-10T16:45:31.6878499Z REAL_REDIS_SSH_NATIVE_READ_REBIND_CLI_STDIN_HTTP_MCP_REVOKE_RESTART_PASS
+828:2026-11-10T16:46:06.4872951Z  {"t":{"$date":"2026-11-10T16:42:44.216+00:00"},"s":"I",  "c":"EXECUTOR", "id":11280000,"ctx":"main","msg":"Starting thread pool","attr":{"poolName":"AuthorizationManager","numThreads":0,"minThreads":0,"maxThreads":1000000000}}
+834:2026-11-10T16:46:06.4879274Z  {"t":{"$date":"2026-11-10T16:42:44.217+00:00"},"s":"I",  "c":"EXECUTOR", "id":11280000,"ctx":"main","msg":"Starting thread pool","attr":{"poolName":"IndexBuildsCoordinatorMongod","numThreads":0,"minThreads":0,"maxThreads":1000000000}}
+872:2026-11-10T16:46:06.4920911Z  {"t":{"$date":"2026-11-10T16:42:44.321+00:00"},"s":"I",  "c":"EXECUTOR", "id":11280000,"ctx":"initandlisten","msg":"Starting thread pool","attr":{"poolName":"StandaloneThreadPool","numThreads":0,"minThreads":1,"maxThreads":1000000000}}
+Job 129973447402
+98:2026-11-10T16:42:22.7389824Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e13ce5eb549fcae42930e6e0d612d344b213948d:refs/remotes/pull/163/merge
+100:2026-11-10T16:42:23.4005227Z  * [new ref]         e13ce5eb549fcae42930e6e0d612d344b213948d -> pull/163/merge
+128:2026-11-10T16:42:23.5645532Z e13ce5eb549fcae42930e6e0d612d344b213948d
+756:2026-11-10T16:46:02.8742168Z   node_modules/cpu-features/lib/index.js:3:24: ERROR: Could not resolve "../build/Release/cpufeatures.node"
+Job 129973447439
+85:2026-11-10T16:42:28.3355879Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e13ce5eb549fcae42930e6e0d612d344b213948d:refs/remotes/pull/163/merge
+87:2026-11-10T16:42:29.4790889Z  * [new ref]         e13ce5eb549fcae42930e6e0d612d344b213948d -> pull/163/merge
+115:2026-11-10T16:42:30.5253790Z e13ce5eb549fcae42930e6e0d612d344b213948d
+743:2026-11-10T16:47:28.0286354Z   node_modules/cpu-features/lib/index.js:3:24: ERROR: Could not resolve "../build/Release/cpufeatures.node"
+Job 129973447442
+85:2026-11-10T16:42:24.5058901Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e13ce5eb549fcae42930e6e0d612d344b213948d:refs/remotes/pull/163/merge
+87:2026-11-10T16:42:27.0907335Z  * [new ref]         e13ce5eb549fcae42930e6e0d612d344b213948d -> pull/163/merge
+115:2026-11-10T16:42:27.5251705Z e13ce5eb549fcae42930e6e0d612d344b213948d
+531:2026-11-10T16:46:32.8214136Z ✔ normalization is all-or-error and respects the existing 100000 character phase ceiling (0.2386ms)
+632:2026-11-10T16:47:41.4834043Z test at tests\database.test.mjs:125:1
+634:2026-11-10T16:47:41.4835258Z   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /1000/. Input:
+639:2026-11-10T16:47:41.4837686Z       at async TestContext.<anonymous> (file:///D:/a/local-api-workbench/local-api-workbench/tests/database.test.mjs:135:3)
+651:2026-11-10T16:47:41.4843095Z     expected: /1000/,
+Job 129973447557
+99:2026-11-10T16:46:14.6415290Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e13ce5eb549fcae42930e6e0d612d344b213948d:refs/remotes/pull/163/merge
+101:2026-11-10T16:46:16.0206300Z  * [new ref]         e13ce5eb549fcae42930e6e0d612d344b213948d -> pull/163/merge
+112:2026-11-10T16:46:16.3924150Z e13ce5eb549fcae42930e6e0d612d344b213948d
+739:2026-11-10T16:50:24.4429050Z   node_modules/cpu-features/lib/index.js:3:24: ERROR: Could not resolve "../build/Release/cpufeatures.node"
+754:2026-11-10T16:50:24.4446720Z test at tests/script-sequence.test.mjs:114:1
+756:2026-11-10T16:50:24.4450110Z   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /最多1000次/. Input:
+761:2026-11-10T16:50:24.4462890Z       at async TestContext.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/script-sequence.test.mjs:161:7)
+772:2026-11-10T16:50:24.4471760Z     expected: /最多1000次/,
+Job 129901053724
+511:2026-11-10T14:53:46.3381000Z ✔ expiry during token exchange aborts real transport and cannot resurrect expired state (28.943542ms)
+613:2026-11-10T14:55:18.8519880Z ✔ normalization is all-or-error and respects the existing 100000 character phase ceiling (0.262292ms)
+661:2026-11-10T14:55:38.7131000Z ✔ runtime rows admit canonical IF TCP but preserve staged boundaries, enabled=true, condition=false, nesting=IF/rows/fixed (2.22775ms)
+705:2026-11-10T14:55:43.9798090Z   'failed' !== 'passed'

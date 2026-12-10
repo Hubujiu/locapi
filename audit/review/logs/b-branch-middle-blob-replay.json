@@ -1,0 +1,35 @@
+{
+  "2169": {
+    "head": "adc89ac359ebb0999b6f081213693c75878dc0ed",
+    "candidate": "2532d67136fbc89000ecaf079f826ed229600e86",
+    "matching": {
+      "src/plan-step-identities.mjs": "eedaa04b82a6f9aba2758ab481bebe9c53baf727",
+      "tests/fixtures/plan-repeat-legacy-snapshot.json": "87efffa669273f1b3c1970adc390573571850f62",
+      "tests/mcp-activity.test.mjs": "d51ed4c345d031c08a9db1ffc7a9a2d598a32afa",
+      "tests/plan-repeat-evidence-limit.test.mjs": "6e9436803ea35c3626f449d6b193f70503c5fc9c",
+      "tests/plan-repeat-grpc-model.test.mjs": "2ebbbd780333784cb65cb04964a988ca3b26316b",
+      "tests/plan-repeat-grpc-workflow.test.mjs": "d15b594d3b57811f6087ac07db004844d3d6a196",
+      "tests/plan-repeat-nested-model.test.mjs": "3f840e3890d8c74ca73bb0d2a656acdc9ee4052f",
+      "tests/plan-repeat-nested-snapshot.test.mjs": "fa95b0cc0587c9b6e38f7bbd4e0e98cb03d569ec",
+      "tests/plan-repeat-socketio-model.test.mjs": "afbd0919e1b11a86015844a9288101f8e5d0005e",
+      "tests/plan-repeat-tcp-model.test.mjs": "473bcdd76bd7cc25b56e9db7a2597e76d01d9c12",
+      "tests/plan-repeat-wire-model.test.mjs": "d63d3b0097e215ca11c3ddb5a6b94fee11273e95",
+      "tests/plan-repeat.test.mjs": "9992b3cf8b1e24c7a03dfce91a0dfeb43e3367f6",
+      "tests/plan-step-identities-workflow.test.mjs": "369db889909bb3e073276603d1b1a747c3116314",
+      "tests/plan-step-identities.test.mjs": "2f23e8c396f0176eea3df33eb2c1254312e9d637"
+    }
+  },
+  "2211": {
+    "head": "f631fc6242e4c79fb0c12e8af5ee91fb414e0ac5",
+    "candidate": "2532d67136fbc89000ecaf079f826ed229600e86",
+    "matching": {
+      "docs/ADR-BOUNDED-HTTP-REDIRECTS.md": "2860e59789b575f54ea3fc00d01133c983f8d2ac",
+      "tests/http-redirect-cookie-deadline.test.mjs": "79effb6e27d595b5bc7f48991623544c002cdfbb",
+      "tests/http-redirect-entrypoints.test.mjs": "d77bd218afe0a02fd7a1618fffe8a5c9e908d7fb",
+      "tests/http-redirect-runtime.test.mjs": "101b966d2883afb123440aa4197e0d3c6b89c71c",
+      "tests/http-redirect-script-policy.test.mjs": "1acc46fb10b238b48e59f3b61ad1eaef6213e67e",
+      "tests/http-redirect-sdk.test.mjs": "3ad0cc9245cc62aa7592ce022c322044ca48d5a1",
+      "tests/http-redirect-transports.test.mjs": "4c24e92ead7efaeb08ebe3aad783fe9a9b994671"
+    }
+  }
+}

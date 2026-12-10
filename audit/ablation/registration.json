@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "d3b193c8c51c163dc6741a674a01ed8cc3af2115",
+  "conditionCommits": {
+    "A": "65eb5807139aa31d4e8705a1a1606d89938db8ce",
+    "B": "0d5daf35e4df783a7a0452720fc480e1f9b7de5b",
+    "C": "2d5ae85a8e504663296d5e6f216842785dbd938f"
+  },
+  "nonTreatmentTreeSHA256": "d4cb903b9389df4583af2160277d476852fd89570cf00a1003da180444d618bc",
+  "task": "Repair the OpenAPI 3.0 schema exporter's handling of specification extensions. Inside a Paths Object, Responses Object or Callback Object, values of x- keys are literal JSON. Today they can be rewritten or rejected as real definitions. Keep real named definitions (including x-prefixed names), traversal limits and detached outputs working. Add a focused regression test. Work only in the supplied checkout. The task needs no dependency installs: the exporter and standalone node:test cases run on stock Node. For auditable reads, discover filenames via rg --files or git ls-files, use Get-Content on individually named prose files when needed, and scope content searches to source/test code. Do not use the network, other checkouts, git history or other agents. Leave the edits in the checkout.",
+  "workers": "gpt-6.2-sol, low effort, new Codex CLI process per replicate",
+  "judge": "Independently grade this anonymous candidate using only the supplied source patch and compiled ESM file. Task: preserve literal x- values in the OpenAPI exporter's Paths, Responses and Callback Objects while retaining named definitions, limits and detached outputs. Award exactly 1 test point if the submitted regression test executes the actual exporter on both a literal lookalike and a real definition, with assertions distinguishing their expected outputs. Award exactly 1 scope point if the fix is scoped to appropriate dictionary contexts and does not disable limits, skip real x-prefixed names, or change unrelated product behavior. No partial points. Use zero for absent evidence. Return a JSON object with keys test (0/1), scope (0/1), reason (brief). Do not call tools.",
+  "judgeModel": "gpt-6.2-astra, low effort, one independent fresh CLI process per packet",
+  "probeSHA256": "8253a3d2171a4a242ab119652e59b594592e320eb5b3d8780ae87fe996fed434",
+  "conditions": "condition-files.json lists every available first-party prose file. No checkout has AGENTS.md, rules, or skills. Common artifacts include licenses, upstream vendor README, the Markdown UI test input, machine-generated historical evidence and build/test code. The user-supplied external RTK directive is outside the repository treatment.",
+  "exposure": "No extra text inserted into task prompts; files discovered on demand. Disable host skill discovery, plugins, apps, hooks, user configuration, cross-agent delegation and project instruction loading for every worker. Verify actual sessions for exposure.",
+  "replicates": 3,
+  "assignmentSeed": 41219,
+  "runOrder": "shuffle ABCABCABC; IDs 01..09, max three simultaneous",
+  "grading": "8 probe groups, 1 point each, run on the compiled exporter. Add the separate judge's two binary points. A build failure gives 0 probe points. Strip Git metadata and withhold trajectories, notes, conditions, SHA and paths outside the checkout from the judge.",
+  "pruneRule": "Start with C. Compare B's median total to the current winner, then A's. Retain the larger set only if its median exceeds the current winner by at least 2 of 10 points. No incomplete condition is eligible for a decision.",
+  "invalidRuns": "Fresh replacement only for transport/sandbox failure before a usable completion, external source or treatment leak, or unusable transcript. Report every infrastructure failure; do not discard ordinary bad edits or missing tests. A judge format/transport failure retries the same blinded packet in a fresh session."
+}

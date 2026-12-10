@@ -8,7 +8,8 @@ import {
   type JSX,
   type ViewStyle,
 } from "nsh";
-import { OriginSpringSurface, reduceAppMotion } from "./Motion";
+import { reduceAppMotion } from "./Motion";
+import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
 import { Dialog } from "nsh/base";
 import { confirmDialogOpen } from "./ConfirmDialog";
 import {
@@ -44,12 +45,24 @@ export function ShareWindow(p: {
   children: JSX.Element;
 }) {
   mountProjectDialog(!!p.framed);
+  const width = () => Math.min(p.width ?? (p.form ? 600 : 768), windowSize().width - 24);
+  const height = () => Math.min(p.height, windowSize().height - 24);
+  const left = () => (windowSize().width - width()) / 2;
+  const top = () => (windowSize().height - height()) / 2;
+  const genie = createDialogGenie({
+    frame: () => ({
+      left: left(),
+      top: top(),
+      width: width(),
+      height: height(),
+    }),
+  });
   const close = () => {
     if (p.locked || confirmDialogOpen()) return;
-    p.close();
+    genie.dismiss(p.close);
   };
   const submit = () => {
-    if (!p.locked && !p.submitDisabled && !confirmDialogOpen())
+    if (!p.locked && !p.submitDisabled && !confirmDialogOpen() && !genie.closing())
       p.submit?.();
   };
   cleanup(
@@ -61,8 +74,6 @@ export function ShareWindow(p: {
       { scope: "app", when: "always", overFocused: true },
     ),
   );
-  const width = () => Math.min(p.width ?? (p.form ? 600 : 768), windowSize().width - 24);
-  const height = () => Math.min(p.height, windowSize().height - 24);
   let closeButton: any;
   let focusTimer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => {
@@ -72,36 +83,43 @@ export function ShareWindow(p: {
     <Dialog
       testID="share-window"
       accessibilityLabel={p.title}
-      animation={reduceAppMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
       onOpen={() => {
         focusTimer = setTimeout(
           () => {
-            p.focus ? p.focus() : closeButton?.focus();
+            if (!genie.closing()) p.focus ? p.focus() : closeButton?.focus();
           },
           p.focus && !reduceAppMotion() ? 55 : 0,
         );
       }}
       closeOnEscape={false}
-      closeOnBackdropPress={!p.locked}
+      closeOnBackdropPress={!genie.active() && !p.locked}
+      onCancel={() => {
+        if (genie.active() && !p.locked) close();
+      }}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
-      backdropStyle={dialogBackdrop({
-        blur: !!p.framed,
-        stacked: p.stacked,
-      })}
+      backdropStyle={{
+        ...dialogBackdrop({
+          blur: !!p.framed,
+          stacked: p.stacked,
+        }),
+        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
+      }}
       style={{
         position: "absolute",
-        left: (windowSize().width - width()) / 2,
-        top: (windowSize().height - height()) / 2,
+        left: left(),
+        top: top(),
         width: width(),
         height: height(),
       }}
     >
-      <OriginSpringSurface
-        origin="center center"
-        fromScale={0.94}
-        offsetY={10}
+      <GenieDialogSurface
+        genie={genie}
+        fallbackOrigin="center center"
+        fallbackScale={0.94}
+        fallbackOffsetY={10}
         style={{
           flex: 1,
           minHeight: 0,
@@ -205,7 +223,7 @@ export function ShareWindow(p: {
             </View>
           )}
         </If>
-      </OriginSpringSurface>
+      </GenieDialogSurface>
     </Dialog>
   );
 }

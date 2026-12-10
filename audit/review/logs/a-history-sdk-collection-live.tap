@@ -1,0 +1,23 @@
+✔ chunk preflight matches JSON UTF-8 bytes for escapes, lone surrogates, Unicode, numbers, arrays and own prototype-like keys (12.4414ms)
+✔ chunk serializer rejects callbacks, traps, unsupported data and cycles without invoking them (0.6624ms)
+✔ chunk serializer does not call inherited toJSON hooks on plain objects or arrays (0.2317ms)
+✔ chunk preflight enforces escaped serialized bytes, value count and depth before record stringify (77.1058ms)
+✔ chunk arguments require own bounded JSON scalars, safe byte offsets, strict sizes and pinned continuation (0.7145ms)
+✔ new tool validates malicious direct arguments before generic enumeration, performs no store reads, and does not echo keys (2.4388ms)
+✔ maximum chunk and bounded identifier metadata fit well below an 8 MiB double-JSON RPC frame (9.1325ms)
+✔ chunk-only storage failures are fixed short errors, without changing legacy error behavior (0.5338ms)
+✔ the stored result ceiling admits exactly 32 MiB of serialized UTF-8 (271.7434ms)
+✔ collection live references freeze all current definitions once per owner run (2757.0356ms)
+✔ collection official MCP SDK, CLI and restored project materialize the same project-local reference (3621.7307ms)
+✔ collection live staged iterations isolate writes and mismatches reject before HTTP (1480.6381ms)
+✔ mixed live collections and unbound leaves preserve isolation across repeated steps (2094.1499ms)
+✔ official MCP SDK negotiates HTTP, discovers tools, respects grants and rejects revoked tokens (4978.3502ms)
+✔ official MCP SDK stdio transport initializes a real subprocess with read-only project isolation (1134.4114ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10816.1936

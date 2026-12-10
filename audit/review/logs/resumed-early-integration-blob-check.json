@@ -1,0 +1,90 @@
+{
+  "blobIdentity": {
+    "src/script-worker.mjs": {
+      "candidate": "aeca1efd68d000f0eaac487fd8aefb9a30183354",
+      "initial": "aeca1efd68d000f0eaac487fd8aefb9a30183354",
+      "equal": true
+    },
+    "tests/native-xml-assertion-boundaries.test.mjs": {
+      "candidate": "066d9115844f97802dcb12ef465896ea9de16f14",
+      "initial": "066d9115844f97802dcb12ef465896ea9de16f14",
+      "equal": true
+    },
+    "tests/script-sequence.test.mjs": {
+      "candidate": "0cd94ad4083d5160e94e629a45d960bb40a236fa",
+      "initial": "0cd94ad4083d5160e94e629a45d960bb40a236fa",
+      "equal": true
+    }
+  },
+  "originalDiff": [
+    ".github/workflows/ci.yml",
+    "README.md",
+    "docs/ADR-EMPTY-JSON-EXPORT.md",
+    "docs/ADR-PYTHON-UTF8-CODE-EXPORT.md",
+    "docs/CURL-EMPTY-MULTIPART.md",
+    "docs/branch-audit-2026-11-17.md",
+    "docs/branch-audit-2026-11-17/branches.json",
+    "docs/branch-audit-2026-11-17/evidence/acceptance-boundaries.txt",
+    "docs/branch-audit-2026-11-17/evidence/consolidation-targeted.txt",
+    "docs/branch-audit-2026-11-17/evidence/empty-json-green.txt",
+    "docs/branch-audit-2026-11-17/evidence/empty-json-red.txt",
+    "docs/branch-audit-2026-11-17/evidence/empty-multipart-green.txt",
+    "docs/branch-audit-2026-11-17/evidence/empty-multipart-red.txt",
+    "docs/branch-audit-2026-11-17/evidence/integrated-check.txt",
+    "docs/branch-audit-2026-11-17/evidence/integrated-format.txt",
+    "docs/branch-audit-2026-11-17/evidence/live-plan-green.txt",
+    "docs/branch-audit-2026-11-17/evidence/native-protocol-targeted.tap",
+    "docs/branch-audit-2026-11-17/evidence/portable-scan-green.txt",
+    "docs/branch-audit-2026-11-17/evidence/portable-scan-red.txt",
+    "docs/branch-audit-2026-11-17/evidence/storage-sdk-regression-final.tap",
+    "scripts/verify_portable_download.py",
+    "src/core.mjs",
+    "tests/codegen-fixture-process.test.mjs",
+    "tests/codegen-job-cleanup.test.mjs",
+    "tests/curl-empty-multipart.test.mjs",
+    "tests/empty-json-export.test.mjs",
+    "tests/fixtures/codegen-job-cleanup-proof.py",
+    "tests/fixtures/mcp-missing-file-save-gate.mjs",
+    "tests/helpers/codegen-fixture-process.mjs",
+    "tests/helpers/codegen-fixture-receipt.mjs",
+    "tests/helpers/codegen-windows-job.py",
+    "tests/helpers/codegen-windows-process.mjs",
+    "tests/live-plan-workflow.test.mjs",
+    "tests/project-missing-file-sdk.test.mjs",
+    "tests/test_portable_download.py"
+  ],
+  "rawJobsForWindow": {
+    "44104118453": {
+      "head": "f0f4bed9df5028fcee20c6cc94360678bf7bb560",
+      "checkout": "2fa863e20b9d35b85efd7eff0fc44d8ee172babd",
+      "archiveTree": "fd2b571f2b8cb28fb20c4376e1b02d401aed8827",
+      "archive": "integration-ci-initial.json",
+      "jobs": 47,
+      "required": "134120710576"
+    },
+    "44107589801": {
+      "head": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+      "checkout": "0330ffafa961fb17b1016c5019c0e1b5427f0bff",
+      "archiveTree": "b74d1a855235f659977fbadd49a3ae77faf96f2e",
+      "archive": "integration-ci-second.json",
+      "jobs": 47,
+      "required": "134133630556"
+    },
+    "44116790576": {
+      "head": "84cf3d0a72df590ab1762e4eae7f71a54bdd7a52",
+      "checkout": "16ac8bd2ad0bad757dbc2852d2f5d9e7df56995f",
+      "archiveTree": "eeac2be2009a3b310c8fdded99250d49f8d6536e",
+      "archive": "integration-ci-third.json",
+      "jobs": 47,
+      "required": "134166688718"
+    },
+    "44121828186": {
+      "head": "74665c6c56d7683ef6c664f5842b9e1c8d032c07",
+      "checkout": "92fdefeb90928b27c62789d4c154ede381263c2a",
+      "archiveTree": "5bb62d13cda68454fc801e2902e46abc5e800e8b",
+      "archive": "integration-ci-fourth.json",
+      "jobs": 47,
+      "required": "134186641835"
+    }
+  }
+}

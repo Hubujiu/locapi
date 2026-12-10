@@ -1,0 +1,14 @@
+✔ execution clocks preserve aggregate limits and separate rounded observations (3.9922ms)
+✔ civil clock jumps do not prematurely reject a real dynamic transform (767.87ms)
+✔ civil rollback cannot extend the five-second aggregate dynamic budget (5101.2058ms)
+✔ forward civil jump does not truncate duration-load HTTP admission (22.7736ms)
+✔ rollback preserves load cancellation timer and nonnegative elapsed evidence (1002.9464ms)
+✔ GraphQL strings retain the aggregate monotonic deadline even with no dynamic rows (10202.4398ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17680.2771

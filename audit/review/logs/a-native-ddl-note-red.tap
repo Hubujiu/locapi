@@ -1,0 +1,6 @@
+✓ bundled tests\workbench-fixture.tsx (2340642 B in 310.4 ms)
+✗ tests\workbench.test.tsx › native DDL preview explains an unevaluated default before the user saves it (2.7s)
+    expected false to be true
+    at <anonymous> (tests/workbench.test.tsx:8202:42)
+    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "数据字典", "数据库管理", "数据模型", "全部模型", "＋ 新建", "数据字典", "数据库管理", "自定义", "系统内置", "保存临时数据", "导入字典", "新增参数", "暂无数据", "确认字典导入", "同名同类型的已有项默认不选。", "modified · string  ", "返回修改", "导入选中项"
+error 1 test: 0 passed, 1 failed (2.8s)

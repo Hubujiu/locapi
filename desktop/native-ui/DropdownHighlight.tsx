@@ -11,7 +11,32 @@ import {
   type JSX,
   type ViewRef,
 } from "nsh";
-import { reduceAppMotion, SPRING_SNAPPY, SPRING_SNAPPY_CSS } from "./Motion";
+import { reduceAppMotion, SPRING_SNAPPY } from "./Motion";
+
+export const dropdownRowGap = 3;
+
+const highlightOpacity = (visible: boolean) => ({
+  opacity: visible ? 1 : 0,
+  transitionProperty: reduceAppMotion() ? "none" : "opacity",
+  transitionDuration: 100,
+});
+
+function createHighlightPosition() {
+  const top = createAnimatedValue(0);
+  let target: number | undefined;
+  return {
+    top,
+    moveTo(next: number) {
+      if (target === undefined || reduceAppMotion()) top.set(next);
+      else if (target !== next) void top.spring(next, SPRING_SNAPPY);
+      target = next;
+    },
+    reset() {
+      target = undefined;
+      top.set(0);
+    },
+  };
+}
 
 export function DropdownFocusProbe(p: {
   onChange: (focused: boolean, row: ViewRef) => void;
@@ -62,6 +87,7 @@ export function DropdownHighlightList(p: {
 }) {
   const bounds = signal<Bounds>();
   const visible = signal(false);
+  const position = createHighlightPosition();
   let list: ViewRef | undefined;
   let active: ViewRef | undefined;
   let frame: number | undefined;
@@ -71,6 +97,7 @@ export function DropdownHighlightList(p: {
     disposed = true;
     revision++;
     if (frame !== undefined) cancelAnimationFrame(frame);
+    position.reset();
   });
 
   function track(row: ViewRef, focused: boolean) {
@@ -93,13 +120,15 @@ export function DropdownHighlightList(p: {
         list.measure(),
       ]);
       if (current !== revision || !item || !container) return;
-      bounds.set({
+      const next = {
         origin: {
           x: item.pagePosition.x - container.pagePosition.x,
           y: item.pagePosition.y - container.pagePosition.y,
         },
         size: item.bounds.size,
-      });
+      };
+      position.moveTo(next.origin.y);
+      bounds.set(next);
       visible.set(true);
     });
   }
@@ -118,15 +147,11 @@ export function DropdownHighlightList(p: {
                 left: bounds()!.origin.x,
                 width: bounds()!.size.width,
                 height: bounds()!.size.height,
-                transform: [{ translateY: bounds()!.origin.y }],
-                opacity: visible() ? 1 : 0,
+                transform: [{ translateY: position.top }],
+                ...highlightOpacity(visible()),
                 pointerEvents: "none",
                 borderRadius: cornerRadius - 1,
                 backgroundColor: p.color,
-                transitionProperty: reduceAppMotion()
-                  ? "none"
-                  : "transform, opacity",
-                transitionTimingFunction: SPRING_SNAPPY_CSS,
               }}
             />
           )}
@@ -138,7 +163,7 @@ export function DropdownHighlightList(p: {
 }
 
 export function createSelectHighlight(rowHeight: () => number) {
-  const top = createAnimatedValue(0);
+  const position = createHighlightPosition();
   const visible = signal(false);
   let active: number | undefined;
   let frame: number | undefined;
@@ -148,27 +173,31 @@ export function createSelectHighlight(rowHeight: () => number) {
     frame = undefined;
     active = undefined;
     visible.set(false);
+    position.reset();
   }
   cleanup(reset);
 
   return {
-    top,
+    top: position.top,
     visible,
     reset,
     track(index: number, focused: boolean) {
       if (!focused) {
         if (active !== index) return;
         if (frame !== undefined) cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(reset);
+        frame = requestAnimationFrame(() => {
+          // A focus handoff can span frames. Keep the spring's last position.
+          frame = undefined;
+          active = undefined;
+          visible.set(false);
+        });
         return;
       }
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;
       if (active === index) return;
       active = index;
-      const target = index * rowHeight();
-      if (!visible() || reduceAppMotion()) top.set(target);
-      else void top.spring(target, SPRING_SNAPPY);
+      position.moveTo(index * rowHeight());
       visible.set(true);
     },
   };
@@ -191,11 +220,11 @@ export function SelectHighlightSlice(p: {
       style={{
         position: "absolute",
         left: 0,
-        top: 0,
+        top: dropdownRowGap / 2,
         width: "100%",
-        height: p.height,
+        height: p.height - dropdownRowGap,
         transform: [{ translateY: translate() }],
-        opacity: p.highlight.visible() ? 1 : 0,
+        ...highlightOpacity(p.highlight.visible()),
         pointerEvents: "none",
         borderRadius: cornerRadius - 1,
         backgroundColor: p.color,

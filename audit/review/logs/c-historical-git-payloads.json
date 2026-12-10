@@ -1,0 +1,30 @@
+{
+  "mock-prior": {
+    "commit": "0ec63700",
+    "path": "src/vendor/script-mock-library.js",
+    "blob": "245e929cb1c7551f1d00193cbdad13123fe824d0",
+    "bytes": 182743,
+    "sha256": "f489fcf16ee9f1fbea348b1ef6d3c227ef86c05a0cf33b2dce294e3a178330f3"
+  },
+  "mock-pr-deployed": {
+    "commit": "9438514e",
+    "path": "src/vendor/script-mock-library.js",
+    "blob": "245e929cb1c7551f1d00193cbdad13123fe824d0",
+    "bytes": 182743,
+    "sha256": "f489fcf16ee9f1fbea348b1ef6d3c227ef86c05a0cf33b2dce294e3a178330f3"
+  },
+  "json5-base": {
+    "commit": "e2b8135",
+    "path": "src/vendor/script-libraries.js",
+    "blob": "024b863228422ef644618f2162305e22cd558b1c",
+    "bytes": 493958,
+    "sha256": "e34b2d873acc18b99bdf9717a614bb5309184a7fbacc69bd2e1a2db73774137d"
+  },
+  "json5-delivery": {
+    "commit": "ade522f8",
+    "path": "src/vendor/script-libraries.js",
+    "blob": "024b863228422ef644618f2162305e22cd558b1c",
+    "bytes": 493958,
+    "sha256": "e34b2d873acc18b99bdf9717a614bb5309184a7fbacc69bd2e1a2db73774137d"
+  }
+}

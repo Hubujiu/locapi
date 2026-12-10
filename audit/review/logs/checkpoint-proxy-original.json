@@ -1,0 +1,817 @@
+{
+  "40618054052": {
+    "zipSha256": "9dcc33cd3ffcd6c540644a3ade2308e76227dd2a9d7f9a1a94ed02f36e174cd8",
+    "listArtifacts": 0,
+    "artifacts": [],
+    "core": {
+      "1_core (macos-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            731,
+            "ℹ pass 549"
+          ],
+          [
+            732,
+            "ℹ fail 0"
+          ],
+          [
+            734,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "ac4412339df7a46fd7992a6ae9d1bf4dd93853a980c6644bbc8ed3d342916d41"
+      },
+      "2_core (ubuntu-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            730,
+            "ℹ pass 549"
+          ],
+          [
+            731,
+            "ℹ fail 0"
+          ],
+          [
+            733,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "63a9a76c4ab1fa4e0c6ad81991004d7bebb0acb8f22f04d10bdd756769b2c8d3"
+      },
+      "3_core (ubuntu-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            298,
+            "✔ HTTP forward proxy omits fragments without changing encoded path/query, authentication or definitions (37.641643ms)"
+          ],
+          [
+            299,
+            "✔ HTTPS forward proxy omits fragments without changing encoded path/query, authentication or definitions (30.920532ms)"
+          ],
+          [
+            300,
+            "✔ IPv6 authority, non-default port and empty query survive forward serialization (4.114697ms)"
+          ],
+          [
+            301,
+            "✔ saved owner request and frozen plan retain fragments through CLI, backup, restore and restart without sending them (705.491429ms)"
+          ],
+          [
+            303,
+            "✔ signed OAuth1 query and exact form body remain equivalent through a forward proxy (6.03437ms)"
+          ],
+          [
+            678,
+            "ℹ pass 501"
+          ],
+          [
+            679,
+            "ℹ fail 0"
+          ],
+          [
+            681,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "9ef3d5eaf9d53201d10ad8554fe1649cddb33120c148552979bc7810e57e711d"
+      },
+      "5_core (macos-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            729,
+            "ℹ pass 516"
+          ],
+          [
+            730,
+            "ℹ fail 0"
+          ],
+          [
+            732,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "009d739aae8824fe489fe0bc57f1804b1ea90eabae62a9690288c5a710313f4b"
+      },
+      "6_core (windows-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            285,
+            "✔ HTTP forward proxy omits fragments without changing encoded path/query, authentication or definitions (40.2082ms)"
+          ],
+          [
+            286,
+            "✔ HTTPS forward proxy omits fragments without changing encoded path/query, authentication or definitions (29.8344ms)"
+          ],
+          [
+            287,
+            "✔ IPv6 authority, non-default port and empty query survive forward serialization (4.4316ms)"
+          ],
+          [
+            288,
+            "✔ saved owner request and frozen plan retain fragments through CLI, backup, restore and restart without sending them (1180.1101ms)"
+          ],
+          [
+            290,
+            "✔ signed OAuth1 query and exact form body remain equivalent through a forward proxy (7.7169ms)"
+          ],
+          [
+            665,
+            "ℹ pass 497"
+          ],
+          [
+            666,
+            "ℹ fail 0"
+          ],
+          [
+            668,
+            "ℹ skipped 4"
+          ]
+        ],
+        "hash": "9a1ab8cb49057953bcd334cafb1f15153c22ef6ca984d21b41ba69245e426303"
+      },
+      "8_core (macos-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            299,
+            "✔ HTTP forward proxy omits fragments without changing encoded path/query, authentication or definitions (63.68575ms)"
+          ],
+          [
+            300,
+            "✔ HTTPS forward proxy omits fragments without changing encoded path/query, authentication or definitions (23.911667ms)"
+          ],
+          [
+            301,
+            "✔ IPv6 authority, non-default port and empty query survive forward serialization (2.5475ms)"
+          ],
+          [
+            302,
+            "✔ saved owner request and frozen plan retain fragments through CLI, backup, restore and restart without sending them (823.466416ms)"
+          ],
+          [
+            304,
+            "✔ signed OAuth1 query and exact form body remain equivalent through a forward proxy (4.711125ms)"
+          ],
+          [
+            679,
+            "ℹ pass 501"
+          ],
+          [
+            680,
+            "ℹ fail 0"
+          ],
+          [
+            682,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "53af65954f551a3a1535cb1831656efb57c58b7332824097a19d8bfafa91ce88"
+      },
+      "9_core (windows-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            717,
+            "ℹ pass 549"
+          ],
+          [
+            718,
+            "ℹ fail 0"
+          ],
+          [
+            720,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "f5fec53c577eb50b669012a427e9730e63b429664b6d321d7ec2f71ae2fb9c4a"
+      },
+      "10_core (windows-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            714,
+            "ℹ pass 516"
+          ],
+          [
+            715,
+            "ℹ fail 0"
+          ],
+          [
+            717,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "9856458d5569380f853d01a5ca33b12583e6179c090f0a677c47ac505852bfb0"
+      },
+      "11_core (ubuntu-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            807,
+            "ℹ pass 615"
+          ],
+          [
+            808,
+            "ℹ fail 0"
+          ],
+          [
+            810,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "09118df6e767f744bfc19fb01b86432e464825548f647a4b5744981eb4b84081"
+      },
+      "12_core (ubuntu-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            728,
+            "ℹ pass 516"
+          ],
+          [
+            729,
+            "ℹ fail 0"
+          ],
+          [
+            731,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "b6f24ad3a2a5092561fb38811ee3277c1a0d7e1ce3587e79ce76a1d04d0b60a7"
+      },
+      "13_core (macos-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            808,
+            "ℹ pass 615"
+          ],
+          [
+            809,
+            "ℹ fail 0"
+          ],
+          [
+            811,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "6b114090ecd99c1fffe91e24e6a5a1efb6b8371a896948a455ff1b9b00324946"
+      },
+      "18_core (windows-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            794,
+            "ℹ pass 612"
+          ],
+          [
+            795,
+            "ℹ fail 0"
+          ],
+          [
+            797,
+            "ℹ skipped 3"
+          ]
+        ],
+        "hash": "0192a8218e0cfff3ae3de5daaeb8a73e6385805251043f0292d07f7e2c0f0e15"
+      }
+    }
+  },
+  "40617738320": {
+    "zipSha256": "4fcc7ea99ccf82e6e8c0bfc1fcf4cd2be4e45193786995a6205d351fb56d2bd1",
+    "listArtifacts": 0,
+    "artifacts": [],
+    "core": {
+      "1_core (ubuntu-latest).txt": {
+        "observations": [
+          [
+            567,
+            "✔ HTTP forward proxy omits fragments without changing encoded path/query, authentication or definitions (45.409727ms)"
+          ],
+          [
+            568,
+            "✔ HTTPS forward proxy omits fragments without changing encoded path/query, authentication or definitions (32.965537ms)"
+          ],
+          [
+            569,
+            "✔ IPv6 authority, non-default port and empty query survive forward serialization (4.638582ms)"
+          ],
+          [
+            570,
+            "✔ saved owner request and frozen plan retain fragments through CLI, backup, restore and restart without sending them (690.534212ms)"
+          ],
+          [
+            572,
+            "✔ signed OAuth1 query and exact form body remain equivalent through a forward proxy (9.028456ms)"
+          ],
+          [
+            1229,
+            "ℹ pass 1029"
+          ],
+          [
+            1230,
+            "ℹ fail 0"
+          ],
+          [
+            1232,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "56f0b1fed9a42116309bf700bdeefc26409ade8a2746d8d3bad4220e5fdbfa91"
+      },
+      "3_core (macos-latest).txt": {
+        "observations": [
+          [
+            551,
+            "✔ HTTP forward proxy omits fragments without changing encoded path/query, authentication or definitions (19.666083ms)"
+          ],
+          [
+            552,
+            "✔ HTTPS forward proxy omits fragments without changing encoded path/query, authentication or definitions (14.971042ms)"
+          ],
+          [
+            553,
+            "✔ IPv6 authority, non-default port and empty query survive forward serialization (1.678334ms)"
+          ],
+          [
+            554,
+            "✔ saved owner request and frozen plan retain fragments through CLI, backup, restore and restart without sending them (406.87975ms)"
+          ],
+          [
+            556,
+            "✔ signed OAuth1 query and exact form body remain equivalent through a forward proxy (3.561ms)"
+          ],
+          [
+            1213,
+            "ℹ pass 1029"
+          ],
+          [
+            1214,
+            "ℹ fail 0"
+          ],
+          [
+            1216,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "f4a9ea91a7d02f21bfa0ada96a72a899c265daa0732fde4d79c20ee4a8a5919c"
+      },
+      "5_core (windows-latest).txt": {
+        "observations": [
+          [
+            554,
+            "✔ HTTP forward proxy omits fragments without changing encoded path/query, authentication or definitions (42.6324ms)"
+          ],
+          [
+            555,
+            "✔ HTTPS forward proxy omits fragments without changing encoded path/query, authentication or definitions (47.2452ms)"
+          ],
+          [
+            556,
+            "✔ IPv6 authority, non-default port and empty query survive forward serialization (4.6881ms)"
+          ],
+          [
+            557,
+            "✔ saved owner request and frozen plan retain fragments through CLI, backup, restore and restart without sending them (983.2058ms)"
+          ],
+          [
+            559,
+            "✔ signed OAuth1 query and exact form body remain equivalent through a forward proxy (9.9231ms)"
+          ],
+          [
+            1216,
+            "ℹ pass 1029"
+          ],
+          [
+            1217,
+            "ℹ fail 0"
+          ],
+          [
+            1219,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "efe2602cc30ee1144530316e7e5dbc212502298d0f0c8f09dd6011ebe9bad3c2"
+      }
+    }
+  },
+  "40613598340": {
+    "zipSha256": "5a0898a932ba3cd16039058dd00b2c1bade25d065fc5d8eea244739885e8375f",
+    "listArtifacts": 0,
+    "artifacts": [],
+    "core": {
+      "0_core (macos-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            711,
+            "ℹ pass 517"
+          ],
+          [
+            712,
+            "ℹ fail 0"
+          ],
+          [
+            714,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "8b72c99cf56eb8a35bea200ea9376c114f1d3b4ae7bbf95abb4082bba2a8580d"
+      },
+      "1_core (windows-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            685,
+            "ℹ pass 499"
+          ],
+          [
+            686,
+            "ℹ fail 0"
+          ],
+          [
+            688,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "9da2a4e4228c4f1e88debf47be339dda98dfbe50fc6b050a39dc6bcae7949ea4"
+      },
+      "3_core (ubuntu-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            762,
+            "ℹ pass 572"
+          ],
+          [
+            763,
+            "ℹ fail 0"
+          ],
+          [
+            765,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "e63d44b476c0cd5df7166198da17b5c50aa7f26d2e9b356e2205b2b0c4927187"
+      },
+      "4_core (windows-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            749,
+            "ℹ pass 572"
+          ],
+          [
+            750,
+            "ℹ fail 0"
+          ],
+          [
+            752,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "777ff130a3d21560d097d1b93e4e88676da5f9145cbb56ee3562f68bc1f63201"
+      },
+      "5_core (macos-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            763,
+            "ℹ pass 572"
+          ],
+          [
+            764,
+            "ℹ fail 0"
+          ],
+          [
+            766,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "d873369660caed8b5296b1415a659fb10758d5df87ff10f852e4217ac7e356d3"
+      },
+      "6_core (windows-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            753,
+            "ℹ pass 584"
+          ],
+          [
+            754,
+            "ℹ fail 0"
+          ],
+          [
+            756,
+            "ℹ skipped 3"
+          ]
+        ],
+        "hash": "c2c71fae511cae5a6927f9ad6a39afee4b966b53d87da32a47a82f94e19cdfe1"
+      },
+      "7_core (macos-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            767,
+            "ℹ pass 587"
+          ],
+          [
+            768,
+            "ℹ fail 0"
+          ],
+          [
+            770,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "6512058bce26539f558beddfff84fbd85367c60aa92fdf62bf9d7124dcf1b7ad"
+      },
+      "8_core (windows-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            697,
+            "ℹ pass 513"
+          ],
+          [
+            698,
+            "ℹ fail 0"
+          ],
+          [
+            700,
+            "ℹ skipped 4"
+          ]
+        ],
+        "hash": "c11d75166a9d64cc40db282012ab8c250f8993bdc42648ae45aaf56406737c52"
+      },
+      "12_core (ubuntu-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            766,
+            "ℹ pass 587"
+          ],
+          [
+            767,
+            "ℹ fail 0"
+          ],
+          [
+            769,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "af2bac86256df06b3feda88910863196eef0e131cc150f50f7ad251b98044d68"
+      },
+      "13_core (macos-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            700,
+            "ℹ pass 499"
+          ],
+          [
+            701,
+            "ℹ fail 0"
+          ],
+          [
+            703,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "4fa2a5ff4f2fbe4062b5612a695fa786819e39f5b95c8f97fbffc8737d1ccdd3"
+      },
+      "15_core (ubuntu-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            699,
+            "ℹ pass 499"
+          ],
+          [
+            700,
+            "ℹ fail 0"
+          ],
+          [
+            702,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "9f849b11e4ddb2429c9a3ebfe35580a9fa147db61c70d0f78a5548163a6cd059"
+      },
+      "17_core (ubuntu-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            710,
+            "ℹ pass 517"
+          ],
+          [
+            711,
+            "ℹ fail 0"
+          ],
+          [
+            713,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "a2dbc54ffe3ab875eac92176e062c5863c2caa1ca321a2d581f80c4cbace911b"
+      }
+    }
+  },
+  "40613438996": {
+    "zipSha256": "4a1411852113c57fb754437fbfb7c32d4b8b9ed912c87ebe3dfa7f89f3e29cb7",
+    "listArtifacts": 0,
+    "artifacts": [],
+    "core": {
+      "0_core (ubuntu-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            546,
+            "ℹ pass 347"
+          ],
+          [
+            547,
+            "ℹ fail 0"
+          ],
+          [
+            549,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "9ec1bc09e30fecce231f9208ea01b8eaca3fc74277b52a5404e7f6bf9d7c6918"
+      },
+      "1_core (macos-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            530,
+            "ℹ pass 347"
+          ],
+          [
+            531,
+            "ℹ fail 0"
+          ],
+          [
+            533,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "21594dd6b2c19d4f2c65d97b9f399440ddf407a2a895aba58a44c9019c2016b9"
+      },
+      "2_core (macos-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            526,
+            "ℹ pass 337"
+          ],
+          [
+            527,
+            "ℹ fail 0"
+          ],
+          [
+            529,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "ae112ea04242f332e9b6adcd94c0a3b01262fbfc076cffde59e3a26f7c3a13a1"
+      },
+      "3_core (windows-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            528,
+            "ℹ pass 337"
+          ],
+          [
+            529,
+            "ℹ fail 0"
+          ],
+          [
+            531,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "bc16c5267216ebb8f07cb677e736e3dbb05e42e654231f428e0c56857afbbede"
+      },
+      "4_core (windows-latest, shard 1_4).txt": {
+        "observations": [
+          [
+            550,
+            "code: 'SQLITE_WRITE_OUTCOME_UNKNOWN',"
+          ],
+          [
+            533,
+            "ℹ pass 346"
+          ],
+          [
+            534,
+            "ℹ fail 1"
+          ],
+          [
+            536,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "f2755f1947ca2f07c7ea9c1ee7ab9335aa076a565beece642bbfd2d3cc305977"
+      },
+      "5_core (windows-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            545,
+            "ℹ pass 362"
+          ],
+          [
+            546,
+            "ℹ fail 0"
+          ],
+          [
+            548,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "f0e8cae654e15f7d28a931281ccbceb59e05e8464a55a50849305ee7c0c815ac"
+      },
+      "6_core (macos-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            542,
+            "ℹ pass 362"
+          ],
+          [
+            543,
+            "ℹ fail 0"
+          ],
+          [
+            545,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "e6ba319d4478185014dd36a53c8eca41208d64738fad541c3da8b3fa60176bee"
+      },
+      "7_core (ubuntu-latest, shard 4_4).txt": {
+        "observations": [
+          [
+            558,
+            "ℹ pass 362"
+          ],
+          [
+            559,
+            "ℹ fail 0"
+          ],
+          [
+            561,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "4b7a824f7671ba2c270f80005bdc385265e1ccef1e28b96baf29dbaf9af42101"
+      },
+      "8_core (macos-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            528,
+            "ℹ pass 343"
+          ],
+          [
+            529,
+            "ℹ fail 0"
+          ],
+          [
+            531,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "4267bfadff6a6f96ab5da55aeac3729defc834034c227ea1978e09c5df9a8cb2"
+      },
+      "13_core (windows-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            531,
+            "ℹ pass 343"
+          ],
+          [
+            532,
+            "ℹ fail 0"
+          ],
+          [
+            534,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "fecfb796ba01024306ae32f8ed4a0501a26958886bd0b45e7983a1b64e957eb5"
+      },
+      "15_core (ubuntu-latest, shard 3_4).txt": {
+        "observations": [
+          [
+            542,
+            "ℹ pass 337"
+          ],
+          [
+            543,
+            "ℹ fail 0"
+          ],
+          [
+            545,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "f0d75a4ba6fb702770d06cdf9a4a446f12fa40ac847e5ecefa722c34509822db"
+      },
+      "17_core (ubuntu-latest, shard 2_4).txt": {
+        "observations": [
+          [
+            544,
+            "ℹ pass 343"
+          ],
+          [
+            545,
+            "ℹ fail 0"
+          ],
+          [
+            547,
+            "ℹ skipped 0"
+          ]
+        ],
+        "hash": "a68e50a28a7269025553a3e10ebb30e4f0e57a36358b5a350d71faba2968bdf3"
+      }
+    }
+  }
+}

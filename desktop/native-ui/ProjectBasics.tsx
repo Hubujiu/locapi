@@ -64,7 +64,7 @@ export function ProjectBasics(p: {
     borderColor: colors().line,
   });
   return (
-    <View>
+    <View style={{ width: "100%", maxWidth: 820 }}>
       <View
         style={{
           ...row,

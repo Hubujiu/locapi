@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: MCP activity journal tracks safe progress and does not leave stale work running
+ok 1 - MCP activity journal tracks safe progress and does not leave stale work running
+  ---
+  duration_ms: 24.0319
+  type: 'test'
+  ...
+# Subtest: independent stdio process exposes step progress to the local UI without enabling HTTP MCP
+ok 2 - independent stdio process exposes step progress to the local UI without enabling HTTP MCP
+  ---
+  duration_ms: 1177.994
+  type: 'test'
+  ...
+# Subtest: MCP activity metadata is bounded and cancellation save failures remain readable
+ok 3 - MCP activity metadata is bounded and cancellation save failures remain readable
+  ---
+  duration_ms: 18.8329
+  type: 'test'
+  ...
+# Subtest: nested activity preserves complete identities or omits unsafe/oversized paths without invoking accessors
+ok 4 - nested activity preserves complete identities or omits unsafe/oversized paths without invoking accessors
+  ---
+  duration_ms: 49.1735
+  type: 'test'
+  ...
+# Subtest: MCP persistence is explicit, retains endpoint on restart and rotation revokes the old key
+ok 5 - MCP persistence is explicit, retains endpoint on restart and rotation revokes the old key
+  ---
+  duration_ms: 228.6799
+  type: 'test'
+  ...
+# Subtest: occupied remembered port fails closed for MCP but keeps the workbench usable
+ok 6 - occupied remembered port fails closed for MCP but keeps the workbench usable
+  ---
+  duration_ms: 46.9811
+  type: 'test'
+  ...
+# Subtest: PostgreSQL read/write clients isolate explicit identities and startup configuration from ambient credentials
+ok 7 - PostgreSQL read/write clients isolate explicit identities and startup configuration from ambient credentials
+  ---
+  duration_ms: 186.346
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2090.2993

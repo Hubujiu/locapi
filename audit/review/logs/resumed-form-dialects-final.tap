@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: script form collections preserve duplicate text values, disabled rows, live entries and detached arrays
+ok 1 - script form collections preserve duplicate text values, disabled rows, live entries and detached arrays
+  ---
+  duration_ms: 848.3438
+  type: 'test'
+  ...
+# Subtest: form updates reject unsupported data and preserve valid state atomically
+ok 2 - form updates reject unsupported data and preserve valid state atomically
+  ---
+  duration_ms: 379.8737
+  type: 'test'
+  ...
+# Subtest: existing uploaded file references remain opaque and cannot be overwritten by text upsert
+ok 3 - existing uploaded file references remain opaque and cannot be overwritten by text upsert
+  ---
+  duration_ms: 363.4003
+  type: 'test'
+  ...
+# Subtest: form lists enforce entry and aggregate UTF-8 budgets without resetting shared-stage state
+ok 4 - form lists enforce entry and aggregate UTF-8 budgets without resetting shared-stage state
+  ---
+  duration_ms: 1498.3884
+  type: 'test'
+  ...
+# Subtest: form byte boundaries and replacing a body invalidate old collections without losing new data
+ok 5 - form byte boundaries and replacing a body invalidate old collections without losing new data
+  ---
+  duration_ms: 383.098
+  type: 'test'
+  ...
+# Subtest: scripted urlencoded and multipart forms execute as real HTTP including the unchanged selected upload
+ok 6 - scripted urlencoded and multipart forms execute as real HTTP including the unchanged selected upload
+  ---
+  duration_ms: 1002.294
+  type: 'test'
+  ...
+# Subtest: live form entries retain identity through upsert, reject stale writes and validate metadata atomically
+ok 7 - live form entries retain identity through upsert, reject stale writes and validate metadata atomically
+  ---
+  duration_ms: 366.5852
+  type: 'test'
+  ...
+# Subtest: form updates reject hidden unknown fields without partial changes
+ok 8 - form updates reject hidden unknown fields without partial changes
+  ---
+  duration_ms: 739.5272
+  type: 'test'
+  ...
+# Subtest: form collection iterators keep live entries, context, snapshots and mode invalidation
+ok 9 - form collection iterators keep live entries, context, snapshots and mode invalidation
+  ---
+  duration_ms: 737.505
+  type: 'test'
+  ...
+# Subtest: form membership, index and removal use live identity without removing sibling duplicates
+ok 10 - form membership, index and removal use live identity without removing sibling duplicates
+  ---
+  duration_ms: 726.2205
+  type: 'test'
+  ...
+# Subtest: both script dialects expose mutable apt.request forms on the active request
+ok 11 - both script dialects expose mutable apt.request forms on the active request
+  ---
+  duration_ms: 748.6915
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8182.1304

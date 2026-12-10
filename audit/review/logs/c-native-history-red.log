@@ -1,0 +1,6 @@
+✓ bundled tests\protocol-record-fixture.tsx (2329253 B in 264.9 ms)
+✗ tests\workbench.test.tsx › native protocol history caps local search and exports only the unchanged confirmed record (3.2s)
+    expected "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" to be "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    at <anonymous> (tests/workbench.test.tsx:7479:37)
+    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "最近保存", "历史发送记录", "已保存协议记录", "全部协议", "全部状态", "清除筛选", "显示 0 / 2 条已加载记录", "暂无符合筛选的已保存协议记录"
+error 1 test: 0 passed, 1 failed (3.3s)

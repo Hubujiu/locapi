@@ -7,6 +7,8 @@ import {
 import { normalizeRequest, snapshotPlan } from "../src/core.mjs";
 import { freezeServiceBinding } from "../src/environments.mjs";
 import { versionPlan } from "../src/plan-version.mjs";
+import { systemHeaderRows } from "../src/shared/global-parameters.js";
+import { requestParameterInheritance } from "../src/shared/parameter-inheritance.js";
 const pair = (key, value, enabled = true) => ({ key, value, enabled });
 const project = () => ({
   settings: {
@@ -29,6 +31,7 @@ test("project parameters merge without mutating sources, request overrides inclu
   const before = structuredClone([p, r]);
   const result = applyGlobalParameters(p, r);
   assert.deepEqual(result.headers, r.headers);
+  assert.deepEqual(result.systemHeaders, {});
   assert.deepEqual(result.query, [pair("other", "yes"), ...r.query]);
   assert.deepEqual(result.form, p.settings.globalParameters.form);
   assert.deepEqual(result.cookies, p.settings.globalParameters.cookies);
@@ -49,7 +52,9 @@ test("global parameters snapshot once; old plans never acquire new defaults", ()
   assert.equal(plan.steps[0].request.parametersSnapshot, true);
   p.settings.globalParameters.headers[0].value = "changed";
   assert.equal(
-    freezeServiceBinding(p, plan.steps[0].request).headers[0].value,
+    freezeServiceBinding(p, plan.steps[0].request).headers.find(
+      ({ key }) => key === "X-Token",
+    ).value,
     "{{token}}",
   );
   const legacy = snapshotPlan({ steps: [{ request: r }] });
@@ -69,7 +74,10 @@ test("global parameters snapshot once; old plans never acquire new defaults", ()
     "manual",
     p,
   );
-  assert.equal(edited.steps[0].request.headers[0].value, "{{token}}");
+  assert.equal(
+    edited.steps[0].request.headers.find(({ key }) => key === "X-Token").value,
+    "{{token}}",
+  );
 });
 test("global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data", () => {
   for (const value of [
@@ -121,6 +129,18 @@ test("real HTTP debug, cURL, load, plan and case consume defaults at creation on
   });
   const p = await app.store.create("global fixture");
   p.settings = project().settings;
+  p.servers = [{ id: "main", name: "默认服务" }];
+  p.settings.defaultServerId = "main";
+  p.environments[0].serverUrls = {
+    main: `http://127.0.0.1:${fixture.address().port}`,
+  };
+  const wait = { type: "project-wait", enabled: true, milliseconds: 1 };
+  p.settings.globalOperations = {
+    before: [wait],
+    after: [wait],
+    assertions: [{ target: "status", op: "eq", value: 200 }],
+    extract: [{ name: "echoUrl", path: "$.url" }],
+  };
   p.globalVariables = { token: "initial" };
   const request = normalizeRequest({
     id: "fixture",
@@ -144,11 +164,23 @@ test("real HTTP debug, cURL, load, plan and case consume defaults at creation on
     return result;
   };
   const debug = await call("execute", { request });
+  assert.equal(debug.assertions[0].passed, true);
+  assert.equal(debug.extracted.echoUrl, "/echo?tag=global&other=yes");
+  assert.deepEqual(
+    debug.logs.filter(({ type }) => type === "wait").map(({ phase }) => phase),
+    ["before", "after"],
+  );
   const echo = JSON.parse(debug.body);
+  for (const { key, value } of systemHeaderRows())
+    assert.equal(echo.headers[key.toLowerCase()], value);
   assert.equal(echo.headers["x-token"], "initial");
   assert.equal(echo.headers.cookie, "sid=global");
   assert.equal(echo.url, "/echo?tag=global&other=yes");
   assert.equal(echo.body, "shared=global");
+  assert.equal(
+    (await call("execute", { request: { ...request, url: "/echo" } })).status,
+    200,
+  );
   assert.match((await call("curl", { request })).curl, /x-token: initial/);
   const plan = await call("plans", { name: "frozen", steps: [{ request }] });
   const savedCase = await call("cases", {
@@ -158,11 +190,23 @@ test("real HTTP debug, cURL, load, plan and case consume defaults at creation on
   });
   const changed = await app.store.get(p.id);
   changed.settings.globalParameters.headers[0].value = "new";
+  changed.settings.systemHeaders = {
+    Accept: false,
+    "Accept-Encoding": false,
+    "User-Agent": false,
+    Connection: false,
+  };
   await app.store.save(changed);
-  assert.equal(
-    JSON.parse((await call("execute", { request })).body).headers["x-token"],
-    "new",
-  );
+  const updated = JSON.parse((await call("execute", { request })).body).headers;
+  assert.equal(updated["x-token"], "new");
+  for (const { key } of systemHeaderRows()) {
+    assert.equal(Object.hasOwn(updated, key.toLowerCase()), false, key);
+    const entry = requestParameterInheritance(
+      changed,
+      request,
+    )("headers").find(({ row }) => row.key === key);
+    assert.equal(entry?.row.enabled, false, key);
+  }
   assert.equal(
     JSON.parse(
       (await call("execute", { request: savedCase.item.request })).body,

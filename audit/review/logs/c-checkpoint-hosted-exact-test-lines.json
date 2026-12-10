@@ -1,0 +1,632 @@
+{
+  "40569396940": {
+    "zipSHA256": "5264f1b3578b302f9292c5dd2dca09fe47c6bcd8364982130a32d283b09c098f",
+    "matchesArchivedZip": true,
+    "jobs": {
+      "0_core (windows-latest, shard 2_4).txt": {
+        "sha256": "411991df82d05215131cc1b3546c714b4f02457a220376fc38c153ce2a703ef1",
+        "selectedLines": {
+          "220": "2026-10-27T19:29:51.7079818Z ✔ native empty WebSocket text carries explicit send intent without template mode (0.34ms)",
+          "334": "2026-10-27T19:30:50.2866341Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.4104ms)"
+        }
+      },
+      "1_core (windows-latest, shard 4_4).txt": {
+        "sha256": "a3193fb2132255a217166e84084b59a9faec744690f88c5397ce77eccaee51fd",
+        "selectedLines": {
+          "192": "2026-10-27T19:30:02.7789137Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (2044.3206ms)",
+          "206": "2026-10-27T19:30:09.0495147Z ✔ plaintext WebSocket complete ordered message groups roundtrip in both native formats twice (38.3643ms)",
+          "207": "2026-10-27T19:30:09.0503449Z ✔ WS export rejects incomplete edited credentialed unsupported and historically collapsed groups atomically (33.7289ms)"
+        }
+      },
+      "3_core (ubuntu-latest, shard 4_4).txt": {
+        "sha256": "d8c92586b05912b0db081de9ee40a9f99762c692e36f569b2fe205aa7bc7d6fd",
+        "selectedLines": {
+          "205": "2026-10-27T19:29:37.2680750Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (841.923389ms)",
+          "219": "2026-10-27T19:29:42.5065130Z ✔ plaintext WebSocket complete ordered message groups roundtrip in both native formats twice (28.46948ms)",
+          "220": "2026-10-27T19:29:42.5074569Z ✔ WS export rejects incomplete edited credentialed unsupported and historically collapsed groups atomically (39.007546ms)"
+        }
+      },
+      "6_desktop (ubuntu-22.04).txt": {
+        "sha256": "f32f55883f6f286610fef61d805a68f5dfdd69c72f64b0069c1babaf0e717017",
+        "selectedLines": {
+          "291": "2026-10-27T19:29:39.2892237Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "311": "2026-10-27T19:29:46.0469282Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "337": "2026-10-27T19:29:55.2775640Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "8_quickjs-reproducible.txt": {
+        "sha256": "e3fc03d8b72b755732cf7947fab816539d2d7c370dd2919d927161d9f33a290c",
+        "selectedLines": {
+          "406": "2026-10-27T19:29:58.5119519Z QUICKJS_REPRODUCIBLE_BUILD_PASS ac4822f75275ccf8cb936649383dc947843511784379518948cf61087a418c9e"
+        }
+      },
+      "9_core (ubuntu-latest, shard 2_4).txt": {
+        "sha256": "ccd50427c44cbc6599ce4c67ab00587c1563c34b3d5eb9155c00cb0afca1e1b0",
+        "selectedLines": {
+          "233": "2026-10-27T19:29:37.9453776Z ✔ native empty WebSocket text carries explicit send intent without template mode (0.442074ms)",
+          "348": "2026-10-27T19:30:31.9858893Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.425619ms)"
+        }
+      },
+      "10_core (ubuntu-latest, shard 1_4).txt": {
+        "sha256": "243bb1850456ad39509430e9355940bd9c4ccfef3d00f63f89e8aad4bf65ed95",
+        "selectedLines": {
+          "217": "2026-10-27T19:29:35.5273741Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (856.098529ms)",
+          "219": "2026-10-27T19:29:36.2651809Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (737.803371ms)",
+          "221": "2026-10-27T19:29:37.0020531Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (736.774723ms)",
+          "223": "2026-10-27T19:29:37.7427681Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (740.573924ms)",
+          "225": "2026-10-27T19:29:38.4870115Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (744.173619ms)",
+          "227": "2026-10-27T19:29:39.2109920Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (723.86261ms)",
+          "229": "2026-10-27T19:29:39.9329379Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (721.745647ms)",
+          "231": "2026-10-27T19:29:40.6560062Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (723.130876ms)",
+          "233": "2026-10-27T19:29:41.3807602Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (724.627379ms)",
+          "235": "2026-10-27T19:29:42.0831397Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (702.343667ms)",
+          "237": "2026-10-27T19:29:42.7858735Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (702.617057ms)",
+          "239": "2026-10-27T19:29:43.5102590Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (724.115231ms)",
+          "241": "2026-10-27T19:29:44.2862826Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (776.158625ms)",
+          "726": "2026-10-27T19:32:54.8764721Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (13.873348ms)"
+        }
+      },
+      "11_core (macos-latest, shard 1_4).txt": {
+        "sha256": "8500993920ce5db2cea84cdb9d19ff56bb468bedc36eee414bd0d39579732274",
+        "selectedLines": {
+          "218": "2026-10-27T19:30:48.4351880Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (1143.679542ms)",
+          "220": "2026-10-27T19:30:49.6728680Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (1237.1905ms)",
+          "222": "2026-10-27T19:30:51.0223710Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (1348.825375ms)",
+          "224": "2026-10-27T19:30:52.0879100Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (1064.8025ms)",
+          "226": "2026-10-27T19:30:53.1520530Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (1063.583333ms)",
+          "228": "2026-10-27T19:30:54.3242230Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (1171.1ms)",
+          "230": "2026-10-27T19:30:55.3866670Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (1061.956125ms)",
+          "232": "2026-10-27T19:30:56.4687590Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (1081.798709ms)",
+          "234": "2026-10-27T19:30:57.4938220Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (1024.248709ms)",
+          "236": "2026-10-27T19:30:58.6713670Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (1176.448083ms)",
+          "238": "2026-10-27T19:30:59.8642550Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (1192.251083ms)",
+          "240": "2026-10-27T19:31:00.9480970Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (1082.394ms)",
+          "242": "2026-10-27T19:31:02.0079030Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (1060.415167ms)",
+          "727": "2026-10-27T19:34:02.6396290Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (14.087291ms)"
+        }
+      },
+      "12_core (macos-latest, shard 4_4).txt": {
+        "sha256": "8c382075dd102c60a0b2e7341fc4587e34b7e80aa81a5d8fc0c6d8ad32faafce",
+        "selectedLines": {
+          "206": "2026-10-27T19:31:16.2667250Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (1379.015375ms)",
+          "220": "2026-10-27T19:31:21.1139030Z ✔ plaintext WebSocket complete ordered message groups roundtrip in both native formats twice (18.4045ms)",
+          "221": "2026-10-27T19:31:21.1143830Z ✔ WS export rejects incomplete edited credentialed unsupported and historically collapsed groups atomically (20.84025ms)"
+        }
+      },
+      "14_desktop (macos-latest).txt": {
+        "sha256": "5f3ae700f5ca5bac19a3dd34fe372ff3cd34bf7c8290e013a77e835215acfbc7",
+        "selectedLines": {
+          "293": "2026-10-27T19:30:15.0065690Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "313": "2026-10-27T19:30:30.9604290Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "339": "2026-10-27T19:30:52.5958600Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "15_desktop (windows-latest).txt": {
+        "sha256": "4a6ced8d7861cba816f34f85c13811a4627948201c717a5b2e203de8428ccf15",
+        "selectedLines": {
+          "278": "2026-10-27T19:30:35.4275602Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "298": "2026-10-27T19:30:47.7942001Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "324": "2026-10-27T19:31:00.9638645Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "16_core (macos-latest, shard 2_4).txt": {
+        "sha256": "698b57b8d1ceb74460fc862da13ea026bb56efa865b5d8e6aa08d5adfdf007ab",
+        "selectedLines": {
+          "234": "2026-10-27T19:29:40.7877640Z ✔ native empty WebSocket text carries explicit send intent without template mode (0.276ms)",
+          "349": "2026-10-27T19:30:33.5461180Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.343208ms)"
+        }
+      },
+      "17_core (windows-latest, shard 1_4).txt": {
+        "sha256": "67c7a197c95cbeeab82ad7998fa522465f8bfd9ed1543dee6dcc2707f92f88a1",
+        "selectedLines": {
+          "204": "2026-10-27T19:30:08.9634554Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (2271.5028ms)",
+          "206": "2026-10-27T19:30:10.9702026Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (2006.9232ms)",
+          "208": "2026-10-27T19:30:13.1057156Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (2135.3147ms)",
+          "210": "2026-10-27T19:30:15.1367682Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (2030.991ms)",
+          "212": "2026-10-27T19:30:17.1711042Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (2033.6766ms)",
+          "214": "2026-10-27T19:30:19.1392676Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (1968.2995ms)",
+          "216": "2026-10-27T19:30:21.1661115Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (2026.9706ms)",
+          "218": "2026-10-27T19:30:23.1765372Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (2010.2148ms)",
+          "220": "2026-10-27T19:30:25.2483908Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (2071.9051ms)",
+          "222": "2026-10-27T19:30:27.2958062Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (2047.255ms)",
+          "224": "2026-10-27T19:30:29.3837224Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (2087.5457ms)",
+          "226": "2026-10-27T19:30:31.5076332Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (2123.9083ms)",
+          "228": "2026-10-27T19:30:33.5160353Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (2008.5547ms)",
+          "713": "2026-10-27T19:35:37.0687208Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (25.7294ms)"
+        }
+      },
+      "18_database-integration.txt": {
+        "sha256": "91da245b7b9e9b543aec48b9fbfddc9474259b957fd7d67d0a8cd547f81545ef",
+        "selectedLines": {
+          "492": "2026-10-27T19:30:26.7974801Z REAL_DATABASE_FIXTURES_PASS"
+        }
+      }
+    }
+  },
+  "40547887355": {
+    "zipSHA256": "777ba1b28803bf66a492877e1ce0283800262d3f5ed2adf1d06c6cb7ddd7fc5a",
+    "matchesArchivedZip": true,
+    "jobs": {
+      "0_core (ubuntu-latest, shard 2_4).txt": {
+        "sha256": "70f70ed97cc243ae0a4137de6f8393339b4ed05c396343661ae55a3b3b02321f",
+        "selectedLines": {
+          "216": "2026-10-27T17:09:53.6751860Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (673.205792ms)"
+        }
+      },
+      "2_core (macos-latest, shard 2_4).txt": {
+        "sha256": "cc11834531873ada877bfd77dc0cd81abec3b8172bff54d6d74cbd2ce662ff94",
+        "selectedLines": {
+          "200": "2026-10-27T17:09:46.7438810Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (586.080583ms)"
+        }
+      },
+      "3_core (windows-latest, shard 1_4).txt": {
+        "sha256": "a93e271c483d8d9adde17b5d174c67a01a410c5edc28fca856596ca9d93a9dc6",
+        "selectedLines": {
+          "315": "2026-10-27T17:10:33.6631553Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.4602ms)",
+          "487": "2026-10-27T17:11:35.6818185Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (22.2666ms)"
+        }
+      },
+      "4_desktop (macos-latest).txt": {
+        "sha256": "a9e61c0de70bf7314a95e07696f2f91c856b771bd4c89a8736a29c5c88007431",
+        "selectedLines": {
+          "317": "2026-10-27T17:10:43.0092270Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "5_desktop (windows-latest).txt": {
+        "sha256": "8cd8df4d98d2493b0b3c13f65c8b002cfa52b26603d733b06d447affb34d91d6",
+        "selectedLines": {
+          "319": "2026-10-27T17:10:46.1577824Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "6_core (ubuntu-latest, shard 3_4).txt": {
+        "sha256": "e0682c8d421d5c14bb97713a0585b5f7f08784ab1ec210b18149ac1de4cc3ad5",
+        "selectedLines": {
+          "227": "2026-10-27T17:09:46.8303303Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (1005.717474ms)",
+          "229": "2026-10-27T17:09:47.4496048Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (619.2693ms)",
+          "231": "2026-10-27T17:09:48.0563958Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (606.723805ms)",
+          "233": "2026-10-27T17:09:48.6919245Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (635.336365ms)",
+          "235": "2026-10-27T17:09:49.6556524Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (963.59412ms)",
+          "237": "2026-10-27T17:09:50.3306709Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (673.184854ms)",
+          "239": "2026-10-27T17:09:50.9436649Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (614.632381ms)",
+          "241": "2026-10-27T17:09:51.8174588Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (873.6526ms)",
+          "243": "2026-10-27T17:09:53.6564129Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (1838.955629ms)",
+          "245": "2026-10-27T17:09:54.4738034Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (817.260489ms)",
+          "247": "2026-10-27T17:09:55.0661521Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (591.780227ms)",
+          "249": "2026-10-27T17:09:55.7244971Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (658.747118ms)",
+          "251": "2026-10-27T17:09:56.3154546Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (590.896035ms)"
+        }
+      },
+      "7_desktop (ubuntu-22.04).txt": {
+        "sha256": "6227dac389057bfcae5a3820bbe6822f95dd49adea42ad17fceedf5d6bd0ecde",
+        "selectedLines": {
+          "332": "2026-10-27T17:10:04.8956109Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "8_quickjs-reproducible.txt": {
+        "sha256": "50d8106a0484c751b3e0a2e469c3fdd24d545d645ae5ed4e968337337c4036c2",
+        "selectedLines": {
+          "422": "2026-10-27T17:10:22.5842626Z QUICKJS_REPRODUCIBLE_BUILD_PASS ac4822f75275ccf8cb936649383dc947843511784379518948cf61087a418c9e"
+        }
+      },
+      "10_core (macos-latest, shard 3_4).txt": {
+        "sha256": "121b4bdd12e7ec8ce028eb9489b1e287166c76a2965d860f6bb3c00e70293354",
+        "selectedLines": {
+          "211": "2026-10-27T17:10:04.2425670Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (1438.509667ms)",
+          "213": "2026-10-27T17:10:05.5865740Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (1340.704792ms)",
+          "215": "2026-10-27T17:10:06.9076540Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (1316.552916ms)",
+          "217": "2026-10-27T17:10:08.3076060Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (1407.963875ms)",
+          "219": "2026-10-27T17:10:09.2397070Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (931.957833ms)",
+          "221": "2026-10-27T17:10:10.2952760Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (1055.05625ms)",
+          "223": "2026-10-27T17:10:11.2165010Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (921.541833ms)",
+          "225": "2026-10-27T17:10:12.0335650Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (817.119458ms)",
+          "227": "2026-10-27T17:10:13.3771380Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (1343.072584ms)",
+          "229": "2026-10-27T17:10:14.4820700Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (1104.75125ms)",
+          "231": "2026-10-27T17:10:15.6149510Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (1131.907625ms)",
+          "233": "2026-10-27T17:10:16.6842650Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (1069.861834ms)",
+          "235": "2026-10-27T17:10:17.7541220Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (1069.08775ms)"
+        }
+      },
+      "13_core (macos-latest, shard 1_4).txt": {
+        "sha256": "f8bc7d135cf968d45f454fda432a0af3c60ead816010a1f8d6151c0dda8877f7",
+        "selectedLines": {
+          "312": "2026-10-27T17:10:22.2700450Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.461209ms)",
+          "484": "2026-10-27T17:11:30.6279580Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (16.83075ms)"
+        }
+      },
+      "15_core (windows-latest, shard 3_4).txt": {
+        "sha256": "5f4cb51b001447ec5b66bec27e6da387533198641e55a37a7ac0f984b9d5ac34",
+        "selectedLines": {
+          "214": "2026-10-27T17:10:01.5243217Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (1556.7631ms)",
+          "216": "2026-10-27T17:10:02.7371593Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (1212.7159ms)",
+          "218": "2026-10-27T17:10:03.9839005Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (1246.7196ms)",
+          "220": "2026-10-27T17:10:05.1626748Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (1178.5801ms)",
+          "222": "2026-10-27T17:10:06.4111925Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (1248.398ms)",
+          "224": "2026-10-27T17:10:07.5810235Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (1169.7184ms)",
+          "226": "2026-10-27T17:10:08.9387003Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (1357.5282ms)",
+          "228": "2026-10-27T17:10:10.1344203Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (1195.7606ms)",
+          "230": "2026-10-27T17:10:11.2810251Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (1146.4388ms)",
+          "232": "2026-10-27T17:10:12.4166916Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (1135.6651ms)",
+          "234": "2026-10-27T17:10:13.5075000Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (1090.7386ms)",
+          "236": "2026-10-27T17:10:14.6272876Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (1119.7314ms)",
+          "238": "2026-10-27T17:10:15.8845797Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (1257.2002ms)"
+        }
+      },
+      "16_core (ubuntu-latest, shard 1_4).txt": {
+        "sha256": "e0739ac4e285113e4ba42991be354f6b3bd216dec23671825f38767ce166ade9",
+        "selectedLines": {
+          "328": "2026-10-27T17:10:09.4518022Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.50058ms)",
+          "500": "2026-10-27T17:11:10.4744750Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (18.581349ms)"
+        }
+      },
+      "17_database-integration.txt": {
+        "sha256": "bdf4e69fee7006a4c1673b6402ef26b8f14583cb7c35e31f25d44bab8706530d",
+        "selectedLines": {
+          "505": "2026-10-27T17:10:33.7486815Z REAL_DATABASE_FIXTURES_PASS"
+        }
+      },
+      "18_core (windows-latest, shard 2_4).txt": {
+        "sha256": "f3a70501125f27f3e3d28dcedc42ab9373c3e4d24163870b97c478423646bb56",
+        "selectedLines": {
+          "203": "2026-10-27T17:10:33.7640473Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (6235.9094ms)"
+        }
+      }
+    }
+  },
+  "40545009149": {
+    "zipSHA256": "c47caeb12bc6f4d0bb062a18496d5a924a22298016a75f22437cde679774cb0f",
+    "matchesArchivedZip": true,
+    "jobs": {
+      "0_core (windows-latest, shard 4_4).txt": {
+        "sha256": "794c98ccf593542fa6fe452f84e14bf33f3d180852a9a71a38c2d5cac611d65d",
+        "selectedLines": {
+          "192": "2026-10-27T16:52:21.4615839Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (1898.7815ms)",
+          "340": "2026-10-27T16:53:57.8063201Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.6713ms)",
+          "646": "2026-10-27T16:58:07.9072948Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (26.0926ms)"
+        }
+      },
+      "2_core (ubuntu-latest, shard 4_4).txt": {
+        "sha256": "b5a2d603ad28455cb8f46f19f02fe383b109b335eb580cb30c6da18736a8030b",
+        "selectedLines": {
+          "205": "2026-10-27T16:51:56.4255780Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (962.857179ms)",
+          "354": "2026-10-27T16:53:02.0951793Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.679007ms)",
+          "660": "2026-10-27T16:56:07.6336958Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (19.421056ms)"
+        }
+      },
+      "9_core (macos-latest, shard 4_4).txt": {
+        "sha256": "1f19a804ef4100ede39021129ca60e17c61a4e44b1e11892b1b432828704da8e",
+        "selectedLines": {
+          "206": "2026-10-27T16:52:06.0991550Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (1252.964834ms)",
+          "355": "2026-10-27T16:53:14.5301410Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.326667ms)",
+          "661": "2026-10-27T16:57:07.7973790Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (22.427333ms)"
+        }
+      },
+      "13_desktop (ubuntu-22.04).txt": {
+        "sha256": "996e2734a1ef22a516284b720fc270d8843f36be0145fb3c9fedc23584346c9c",
+        "selectedLines": {
+          "291": "2026-10-27T16:52:00.5633640Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "311": "2026-10-27T16:52:09.1840362Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "337": "2026-10-27T16:52:20.1324563Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "14_database-integration.txt": {
+        "sha256": "23e105cf3e7e4fadd6706907b3826d2dcf122a16cc1d3daa441ecc3646a93c2a",
+        "selectedLines": {
+          "489": "2026-10-27T16:52:41.1777047Z REAL_DATABASE_FIXTURES_PASS"
+        }
+      },
+      "15_desktop (macos-latest).txt": {
+        "sha256": "846da8a46d98f76d949bd11afbf3b82c7096b9fcbd24dbb93971b8c3ebbba459",
+        "selectedLines": {
+          "293": "2026-10-27T16:52:27.2320410Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "313": "2026-10-27T16:52:47.4969530Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "339": "2026-10-27T16:53:06.4794000Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "16_quickjs-reproducible.txt": {
+        "sha256": "2a131b6aa32608827c0dfb4994855c44453b8eb82d3d806ad612749199abe799",
+        "selectedLines": {
+          "406": "2026-10-27T16:52:18.4506201Z QUICKJS_REPRODUCIBLE_BUILD_PASS ac4822f75275ccf8cb936649383dc947843511784379518948cf61087a418c9e"
+        }
+      },
+      "17_desktop (windows-latest).txt": {
+        "sha256": "c26d668ab393ded8f33a4a092abdad3a3e0f4fec5322e1d393e82c0dbe295838",
+        "selectedLines": {
+          "278": "2026-10-27T16:53:11.6680415Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "298": "2026-10-27T16:53:47.6322291Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "324": "2026-10-27T16:54:00.2684907Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      }
+    }
+  },
+  "40535437324": {
+    "zipSHA256": "e54f3583b58a71da2d20b63bd0d0623e03980581580aee8be36ed25494cbcf7b",
+    "matchesArchivedZip": true,
+    "jobs": {
+      "1_core (windows-latest, shard 4_4).txt": {
+        "sha256": "c80ff469686aebe9c6a801bc5e1d03cb8defb5fbb6335c960ae32165758eb152",
+        "selectedLines": {
+          "353": "2026-10-27T15:54:43.7689832Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.3713ms)"
+        }
+      },
+      "4_core (ubuntu-latest, shard 4_4).txt": {
+        "sha256": "355119521c69d158e1ee28a5c7bf989dc171afd8f0e9d5fff39b340a6ca95316",
+        "selectedLines": {
+          "366": "2026-10-27T15:54:29.3536884Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.551747ms)"
+        }
+      },
+      "5_desktop (windows-latest).txt": {
+        "sha256": "044ef2c74f6080e10949dffac5f15145316459e6d87b65410ff075a603bf9cc0",
+        "selectedLines": {
+          "278": "2026-10-27T15:54:39.2559392Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "314": "2026-10-27T15:54:58.5275694Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "6_quickjs-reproducible.txt": {
+        "sha256": "130f48a27cf74eda76a1a55ede9c4aeb6240d39f733de0b224818bc3f03c332f",
+        "selectedLines": {
+          "406": "2026-10-27T15:54:14.8933069Z QUICKJS_REPRODUCIBLE_BUILD_PASS ac4822f75275ccf8cb936649383dc947843511784379518948cf61087a418c9e"
+        }
+      },
+      "7_core (macos-latest, shard 2_4).txt": {
+        "sha256": "b3c56a05578a5008376d7b6cb5454dba50c4a663d2dbd1df57d96572ce964dc7",
+        "selectedLines": {
+          "679": "2026-10-27T15:57:38.7360900Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (19.588ms)"
+        }
+      },
+      "8_core (ubuntu-latest, shard 3_4).txt": {
+        "sha256": "5e9ee2b8b6c3304850da108dd21980544d813cc0abcf152d0c64ec7f2ad01925",
+        "selectedLines": {
+          "196": "2026-10-27T15:53:52.3163857Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (983.515484ms)"
+        }
+      },
+      "9_database-integration.txt": {
+        "sha256": "f461df36f60fc61664fe681bd7b47fe6a1b36daa0101e61804d5eeb25051e679",
+        "selectedLines": {
+          "490": "2026-10-27T15:54:26.7710939Z REAL_DATABASE_FIXTURES_PASS"
+        }
+      },
+      "10_core (windows-latest, shard 2_4).txt": {
+        "sha256": "2c44f7710f4cf12620b1a1250aea4c788db7c85fe9a14bb5ef8bad158830473a",
+        "selectedLines": {
+          "665": "2026-10-27T15:59:04.0893540Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (23.6954ms)"
+        }
+      },
+      "11_core (windows-latest, shard 3_4).txt": {
+        "sha256": "9db0d62187c6c114478228b25e80618a76b1f8c79522c270b03392d55b10cd7a",
+        "selectedLines": {
+          "183": "2026-10-27T15:54:03.3601575Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (1151.9482ms)"
+        }
+      },
+      "13_core (macos-latest, shard 3_4).txt": {
+        "sha256": "c92ba4336fba3ebff12a848a9227a438f6f05757da115a0ee328408f6ffa2be1",
+        "selectedLines": {
+          "197": "2026-10-27T15:54:00.1520560Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (1187.941834ms)"
+        }
+      },
+      "14_desktop (ubuntu-22.04).txt": {
+        "sha256": "c8243247af5baab3ac1e6ab9083879b360e6d542d650aace7ac79ab9823be0e8",
+        "selectedLines": {
+          "291": "2026-10-27T15:53:53.1584196Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "327": "2026-10-27T15:54:07.4691343Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "15_desktop (macos-latest).txt": {
+        "sha256": "4a574061147d9d149e2d7a3781f7c52e542fb2f6e27134a55656006b2c40e6f6",
+        "selectedLines": {
+          "293": "2026-10-27T15:54:10.3037970Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "329": "2026-10-27T15:54:36.6518030Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "16_core (macos-latest, shard 4_4).txt": {
+        "sha256": "7a885dc4a5428465043bcbece1891e49bd09bb055e4d5df814e2de5176a11648",
+        "selectedLines": {
+          "367": "2026-10-27T15:54:44.6208010Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (1.079583ms)"
+        }
+      },
+      "17_core (ubuntu-latest, shard 2_4).txt": {
+        "sha256": "7cae39c4021be61cce441da8c36d65598921bdd84d331da13774726e27d848d4",
+        "selectedLines": {
+          "678": "2026-10-27T15:57:39.8682538Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (18.038011ms)"
+        }
+      }
+    }
+  },
+  "40537142115": {
+    "zipSHA256": "5d999b172d5ed65c49130406db53ac3828d881a375cc5d9dcc503bacafd47647",
+    "matchesArchivedZip": true,
+    "jobs": {
+      "0_quickjs-reproducible.txt": {
+        "sha256": "aab0f7d500f88769bf703f661f71d050c3399d5600738c58e750bb53c45b96ac",
+        "selectedLines": {
+          "421": "2026-10-27T16:05:23.4271912Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f"
+        }
+      },
+      "2_desktop (macos-latest).txt": {
+        "sha256": "2ac191eadcb754e44fd6cb06d2dbf60f3605c9491355824931d9e9d0870294f8",
+        "selectedLines": {
+          "302": "2026-10-27T16:05:15.4090570Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "327": "2026-10-27T16:05:32.6413640Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "3_database-integration.txt": {
+        "sha256": "b8626f2854089d77b3dc9f219c97aec6ba843d0be9526567a69d7068b7bcbc72",
+        "selectedLines": {
+          "504": "2026-10-27T16:05:27.7220788Z REAL_DATABASE_FIXTURES_PASS"
+        }
+      },
+      "4_core (macos-latest).txt": {
+        "sha256": "007d583af42134c99efbe418c0f8bfa809f332ba4208ceb558a3c50bd527d514",
+        "selectedLines": {
+          "645": "2026-10-27T16:05:57.9760640Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.368208ms)",
+          "1227": "2026-10-27T16:07:27.1183520Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (37.941709ms)"
+        }
+      },
+      "5_desktop (ubuntu-22.04).txt": {
+        "sha256": "bb387be7e1904da0a51b3336799222b8902f9afe851cbf22bf73c540210d878f",
+        "selectedLines": {
+          "317": "2026-10-27T16:05:08.4127909Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "342": "2026-10-27T16:05:19.4853225Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "6_core (ubuntu-latest).txt": {
+        "sha256": "c3d243b77be44122824d2b4a473edb8c04450f3911bbae76bec0494bc894a9e3",
+        "selectedLines": {
+          "661": "2026-10-27T16:05:45.2669624Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.470655ms)",
+          "1243": "2026-10-27T16:06:56.5720964Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (15.215608ms)"
+        }
+      },
+      "7_core (windows-latest).txt": {
+        "sha256": "b1108c01af20ffa2862779f7c9de3e018b91e219327927f9a4201b840660a7ae",
+        "selectedLines": {
+          "648": "2026-10-27T16:05:54.9208878Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.3836ms)",
+          "1230": "2026-10-27T16:07:07.2673692Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (19.0265ms)"
+        }
+      },
+      "8_desktop (windows-latest).txt": {
+        "sha256": "c82fed56a68d4b9fb1afa4ef3939f66f5e6651a11efa7db4f0a9273c36228a06",
+        "selectedLines": {
+          "304": "2026-10-27T16:05:35.7826290Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "329": "2026-10-27T16:05:48.1498885Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      }
+    }
+  },
+  "40551216982": {
+    "zipSHA256": "22429f9ac45795d7c8380d32db23893e39be35b3af64e5324743eee921b10560",
+    "matchesArchivedZip": true,
+    "jobs": {
+      "1_core (windows-latest, shard 4_4).txt": {
+        "sha256": "e294841088a7d2675c8775289fd21647b3ec509e145ac1e073e173e33c33f452",
+        "selectedLines": {
+          "192": "2026-10-27T17:31:22.6632045Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (2537.7198ms)"
+        }
+      },
+      "4_core (ubuntu-latest, shard 1_4).txt": {
+        "sha256": "e9a3867de4b954a2ba9f5a9689fedb2f619ed66907f382000abea61125a427e5",
+        "selectedLines": {
+          "217": "2026-10-27T17:31:06.1186272Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (1165.57389ms)",
+          "219": "2026-10-27T17:31:07.1253614Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (1006.579486ms)",
+          "221": "2026-10-27T17:31:08.1436546Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (1018.283479ms)",
+          "223": "2026-10-27T17:31:09.1645591Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (1020.506455ms)",
+          "225": "2026-10-27T17:31:10.2498481Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (1085.402393ms)",
+          "227": "2026-10-27T17:31:11.2464412Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (996.471983ms)",
+          "229": "2026-10-27T17:31:12.2312162Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (984.684576ms)",
+          "231": "2026-10-27T17:31:13.1928496Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (961.164556ms)",
+          "233": "2026-10-27T17:31:14.1801798Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (987.434919ms)",
+          "235": "2026-10-27T17:31:15.1932774Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (1013.131446ms)",
+          "237": "2026-10-27T17:31:16.1436221Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (948.980293ms)",
+          "239": "2026-10-27T17:31:17.1213690Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (978.844054ms)",
+          "241": "2026-10-27T17:31:18.0842474Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (962.708464ms)",
+          "390": "2026-10-27T17:32:26.9979330Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.671633ms)"
+        }
+      },
+      "5_core (ubuntu-latest, shard 4_4).txt": {
+        "sha256": "b686b47241cd9c1bbeb0897d401873d2b64c80e056a850202ed77d13f7a12af4",
+        "selectedLines": {
+          "205": "2026-10-27T17:30:44.7105779Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (680.472386ms)"
+        }
+      },
+      "6_core (windows-latest, shard 1_4).txt": {
+        "sha256": "393b1bdecdf9d9b439d572793f54b195041d249ab0bc906be3061e3018df06e2",
+        "selectedLines": {
+          "204": "2026-10-27T17:31:08.7326167Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (1311.2554ms)",
+          "206": "2026-10-27T17:31:09.9975994Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (1264.8934ms)",
+          "208": "2026-10-27T17:31:11.2585917Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (1260.9246ms)",
+          "210": "2026-10-27T17:31:12.4921256Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (1233.3791ms)",
+          "212": "2026-10-27T17:31:13.7842061Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (1291.9794ms)",
+          "214": "2026-10-27T17:31:15.0043837Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (1219.9758ms)",
+          "216": "2026-10-27T17:31:16.1668119Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (1162.4376ms)",
+          "218": "2026-10-27T17:31:17.3841359Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (1217.0514ms)",
+          "220": "2026-10-27T17:31:18.6234687Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (1239.1118ms)",
+          "222": "2026-10-27T17:31:19.9996042Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (1374.4186ms)",
+          "224": "2026-10-27T17:31:21.4037243Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (1405.3592ms)",
+          "226": "2026-10-27T17:31:22.6212082Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (1217.2446ms)",
+          "228": "2026-10-27T17:31:23.8180459Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (1196.9678ms)",
+          "376": "2026-10-27T17:32:28.8354012Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.3341ms)"
+        }
+      },
+      "7_core (macos-latest, shard 4_4).txt": {
+        "sha256": "d320e40b66da681772e9343eee7ab2ced62a11e61f1c3d8947792936ec27e5a9",
+        "selectedLines": {
+          "206": "2026-10-27T17:31:03.1960020Z ✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (1553.132875ms)",
+          "692": "2026-10-27T17:34:58.1323540Z test at tests/script-sequence-budgets.test.mjs:83:1",
+          "700": "2026-10-27T17:34:58.1333900Z       at Object.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/script-sequence-budgets.test.mjs:103:16)",
+          "705": "2026-10-27T17:34:58.1340750Z       at async TestContext.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/script-sequence-budgets.test.mjs:93:5)"
+        }
+      },
+      "8_core (ubuntu-latest, shard 2_4).txt": {
+        "sha256": "29de9d4df4d180facbe0812b09efbea761ffb01091e905da3459ede93cb8f10f",
+        "selectedLines": {
+          "731": "2026-10-27T17:34:29.2627237Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (14.686232ms)"
+        }
+      },
+      "9_core (windows-latest, shard 2_4).txt": {
+        "sha256": "0510620ea1c77e9974a0318ebc97e8fcf2acac2abc9a8ebff1b7a6eca87db680",
+        "selectedLines": {
+          "718": "2026-10-27T17:35:58.3979983Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (20.0684ms)"
+        }
+      },
+      "10_core (macos-latest, shard 1_4).txt": {
+        "sha256": "313a71d825a34d5ccaba7ce13d60917eceeaaecc0a6cc742c454e39ec68eaef5",
+        "selectedLines": {
+          "218": "2026-10-27T17:31:00.9384650Z ✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (1527.444208ms)",
+          "220": "2026-10-27T17:31:02.0752280Z ✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (1137.662041ms)",
+          "222": "2026-10-27T17:31:03.3245910Z ✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (1249.604709ms)",
+          "224": "2026-10-27T17:31:04.8003310Z ✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (1475.402459ms)",
+          "226": "2026-10-27T17:31:06.2180010Z ✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (1417.16025ms)",
+          "228": "2026-10-27T17:31:07.5466810Z ✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (1328.836375ms)",
+          "230": "2026-10-27T17:31:08.9625500Z ✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (1415.60475ms)",
+          "232": "2026-10-27T17:31:10.3079190Z ✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (1345.013458ms)",
+          "234": "2026-10-27T17:31:11.5733470Z ✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (1265.756083ms)",
+          "236": "2026-10-27T17:31:12.8784990Z ✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (1305.217459ms)",
+          "238": "2026-10-27T17:31:14.3099540Z ✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (1430.9715ms)",
+          "240": "2026-10-27T17:31:15.7331190Z ✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (1422.801834ms)",
+          "242": "2026-10-27T17:31:17.1306380Z ✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (1397.909875ms)",
+          "391": "2026-10-27T17:32:14.1613910Z ✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.304167ms)"
+        }
+      },
+      "12_desktop (macos-latest).txt": {
+        "sha256": "7702ea9f502e189b01646c8814b9352f39e1b242244eb83169e0abd389632e11",
+        "selectedLines": {
+          "293": "2026-10-27T17:30:59.4281480Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "313": "2026-10-27T17:31:07.2611030Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "339": "2026-10-27T17:31:19.7058300Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "13_quickjs-reproducible.txt": {
+        "sha256": "ea06bbecc0b9d6b533397e327309232e527e7d26624b70477dc80a5540db544c",
+        "selectedLines": {
+          "405": "2026-10-27T17:31:18.1146729Z QUICKJS_REPRODUCIBLE_BUILD_PASS ac4822f75275ccf8cb936649383dc947843511784379518948cf61087a418c9e"
+        }
+      },
+      "14_core (macos-latest, shard 2_4).txt": {
+        "sha256": "fc9a0366e1a700e7ba864e285e000c04bbbbb56c8bb37f596eca351e32341637",
+        "selectedLines": {
+          "732": "2026-10-27T17:35:17.6010860Z ✔ WebSocket real text/binary and empty-binary frames use explicit authentication and subprotocols (13.049417ms)"
+        }
+      },
+      "15_database-integration.txt": {
+        "sha256": "92654d90e1226eabdf90a13a6d756603c6456a0a6f5b8338f3c290971c6d9880",
+        "selectedLines": {
+          "491": "2026-10-27T17:31:31.0160698Z REAL_DATABASE_FIXTURES_PASS"
+        }
+      },
+      "16_desktop (windows-latest).txt": {
+        "sha256": "3a916f527eb1ad4c10552161e2a5842028a203bdebf3617f9720ab7ef9c19e3f",
+        "selectedLines": {
+          "278": "2026-10-27T17:31:54.1150187Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "298": "2026-10-27T17:32:06.4604416Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "324": "2026-10-27T17:32:20.3223299Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      },
+      "17_desktop (ubuntu-22.04).txt": {
+        "sha256": "2948e7a1de6a1db357444457ba4365f92efafd3b4fe31b163b1f65f681c5e9b9",
+        "selectedLines": {
+          "291": "2026-10-27T17:30:53.0515393Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+          "311": "2026-10-27T17:30:58.8674104Z PACKAGED_DESKTOP_SHUTDOWN_PASS",
+          "337": "2026-10-27T17:31:06.1109692Z PACKAGED_DESKTOP_SMOKE_PASS"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+baseline source 86fb79f1a0e4fe04d2377f3ce38a85e98519c36a; test blob 426d423f:tests/interchange-noauth-import.test.mjs
+✖ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (381.3506ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1824.6406
+
+✖ failing tests:
+
+test at tests\interchange-noauth-import.test.mjs:74:1
+✖ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (381.3506ms)
+  AssertionError [ERR_ASSERTION]: postman-request actual wire
+  + actual - expected
+  
+  + 'Bearer fictional-global'
+  - undefined
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-interchange-noauth-6rguy2kj/base/tests/interchange-noauth-import.test.mjs:125:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'Bearer fictional-global',
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -3,7 +3,10 @@ import { isMessagePackResponseType } from "./shared/response-media.js";
 import { responseContentDecoder } from "./http-response-content.mjs";
 import { prepareConnection } from "./connection.mjs";
 import { createHttpTimingTracker } from "./http-timing.mjs";
-import { generatedHTTP1Headers } from "./request-headers.mjs";
+import {
+  generatedHTTP1Headers,
+  systemConnectionHeader,
+} from "./request-headers.mjs";
 import {
   throwIfInactive,
   interruptionKind,
@@ -92,6 +95,7 @@ export async function executePreparedRedirect(
         budget,
         start,
         hopStart,
+        r,
         r.httpVersion || "1.1",
         Boolean(r.proxy),
         (response) => {
@@ -212,6 +216,7 @@ function exchange(
   budget,
   start,
   hopStart,
+  definition,
   httpVersion,
   viaProxy,
   onHeaders,
@@ -269,11 +274,15 @@ function exchange(
       const wire = new URL(url);
       wire.hash = "";
       const target = wire.href.slice(wire.origin.length);
+      const systemConnection = systemConnectionHeader(definition, headers);
+      const wireHeaders = systemConnection
+        ? { ...headers, connection: systemConnection }
+        : headers;
       req = connection.client.request(
         connection.url,
         {
           method,
-          headers,
+          headers: wireHeaders,
           path: target,
           signal: controls.signal,
           ...connection.options,
@@ -286,7 +295,7 @@ function exchange(
           }
           tracker.markFirstByte();
           res = incoming;
-          const transportHeaders = generatedHTTP1Headers(req, headers);
+          const transportHeaders = generatedHTTP1Headers(req, wireHeaders);
           response = {
             status: res.statusCode,
             protocol: res.httpVersion || "1.1",
@@ -299,7 +308,7 @@ function exchange(
             request: {
               method,
               url: url.href,
-              headers: { ...headers },
+              headers: { ...wireHeaders },
               ...(transportHeaders && { transportHeaders }),
               body: body?.toString() || "",
             },
@@ -354,6 +363,7 @@ function exchange(
       );
       timer = setTimeout(() => finish(requestTimeout()), remaining);
       req.setTimeout(remaining, () => finish(requestTimeout()));
+      if (systemConnection === false) req.removeHeader("Connection");
       onStarted();
       if (body) req.write(body);
       req.end();

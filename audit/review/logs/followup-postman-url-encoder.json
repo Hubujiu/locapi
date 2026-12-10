@@ -1,0 +1,33 @@
+{
+  "version": "3.0.8",
+  "fields": {
+    "raw": "https://{{user:id}}:{{pw@?}}@{{host.name}}.example:{{#port}}/{{path?q#z}}?{{name&x}}={{literal&x=y}}#{{fragment#x}}",
+    "protocol": "https",
+    "auth": [
+      "{{user:id}}",
+      "{{pw@?}}"
+    ],
+    "host": [
+      "{{host.name}}",
+      "example"
+    ],
+    "port": "{{#port}}",
+    "path": [
+      "{{path?q#z}}"
+    ],
+    "query": [
+      "{{name&x}}={{literal&x=y}}"
+    ],
+    "hash": "{{fragment#x}}"
+  },
+  "parserSha256": "5aca587b795fd719acdf81f3b2cf3c58c3fa17c68110f01a2c013896304ba26d",
+  "packageSource": "https://registry.npmjs.org/postman-url-encoder/-/postman-url-encoder-3.0.8.tgz",
+  "checkedComponents": [
+    "auth",
+    "host",
+    "port",
+    "path",
+    "query",
+    "hash"
+  ]
+}

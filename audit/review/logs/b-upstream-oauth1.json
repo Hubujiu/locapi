@@ -1,0 +1,11 @@
+{
+  "source_commit": "7b1b30a0c685bbc0ef7ce4d9a0318eecd285831c",
+  "index_git_blob": "73f6dfe1e81e43d30a360f995826bc471d0d1db9",
+  "reference_lock_commit": "994227833937323480ceda4682609ae3a5c41284",
+  "lock_blob": "54dd4f7f6c4f627f509836f08f61ef282bdeaf7a",
+  "artifact_integrity": "sha512-0yggixNfrA1KcBwvh/Hy2xAS1Wfs9dcg6TdFf2zN7gilcAigMdrtZ4ybrBSXBgLvGDw9V1p2MRnGBMq7XjTWLg==",
+  "artifact_bytes": 12867,
+  "matches_installed": true,
+  "apache_words": 1581,
+  "apache_canonical_sha256": "0ffddef9e48f8a09aed5caf2d44f7ba1c1be2d9b8e0a6f693b1635b2d5566645"
+}

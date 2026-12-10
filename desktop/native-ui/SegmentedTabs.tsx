@@ -12,7 +12,7 @@ const labelWidth = (label: string) =>
       (width, char) => width + points(/[^\x00-\x7f]/.test(char) ? 13 : 7.75),
       0,
     ),
-  ) + 20;
+  ) + 24;
 
 export type Segment = {
   key: string;

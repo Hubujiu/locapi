@@ -1,0 +1,13 @@
+✔ vendored reflection interfaces and license match the installed upstream package (6.2981ms)
+✔ gRPC source limits use UTF-8 bytes across all files and structural method counts (54.2965ms)
+✔ gRPC schema cache retains eight compilations and retires the oldest (1.9876ms)
+✔ real grpc-js channels disable environment proxying and automatic retries (6.0581ms)
+✔ gRPC script envelopes count an entire message graph and bound every identity (8.7977ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 289.1775

@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: owner native folder lifecycle retains unchanged bad plans without weakening graph identity
+ok 1 - owner native folder lifecycle retains unchanged bad plans without weakening graph identity
+  ---
+  duration_ms: 529.1418
+  type: 'test'
+  ...
+# Subtest: owner resource restore retains unchanged bad plans and still enforces trash identity
+ok 2 - owner resource restore retains unchanged bad plans and still enforces trash identity
+  ---
+  duration_ms: 518.4008
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1934.8978

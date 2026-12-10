@@ -1,0 +1,960 @@
+TAP version 13
+# Subtest: pm variables resolve narrowest scope while set/unset remain request-local
+ok 1 - pm variables resolve narrowest scope while set/unset remain request-local
+  ---
+  duration_ms: 405.1557
+  type: 'test'
+  ...
+# Subtest: Postman header/raw-body facade edits the request without leaking API methods into serialization
+ok 2 - Postman header/raw-body facade edits the request without leaking API methods into serialization
+  ---
+  duration_ms: 382.312
+  type: 'test'
+  ...
+# Subtest: legacy response/raw/json/cookies and apt.assert preserve failure evidence inside the VM
+ok 3 - legacy response/raw/json/cookies and apt.assert preserve failure evidence inside the VM
+  ---
+  duration_ms: 381.7658
+  type: 'test'
+  ...
+# Subtest: header facade affects a real HTTP request and legacy assertions affect final outcome
+ok 4 - header facade affects a real HTTP request and legacy assertions affect final outcome
+  ---
+  duration_ms: 1590.9403
+  type: 'test'
+  ...
+# Subtest: failed or unfinished async assertions never report a false pass and assertion count is bounded
+ok 5 - failed or unfinished async assertions never report a false pass and assertion count is bounded
+  ---
+  duration_ms: 719.8495
+  type: 'test'
+  ...
+# Subtest: callback assertions settle explicitly and cannot erase prior failures
+ok 6 - callback assertions settle explicitly and cannot erase prior failures
+  ---
+  duration_ms: 380.7632
+  type: 'test'
+  ...
+# Subtest: script info reports actual phase/request identity and immutable iteration metadata
+ok 7 - script info reports actual phase/request identity and immutable iteration metadata
+  ---
+  duration_ms: 780.5751
+  type: 'test'
+  ...
+# Subtest: iteration data is independently read-only and bounded rather than a mutable environment alias
+ok 8 - iteration data is independently read-only and bounded rather than a mutable environment alias
+  ---
+  duration_ms: 725.5423
+  type: 'test'
+  ...
+# Subtest: concurrent CSV load scripts receive their own real iteration and row, in both phases
+ok 9 - concurrent CSV load scripts receive their own real iteration and row, in both phases
+  ---
+  duration_ms: 1540.0193
+  type: 'test'
+  ...
+# Subtest: execution context rejects invalid counts, unsafe keys and unbounded JSON before starting a worker
+ok 10 - execution context rejects invalid counts, unsafe keys and unbounded JSON before starting a worker
+  ---
+  duration_ms: 2.1744
+  type: 'test'
+  ...
+# Subtest: bounded csv2array parses response CSV as string rows without treating its header as variables
+ok 11 - bounded csv2array parses response CSV as string rows without treating its header as variables
+  ---
+  duration_ms: 787.7071
+  type: 'test'
+  ...
+# Subtest: CSV utility rejects malformed input options and byte row column excess inside the existing sandbox
+ok 12 - CSV utility rejects malformed input options and byte row column excess inside the existing sandbox
+  ---
+  duration_ms: 374.0495
+  type: 'test'
+  ...
+# Subtest: script errors retain execution stage without replacing semantic error messages
+ok 13 - script errors retain execution stage without replacing semantic error messages
+  ---
+  duration_ms: 794.7212
+  type: 'test'
+  ...
+# Subtest: manual debug returns bounded script diagnostics and retains them in history
+ok 14 - manual debug returns bounded script diagnostics and retains them in history
+  ---
+  duration_ms: 1074.7802
+  type: 'test'
+  ...
+# Subtest: diagnostics expose only known stages and finite bounded counters
+ok 15 - diagnostics expose only known stages and finite bounded counters
+  ---
+  duration_ms: 0.9833
+  type: 'test'
+  ...
+# Subtest: activity phase measurements remain bounded data and do not replace execution limits
+ok 16 - activity phase measurements remain bounded data and do not replace execution limits
+  ---
+  duration_ms: 846.3503
+  type: 'test'
+  ...
+# Subtest: Faker cold-load timing is a bounded metric, not a new execution allowance
+ok 17 - Faker cold-load timing is a bounded metric, not a new execution allowance
+  ---
+  duration_ms: 392.9828
+  type: 'test'
+  ...
+# Subtest: sequence failures retain bounded successful-stage timings without input or source
+ok 18 - sequence failures retain bounded successful-stage timings without input or source
+  ---
+  duration_ms: 759.0847
+  type: 'test'
+  ...
+# Subtest: CPU diagnostic projection admits only bounded numeric counters, never arbitrary worker data
+ok 19 - CPU diagnostic projection admits only bounded numeric counters, never arbitrary worker data
+  ---
+  duration_ms: 0.3515
+  type: 'test'
+  ...
+# Subtest: Apipost 8 dialect uses callable response JSON and request-local variables
+ok 20 - Apipost 8 dialect uses callable response JSON and request-local variables
+  ---
+  duration_ms: 420.4543
+  type: 'test'
+  ...
+# Subtest: legacy dialect remains default and keeps property JSON and environment variable scope
+ok 21 - legacy dialect remains default and keeps property JSON and environment variable scope
+  ---
+  duration_ms: 449.7072
+  type: 'test'
+  ...
+# Subtest: dialect is validated and frozen in request snapshots
+ok 22 - dialect is validated and frozen in request snapshots
+  ---
+  duration_ms: 5.2846
+  type: 'test'
+  ...
+# Subtest: modern pre/post stages preserve local variables without environment persistence
+ok 23 - modern pre/post stages preserve local variables without environment persistence
+  ---
+  duration_ms: 799.2172
+  type: 'test'
+  ...
+# Subtest: script environment metadata and collections use selected environment rather than merged variables
+ok 24 - script environment metadata and collections use selected environment rather than merged variables
+  ---
+  duration_ms: 392.739
+  type: 'test'
+  ...
+# Subtest: real load iterations retain chosen environment identity independently of CSV values
+ok 25 - real load iterations retain chosen environment identity independently of CSV values
+  ---
+  duration_ms: 769.9006
+  type: 'test'
+  ...
+# Subtest: environment metadata is bounded and absent contexts are not fabricated
+ok 26 - environment metadata is bounded and absent contexts are not fabricated
+  ---
+  duration_ms: 356.7708
+  type: 'test'
+  ...
+# Subtest: script form collections preserve duplicate text values, disabled rows, live entries and detached arrays
+ok 27 - script form collections preserve duplicate text values, disabled rows, live entries and detached arrays
+  ---
+  duration_ms: 759.0088
+  type: 'test'
+  ...
+# Subtest: form updates reject unsupported data and preserve valid state atomically
+ok 28 - form updates reject unsupported data and preserve valid state atomically
+  ---
+  duration_ms: 350.5847
+  type: 'test'
+  ...
+# Subtest: existing uploaded file references remain opaque and cannot be overwritten by text upsert
+ok 29 - existing uploaded file references remain opaque and cannot be overwritten by text upsert
+  ---
+  duration_ms: 359.0317
+  type: 'test'
+  ...
+# Subtest: form lists enforce entry and aggregate UTF-8 budgets without resetting shared-stage state
+ok 30 - form lists enforce entry and aggregate UTF-8 budgets without resetting shared-stage state
+  ---
+  duration_ms: 1458.7251
+  type: 'test'
+  ...
+# Subtest: form byte boundaries and replacing a body invalidate old collections without losing new data
+ok 31 - form byte boundaries and replacing a body invalidate old collections without losing new data
+  ---
+  duration_ms: 360.752
+  type: 'test'
+  ...
+# Subtest: scripted urlencoded and multipart forms execute as real HTTP including the unchanged selected upload
+ok 32 - scripted urlencoded and multipart forms execute as real HTTP including the unchanged selected upload
+  ---
+  duration_ms: 943.0419
+  type: 'test'
+  ...
+# Subtest: live form entries retain identity through upsert, reject stale writes and validate metadata atomically
+ok 33 - live form entries retain identity through upsert, reject stale writes and validate metadata atomically
+  ---
+  duration_ms: 344.5573
+  type: 'test'
+  ...
+# Subtest: form updates reject hidden unknown fields without partial changes
+ok 34 - form updates reject hidden unknown fields without partial changes
+  ---
+  duration_ms: 696.297
+  type: 'test'
+  ...
+# Subtest: form collection iterators keep live entries, context, snapshots and mode invalidation
+ok 35 - form collection iterators keep live entries, context, snapshots and mode invalidation
+  ---
+  duration_ms: 697.7739
+  type: 'test'
+  ...
+# Subtest: form membership, index and removal use live identity without removing sibling duplicates
+ok 36 - form membership, index and removal use live identity without removing sibling duplicates
+  ---
+  duration_ms: 721.4273
+  type: 'test'
+  ...
+# Subtest: Header one/all/idx/each return bounded live entries with case-insensitive lookup
+ok 37 - Header one/all/idx/each return bounded live entries with case-insensitive lookup
+  ---
+  duration_ms: 390.7338
+  type: 'test'
+  ...
+# Subtest: Header live updates are atomic and removed entries cannot mutate replacements
+ok 38 - Header live updates are atomic and removed entries cannot mutate replacements
+  ---
+  duration_ms: 368.4286
+  type: 'test'
+  ...
+# Subtest: live Header changes reach HTTP without changing saved request definitions
+ok 39 - live Header changes reach HTTP without changing saved request definitions
+  ---
+  duration_ms: 601.8162
+  type: 'test'
+  ...
+# Subtest: Header readers include disabled members and retain duplicate/case options without exposing mutable snapshots
+ok 40 - Header readers include disabled members and retain duplicate/case options without exposing mutable snapshots
+  ---
+  duration_ms: 357.4868
+  type: 'test'
+  ...
+# Subtest: Header object output keeps an existing prototype-like name as literal data
+ok 41 - Header object output keeps an existing prototype-like name as literal data
+  ---
+  duration_ms: 368.9957
+  type: 'test'
+  ...
+# Subtest: Header iterators honor context, early stop, live identity and explicit reduction
+ok 42 - Header iterators honor context, early stop, live identity and explicit reduction
+  ---
+  duration_ms: 350.8628
+  type: 'test'
+  ...
+# Subtest: Header iterator snapshot excludes additions and callback errors remain failures
+ok 43 - Header iterator snapshot excludes additions and callback errors remain failures
+  ---
+  duration_ms: 713.5648
+  type: 'test'
+  ...
+# Subtest: Header upsert edits only the last duplicate in place and preserves disabled state
+ok 44 - Header upsert edits only the last duplicate in place and preserves disabled state
+  ---
+  duration_ms: 340.5625
+  type: 'test'
+  ...
+# Subtest: Header removal accepts member identity or bounded predicate and indexOf chooses last duplicate
+ok 45 - Header removal accepts member identity or bounded predicate and indexOf chooses last duplicate
+  ---
+  duration_ms: 351.9162
+  type: 'test'
+  ...
+# Subtest: Header add preserves bounded descriptions and rejects invalid additions atomically
+ok 46 - Header add preserves bounded descriptions and rejects invalid additions atomically
+  ---
+  duration_ms: 346.6294
+  type: 'test'
+  ...
+# Subtest: getHeaders preserves duplicates and disabled rows with explicit case and enabled options
+ok 47 - getHeaders preserves duplicates and disabled rows with explicit case and enabled options
+  ---
+  duration_ms: 401.0165
+  type: 'test'
+  ...
+# Subtest: getHeaders rejects unknown/nonboolean options and unbounded output without mutating input
+ok 48 - getHeaders rejects unknown/nonboolean options and unbounded output without mutating input
+  ---
+  duration_ms: 1047.7206
+  type: 'test'
+  ...
+# Subtest: bounded callback HTTP scripts complete before variable persistence and retain subrequest evidence
+ok 49 - bounded callback HTTP scripts complete before variable persistence and retain subrequest evidence
+  ---
+  duration_ms: 417.4522
+  type: 'test'
+  ...
+# Subtest: network permission is absent in pure function scripts and unsupported APIs fail without sending
+ok 50 - network permission is absent in pure function scripts and unsupported APIs fail without sending
+  ---
+  duration_ms: 1394.3305
+  type: 'test'
+  ...
+# Subtest: script HTTP callback failures do not become successful plans
+ok 51 - script HTTP callback failures do not become successful plans
+  ---
+  duration_ms: 1044.1105
+  type: 'test'
+  ...
+# Subtest: script HTTP cancellation aborts in-flight work
+ok 52 - script HTTP cancellation aborts in-flight work
+  ---
+  duration_ms: 369.37
+  type: 'test'
+  ...
+# Subtest: script HTTP request count, response size and callback compute remain bounded
+ok 53 - script HTTP request count, response size and callback compute remain bounded
+  ---
+  duration_ms: 1671.7272
+  type: 'test'
+  ...
+# Subtest: callback assertions await brokered HTTP without losing registration order
+ok 54 - callback assertions await brokered HTTP without losing registration order
+  ---
+  duration_ms: 352.9844
+  type: 'test'
+  ...
+# Subtest: Promise HTTP and async callback scripts preserve actual subrequest evidence
+ok 55 - Promise HTTP and async callback scripts preserve actual subrequest evidence
+  ---
+  duration_ms: 1057.8161
+  type: 'test'
+  ...
+# Subtest: rejected root scripts fail before waiting for unrelated pending HTTP
+ok 56 - rejected root scripts fail before waiting for unrelated pending HTTP
+  ---
+  duration_ms: 386.6846
+  type: 'test'
+  ...
+# Subtest: script input preserves JSON __proto__ as an own data property without changing prototypes
+ok 57 - script input preserves JSON __proto__ as an own data property without changing prototypes
+  ---
+  duration_ms: 398.612
+  type: 'test'
+  ...
+# Subtest: script response header maps preserve prototype-sensitive own names
+ok 58 - script response header maps preserve prototype-sensitive own names
+  ---
+  duration_ms: 364.8243
+  type: 'test'
+  ...
+# Subtest: script input strings remain inert JSON across staged serialization
+ok 59 - script input strings remain inert JSON across staged serialization
+  ---
+  duration_ms: 683.0886
+  type: 'test'
+  ...
+# Subtest: real HTTP response and script subrequest header readers never substitute inherited properties
+ok 60 - real HTTP response and script subrequest header readers never substitute inherited properties
+  ---
+  duration_ms: 735.7494
+  type: 'test'
+  ...
+# Subtest: JSON extraction survives the next script stage and reaches a real subsequent HTTP request
+ok 61 - JSON extraction survives the next script stage and reaches a real subsequent HTTP request
+  ---
+  duration_ms: 775.7607
+  type: 'test'
+  ...
+# Subtest: isolated JSON5 supports comments, unquoted keys, trailing commas and serialization
+ok 62 - isolated JSON5 supports comments, unquoted keys, trailing commas and serialization
+  ---
+  duration_ms: 396.0429
+  type: 'test'
+  ...
+# Subtest: JSON5 rejects byte excess and cannot pollute the VM object prototype
+ok 63 - JSON5 rejects byte excess and cannot pollute the VM object prototype
+  ---
+  duration_ms: 1443.8535
+  type: 'test'
+  ...
+# Subtest: JSON5 callbacks run in the VM and stringify preflight is bounded
+ok 64 - JSON5 callbacks run in the VM and stringify preflight is bounded
+  ---
+  duration_ms: 712.3705
+  type: 'test'
+  ...
+# Subtest: Mock pure adapter clones own JSON data without evaluating getter or toJSON
+ok 65 - Mock pure adapter clones own JSON data without evaluating getter or toJSON
+  ---
+  duration_ms: 3.4156
+  type: 'test'
+  ...
+# Subtest: Mock pure admission rejects unsupported graph and rules before generator
+ok 66 - Mock pure admission rejects unsupported graph and rules before generator
+  ---
+  duration_ms: 5.0037
+  type: 'test'
+  ...
+# Subtest: Mock pure bounds charge array selection candidate work rather than selected output
+ok 67 - Mock pure bounds charge array selection candidate work rather than selected output
+  ---
+  duration_ms: 0.9033
+  type: 'test'
+  ...
+# Subtest: Mock pure preflight rejects multiplicative expansion before any generator allocation
+ok 68 - Mock pure preflight rejects multiplicative expansion before any generator allocation
+  ---
+  duration_ms: 3.7889
+  type: 'test'
+  ...
+# Subtest: Mock pure exact UTF-8 JSON sizing covers escaping and lone surrogates
+ok 69 - Mock pure exact UTF-8 JSON sizing covers escaping and lone surrogates
+  ---
+  duration_ms: 6.3227
+  type: 'test'
+  ...
+# Subtest: Mock pure descriptor graph detects transitive native function changes
+ok 70 - Mock pure descriptor graph detects transitive native function changes
+  ---
+  duration_ms: 0.9383
+  type: 'test'
+  ...
+# Subtest: Mock pure surface guard rejects both native descriptor kind conversions without invoking accessors
+ok 71 - Mock pure surface guard rejects both native descriptor kind conversions without invoking accessors
+  ---
+  duration_ms: 0.9449
+  type: 'test'
+  ...
+# Subtest: Mock pure surface guard refuses inherited numeric array getters before generator execution
+ok 72 - Mock pure surface guard refuses inherited numeric array getters before generator execution
+  ---
+  duration_ms: 0.8066
+  type: 'test'
+  ...
+# Subtest: Mock pure post-traversal guard rejects Proxy-induced inherited pollution without getter execution
+ok 73 - Mock pure post-traversal guard rejects Proxy-induced inherited pollution without getter execution
+  ---
+  duration_ms: 0.6429
+  type: 'test'
+  ...
+# Subtest: Mock pure host ledger debits rejected inputs and saturates caught exhaustion
+ok 74 - Mock pure host ledger debits rejected inputs and saturates caught exhaustion
+  ---
+  duration_ms: 0.8705
+  type: 'test'
+  ...
+# Subtest: Mock pure error diagnostics preserve the no-Mock shape but retain relevant attempt and zero-credit exhaustion
+ok 75 - Mock pure error diagnostics preserve the no-Mock shape but retain relevant attempt and zero-credit exhaustion
+  ---
+  duration_ms: 0.1978
+  type: 'test'
+  ...
+# Subtest: Mock pure final checkpoint rejects publication without replenishing work credits
+ok 76 - Mock pure final checkpoint rejects publication without replenishing work credits
+  ---
+  duration_ms: 0.6006
+  type: 'test'
+  ...
+# Subtest: modern JSON body shortcuts update nested paths atomically while legacy keeps literal keys
+ok 77 - modern JSON body shortcuts update nested paths atomically while legacy keeps literal keys
+  ---
+  duration_ms: 747.6306
+  type: 'test'
+  ...
+# Subtest: raw replacement and invalid JSON language fallback preserve literal text
+ok 78 - raw replacement and invalid JSON language fallback preserve literal text
+  ---
+  duration_ms: 739.6725
+  type: 'test'
+  ...
+# Subtest: form map merging preserves selected files, replacement clears explicitly, and invalid maps never partly apply
+ok 79 - form map merging preserves selected files, replacement clears explicitly, and invalid maps never partly apply
+  ---
+  duration_ms: 1112.2757
+  type: 'test'
+  ...
+# Subtest: path validation rejects prototype segments, excessive indices and unsupported modes without mutation
+ok 80 - path validation rejects prototype segments, excessive indices and unsupported modes without mutation
+  ---
+  duration_ms: 2261.7188
+  type: 'test'
+  ...
+# Subtest: removing an array slot keeps indices and literal dotted keys take precedence
+ok 81 - removing an array slot keeps indices and literal dotted keys take precedence
+  ---
+  duration_ms: 359.0061
+  type: 'test'
+  ...
+# Subtest: invalid map values, null overload, unknown flags and deleted file selection remain explicit
+ok 82 - invalid map values, null overload, unknown flags and deleted file selection remain explicit
+  ---
+  duration_ms: 1545.9254
+  type: 'test'
+  ...
+# Subtest: modern JSON and multipart updates reach real HTTP while selected file bytes and saved definitions stay intact
+ok 83 - modern JSON and multipart updates reach real HTTP while selected file bytes and saved definitions stay intact
+  ---
+  duration_ms: 950.3855
+  type: 'test'
+  ...
+# Subtest: batch query methods preserve duplicates, decode valid query text once and remove all selected names
+ok 84 - batch query methods preserve duplicates, decode valid query text once and remove all selected names
+  ---
+  duration_ms: 403.9512
+  type: 'test'
+  ...
+# Subtest: batch validation is atomic and rejects ambiguous flag-only and malformed encoded input
+ok 85 - batch validation is atomic and rejects ambiguous flag-only and malformed encoded input
+  ---
+  duration_ms: 2203.4206
+  type: 'test'
+  ...
+# Subtest: removeQueryParams treats strings as literal names and does not parse a query string
+ok 86 - removeQueryParams treats strings as literal names and does not parse a query string
+  ---
+  duration_ms: 364.5048
+  type: 'test'
+  ...
+# Subtest: combined URL/query bounds and invalid selectors fail without partial changes
+ok 87 - combined URL/query bounds and invalid selectors fail without partial changes
+  ---
+  duration_ms: 1134.3813
+  type: 'test'
+  ...
+# Subtest: batch query edits reach real HTTP without double encoding, disabled values or saved-plan mutation
+ok 88 - batch query edits reach real HTTP without double encoding, disabled values or saved-plan mutation
+  ---
+  duration_ms: 667.2264
+  type: 'test'
+  ...
+# Subtest: modern request shortcuts stringify values and retain legacy apt null semantics
+ok 89 - modern request shortcuts stringify values and retain legacy apt null semantics
+  ---
+  duration_ms: 838.8213
+  type: 'test'
+  ...
+# Subtest: modern shortcuts reach real HTTP without changing the saved request
+ok 90 - modern shortcuts reach real HTTP without changing the saved request
+  ---
+  duration_ms: 383.3623
+  type: 'test'
+  ...
+# Subtest: response mutations provide a derived view without modifying the input network response
+ok 91 - response mutations provide a derived view without modifying the input network response
+  ---
+  duration_ms: 793.1328
+  type: 'test'
+  ...
+# Subtest: original readers capture the value before the most recent matching mutation and return copies
+ok 92 - original readers capture the value before the most recent matching mutation and return copies
+  ---
+  duration_ms: 376.1672
+  type: 'test'
+  ...
+# Subtest: invalid response mutations fail atomically and cannot be used before a response exists
+ok 93 - invalid response mutations fail atomically and cannot be used before a response exists
+  ---
+  duration_ms: 1856.0871
+  type: 'test'
+  ...
+# Subtest: ordered post-script scopes retain mutations and prior-value readers within unchanged phase budgets
+ok 94 - ordered post-script scopes retain mutations and prior-value readers within unchanged phase budgets
+  ---
+  duration_ms: 1192.3659
+  type: 'test'
+  ...
+# Subtest: thrown scripts do not return a partially committed response view
+ok 95 - thrown scripts do not return a partially committed response view
+  ---
+  duration_ms: 802.281
+  type: 'test'
+  ...
+# Subtest: host-side response validation rejects forged fields and preserves existing byte budgets
+ok 96 - host-side response validation rejects forged fields and preserves existing byte budgets
+  ---
+  duration_ms: 1.5254
+  type: 'test'
+  ...
+# Subtest: real HTTP debug and persisted history keep failure status and raw body separate from script output
+ok 97 - real HTTP debug and persisted history keep failure status and raw body separate from script output
+  ---
+  duration_ms: 1526.692
+  type: 'test'
+  ...
+# Subtest: large ASCII originals validate within the unchanged VM budget and exact UTF-8 boundaries remain strict
+ok 98 - large ASCII originals validate within the unchanged VM budget and exact UTF-8 boundaries remain strict
+  ---
+  duration_ms: 534.8998
+  type: 'test'
+  ...
+# Subtest: Apipost response uses parsed JSON and keyed headers/cookies while Postman keeps callable readers
+ok 99 - Apipost response uses parsed JSON and keyed headers/cookies while Postman keeps callable readers
+  ---
+  duration_ms: 443.0719
+  type: 'test'
+  ...
+# Subtest: bounded response assertion chains record positive negative and unsupported checks accurately
+ok 100 - bounded response assertion chains record positive negative and unsupported checks accurately
+  ---
+  duration_ms: 411.4136
+  type: 'test'
+  ...
+# Subtest: missing responses and malformed JSON do not create false successful checks
+ok 101 - missing responses and malformed JSON do not create false successful checks
+  ---
+  duration_ms: 823.9009
+  type: 'test'
+  ...
+# Subtest: response assertions use real HTTP evidence and a mismatch fails the plan
+ok 102 - response assertions use real HTTP evidence and a mismatch fails the plan
+  ---
+  duration_ms: 1060.7687
+  type: 'test'
+  ...
+# Subtest: jsonBody checks JSON validity, own nested paths and deep values without silent no-ops
+ok 103 - jsonBody checks JSON validity, own nested paths and deep values without silent no-ops
+  ---
+  duration_ms: 407.9274
+  type: 'test'
+  ...
+# Subtest: jsonBody guards malformed data, missing response, invalid arity and excessive paths
+ok 104 - jsonBody guards malformed data, missing response, invalid arity and excessive paths
+  ---
+  duration_ms: 1199.5176
+  type: 'test'
+  ...
+# Subtest: responseSize exposes recorded bytes, including zero, without inventing missing measurements
+ok 105 - responseSize exposes recorded bytes, including zero, without inventing missing measurements
+  ---
+  duration_ms: 1196.1019
+  type: 'test'
+  ...
+# Subtest: responseSize measures HTTP body bytes in main and callback responses, not UTF-16 text or headers
+ok 106 - responseSize measures HTTP body bytes in main and callback responses, not UTF-16 text or headers
+  ---
+  duration_ms: 867.7644
+  type: 'test'
+  ...
+# Subtest: precompiled Draft 7 self-validation equals pinned Ajv for all supported option combinations
+ok 107 - precompiled Draft 7 self-validation equals pinned Ajv for all supported option combinations
+  ---
+  duration_ms: 144.0607
+  type: 'test'
+  ...
+# Subtest: response and data jsonSchema assertions distinguish positive, negative and mismatched data
+ok 108 - response and data jsonSchema assertions distinguish positive, negative and mismatched data
+  ---
+  duration_ms: 451.4198
+  type: 'test'
+  ...
+# Subtest: legacy and apipost8 aliases validate local references, booleans and formats without mutating data
+ok 109 - legacy and apipost8 aliases validate local references, booleans and formats without mutating data
+  ---
+  duration_ms: 817.6193
+  type: 'test'
+  ...
+# Subtest: malformed schemas, unsupported dialects and external references cannot succeed through negation
+ok 110 - malformed schemas, unsupported dialects and external references cannot succeed through negation
+  ---
+  duration_ms: 386.9983
+  type: 'test'
+  ...
+# Subtest: bounded schema caches retain semantics after eviction and treat annotation payloads as data
+ok 111 - bounded schema caches retain semantics after eviction and treat annotation payloads as data
+  ---
+  duration_ms: 399.6845
+  type: 'test'
+  ...
+# Subtest: missing or malformed JSON responses do not count as negative schema matches
+ok 112 - missing or malformed JSON responses do not count as negative schema matches
+  ---
+  duration_ms: 794.5601
+  type: 'test'
+  ...
+# Subtest: schema size, depth, JSON validity and options remain bounded
+ok 113 - schema size, depth, JSON validity and options remain bounded
+  ---
+  duration_ms: 385.0787
+  type: 'test'
+  ...
+# Subtest: real HTTP plans report schema assertion failures without replacing transport evidence
+ok 114 - real HTTP plans report schema assertion failures without replacing transport evidence
+  ---
+  duration_ms: 1022.4862
+  type: 'test'
+  ...
+# Subtest: script stages settle callback work before propagating request and variable state
+ok 115 - script stages settle callback work before propagating request and variable state
+  ---
+  duration_ms: 1414.35
+  type: 'test'
+  ...
+# Subtest: failed assertions stop later stages and preserve failure evidence
+ok 116 - failed assertions stop later stages and preserve failure evidence
+  ---
+  duration_ms: 409.4296
+  type: 'test'
+  ...
+# Subtest: script stage execution shares the original aggregate activity and wall deadlines
+ok 117 - script stage execution shares the original aggregate activity and wall deadlines
+  ---
+  duration_ms: 3398.72
+  type: 'test'
+  ...
+# Subtest: script sequences reject oversized aggregate source and malformed scope descriptors
+ok 118 - script sequences reject oversized aggregate source and malformed scope descriptors
+  ---
+  duration_ms: 360.1148
+  type: 'test'
+  ...
+# Subtest: stage boundaries cannot reset network, timer, Faker, assertion or log quotas
+ok 119 - stage boundaries cannot reset network, timer, Faker, assertion or log quotas
+  ---
+  duration_ms: 8715.4137
+  type: 'test'
+  ...
+# {"case":"最多100次","sample":0,"sequenceElapsedMs":733,"scriptStage":"async-completion","scriptScope":"b","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":0,"timerArmMs":0,"timerTargetMs":1626,"onlineMs":19,"librariesMs":270,"engineMs":275,"bootstrapMs":278,"compatibilityMs":341,"scriptMs":349,"asyncMs":350,"terminalMs":356,"finishMs":359,"exitMs":359,"settleMs":359,"exitCode":0,"terminalKind":"error","finishReason":"worker-exit"},"hostSequence":{"version":1,"stageIndex":1,"completed":1,"elapsedMs":733,"priorWorkerMs":374,"priorSpawnMs":0,"priorExitWaitMs":3},"compatibilityOperation":"compatibility-eval","compatMockAssetMs":3,"compatMockAssetCPUUs":0,"compatMockInstallMs":2,"compatMockInstallCPUUs":0,"compatSourceBuildMs":0,"compatSourceBuildCPUUs":0,"compatEvaluationMs":6,"compatEvaluationCPUUs":0,"activityBudgetMs":235.12620000000425,"fakerCalls":0,"timerCount":40,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"microtaskCPUUs":0,"callbackCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":11,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":1,"microtaskMs":1,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityOperation":"promise-state","lastWorkerStage":"async-completion","elapsedMs":358},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":60,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"microtaskCPUUs":0,"callbackCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":11,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":1,"microtaskMs":2,"callbackMs":1,"promiseStateMs":0,"serializationMs":0,"activityMs":14.873799999995754,"elapsedMs":374}]}
+# {"case":"最多1000次","sample":0,"sequenceElapsedMs":808,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":0,"timerArmMs":0,"timerTargetMs":1611,"onlineMs":18,"librariesMs":291,"engineMs":297,"bootstrapMs":302,"compatibilityMs":382,"scriptMs":389,"terminalMs":415,"finishMs":418,"exitMs":418,"settleMs":418,"exitCode":0,"terminalKind":"error","finishReason":"worker-exit"},"hostSequence":{"version":1,"stageIndex":1,"completed":1,"elapsedMs":808,"priorWorkerMs":390,"priorSpawnMs":0,"priorExitWaitMs":2},"compatibilityOperation":"compatibility-eval","compatMockAssetMs":4,"compatMockAssetCPUUs":0,"compatMockInstallMs":2,"compatMockInstallCPUUs":0,"compatSourceBuildMs":0,"compatSourceBuildCPUUs":0,"compatEvaluationMs":5,"compatEvaluationCPUUs":0,"activityBudgetMs":217.8027000000011,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":11,"fakerLoadMs":14,"functionLibraryMs":0,"userScriptMs":21,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityOperation":"promise-state","lastWorkerStage":"script","elapsedMs":418},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":600,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":15000,"userScriptCPUUs":16000,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":9,"fakerLoadMs":15,"functionLibraryMs":0,"userScriptMs":23,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityMs":32.197299999998904,"elapsedMs":390}]}
+# {"case":"最多1000次","sample":1,"sequenceElapsedMs":936,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":1,"timerArmMs":1,"timerTargetMs":1558,"onlineMs":26,"librariesMs":363,"engineMs":368,"bootstrapMs":374,"compatibilityMs":451,"scriptMs":459,"terminalMs":489,"finishMs":492,"exitMs":492,"settleMs":492,"exitCode":0,"terminalKind":"error","finishReason":"worker-exit"},"hostSequence":{"version":1,"stageIndex":1,"completed":1,"elapsedMs":936,"priorWorkerMs":443,"priorSpawnMs":1,"priorExitWaitMs":4},"compatibilityOperation":"compatibility-eval","compatMockAssetMs":4,"compatMockAssetCPUUs":0,"compatMockInstallMs":2,"compatMockInstallCPUUs":0,"compatSourceBuildMs":0,"compatSourceBuildCPUUs":0,"compatEvaluationMs":6,"compatEvaluationCPUUs":0,"activityBudgetMs":206.52550000000156,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":12,"fakerLoadMs":16,"functionLibraryMs":0,"userScriptMs":25,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityOperation":"promise-state","lastWorkerStage":"script","elapsedMs":492},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":600,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":14,"fakerLoadMs":17,"functionLibraryMs":0,"userScriptMs":29,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityMs":43.47449999999844,"elapsedMs":443}]}
+# {"case":"最多1000次","sample":2,"sequenceElapsedMs":935,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":0,"timerArmMs":1,"timerTargetMs":1524,"onlineMs":20,"librariesMs":315,"engineMs":321,"bootstrapMs":327,"compatibilityMs":420,"scriptMs":429,"terminalMs":455,"finishMs":458,"exitMs":457,"settleMs":458,"exitCode":0,"terminalKind":"error","finishReason":"worker-exit"},"hostSequence":{"version":1,"stageIndex":1,"completed":1,"elapsedMs":934,"priorWorkerMs":477,"priorSpawnMs":1,"priorExitWaitMs":3},"compatibilityOperation":"compatibility-eval","compatMockAssetMs":4,"compatMockAssetCPUUs":0,"compatMockInstallMs":3,"compatMockInstallCPUUs":0,"compatSourceBuildMs":0,"compatSourceBuildCPUUs":0,"compatEvaluationMs":6,"compatEvaluationCPUUs":0,"activityBudgetMs":210.76649999999972,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":12,"fakerLoadMs":14,"functionLibraryMs":0,"userScriptMs":22,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityOperation":"promise-state","lastWorkerStage":"script","elapsedMs":457},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":600,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":12,"fakerLoadMs":18,"functionLibraryMs":0,"userScriptMs":27,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityMs":39.23350000000028,"elapsedMs":477}]}
+# {"case":"最多1000次","sample":3,"sequenceElapsedMs":1108,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":1,"timerArmMs":1,"timerTargetMs":1449,"onlineMs":22,"librariesMs":422,"engineMs":427,"bootstrapMs":434,"compatibilityMs":518,"scriptMs":525,"terminalMs":553,"finishMs":556,"exitMs":556,"settleMs":556,"exitCode":0,"terminalKind":"error","finishReason":"worker-exit"},"hostSequence":{"version":1,"stageIndex":1,"completed":1,"elapsedMs":1108,"priorWorkerMs":551,"priorSpawnMs":1,"priorExitWaitMs":3},"compatibilityOperation":"compatibility-eval","compatMockAssetMs":3,"compatMockAssetCPUUs":0,"compatMockInstallMs":2,"compatMockInstallCPUUs":0,"compatSourceBuildMs":0,"compatSourceBuildCPUUs":0,"compatEvaluationMs":5,"compatEvaluationCPUUs":0,"activityBudgetMs":202.60319999999956,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":10,"fakerLoadMs":16,"functionLibraryMs":0,"userScriptMs":24,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityOperation":"promise-state","lastWorkerStage":"script","elapsedMs":555},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":600,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":16,"fakerLoadMs":17,"functionLibraryMs":0,"userScriptMs":31,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityMs":47.39680000000044,"elapsedMs":551}]}
+# {"case":"最多1000次","sample":4,"sequenceElapsedMs":883,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":1,"timerArmMs":1,"timerTargetMs":1548,"onlineMs":19,"librariesMs":305,"engineMs":310,"bootstrapMs":316,"compatibilityMs":394,"scriptMs":401,"terminalMs":427,"finishMs":430,"exitMs":430,"settleMs":430,"exitCode":0,"terminalKind":"error","finishReason":"worker-exit"},"hostSequence":{"version":1,"stageIndex":1,"completed":1,"elapsedMs":882,"priorWorkerMs":452,"priorSpawnMs":1,"priorExitWaitMs":3},"compatibilityOperation":"compatibility-eval","compatMockAssetMs":3,"compatMockAssetCPUUs":0,"compatMockInstallMs":2,"compatMockInstallCPUUs":0,"compatSourceBuildMs":0,"compatSourceBuildCPUUs":0,"compatEvaluationMs":5,"compatEvaluationCPUUs":0,"activityBudgetMs":213.19779999999992,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":10,"fakerLoadMs":14,"functionLibraryMs":0,"userScriptMs":21,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityOperation":"promise-state","lastWorkerStage":"script","elapsedMs":429},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":600,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":9,"fakerLoadMs":19,"functionLibraryMs":0,"userScriptMs":27,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityMs":36.802200000000084,"elapsedMs":452}]}
+# {"case":"最多1000次","sample":5,"sequenceElapsedMs":922,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":1,"timerArmMs":1,"timerTargetMs":1572,"onlineMs":22,"librariesMs":354,"engineMs":357,"bootstrapMs":364,"compatibilityMs":452,"scriptMs":463,"terminalMs":489,"finishMs":492,"exitMs":492,"settleMs":493,"exitCode":0,"terminalKind":"error","finishReason":"worker-exit"},"hostSequence":{"version":1,"stageIndex":1,"completed":1,"elapsedMs":922,"priorWorkerMs":429,"priorSpawnMs":1,"priorExitWaitMs":3},"compatibilityOperation":"compatibility-eval","compatMockAssetMs":2,"compatMockAssetCPUUs":0,"compatMockInstallMs":2,"compatMockInstallCPUUs":0,"compatSourceBuildMs":0,"compatSourceBuildCPUUs":0,"compatEvaluationMs":8,"compatEvaluationCPUUs":0,"activityBudgetMs":213.71860000000015,"fakerCalls":401,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":12,"fakerLoadMs":15,"functionLibraryMs":0,"userScriptMs":21,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityOperation":"promise-state","lastWorkerStage":"script","elapsedMs":492},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":600,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":11,"fakerLoadMs":14,"functionLibraryMs":0,"userScriptMs":25,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityMs":36.28139999999985,"elapsedMs":429}]}
+# {"case":"最多1000条","sample":0,"sequenceElapsedMs":856,"scriptStage":"script","scriptScope":"b","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":1,"timerArmMs":1,"timerTargetMs":1574,"onlineMs":21,"librariesMs":320,"engineMs":322,"bootstrapMs":329,"compatibilityMs":412,"scriptMs":420,"terminalMs":425,"finishMs":429,"exitMs":429,"settleMs":429,"exitCode":0,"terminalKind":"error","finishReason":"worker-exit"},"hostSequence":{"version":1,"stageIndex":1,"completed":1,"elapsedMs":856,"priorWorkerMs":427,"priorSpawnMs":1,"priorExitWaitMs":3},"compatibilityOperation":"compatibility-eval","compatMockAssetMs":1,"compatMockAssetCPUUs":0,"compatMockInstallMs":2,"compatMockInstallCPUUs":0,"compatSourceBuildMs":0,"compatSourceBuildCPUUs":0,"compatEvaluationMs":6,"compatEvaluationCPUUs":0,"activityBudgetMs":235.14690000000155,"fakerCalls":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"compatibilityMs":9,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":1,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityOperation":"promise-state","lastWorkerStage":"script","elapsedMs":428},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":12,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":1,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":2,"activityMs":14.853099999998449,"elapsedMs":427}]}
+# Subtest: skip records an explicit non-executed assertion and index follows registration including async tests
+ok 120 - skip records an explicit non-executed assertion and index follows registration including async tests
+  ---
+  duration_ms: 776.0886
+  type: 'test'
+  ...
+# Subtest: skipped assertions consume the same per-sequence assertion budget
+ok 121 - skipped assertions consume the same per-sequence assertion budget
+  ---
+  duration_ms: 713.7336
+  type: 'test'
+  ...
+# Subtest: skipping cannot hide a real assertion failure or HTTP error
+ok 122 - skipping cannot hide a real assertion failure or HTTP error
+  ---
+  duration_ms: 1438.8462
+  type: 'test'
+  ...
+# Subtest: URL object mode is explicit and survives request/plan JSON snapshots without changing legacy defaults
+ok 123 - URL object mode is explicit and survives request/plan JSON snapshots without changing legacy defaults
+  ---
+  duration_ms: 764.865
+  type: 'test'
+  ...
+# Subtest: SDK Path definitions export placeholders while cURL renders concrete examples
+ok 124 - SDK Path definitions export placeholders while cURL renders concrete examples
+  ---
+  duration_ms: 5.7768
+  type: 'test'
+  ...
+# Subtest: URL facade runtime assets have a closed exact-byte dependency manifest
+ok 125 - URL facade runtime assets have a closed exact-byte dependency manifest
+  ---
+  duration_ms: 3.1
+  type: 'test'
+  ...
+# Subtest: URL origin envelopes reject inherited/accessor fields and forged encodings without executing getters
+ok 126 - URL origin envelopes reject inherited/accessor fields and forged encodings without executing getters
+  ---
+  duration_ms: 0.8187
+  type: 'test'
+  ...
+# Subtest: explicit malformed runtime state never silently resets the SDK URL
+ok 127 - explicit malformed runtime state never silently resets the SDK URL
+  ---
+  duration_ms: 0.7556
+  type: 'test'
+  ...
+# Subtest: SDK initialization preflights raw input and table sizes before constructing collections
+ok 128 - SDK initialization preflights raw input and table sizes before constructing collections
+  ---
+  duration_ms: 1.1289
+  type: 'test'
+  ...
+# Subtest: SDK initialization rejects array metadata before lossy conversion without reading it
+ok 129 - SDK initialization rejects array metadata before lossy conversion without reading it
+  ---
+  duration_ms: 0.158
+  type: 'test'
+  ...
+# Subtest: phase snapshot preserves SDK syntax, flag rows, disabled rows and metadata
+ok 130 - phase snapshot preserves SDK syntax, flag rows, disabled rows and metadata
+  ---
+  duration_ms: 5.0482
+  type: 'test'
+  ...
+# Subtest: typed variable JSON survives without executing hooks and key-like names stay data
+ok 131 - typed variable JSON survives without executing hooks and key-like names stay data
+  ---
+  duration_ms: 1.034
+  type: 'test'
+  ...
+# Subtest: accessors, hidden fields, symbols, sparse arrays, cycles and unknown fields reject atomically
+ok 132 - accessors, hidden fields, symbols, sparse arrays, cycles and unknown fields reject atomically
+  ---
+  duration_ms: 1.5292
+  type: 'test'
+  ...
+# Subtest: snapshot budgets reject before phase use without changing input
+ok 133 - snapshot budgets reject before phase use without changing input
+  ---
+  duration_ms: 2.1248
+  type: 'test'
+  ...
+# Subtest: fresh isolated phases transfer only bounded JSON state and retain flag metadata
+ok 134 - fresh isolated phases transfer only bounded JSON state and retain flag metadata
+  ---
+  duration_ms: 96.6827
+  type: 'test'
+  ...
+# Subtest: capture avoids SDK serialization loss and rejects function values before transfer
+ok 135 - capture avoids SDK serialization loss and rejects function values before transfer
+  ---
+  duration_ms: 0.8766
+  type: 'test'
+  ...
+# Subtest: snapshot byte limits include JSON escaping and UTF-8 exactly
+ok 136 - snapshot byte limits include JSON escaping and UTF-8 exactly
+  ---
+  duration_ms: 12.8308
+  type: 'test'
+  ...
+# Subtest: query shortcuts ignore URL delimiters inside unresolved template names
+ok 137 - query shortcuts ignore URL delimiters inside unresolved template names
+  ---
+  duration_ms: 392.1499
+  type: 'test'
+  ...
+# Subtest: batch removal keeps placeholder values whole and retains untouched raw URI spelling
+ok 138 - batch removal keeps placeholder values whole and retains untouched raw URI spelling
+  ---
+  duration_ms: 699.7962
+  type: 'test'
+  ...
+# Subtest: literal query changes preserve unusual variable names through actual interpolation and HTTP
+ok 139 - literal query changes preserve unusual variable names through actual interpolation and HTTP
+  ---
+  duration_ms: 571.2502
+  type: 'test'
+  ...
+# Subtest: encoded query additions preserve interpolation names and decode only literal spans
+ok 140 - encoded query additions preserve interpolation names and decode only literal spans
+  ---
+  duration_ms: 720.8562
+  type: 'test'
+  ...
+# Subtest: removing template-named query keys decodes literal spans but never percent or plus inside tokens
+ok 141 - removing template-named query keys decodes literal spans but never percent or plus inside tokens
+  ---
+  duration_ms: 1526.6936
+  type: 'test'
+  ...
+# Subtest: template-named query removal happens before resolution and actual HTTP
+ok 142 - template-named query removal happens before resolution and actual HTTP
+  ---
+  duration_ms: 376.2808
+  type: 'test'
+  ...
+# Subtest: isolated lodash moment and uuid expose useful globals and exact aliases
+ok 143 - isolated lodash moment and uuid expose useful globals and exact aliases
+  ---
+  duration_ms: 428.5716
+  type: 'test'
+  ...
+# Subtest: utility timers and templates retain completion and isolation boundaries
+ok 144 - utility timers and templates retain completion and isolation boundaries
+  ---
+  duration_ms: 1372.6124
+  type: 'test'
+  ...
+# Subtest: script output cap counts UTF-8 bytes rather than JavaScript code units
+ok 145 - script output cap counts UTF-8 bytes rather than JavaScript code units
+  ---
+  duration_ms: 371.8501
+  type: 'test'
+  ...
+# Subtest: isolated xml2Json converts element text repeated children attributes and CDATA without host objects
+ok 146 - isolated xml2Json converts element text repeated children attributes and CDATA without host objects
+  ---
+  duration_ms: 402.3024
+  type: 'test'
+  ...
+# Subtest: XML rejects type within one normal script budget
+ok 147 - XML rejects type within one normal script budget
+  ---
+  duration_ms: 368.0158
+  type: 'test'
+  ...
+# Subtest: XML rejects malformed within one normal script budget
+ok 148 - XML rejects malformed within one normal script budget
+  ---
+  duration_ms: 354.303
+  type: 'test'
+  ...
+# Subtest: XML rejects DTD within one normal script budget
+ok 149 - XML rejects DTD within one normal script budget
+  ---
+  duration_ms: 358.077
+  type: 'test'
+  ...
+# Subtest: XML rejects unknown entity within one normal script budget
+ok 150 - XML rejects unknown entity within one normal script budget
+  ---
+  duration_ms: 363.1502
+  type: 'test'
+  ...
+# Subtest: XML rejects mixed content within one normal script budget
+ok 151 - XML rejects mixed content within one normal script budget
+  ---
+  duration_ms: 357.9395
+  type: 'test'
+  ...
+# Subtest: XML rejects options within one normal script budget
+ok 152 - XML rejects options within one normal script budget
+  ---
+  duration_ms: 357.7637
+  type: 'test'
+  ...
+# Subtest: XML rejects bytes within one normal script budget
+ok 153 - XML rejects bytes within one normal script budget
+  ---
+  duration_ms: 376.6088
+  type: 'test'
+  ...
+# Subtest: XML rejects depth within one normal script budget
+ok 154 - XML rejects depth within one normal script budget
+  ---
+  duration_ms: 400.6353
+  type: 'test'
+  ...
+# Subtest: XML rejects nodes within one normal script budget
+ok 155 - XML rejects nodes within one normal script budget
+  ---
+  duration_ms: 415.8978
+  type: 'test'
+  ...
+# Subtest: XML element names stay data and namespace-qualified names remain explicit
+ok 156 - XML element names stay data and namespace-qualified names remain explicit
+  ---
+  duration_ms: 422.384
+  type: 'test'
+  ...
+# Subtest: XML preflight ignores literal markup in CDATA and comments
+ok 157 - XML preflight ignores literal markup in CDATA and comments
+  ---
+  duration_ms: 426.5438
+  type: 'test'
+  ...
+1..157
+# tests 157
+# suites 0
+# pass 157
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111013.6409

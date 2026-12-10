@@ -9,7 +9,9 @@ export function WorkspaceWelcome(p: {
   create: () => void;
 }) {
   let importButton: any;
-  const narrow = () => windowSize().width <= 680;
+  const hostWidth = signal(0);
+  const narrow = () =>
+    hostWidth() > 0 ? hostWidth() < 520 : windowSize().width <= 680;
   const contentWidth = signal(0);
   const columns = () => contentWidth() >= 520;
   const description = { lineHeight: points(21) };
@@ -17,6 +19,7 @@ export function WorkspaceWelcome(p: {
     <Scroll
       testID="workspace-welcome"
       accessibilityLabel={caption("在本机管理和调试 API")}
+      onLayout={(e) => hostWidth.set(e.bounds.size.width)}
       style={{ flex: 1, minHeight: 0, backgroundColor: colors().bg }}
     >
       <View
@@ -94,8 +97,8 @@ export function WorkspaceWelcome(p: {
               {caption("以下配置均由你确认。打开设置不会启用服务或授予权限。")}
             </Label>
             <View role="list" style={{
-              flexDirection: columns() ? "row" : "column",
-              flexWrap: columns() ? "wrap" : "nowrap",
+              display: "grid",
+              gridTemplateColumns: columns() ? "repeat(2, minmax(0, 1fr))" : "1fr",
               rowGap: 15,
               columnGap: 18,
               marginTop: 18,
@@ -107,7 +110,7 @@ export function WorkspaceWelcome(p: {
                       ...row,
                       alignItems: "flex-start",
                       gap: 8,
-                      width: columns() ? "47%" : "100%",
+                      minWidth: 0,
                     }}
                   >
                     <View

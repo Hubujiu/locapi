@@ -1,0 +1,18 @@
+✔ the process-wide session cap survives project switches and revocation releases exactly one slot (3.7934ms)
+✔ disabling a query leaves an existing runtime value and its frozen snapshot intact (10.7335ms)
+✔ declarative database operations share exactly ten seconds within each phase (5.2341ms)
+✔ SSH uses pinned host identity, password/key authentication and one explicit forward without a local listener (247.3963ms)
+✔ SSH rejects wrong host key before credentials, rejects bad auth/forward and never falls back direct (181.1832ms)
+✔ SSH session credentials remain project-scoped, redacted and nonpersistent (3.2959ms)
+✔ SSH forwarding does not weaken database TLS hostname and CA checks (159.1697ms)
+✔ SSH five-channel limit is released after close and forwarding failure (208.3309ms)
+✔ SSH handshake stalls time out and do not establish a database connection (3003.7205ms)
+✔ a live pinned SSH channel remains usable at 7999ms and closes at 8000ms (205.5109ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4273.6934

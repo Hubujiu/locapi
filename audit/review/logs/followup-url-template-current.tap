@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: query shortcuts ignore URL delimiters inside unresolved template names
+ok 1 - query shortcuts ignore URL delimiters inside unresolved template names
+  ---
+  duration_ms: 405.857
+  type: 'test'
+  ...
+# Subtest: batch removal keeps placeholder values whole and retains untouched raw URI spelling
+ok 2 - batch removal keeps placeholder values whole and retains untouched raw URI spelling
+  ---
+  duration_ms: 737.3623
+  type: 'test'
+  ...
+# Subtest: literal query changes preserve unusual variable names through actual interpolation and HTTP
+ok 3 - literal query changes preserve unusual variable names through actual interpolation and HTTP
+  ---
+  duration_ms: 586.962
+  type: 'test'
+  ...
+# Subtest: encoded query additions preserve interpolation names and decode only literal spans
+ok 4 - encoded query additions preserve interpolation names and decode only literal spans
+  ---
+  duration_ms: 737.226
+  type: 'test'
+  ...
+# Subtest: removing template-named query keys decodes literal spans but never percent or plus inside tokens
+ok 5 - removing template-named query keys decodes literal spans but never percent or plus inside tokens
+  ---
+  duration_ms: 1449.9449
+  type: 'test'
+  ...
+# Subtest: template-named query removal happens before resolution and actual HTTP
+ok 6 - template-named query removal happens before resolution and actual HTTP
+  ---
+  duration_ms: 375.7679
+  type: 'test'
+  ...
+# Subtest: reviewed URL adapter preserves literal syntax and SDK flag/value distinctions
+ok 7 - reviewed URL adapter preserves literal syntax and SDK flag/value distinctions
+  ---
+  duration_ms: 3.7474
+  type: 'test'
+  ...
+# Subtest: URL path variables preserve suffixes and only substitute truthy string values
+ok 8 - URL path variables preserve suffixes and only substitute truthy string values
+  ---
+  duration_ms: 0.5921
+  type: 'test'
+  ...
+# Subtest: URL indexes and object conversion keep prototype-sensitive names as ordinary data
+ok 9 - URL indexes and object conversion keep prototype-sensitive names as ordinary data
+  ---
+  duration_ms: 0.3875
+  type: 'test'
+  ...
+# Subtest: URL adapter assets match a closed reviewed dependency manifest
+ok 10 - URL adapter assets match a closed reviewed dependency manifest
+  ---
+  duration_ms: 3.7061
+  type: 'test'
+  ...
+# Subtest: reviewed URL adapter executes in the existing QuickJS limits without host bindings
+ok 11 - reviewed URL adapter executes in the existing QuickJS limits without host bindings
+  ---
+  duration_ms: 51.7938
+  type: 'test'
+  ...
+# Subtest: legacy script entry remains a string and does not expose the new adapter
+ok 12 - legacy script entry remains a string and does not expose the new adapter
+  ---
+  duration_ms: 389.2518
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4674.8983

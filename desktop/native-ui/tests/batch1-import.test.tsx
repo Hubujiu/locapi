@@ -162,8 +162,8 @@ test("OpenAPI URL preview lets user switch servers mode, refresh preview, cancel
     },
   });
 
-  await app.waitFor("id:sidebar-import");
-  await app.press("id:sidebar-import");
+  await app.press("id:add-request");
+  await app.press("label:其他文件导入");
   await app.waitFor("id:manual-import-url");
 
   // Invalid URL shows error without mutating project

@@ -1,0 +1,428 @@
+{
+  "receiptSha256": "db9720bdd2ef56350388af920eb4cdcc167f0e9a09753f1ea8c74e60b667d98c",
+  "reportedPlatform": "Windows 11 Pro x64 22621.4751",
+  "reportedDate": "2026-12-02",
+  "reportedElevation": false,
+  "source": {
+    "remote": "442961809c20ac1fc1b7109110319b3c201e8e3c",
+    "product": "64d2dddd3511a9e064c64291a5e221ed2a917cbb"
+  },
+  "candidate": {
+    "version": "0.1.1",
+    "file": "LocalAPI-0.1.1-windows-x64-64d2dddd-qualification-UNSIGNED.msi",
+    "sha256": "46a802bc25612698c315dd926dd454530b88cba0a2ec53f6c5f134747f3e222d",
+    "bytes": 223436800,
+    "manifestSha256": "05b66ddb01c6d4e91fa1f2e7cb0f088d7d1bb3a2f5fff0935376ff5a538c8e72",
+    "manifestFiles": 18509,
+    "manifestLinks": 0,
+    "publisherSigned": false
+  },
+  "oldMSI": "2abc73608b4de5f2e0159f67cbb9f3027b821912df9a79fae03315c64a00a89d",
+  "sourceEvidenceMarkers": {
+    "installed-manifest.log": {
+      "sha256": "e062b590d46e7275ff4fc69fc5ebf3d2dbf32148f4faba92340ebcec14005827",
+      "marker": "INSTALLED_MANIFEST_PASS"
+    },
+    "installed-restart.log": {
+      "sha256": "1afe2ac33c55ce68b186eb92fe6fa55db9b95716d80b96082b12774a226aaa86",
+      "marker": "PACKAGED_DESKTOP_RESTART_JOURNEY_PASS"
+    },
+    "installed-crash.log": {
+      "sha256": "efd7b948737c3a821b359151acd4071ba9fafa6dad5fa0cdcb73f40352c945e0",
+      "marker": "PACKAGED_DESKTOP_CRASH_JOURNEY_PASS"
+    },
+    "installed-tray.log": {
+      "sha256": "cd9b6674704fd2de5be502cb487926dc7391e73b3b195f80cf197ebd6ad47035",
+      "marker": "WINDOWS_NOTIFICATION_ICON_REOPEN_PASS"
+    },
+    "reinstall-readback.log": {
+      "sha256": "3fc2fb94b7155e512edb1663de47a39635e1238f2c9617ace0e2b6db1593ee45",
+      "marker": "REINSTALLED_PROJECT_AND_RUN_UI_PASS"
+    },
+    "socketio-poll-desktop.log": {
+      "sha256": "62b502c5ebfc3eeb6768c440a9f1b64b5e9a9a0d86bfe1e7a16ec8ac56531829",
+      "marker": "DESKTOP_SOCKETIO_LISTENERS_UI_PASS"
+    },
+    "socketio-models-ui-electron.log": {
+      "sha256": "5ecd824ae471c9d259d314264c25c38272dfc0fdda82ef475ac206aedba9be04",
+      "marker": "SOCKETIO_MODELS_DESKTOP_PASS"
+    },
+    "graphql-native-cache-ui-electron.log": {
+      "sha256": "8c59b9b406023232745c773a384f8723ffed3b112b93e95a66d3181dad0c0a01",
+      "marker": "DESKTOP_GRAPHQL_NATIVE_CACHE_UI_PASS"
+    },
+    "grpc-metadata-en-browser.log": {
+      "sha256": "7135addbdeb159fac0ff7cc4230c014cd0f23d147d82a74fe7068078462401b0",
+      "marker": "GRPC_METADATA_UI_PASS"
+    },
+    "grpc-metadata-en-desktop.log": {
+      "sha256": "cb5496fb5d75aa7f50615c65db4a0c0cecb221736c060bbcabf57dbdfe276746",
+      "marker": "DESKTOP_GRPC_METADATA_UI_PASS"
+    },
+    "xml-isolated.log": {
+      "sha256": "32428a652d59358eb21a5d0c3da915e0560cd93401c99e5e09281fc16a3b876d",
+      "marker": "fail 0"
+    },
+    "lock-verification.log": {
+      "sha256": "ba4bbfee2619ae7135da70c267ca0e2ad3045106b590f8c577700051ec30018e",
+      "marker": "LOCKED_DEPENDENCIES_PASS"
+    },
+    "../ui-smoke-final.log": {
+      "sha256": "5a4fdae07d658fb2fb2fe9fed115ccf9271b7cbcce37b207f45de9f36d3ae3ef",
+      "marker": "UI_SMOKE_PASS"
+    },
+    "upgrade/upgrade.log": {
+      "sha256": "79d436450b66b8beb6ab1ed7956733f747f4acdb997db404e614ad1c973f82a5",
+      "marker": "PINNED_BASELINE_WINDOWS_UPGRADE_PASS"
+    }
+  },
+  "checkedShards": {
+    "1": {
+      "count": {
+        "tests": 586,
+        "pass": 582,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 4,
+        "todo": 0
+      },
+      "fileCount": 86,
+      "manifestSha256": "260efdeba4382499d9cd431c2a602cb20792ccbacc01bf6d6b4fdfe2a24a8202",
+      "tapSha256": "f1f3c1cb2ebb84a1ba54645e2318b0abec7d31bed3cfaad373a4a1888de57a9c",
+      "consoleSha256": "0b5b20412aa5c4b84d1707f2ba3bc8177b6a8940e7c7f3105e0dcddfa443a243",
+      "exit": 0
+    },
+    "2": {
+      "count": {
+        "tests": 577,
+        "pass": 576,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0
+      },
+      "fileCount": 87,
+      "manifestSha256": "267efbfd5b965031c02b6262cec130a3e67b82cdad8c2a1a629dfef0f78739dc",
+      "tapSha256": "1550e4098126a5def6e1695fa0ecd4df75e009195837b9fc79de922f1322025a",
+      "consoleSha256": "a973a8cd9d0c601d33096d8a474e47355ca9d5cd3e5958761a927793f1d7b5e6",
+      "exit": 0
+    },
+    "3": {
+      "count": {
+        "tests": 587,
+        "pass": 587,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "fileCount": 88,
+      "manifestSha256": "467b78847c5393eba72c6d359283efed5b0b25d7d64ab5624178238744e3e8c2",
+      "tapSha256": "adc98ade4d289ae921e1bf2dfa44a6f1ee5447b5b6ec63379386d9d40663a563",
+      "consoleSha256": "e344748e3938e943791ef80d078aaf6bf98e590b385c845ee95df9f52bc960cb",
+      "exit": 0
+    },
+    "4": {
+      "count": {
+        "tests": 698,
+        "pass": 697,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0
+      },
+      "fileCount": 87,
+      "manifestSha256": "6da09e5c075d82c664b752f36b7895cbc62ec4b319adb2afb284e692b156acc8",
+      "tapSha256": "6123b90308f17eaafcd06fdd91d7915c19e134f9e3cf1afbeaf1f54acc43a548",
+      "consoleSha256": "d6bb20c55fba2374e157942c8720ae4957ccbbe715771a913aa788c25bb55284",
+      "exit": 0
+    },
+    "5": {
+      "count": {
+        "tests": 604,
+        "pass": 596,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 8,
+        "todo": 0
+      },
+      "fileCount": 87,
+      "manifestSha256": "f4bf6b1d7473d2aa690c8ca0acf0d93f2bc2bf8be1d3fc816ccbd1121f56a5f1",
+      "tapSha256": "130827a991cf97afb15452cc2ebf1bee4c8df4097846133a16526bcf91d39336",
+      "consoleSha256": "6b6e3e158a5d3fbf0feb8da0b623e25de3b266b1949100dcdb9775d38002861f",
+      "exit": 0
+    },
+    "6": {
+      "count": {
+        "tests": 535,
+        "pass": 535,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "fileCount": 88,
+      "manifestSha256": "4b7bf53df289863afa9f9c2b2c8711c9592715d1f1a95922764820abb548a589",
+      "tapSha256": "491d129ddf62aabdab8098775e9c3b37af32a6d0b0f20f0384350fc1cbe38469",
+      "consoleSha256": "930bf6e282b830a4e4c67ea2f55f27e6d7caa2da143736652e7a04e30f5f5026",
+      "exit": 0
+    },
+    "7": {
+      "count": {
+        "tests": 525,
+        "pass": 524,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0
+      },
+      "fileCount": 88,
+      "manifestSha256": "fc389230ed14d1377235da8598d9cb561938feb9d28415a214ac495935b15241",
+      "tapSha256": "b0c37cb63f00443a9ef8852cadfdeabc079dc8755bc328f250e676d2aae5160b",
+      "consoleSha256": "4774d06f6733c9679b6816b79397be3378ac9aa94e69e5ef32856138f88f8910",
+      "exit": 0
+    },
+    "8": {
+      "count": {
+        "tests": 643,
+        "pass": 643,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "fileCount": 87,
+      "manifestSha256": "c2461e0ad2a3ec853939ea5e33467561552ff3a30cbae261f70d8b9c37b6ec52",
+      "tapSha256": "98146a7b2c62861677b1081dee98ae50ced976d94997c4afe29f23766835ef96",
+      "consoleSha256": "436101aa3ab9d7ad474bc5cbddb0f0fc30b65c04da43e81d3fa975be49a920b2",
+      "exit": 0
+    },
+    "9": {
+      "count": {
+        "tests": 640,
+        "pass": 640,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "fileCount": 88,
+      "manifestSha256": "e4ebb92b1573ec4026c55590dd4956666cc2ed6d6c2d1a2d43609276226004f7",
+      "tapSha256": "ca5fdcda3353a9d9c282d488bae60c6d201db25cf49d59a20c9c3b2a60bba189",
+      "consoleSha256": "520b093c5a339ea319dbd79ebad8478f7c353e8572874425031ad828bffd1822",
+      "exit": 0
+    },
+    "10": {
+      "count": {
+        "tests": 671,
+        "pass": 664,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 7,
+        "todo": 0
+      },
+      "fileCount": 87,
+      "manifestSha256": "ae99a3c639436e836d5942e4de064582804e3d7ee300cb002a91b3a95e18bf22",
+      "tapSha256": "0d142cb3e32b1866aa71f265785ef95b94b504542ac5174b4ecf3ad23b9049f2",
+      "consoleSha256": "1c48a1c055829a4eb450e03ae93faa8105fea2048abe39c906ccf595995699c4",
+      "exit": 0
+    },
+    "11": {
+      "count": {
+        "tests": 575,
+        "pass": 572,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 3,
+        "todo": 0
+      },
+      "fileCount": 87,
+      "manifestSha256": "2d4743be58e1ea39da3bfefd22ab187deef24b4185f4390ba056a0376b5c6c1b",
+      "tapSha256": "48111b4761ae1672b3e1c31fe64396e5119da270042490b14f02f267d5e6c9f0",
+      "consoleSha256": "cbe41744db24da88a17b6ba7c368936c5f9a2f7d4d7e4a4357df3614bf89bae8",
+      "exit": 0
+    },
+    "12": {
+      "count": {
+        "tests": 736,
+        "pass": 736,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "fileCount": 88,
+      "manifestSha256": "addd8688fe59bcd841c1f71f0a3b3234ea8bc470b34ff5a250de17f3ff9b8bb2",
+      "tapSha256": "764a687387aa5bcd582cc56420c72c7bcdab355b6bf300a8a731857f247e4695",
+      "consoleSha256": "b6dea9246b37b8bd095bce169d04cb67fdf1ef40ba771137e070197d1a3236df",
+      "exit": 0
+    }
+  },
+  "lockedCounts": {
+    "tests": 7377,
+    "pass": 7352,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 25,
+    "todo": 0,
+    "distinctFiles": 1048
+  },
+  "msiRuntimeReturnCodes": {
+    "install-msi.log": {
+      "sha256": "2d379b67b3c5e5a3063f9a184301a84e35de1455f3cbb17aec316ea0a8bd755d",
+      "mainEngineThreadReturns": [
+        0,
+        0
+      ]
+    },
+    "uninstall-1.log": {
+      "sha256": "c72d47cf0dbb2a06ebbd2c3437f47e26c4b937f2c1e5756d3d1059e7644647fa",
+      "mainEngineThreadReturns": [
+        0,
+        0
+      ]
+    },
+    "reinstall.log": {
+      "sha256": "89db3ced4dc18719c4c58ed977e358aa253cc84fd239de294fa07da53b7f6359",
+      "mainEngineThreadReturns": [
+        0,
+        0
+      ]
+    },
+    "uninstall-final.log": {
+      "sha256": "93c00ac0d3fadfe443a8c689826cce58e8fe0702324606332809af6a6ad7995b",
+      "mainEngineThreadReturns": [
+        0,
+        0
+      ]
+    },
+    "msi-InstallOld.log": {
+      "sha256": "8d6efd342db336c210958c618bef21ac9d95c4ef77a0ab7052bac9508f022514",
+      "mainEngineThreadReturns": [
+        0,
+        0
+      ]
+    },
+    "msi-Upgrade.log": {
+      "sha256": "205f25b94428c1ccbdbbfdff9330b663811b17f58d8f4012b46d32f433e12f04",
+      "mainEngineThreadReturns": [
+        0,
+        0
+      ]
+    },
+    "msi-RemoveNew.log": {
+      "sha256": "c372ba7291fb4935c9c78bf40a9c49410d613a2873a9b41c46ea640a6f9c4b33",
+      "mainEngineThreadReturns": [
+        0,
+        0
+      ]
+    }
+  },
+  "baselineManifestMatchesSourceReceipt": true,
+  "initialCounts": {
+    "tests": 7376,
+    "pass": 7350,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 25,
+    "todo": 0
+  },
+  "initialTapSha256": "e13ac92decdb426a25fe6d999eefbb08ce605d8dcb56062de6c56f120a8a0913",
+  "upgrade": {
+    "sameHistoryJSON": true,
+    "byteIdentical": true,
+    "sourceSha256": "4e41ac4a044d79c6d050f523cade687a1ff2b5e6dfe525c580252c1d8a0eaa21",
+    "upgradedSha256": "4e41ac4a044d79c6d050f523cade687a1ff2b5e6dfe525c580252c1d8a0eaa21",
+    "runId": "76dbe023-79c0-48c0-817c-2d552f9a377f",
+    "loopbackHits": 1,
+    "registeredAfterCleanup": false
+  },
+  "fileRecords": {
+    "installed-profile.json": {
+      "archived": 59,
+      "available": true,
+      "matchingActual": 59,
+      "recordSha256": "7b78f3d40e28e708cadb7c8f0fe0344d6edddac9cbe296302ecbe2bf518e52d8"
+    },
+    "upgraded-project-files.json": {
+      "archived": 38,
+      "available": true,
+      "matchingActual": 38,
+      "recordSha256": "c057d91ead51ae184d5a0e6b18d44dc971e206da61b753d9df204d73b07ca5aa"
+    },
+    "before-remove-files.json": {
+      "archived": 40,
+      "available": true,
+      "matchingActual": 40,
+      "recordSha256": "fc494e2718a9a5130f80307c102ca5d1130c8884002bdb2e55738dcfd6817386"
+    }
+  },
+  "ui": {
+    "screenshots": 117,
+    "videos": 7,
+    "traceEntriesCrcVerified": 7161,
+    "traceSha256": "270438870b9df89c56e456c5292fc12636964cd59776e259e3afcf63b50db0cc"
+  },
+  "sourceMarkers": {
+    "installed-restart.log": [
+      "FIRST_USE_INVALID_IMPORT_RECOVERY_PASS",
+      "PROTOCOL_DRAFT_ELECTRON_CLOSE_CANCEL_PASS grpc dialog-response-adapter",
+      "PROTOCOL_DRAFT_ELECTRON_CLOSE_CANCEL_PASS socketio dialog-response-adapter",
+      "DOWNLOADED_DESKTOP_RESTART_JOURNEY_PASS",
+      "PACKAGED_DESKTOP_RESTART_JOURNEY_PASS"
+    ],
+    "installed-crash.log": [
+      "FIRST_USE_INVALID_IMPORT_RECOVERY_PASS",
+      "PROTOCOL_DRAFT_ELECTRON_CLOSE_CANCEL_PASS grpc dialog-response-adapter",
+      "PROTOCOL_DRAFT_ELECTRON_CLOSE_CANCEL_PASS socketio dialog-response-adapter",
+      "DOWNLOADED_DESKTOP_CRASH_JOURNEY_PASS",
+      "PACKAGED_DESKTOP_CRASH_JOURNEY_PASS"
+    ],
+    "installed-tray.log": [
+      "WINDOWS_NOTIFICATION_ICON_REOPEN_PASS",
+      "DESKTOP_TRAY_PASS"
+    ],
+    "ui-smoke-final.log": [
+      "AGENT_REGISTER_LOGIN_BROWSER_PASS returned-data-login",
+      "AGENT_REGISTER_LOGIN_BROWSER_PASS failure-stops-before-login",
+      "PLAN_HISTORY_REFRESH_HELD_BROWSER_PASS real-GET/tab-return/handler-settled/no-hidden-adoption/disabled-no-duplicate",
+      "PLAN_HISTORY_REFRESH_FOCUS_BROWSER_PASS stable-export-focus/record-open",
+      "PLAN_HISTORY_REFRESH_BROWSER_PASS register-login GUI-before-MCP/draft/CAS/export/no-replay",
+      "PLAN_HISTORY_REFRESH_HELD_BROWSER_PASS real-GET/tab-return/handler-settled/no-hidden-adoption/disabled-no-duplicate",
+      "PLAN_HISTORY_REFRESH_FOCUS_BROWSER_PASS stable-export-focus/record-open",
+      "PLAN_HISTORY_REFRESH_BROWSER_PASS failure-stop GUI-before-MCP/draft/CAS/export/no-replay",
+      "GUI_PROTOCOL_SESSION_LIFECYCLE_PASS",
+      "PROTOCOL_DRAFT_UNLOAD_BROWSER_PASS #grpc-name",
+      "GRPC_UNARY_BROWSER_PASS proto/save/reload/unary/error/cancel/reflection/stream-rejection/runtime-isolation/stale-schema",
+      "GRPC_STREAM_BROWSER_PASS server/client/bidi/half-close/cancel/record/unknown-no-replay/reload-recovery/runtime-isolation",
+      "PROTOCOL_DRAFT_UNLOAD_BROWSER_PASS #socketio-name",
+      "SOCKETIO_INCOMING_ACK_BROWSER_PASS explicit-response/local-receipt/no-replay",
+      "PROTOCOL_HISTORY_FILTER_BROWSER_PASS loaded-records/no-network/stable-identity",
+      "PROTOCOL_HISTORY_EXPORT_BROWSER_PASS exact-record/explicit-download/no-replay",
+      "PROTOCOL_HISTORY_BROWSER_PASS saved-evidence/read-only/full-detail",
+      "SOCKETIO_BROWSER_PASS definition/save/reload/connect/receive/ack/unknown-no-replay/reload-recovery/stop-record/runtime-isolation/stale-list",
+      "GUI_SCOPED_EXPORT_FORMAT_PASS apipost",
+      "GUI_SCOPED_EXPORT_FORMAT_PASS apipost-directory",
+      "GUI_SCOPED_EXPORT_FORMAT_PASS postman-collection-v2.1",
+      "GUI_SCOPED_EXPORT_OWNERSHIP_PASS",
+      "GUI_PREVIEW_DICTIONARY_PASS",
+      "GUI_PREVIEW_ERROR_CODES_PASS",
+      "PREVIEW_DRAFT_OWNERSHIP_UI_PASS",
+      "GUI_IMPORT_RESPONSE_OWNERSHIP_PASS",
+      "GUI_GENERATED_BODY_OWNERSHIP_PASS",
+      "GUI_CASE_WRITE_OWNERSHIP_PASS",
+      "GUI_PROJECT_DRAFT_SAVE_PASS",
+      "GUI_PROJECT_SAVE_CONFLICT_BROWSER_PASS real-owner-CAS/cancel-retains/explicit-discard-GET/explicit-save/zero-peer-hits",
+      "GUI_VISUAL_PLAN_MULTILINE_LOSSLESS_PASS",
+      "GUI_VISUAL_PLAN_STRUCTURE_PASS",
+      "GUI_EXECUTION_WRITE_OWNERSHIP_PASS",
+      "UI_SMOKE_PASS"
+    ],
+    "grpc-metadata-en-browser.log": [
+      "GRPC_METADATA_UI_PASS"
+    ],
+    "grpc-metadata-en-desktop.log": [
+      "DESKTOP_GRPC_METADATA_UI_PASS"
+    ]
+  }
+}

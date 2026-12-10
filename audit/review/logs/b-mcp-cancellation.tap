@@ -1,0 +1,275 @@
+TAP version 13
+# Subtest: immediate project fence aborts stateful execution before owner publication can finish
+ok 1 - immediate project fence aborts stateful execution before owner publication can finish
+  ---
+  duration_ms: 641.6604
+  type: 'test'
+  ...
+# Subtest: immediate project fence aborts stateless execution before owner publication can finish
+ok 2 - immediate project fence aborts stateless execution before owner publication can finish
+  ---
+  duration_ms: 592.4839
+  type: 'test'
+  ...
+# Subtest: official SDK cancellation stays session-scoped and persists server-side terminal evidence
+ok 3 - official SDK cancellation stays session-scoped and persists server-side terminal evidence
+  ---
+  duration_ms: 4028.0308
+  type: 'test'
+  ...
+# Subtest: owner execution revocation stops a stateless flow before its next request
+ok 4 - owner execution revocation stops a stateless flow before its next request
+  ---
+  duration_ms: 375.7673
+  type: 'test'
+  ...
+# {"seen":["/held"],"statuses":["cancelled"],"responseCode":-32000}
+# Subtest: owner project removal aborts an admitted stateless execution
+ok 5 - owner project removal aborts an admitted stateless execution
+  ---
+  duration_ms: 312.9874
+  type: 'test'
+  ...
+# Subtest: owner disable aborts an admitted stateless execution
+ok 6 - owner disable aborts an admitted stateless execution
+  ---
+  duration_ms: 265.0337
+  type: 'test'
+  ...
+# Subtest: owner rotation aborts an admitted stateless execution
+ok 7 - owner rotation aborts an admitted stateless execution
+  ---
+  duration_ms: 266.1138
+  type: 'test'
+  ...
+# Subtest: same stateless request IDs remain independent and cancellation notifications cannot claim them
+ok 8 - same stateless request IDs remain independent and cancellation notifications cannot claim them
+  ---
+  duration_ms: 579.7222
+  type: 'test'
+  ...
+# Subtest: rejected stateless dispatches release transient ownership and ID-less calls start no work
+ok 9 - rejected stateless dispatches release transient ownership and ID-less calls start no work
+  ---
+  duration_ms: 1167.4254
+  type: 'test'
+  ...
+# Subtest: server close aborts stateless work and waits for its cancelled history
+ok 10 - server close aborts stateless work and waits for its cancelled history
+  ---
+  duration_ms: 3245.5255
+  type: 'test'
+  ...
+# Subtest: revocation after confirmed history persistence does not rewrite completed effects
+ok 11 - revocation after confirmed history persistence does not rewrite completed effects
+  ---
+  duration_ms: 291.0909
+  type: 'test'
+  ...
+# Subtest: root close cancels stateless execution while retaining protocol persistence drain
+ok 12 - root close cancels stateless execution while retaining protocol persistence drain
+  ---
+  duration_ms: 3429.9805
+  type: 'test'
+  ...
+# Subtest: official SDK stdio cancels one concurrent plan while preserving shared debug state and grants
+ok 13 - official SDK stdio cancels one concurrent plan while preserving shared debug state and grants
+  ---
+  duration_ms: 3416.2977
+  type: 'test'
+  ...
+# Subtest: raw stdio EOF cancels a live HTTP plan, saves terminal evidence and exits cleanly
+ok 14 - raw stdio EOF cancels a live HTTP plan, saves terminal evidence and exits cleanly
+  ---
+  duration_ms: 1229.433
+  type: 'test'
+  ...
+# Subtest: stdio cancellation remains available with ten occupied tool slots and all runs retain evidence
+ok 15 - stdio cancellation remains available with ten occupied tool slots and all runs retain evidence
+  ---
+  duration_ms: 3382.3732
+  type: 'test'
+  ...
+# Subtest: stdio cancelled execution exposes real disk save failure without replay and recovery retains its result
+ok 16 - stdio cancelled execution exposes real disk save failure without replay and recovery retains its result
+  ---
+  duration_ms: 1164.6805
+  type: 'test'
+  ...
+# Subtest: stdio entrypoint starts through a symlinked directory
+ok 17 - stdio entrypoint starts through a symlinked directory
+  ---
+  duration_ms: 930.8539
+  type: 'test'
+  ...
+# Subtest: stdio native aliases cancel API/flow and isolate newly created project grants across restart
+ok 18 - stdio native aliases cancel API/flow and isolate newly created project grants across restart
+  ---
+  duration_ms: 2639.8415
+  type: 'test'
+  ...
+# Subtest: official SDK stdio accepts invalid-ID errors, never dispatches them, and preserves valid duplicate IDs
+ok 19 - official SDK stdio accepts invalid-ID errors, never dispatches them, and preserves valid duplicate IDs
+  ---
+  duration_ms: 1208.8762
+  type: 'test'
+  ...
+# Subtest: real stdio parse and schema errors are accepted by official SDK framing and do not dispatch tools
+ok 20 - real stdio parse and schema errors are accepted by official SDK framing and do not dispatch tools
+  ---
+  duration_ms: 1176.5481
+  type: 'test'
+  ...
+# Subtest: stdio omits uncorrelatable IDs and distinguishes JSON parse from schema failures
+ok 21 - stdio omits uncorrelatable IDs and distinguishes JSON parse from schema failures
+  ---
+  duration_ms: 40.2457
+  type: 'test'
+  ...
+# Subtest: stdio preserves legal zero/empty/boundary IDs on duplicate errors without exhausting valid work
+ok 22 - stdio preserves legal zero/empty/boundary IDs on duplicate errors without exhausting valid work
+  ---
+  duration_ms: 1.9598
+  type: 'test'
+  ...
+# Subtest: stdio tool concurrency errors remain correlated and do not block unrelated ping
+ok 23 - stdio tool concurrency errors remain correlated and do not block unrelated ping
+  ---
+  duration_ms: 1.1641
+  type: 'test'
+  ...
+# Subtest: stdio session request quota errors preserve valid IDs and invalid requests consume no quota
+ok 24 - stdio session request quota errors preserve valid IDs and invalid requests consume no quota
+  ---
+  duration_ms: 51.2599
+  type: 'test'
+  ...
+# Subtest: stdio cancellation handles numeric zero and empty IDs without blocking input
+ok 25 - stdio cancellation handles numeric zero and empty IDs without blocking input
+  ---
+  duration_ms: 17.1264
+  type: 'test'
+  ...
+# Subtest: stdio EOF aborts pending execution and waits for handler evidence before returning
+ok 26 - stdio EOF aborts pending execution and waits for handler evidence before returning
+  ---
+  duration_ms: 21.4461
+  type: 'test'
+  ...
+# Subtest: stdio rejects oversized unframed input and caps all pending handlers
+ok 27 - stdio rejects oversized unframed input and caps all pending handlers
+  ---
+  duration_ms: 1.7057
+  type: 'test'
+  ...
+# Subtest: bounded stdio writer settles on EPIPE/close and timeout instead of waiting forever for drain
+ok 28 - bounded stdio writer settles on EPIPE/close and timeout instead of waiting forever for drain
+  ---
+  duration_ms: 30.9237
+  type: 'test'
+  ...
+# Subtest: stdio output frame and aggregate queue limits are separate and bounded
+ok 29 - stdio output frame and aggregate queue limits are separate and bounded
+  ---
+  duration_ms: 0.5504
+  type: 'test'
+  ...
+# Subtest: stdio activity finalization failure emits only one error response
+ok 30 - stdio activity finalization failure emits only one error response
+  ---
+  duration_ms: 21.4316
+  type: 'test'
+  ...
+# Subtest: stdio input close without end aborts and settles, including already destroyed inputs
+ok 31 - stdio input close without end aborts and settles, including already destroyed inputs
+  ---
+  duration_ms: 0.6043
+  type: 'test'
+  ...
+# Subtest: queued stdio replies recheck cancellation before writing a frame
+ok 32 - queued stdio replies recheck cancellation before writing a frame
+  ---
+  duration_ms: 31.0375
+  type: 'test'
+  ...
+# Subtest: owner queued pre/post scope saves honor cancellation before transaction admission and retain readable terminal evidence
+ok 33 - owner queued pre/post scope saves honor cancellation before transaction admission and retain readable terminal evidence
+  ---
+  duration_ms: 3266.7215
+  type: 'test'
+  ...
+# Subtest: http queued pre/post scope saves honor cancellation before transaction admission and retain readable terminal evidence
+ok 34 - http queued pre/post scope saves honor cancellation before transaction admission and retain readable terminal evidence
+  ---
+  duration_ms: 3275.7134
+  type: 'test'
+  ...
+# Subtest: stdio queued pre/post scope saves honor cancellation before transaction admission and retain readable terminal evidence
+ok 35 - stdio queued pre/post scope saves honor cancellation before transaction admission and retain readable terminal evidence
+  ---
+  duration_ms: 3850.9003
+  type: 'test'
+  ...
+# Subtest: stateless pre/post scope saves reject admission after confirmed owner revocation and retain readable terminal evidence
+ok 36 - stateless pre/post scope saves reject admission after confirmed owner revocation and retain readable terminal evidence
+  ---
+  duration_ms: 2820.4624
+  type: 'test'
+  ...
+# Subtest: confirmed real Store scope commit remains acknowledged when abort arrives before caller continuation
+ok 37 - confirmed real Store scope commit remains acknowledged when abort arrives before caller continuation
+  ---
+  duration_ms: 167.6112
+  type: 'test'
+  ...
+# Subtest: root cancellation after admitted scope transaction preserves genuine unknown outcome and completed response without replay
+ok 38 - root cancellation after admitted scope transaction preserves genuine unknown outcome and completed response without replay
+  ---
+  duration_ms: 1791.5042
+  type: 'test'
+  ...
+# Subtest: edited and archived in-flight plan retains cancelled frozen evidence across restart and explicit MCP reauthorization
+ok 39 - edited and archived in-flight plan retains cancelled frozen evidence across restart and explicit MCP reauthorization
+  ---
+  duration_ms: 3542.1095
+  type: 'test'
+  ...
+# Subtest: scope persistence cancellation rejects after an awaited read before saving
+ok 40 - scope persistence cancellation rejects after an awaited read before saving
+  ---
+  duration_ms: 1.2212
+  type: 'test'
+  ...
+# Subtest: scope persistence cancellation does not retry an earlier conflicting save
+ok 41 - scope persistence cancellation does not retry an earlier conflicting save
+  ---
+  duration_ms: 0.3778
+  type: 'test'
+  ...
+# Subtest: scope persistence forwards the exact signal through a blocked save and cannot acknowledge a rejected admission
+ok 42 - scope persistence forwards the exact signal through a blocked save and cannot acknowledge a rejected admission
+  ---
+  duration_ms: 0.6215
+  type: 'test'
+  ...
+# Subtest: scope persistence preserves a confirmed save even when cancellation arrives before acknowledgment returns
+ok 43 - scope persistence preserves a confirmed save even when cancellation arrives before acknowledgment returns
+  ---
+  duration_ms: 0.4399
+  type: 'test'
+  ...
+# Subtest: scope persistence never translates or retries a late storage error as cancellation
+ok 44 - scope persistence never translates or retries a late storage error as cancellation
+  ---
+  duration_ms: 0.5639
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 37018.914

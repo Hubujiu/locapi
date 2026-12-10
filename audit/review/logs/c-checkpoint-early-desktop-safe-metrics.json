@@ -1,0 +1,130 @@
+{
+  "exactRawSHA256": "e50758e9ba7ed71d9a8957e222607eefdfe7fad91a1e18f9f6f9332495d9f55d",
+  "scopedLines": {
+    "293": {
+      "fields": [],
+      "exactScopedTokens": [
+        "PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+      ]
+    },
+    "313": {
+      "fields": [],
+      "exactScopedTokens": [
+        "PACKAGED_DESKTOP_SHUTDOWN_PASS"
+      ]
+    },
+    "327": {
+      "fields": [
+        [
+          "activityBudgetMs",
+          "250"
+        ],
+        [
+          "CPUUs",
+          "7873"
+        ],
+        [
+          "CPUUs",
+          "113"
+        ],
+        [
+          "userScriptCPUUs",
+          "78418"
+        ],
+        [
+          "promiseStateCPUUs",
+          "48"
+        ],
+        [
+          "userScriptMs",
+          "373"
+        ],
+        [
+          "promiseStateMs",
+          "0"
+        ],
+        [
+          "activityOperation",
+          "promise-state"
+        ],
+        [
+          "lastWorkerStage",
+          "script"
+        ],
+        [
+          "elapsedMs",
+          "981"
+        ],
+        [
+          "boundedFieldContext",
+          "\"userScriptCPUUs\":78418"
+        ],
+        [
+          "boundedFieldContext",
+          "activityOperation\":\"promise-state\""
+        ]
+      ],
+      "exactScopedTokens": [
+        "DESKTOP_ORIGINAL_SCRIPT_FAILURE",
+        "78418",
+        "promise-state"
+      ]
+    },
+    "458": {
+      "fields": [
+        [
+          "activityBudgetMs",
+          "250"
+        ],
+        [
+          "CPUUs",
+          "7873"
+        ],
+        [
+          "CPUUs",
+          "113"
+        ],
+        [
+          "userScriptCPUUs",
+          "78418"
+        ],
+        [
+          "promiseStateCPUUs",
+          "48"
+        ],
+        [
+          "userScriptMs",
+          "373"
+        ],
+        [
+          "promiseStateMs",
+          "0"
+        ],
+        [
+          "activityOperation",
+          "promise-state"
+        ],
+        [
+          "lastWorkerStage",
+          "script"
+        ],
+        [
+          "elapsedMs",
+          "981"
+        ],
+        [
+          "boundedFieldContext",
+          "\"userScriptCPUUs\":78418"
+        ],
+        [
+          "boundedFieldContext",
+          "activityOperation\":\"promise-state\""
+        ]
+      ],
+      "exactScopedTokens": [
+        "78418",
+        "promise-state"
+      ]
+    }
+  }
+}

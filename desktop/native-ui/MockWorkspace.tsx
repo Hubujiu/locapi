@@ -72,10 +72,12 @@ const card = () => ({
 });
 const cardHeader = () => ({
   ...row,
+  flexWrap: "wrap" as const,
   backgroundColor: colors().subtle,
   paddingHorizontal: 8,
+  paddingVertical: 3,
   gap: 6,
-  height: 37,
+  minHeight: 37,
 });
 
 function BranchBadge(p: { kind: "if" | "else if" | "else" | "默认"; dark: boolean }) {
@@ -491,7 +493,7 @@ export function MockWorkspace(p: { w: Workspace }) {
         response={value()}
         priority={priority()}
         authored={authored()}
-        compact={width() < 550}
+        compact={width() < 760}
         change={change}
         editResponse={(response, current, tab) =>
           editResponse(response, current, tab, change)
@@ -1022,7 +1024,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                     ["path", "仅使用接口路径"],
                   ])}
                   change={(address) => edit({ address })}
-                  style={{ width: 169, height: 33 }}
+                  style={{ minWidth: 169, maxWidth: "55%", height: 33 }}
                 />
               </Setting>
               <Button

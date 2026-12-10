@@ -1,0 +1,184 @@
+TAP version 13
+# Subtest: AND filters full saved content without mutation, including unknown evidence
+ok 1 - AND filters full saved content without mutation, including unknown evidence
+  ---
+  duration_ms: 1.2175
+  type: 'test'
+  ...
+# Subtest: empty and unknown types/states stay honest
+ok 2 - empty and unknown types/states stay honest
+  ---
+  duration_ms: 0.1303
+  type: 'test'
+  ...
+# Subtest: session state is explicitly labeled, not fabricated business success
+ok 3 - session state is explicitly labeled, not fabricated business success
+  ---
+  duration_ms: 0.8008
+  type: 'test'
+  ...
+# Subtest: script form collections preserve duplicate text values, disabled rows, live entries and detached arrays
+ok 4 - script form collections preserve duplicate text values, disabled rows, live entries and detached arrays
+  ---
+  duration_ms: 1043.0624
+  type: 'test'
+  ...
+# Subtest: form updates reject unsupported data and preserve valid state atomically
+ok 5 - form updates reject unsupported data and preserve valid state atomically
+  ---
+  duration_ms: 502.1756
+  type: 'test'
+  ...
+# Subtest: existing uploaded file references remain opaque and cannot be overwritten by text upsert
+ok 6 - existing uploaded file references remain opaque and cannot be overwritten by text upsert
+  ---
+  duration_ms: 444.5079
+  type: 'test'
+  ...
+# Subtest: form lists enforce entry and aggregate UTF-8 budgets without resetting shared-stage state
+ok 7 - form lists enforce entry and aggregate UTF-8 budgets without resetting shared-stage state
+  ---
+  duration_ms: 1588.1309
+  type: 'test'
+  ...
+# Subtest: form byte boundaries and replacing a body invalidate old collections without losing new data
+ok 8 - form byte boundaries and replacing a body invalidate old collections without losing new data
+  ---
+  duration_ms: 398.5796
+  type: 'test'
+  ...
+# Subtest: scripted urlencoded and multipart forms execute as real HTTP including the unchanged selected upload
+ok 9 - scripted urlencoded and multipart forms execute as real HTTP including the unchanged selected upload
+  ---
+  duration_ms: 964.0217
+  type: 'test'
+  ...
+# Subtest: live form entries retain identity through upsert, reject stale writes and validate metadata atomically
+ok 10 - live form entries retain identity through upsert, reject stale writes and validate metadata atomically
+  ---
+  duration_ms: 351.9578
+  type: 'test'
+  ...
+# Subtest: form updates reject hidden unknown fields without partial changes
+ok 11 - form updates reject hidden unknown fields without partial changes
+  ---
+  duration_ms: 723.8184
+  type: 'test'
+  ...
+# Subtest: form collection iterators keep live entries, context, snapshots and mode invalidation
+ok 12 - form collection iterators keep live entries, context, snapshots and mode invalidation
+  ---
+  duration_ms: 743.2604
+  type: 'test'
+  ...
+# Subtest: form membership, index and removal use live identity without removing sibling duplicates
+ok 13 - form membership, index and removal use live identity without removing sibling duplicates
+  ---
+  duration_ms: 732.6221
+  type: 'test'
+  ...
+# Subtest: Header one/all/idx/each return bounded live entries with case-insensitive lookup
+ok 14 - Header one/all/idx/each return bounded live entries with case-insensitive lookup
+  ---
+  duration_ms: 543.8717
+  type: 'test'
+  ...
+# Subtest: Header live updates are atomic and removed entries cannot mutate replacements
+ok 15 - Header live updates are atomic and removed entries cannot mutate replacements
+  ---
+  duration_ms: 453.6049
+  type: 'test'
+  ...
+# Subtest: live Header changes reach HTTP without changing saved request definitions
+ok 16 - live Header changes reach HTTP without changing saved request definitions
+  ---
+  duration_ms: 760.0335
+  type: 'test'
+  ...
+# Subtest: Header readers include disabled members and retain duplicate/case options without exposing mutable snapshots
+ok 17 - Header readers include disabled members and retain duplicate/case options without exposing mutable snapshots
+  ---
+  duration_ms: 426.8314
+  type: 'test'
+  ...
+# Subtest: Header object output keeps an existing prototype-like name as literal data
+ok 18 - Header object output keeps an existing prototype-like name as literal data
+  ---
+  duration_ms: 398.4038
+  type: 'test'
+  ...
+# Subtest: Header iterators honor context, early stop, live identity and explicit reduction
+ok 19 - Header iterators honor context, early stop, live identity and explicit reduction
+  ---
+  duration_ms: 378.5257
+  type: 'test'
+  ...
+# Subtest: Header iterator snapshot excludes additions and callback errors remain failures
+ok 20 - Header iterator snapshot excludes additions and callback errors remain failures
+  ---
+  duration_ms: 781.2129
+  type: 'test'
+  ...
+# Subtest: Header upsert edits only the last duplicate in place and preserves disabled state
+ok 21 - Header upsert edits only the last duplicate in place and preserves disabled state
+  ---
+  duration_ms: 383.3144
+  type: 'test'
+  ...
+# Subtest: Header removal accepts member identity or bounded predicate and indexOf chooses last duplicate
+ok 22 - Header removal accepts member identity or bounded predicate and indexOf chooses last duplicate
+  ---
+  duration_ms: 379.3178
+  type: 'test'
+  ...
+# Subtest: Header add preserves bounded descriptions and rejects invalid additions atomically
+ok 23 - Header add preserves bounded descriptions and rejects invalid additions atomically
+  ---
+  duration_ms: 369.5259
+  type: 'test'
+  ...
+# Subtest: getHeaders preserves duplicates and disabled rows with explicit case and enabled options
+ok 24 - getHeaders preserves duplicates and disabled rows with explicit case and enabled options
+  ---
+  duration_ms: 534.5183
+  type: 'test'
+  ...
+# Subtest: getHeaders rejects unknown/nonboolean options and unbounded output without mutating input
+ok 25 - getHeaders rejects unknown/nonboolean options and unbounded output without mutating input
+  ---
+  duration_ms: 1429.5133
+  type: 'test'
+  ...
+# Subtest: one held local SSE GET closes after the exact cancel, read-only history resolves only its owner
+ok 26 - one held local SSE GET closes after the exact cancel, read-only history resolves only its owner
+  ---
+  duration_ms: 432.7069
+  type: 'test'
+  ...
+# Subtest: variable definitions preserve independent initial value and description when current values change
+ok 27 - variable definitions preserve independent initial value and description when current values change
+  ---
+  duration_ms: 3.1963
+  type: 'test'
+  ...
+# Subtest: invalid variable-definition updates are atomic and do not silently accept ambiguous values
+ok 28 - invalid variable-definition updates are atomic and do not silently accept ambiguous values
+  ---
+  duration_ms: 0.607
+  type: 'test'
+  ...
+# Subtest: variable rows retain typed initial values, distinguish missing current values, and reject duplicate names
+ok 29 - variable rows retain typed initial values, distinguish missing current values, and reject duplicate names
+  ---
+  duration_ms: 0.8163
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8006.1613

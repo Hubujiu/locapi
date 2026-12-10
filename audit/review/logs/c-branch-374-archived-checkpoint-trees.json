@@ -1,0 +1,170 @@
+{
+  "checkpoints": {
+    "9040": {
+      "sha": "5bdbf759036be0ddc7613f0e3226cc549a5da55c",
+      "base": "3875f89be57bc6cc0c9cb8c0708773b7799bcf13",
+      "trackedFiles": [
+        ".github/workflows/ci.yml",
+        "docs/ADR-CORE-SEVEN-SHARDS.md",
+        "docs/ADR-GRPC-BACKEND.md",
+        "docs/ADR-LOAD-CALLER-DISCONNECT.md",
+        "docs/ADR-REQUEST-CODE-GENERATION.md",
+        "package-lock.json",
+        "package.json",
+        "src/core.mjs",
+        "src/grpc-request-example.mjs",
+        "src/grpc-schema.mjs",
+        "src/mcp.mjs",
+        "src/request-code-generation.mjs",
+        "src/server.mjs",
+        "tests/core-test-sharding.test.mjs",
+        "tests/grpc-plan-scripts-root-workflow.test.mjs",
+        "tests/grpc-reflection.test.mjs",
+        "tests/grpc-request-example.test.mjs",
+        "tests/load-client-disconnect.test.mjs",
+        "tests/mcp-expanded.test.mjs",
+        "tests/native-pick-xml-entrypoints.test.mjs",
+        "tests/request-code-generation.test.mjs"
+      ],
+      "nonMergeCherry": [
+        "- 5bdbf759036be0ddc7613f0e3226cc549a5da55c"
+      ],
+      "isAncestor": false
+    },
+    "9480": {
+      "sha": "72f27d678de00ae11e917ad36a5585de77db6023",
+      "base": "5e1354b1b5a4885a7c66a734a8a67f044412a572",
+      "trackedFiles": [
+        "docs/ADR-SQLITE-PROCESS-DIAGNOSTICS.md",
+        "src/database-execution-worker.mjs",
+        "src/database-process-entry.mjs",
+        "src/database-process.mjs",
+        "src/database.mjs",
+        "src/server.mjs",
+        "src/sqlite-operation-progress.mjs",
+        "src/sqlite-process-diagnostics.mjs",
+        "tests/desktop-smoke.mjs",
+        "tests/helpers/sqlite-phase-diagnostics.mjs",
+        "tests/sqlite-diagnostics.test.mjs",
+        "tests/sqlite-operation-progress-pure.test.mjs",
+        "tests/sqlite-operation-progress.test.mjs",
+        "tests/sqlite-phase-diagnostics.test.mjs",
+        "tests/sqlite-process.test.mjs"
+      ],
+      "nonMergeCherry": [],
+      "isAncestor": false
+    },
+    "9555": {
+      "sha": "aa75ff6a2a5968ceb4065a05e0fc6bdfc5ce012d",
+      "base": "dac552cb26cd9c44e4f647ad0444841dff55fb08",
+      "trackedFiles": [
+        "docs/STORE-RESTORE-INTEGRATION-AUDIT.md"
+      ],
+      "nonMergeCherry": [],
+      "isAncestor": true
+    },
+    "9593": {
+      "sha": "12e8a961c4c1d1d7f1e9a86c991c03a4fa251013",
+      "base": "82336c421e9702b258228c2cdfd95197c1eb8125",
+      "trackedFiles": [
+        "docs/ADR-PROJECT-COMMIT-OUTCOMES.md",
+        "src/runtime.mjs",
+        "src/server.mjs",
+        "tests/project-missing-file-http.test.mjs",
+        "tests/project-missing-files.test.mjs",
+        "tests/project-record-ids.test.mjs",
+        "tests/socketio-plan.test.mjs",
+        "tests/socketio-polling.test.mjs",
+        "tests/socketio.test.mjs"
+      ],
+      "nonMergeCherry": [
+        "+ bdbb754b5594a15e088b156cdf60281a2412740a",
+        "+ 1f5fa25f9c1667da536ac32bea0d4e86648b03e5",
+        "+ e8719f7922c8f928be43cb7af7736fc439effab3",
+        "+ 4ee015bb339882c846e68ca2dc591b94edc44784",
+        "- 12e8a961c4c1d1d7f1e9a86c991c03a4fa251013"
+      ],
+      "isAncestor": false
+    },
+    "9429": {
+      "sha": "023fdd27f2e89bf12f01acd7d285ff8b6575e9cd",
+      "base": "b2d8b26054fb4149dff2e32ac60ebcd2ecbe72c3",
+      "trackedFiles": [
+        ".gitattributes",
+        "docs/ADR-SCRIPT-MOCK-TEMPLATES.md",
+        "src/vendor/script-mock-library.js",
+        "src/vendor/script-mock-library.json",
+        "tests/script-mock-artifact.test.mjs",
+        "tests/script-mock-pure.test.mjs"
+      ],
+      "nonMergeCherry": [],
+      "isAncestor": true
+    },
+    "9632": {
+      "sha": "a423f480b1c52f40c7e7669a2b0ada6a77ac0eee",
+      "base": "05c8f5834285b0dce866f4b8703fc4d7ba63c94e",
+      "trackedFiles": [
+        ".gitattributes",
+        ".github/workflows/ci.yml",
+        "experiments/trusted-bytecode/README.md",
+        "experiments/trusted-bytecode/artifacts/BUNDLE-LICENSES.txt",
+        "experiments/trusted-bytecode/artifacts/ENGINE-LICENSE.txt",
+        "experiments/trusted-bytecode/artifacts/allocating.bytecode.b64",
+        "experiments/trusted-bytecode/artifacts/build-receipt.json",
+        "experiments/trusted-bytecode/artifacts/callable.bytecode.b64",
+        "experiments/trusted-bytecode/artifacts/engine.json",
+        "experiments/trusted-bytecode/artifacts/engine.mjs",
+        "experiments/trusted-bytecode/artifacts/engine.wasm.b64",
+        "experiments/trusted-bytecode/artifacts/fixture.bytecode.b64",
+        "experiments/trusted-bytecode/artifacts/libraries.bytecode.b64",
+        "experiments/trusted-bytecode/artifacts/library-prelude.bytecode.b64",
+        "experiments/trusted-bytecode/artifacts/looping.bytecode.b64",
+        "experiments/trusted-bytecode/artifacts/manifest.json",
+        "experiments/trusted-bytecode/artifacts/schema-private.bytecode.b64",
+        "experiments/trusted-bytecode/artifacts/schema.bytecode.b64",
+        "experiments/trusted-bytecode/artifacts/throwing.bytecode.b64",
+        "experiments/trusted-bytecode/bridge-export.test.mjs",
+        "experiments/trusted-bytecode/bridge.c",
+        "experiments/trusted-bytecode/budget.mjs",
+        "experiments/trusted-bytecode/build-bundles.mjs",
+        "experiments/trusted-bytecode/build-inputs.mjs",
+        "experiments/trusted-bytecode/build-inputs.test.mjs",
+        "experiments/trusted-bytecode/build-runtime.mjs",
+        "experiments/trusted-bytecode/catalog.mjs",
+        "experiments/trusted-bytecode/engine.mjs",
+        "experiments/trusted-bytecode/evidence/ci-40441315553.json",
+        "experiments/trusted-bytecode/evidence/first-builder-failure.txt",
+        "experiments/trusted-bytecode/evidence/first-runtime-test-failure.txt",
+        "experiments/trusted-bytecode/evidence/lazy-source-13mib-oom.md",
+        "experiments/trusted-bytecode/evidence/lifecycle-review-finding.md",
+        "experiments/trusted-bytecode/integrity.mjs",
+        "experiments/trusted-bytecode/lazy-fixture.mjs",
+        "experiments/trusted-bytecode/lazy-schema.mjs",
+        "experiments/trusted-bytecode/lazy-schema.test.mjs",
+        "experiments/trusted-bytecode/library-prelude.js",
+        "experiments/trusted-bytecode/measure.mjs",
+        "experiments/trusted-bytecode/measurements/2026-10-27-linux-x64-initial.json",
+        "experiments/trusted-bytecode/measurements/2026-10-27-linux-x64-lifecycle.json",
+        "experiments/trusted-bytecode/measurements/2026-10-27-linux-x64.json",
+        "experiments/trusted-bytecode/outcome.mjs",
+        "experiments/trusted-bytecode/outcome.test.mjs",
+        "experiments/trusted-bytecode/ownership.mjs",
+        "experiments/trusted-bytecode/ownership.test.mjs",
+        "experiments/trusted-bytecode/pins.mjs",
+        "experiments/trusted-bytecode/prototype.test.mjs",
+        "experiments/trusted-bytecode/runtime.mjs",
+        "experiments/trusted-bytecode/worker.mjs"
+      ],
+      "nonMergeCherry": [
+        "+ da78789703257b80009fe9910c0f5fee1b8d2052",
+        "+ 4f07c6cea45eb1de11ff63664f5d55f40f042533",
+        "+ 5db7bb5fc875be1bc2c48ed1c3071d3fd46fa369",
+        "+ 468691dc04db7a15ef013989130fb440efe65e1c",
+        "+ a423f480b1c52f40c7e7669a2b0ada6a77ac0eee"
+      ],
+      "isAncestor": false
+    }
+  },
+  "frozenCandidate": "2532d67136fbc89000ecaf079f826ed229600e86",
+  "experimentSourceAbsentFromCandidate": true
+}

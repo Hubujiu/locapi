@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: owned loopback callback signs both exchanges, hides secrets, and consumes owner result once without saving
+ok 1 - owned loopback callback signs both exchanges, hides secrets, and consumes owner result once without saving
+  ---
+  duration_ms: 70.9876
+  type: 'test'
+  ...
+# Subtest: malformed, duplicate, mismatched and wrong-method callbacks do no exchange and leave valid flow pending
+ok 2 - malformed, duplicate, mismatched and wrong-method callbacks do no exchange and leave valid flow pending
+  ---
+  duration_ms: 31.5897
+  type: 'test'
+  ...
+# Subtest: flow isolation, explicit cancellation and replay do not modify independent projects
+ok 3 - flow isolation, explicit cancellation and replay do not modify independent projects
+  ---
+  duration_ms: 141.0866
+  type: 'test'
+  ...
+# Subtest: management endpoints retain local-token, Host and Origin checks; callback never accepts a foreign absolute target
+ok 4 - management endpoints retain local-token, Host and Origin checks; callback never accepts a foreign absolute target
+  ---
+  duration_ms: 23.4442
+  type: 'test'
+  ...
+# Subtest: strict callback mode and owned origin validation reject before provider I/O; omitted mode stays OOB
+ok 5 - strict callback mode and owned origin validation reject before provider I/O; omitted mode stays OOB
+  ---
+  duration_ms: 14.8768
+  type: 'test'
+  ...
+# Subtest: concurrent callback replay issues one token POST; provider failure is fixed/redacted and consumes callback
+ok 6 - concurrent callback replay issues one token POST; provider failure is fixed/redacted and consumes callback
+  ---
+  duration_ms: 28.2238
+  type: 'test'
+  ...
+# Subtest: cancel aborts the actual pending token socket and late provider completion cannot restore flow
+ok 7 - cancel aborts the actual pending token socket and late provider completion cannot restore flow
+  ---
+  duration_ms: 39.2325
+  type: 'test'
+  ...
+# Subtest: callback disconnect aborts its owned provider request but unrelated flow still completes
+ok 8 - callback disconnect aborts its owned provider request but unrelated flow still completes
+  ---
+  duration_ms: 44.5353
+  type: 'test'
+  ...
+# Subtest: owner request-token disconnect and server shutdown close provider sockets and prevent late start
+ok 9 - owner request-token disconnect and server shutdown close provider sockets and prevent late start
+  ---
+  duration_ms: 3046.1598
+  type: 'test'
+  ...
+# Subtest: expiry, capacity and closed manager discard temporary/result state; fresh manager cannot resume flow
+ok 10 - expiry, capacity and closed manager discard temporary/result state; fresh manager cannot resume flow
+  ---
+  duration_ms: 21.5139
+  type: 'test'
+  ...
+# Subtest: request-token errors release capacity and never permit an unconfirmed callback
+ok 11 - request-token errors release capacity and never permit an unconfirmed callback
+  ---
+  duration_ms: 15.2242
+  type: 'test'
+  ...
+# Subtest: expiry during token exchange aborts real transport and cannot resurrect expired state
+ok 12 - expiry during token exchange aborts real transport and cannot resurrect expired state
+  ---
+  duration_ms: 33.6963
+  type: 'test'
+  ...
+# Subtest: server shutdown cancels an inflight callback and restart cannot recover its verifier or result
+ok 13 - server shutdown cancels an inflight callback and restart cannot recover its verifier or result
+  ---
+  duration_ms: 3037.9754
+  type: 'test'
+  ...
+# Subtest: the existing 15 second token-exchange deadline is total and closes a held provider socket
+ok 14 - the existing 15 second token-exchange deadline is total and closes a held provider socket
+  ---
+  duration_ms: 15028.9891
+  type: 'test'
+  ...
+# Subtest: cancellation at the completed-transport promise boundary cannot publish or resurrect callback/OOB results
+ok 15 - cancellation at the completed-transport promise boundary cannot publish or resurrect callback/OOB results
+  ---
+  duration_ms: 19.958
+  type: 'test'
+  ...
+# Subtest: OAuth1 RSA matches an independently signed PKCS1v15 golden fixture
+ok 16 - OAuth1 RSA matches an independently signed PKCS1v15 golden fixture
+  ---
+  duration_ms: 3.7249
+  type: 'test'
+  ...
+# Subtest: OAuth1 RSA requires inline RSA private keys and handles encrypted PEM without file reads
+ok 17 - OAuth1 RSA requires inline RSA private keys and handles encrypted PEM without file reads
+  ---
+  duration_ms: 4.2181
+  type: 'test'
+  ...
+# Subtest: the RSA signer measures the inline PEM limit in UTF-8 bytes
+ok 18 - the RSA signer measures the inline PEM limit in UTF-8 bytes
+  ---
+  duration_ms: 1.2919
+  type: 'test'
+  ...
+# Subtest: real HTTP OAuth1 RSA signature validates independently against received query and form
+ok 19 - real HTTP OAuth1 RSA signature validates independently against received query and form
+  ---
+  duration_ms: 20.409
+  type: 'test'
+  ...
+# Subtest: Postman RSA import retains only explicit inline key material
+ok 20 - Postman RSA import retains only explicit inline key material
+  ---
+  duration_ms: 2.8011
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22407.2805

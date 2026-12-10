@@ -1,0 +1,5 @@
+✓ tests\workbench.test.tsx › PostgreSQL write confirmation includes the complete SQL and identifies the scope of the affected-row limit (0ms)
+✓ bundled tests\workbench-fixture.tsx (2316406 B in 286.6 ms)
+✓ tests\workbench.test.tsx › PostgreSQL pending writes lock provider and TLS until the receipt returns (4.7s)
+✓ tests\workbench.test.tsx › PostgreSQL read receipts and failed writes preserve the native provider controls (3.6s)
+✓ 3 tests: 3 passed, 0 failed (8.4s)

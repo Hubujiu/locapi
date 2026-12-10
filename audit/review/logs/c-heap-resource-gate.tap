@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: QuickJS accounts actual allocation size and returns to the same count after free
+ok 1 - QuickJS accounts actual allocation size and returns to the same count after free
+  ---
+  duration_ms: 32.5341
+  type: 'test'
+  ...
+# Subtest: cumulative 16MiB limit rejects ordinary bounded allocations and releases capacity
+ok 2 - cumulative 16MiB limit rejects ordinary bounded allocations and releases capacity
+  ---
+  duration_ms: 30.1728
+  type: 'test'
+  ...
+# Subtest: array growth remains accounted and failed replacement preserves existing values
+ok 3 - array growth remains accounted and failed replacement preserves existing values
+  ---
+  duration_ms: 58.0662
+  type: 'test'
+  ...
+# Subtest: independent instances preserve per-runtime accounting and isolate OOM
+ok 4 - independent instances preserve per-runtime accounting and isolate OOM
+  ---
+  duration_ms: 28.0126
+  type: 'test'
+  ...
+# Subtest: real debug and plan OOM preserve phase commits, history, project isolation and recovery after restart
+ok 5 - real debug and plan OOM preserve phase commits, history, project isolation and recovery after restart
+  ---
+  duration_ms: 3716.7828
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4671.7966

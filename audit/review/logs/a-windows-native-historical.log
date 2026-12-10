@@ -1,0 +1,36 @@
+Historical GitHub Actions API and job console excerpts
+44268567980	25865de0def4919b238ecc77a7cb948210d6596a	1	success
+currently listed artifacts: 0
+44230439530	a44afb8b5c213860d1905d64c3e87c202c5451be	1	failure
+currently listed artifacts: 0
+44227089437	f6b4ca8cc28a342c6301c319dd362194d40a9190	1	failure
+currently listed artifacts: 0
+Job 134681877753
+180:2026-11-18T08:45:42.6256041Z MSI_OPERATION_END {"label":"first-install","startedAt":"2026-11-18T08:43:50.341Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":112281,"finishedAt":"2026-11-18T08:45:42.623Z","logBytes":55418734}
+183:2026-11-18T08:49:57.3276863Z MSI_OPERATION_END {"label":"rollback-probe","startedAt":"2026-11-18T08:46:05.014Z","timeoutMs":420000,"expectedExitCode":1603,"outcome":"passed","profilePreserved":true,"exitCode":1603,"signal":null,"elapsedMs":232310,"finishedAt":"2026-11-18T08:49:57.326Z","logBytes":102737674}
+185:2026-11-18T08:54:46.8298956Z MSI_OPERATION_END {"label":"upgrade","startedAt":"2026-11-18T08:50:25.248Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":261580,"finishedAt":"2026-11-18T08:54:46.828Z","logBytes":97324484}
+187:2026-11-18T08:57:32.2985400Z MSI_OPERATION_END {"label":"uninstall","startedAt":"2026-11-18T08:55:15.284Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":137012,"finishedAt":"2026-11-18T08:57:32.297Z","logBytes":41767800}
+189:2026-11-18T08:59:21.5562463Z MSI_OPERATION_END {"label":"reinstall","startedAt":"2026-11-18T08:57:34.231Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":107324,"finishedAt":"2026-11-18T08:59:21.554Z","logBytes":56010782}
+191:2026-11-18T09:01:55.5891215Z MSI_OPERATION_END {"label":"final-uninstall","startedAt":"2026-11-18T08:59:37.680Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":137907,"finishedAt":"2026-11-18T09:01:55.588Z","logBytes":41767714}
+217:2026-11-18T09:02:03.7817218Z SHA256 digest of uploaded artifact zip is a102e75e2520ae55b533d1005e618a406de8bf170c0dccabd9e30c8cf81dad04
+219:2026-11-18T09:02:04.2786131Z Artifact native-installed-product-evidence.zip successfully finalized. Artifact ID 14412258355
+Job 134681877835
+216:2026-11-18T09:07:06.5200879Z MSI_OPERATION_END {"label":"first-install","startedAt":"2026-11-18T08:44:30.653Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":118680,"finishedAt":"2026-11-18T08:46:29.332Z","logBytes":55976010}
+219:2026-11-18T09:07:06.5204721Z MSI_OPERATION_END {"label":"rollback-probe","startedAt":"2026-11-18T08:47:11.596Z","timeoutMs":420000,"expectedExitCode":1603,"outcome":"passed","profilePreserved":true,"exitCode":1603,"signal":null,"elapsedMs":238766,"finishedAt":"2026-11-18T08:51:10.363Z","logBytes":103781488}
+221:2026-11-18T09:07:06.5210055Z MSI_OPERATION_END {"label":"upgrade","startedAt":"2026-11-18T08:54:20.310Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":281961,"finishedAt":"2026-11-18T08:59:02.267Z","logBytes":98013570}
+223:2026-11-18T09:07:06.5213290Z MSI_OPERATION_END {"label":"uninstall","startedAt":"2026-11-18T08:59:46.156Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":151392,"finishedAt":"2026-11-18T09:02:17.554Z","logBytes":41900330}
+225:2026-11-18T09:07:06.5216494Z MSI_OPERATION_END {"label":"reinstall","startedAt":"2026-11-18T09:02:20.245Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":121115,"finishedAt":"2026-11-18T09:04:21.363Z","logBytes":56570296}
+227:2026-11-18T09:07:06.5222284Z MSI_OPERATION_END {"label":"final-uninstall","startedAt":"2026-11-18T09:04:44.129Z","timeoutMs":420000,"expectedExitCode":0,"outcome":"passed","profilePreserved":true,"exitCode":0,"signal":null,"elapsedMs":140625,"finishedAt":"2026-11-18T09:07:04.751Z","logBytes":41900244}
+255:2026-11-18T09:07:13.0328108Z SHA256 digest of uploaded artifact zip is d8883bc7f9b4f180c8a4aa19666fb5ad2fad94b10af2b3974e26156e0cc56b71
+257:2026-11-18T09:07:13.4912724Z Artifact standard-user-installed-product-evidence.zip successfully finalized. Artifact ID 14414410105
+Job 134559218749
+180:2026-11-18T03:45:33.6023887Z Error: MSI timeout: service state uncertain; do not retry or clean up
+191:2026-11-18T03:45:33.7922181Z ##[error]Process completed with exit code 1.
+214:2026-11-18T03:45:37.0249100Z SHA256 digest of uploaded artifact zip is 3d6fca933847b06abc98db9f78fb4c8e11e03b21243e741bf5b9c08070f224bb
+216:2026-11-18T03:45:37.3794834Z Artifact native-installed-product-evidence.zip successfully finalized. Artifact ID 14395148631
+Job 134543541821
+144:2026-11-18T03:04:24.6892912Z [31;1m[0m[36;1m[36;1m  54 | [0m … Expected) { [36;1mthrow "Unexpected product registration: $($Package.versio[0m …[0m
+146:2026-11-18T03:04:24.6894946Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mUnexpected product registration: 0.1.0[0m
+147:2026-11-18T03:04:24.7564761Z ##[error]Process completed with exit code 1.
+167:2026-11-18T03:04:25.4936884Z SHA256 digest of uploaded artifact zip is dcb89509d6b3a9f0502e11085af567af2fd2ca3105589e709230846cd2b6c4a8
+169:2026-11-18T03:04:25.8492702Z Artifact native-msi-evidence.zip successfully finalized. Artifact ID 14393014486

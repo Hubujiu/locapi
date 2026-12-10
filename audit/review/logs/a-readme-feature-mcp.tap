@@ -1,0 +1,101 @@
+✔ explicit recursive mode inherits ancestors with nearest overrides and disabled masks (5.44ms)
+✔ existing projects remain exact-scoped and frozen snapshots never gain ancestors (1.0966ms)
+✖ recursive scopes reach HTTP in order while snapshots remain frozen (2039.152ms)
+✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (16863.9422ms)
+✔ HTTP gRPC bidi reads a real challenge, sends once and deduplicates half-close without reconnect (1247.3573ms)
+✔ HTTP gRPC DELETE revokes owner and drains terminal evidence before returning (776.2686ms)
+✔ HTTP gRPC authorization reduction cancels the live call without sending or restarting (874.3444ms)
+✔ HTTP gRPC archive cancels only the revoked project and preserves another bidi stream (1235.6064ms)
+✔ HTTP MCP gRPC uses the existing five-slot owner pool and refuses non-bidi definitions (1856.6781ms)
+✔ HTTP gRPC uncertain persistence stays unknown and repeated cancel never retries storage or network (538.2952ms)
+✔ official stdio SDK without execute grant does not expose or execute interactive gRPC tools (1982.4709ms)
+✔ HTTP gRPC host shutdown cancels its stream and waits for the original save without replay (746.6409ms)
+✔ official stdio SDK bidi challenge sends once and half-closes once with persisted terminal evidence (4125.5697ms)
+✔ stdio gRPC EOF cancels peer and persists before child exits (2239.7207ms)
+✔ stdio gRPC advertisement requires both startup grants (4761.2774ms)
+✔ two stdio processes keep separate five-slot gRPC pools and operation identities (3902.0623ms)
+✔ canonical stdio finite gRPC plan shares all five interactive slots through entrypoint (2578.4435ms)
+✔ official stdio SDK keeps one challenge socket, deduplicates and EOF persists terminal history (4258.9748ms)
+✔ stdio exposes TCP only with both startup grants (6246.1158ms)
+✔ two stdio processes have separate five-slot pools and cannot read each other's operations (3858.8113ms)
+✔ HTTP token rotation and permission reduction do not revoke independent stdio startup grants (1731.7731ms)
+✔ official stdio SDK keeps one challenge socket, deduplicates and EOF persists terminal history (2456.6531ms)
+✔ stdio exposes WebSocket only with both startup grants (6532.3752ms)
+✔ two stdio processes have separate five-slot pools and cannot read each other's operations (4015.13ms)
+✔ HTTP token rotation and permission reduction do not revoke independent stdio startup grants (1780.8106ms)
+✔ official HTTP SDK preserves same-socket challenge, deduplicates operations and DELETE drains owned evidence (1091.2297ms)
+✔ HTTP MCP authorization reduction closes real TCP and persists terminal evidence without resend (858.6961ms)
+✔ HTTP MCP TCP and owner interactive WebSockets share the existing five-connection quota (1985.8804ms)
+✔ archiving one project drains only its MCP sockets and preserves another project's live session (1079.6342ms)
+✔ closing physical HTTP connections preserves logical MCP socket ownership and operation deduplication (718.3609ms)
+✔ host server close terminates a real MCP TCP and drains evidence before its callback (626.0848ms)
+✔ unarchive needs a fresh grant; the same logical HTTP session gets a new owner without reviving old sockets (1109.0288ms)
+✔ TCP freezes session variables and terminal evidence survives backup/restart without reconnect (1234.8742ms)
+✔ TCP rejects unsupported saved definition fields before creating any socket (863.8856ms)
+✔ native tasks execute through frozen plans after save/reload/restore without retaining grants (4025.7801ms)
+✔ native task preflight rejects ambiguous legacy mixing and malformed later phases before any effect (2.8874ms)
+✔ scripts cannot rewrite frozen native tasks before later execution (769.545ms)
+✔ schema samples honor common lengths, array bounds, numeric ranges and false/null constants (6.324ms)
+✔ schema references stay local and cycles or unsupported complex constraints fail explicitly (1.6929ms)
+✔ schema tuple samples cover modern and legacy ordered items with bounded tails (0.7898ms)
+✔ schema tuple failures do not silently ignore conflicting or unsupported constraints (1.5397ms)
+✔ schema sample references decode URI fragments once before JSON Pointer tokens (0.9562ms)
+✔ object samples honor property counts while retaining all required fields (0.4071ms)
+✔ object property count conflicts fail instead of returning an invalid sample (0.5709ms)
+✔ allOf combines bounded object fields and numeric constraints without weakening either branch (0.8786ms)
+✔ ref siblings intersect constraints and closed allOf objects never silently gain extra fields (0.638ms)
+✔ unsupported allOf choices fail explicitly rather than emit an invalid enum or branch (0.5987ms)
+✔ union samples preserve sibling assertions and skip impossible alternatives (1.0585ms)
+✔ shared authentication obeys request, exact folder and project precedence with explicit no-auth (8.311ms)
+✔ new auth snapshots freeze credentials templates; legacy plans never acquire defaults (6.8077ms)
+✔ shared authentication validation rejects malformed or oversized scope definitions (2.0007ms)
+✔ shared credentials reach real HTTP and cURL while old plan templates stay frozen (2314.9379ms)
+✔ shared script sources are frozen for debug/cases but never implicitly added to plans (13.2769ms)
+✖ shared callbacks finish in explicit project-folder-interface order and post source is not interpolated (2032.0702ms)
+✔ shared script settings reject unknown operations and oversized combined phase before HTTP (3.1473ms)
+ℹ tests 55
+ℹ suites 0
+ℹ pass 53
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19353.5549
+
+✖ failing tests:
+
+test at tests\folder-inheritance.test.mjs:83:1
+✖ recursive scopes reach HTTP in order while snapshots remain frozen (2039.152ms)
+  AssertionError [ERR_ASSERTION]: {"result":{"id":"f81694fa-3ac9-40d8-a018-e7fec703da39","planId":"858f9296-1412-4417-858d-e37ddac6d987","planName":"新执行计划","durationMs":2015.416,"planHash":"97cc79f8bc8696fb6f84fd288f95341b594bb6140ab16e5863b7ce29265e0f4a","snapshot":{"id":"858f9296-1412-4417-858d-e37ddac6d987","name":"新执行计划","description":"","statusPolicy":"assertions","functions":[],"updatedAt":"2026-12-04T14:35:24.174Z","source":"manual","provenance":{"fields":{},"steps":{}},"environmentId":"","createdAt":"2026-12-04T14:35:24.175Z","steps":[{"id":"3e2c2a0c-b55a-48f8-a1b3-21f4aeb51ac6","name":"未命名接口","enabled":true,"request":{"id":"b1aa124c-5648-4dc1-b326-b56e6afe0e79","name":"未命名接口","sourceOperationId":"","serviceId":"","serviceSnapshot":true,"parametersSnapshot":true,"authSnapshot":true,"sharedScriptsSnapshot":true,"inheritSharedScripts":true,"sharedBeforeScripts":[{"name":"project","code":"apt.setVar(\"chain\",\"project\")"},{"name":"folder:0:A","code":"apt.setVar(\"chain\",apt.getVar(\"chain\")+\"-parent\")"},{"name":"folder:1:A/B","code":"apt.setVar(\"chain\",apt.getVar(\"chain\")+\"-child\")"}],"sharedAfterScripts":[],"inheritAuth":true,"inheritGlobalParameters":true,"httpVersion":"1.1","folder":"A/B/C","description":"","importNotes":[],"statusId":"","attributes":{},"method":"GET","url":"http://127.0.0.1:4274","query":[],"queryAddEqual":true,"headers":[{"key":"x-test","value":"parent","enabled":true}],"path":[],"cookies":[],"cookieEncoding":"raw","auth":{"type":"none"},"bodyType":"none","body":"","bodyDynamic":{},"form":[],"assertions":[],"extract":[],"before":[],"scriptDialect":"legacy","beforeScript":"apt.setRequestHeader(\"X-Chain\",apt.getVar(\"chain\"))","afterScript":"","after":[],"examples":[],"mockRules":[],"schema":{},"responses":[],"openapiOperation":{},"proxy":"","tls":{},"timeout":15000}}]},"createdAt":"2026-12-04T14:35:26.193Z","status":"failed","results":[{"stepId":"3e2c2a0c-b55a-48f8-a1b3-21f4aeb51ac6","name":"未命名接口","startedAt":"2026-12-04T14:35:24.180Z","status":"failed","logs":[],"assertions":[],"subrequests":[],"extracted":{},"error":"脚本执行超时","scriptStage":"total-deadline","scriptScope":"folder:1:A/B","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":1,"timerArmMs":1,"timerTargetMs":341,"onlineMs":39,"timerFireMs":341,"finishMs":341,"terminateMs":342,"exitMs":350,"settleMs":351,"exitCode":1,"finishReason":"total-deadline"},"hostSequence":{"version":1,"stageIndex":2,"completed":2,"elapsedMs":2010,"priorWorkerMs":1659,"priorSpawnMs":3,"priorExitWaitMs":10},"lastWorkerStage":"starting","elapsedMs":340},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":28,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":0,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":2,"activityMs":30.000199999999722,"elapsedMs":911},{"stageIndex":1,"activityBudgetMs":219.99980000000028,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":15000,"functionLibraryCPUUs":16000,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":18,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":0,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":1,"activityMs":19.090600000000904,"elapsedMs":748}],"request":{"id":"b1aa124c-5648-4dc1-b326-b56e6afe0e79","name":"未命名接口","sourceOperationId":"","serviceId":"","serviceSnapshot":true,"parametersSnapshot":true,"authSnapshot":true,"sharedScriptsSnapshot":true,"inheritSharedScripts":true,"sharedBeforeScripts":[{"name":"project","code":"apt.setVar(\"chain\",\"project\")"},{"name":"folder:0:A","code":"apt.setVar(\"chain\",apt.getVar(\"chain\")+\"-parent\")"},{"name":"folder:1:A/B","code":"apt.setVar(\"chain\",apt.getVar(\"chain\")+\"-child\")"}],"sharedAfterScripts":[],"inheritAuth":true,"inheritGlobalParameters":true,"httpVersion":"1.1","folder":"A/B/C","description":"","importNotes":[],"statusId":"","attributes":{},"method":"GET","url":"http://127.0.0.1:4274","query":[],"queryAddEqual":true,"headers":[{"key":"x-test","value":"parent","enabled":true}],"path":[],"cookies":[],"cookieEncoding":"raw","auth":{"type":"none"},"bodyType":"none","body":"","bodyDynamic":{},"form":[],"assertions":[],"extract":[],"before":[],"scriptDialect":"legacy","beforeScript":"apt.setRequestHeader(\"X-Chain\",apt.getVar(\"chain\"))","afterScript":"","after":[],"examples":[],"mockRules":[],"schema":{},"responses":[],"openapiOperation":{},"proxy":"","tls":{},"timeout":15000},"requestUnresolved":true}],"initialVariables":{},"variables":{}},"requestReached":false}
+  
+  'failed' !== 'passed'
+  
+      at TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/folder-inheritance.test.mjs:109:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'passed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\shared-scripts.test.mjs:60:1
+✖ shared callbacks finish in explicit project-folder-interface order and post source is not interpolated (2032.0702ms)
+  AssertionError [ERR_ASSERTION]: {"id":"03349315-260e-494b-9031-8f4b7925f9db","planId":"89be7d11-42f5-4d05-8f7e-935d815606b2","planName":"新执行计划","durationMs":2015.4287000000002,"planHash":"22cdaec4edd54d5951660d66f5954722ec4f4b20c7371d94c33e68adf1c861f9","snapshot":{"id":"89be7d11-42f5-4d05-8f7e-935d815606b2","name":"新执行计划","description":"","statusPolicy":"assertions","functions":[],"updatedAt":"2026-12-04T14:35:24.287Z","source":"manual","provenance":{"fields":{},"steps":{}},"environmentId":"","createdAt":"2026-12-04T14:35:24.287Z","steps":[{"id":"5b96da97-ef63-429c-87f5-637bd0005bae","name":"未命名接口","enabled":true,"request":{"id":"fdccc18e-b399-402b-a8de-11bb5fdaa645","name":"未命名接口","sourceOperationId":"","serviceId":"","serviceSnapshot":true,"parametersSnapshot":true,"authSnapshot":true,"sharedScriptsSnapshot":true,"inheritSharedScripts":true,"sharedBeforeScripts":[{"name":"project","code":"pm.sendRequest('http://127.0.0.1:4275/seed',(err,res)=>{if(err)throw err;apt.setVar('token',res.json().token);apt.setVar('trace','G');});"},{"name":"folder","code":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"F\");apt.setRequestHeader(\"x-ready\",apt.getVar(\"token\"));"}],"sharedAfterScripts":[{"name":"project","code":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"g\");apt.setVar(\"literal\",\"{{notDefined}}\");"},{"name":"folder","code":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"f\");"}],"inheritAuth":true,"inheritGlobalParameters":true,"httpVersion":"1.1","folder":"Orders","description":"","importNotes":[],"statusId":"","attributes":{},"method":"GET","url":"http://127.0.0.1:4275/main","query":[],"queryAddEqual":true,"headers":[],"path":[],"cookies":[],"cookieEncoding":"raw","auth":{"type":"none"},"bodyType":"none","body":"","bodyDynamic":{},"form":[],"assertions":[],"extract":[],"before":[],"scriptDialect":"legacy","beforeScript":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"R\");","afterScript":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"r\");","after":[],"examples":[],"mockRules":[],"schema":{},"responses":[],"openapiOperation":{},"proxy":"","tls":{},"timeout":15000}}]},"createdAt":"2026-12-04T14:35:26.305Z","status":"failed","results":[{"stepId":"5b96da97-ef63-429c-87f5-637bd0005bae","name":"未命名接口","startedAt":"2026-12-04T14:35:24.292Z","status":"failed","logs":[],"assertions":[],"subrequests":[{"status":"completed","request":{"method":"GET","url":"http://127.0.0.1:4275/seed","headers":[],"body":"","form":[]},"response":{"status":200,"statusText":"OK","duration":44.71,"size":17,"headers":{"content-type":"application/json","date":"Fri, 04 Dec 2026 14:35:25 GMT","connection":"keep-alive","keep-alive":"timeout=5","content-length":"17"},"body":"{\"token\":\"ready\"}"},"scope":"project","phase":"before"}],"extracted":{},"error":"脚本执行超时","scriptStage":"total-deadline","scriptScope":"request","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":6,"timerArmMs":6,"timerTargetMs":302,"onlineMs":48,"timerFireMs":302,"finishMs":303,"terminateMs":303,"exitMs":306,"settleMs":306,"exitCode":1,"finishReason":"total-deadline"},"hostSequence":{"version":1,"stageIndex":2,"completed":2,"elapsedMs":2010,"priorWorkerMs":1703,"priorSpawnMs":3,"priorExitWaitMs":10},"lastWorkerStage":"starting","elapsedMs":297},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":1,"compatibilityCPUUs":15000,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"callbackCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":25,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":2,"microtaskMs":0,"callbackMs":0,"promiseStateMs":1,"serializationMs":1,"activityMs":29.167400000000725,"elapsedMs":931},{"stageIndex":1,"activityBudgetMs":220.83259999999927,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":16000,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":21,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":0,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":1,"activityMs":22.786499999999705,"elapsedMs":772}],"request":{"id":"fdccc18e-b399-402b-a8de-11bb5fdaa645","name":"未命名接口","sourceOperationId":"","serviceId":"","serviceSnapshot":true,"parametersSnapshot":true,"authSnapshot":true,"sharedScriptsSnapshot":true,"inheritSharedScripts":true,"sharedBeforeScripts":[{"name":"project","code":"pm.sendRequest('http://127.0.0.1:4275/seed',(err,res)=>{if(err)throw err;apt.setVar('token',res.json().token);apt.setVar('trace','G');});"},{"name":"folder","code":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"F\");apt.setRequestHeader(\"x-ready\",apt.getVar(\"token\"));"}],"sharedAfterScripts":[{"name":"project","code":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"g\");apt.setVar(\"literal\",\"{{notDefined}}\");"},{"name":"folder","code":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"f\");"}],"inheritAuth":true,"inheritGlobalParameters":true,"httpVersion":"1.1","folder":"Orders","description":"","importNotes":[],"statusId":"","attributes":{},"method":"GET","url":"http://127.0.0.1:4275/main","query":[],"queryAddEqual":true,"headers":[],"path":[],"cookies":[],"cookieEncoding":"raw","auth":{"type":"none"},"bodyType":"none","body":"","bodyDynamic":{},"form":[],"assertions":[],"extract":[],"before":[],"scriptDialect":"legacy","beforeScript":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"R\");","afterScript":"apt.setVar(\"trace\",apt.getVar(\"trace\")+\"r\");","after":[],"examples":[],"mockRules":[],"schema":{},"responses":[],"openapiOperation":{},"proxy":"","tls":{},"timeout":15000},"requestUnresolved":true}],"initialVariables":{},"variables":{}}
+  
+  'failed' !== 'passed'
+  
+      at TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/shared-scripts.test.mjs:103:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'passed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

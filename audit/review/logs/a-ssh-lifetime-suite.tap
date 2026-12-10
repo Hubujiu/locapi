@@ -1,0 +1,15 @@
+✔ SSH uses pinned host identity, password/key authentication and one explicit forward without a local listener (176.9901ms)
+✔ SSH rejects wrong host key before credentials, rejects bad auth/forward and never falls back direct (78.3314ms)
+✔ SSH session credentials remain project-scoped, redacted and nonpersistent (1.1209ms)
+✔ SSH forwarding does not weaken database TLS hostname and CA checks (161.6475ms)
+✔ SSH five-channel limit is released after close and forwarding failure (110.9559ms)
+✔ SSH handshake stalls time out and do not establish a database connection (3001.6311ms)
+✔ a live pinned SSH channel remains usable at 7999ms and closes at 8000ms (117.9307ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3818.1994

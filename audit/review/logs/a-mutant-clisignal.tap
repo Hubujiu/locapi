@@ -1,0 +1,29 @@
+✖ CLI interrupt abandons pending credential stdin, while an unflagged run ignores the open pipe (788.9891ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1428.1928
+
+✖ failing tests:
+
+test at tests\cli-stdin-signal.test.mjs:12:1
+✖ CLI interrupt abandons pending credential stdin, while an unflagged run ignores the open pipe (788.9891ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/cli-stdin-signal.test.mjs:92:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

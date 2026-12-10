@@ -1,0 +1,9 @@
+not ok 1 - vendored DM driver keeps the upstream license and marks locally changed sources
+  location: 'C:\\Users\\Hubujiu\\AppData\\Local\\Temp\\tmpju4hkomi\\tests\\dameng-vendor.test.mjs:8:1'
+  error: 'src/proto/wire.rs'
+  code: 'ERR_ASSERTION'
+  expected:
+    use crate::proto::error::{ProtoError, Result};
+  operator: 'match'
+# tests 1
+# fail 1

@@ -1,0 +1,16 @@
+import { strict as assert } from "node:assert";
+import { generateRequestCode } from "./src/request-code-generation.mjs";
+const request = { method: "GET", bodyType: "none", auth: { type: "none" } };
+const ordinary = new URL("http://127.0.0.1/path");
+const marked = new URL("http://127.0.0.1/path?");
+assert.notEqual(ordinary.href, marked.href);
+assert.equal(ordinary.search, marked.search);
+for (const [target, client] of [["node", "fetch"], ["python", "python3"], ["go", "native"]]) {
+  const result = generateRequestCode({ ...request, url: ordinary.href }, target, client);
+  assert.match(result.code, /path/);
+  assert.throws(() => generateRequestCode({ ...request, url: marked.href }, target, client), /空查询分隔符/);
+}
+process.stdout.write("3 code generation targets preserve regular path and reject empty query delimiter\n");
+
+Exit 0
+3 code generation targets preserve regular path and reject empty query delimiter

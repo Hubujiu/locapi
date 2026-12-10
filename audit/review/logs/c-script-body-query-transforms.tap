@@ -1,0 +1,250 @@
+TAP version 13
+# Subtest: isolated JSON5 supports comments, unquoted keys, trailing commas and serialization
+ok 1 - isolated JSON5 supports comments, unquoted keys, trailing commas and serialization
+  ---
+  duration_ms: 550.6012
+  type: 'test'
+  ...
+# Subtest: JSON5 rejects byte excess and cannot pollute the VM object prototype
+ok 2 - JSON5 rejects byte excess and cannot pollute the VM object prototype
+  ---
+  duration_ms: 1941.2926
+  type: 'test'
+  ...
+# Subtest: JSON5 callbacks run in the VM and stringify preflight is bounded
+ok 3 - JSON5 callbacks run in the VM and stringify preflight is bounded
+  ---
+  duration_ms: 869.9386
+  type: 'test'
+  ...
+# Subtest: modern JSON body shortcuts update nested paths atomically while legacy keeps literal keys
+ok 4 - modern JSON body shortcuts update nested paths atomically while legacy keeps literal keys
+  ---
+  duration_ms: 994.9657
+  type: 'test'
+  ...
+# Subtest: raw replacement and invalid JSON language fallback preserve literal text
+ok 5 - raw replacement and invalid JSON language fallback preserve literal text
+  ---
+  duration_ms: 1000.4901
+  type: 'test'
+  ...
+# Subtest: form map merging preserves selected files, replacement clears explicitly, and invalid maps never partly apply
+ok 6 - form map merging preserves selected files, replacement clears explicitly, and invalid maps never partly apply
+  ---
+  duration_ms: 1233.7463
+  type: 'test'
+  ...
+# Subtest: path validation rejects prototype segments, excessive indices and unsupported modes without mutation
+ok 7 - path validation rejects prototype segments, excessive indices and unsupported modes without mutation
+  ---
+  duration_ms: 2334.6481
+  type: 'test'
+  ...
+# Subtest: removing an array slot keeps indices and literal dotted keys take precedence
+ok 8 - removing an array slot keeps indices and literal dotted keys take precedence
+  ---
+  duration_ms: 364.3927
+  type: 'test'
+  ...
+# Subtest: invalid map values, null overload, unknown flags and deleted file selection remain explicit
+ok 9 - invalid map values, null overload, unknown flags and deleted file selection remain explicit
+  ---
+  duration_ms: 1598.9548
+  type: 'test'
+  ...
+# Subtest: modern JSON and multipart updates reach real HTTP while selected file bytes and saved definitions stay intact
+ok 10 - modern JSON and multipart updates reach real HTTP while selected file bytes and saved definitions stay intact
+  ---
+  duration_ms: 970.7975
+  type: 'test'
+  ...
+# Subtest: batch query methods preserve duplicates, decode valid query text once and remove all selected names
+ok 11 - batch query methods preserve duplicates, decode valid query text once and remove all selected names
+  ---
+  duration_ms: 551.6063
+  type: 'test'
+  ...
+# Subtest: batch validation is atomic and rejects ambiguous flag-only and malformed encoded input
+ok 12 - batch validation is atomic and rejects ambiguous flag-only and malformed encoded input
+  ---
+  duration_ms: 2785.2135
+  type: 'test'
+  ...
+# Subtest: removeQueryParams treats strings as literal names and does not parse a query string
+ok 13 - removeQueryParams treats strings as literal names and does not parse a query string
+  ---
+  duration_ms: 439.8461
+  type: 'test'
+  ...
+# Subtest: combined URL/query bounds and invalid selectors fail without partial changes
+ok 14 - combined URL/query bounds and invalid selectors fail without partial changes
+  ---
+  duration_ms: 1148.3596
+  type: 'test'
+  ...
+# Subtest: batch query edits reach real HTTP without double encoding, disabled values or saved-plan mutation
+ok 15 - batch query edits reach real HTTP without double encoding, disabled values or saved-plan mutation
+  ---
+  duration_ms: 606.1689
+  type: 'test'
+  ...
+# Subtest: modern request shortcuts stringify values and retain legacy apt null semantics
+ok 16 - modern request shortcuts stringify values and retain legacy apt null semantics
+  ---
+  duration_ms: 1004.8507
+  type: 'test'
+  ...
+# Subtest: modern shortcuts reach real HTTP without changing the saved request
+ok 17 - modern shortcuts reach real HTTP without changing the saved request
+  ---
+  duration_ms: 514.3132
+  type: 'test'
+  ...
+# Subtest: response mutations provide a derived view without modifying the input network response
+ok 18 - response mutations provide a derived view without modifying the input network response
+  ---
+  duration_ms: 1060.5834
+  type: 'test'
+  ...
+# Subtest: original readers capture the value before the most recent matching mutation and return copies
+ok 19 - original readers capture the value before the most recent matching mutation and return copies
+  ---
+  duration_ms: 483.3163
+  type: 'test'
+  ...
+# Subtest: invalid response mutations fail atomically and cannot be used before a response exists
+ok 20 - invalid response mutations fail atomically and cannot be used before a response exists
+  ---
+  duration_ms: 2257.556
+  type: 'test'
+  ...
+# Subtest: ordered post-script scopes retain mutations and prior-value readers within unchanged phase budgets
+ok 21 - ordered post-script scopes retain mutations and prior-value readers within unchanged phase budgets
+  ---
+  duration_ms: 1148.5565
+  type: 'test'
+  ...
+# Subtest: thrown scripts do not return a partially committed response view
+ok 22 - thrown scripts do not return a partially committed response view
+  ---
+  duration_ms: 740.3622
+  type: 'test'
+  ...
+# Subtest: host-side response validation rejects forged fields and preserves existing byte budgets
+ok 23 - host-side response validation rejects forged fields and preserves existing byte budgets
+  ---
+  duration_ms: 1.5784
+  type: 'test'
+  ...
+# Subtest: real HTTP debug and persisted history keep failure status and raw body separate from script output
+ok 24 - real HTTP debug and persisted history keep failure status and raw body separate from script output
+  ---
+  duration_ms: 1480.587
+  type: 'test'
+  ...
+# Subtest: large ASCII originals validate within the unchanged VM budget and exact UTF-8 boundaries remain strict
+ok 25 - large ASCII originals validate within the unchanged VM budget and exact UTF-8 boundaries remain strict
+  ---
+  duration_ms: 409.7408
+  type: 'test'
+  ...
+# Subtest: isolated xml2Json converts element text repeated children attributes and CDATA without host objects
+ok 26 - isolated xml2Json converts element text repeated children attributes and CDATA without host objects
+  ---
+  duration_ms: 533.2758
+  type: 'test'
+  ...
+# Subtest: XML rejects type within one normal script budget
+ok 27 - XML rejects type within one normal script budget
+  ---
+  duration_ms: 523.0997
+  type: 'test'
+  ...
+# Subtest: XML rejects malformed within one normal script budget
+ok 28 - XML rejects malformed within one normal script budget
+  ---
+  duration_ms: 458.4284
+  type: 'test'
+  ...
+# Subtest: XML rejects DTD within one normal script budget
+ok 29 - XML rejects DTD within one normal script budget
+  ---
+  duration_ms: 501.9114
+  type: 'test'
+  ...
+# Subtest: XML rejects unknown entity within one normal script budget
+ok 30 - XML rejects unknown entity within one normal script budget
+  ---
+  duration_ms: 462.5703
+  type: 'test'
+  ...
+# Subtest: XML rejects mixed content within one normal script budget
+ok 31 - XML rejects mixed content within one normal script budget
+  ---
+  duration_ms: 432.0572
+  type: 'test'
+  ...
+# Subtest: XML rejects options within one normal script budget
+ok 32 - XML rejects options within one normal script budget
+  ---
+  duration_ms: 430.0084
+  type: 'test'
+  ...
+# Subtest: XML rejects bytes within one normal script budget
+ok 33 - XML rejects bytes within one normal script budget
+  ---
+  duration_ms: 402.5369
+  type: 'test'
+  ...
+# Subtest: XML rejects depth within one normal script budget
+ok 34 - XML rejects depth within one normal script budget
+  ---
+  duration_ms: 405.6083
+  type: 'test'
+  ...
+# Subtest: XML rejects nodes within one normal script budget
+ok 35 - XML rejects nodes within one normal script budget
+  ---
+  duration_ms: 408.8859
+  type: 'test'
+  ...
+# Subtest: XML element names stay data and namespace-qualified names remain explicit
+ok 36 - XML element names stay data and namespace-qualified names remain explicit
+  ---
+  duration_ms: 384.5935
+  type: 'test'
+  ...
+# Subtest: XML preflight ignores literal markup in CDATA and comments
+ok 37 - XML preflight ignores literal markup in CDATA and comments
+  ---
+  duration_ms: 404.0499
+  type: 'test'
+  ...
+# Subtest: shared script sources are frozen for debug/cases but never implicitly added to plans
+ok 38 - shared script sources are frozen for debug/cases but never implicitly added to plans
+  ---
+  duration_ms: 6.9231
+  type: 'test'
+  ...
+# Subtest: shared callbacks finish in explicit project-folder-interface order and post source is not interpolated
+ok 39 - shared callbacks finish in explicit project-folder-interface order and post source is not interpolated
+  ---
+  duration_ms: 2787.5628
+  type: 'test'
+  ...
+# Subtest: shared script settings reject unknown operations and oversized combined phase before HTTP
+ok 40 - shared script settings reject unknown operations and oversized combined phase before HTTP
+  ---
+  duration_ms: 2.2988
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9010.3451

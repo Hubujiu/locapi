@@ -1,0 +1,78 @@
+Protected baseline: fecaff81d872a9ee98857e87cef680a3105a93f7
+
+up to date, audited 368 packages in 2s
+
+# npm audit report
+
+engine.io  <6.6.13
+Severity: high
+Socket.IO: Engine.IO DoS via memory exhaustion - https://github.com/advisories/GHSA-c8pq-854x-25q2
+fix available via `npm audit fix`
+node_modules/engine.io
+  socket.io  1.0.0-pre - 4.7.5
+  Depends on vulnerable versions of engine.io
+  node_modules/socket.io
+
+2 high severity vulnerabilities
+
+To address all issues, run:
+  npm audit fix
+Exact candidate fs lock validation
+
+up to date in 509ms
+node_modules/@hono/node-server 2.1.5 2.1.11
+node_modules/cross-spawn 7.1.0 7.1.1
+node_modules/engine.io 6.6.12 6.6.13
+node_modules/hono 4.13.13 4.13.23
+
+> local-api-workbench@0.1.1 audit:ci
+> node scripts/audit-dependencies.mjs
+
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 305,
+      "dev": 59,
+      "optional": 31,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 367
+    }
+  }
+}
+
+> local-api-workbench@0.1.1 audit:ci
+> node scripts/audit-dependencies.mjs --prefix desktop
+
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 1,
+      "dev": 2,
+      "optional": 2,
+      "peer": 2,
+      "peerOptional": 0,
+      "total": 2
+    }
+  }
+}

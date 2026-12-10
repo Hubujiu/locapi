@@ -1,0 +1,406 @@
+TAP version 13
+# Subtest: root native JSON acquisition, two-generation JSON/directory definitions, explicit refresh and frozen backup stay isolated
+ok 1 - root native JSON acquisition, two-generation JSON/directory definitions, explicit refresh and frozen backup stay isolated
+  ---
+  duration_ms: 2439.7298
+  type: 'test'
+  ...
+# Subtest: native acquisition header/body × authorization-code/PKCE explicitly saves tokens without rewriting frozen definitions
+ok 2 - native acquisition header/body × authorization-code/PKCE explicitly saves tokens without rewriting frozen definitions
+  ---
+  duration_ms: 2640.7491
+  type: 'test'
+  ...
+# Subtest: native refresh uses the explicit endpoint/token and one credential channel; provider errors are sanitized
+ok 3 - native refresh uses the explicit endpoint/token and one credential channel; provider errors are sanitized
+  ---
+  duration_ms: 109.3307
+  type: 'test'
+  ...
+# Subtest: invalid native acquisition definitions and unauthenticated callers do zero provider I/O
+ok 4 - invalid native acquisition definitions and unauthenticated callers do zero provider I/O
+  ---
+  duration_ms: 116.9409
+  type: 'test'
+  ...
+# Subtest: native callback state is instance-scoped, consumed on provider failure and absent after restart
+ok 5 - native callback state is instance-scoped, consumed on provider failure and absent after restart
+  ---
+  duration_ms: 48.3328
+  type: 'test'
+  ...
+# Subtest: native token exchange disconnect cancels provider I/O and consumes callback state
+ok 6 - native token exchange disconnect cancels provider I/O and consumes callback state
+  ---
+  duration_ms: 35.8578
+  type: 'test'
+  ...
+# Subtest: native grant adapter rejects descriptor tricks without evaluating getters and returns detached active fields
+ok 7 - native grant adapter rejects descriptor tricks without evaluating getters and returns detached active fields
+  ---
+  duration_ms: 1.8789
+  type: 'test'
+  ...
+# Subtest: closing the owner cancels a native exchange and a reopened owner cannot replay its state
+ok 8 - closing the owner cancels a native exchange and a reopened owner cannot replay its state
+  ---
+  duration_ms: 31.9034
+  type: 'test'
+  ...
+# Subtest: native refresh caller disconnect aborts the actual provider exchange without caching credentials
+ok 9 - native refresh caller disconnect aborts the actual provider exchange without caching credentials
+  ---
+  duration_ms: 149.0478
+  type: 'test'
+  ...
+# Subtest: native refresh owner close aborts the actual provider exchange without caching credentials
+ok 10 - native refresh owner close aborts the actual provider exchange without caching credentials
+  ---
+  duration_ms: 180.9482
+  type: 'test'
+  ...
+# Subtest: native OAuth2 selected-only resolution keeps inert lifecycle templates byte-for-byte
+ok 11 - native OAuth2 selected-only resolution keeps inert lifecycle templates byte-for-byte
+  ---
+  duration_ms: 13.3317
+  type: 'test'
+  ...
+# Subtest: native OAuth2 resolver, shared and disabled plan admission run before getters or execution
+ok 12 - native OAuth2 resolver, shared and disabled plan admission run before getters or execution
+  ---
+  duration_ms: 4.3281
+  type: 'test'
+  ...
+# Subtest: native OAuth2 cURL projection shares exact encoding and rejects unresolved active tokens
+ok 13 - native OAuth2 cURL projection shares exact encoding and rejects unresolved active tokens
+  ---
+  duration_ms: 2.452
+  type: 'test'
+  ...
+# Subtest: native OAuth2 OpenAPI refuses lossy own/shared definitions before mutating source
+ok 14 - native OAuth2 OpenAPI refuses lossy own/shared definitions before mutating source
+  ---
+  duration_ms: 0.9924
+  type: 'test'
+  ...
+# Subtest: native OAuth2 two-format policy roundtrip verifies header/query token and inert metadata, frozen restore/reopen, canonical/native SDK and CLI
+ok 15 - native OAuth2 two-format policy roundtrip verifies header/query token and inert metadata, frozen restore/reopen, canonical/native SDK and CLI
+  ---
+  duration_ms: 4217.099
+  type: 'test'
+  ...
+# Subtest: native OAuth2 malformed switches/export state reject atomically and wrong credentials are never replayed
+ok 16 - native OAuth2 malformed switches/export state reject atomically and wrong credentials are never replayed
+  ---
+  duration_ms: 4684.3496
+  type: 'test'
+  ...
+# Subtest: native OAuth2 imported policy cancellation persists one token request and stops later steps
+ok 17 - native OAuth2 imported policy cancellation persists one token request and stops later steps
+  ---
+  duration_ms: 660.8888
+  type: 'test'
+  ...
+# Subtest: native OAuth2 full definitions retain every field and inert JSON through two inverses
+ok 18 - native OAuth2 full definitions retain every field and inert JSON through two inverses
+  ---
+  duration_ms: 3.135
+  type: 'test'
+  ...
+# Subtest: native OAuth2 mapping dispatch selects only its section and clones all mutable data
+ok 19 - native OAuth2 mapping dispatch selects only its section and clones all mutable data
+  ---
+  duration_ms: 0.6324
+  type: 'test'
+  ...
+# Subtest: native OAuth2 conversion rejects legacy token config and unknown metadata without disclosure
+ok 20 - native OAuth2 conversion rejects legacy token config and unknown metadata without disclosure
+  ---
+  duration_ms: 0.6567
+  type: 'test'
+  ...
+# Subtest: native OAuth2 source/control descriptors never evaluate getters or toJSON
+ok 21 - native OAuth2 source/control descriptors never evaluate getters or toJSON
+  ---
+  duration_ms: 0.3623
+  type: 'test'
+  ...
+# Subtest: native OAuth2 exact UTF8 limit and malformed JSON data remain symmetric
+ok 22 - native OAuth2 exact UTF8 limit and malformed JSON data remain symmetric
+  ---
+  duration_ms: 0.8709
+  type: 'test'
+  ...
+# Subtest: native OAuth2 null prototypes and frozen definitions preserve optional presence
+ok 23 - native OAuth2 null prototypes and frozen definitions preserve optional presence
+  ---
+  duration_ms: 0.1407
+  type: 'test'
+  ...
+# Subtest: root apipost OAuth2 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 24 - root apipost OAuth2 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 4316.8883
+  type: 'test'
+  ...
+# Subtest: root apipost-directory OAuth2 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 25 - root apipost-directory OAuth2 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 5541.2841
+  type: 'test'
+  ...
+# Subtest: native OAuth2 retains all known definition data without defaults or evaluation
+ok 26 - native OAuth2 retains all known definition data without defaults or evaluation
+  ---
+  duration_ms: 2.4948
+  type: 'test'
+  ...
+# Subtest: native OAuth2 rejects ambiguous controls, unknown fields and unsafe JSON atomically
+ok 27 - native OAuth2 rejects ambiguous controls, unknown fields and unsafe JSON atomically
+  ---
+  duration_ms: 1.2353
+  type: 'test'
+  ...
+# Subtest: native OAuth2 descriptors never invoke getters, toJSON or array hooks
+ok 28 - native OAuth2 descriptors never invoke getters, toJSON or array hooks
+  ---
+  duration_ms: 0.6901
+  type: 'test'
+  ...
+# Subtest: native OAuth2 enforces cumulative depth/node/UTF8 bounds and preserves plain null prototypes
+ok 29 - native OAuth2 enforces cumulative depth/node/UTF8 bounds and preserves plain null prototypes
+  ---
+  duration_ms: 2.1125
+  type: 'test'
+  ...
+# Subtest: native OAuth2 owner wire, inert metadata, frozen backup/reopen, SDK and CLI remain isolated
+ok 30 - native OAuth2 owner wire, inert metadata, frozen backup/reopen, SDK and CLI remain isolated
+  ---
+  duration_ms: 2793.5679
+  type: 'test'
+  ...
+# Subtest: native OAuth2 owner rejects invalid data atomically, never evaluates grant metadata or replays 401
+ok 31 - native OAuth2 owner rejects invalid data atomically, never evaluates grant metadata or replays 401
+  ---
+  duration_ms: 597.8614
+  type: 'test'
+  ...
+# Subtest: native OAuth2 cancellation saves one attempt and preserves inert definition after reopen
+ok 32 - native OAuth2 cancellation saves one attempt and preserves inert definition after reopen
+  ---
+  duration_ms: 315.7971
+  type: 'test'
+  ...
+# Subtest: root OAuth2 nested shared policies freeze across live edits, restore/restart and actual stdio SDK execution
+ok 33 - root OAuth2 nested shared policies freeze across live edits, restore/restart and actual stdio SDK execution
+  ---
+  duration_ms: 1821.1127
+  type: 'test'
+  ...
+# Subtest: root OAuth2 nested cancellation stops after the third actual token request
+ok 34 - root OAuth2 nested cancellation stops after the third actual token request
+  ---
+  duration_ms: 278.0133
+  type: 'test'
+  ...
+# Subtest: root OAuth2 nested admission rejects malformed policy even beneath disabled groups before cloning or work
+ok 35 - root OAuth2 nested admission rejects malformed policy even beneath disabled groups before cloning or work
+  ---
+  duration_ms: 2.4922
+  type: 'test'
+  ...
+# Subtest: root OAuth2 explicit redirect remains refused before token transport for all policy placements
+ok 36 - root OAuth2 explicit redirect remains refused before token transport for all policy placements
+  ---
+  duration_ms: 2.7511
+  type: 'test'
+  ...
+# Subtest: native OAuth2 query vectors preserve literal plus, escapes, duplicate keys and unrelated URL spelling
+ok 37 - native OAuth2 query vectors preserve literal plus, escapes, duplicate keys and unrelated URL spelling
+  ---
+  duration_ms: 4.9
+  type: 'test'
+  ...
+# Subtest: native OAuth2 header defaults, explicit prefix and empty/no-placement behavior are isolated
+ok 38 - native OAuth2 header defaults, explicit prefix and empty/no-placement behavior are isolated
+  ---
+  duration_ms: 0.4369
+  type: 'test'
+  ...
+# Subtest: native OAuth2 unsafe active inputs reject without partial URL/header mutation or echoed secrets
+ok 39 - native OAuth2 unsafe active inputs reject without partial URL/header mutation or echoed secrets
+  ---
+  duration_ms: 0.6027
+  type: 'test'
+  ...
+# Subtest: native OAuth2 encoder is locked in production scope, not only vendoring development dependencies
+ok 40 - native OAuth2 encoder is locked in production scope, not only vendoring development dependencies
+  ---
+  duration_ms: 5.8304
+  type: 'test'
+  ...
+# Subtest: native OAuth2 actual HTTP2 TLS query/header tokens use exact bytes and retain certificate verification
+ok 41 - native OAuth2 actual HTTP2 TLS query/header tokens use exact bytes and retain certificate verification
+  ---
+  duration_ms: 50.1182
+  type: 'test'
+  ...
+# Subtest: native OAuth2 actual HTTP proxy injects target query token without changing form and does not follow default redirects
+ok 42 - native OAuth2 actual HTTP proxy injects target query token without changing form and does not follow default redirects
+  ---
+  duration_ms: 13.842
+  type: 'test'
+  ...
+# Subtest: owner OAuth2 grants use one credential mode, retain PKCE, and never mutate projects
+ok 43 - owner OAuth2 grants use one credential mode, retain PKCE, and never mutate projects
+  ---
+  duration_ms: 212.501
+  type: 'test'
+  ...
+# Subtest: OAuth-specific encoding leaves ordinary HTTP Basic unchanged and ignores extra credentials
+ok 44 - OAuth-specific encoding leaves ordinary HTTP Basic unchanged and ignores extra credentials
+  ---
+  duration_ms: 5.27
+  type: 'test'
+  ...
+# Subtest: pre-aborted token and callback requests send no POST and consume callback state
+ok 45 - pre-aborted token and callback requests send no POST and consume callback state
+  ---
+  duration_ms: 2.2641
+  type: 'test'
+  ...
+# Subtest: caller cancellation closes the real token socket and leaves an unrelated flow usable
+ok 46 - caller cancellation closes the real token socket and leaves an unrelated flow usable
+  ---
+  duration_ms: 10.4255
+  type: 'test'
+  ...
+# Subtest: manager close aborts held authorization and direct exchanges and rejects late reuse
+ok 47 - manager close aborts held authorization and direct exchanges and rejects late reuse
+  ---
+  duration_ms: 6.1566
+  type: 'test'
+  ...
+# Subtest: state claims are one-time and expiry aborts a held POST without affecting another flow
+ok 48 - state claims are one-time and expiry aborts a held POST without affecting another flow
+  ---
+  duration_ms: 3.7612
+  type: 'test'
+  ...
+# Subtest: owner token and callback disconnect abort their provider POST, not unrelated flows
+ok 49 - owner token and callback disconnect abort their provider POST, not unrelated flows
+  ---
+  duration_ms: 84.6822
+  type: 'test'
+  ...
+# Subtest: app server.close aborts OAuth immediately rather than waiting for the provider timeout
+ok 50 - app server.close aborts OAuth immediately rather than waiting for the provider timeout
+  ---
+  duration_ms: 14.0085
+  type: 'test'
+  ...
+# Subtest: invalid token responses and redirects fail without leaking provider descriptions or retrying
+ok 51 - invalid token responses and redirects fail without leaking provider descriptions or retrying
+  ---
+  duration_ms: 18.9493
+  type: 'test'
+  ...
+# Subtest: token timeout is distinct from cancellation and closes the real socket
+ok 52 - token timeout is distinct from cancellation and closes the real socket
+  ---
+  duration_ms: 15002.3336
+  type: 'test'
+  ...
+# Subtest: OAuth owner endpoints still reject unauthenticated/cross-origin calls and duplicate callbacks
+ok 53 - OAuth owner endpoints still reject unauthenticated/cross-origin calls and duplicate callbacks
+  ---
+  duration_ms: 25.9209
+  type: 'test'
+  ...
+# Subtest: concurrent OAuth callbacks publish only their own out-of-order token and reject parallel replay
+ok 54 - concurrent OAuth callbacks publish only their own out-of-order token and reject parallel replay
+  ---
+  duration_ms: 5.1853
+  type: 'test'
+  ...
+# Subtest: OAuth flow and active-exchange slots stay bounded and shutdown releases all owned sockets
+ok 55 - OAuth flow and active-exchange slots stay bounded and shutdown releases all owned sockets
+  ---
+  duration_ms: 11.5226
+  type: 'test'
+  ...
+# Subtest: only explicit owner save persists an acquired token through backup, restore and restart
+ok 56 - only explicit owner save persists an acquired token through backup, restore and restart
+  ---
+  duration_ms: 606.2584
+  type: 'test'
+  ...
+# Subtest: invalid auth-mode types and malformed protocol credentials fail before token I/O
+ok 57 - invalid auth-mode types and malformed protocol credentials fail before token I/O
+  ---
+  duration_ms: 31.172
+  type: 'test'
+  ...
+# Subtest: OAuth rejects non-Bearer acquisition rather than mis-sending MAC or DPoP tokens
+ok 58 - OAuth rejects non-Bearer acquisition rather than mis-sending MAC or DPoP tokens
+  ---
+  duration_ms: 50.3251
+  type: 'test'
+  ...
+# Subtest: owner OAuth token receipts limit each text field by UTF-8 bytes
+ok 59 - owner OAuth token receipts limit each text field by UTF-8 bytes
+  ---
+  duration_ms: 29.866
+  type: 'test'
+  ...
+# Subtest: OAuth PKCE validates state and exchanges the code once
+ok 60 - OAuth PKCE validates state and exchanges the code once
+  ---
+  duration_ms: 19.817
+  type: 'test'
+  ...
+# Subtest: OAuth client-credentials uses a POST body, not URL secrets
+ok 61 - OAuth client-credentials uses a POST body, not URL secrets
+  ---
+  duration_ms: 4.8377
+  type: 'test'
+  ...
+# Subtest: OAuth2 raw malformed callback encoding rejects before credential POST or state claim
+ok 62 - OAuth2 raw malformed callback encoding rejects before credential POST or state claim
+  ---
+  duration_ms: 219.3942
+  type: 'test'
+  ...
+# Subtest: OAuth2 valid UTF8 including replacement character and form escapes retain exact credentials and PKCE
+ok 63 - OAuth2 valid UTF8 including replacement character and form escapes retain exact credentials and PKCE
+  ---
+  duration_ms: 38.5944
+  type: 'test'
+  ...
+# Subtest: OAuth2 duplicate parse errors leave pending state while validly encoded semantic errors consume it
+ok 64 - OAuth2 duplicate parse errors leave pending state while validly encoded semantic errors consume it
+  ---
+  duration_ms: 40.787
+  type: 'test'
+  ...
+# Subtest: owner OAuth2 exchange becomes an explicitly saved frozen Bearer workflow across SDK, CLI, restore and uncertain record save
+ok 65 - owner OAuth2 exchange becomes an explicitly saved frozen Bearer workflow across SDK, CLI, restore and uncertain record save
+  ---
+  duration_ms: 2650.2258
+  type: 'test'
+  ...
+# Subtest: IF and repeat preserve saved OAuth2 wire identity across HTTP/stdio SDK, CLI and restored owner execution
+ok 66 - IF and repeat preserve saved OAuth2 wire identity across HTTP/stdio SDK, CLI and restored owner execution
+  ---
+  duration_ms: 2306.4704
+  type: 'test'
+  ...
+1..66
+# tests 66
+# suites 0
+# pass 66
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35895.9149

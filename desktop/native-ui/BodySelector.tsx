@@ -8,20 +8,21 @@ import { Choice, colors, options, row } from "./controls";
 import { RadioOption, RadioOptionGroup } from "./primitives";
 import type { Workspace } from "./workspace";
 
-export function BodySelector(p: { w: Workspace; split: boolean }) {
+export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolean }) {
   const w = p.w,
     type = () => w.current()?.bodyType,
     selected = () => httpBodyFamily(type()),
     supported = () => httpBodyFamilies.includes(selected());
+  const usePicker = () => p.split || !!p.compact;
   let picker: ViewRef | undefined,
     focused = false,
-    previousLayout = p.split,
+    previousLayout = usePicker(),
     mounted = true;
   cleanup(() => {
     mounted = false;
   });
   function focusSelected() {
-    if (p.split) {
+    if (usePicker()) {
       picker?.focus();
       picker?.reveal({
         horizontal: "nearest",
@@ -31,10 +32,10 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
     }
   }
   effect(() => {
-    const next = p.split;
+    const next = usePicker();
     if (next !== previousLayout && focused)
       setTimeout(() => {
-        if (mounted && p.split === next) focusSelected();
+        if (mounted && usePicker() === next) focusSelected();
       }, 0);
     previousLayout = next;
   });
@@ -76,7 +77,7 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
         style={{ ...row, flexWrap: "wrap", flexShrink: 1, minWidth: 0 }}
       >
         <If
-          when={p.split}
+          when={usePicker()}
           else={
             <RadioOptionGroup
               label="正文格式"
@@ -97,7 +98,7 @@ export function BodySelector(p: { w: Workspace; split: boolean }) {
         >
           {() => (
             <Choice
-              id="split-body-family"
+              id={p.split ? "split-body-family" : "compact-body-family"}
               label="请求正文类型"
               value={supported() ? selected() : ""}
               options={[

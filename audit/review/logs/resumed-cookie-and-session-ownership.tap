@@ -1,0 +1,580 @@
+TAP version 13
+# Subtest: cookie jars are opt-in and isolated by project/environment across restart
+ok 1 - cookie jars are opt-in and isolated by project/environment across restart
+  ---
+  duration_ms: 96.8468
+  type: 'test'
+  ...
+# Subtest: cookie domain expiry prefixes and concurrent response writes are enforced
+ok 2 - cookie domain expiry prefixes and concurrent response writes are enforced
+  ---
+  duration_ms: 177.8427
+  type: 'test'
+  ...
+# Subtest: manual cookie mutations require a fresh revision and preserve other entries
+ok 3 - manual cookie mutations require a fresh revision and preserve other entries
+  ---
+  duration_ms: 90.1075
+  type: 'test'
+  ...
+# Subtest: managed cookies follow real main/script requests and explicit off-switch precedence
+ok 4 - managed cookies follow real main/script requests and explicit off-switch precedence
+  ---
+  duration_ms: 808.4401
+  type: 'test'
+  ...
+# Subtest: load-test cookie snapshots never persist or leak between iterations
+ok 5 - load-test cookie snapshots never persist or leak between iterations
+  ---
+  duration_ms: 55.7009
+  type: 'test'
+  ...
+# Subtest: Max-Age is frozen to an absolute expiry and is not renewed by reads or settings
+ok 6 - Max-Age is frozen to an absolute expiry and is not renewed by reads or settings
+  ---
+  duration_ms: 64.844
+  type: 'test'
+  ...
+# Subtest: IPv6 host cookies survive reopening and malformed control characters are rejected
+ok 7 - IPv6 host cookies survive reopening and malformed control characters are rejected
+  ---
+  duration_ms: 54.9279
+  type: 'test'
+  ...
+# Subtest: cookie API is authenticated and keeps jar configuration out of portable project state
+ok 8 - cookie API is authenticated and keeps jar configuration out of portable project state
+  ---
+  duration_ms: 416.9887
+  type: 'test'
+  ...
+# Subtest: Cookie admission checks exact line, batch, count and stored byte limits
+ok 9 - Cookie admission checks exact line, batch, count and stored byte limits
+  ---
+  duration_ms: 274.2494
+  type: 'test'
+  ...
+# Subtest: oversized Cookie publication preserves the previous on-disk bytes
+ok 10 - oversized Cookie publication preserves the previous on-disk bytes
+  ---
+  duration_ms: 142.5561
+  type: 'test'
+  ...
+# Subtest: asynchronous recovery storage completes before creating or sending from a native tab
+ok 11 - asynchronous recovery storage completes before creating or sending from a native tab
+  ---
+  duration_ms: 1.8456
+  type: 'test'
+  ...
+# Subtest: leaving while native recovery storage is writing prevents a late dispatch
+ok 12 - leaving while native recovery storage is writing prevents a late dispatch
+  ---
+  duration_ms: 1.6164
+  type: 'test'
+  ...
+# Subtest: cancelling while native storage is writing suppresses an unsent message
+ok 13 - cancelling while native storage is writing suppresses an unsent message
+  ---
+  duration_ms: 0.4025
+  type: 'test'
+  ...
+# Subtest: start uses saved definition, optional server initial, transient credentials
+ok 14 - start uses saved definition, optional server initial, transient credentials
+  ---
+  duration_ms: 0.3043
+  type: 'test'
+  ...
+# Subtest: client creation omits initial message unless explicitly enabled
+ok 15 - client creation omits initial message unless explicitly enabled
+  ---
+  duration_ms: 0.1968
+  type: 'test'
+  ...
+# Subtest: unknown definition and malformed metadata fail before submission
+ok 16 - unknown definition and malformed metadata fail before submission
+  ---
+  duration_ms: 0.4134
+  type: 'test'
+  ...
+# Subtest: missing recovery persistence refuses start
+ok 17 - missing recovery persistence refuses start
+  ---
+  duration_ms: 0.1768
+  type: 'test'
+  ...
+# Subtest: lost start never repeats
+ok 18 - lost start never repeats
+  ---
+  duration_ms: 0.1901
+  type: 'test'
+  ...
+# Subtest: double start cannot dispatch twice
+ok 19 - double start cannot dispatch twice
+  ---
+  duration_ms: 0.2119
+  type: 'test'
+  ...
+# Subtest: late start retained without automatic adoption
+ok 20 - late start retained without automatic adoption
+  ---
+  duration_ms: 3.8775
+  type: 'test'
+  ...
+# Subtest: invalidation clears runtime credentials
+ok 21 - invalidation clears runtime credentials
+  ---
+  duration_ms: 0.1691
+  type: 'test'
+  ...
+# Subtest: send only explicit, local pending requires refresh before next send
+ok 22 - send only explicit, local pending requires refresh before next send
+  ---
+  duration_ms: 0.214
+  type: 'test'
+  ...
+# Subtest: halfclose sends no message and preserves response wait semantics
+ok 23 - halfclose sends no message and preserves response wait semantics
+  ---
+  duration_ms: 0.2413
+  type: 'test'
+  ...
+# Subtest: terminal bad recording blocks new operations; read preserves unknown send
+ok 24 - terminal bad recording blocks new operations; read preserves unknown send
+  ---
+  duration_ms: 0.2912
+  type: 'test'
+  ...
+# Subtest: reconcile only terminal, explicit successful receipt clears storage issue not business unknown
+ok 25 - reconcile only terminal, explicit successful receipt clears storage issue not business unknown
+  ---
+  duration_ms: 0.1933
+  type: 'test'
+  ...
+# Subtest: cancel allowed despite unavailable recovery storage and reports warning
+ok 26 - cancel allowed despite unavailable recovery storage and reports warning
+  ---
+  duration_ms: 0.0995
+  type: 'test'
+  ...
+# Subtest: lost cancellation blocks new effects
+ok 27 - lost cancellation blocks new effects
+  ---
+  duration_ms: 0.1226
+  type: 'test'
+  ...
+# Subtest: concurrent cancellation keeps newer terminal evidence from late send
+ok 28 - concurrent cancellation keeps newer terminal evidence from late send
+  ---
+  duration_ms: 0.1675
+  type: 'test'
+  ...
+# Subtest: malformed or wrong ID receipts never replace valid state
+ok 29 - malformed or wrong ID receipts never replace valid state
+  ---
+  duration_ms: 0.1165
+  type: 'test'
+  ...
+# Subtest: stale read cannot cross view ownership
+ok 30 - stale read cannot cross view ownership
+  ---
+  duration_ms: 0.0948
+  type: 'test'
+  ...
+# Subtest: restored unknown-start cannot be cleared by manual ID GET
+ok 31 - restored unknown-start cannot be cleared by manual ID GET
+  ---
+  duration_ms: 0.1171
+  type: 'test'
+  ...
+# Subtest: recovered unverified session refuses new start and ID erasure
+ok 32 - recovered unverified session refuses new start and ID erasure
+  ---
+  duration_ms: 0.2481
+  type: 'test'
+  ...
+# Subtest: confirmed terminal saved permits deliberate different session ID
+ok 33 - confirmed terminal saved permits deliberate different session ID
+  ---
+  duration_ms: 0.0686
+  type: 'test'
+  ...
+# Subtest: terminal unknown write is preserved despite saved recording
+ok 34 - terminal unknown write is preserved despite saved recording
+  ---
+  duration_ms: 0.1526
+  type: 'test'
+  ...
+# Subtest: unavailable halfclose receipt remains uncertain
+ok 35 - unavailable halfclose receipt remains uncertain
+  ---
+  duration_ms: 0.1031
+  type: 'test'
+  ...
+# Subtest: unary and wrong initial mode refused by read-only schema without unknown start
+ok 36 - unary and wrong initial mode refused by read-only schema without unknown start
+  ---
+  duration_ms: 0.1514
+  type: 'test'
+  ...
+# Subtest: readonly schema ownership loss never dispatches start
+ok 37 - readonly schema ownership loss never dispatches start
+  ---
+  duration_ms: 0.0977
+  type: 'test'
+  ...
+# Subtest: read propagates backend unknown request entry even with saved terminal
+ok 38 - read propagates backend unknown request entry even with saved terminal
+  ---
+  duration_ms: 0.1104
+  type: 'test'
+  ...
+# Subtest: manual mistyped ID remains editable after read-only failure
+ok 39 - manual mistyped ID remains editable after read-only failure
+  ---
+  duration_ms: 0.0996
+  type: 'test'
+  ...
+# Subtest: successful manual lookup binds original ID against replacement
+ok 40 - successful manual lookup binds original ID against replacement
+  ---
+  duration_ms: 0.0829
+  type: 'test'
+  ...
+# Subtest: cancellation intent binds manual ID before uncertain dispatch
+ok 41 - cancellation intent binds manual ID before uncertain dispatch
+  ---
+  duration_ms: 0.0893
+  type: 'test'
+  ...
+# Subtest: late creation receipt is recovered by exact-ID read without another start
+ok 42 - late creation receipt is recovered by exact-ID read without another start
+  ---
+  duration_ms: 3.8179
+  type: 'test'
+  ...
+# Subtest: manual reads cannot replace missing or mismatched creation correlation
+ok 43 - manual reads cannot replace missing or mismatched creation correlation
+  ---
+  duration_ms: 0.2639
+  type: 'test'
+  ...
+# Subtest: failed recovery persistence keeps unknown start, and recovery never clears unknown sends
+ok 44 - failed recovery persistence keeps unknown start, and recovery never clears unknown sends
+  ---
+  duration_ms: 0.1773
+  type: 'test'
+  ...
+# Subtest: new start clears an older correlation before uncertain dispatch
+ok 45 - new start clears an older correlation before uncertain dispatch
+  ---
+  duration_ms: 0.1662
+  type: 'test'
+  ...
+# Subtest: owner operation read requires exact instance/id/kind and conclusive local receipt
+ok 46 - owner operation read requires exact instance/id/kind and conclusive local receipt
+  ---
+  duration_ms: 0.2746
+  type: 'test'
+  ...
+# Subtest: owner receipt recovery preserves unknown on restart, independent failures and persistence loss
+ok 47 - owner receipt recovery preserves unknown on restart, independent failures and persistence loss
+  ---
+  duration_ms: 0.2284
+  type: 'test'
+  ...
+# Subtest: definition save excludes runtime and retains handshake
+ok 48 - definition save excludes runtime and retains handshake
+  ---
+  duration_ms: 2.646
+  type: 'test'
+  ...
+# Subtest: partial events JSON remains editable and rejected only at save
+ok 49 - partial events JSON remains editable and rejected only at save
+  ---
+  duration_ms: 0.3928
+  type: 'test'
+  ...
+# Subtest: tab listeners update the existing connection and preserve sending with an unsaved listener draft
+ok 50 - tab listeners update the existing connection and preserve sending with an unsaved listener draft
+  ---
+  duration_ms: 1.2042
+  type: 'test'
+  ...
+# Subtest: a lost listener receipt keeps the previous reported filter until a read confirms it
+ok 51 - a lost listener receipt keeps the previous reported filter until a read confirms it
+  ---
+  duration_ms: 0.5757
+  type: 'test'
+  ...
+# Subtest: saved switch requires explicit discard and keeps old draft
+ok 52 - saved switch requires explicit discard and keeps old draft
+  ---
+  duration_ms: 0.2271
+  type: 'test'
+  ...
+# Subtest: definition switch keeps uncertainty and session
+ok 53 - definition switch keeps uncertainty and session
+  ---
+  duration_ms: 0.177
+  type: 'test'
+  ...
+# Subtest: connect marks recoverable intent before posting and gates duplicate
+ok 54 - connect marks recoverable intent before posting and gates duplicate
+  ---
+  duration_ms: 0.5097
+  type: 'test'
+  ...
+# Subtest: storage failure blocks connect before network
+ok 55 - storage failure blocks connect before network
+  ---
+  duration_ms: 0.1616
+  type: 'test'
+  ...
+# Subtest: missing evidence callback blocks new effects
+ok 56 - missing evidence callback blocks new effects
+  ---
+  duration_ms: 0.1617
+  type: 'test'
+  ...
+# Subtest: unknown connect does not retry or claim listed session
+ok 57 - unknown connect does not retry or claim listed session
+  ---
+  duration_ms: 0.4099
+  type: 'test'
+  ...
+# Subtest: late connect does not update current selection
+ok 58 - late connect does not update current selection
+  ---
+  duration_ms: 0.2503
+  type: 'test'
+  ...
+# Subtest: leave panel clears runtime but keeps evidence
+ok 59 - leave panel clears runtime but keeps evidence
+  ---
+  duration_ms: 0.1108
+  type: 'test'
+  ...
+# Subtest: dirty definition never connects
+ok 60 - dirty definition never connects
+  ---
+  duration_ms: 0.1049
+  type: 'test'
+  ...
+# Subtest: folder organization does not prevent sending and the ack clears the unknown marker
+ok 61 - folder organization does not prevent sending and the ack clears the unknown marker
+  ---
+  duration_ms: 0.1869
+  type: 'test'
+  ...
+# Subtest: background polling announces connection and preserves acknowledgments
+ok 62 - background polling announces connection and preserves acknowledgments
+  ---
+  duration_ms: 3.0221
+  type: 'test'
+  ...
+# Subtest: sent blocks repeat and read-only refresh cannot erase unknown
+ok 63 - sent blocks repeat and read-only refresh cannot erase unknown
+  ---
+  duration_ms: 0.282
+  type: 'test'
+  ...
+# Subtest: ack-timeout blocks repeat and read-only refresh cannot erase unknown
+ok 64 - ack-timeout blocks repeat and read-only refresh cannot erase unknown
+  ---
+  duration_ms: 0.3304
+  type: 'test'
+  ...
+# Subtest: disconnected blocks repeat and read-only refresh cannot erase unknown
+ok 65 - disconnected blocks repeat and read-only refresh cannot erase unknown
+  ---
+  duration_ms: 0.4236
+  type: 'test'
+  ...
+# Subtest: failed send does not auto retry
+ok 66 - failed send does not auto retry
+  ---
+  duration_ms: 0.2497
+  type: 'test'
+  ...
+# Subtest: storage failure blocks send
+ok 67 - storage failure blocks send
+  ---
+  duration_ms: 0.1534
+  type: 'test'
+  ...
+# Subtest: session mismatched definition cannot send
+ok 68 - session mismatched definition cannot send
+  ---
+  duration_ms: 0.1434
+  type: 'test'
+  ...
+# Subtest: stop works while send pending, blocks duplicate and retains unknown
+ok 69 - stop works while send pending, blocks duplicate and retains unknown
+  ---
+  duration_ms: 0.3764
+  type: 'test'
+  ...
+# Subtest: stop record failure is not a transport failure or success claim
+ok 70 - stop record failure is not a transport failure or success claim
+  ---
+  duration_ms: 0.2075
+  type: 'test'
+  ...
+# Subtest: GET closed never implies record saved
+ok 71 - GET closed never implies record saved
+  ---
+  duration_ms: 0.1559
+  type: 'test'
+  ...
+# Subtest: read-only list and refresh do not POST
+ok 72 - read-only list and refresh do not POST
+  ---
+  duration_ms: 0.2037
+  type: 'test'
+  ...
+# Subtest: same ID with changed target cannot send on stale session
+ok 73 - same ID with changed target cannot send on stale session
+  ---
+  duration_ms: 0.1776
+  type: 'test'
+  ...
+# Subtest: lost stop survives later send ack
+ok 74 - lost stop survives later send ack
+  ---
+  duration_ms: 0.2196
+  type: 'test'
+  ...
+# Subtest: inconsistent send receipt fails closed
+ok 75 - inconsistent send receipt fails closed
+  ---
+  duration_ms: 0.2359
+  type: 'test'
+  ...
+# Subtest: stop intent persists before dispatch and success does not erase prior send unknown
+ok 76 - stop intent persists before dispatch and success does not erase prior send unknown
+  ---
+  duration_ms: 0.135
+  type: 'test'
+  ...
+# Subtest: ordinary successful stop clears only its own pending markers
+ok 77 - ordinary successful stop clears only its own pending markers
+  ---
+  duration_ms: 0.1158
+  type: 'test'
+  ...
+# Subtest: unavailable recovery storage does not prevent safety stop and warns
+ok 78 - unavailable recovery storage does not prevent safety stop and warns
+  ---
+  duration_ms: 0.1501
+  type: 'test'
+  ...
+# Subtest: restored stop problems block new effects but allow read-only recovery
+ok 79 - restored stop problems block new effects but allow read-only recovery
+  ---
+  duration_ms: 0.1287
+  type: 'test'
+  ...
+# Subtest: incoming ack uses current evidence once and distinguishes local receipt
+ok 80 - incoming ack uses current evidence once and distinguishes local receipt
+  ---
+  duration_ms: 0.3667
+  type: 'test'
+  ...
+# Subtest: lost incoming ack receipt blocks resend and survives view invalidation
+ok 81 - lost incoming ack receipt blocks resend and survives view invalidation
+  ---
+  duration_ms: 0.197
+  type: 'test'
+  ...
+# Subtest: unknown or foreign incoming ID and oversized arrays never dispatch
+ok 82 - unknown or foreign incoming ID and oversized arrays never dispatch
+  ---
+  duration_ms: 0.1729
+  type: 'test'
+  ...
+# Subtest: ack duplicate clicks dispatch once while pending
+ok 83 - ack duplicate clicks dispatch once while pending
+  ---
+  duration_ms: 0.2008
+  type: 'test'
+  ...
+# Subtest: ack storage unavailable never dispatches
+ok 84 - ack storage unavailable never dispatches
+  ---
+  duration_ms: 0.1227
+  type: 'test'
+  ...
+# Subtest: expired ack refusal remains visible unknown and does not replay
+ok 85 - expired ack refusal remains visible unknown and does not replay
+  ---
+  duration_ms: 0.2036
+  type: 'test'
+  ...
+# Subtest: late ack cannot change newer view or remove its unknown evidence
+ok 86 - late ack cannot change newer view or remove its unknown evidence
+  ---
+  duration_ms: 0.1504
+  type: 'test'
+  ...
+# Subtest: stop remains available during incoming ack and late ack cannot clear stop failure
+ok 87 - stop remains available during incoming ack and late ack cannot clear stop failure
+  ---
+  duration_ms: 0.1491
+  type: 'test'
+  ...
+# Subtest: incoming ack local receipt quota fails closed without dropping evidence
+ok 88 - incoming ack local receipt quota fails closed without dropping evidence
+  ---
+  duration_ms: 0.2185
+  type: 'test'
+  ...
+# Subtest: only exact submitted incoming ack receipt resolves its unknown marker
+ok 89 - only exact submitted incoming ack receipt resolves its unknown marker
+  ---
+  duration_ms: 0.3697
+  type: 'test'
+  ...
+# Subtest: a new outbound send discards stale ack proof before network so it cannot clear unknown send
+ok 90 - a new outbound send discards stale ack proof before network so it cannot clear unknown send
+  ---
+  duration_ms: 0.1689
+  type: 'test'
+  ...
+# Subtest: ack correlation is persisted before dispatch and persistence refusal sends nothing
+ok 91 - ack correlation is persisted before dispatch and persistence refusal sends nothing
+  ---
+  duration_ms: 0.1134
+  type: 'test'
+  ...
+# Subtest: asynchronous desktop storage confirms creation intent before dispatch and rejects a departed view
+ok 92 - asynchronous desktop storage confirms creation intent before dispatch and rejects a departed view
+  ---
+  duration_ms: 0.2747
+  type: 'test'
+  ...
+# Subtest: stop during a delayed send ledger write never submits the peer operation
+ok 93 - stop during a delayed send ledger write never submits the peer operation
+  ---
+  duration_ms: 0.2604
+  type: 'test'
+  ...
+# Subtest: stop during a delayed ack ledger write never submits the peer operation
+ok 94 - stop during a delayed ack ledger write never submits the peer operation
+  ---
+  duration_ms: 0.1402
+  type: 'test'
+  ...
+# Subtest: stop persistence failure survives a later send ack
+ok 95 - stop persistence failure survives a later send ack
+  ---
+  duration_ms: 0.1823
+  type: 'test'
+  ...
+1..95
+# tests 95
+# suites 0
+# pass 95
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2514.0039

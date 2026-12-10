@@ -1,0 +1,21 @@
+{
+  "head": "fecaff81d872a9ee98857e87cef680a3105a93f7",
+  "tree": "ad2709e4c38e7f1e3b43d9510b4f1461a0ce89fb",
+  "runs": [
+    {
+      "id": 47237947450,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_attempt": 1
+    }
+  ],
+  "requests": [
+    "/branches/main",
+    "/actions/workflows/ci.yml/runs?branch=main&status=success&head_sha=fecaff81d872a9ee98857e87cef680a3105a93f7"
+  ],
+  "result": {
+    "status": "refused",
+    "reason": "main fecaff81d872a9ee98857e87cef680a3105a93f7 尚无通过的同版本构建"
+  }
+}

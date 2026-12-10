@@ -1,5 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { cleanup, effect, Scroll, signal, View, windowSize } from "nsh";
+import { cleanup, effect, Scroll, signal, View } from "nsh";
 import { Button, Field, Label, caption, colors, points, row } from "./controls";
 import { DocumentSettings } from "./DocumentSettings";
 import { DocumentVersionsDialog } from "./DocumentVersionsDialog";
@@ -87,8 +87,8 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
       .project()
       ?.settings?.statuses?.find((s: RecordData) => s.id === doc()?.statusId)
       ?.name || (doc()?.statusId ? "已删除状态" : "");
-  const small = () => windowSize().width <= 680,
-    wide = () => windowSize().width >= 1240;
+  const small = () => frame().width < points(510),
+    wide = () => frame().width >= 900;
   const top = () => (small() ? 16 : wide() ? 42 : 50),
     bottom = () => (small() ? 16 : wide() && editing() ? 39 : 22);
   const available = () =>

@@ -1847,6 +1847,8 @@ export async function createApp({
               else if (b.operation === "set")
                 await jar.setCookie(b.url, b.cookie, b);
               else if (b.operation === "remove") await jar.remove(b);
+              else if (b.operation === "add-domain" || b.operation === "remove-domain")
+                await jar.setDomain(b, b.operation === "remove-domain");
               else if (b.operation === "clear") await jar.clear(b);
               else throw Error("未知Cookie操作");
             } else if (req.method !== "GET") throw Error("Cookie方法无效");

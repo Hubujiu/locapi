@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { assertRestartedProject } from "./restart-project-receipt.mjs";
 import { readFile } from "node:fs/promises";
 import { preparePlanDraft } from "./plan-create-ui.mjs";
-// Shared UI actions/assertions for Chromium-service and packaged Electron hosts.
+// Shared UI actions/assertions for Chromium service, packaged NSH, and legacy
+// Electron hosts.
 export async function exerciseRestartJourney({
   initialPage,
   restart,

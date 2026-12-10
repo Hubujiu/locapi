@@ -1,0 +1,2030 @@
+TAP version 13
+# Subtest: ordinary conditions reject cumulative work without lowering rule counts or changing comparison semantics
+ok 1 - ordinary conditions reject cumulative work without lowering rule counts or changing comparison semantics
+  ---
+  duration_ms: 18.0419
+  type: 'test'
+  ...
+# Subtest: owner-saved ordinary Mock rejects expensive HTTP input and preserves later requests, other projects and restart state
+ok 2 - owner-saved ordinary Mock rejects expensive HTTP input and preserves later requests, other projects and restart state
+  ---
+  duration_ms: 903.8922
+  type: 'test'
+  ...
+# large-value serializations: 1
+# Subtest: ordinary comparison budgets retain JSON key order, scalar distinctions and String contains semantics
+ok 3 - ordinary comparison budgets retain JSON key order, scalar distinctions and String contains semantics
+  ---
+  duration_ms: 0.8659
+  type: 'test'
+  ...
+# Subtest: encoding preflight bounds escaping and arrays before conversion, and getters or conversion callbacks never run
+ok 4 - encoding preflight bounds escaping and arrays before conversion, and getters or conversion callbacks never run
+  ---
+  duration_ms: 4.2382
+  type: 'test'
+  ...
+# Subtest: primitive caching still charges each comparison and no budget or mutable object cache crosses requests
+ok 5 - primitive caching still charges each comparison and no budget or mutable object cache crosses requests
+  ---
+  duration_ms: 13.4424
+  type: 'test'
+  ...
+# Subtest: UTF-8 logical bytes include JSON escaping and separators while exists and unreachable rules do no unused work
+ok 6 - UTF-8 logical bytes include JSON escaping and separators while exists and unreachable rules do no unused work
+  ---
+  duration_ms: 32.1276
+  type: 'test'
+  ...
+# Subtest: direct inert values preserve negative zero, sparse arrays and undefined properties without admitting executable conversion
+ok 7 - direct inert values preserve negative zero, sparse arrays and undefined properties without admitting executable conversion
+  ---
+  duration_ms: 0.4969
+  type: 'test'
+  ...
+# Subtest: budget exhaustion never executes fallback and short-circuiting never inspects unused values
+ok 8 - budget exhaustion never executes fallback and short-circuiting never inspects unused values
+  ---
+  duration_ms: 3.0802
+  type: 'test'
+  ...
+# Subtest: lookup rejects callable proxies before traps and retains the existing path grammar limits
+ok 9 - lookup rejects callable proxies before traps and retains the existing path grammar limits
+  ---
+  duration_ms: 0.3244
+  type: 'test'
+  ...
+# Subtest: modern description-only library imports without inventing parameter types or values
+ok 10 - modern description-only library imports without inventing parameter types or values
+  ---
+  duration_ms: 9.3175
+  type: 'test'
+  ...
+# Subtest: description import conflicts and unsupported metadata are atomic
+ok 11 - description import conflicts and unsupported metadata are atomic
+  ---
+  duration_ms: 2.1055
+  type: 'test'
+  ...
+# Subtest: description rows and rendered choices are bounded inert data
+ok 12 - description rows and rendered choices are bounded inert data
+  ---
+  duration_ms: 2.6496
+  type: 'test'
+  ...
+# Subtest: HTTP import and local backup restore retain description-only library
+ok 13 - HTTP import and local backup restore retain description-only library
+  ---
+  duration_ms: 496.7323
+  type: 'test'
+  ...
+# Subtest: official SDK HTTP and stdio replace Query-array/Header-object schema examples without old variables
+ok 14 - official SDK HTTP and stdio replace Query-array/Header-object schema examples without old variables
+  ---
+  duration_ms: 2118.2152
+  type: 'test'
+  ...
+# Subtest: fixed dynamic parameter values survive frozen plans, backup and restart without rewriting source schemas
+ok 15 - fixed dynamic parameter values survive frozen plans, backup and restart without rewriting source schemas
+  ---
+  duration_ms: 836.4418
+  type: 'test'
+  ...
+# Subtest: query marked source schemas stay literal after replacement without masking live failures
+ok 16 - query marked source schemas stay literal after replacement without masking live failures
+  ---
+  duration_ms: 10.1518
+  type: 'test'
+  ...
+# Subtest: headers marked source schemas stay literal after replacement without masking live failures
+ok 17 - headers marked source schemas stay literal after replacement without masking live failures
+  ---
+  duration_ms: 3.6485
+  type: 'test'
+  ...
+# Subtest: parameter source isolation preserves runtime auth, assertions, ordinary schemas and response interpolation
+ok 18 - parameter source isolation preserves runtime auth, assertions, ordinary schemas and response interpolation
+  ---
+  duration_ms: 0.7715
+  type: 'test'
+  ...
+# Subtest: policy admission rejects hooks and malformed values before any executor or observer
+ok 19 - policy admission rejects hooks and malformed values before any executor or observer
+  ---
+  duration_ms: 2.2901
+  type: 'test'
+  ...
+# Subtest: direct linear continue has the same snapshot and hash as omitted policy
+ok 20 - direct linear continue has the same snapshot and hash as omitted policy
+  ---
+  duration_ms: 7.2692
+  type: 'test'
+  ...
+# Subtest: failed leaf observer completes once before policy stop and prior observer failure remains fail-stop
+ok 21 - failed leaf observer completes once before policy stop and prior observer failure remains fail-stop
+  ---
+  duration_ms: 1.385
+  type: 'test'
+  ...
+# Subtest: cancellation during completed failed leaf observer has priority over ordinary stop
+ok 22 - cancellation during completed failed leaf observer has priority over ordinary stop
+  ---
+  duration_ms: 0.6892
+  type: 'test'
+  ...
+# Subtest: false and disabled children create neither ordinary failure nor fake results
+ok 23 - false and disabled children create neither ordinary failure nor fake results
+  ---
+  duration_ms: 2.9363
+  type: 'test'
+  ...
+# Subtest: stop definitions and snapshotless stop evidence cannot lose semantics in native projection
+ok 24 - stop definitions and snapshotless stop evidence cannot lose semantics in native projection
+  ---
+  duration_ms: 0.6185
+  type: 'test'
+  ...
+# Subtest: history stop summary admits only bounded identity, not arbitrary imported payload or hooks
+ok 25 - history stop summary admits only bounded identity, not arbitrary imported payload or hooks
+  ---
+  duration_ms: 0.2782
+  type: 'test'
+  ...
+# Subtest: official SDK http saves stop policy, preserves evidence and enforces read/write/execute project grants
+ok 26 - official SDK http saves stop policy, preserves evidence and enforces read/write/execute project grants
+  ---
+  duration_ms: 1179.0259
+  type: 'test'
+  ...
+# Subtest: official SDK stdio saves stop policy, preserves evidence and enforces read/write/execute project grants
+ok 27 - official SDK stdio saves stop policy, preserves evidence and enforces read/write/execute project grants
+  ---
+  duration_ms: 2410.0675
+  type: 'test'
+  ...
+# Subtest: real CLI child returns failed stop evidence, preserves prior effects, writes output and reopens unchanged frozen history
+ok 28 - real CLI child returns failed stop evidence, preserves prior effects, writes output and reopens unchanged frozen history
+  ---
+  duration_ms: 1655.0672
+  type: 'test'
+  ...
+# Subtest: owner stop retains frozen nested failure evidence through backup restore restart and policy edits without rewriting old runs
+ok 29 - owner stop retains frozen nested failure evidence through backup restore restart and policy edits without rewriting old runs
+  ---
+  duration_ms: 1012.7733
+  type: 'test'
+  ...
+# Subtest: owner explicit expected 401 passes under assertions status policy and reaches tail with stop enabled
+ok 30 - owner explicit expected 401 passes under assertions status policy and reaches tail with stop enabled
+  ---
+  duration_ms: 421.7317
+  type: 'test'
+  ...
+# Subtest: owner stopped failure survives genuine post-journal unknown commit and recovery exactly once without replay
+ok 31 - owner stopped failure survives genuine post-journal unknown commit and recovery exactly once without replay
+  ---
+  duration_ms: 373.22
+  type: 'test'
+  ...
+# Subtest: owner stop preserves genuine unknown scope commit priority instead of relabeling it an ordinary leaf failure
+ok 32 - owner stop preserves genuine unknown scope commit priority instead of relabeling it an ordinary leaf failure
+  ---
+  duration_ms: 751.8344
+  type: 'test'
+  ...
+# Subtest: omitted retains root sync progress failure before optional stop
+ok 33 - omitted retains root sync progress failure before optional stop
+  ---
+  duration_ms: 10.5646
+  type: 'test'
+  ...
+# Subtest: omitted retains root async progress failure before optional stop
+ok 34 - omitted retains root async progress failure before optional stop
+  ---
+  duration_ms: 2.2002
+  type: 'test'
+  ...
+# Subtest: omitted cannot override trusted HTTP finalization hard stop or relabel its completed response
+ok 35 - omitted cannot override trusted HTTP finalization hard stop or relabel its completed response
+  ---
+  duration_ms: 2.4207
+  type: 'test'
+  ...
+# Subtest: omitted cannot override trusted HTTP redirect hard stop or relabel its completed response
+ok 36 - omitted cannot override trusted HTTP redirect hard stop or relabel its completed response
+  ---
+  duration_ms: 1.6413
+  type: 'test'
+  ...
+# Subtest: omitted cannot hide native SET authority behind a failure or false IF
+ok 37 - omitted cannot hide native SET authority behind a failure or false IF
+  ---
+  duration_ms: 11.3397
+  type: 'test'
+  ...
+# Subtest: omitted retains condition error instead of inventing an ordinary failure leaf
+ok 38 - omitted retains condition error instead of inventing an ordinary failure leaf
+  ---
+  duration_ms: 1.8342
+  type: 'test'
+  ...
+# Subtest: continue retains root sync progress failure before optional stop
+ok 39 - continue retains root sync progress failure before optional stop
+  ---
+  duration_ms: 1.8363
+  type: 'test'
+  ...
+# Subtest: continue retains root async progress failure before optional stop
+ok 40 - continue retains root async progress failure before optional stop
+  ---
+  duration_ms: 1.6781
+  type: 'test'
+  ...
+# Subtest: continue cannot override trusted HTTP finalization hard stop or relabel its completed response
+ok 41 - continue cannot override trusted HTTP finalization hard stop or relabel its completed response
+  ---
+  duration_ms: 2.501
+  type: 'test'
+  ...
+# Subtest: continue cannot override trusted HTTP redirect hard stop or relabel its completed response
+ok 42 - continue cannot override trusted HTTP redirect hard stop or relabel its completed response
+  ---
+  duration_ms: 1.5133
+  type: 'test'
+  ...
+# Subtest: continue cannot hide native SET authority behind a failure or false IF
+ok 43 - continue cannot hide native SET authority behind a failure or false IF
+  ---
+  duration_ms: 2.6829
+  type: 'test'
+  ...
+# Subtest: continue retains condition error instead of inventing an ordinary failure leaf
+ok 44 - continue retains condition error instead of inventing an ordinary failure leaf
+  ---
+  duration_ms: 1.1722
+  type: 'test'
+  ...
+# Subtest: stop retains root sync progress failure before optional stop
+ok 45 - stop retains root sync progress failure before optional stop
+  ---
+  duration_ms: 1.3924
+  type: 'test'
+  ...
+# Subtest: stop retains root async progress failure before optional stop
+ok 46 - stop retains root async progress failure before optional stop
+  ---
+  duration_ms: 1.6148
+  type: 'test'
+  ...
+# Subtest: stop cannot override trusted HTTP finalization hard stop or relabel its completed response
+ok 47 - stop cannot override trusted HTTP finalization hard stop or relabel its completed response
+  ---
+  duration_ms: 1.8124
+  type: 'test'
+  ...
+# Subtest: stop cannot override trusted HTTP redirect hard stop or relabel its completed response
+ok 48 - stop cannot override trusted HTTP redirect hard stop or relabel its completed response
+  ---
+  duration_ms: 1.5037
+  type: 'test'
+  ...
+# Subtest: stop cannot hide native SET authority behind a failure or false IF
+ok 49 - stop cannot hide native SET authority behind a failure or false IF
+  ---
+  duration_ms: 2.8266
+  type: 'test'
+  ...
+# Subtest: stop retains condition error instead of inventing an ordinary failure leaf
+ok 50 - stop retains condition error instead of inventing an ordinary failure leaf
+  ---
+  duration_ms: 1.4621
+  type: 'test'
+  ...
+# Subtest: stop keeps confirmed collection scope selection before a failing leaf, without entering a later collection
+ok 51 - stop keeps confirmed collection scope selection before a failing leaf, without entering a later collection
+  ---
+  duration_ms: 3.4439
+  type: 'test'
+  ...
+# Subtest: omitted preserves repeat evidence-limit rather than inventing ordinary failure
+ok 52 - omitted preserves repeat evidence-limit rather than inventing ordinary failure
+  ---
+  duration_ms: 16.814
+  type: 'test'
+  ...
+# Subtest: continue preserves repeat evidence-limit rather than inventing ordinary failure
+ok 53 - continue preserves repeat evidence-limit rather than inventing ordinary failure
+  ---
+  duration_ms: 17.7383
+  type: 'test'
+  ...
+# Subtest: stop preserves repeat evidence-limit rather than inventing ordinary failure
+ok 54 - stop preserves repeat evidence-limit rather than inventing ordinary failure
+  ---
+  duration_ms: 16.1739
+  type: 'test'
+  ...
+# Subtest: stop plan frozen backup preserves modern tuple and three attribute catalogues before failure
+ok 55 - stop plan frozen backup preserves modern tuple and three attribute catalogues before failure
+  ---
+  duration_ms: 7.5852
+  type: 'test'
+  ...
+# Subtest: stop plan frozen backup preserves legacy tuple and three attribute catalogues before failure
+ok 56 - stop plan frozen backup preserves legacy tuple and three attribute catalogues before failure
+  ---
+  duration_ms: 3.839
+  type: 'test'
+  ...
+# Subtest: owner frozen OAuth2 stop preserves an accepted POST and durable extraction through ordinary failure, history, backup and restart without replay
+ok 57 - owner frozen OAuth2 stop preserves an accepted POST and durable extraction through ordinary failure, history, backup and restart without replay
+  ---
+  duration_ms: 771.6766
+  type: 'test'
+  ...
+# Subtest: omitted grpc before unknown scope commit retains hard-stop evidence
+ok 58 - omitted grpc before unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 403.7248
+  type: 'test'
+  ...
+# Subtest: omitted grpc before unknown scope commit retains hard-stop evidence when observer cancels
+ok 59 - omitted grpc before unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 361.4992
+  type: 'test'
+  ...
+# Subtest: omitted grpc after unknown scope commit retains hard-stop evidence
+ok 60 - omitted grpc after unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 341.8912
+  type: 'test'
+  ...
+# Subtest: omitted grpc after unknown scope commit retains hard-stop evidence when observer cancels
+ok 61 - omitted grpc after unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 350.6652
+  type: 'test'
+  ...
+# Subtest: omitted wire before unknown scope commit retains hard-stop evidence
+ok 62 - omitted wire before unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 342.6724
+  type: 'test'
+  ...
+# Subtest: omitted wire before unknown scope commit retains hard-stop evidence when observer cancels
+ok 63 - omitted wire before unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 337.5173
+  type: 'test'
+  ...
+# Subtest: omitted wire after unknown scope commit retains hard-stop evidence
+ok 64 - omitted wire after unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 350.7991
+  type: 'test'
+  ...
+# Subtest: omitted wire after unknown scope commit retains hard-stop evidence when observer cancels
+ok 65 - omitted wire after unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 348.4799
+  type: 'test'
+  ...
+# Subtest: continue grpc before unknown scope commit retains hard-stop evidence
+ok 66 - continue grpc before unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 346.3817
+  type: 'test'
+  ...
+# Subtest: continue grpc before unknown scope commit retains hard-stop evidence when observer cancels
+ok 67 - continue grpc before unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 341.3714
+  type: 'test'
+  ...
+# Subtest: continue grpc after unknown scope commit retains hard-stop evidence
+ok 68 - continue grpc after unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 336.0697
+  type: 'test'
+  ...
+# Subtest: continue grpc after unknown scope commit retains hard-stop evidence when observer cancels
+ok 69 - continue grpc after unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 342.115
+  type: 'test'
+  ...
+# Subtest: continue wire before unknown scope commit retains hard-stop evidence
+ok 70 - continue wire before unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 331.7143
+  type: 'test'
+  ...
+# Subtest: continue wire before unknown scope commit retains hard-stop evidence when observer cancels
+ok 71 - continue wire before unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 334.3424
+  type: 'test'
+  ...
+# Subtest: continue wire after unknown scope commit retains hard-stop evidence
+ok 72 - continue wire after unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 361.9125
+  type: 'test'
+  ...
+# Subtest: continue wire after unknown scope commit retains hard-stop evidence when observer cancels
+ok 73 - continue wire after unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 347.4177
+  type: 'test'
+  ...
+# Subtest: stop grpc before unknown scope commit retains hard-stop evidence
+ok 74 - stop grpc before unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 346.0015
+  type: 'test'
+  ...
+# Subtest: stop grpc before unknown scope commit retains hard-stop evidence when observer cancels
+ok 75 - stop grpc before unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 365.0775
+  type: 'test'
+  ...
+# Subtest: stop grpc after unknown scope commit retains hard-stop evidence
+ok 76 - stop grpc after unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 356.1462
+  type: 'test'
+  ...
+# Subtest: stop grpc after unknown scope commit retains hard-stop evidence when observer cancels
+ok 77 - stop grpc after unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 348.2118
+  type: 'test'
+  ...
+# Subtest: stop wire before unknown scope commit retains hard-stop evidence
+ok 78 - stop wire before unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 333.9821
+  type: 'test'
+  ...
+# Subtest: stop wire before unknown scope commit retains hard-stop evidence when observer cancels
+ok 79 - stop wire before unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 332.8979
+  type: 'test'
+  ...
+# Subtest: stop wire after unknown scope commit retains hard-stop evidence
+ok 80 - stop wire after unknown scope commit retains hard-stop evidence
+  ---
+  duration_ms: 350.2679
+  type: 'test'
+  ...
+# Subtest: stop wire after unknown scope commit retains hard-stop evidence when observer cancels
+ok 81 - stop wire after unknown scope commit retains hard-stop evidence when observer cancels
+  ---
+  duration_ms: 381.8065
+  type: 'test'
+  ...
+# Subtest: omitted cannot bypass native response extraction hard stop
+ok 82 - omitted cannot bypass native response extraction hard stop
+  ---
+  duration_ms: 376.3553
+  type: 'test'
+  ...
+# Subtest: continue cannot bypass native response extraction hard stop
+ok 83 - continue cannot bypass native response extraction hard stop
+  ---
+  duration_ms: 364.7607
+  type: 'test'
+  ...
+# Subtest: stop cannot bypass native response extraction hard stop
+ok 84 - stop cannot bypass native response extraction hard stop
+  ---
+  duration_ms: 380.0342
+  type: 'test'
+  ...
+# Subtest: stop failure policy retains completed linear evidence and starts no later HTTP
+ok 85 - stop failure policy retains completed linear evidence and starts no later HTTP
+  ---
+  duration_ms: 22.8403
+  type: 'test'
+  ...
+# Subtest: stop failure policy retains completed repeat evidence and starts no later HTTP
+ok 86 - stop failure policy retains completed repeat evidence and starts no later HTTP
+  ---
+  duration_ms: 8.6168
+  type: 'test'
+  ...
+# Subtest: stop failure policy retains completed if evidence and starts no later HTTP
+ok 87 - stop failure policy retains completed if evidence and starts no later HTTP
+  ---
+  duration_ms: 5.2145
+  type: 'test'
+  ...
+# Subtest: stop failure policy retains completed assertion evidence and starts no later HTTP
+ok 88 - stop failure policy retains completed assertion evidence and starts no later HTTP
+  ---
+  duration_ms: 3.7512
+  type: 'test'
+  ...
+# Subtest: stop failure policy retains completed script evidence and starts no later HTTP
+ok 89 - stop failure policy retains completed script evidence and starts no later HTTP
+  ---
+  duration_ms: 391.9697
+  type: 'test'
+  ...
+# Subtest: default and explicit continue retain legacy snapshot bytes; explicit expected error remains passed
+ok 90 - default and explicit continue retain legacy snapshot bytes; explicit expected error remains passed
+  ---
+  duration_ms: 7.0694
+  type: 'test'
+  ...
+# Subtest: failure policy is closed, versioned, preserved on omission and explicitly removable
+ok 91 - failure policy is closed, versioned, preserved on omission and explicitly removable
+  ---
+  duration_ms: 1.4546
+  type: 'test'
+  ...
+# Subtest: stop before-script failure starts neither primary nor trailing HTTP
+ok 92 - stop before-script failure starts neither primary nor trailing HTTP
+  ---
+  duration_ms: 360.2349
+  type: 'test'
+  ...
+# Subtest: external cancellation during held real HTTP wins over failure policy and sends no tail
+ok 93 - external cancellation during held real HTTP wins over failure policy and sends no tail
+  ---
+  duration_ms: 4.0012
+  type: 'test'
+  ...
+# Subtest: data rows and nested repeats reach real gRPC and TCP scripts without disclosing credentials
+ok 94 - data rows and nested repeats reach real gRPC and TCP scripts without disclosing credentials
+  ---
+  duration_ms: 5647.3262
+  type: 'test'
+  ...
+# Subtest: data rows reach real WebSocket and SSE scripts without leaking runtime grants
+ok 95 - data rows reach real WebSocket and SSE scripts without leaking runtime grants
+  ---
+  duration_ms: 5935.4593
+  type: 'test'
+  ...
+# Subtest: owner and official MCP SDK execute frozen data rows across restore
+ok 96 - owner and official MCP SDK execute frozen data rows across restore
+  ---
+  duration_ms: 4526.5756
+  type: 'test'
+  ...
+# Subtest: inline rows give each repeat occurrence a read-only script context and restore the outer context
+ok 97 - inline rows give each repeat occurrence a read-only script context and restore the outer context
+  ---
+  duration_ms: 1834.803
+  type: 'test'
+  ...
+# Subtest: rows reject malformed, mismatched, non-JSON and nested data before execution
+ok 98 - rows reject malformed, mismatched, non-JSON and nested data before execution
+  ---
+  duration_ms: 3.9325
+  type: 'test'
+  ...
+# Subtest: fixed repeat occurrence identities stay unchanged
+ok 99 - fixed repeat occurrence identities stay unchanged
+  ---
+  duration_ms: 0.4507
+  type: 'test'
+  ...
+# Subtest: staged load keeps data rows isolated per iteration and out of progress reports
+ok 100 - staged load keeps data rows isolated per iteration and out of progress reports
+  ---
+  duration_ms: 825.1482
+  type: 'test'
+  ...
+# Subtest: nested interval evidence stop skips wait in next and remaining
+ok 101 - nested interval evidence stop skips wait in next and remaining
+  ---
+  duration_ms: 23.0592
+  type: 'test'
+  ...
+# Subtest: staged deadline aborts repeat wait after saved interval roundtrip
+ok 102 - staged deadline aborts repeat wait after saved interval roundtrip
+  ---
+  duration_ms: 1104.27
+  type: 'test'
+  ...
+# Subtest: official SDK owner revoke during repeat wait saves only completed occurrence
+ok 103 - official SDK owner revoke during repeat wait saves only completed occurrence
+  ---
+  duration_ms: 278.424
+  type: 'test'
+  ...
+# Subtest: interval waits between iterations without changing identities or progress
+ok 104 - interval waits between iterations without changing identities or progress
+  ---
+  duration_ms: 53.3036
+  type: 'test'
+  ...
+# Subtest: cancellation during the delay preserves finished evidence and starts no next request
+ok 105 - cancellation during the delay preserves finished evidence and starts no next request
+  ---
+  duration_ms: 21.8287
+  type: 'test'
+  ...
+# Subtest: invalid or over-budget waits reject before execution, including disabled subtrees
+ok 106 - invalid or over-budget waits reject before execution, including disabled subtrees
+  ---
+  duration_ms: 1.1111
+  type: 'test'
+  ...
+# Subtest: disabled groups do not create waits and if skip includes internal waits
+ok 107 - disabled groups do not create waits and if skip includes internal waits
+  ---
+  duration_ms: 3.2518
+  type: 'test'
+  ...
+# Subtest: nested repeat intervals and false per-iteration conditions retain their own boundaries
+ok 108 - nested repeat intervals and false per-iteration conditions retain their own boundaries
+  ---
+  duration_ms: 64.1638
+  type: 'test'
+  ...
+# Subtest: ordinary stop does not wait or start another iteration
+ok 109 - ordinary stop does not wait or start another iteration
+  ---
+  duration_ms: 1.5138
+  type: 'test'
+  ...
+# Subtest: real HTTP arrivals preserve the iteration boundary
+ok 110 - real HTTP arrivals preserve the iteration boundary
+  ---
+  duration_ms: 61.3853
+  type: 'test'
+  ...
+# Subtest: owner gRPC runtime rows execute all four RPC styles with frozen references and stable leaf credentials
+ok 111 - owner gRPC runtime rows execute all four RPC styles with frozen references and stable leaf credentials
+  ---
+  duration_ms: 1329.7116
+  type: 'test'
+  ...
+# Subtest: SDK HTTP gRPC runtime rows execute all four RPC styles with frozen references and stable leaf credentials
+ok 112 - SDK HTTP gRPC runtime rows execute all four RPC styles with frozen references and stable leaf credentials
+  ---
+  duration_ms: 1202.5375
+  type: 'test'
+  ...
+# Subtest: SDK stdio gRPC runtime rows execute all four RPC styles with frozen references and stable leaf credentials
+ok 113 - SDK stdio gRPC runtime rows execute all four RPC styles with frozen references and stable leaf credentials
+  ---
+  duration_ms: 2042.3337
+  type: 'test'
+  ...
+# Subtest: CLI gRPC runtime rows execute all four RPC styles with frozen references and stable leaf credentials
+ok 114 - CLI gRPC runtime rows execute all four RPC styles with frozen references and stable leaf credentials
+  ---
+  duration_ms: 1971.5838
+  type: 'test'
+  ...
+# Subtest: gRPC runtime rows require stable leaf credentials before producer even when rows are empty
+ok 115 - gRPC runtime rows require stable leaf credentials before producer even when rows are empty
+  ---
+  duration_ms: 233.7556
+  type: 'test'
+  ...
+# Subtest: gRPC runtime rows Watch waits for terminal status before HTTP extraction consumer or next row
+ok 116 - gRPC runtime rows Watch waits for terminal status before HTTP extraction consumer or next row
+  ---
+  duration_ms: 1149.2834
+  type: 'test'
+  ...
+# Subtest: gRPC runtime rows Chat waits for terminal status before HTTP extraction consumer or next row
+ok 117 - gRPC runtime rows Chat waits for terminal status before HTTP extraction consumer or next row
+  ---
+  duration_ms: 1234.7807
+  type: 'test'
+  ...
+# Subtest: gRPC runtime rows streamed cancel preserves partial evidence without extraction or later rows
+ok 118 - gRPC runtime rows streamed cancel preserves partial evidence without extraction or later rows
+  ---
+  duration_ms: 808.5706
+  type: 'test'
+  ...
+# Subtest: gRPC runtime rows streamed non-OK preserves partial evidence without extraction or later rows
+ok 119 - gRPC runtime rows streamed non-OK preserves partial evidence without extraction or later rows
+  ---
+  duration_ms: 796.3536
+  type: 'test'
+  ...
+# Subtest: gRPC runtime rows streamed deadline preserves partial evidence without extraction or later rows
+ok 120 - gRPC runtime rows streamed deadline preserves partial evidence without extraction or later rows
+  ---
+  duration_ms: 1189.7422
+  type: 'test'
+  ...
+# Subtest: canonical gRPC rows opt in and intersect symmetrically with IF, fixed and until controls
+ok 121 - canonical gRPC rows opt in and intersect symmetrically with IF, fixed and until controls
+  ---
+  duration_ms: 13.9833
+  type: 'test'
+  ...
+# Subtest: gRPC runtime row saved references require resolution before freezing
+ok 122 - gRPC runtime row saved references require resolution before freezing
+  ---
+  duration_ms: 0.2557
+  type: 'test'
+  ...
+# Subtest: gRPC row quotas, staged/native and noncanonical script restrictions remain closed
+ok 123 - gRPC row quotas, staged/native and noncanonical script restrictions remain closed
+  ---
+  duration_ms: 1.6359
+  type: 'test'
+  ...
+# Subtest: gRPC row credentials and executor preflight precede scripts with 0 rows
+ok 124 - gRPC row credentials and executor preflight precede scripts with 0 rows
+  ---
+  duration_ms: 10.6742
+  type: 'test'
+  ...
+# Subtest: gRPC row credentials and executor preflight precede scripts with 1 rows
+ok 125 - gRPC row credentials and executor preflight precede scripts with 1 rows
+  ---
+  duration_ms: 5.1103
+  type: 'test'
+  ...
+# Subtest: gRPC all rows and later condition operands validate before first child
+ok 126 - gRPC all rows and later condition operands validate before first child
+  ---
+  duration_ms: 1.7232
+  type: 'test'
+  ...
+# Subtest: gRPC all rows and later condition operands validate before first child
+ok 127 - gRPC all rows and later condition operands validate before first child
+  ---
+  duration_ms: 2.4817
+  type: 'test'
+  ...
+# Subtest: gRPC all rows and later condition operands validate before first child
+ok 128 - gRPC all rows and later condition operands validate before first child
+  ---
+  duration_ms: 1.1909
+  type: 'test'
+  ...
+# Subtest: gRPC scripts see frozen rows/count while committed scopes persist into later rows and until
+ok 129 - gRPC scripts see frozen rows/count while committed scopes persist into later rows and until
+  ---
+  duration_ms: 1447.2046
+  type: 'test'
+  ...
+# Subtest: gRPC ordinary row unknown-commit/continue preserves transport evidence and stops subsequent controls
+ok 130 - gRPC ordinary row unknown-commit/continue preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 2.54
+  type: 'test'
+  ...
+# Subtest: gRPC ordinary row unknown-commit/stop preserves transport evidence and stops subsequent controls
+ok 131 - gRPC ordinary row unknown-commit/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 1.7893
+  type: 'test'
+  ...
+# Subtest: gRPC scripted row unknown-commit/continue preserves transport evidence and stops subsequent controls
+ok 132 - gRPC scripted row unknown-commit/continue preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 343.8883
+  type: 'test'
+  ...
+# Subtest: gRPC scripted row unknown-commit/stop preserves transport evidence and stops subsequent controls
+ok 133 - gRPC scripted row unknown-commit/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 351.3515
+  type: 'test'
+  ...
+# Subtest: gRPC ordinary row extraction/stop preserves transport evidence and stops subsequent controls
+ok 134 - gRPC ordinary row extraction/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 2.1944
+  type: 'test'
+  ...
+# Subtest: gRPC scripted row extraction/stop preserves transport evidence and stops subsequent controls
+ok 135 - gRPC scripted row extraction/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 352.2891
+  type: 'test'
+  ...
+# Subtest: gRPC ordinary row evidence/stop preserves transport evidence and stops subsequent controls
+ok 136 - gRPC ordinary row evidence/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 31.2568
+  type: 'test'
+  ...
+# Subtest: gRPC scripted row evidence/stop preserves transport evidence and stops subsequent controls
+ok 137 - gRPC scripted row evidence/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 382.5454
+  type: 'test'
+  ...
+# Subtest: gRPC rows ordinary throw retain continue policy without extraction
+ok 138 - gRPC rows ordinary throw retain continue policy without extraction
+  ---
+  duration_ms: 2.7108
+  type: 'test'
+  ...
+# Subtest: gRPC rows ordinary non-ok retain continue policy without extraction
+ok 139 - gRPC rows ordinary non-ok retain continue policy without extraction
+  ---
+  duration_ms: 1.8479
+  type: 'test'
+  ...
+# Subtest: gRPC rows ordinary throw retain stop policy without extraction
+ok 140 - gRPC rows ordinary throw retain stop policy without extraction
+  ---
+  duration_ms: 1.2242
+  type: 'test'
+  ...
+# Subtest: gRPC rows ordinary non-ok retain stop policy without extraction
+ok 141 - gRPC rows ordinary non-ok retain stop policy without extraction
+  ---
+  duration_ms: 0.9593
+  type: 'test'
+  ...
+# Subtest: gRPC rows scripted throw retain continue policy without extraction
+ok 142 - gRPC rows scripted throw retain continue policy without extraction
+  ---
+  duration_ms: 708.3027
+  type: 'test'
+  ...
+# Subtest: gRPC rows scripted non-ok retain continue policy without extraction
+ok 143 - gRPC rows scripted non-ok retain continue policy without extraction
+  ---
+  duration_ms: 727.4972
+  type: 'test'
+  ...
+# Subtest: gRPC rows scripted throw retain stop policy without extraction
+ok 144 - gRPC rows scripted throw retain stop policy without extraction
+  ---
+  duration_ms: 369.7034
+  type: 'test'
+  ...
+# Subtest: gRPC rows scripted non-ok retain stop policy without extraction
+ok 145 - gRPC rows scripted non-ok retain stop policy without extraction
+  ---
+  duration_ms: 352.4216
+  type: 'test'
+  ...
+# Subtest: owner Socket.IO runtime rows freeze references and rows across real v2/v4 transports
+ok 146 - owner Socket.IO runtime rows freeze references and rows across real v2/v4 transports
+  ---
+  duration_ms: 2394.0207
+  type: 'test'
+  ...
+# Subtest: SDK HTTP Socket.IO runtime rows freeze references and rows across real v2/v4 transports
+ok 147 - SDK HTTP Socket.IO runtime rows freeze references and rows across real v2/v4 transports
+  ---
+  duration_ms: 2036.3609
+  type: 'test'
+  ...
+# Subtest: SDK stdio Socket.IO runtime rows freeze references and rows across real v2/v4 transports
+ok 148 - SDK stdio Socket.IO runtime rows freeze references and rows across real v2/v4 transports
+  ---
+  duration_ms: 2730.3641
+  type: 'test'
+  ...
+# Subtest: CLI Socket.IO runtime rows freeze references and rows across real v2/v4 transports
+ok 149 - CLI Socket.IO runtime rows freeze references and rows across real v2/v4 transports
+  ---
+  duration_ms: 2499.9272
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows preflight stable leaf credentials and dedicated executor before an empty producer
+ok 150 - Socket.IO runtime rows preflight stable leaf credentials and dedicated executor before an empty producer
+  ---
+  duration_ms: 365.632
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows extraction commits environment and global scopes before consumers
+ok 151 - Socket.IO runtime rows extraction commits environment and global scopes before consumers
+  ---
+  duration_ms: 2186.5265
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling ack-timeout/stop preserves partial evidence and earlier extraction
+ok 152 - Socket.IO runtime rows v2-polling ack-timeout/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1330.7722
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling ack-timeout/continue preserves partial evidence and earlier extraction
+ok 153 - Socket.IO runtime rows v2-polling ack-timeout/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1350.0474
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling wait-timeout/stop preserves partial evidence and earlier extraction
+ok 154 - Socket.IO runtime rows v2-polling wait-timeout/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1333.9604
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling wait-timeout/continue preserves partial evidence and earlier extraction
+ok 155 - Socket.IO runtime rows v2-polling wait-timeout/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1310.0599
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling flow-deadline/stop preserves partial evidence and earlier extraction
+ok 156 - Socket.IO runtime rows v2-polling flow-deadline/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1676.5666
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling flow-deadline/continue preserves partial evidence and earlier extraction
+ok 157 - Socket.IO runtime rows v2-polling flow-deadline/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1483.9137
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling disconnect/stop preserves partial evidence and earlier extraction
+ok 158 - Socket.IO runtime rows v2-polling disconnect/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1188.9693
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling disconnect/continue preserves partial evidence and earlier extraction
+ok 159 - Socket.IO runtime rows v2-polling disconnect/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1197.349
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling handshake-timeout/stop preserves partial evidence and earlier extraction
+ok 160 - Socket.IO runtime rows v2-polling handshake-timeout/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1537.5655
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling handshake-timeout/continue preserves partial evidence and earlier extraction
+ok 161 - Socket.IO runtime rows v2-polling handshake-timeout/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1520.3254
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket ack-timeout/stop preserves partial evidence and earlier extraction
+ok 162 - Socket.IO runtime rows v4-websocket ack-timeout/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1324.8214
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket ack-timeout/continue preserves partial evidence and earlier extraction
+ok 163 - Socket.IO runtime rows v4-websocket ack-timeout/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1379.9516
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket wait-timeout/stop preserves partial evidence and earlier extraction
+ok 164 - Socket.IO runtime rows v4-websocket wait-timeout/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1290.2493
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket wait-timeout/continue preserves partial evidence and earlier extraction
+ok 165 - Socket.IO runtime rows v4-websocket wait-timeout/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1337.8895
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket flow-deadline/stop preserves partial evidence and earlier extraction
+ok 166 - Socket.IO runtime rows v4-websocket flow-deadline/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1573.6411
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket flow-deadline/continue preserves partial evidence and earlier extraction
+ok 167 - Socket.IO runtime rows v4-websocket flow-deadline/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1448.9049
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket disconnect/stop preserves partial evidence and earlier extraction
+ok 168 - Socket.IO runtime rows v4-websocket disconnect/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1163.5535
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket disconnect/continue preserves partial evidence and earlier extraction
+ok 169 - Socket.IO runtime rows v4-websocket disconnect/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1182.8019
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket handshake-timeout/stop preserves partial evidence and earlier extraction
+ok 170 - Socket.IO runtime rows v4-websocket handshake-timeout/stop preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1455.5298
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket handshake-timeout/continue preserves partial evidence and earlier extraction
+ok 171 - Socket.IO runtime rows v4-websocket handshake-timeout/continue preserves partial evidence and earlier extraction
+  ---
+  duration_ms: 1464.7362
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling owner cancellation stops pending ACK, consumer and remaining rows
+ok 172 - Socket.IO runtime rows v2-polling owner cancellation stops pending ACK, consumer and remaining rows
+  ---
+  duration_ms: 1178.8227
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket owner cancellation stops pending ACK, consumer and remaining rows
+ok 173 - Socket.IO runtime rows v4-websocket owner cancellation stops pending ACK, consumer and remaining rows
+  ---
+  duration_ms: 1308.7426
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v2-polling explicit expected failed status extracts bounded partial ACK evidence
+ok 174 - Socket.IO runtime rows v2-polling explicit expected failed status extracts bounded partial ACK evidence
+  ---
+  duration_ms: 1390.5737
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows v4-websocket explicit expected failed status extracts bounded partial ACK evidence
+ok 175 - Socket.IO runtime rows v4-websocket explicit expected failed status extracts bounded partial ACK evidence
+  ---
+  duration_ms: 1338.759
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows uncertain instance scope commit fails closed without replay
+ok 176 - Socket.IO runtime rows uncertain instance scope commit fails closed without replay
+  ---
+  duration_ms: 544.3056
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows uncertain code scope commit fails closed without replay
+ok 177 - Socket.IO runtime rows uncertain code scope commit fails closed without replay
+  ---
+  duration_ms: 597.7758
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows extraction batch failure publishes no partial persistent values
+ok 178 - Socket.IO runtime rows extraction batch failure publishes no partial persistent values
+  ---
+  duration_ms: 764.2487
+  type: 'test'
+  ...
+# Subtest: owner Socket.IO runtime rows hide rejected credential diagnostics in results and every saved artifact
+ok 179 - owner Socket.IO runtime rows hide rejected credential diagnostics in results and every saved artifact
+  ---
+  duration_ms: 1222.2913
+  type: 'test'
+  ...
+# Subtest: SDK HTTP Socket.IO runtime rows hide rejected credential diagnostics in results and every saved artifact
+ok 180 - SDK HTTP Socket.IO runtime rows hide rejected credential diagnostics in results and every saved artifact
+  ---
+  duration_ms: 1188.2806
+  type: 'test'
+  ...
+# Subtest: SDK stdio Socket.IO runtime rows hide rejected credential diagnostics in results and every saved artifact
+ok 181 - SDK stdio Socket.IO runtime rows hide rejected credential diagnostics in results and every saved artifact
+  ---
+  duration_ms: 1863.9678
+  type: 'test'
+  ...
+# Subtest: CLI Socket.IO runtime rows hide rejected credential diagnostics in results and every saved artifact
+ok 182 - CLI Socket.IO runtime rows hide rejected credential diagnostics in results and every saved artifact
+  ---
+  duration_ms: 1785.7468
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows preserve ordinary ACK and event data equal to a transient credential
+ok 183 - Socket.IO runtime rows preserve ordinary ACK and event data equal to a transient credential
+  ---
+  duration_ms: 746.4535
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime rows nest until and IF with frozen iterationData and newly committed scope conditions
+ok 184 - Socket.IO runtime rows nest until and IF with frozen iterationData and newly committed scope conditions
+  ---
+  duration_ms: 2951.0677
+  type: 'test'
+  ...
+# Subtest: Socket.IO until nests runtime rows and IF while HTTP scope changes drive the outer tail
+ok 185 - Socket.IO until nests runtime rows and IF while HTTP scope changes drive the outer tail
+  ---
+  duration_ms: 4129.3926
+  type: 'test'
+  ...
+# Subtest: canonical Socket.IO rows opt in and intersect symmetrically with IF, fixed and until controls
+ok 186 - canonical Socket.IO rows opt in and intersect symmetrically with IF, fixed and until controls
+  ---
+  duration_ms: 8.218
+  type: 'test'
+  ...
+# Subtest: Socket.IO runtime row saved references require resolution before freezing
+ok 187 - Socket.IO runtime row saved references require resolution before freezing
+  ---
+  duration_ms: 0.2748
+  type: 'test'
+  ...
+# Subtest: Socket.IO row quotas, staged/native and noncanonical script restrictions remain closed
+ok 188 - Socket.IO row quotas, staged/native and noncanonical script restrictions remain closed
+  ---
+  duration_ms: 1.6057
+  type: 'test'
+  ...
+# Subtest: Socket.IO row credentials and executor preflight precede scripts with 0 rows
+ok 189 - Socket.IO row credentials and executor preflight precede scripts with 0 rows
+  ---
+  duration_ms: 11.6696
+  type: 'test'
+  ...
+# Subtest: Socket.IO row credentials and executor preflight precede scripts with 1 rows
+ok 190 - Socket.IO row credentials and executor preflight precede scripts with 1 rows
+  ---
+  duration_ms: 5.7084
+  type: 'test'
+  ...
+# Subtest: Socket.IO all rows and later condition operands validate before first child
+ok 191 - Socket.IO all rows and later condition operands validate before first child
+  ---
+  duration_ms: 1.7382
+  type: 'test'
+  ...
+# Subtest: Socket.IO all rows and later condition operands validate before first child
+ok 192 - Socket.IO all rows and later condition operands validate before first child
+  ---
+  duration_ms: 2.7111
+  type: 'test'
+  ...
+# Subtest: Socket.IO all rows and later condition operands validate before first child
+ok 193 - Socket.IO all rows and later condition operands validate before first child
+  ---
+  duration_ms: 1.2854
+  type: 'test'
+  ...
+# Subtest: Socket.IO row unknown-commit/continue preserves transport evidence and stops subsequent controls
+ok 194 - Socket.IO row unknown-commit/continue preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 2.9307
+  type: 'test'
+  ...
+# Subtest: Socket.IO row unknown-commit/stop preserves transport evidence and stops subsequent controls
+ok 195 - Socket.IO row unknown-commit/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 2.0706
+  type: 'test'
+  ...
+# Subtest: Socket.IO row extraction/stop preserves transport evidence and stops subsequent controls
+ok 196 - Socket.IO row extraction/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 2.3424
+  type: 'test'
+  ...
+# Subtest: Socket.IO row evidence/stop preserves transport evidence and stops subsequent controls
+ok 197 - Socket.IO row evidence/stop preserves transport evidence and stops subsequent controls
+  ---
+  duration_ms: 30.3841
+  type: 'test'
+  ...
+# Subtest: Socket.IO rows throw retain continue policy without extraction
+ok 198 - Socket.IO rows throw retain continue policy without extraction
+  ---
+  duration_ms: 2.2518
+  type: 'test'
+  ...
+# Subtest: Socket.IO rows non-ok retain continue policy without extraction
+ok 199 - Socket.IO rows non-ok retain continue policy without extraction
+  ---
+  duration_ms: 1.582
+  type: 'test'
+  ...
+# Subtest: Socket.IO rows throw retain stop policy without extraction
+ok 200 - Socket.IO rows throw retain stop policy without extraction
+  ---
+  duration_ms: 1.1093
+  type: 'test'
+  ...
+# Subtest: Socket.IO rows non-ok retain stop policy without extraction
+ok 201 - Socket.IO rows non-ok retain stop policy without extraction
+  ---
+  duration_ms: 1.231
+  type: 'test'
+  ...
+# Subtest: owner SSE runtime rows freeze row data and saved references, deliberately repeat POST and retain persistent extraction
+ok 202 - owner SSE runtime rows freeze row data and saved references, deliberately repeat POST and retain persistent extraction
+  ---
+  duration_ms: 2684.1404
+  type: 'test'
+  ...
+# Subtest: SDK HTTP SSE runtime rows freeze row data and saved references, deliberately repeat POST and retain persistent extraction
+ok 203 - SDK HTTP SSE runtime rows freeze row data and saved references, deliberately repeat POST and retain persistent extraction
+  ---
+  duration_ms: 2553.2674
+  type: 'test'
+  ...
+# Subtest: SDK stdio SSE runtime rows freeze row data and saved references, deliberately repeat POST and retain persistent extraction
+ok 204 - SDK stdio SSE runtime rows freeze row data and saved references, deliberately repeat POST and retain persistent extraction
+  ---
+  duration_ms: 3368.0715
+  type: 'test'
+  ...
+# Subtest: CLI SSE runtime rows freeze row data and saved references, deliberately repeat POST and retain persistent extraction
+ok 205 - CLI SSE runtime rows freeze row data and saved references, deliberately repeat POST and retain persistent extraction
+  ---
+  duration_ms: 3307.0006
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows EOF, duration and event cap keep completed/partial and stop/continue extraction contracts
+    # Subtest: eof/false/stop
+    ok 1 - eof/false/stop
+      ---
+      duration_ms: 994.0391
+      type: 'test'
+      ...
+    # Subtest: eof/false/continue
+    ok 2 - eof/false/continue
+      ---
+      duration_ms: 1065.194
+      type: 'test'
+      ...
+    # Subtest: eof/true/stop
+    ok 3 - eof/true/stop
+      ---
+      duration_ms: 1023.2676
+      type: 'test'
+      ...
+    # Subtest: eof/true/continue
+    ok 4 - eof/true/continue
+      ---
+      duration_ms: 1107.2017
+      type: 'test'
+      ...
+    # Subtest: timeout/false/stop
+    ok 5 - timeout/false/stop
+      ---
+      duration_ms: 1142.2717
+      type: 'test'
+      ...
+    # Subtest: timeout/false/continue
+    ok 6 - timeout/false/continue
+      ---
+      duration_ms: 1165.2992
+      type: 'test'
+      ...
+    # Subtest: timeout/true/stop
+    ok 7 - timeout/true/stop
+      ---
+      duration_ms: 1162.299
+      type: 'test'
+      ...
+    # Subtest: timeout/true/continue
+    ok 8 - timeout/true/continue
+      ---
+      duration_ms: 1121.8832
+      type: 'test'
+      ...
+    # Subtest: limit/false/stop
+    ok 9 - limit/false/stop
+      ---
+      duration_ms: 991.5007
+      type: 'test'
+      ...
+    # Subtest: limit/false/continue
+    ok 10 - limit/false/continue
+      ---
+      duration_ms: 995.8964
+      type: 'test'
+      ...
+    # Subtest: limit/true/stop
+    ok 11 - limit/true/stop
+      ---
+      duration_ms: 1079.569
+      type: 'test'
+      ...
+    # Subtest: limit/true/continue
+    ok 12 - limit/true/continue
+      ---
+      duration_ms: 1024.9082
+      type: 'test'
+      ...
+    1..12
+ok 206 - SSE runtime rows EOF, duration and event cap keep completed/partial and stop/continue extraction contracts
+  ---
+  duration_ms: 12876.2152
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows failed second capture cannot overwrite earlier successful extraction
+    # Subtest: timeout/stop
+    ok 1 - timeout/stop
+      ---
+      duration_ms: 2100.9245
+      type: 'test'
+      ...
+    # Subtest: timeout/continue
+    ok 2 - timeout/continue
+      ---
+      duration_ms: 1868.668
+      type: 'test'
+      ...
+    # Subtest: unauthorized/stop
+    ok 3 - unauthorized/stop
+      ---
+      duration_ms: 1830.3637
+      type: 'test'
+      ...
+    # Subtest: unauthorized/continue
+    ok 4 - unauthorized/continue
+      ---
+      duration_ms: 1836.9464
+      type: 'test'
+      ...
+    # Subtest: wrong-content-type/stop
+    ok 5 - wrong-content-type/stop
+      ---
+      duration_ms: 1742.8284
+      type: 'test'
+      ...
+    # Subtest: wrong-content-type/continue
+    ok 6 - wrong-content-type/continue
+      ---
+      duration_ms: 1901.8288
+      type: 'test'
+      ...
+    # Subtest: disconnect/stop
+    ok 7 - disconnect/stop
+      ---
+      duration_ms: 1970.1268
+      type: 'test'
+      ...
+    # Subtest: disconnect/continue
+    ok 8 - disconnect/continue
+      ---
+      duration_ms: 2092.7026
+      type: 'test'
+      ...
+    1..8
+ok 207 - SSE runtime rows failed second capture cannot overwrite earlier successful extraction
+  ---
+  duration_ms: 15346.2776
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows cancellation retains earlier committed values and closes the active stream without reconnect
+ok 208 - SSE runtime rows cancellation retains earlier committed values and closes the active stream without reconnect
+  ---
+  duration_ms: 1759.1486
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows require stable credentials and executor before even an empty producer
+ok 209 - SSE runtime rows require stable credentials and executor before even an empty producer
+  ---
+  duration_ms: 474.4208
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows validate the complete source and later IF operands before first child
+    # Subtest: [{"value":"a","ok":true},null]
+    ok 1 - [{"value":"a","ok":true},null]
+      ---
+      duration_ms: 276.2201
+      type: 'test'
+      ...
+    # Subtest: [{"value":"a","ok":true},{"value":"b","ok":1}]
+    ok 2 - [{"value":"a","ok":true},{"value":"b","ok":1}]
+      ---
+      duration_ms: 268.4259
+      type: 'test'
+      ...
+    # Subtest: [{},{},{},{}]
+    ok 3 - [{},{},{},{}]
+      ---
+      duration_ms: 284.2063
+      type: 'test'
+      ...
+    1..3
+ok 210 - SSE runtime rows validate the complete source and later IF operands before first child
+  ---
+  duration_ms: 829.8561
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows atomically reject extraction batches without partial persistent values
+ok 211 - SSE runtime rows atomically reject extraction batches without partial persistent values
+  ---
+  duration_ms: 1337.0996
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows unknown scope commit fails closed under stop without replay
+ok 212 - SSE runtime rows unknown scope commit fails closed under stop without replay
+  ---
+  duration_ms: 1003.1299
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows unknown scope commit fails closed under continue without replay
+ok 213 - SSE runtime rows unknown scope commit fails closed under continue without replay
+  ---
+  duration_ms: 1012.5353
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows nest IF and until with frozen iterationData and freshly committed tail scopes
+ok 214 - SSE runtime rows nest IF and until with frozen iterationData and freshly committed tail scopes
+  ---
+  duration_ms: 3972.2991
+  type: 'test'
+  ...
+# Subtest: SSE until nests runtime rows and IF while persistent HTTP changes drive the outer tail
+ok 215 - SSE until nests runtime rows and IF while persistent HTTP changes drive the outer tail
+  ---
+  duration_ms: 6189.3907
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows "" EOF completes without synthesizing an event
+ok 216 - SSE runtime rows "" EOF completes without synthesizing an event
+  ---
+  duration_ms: 1852.2182
+  type: 'test'
+  ...
+# Subtest: SSE runtime rows "data: incomplete" EOF completes without synthesizing an event
+ok 217 - SSE runtime rows "data: incomplete" EOF completes without synthesizing an event
+  ---
+  duration_ms: 1880.6722
+  type: 'test'
+  ...
+# Subtest: real SSE runtime rows retain row binding, nested branch/fixed-repeat scope
+ok 218 - real SSE runtime rows retain row binding, nested branch/fixed-repeat scope
+  ---
+  duration_ms: 1230.4569
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before SSE or HTTP
+ok 219 - all malformed/over-limit rows fail before SSE or HTTP
+  ---
+  duration_ms: 3.9741
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before SSE or HTTP
+ok 220 - all malformed/over-limit rows fail before SSE or HTTP
+  ---
+  duration_ms: 2.8035
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before SSE or HTTP
+ok 221 - all malformed/over-limit rows fail before SSE or HTTP
+  ---
+  duration_ms: 2.7202
+  type: 'test'
+  ...
+# Subtest: canonical SSE admission keeps other protocols and default gate closed
+ok 222 - canonical SSE admission keeps other protocols and default gate closed
+  ---
+  duration_ms: 2.2135
+  type: 'test'
+  ...
+# Subtest: abort during real SSE stops remaining rows and retains cancelled transport evidence
+ok 223 - abort during real SSE stops remaining rows and retains cancelled transport evidence
+  ---
+  duration_ms: 365.6918
+  type: 'test'
+  ...
+# Subtest: unknown SSE child scope commit fails stopped under continue
+ok 224 - unknown SSE child scope commit fails stopped under continue
+  ---
+  duration_ms: 8.5786
+  type: 'test'
+  ...
+# Subtest: unknown SSE child scope commit fails stopped under stop
+ok 225 - unknown SSE child scope commit fails stopped under stop
+  ---
+  duration_ms: 6.2235
+  type: 'test'
+  ...
+# Subtest: real SSE timeout retains failure evidence and ordinary stop policy
+ok 226 - real SSE timeout retains failure evidence and ordinary stop policy
+  ---
+  duration_ms: 104.5537
+  type: 'test'
+  ...
+# Subtest: scripted SSE consumes actual row data/count and freezes rows across source replacement
+ok 227 - scripted SSE consumes actual row data/count and freezes rows across source replacement
+  ---
+  duration_ms: 789.5186
+  type: 'test'
+  ...
+# Subtest: SSE row admission does not authorize imported native script formats
+ok 228 - SSE row admission does not authorize imported native script formats
+  ---
+  duration_ms: 0.8186
+  type: 'test'
+  ...
+# Subtest: SSE until nested in runtime rows sees frozen iterationData and committed extraction
+ok 229 - SSE until nested in runtime rows sees frozen iterationData and committed extraction
+  ---
+  duration_ms: 777.2904
+  type: 'test'
+  ...
+# Subtest: SSE row timeout preserves partial evidence: expected=completed, policy=continue
+ok 230 - SSE row timeout preserves partial evidence: expected=completed, policy=continue
+  ---
+  duration_ms: 203.7209
+  type: 'test'
+  ...
+# Subtest: SSE row timeout preserves partial evidence: expected=completed, policy=stop
+ok 231 - SSE row timeout preserves partial evidence: expected=completed, policy=stop
+  ---
+  duration_ms: 102.3512
+  type: 'test'
+  ...
+# Subtest: SSE row timeout preserves partial evidence: expected=partial, policy=continue
+ok 232 - SSE row timeout preserves partial evidence: expected=partial, policy=continue
+  ---
+  duration_ms: 204.2444
+  type: 'test'
+  ...
+# Subtest: SSE row timeout preserves partial evidence: expected=partial, policy=stop
+ok 233 - SSE row timeout preserves partial evidence: expected=partial, policy=stop
+  ---
+  duration_ms: 204.5638
+  type: 'test'
+  ...
+# Subtest: SSE rows preflight potential false-branch executor and stable leaf credentials before scripts
+ok 234 - SSE rows preflight potential false-branch executor and stable leaf credentials before scripts
+  ---
+  duration_ms: 358.1321
+  type: 'test'
+  ...
+# Subtest: SSE rows enforce unsupported sibling intersections, bounded-work quotas, staged and native restrictions
+ok 235 - SSE rows enforce unsupported sibling intersections, bounded-work quotas, staged and native restrictions
+  ---
+  duration_ms: 152.0916
+  type: 'test'
+  ...
+# Subtest: SSE rows with nested until stop at unknown-commit without another decision or row
+ok 236 - SSE rows with nested until stop at unknown-commit without another decision or row
+  ---
+  duration_ms: 2.5243
+  type: 'test'
+  ...
+# Subtest: SSE rows with nested until stop at extraction without another decision or row
+ok 237 - SSE rows with nested until stop at extraction without another decision or row
+  ---
+  duration_ms: 2.8413
+  type: 'test'
+  ...
+# Subtest: SSE rows with nested until stop at evidence without another decision or row
+ok 238 - SSE rows with nested until stop at evidence without another decision or row
+  ---
+  duration_ms: 42.0831
+  type: 'test'
+  ...
+# Subtest: rows and until intersect symmetrically for enabled and disabled mixed protocol graphs
+ok 239 - rows and until intersect symmetrically for enabled and disabled mixed protocol graphs
+  ---
+  duration_ms: 4.2452
+  type: 'test'
+  ...
+# Subtest: SSE rows retain eof native outcome under continue
+ok 240 - SSE rows retain eof native outcome under continue
+  ---
+  duration_ms: 7.8326
+  type: 'test'
+  ...
+# Subtest: SSE rows retain eof native outcome under stop
+ok 241 - SSE rows retain eof native outcome under stop
+  ---
+  duration_ms: 6.1382
+  type: 'test'
+  ...
+# Subtest: SSE rows retain maxEvents native outcome under continue
+ok 242 - SSE rows retain maxEvents native outcome under continue
+  ---
+  duration_ms: 10.2969
+  type: 'test'
+  ...
+# Subtest: SSE rows retain maxEvents native outcome under stop
+ok 243 - SSE rows retain maxEvents native outcome under stop
+  ---
+  duration_ms: 7.1808
+  type: 'test'
+  ...
+# Subtest: SSE rows retain failure native outcome under continue
+ok 244 - SSE rows retain failure native outcome under continue
+  ---
+  duration_ms: 6.3674
+  type: 'test'
+  ...
+# Subtest: SSE rows retain failure native outcome under stop
+ok 245 - SSE rows retain failure native outcome under stop
+  ---
+  duration_ms: 3.7742
+  type: 'test'
+  ...
+# Subtest: owner TCP runtime rows freeze references, transfer variables and persist receipts
+ok 246 - owner TCP runtime rows freeze references, transfer variables and persist receipts
+  ---
+  duration_ms: 1173.6801
+  type: 'test'
+  ...
+# Subtest: SDK HTTP TCP runtime rows freeze references, transfer variables and persist receipts
+ok 247 - SDK HTTP TCP runtime rows freeze references, transfer variables and persist receipts
+  ---
+  duration_ms: 1119.4109
+  type: 'test'
+  ...
+# Subtest: SDK stdio TCP runtime rows freeze references, transfer variables and persist receipts
+ok 248 - SDK stdio TCP runtime rows freeze references, transfer variables and persist receipts
+  ---
+  duration_ms: 1834.2342
+  type: 'test'
+  ...
+# Subtest: CLI TCP runtime rows freeze references, transfer variables and persist receipts
+ok 249 - CLI TCP runtime rows freeze references, transfer variables and persist receipts
+  ---
+  duration_ms: 1635.5973
+  type: 'test'
+  ...
+# Subtest: real TCP runtime rows retain row binding, nested branch/fixed-repeat scope
+ok 250 - real TCP runtime rows retain row binding, nested branch/fixed-repeat scope
+  ---
+  duration_ms: 1094.4017
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before TCP or HTTP
+ok 251 - all malformed/over-limit rows fail before TCP or HTTP
+  ---
+  duration_ms: 3.4416
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before TCP or HTTP
+ok 252 - all malformed/over-limit rows fail before TCP or HTTP
+  ---
+  duration_ms: 2.4803
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before TCP or HTTP
+ok 253 - all malformed/over-limit rows fail before TCP or HTTP
+  ---
+  duration_ms: 2.5942
+  type: 'test'
+  ...
+# Subtest: canonical TCP admission keeps other protocols, default gate and credential overrides closed
+ok 254 - canonical TCP admission keeps other protocols, default gate and credential overrides closed
+  ---
+  duration_ms: 2.2644
+  type: 'test'
+  ...
+# Subtest: abort during real TCP stops remaining rows and retains cancelled transport evidence
+ok 255 - abort during real TCP stops remaining rows and retains cancelled transport evidence
+  ---
+  duration_ms: 347.4625
+  type: 'test'
+  ...
+# Subtest: unknown TCP child scope commit fails stopped under continue
+ok 256 - unknown TCP child scope commit fails stopped under continue
+  ---
+  duration_ms: 3.1343
+  type: 'test'
+  ...
+# Subtest: unknown TCP child scope commit fails stopped under stop
+ok 257 - unknown TCP child scope commit fails stopped under stop
+  ---
+  duration_ms: 4.0905
+  type: 'test'
+  ...
+# Subtest: real TCP timeout retains failure evidence and ordinary stop policy
+ok 258 - real TCP timeout retains failure evidence and ordinary stop policy
+  ---
+  duration_ms: 104.4653
+  type: 'test'
+  ...
+# Subtest: scripted TCP consumes actual row data/count and freezes rows across source replacement
+ok 259 - scripted TCP consumes actual row data/count and freezes rows across source replacement
+  ---
+  duration_ms: 695.1058
+  type: 'test'
+  ...
+# Subtest: TCP row admission does not authorize imported native script formats
+ok 260 - TCP row admission does not authorize imported native script formats
+  ---
+  duration_ms: 0.787
+  type: 'test'
+  ...
+# Subtest: owner native folder lifecycle retains unchanged bad plans without weakening graph identity
+ok 261 - owner native folder lifecycle retains unchanged bad plans without weakening graph identity
+  ---
+  duration_ms: 276.3073
+  type: 'test'
+  ...
+# Subtest: owner resource restore retains unchanged bad plans and still enforces trash identity
+ok 262 - owner resource restore retains unchanged bad plans and still enforces trash identity
+  ---
+  duration_ms: 264.6161
+  type: 'test'
+  ...
+# Subtest: root repeat admission preserves nested ordering and rejects unknown disabled descendants before any HTTP
+ok 263 - root repeat admission preserves nested ordering and rejects unknown disabled descendants before any HTTP
+  ---
+  duration_ms: 36.2139
+  type: 'test'
+  ...
+# Subtest: direct CLI grants reject unknown types before reading connection input
+ok 264 - direct CLI grants reject unknown types before reading connection input
+  ---
+  duration_ms: 0.6185
+  type: 'test'
+  ...
+# Subtest: repeat type and structural diagnostics retain loop context without evaluating hooks
+ok 265 - repeat type and structural diagnostics retain loop context without evaluating hooks
+  ---
+  duration_ms: 0.7307
+  type: 'test'
+  ...
+# Subtest: repeat input admission rejects cyclic and proxy data without traps but accepts inert aliases
+ok 266 - repeat input admission rejects cyclic and proxy data without traps but accepts inert aliases
+  ---
+  duration_ms: 0.2338
+  type: 'test'
+  ...
+# Subtest: restore preflights live and historical type getters before any generic plan traversal
+ok 267 - restore preflights live and historical type getters before any generic plan traversal
+  ---
+  duration_ms: 0.208
+  type: 'test'
+  ...
+# Subtest: restore keeps invalid run-container diagnostics before snapshot admission
+ok 268 - restore keeps invalid run-container diagnostics before snapshot admission
+  ---
+  duration_ms: 0.2235
+  type: 'test'
+  ...
+# Subtest: type-only preflight preserves Postman OAuth2 diagnostics without invoking disabled auth getters
+ok 269 - type-only preflight preserves Postman OAuth2 diagnostics without invoking disabled auth getters
+  ---
+  duration_ms: 0.4516
+  type: 'test'
+  ...
+# Subtest: native OAuth2 and OAuth1 payload accessors retain existing repeat diagnostics and zero side effects
+ok 270 - native OAuth2 and OAuth1 payload accessors retain existing repeat diagnostics and zero side effects
+  ---
+  duration_ms: 1.0131
+  type: 'test'
+  ...
+# Subtest: type graph preflight rejects nested node, child-array proxies and children/type accessors without reading payloads
+ok 271 - type graph preflight rejects nested node, child-array proxies and children/type accessors without reading payloads
+  ---
+  duration_ms: 0.3001
+  type: 'test'
+  ...
+# Subtest: repeat payload Proxy protection runs before OAuth descriptor readers without consuming accessors
+ok 272 - repeat payload Proxy protection runs before OAuth descriptor readers without consuming accessors
+  ---
+  duration_ms: 0.6246
+  type: 'test'
+  ...
+# Subtest: repeat data rejects inherited Proxy hooks before OAuth inherited-marker detection
+ok 273 - repeat data rejects inherited Proxy hooks before OAuth inherited-marker detection
+  ---
+  duration_ms: 0.4611
+  type: 'test'
+  ...
+# Subtest: type preflight and repeat data safety retain exact group-depth and data-work boundaries
+ok 274 - type preflight and repeat data safety retain exact group-depth and data-work boundaries
+  ---
+  duration_ms: 112.5565
+  type: 'test'
+  ...
+# Subtest: snapshot and backup restore reject every unknown type without modifying input
+ok 275 - snapshot and backup restore reject every unknown type without modifying input
+  ---
+  duration_ms: 2.2042
+  type: 'test'
+  ...
+# Subtest: direct execution preflights the entire batch including disabled invalid leaves before real HTTP
+ok 276 - direct execution preflights the entire batch including disabled invalid leaves before real HTTP
+  ---
+  duration_ms: 7.4769
+  type: 'test'
+  ...
+# Subtest: missing and explicit HTTP types retain real execution behavior
+ok 277 - missing and explicit HTTP types retain real execution behavior
+  ---
+  duration_ms: 16.8525
+  type: 'test'
+  ...
+# Subtest: owner invalid save and restore leave durable project state unchanged and normal saved execution survives reopen
+ok 278 - owner invalid save and restore leave durable project state unchanged and normal saved execution survives reopen
+  ---
+  duration_ms: 703.8149
+  type: 'test'
+  ...
+# Subtest: backup validates historical snapshots before retention without rewriting valid evidence
+ok 279 - backup validates historical snapshots before retention without rewriting valid evidence
+  ---
+  duration_ms: 1.574
+  type: 'test'
+  ...
+# Subtest: type getters and proxies reject before invocation or execution
+ok 280 - type getters and proxies reject before invocation or execution
+  ---
+  duration_ms: 0.3959
+  type: 'test'
+  ...
+# Subtest: MCP refuses invalid plans and explicit owner replacement can repair a legacy malformed plan
+ok 281 - MCP refuses invalid plans and explicit owner replacement can repair a legacy malformed plan
+  ---
+  duration_ms: 863.1248
+  type: 'test'
+  ...
+# Subtest: unrelated valid execution retains evidence alongside inert legacy history and an unchanged invalid plan
+ok 282 - unrelated valid execution retains evidence alongside inert legacy history and an unchanged invalid plan
+  ---
+  duration_ms: 475.5077
+  type: 'test'
+  ...
+# Subtest: backup null and absent historical snapshots remain inert and unmodified
+ok 283 - backup null and absent historical snapshots remain inert and unmodified
+  ---
+  duration_ms: 0.3664
+  type: 'test'
+  ...
+# Subtest: Windows package inspection rejects an external junction as an ordinary user
+ok 284 - Windows package inspection rejects an external junction as an ordinary user
+  ---
+  duration_ms: 6.0834
+  type: 'test'
+  ...
+# Subtest: relative production bin links survive copy and relocation without their source tree
+ok 285 - relative production bin links survive copy and relocation without their source tree # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 1.7365
+  type: 'test'
+  ...
+# Subtest: all fourteen framework link shapes resolve without following aliases
+ok 286 - all fourteen framework link shapes resolve without following aliases # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 1.3509
+  type: 'test'
+  ...
+# Subtest: distribution notices match the installed OAuth and Markdown dependencies
+ok 287 - distribution notices match the installed OAuth and Markdown dependencies
+  ---
+  duration_ms: 4.7327
+  type: 'test'
+  ...
+# Subtest: portable manifest retains hidden files and ordinary Windows bin shims
+ok 288 - portable manifest retains hidden files and ordinary Windows bin shims
+  ---
+  duration_ms: 15.9333
+  type: 'test'
+  ...
+# Subtest: final package verification rejects omitted hidden files, changed bytes and extra members
+ok 289 - final package verification rejects omitted hidden files, changed bytes and extra members
+  ---
+  duration_ms: 28.975
+  type: 'test'
+  ...
+# Subtest: final verification CLI fails closed on incomplete staged package without launching it
+ok 290 - final verification CLI fails closed on incomplete staged package without launching it
+  ---
+  duration_ms: 107.5682
+  type: 'test'
+  ...
+# Subtest: manifest link-target changes cannot hide behind identical file bytes
+ok 291 - manifest link-target changes cannot hide behind identical file bytes # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 1.0767
+  type: 'test'
+  ...
+# Subtest: absolute links and lexical or intermediate escapes fail without following targets
+ok 292 - absolute links and lexical or intermediate escapes fail without following targets # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 0.9343
+  type: 'test'
+  ...
+# Subtest: dangling, cyclic, excessive chains and non-directory components fail closed
+ok 293 - dangling, cyclic, excessive chains and non-directory components fail closed # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 0.9127
+  type: 'test'
+  ...
+# Subtest: build validates before chmod/signing and manifest hashing; hidden upload remains dist-only
+ok 294 - build validates before chmod/signing and manifest hashing; hidden upload remains dist-only
+  ---
+  duration_ms: 1.2264
+  type: 'test'
+  ...
+# Subtest: PostgreSQL read/write clients isolate explicit identities and startup configuration from ambient credentials
+ok 295 - PostgreSQL read/write clients isolate explicit identities and startup configuration from ambient credentials
+  ---
+  duration_ms: 199.0581
+  type: 'test'
+  ...
+# Subtest: PostgreSQL plain commit ACK survives a half-open peer and HTTP returns only after local close
+ok 296 - PostgreSQL plain commit ACK survives a half-open peer and HTTP returns only after local close
+  ---
+  duration_ms: 205.2404
+  type: 'test'
+  ...
+# Subtest: PostgreSQL plain rollback ACK survives a half-open peer and HTTP returns only after local close
+ok 297 - PostgreSQL plain rollback ACK survives a half-open peer and HTTP returns only after local close
+  ---
+  duration_ms: 149.4275
+  type: 'test'
+  ...
+# Subtest: PostgreSQL TLS commit ACK survives a half-open peer and HTTP returns only after local close
+ok 298 - PostgreSQL TLS commit ACK survives a half-open peer and HTTP returns only after local close
+  ---
+  duration_ms: 206.9945
+  type: 'test'
+  ...
+# Subtest: PostgreSQL TLS rollback ACK survives a half-open peer and HTTP returns only after local close
+ok 299 - PostgreSQL TLS rollback ACK survives a half-open peer and HTTP returns only after local close
+  ---
+  duration_ms: 188.9395
+  type: 'test'
+  ...
+# Subtest: PostgreSQL hold-commit retains existing query budgets and outcome with no replay
+ok 300 - PostgreSQL hold-commit retains existing query budgets and outcome with no replay
+  ---
+  duration_ms: 3172.0159
+  type: 'test'
+  ...
+# Subtest: PostgreSQL hold-dml retains existing query budgets and outcome with no replay
+ok 301 - PostgreSQL hold-dml retains existing query budgets and outcome with no replay
+  ---
+  duration_ms: 6151.9338
+  type: 'test'
+  ...
+# Subtest: PostgreSQL hold-begin retains existing query budgets and outcome with no replay
+ok 302 - PostgreSQL hold-begin retains existing query budgets and outcome with no replay
+  ---
+  duration_ms: 3208.3475
+  type: 'test'
+  ...
+# Subtest: PostgreSQL terminal cleanup is invocation-scoped and owner HTTP disconnect still does not cancel an explicit write
+ok 303 - PostgreSQL terminal cleanup is invocation-scoped and owner HTTP disconnect still does not cancel an explicit write
+  ---
+  duration_ms: 195.8446
+  type: 'test'
+  ...
+# Subtest: PostgreSQL write closes pinned SSH transport after ACK and releases existing SSH capacity
+ok 304 - PostgreSQL write closes pinned SSH transport after ACK and releases existing SSH capacity
+  ---
+  duration_ms: 100.4024
+  type: 'test'
+  ...
+# Subtest: PostgreSQL write rejects untrusted TLS and SSH identities before DML and closes actual transports
+ok 305 - PostgreSQL write rejects untrusted TLS and SSH identities before DML and closes actual transports
+  ---
+  duration_ms: 63.7371
+  type: 'test'
+  ...
+# Subtest: PostgreSQL constructor/connect errors close their public owned streams
+ok 306 - PostgreSQL constructor/connect errors close their public owned streams
+  ---
+  duration_ms: 0.4949
+  type: 'test'
+  ...
+# Subtest: PostgreSQL acknowledged write does not keep the process alive after transport cleanup
+ok 307 - PostgreSQL acknowledged write does not keep the process alive after transport cleanup
+  ---
+  duration_ms: 208.2217
+  type: 'test'
+  ...
+# Subtest: PostgreSQL writes require explicit target and grant before connection
+ok 308 - PostgreSQL writes require explicit target and grant before connection
+  ---
+  duration_ms: 1.7244
+  type: 'test'
+  ...
+# Subtest: PostgreSQL DML wrapper rejects statement and CTE escape syntax
+ok 309 - PostgreSQL DML wrapper rejects statement and CTE escape syntax
+  ---
+  duration_ms: 0.2663
+  type: 'test'
+  ...
+# Subtest: PostgreSQL explicit DML uses extended protocol, bounded count, strict TLS and commit acknowledgement
+ok 310 - PostgreSQL explicit DML uses extended protocol, bounded count, strict TLS and commit acknowledgement
+  ---
+  duration_ms: 1.9708
+  type: 'test'
+  ...
+# Subtest: PostgreSQL count overflow, malformed count and query failures roll back without commit
+ok 311 - PostgreSQL count overflow, malformed count and query failures roll back without commit
+  ---
+  duration_ms: 1.6101
+  type: 'test'
+  ...
+# Subtest: PostgreSQL uncertain commit or rollback is never retried or called successful
+ok 312 - PostgreSQL uncertain commit or rollback is never retried or called successful
+  ---
+  duration_ms: 0.6261
+  type: 'test'
+  ...
+# Subtest: PostgreSQL read-only path also forbids multi-command protocol and ignores write flags
+ok 313 - PostgreSQL read-only path also forbids multi-command protocol and ignores write flags
+  ---
+  duration_ms: 0.9063
+  type: 'test'
+  ...
+1..313
+# tests 336
+# suites 0
+# pass 331
+# fail 0
+# cancelled 0
+# skipped 5
+# todo 0
+# duration_ms 230575.2357

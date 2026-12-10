@@ -1,7 +1,7 @@
 import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { List, Scroll, View, computed, signal, windowSize } from "nsh";
+import { List, Scroll, View, computed, signal } from "nsh";
 import {
   formatProtocolEventTime,
   wireEventName,
@@ -52,6 +52,7 @@ const fieldLabels = {
 export function WebSocketWorkspace(p: {
   w: Workspace;
   tab: Wire;
+  width: number;
   current: () => boolean;
   connect: () => void;
   send: () => void;
@@ -85,8 +86,8 @@ export function WebSocketWorkspace(p: {
     return tab.session() ? "正在连接" : "未连接";
   };
   const def = tab.def;
-  const compact = () => windowSize().width <= 650;
-  const stacked = () => windowSize().width <= 500;
+  const compact = () => p.width < 535;
+  const stacked = () => p.width < 380;
   const fieldStyle = () => ({ height: 36, borderColor: colors().edge });
   const saved = () =>
     w
@@ -133,8 +134,11 @@ export function WebSocketWorkspace(p: {
           minWidth: 0,
         }}
       >
-        <View style={{ width: compact() ? undefined : 152, gap: 3 }}>
-          <Scroll style={{ maxHeight: compact() ? 105 : 164 }}>
+        <View style={{ width: compact() ? undefined : 152, gap: 6,
+          flexDirection: compact() ? "row" : "column" }}>
+          <Scroll horizontal={compact()} style={{ flex: compact() ? 1 : undefined,
+            minWidth: 0, maxHeight: compact() ? 33 : 164 }}>
+            <View style={{ flexDirection: compact() ? "row" : "column", gap: 3 }}>
             <Each
               of={messages().map((_, index) => index)}
               key={(index) => index}
@@ -151,6 +155,7 @@ export function WebSocketWorkspace(p: {
                 />
               )}
             </Each>
+            </View>
           </Scroll>
           <Button
             id="ws-message-add"

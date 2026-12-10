@@ -1,0 +1,166 @@
+TAP version 13
+# Subtest: owner WebSocket runtime rows freeze references and rows, reuse transient leaf credentials and persist receipts
+ok 1 - owner WebSocket runtime rows freeze references and rows, reuse transient leaf credentials and persist receipts
+  ---
+  duration_ms: 3649.2377
+  type: 'test'
+  ...
+# Subtest: SDK HTTP WebSocket runtime rows freeze references and rows, reuse transient leaf credentials and persist receipts
+ok 2 - SDK HTTP WebSocket runtime rows freeze references and rows, reuse transient leaf credentials and persist receipts
+  ---
+  duration_ms: 3632.6576
+  type: 'test'
+  ...
+# Subtest: SDK stdio WebSocket runtime rows freeze references and rows, reuse transient leaf credentials and persist receipts
+ok 3 - SDK stdio WebSocket runtime rows freeze references and rows, reuse transient leaf credentials and persist receipts
+  ---
+  duration_ms: 4420.7735
+  type: 'test'
+  ...
+# Subtest: CLI WebSocket runtime rows freeze references and rows, reuse transient leaf credentials and persist receipts
+ok 4 - CLI WebSocket runtime rows freeze references and rows, reuse transient leaf credentials and persist receipts
+  ---
+  duration_ms: 7819.6016
+  type: 'test'
+  ...
+# Subtest: real WebSocket runtime rows retain row binding, nested branch/fixed-repeat scope
+ok 5 - real WebSocket runtime rows retain row binding, nested branch/fixed-repeat scope
+  ---
+  duration_ms: 1174.9263
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before WebSocket or HTTP
+ok 6 - all malformed/over-limit rows fail before WebSocket or HTTP
+  ---
+  duration_ms: 4.0424
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before WebSocket or HTTP
+ok 7 - all malformed/over-limit rows fail before WebSocket or HTTP
+  ---
+  duration_ms: 3.2766
+  type: 'test'
+  ...
+# Subtest: all malformed/over-limit rows fail before WebSocket or HTTP
+ok 8 - all malformed/over-limit rows fail before WebSocket or HTTP
+  ---
+  duration_ms: 2.9725
+  type: 'test'
+  ...
+# Subtest: canonical WebSocket admission keeps other protocols and default gate closed
+ok 9 - canonical WebSocket admission keeps other protocols and default gate closed
+  ---
+  duration_ms: 2.3966
+  type: 'test'
+  ...
+# Subtest: abort during real WebSocket stops remaining rows and retains cancelled transport evidence
+ok 10 - abort during real WebSocket stops remaining rows and retains cancelled transport evidence
+  ---
+  duration_ms: 377.6058
+  type: 'test'
+  ...
+# Subtest: unknown WebSocket child scope commit fails stopped under continue
+ok 11 - unknown WebSocket child scope commit fails stopped under continue
+  ---
+  duration_ms: 6.2242
+  type: 'test'
+  ...
+# Subtest: unknown WebSocket child scope commit fails stopped under stop
+ok 12 - unknown WebSocket child scope commit fails stopped under stop
+  ---
+  duration_ms: 6.2608
+  type: 'test'
+  ...
+# Subtest: real WebSocket timeout retains failure evidence and ordinary stop policy
+ok 13 - real WebSocket timeout retains failure evidence and ordinary stop policy
+  ---
+  duration_ms: 102.9878
+  type: 'test'
+  ...
+# Subtest: scripted WebSocket consumes actual row data/count and freezes rows across source replacement
+ok 14 - scripted WebSocket consumes actual row data/count and freezes rows across source replacement
+  ---
+  duration_ms: 722.2035
+  type: 'test'
+  ...
+# Subtest: WebSocket row admission does not authorize imported native script formats
+ok 15 - WebSocket row admission does not authorize imported native script formats
+  ---
+  duration_ms: 0.8025
+  type: 'test'
+  ...
+# Subtest: WS until nested in runtime rows sees frozen iterationData and committed extraction
+ok 16 - WS until nested in runtime rows sees frozen iterationData and committed extraction
+  ---
+  duration_ms: 726.1462
+  type: 'test'
+  ...
+# Subtest: WS row timeout preserves partial evidence: expected=completed, policy=continue
+ok 17 - WS row timeout preserves partial evidence: expected=completed, policy=continue
+  ---
+  duration_ms: 204.0819
+  type: 'test'
+  ...
+# Subtest: WS row timeout preserves partial evidence: expected=completed, policy=stop
+ok 18 - WS row timeout preserves partial evidence: expected=completed, policy=stop
+  ---
+  duration_ms: 102.8211
+  type: 'test'
+  ...
+# Subtest: WS row timeout preserves partial evidence: expected=partial, policy=continue
+ok 19 - WS row timeout preserves partial evidence: expected=partial, policy=continue
+  ---
+  duration_ms: 203.7914
+  type: 'test'
+  ...
+# Subtest: WS row timeout preserves partial evidence: expected=partial, policy=stop
+ok 20 - WS row timeout preserves partial evidence: expected=partial, policy=stop
+  ---
+  duration_ms: 203.9258
+  type: 'test'
+  ...
+# Subtest: WS rows preflight potential false-branch executor and stable leaf credentials before scripts
+ok 21 - WS rows preflight potential false-branch executor and stable leaf credentials before scripts
+  ---
+  duration_ms: 389.6016
+  type: 'test'
+  ...
+# Subtest: WS rows enforce unsupported sibling intersections, bounded-work quotas, staged and native restrictions
+ok 22 - WS rows enforce unsupported sibling intersections, bounded-work quotas, staged and native restrictions
+  ---
+  duration_ms: 107.6831
+  type: 'test'
+  ...
+# Subtest: WS rows with nested until stop at unknown-commit without another decision or row
+ok 23 - WS rows with nested until stop at unknown-commit without another decision or row
+  ---
+  duration_ms: 2.5681
+  type: 'test'
+  ...
+# Subtest: WS rows with nested until stop at extraction without another decision or row
+ok 24 - WS rows with nested until stop at extraction without another decision or row
+  ---
+  duration_ms: 2.1328
+  type: 'test'
+  ...
+# Subtest: WS rows with nested until stop at evidence without another decision or row
+ok 25 - WS rows with nested until stop at evidence without another decision or row
+  ---
+  duration_ms: 37.7575
+  type: 'test'
+  ...
+# Subtest: rows and until intersect symmetrically for enabled and disabled mixed protocol graphs
+ok 26 - rows and until intersect symmetrically for enabled and disabled mixed protocol graphs
+  ---
+  duration_ms: 0.9571
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25320.3557

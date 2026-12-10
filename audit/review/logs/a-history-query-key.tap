@@ -1,0 +1,59 @@
+baseline source 2556d79d18f068c077aaceb00253340447bbe9cb; test blob ff1c5569:tests/apipost-auth-import.test.mjs
+✔ native auth import saves, restores and sends actual header/query signatures with scope and source isolation (641.2636ms)
+✔ extended native auth refuses lossy or malformed conversion before changing destination (4.1694ms)
+✖ native Query API-key preserves the observed original plus/space wire spelling (4.5094ms)
+✖ native Query replacement and cURL roundtrip preserve raw fields while generic encoding is unchanged (7.2338ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1827.1329
+
+✖ failing tests:
+
+test at tests\apipost-auth-import.test.mjs:223:1
+✖ native Query API-key preserves the observed original plus/space wire spelling (4.5094ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '/echo?fixture=original&fixture_key=synthetic%2Bkv+value'
+  - '/echo?fixture=original&fixture_key=synthetic+kv%20value'
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-query-key-1gknskqu/base/tests/apipost-auth-import.test.mjs:242:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '/echo?fixture=original&fixture_key=synthetic%2Bkv+value',
+    expected: '/echo?fixture=original&fixture_key=synthetic+kv%20value',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\apipost-auth-import.test.mjs:245:1
+✖ native Query replacement and cURL roundtrip preserve raw fields while generic encoding is unchanged (7.2338ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '/echo?keep=a%20b&fixture=synthetic%2Bkv+value&flag',
+  +   '/echo?keep=a%20b&fixture=synthetic%2Bkv+value&flag'
+  -   '/echo?keep=a%20b&fixture=synthetic+kv%20value&flag',
+  -   '/echo?keep=a%20b&fixture=synthetic+kv%20value&flag'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-query-key-1gknskqu/base/tests/apipost-auth-import.test.mjs:264:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '/echo?keep=a%20b&fixture=synthetic%2Bkv+value&flag', '/echo?keep=a%20b&fixture=synthetic%2Bkv+value&flag' ],
+    expected: [ '/echo?keep=a%20b&fixture=synthetic+kv%20value&flag', '/echo?keep=a%20b&fixture=synthetic+kv%20value&flag' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

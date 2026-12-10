@@ -1,0 +1,19 @@
+✔ numeric bounded versions, not lexicographic or relabeled same version (5.7437ms)
+✔ isolated namespace and pinned path constraints (1.9063ms)
+✔ runtime identity pins actual process, app version and isolated data (0.5056ms)
+✔ inventory rejects symlinks and preserves foreign file hashes (10.4443ms)
+✔ plan and payload digests, receipts, identity fail closed (32.2655ms)
+✔ runner refuses non-Windows before dependency loading or installation (0.2241ms)
+✔ full product deadline is fixed and bounded at seven minutes (0.7206ms)
+✔ successful exit returns exact exit status and removes listeners (1.4894ms)
+✔ nonzero exit never becomes timeout or success (0.1911ms)
+✔ spawn error rejects without retry or hanging timer (0.4123ms)
+✔ timeout preserves unknown service state, no kill/retry/cleanup (10.51ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 119.475

@@ -1,0 +1,18 @@
+✔ canonical basic/bearer/API keys project only public mechanisms and reuse definitions (2.3646ms)
+✔ closed noauth and snapshots override stale security without enabling credentials (0.1882ms)
+✔ untouched imported OR/AND/optional metadata wins over shared runtime overlay (0.27ms)
+✔ native shared global/folder/recursive/snapshot precedence is reused without project leakage (0.9669ms)
+✔ invalid registries, collisions and unsupported definitions fail without mutation or secret diagnostics (0.6223ms)
+✔ JWT/ASAP retain legacy names and scheme definitions (0.2093ms)
+✔ closed native scopes, folder none and nonrecursive settings stay isolated and immutable (0.4039ms)
+✔ API Key query names are bounded well-formed public text without controls (0.2439ms)
+✔ new mechanism registry equality ignores key order but rejects extra or changed properties (0.538ms)
+✔ preserved native graphs reject before stale metadata or closed noauth can hide inherited inputs (0.481ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 78.6485

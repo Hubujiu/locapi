@@ -1,0 +1,41 @@
+✔ nested A gRPC B A scopes survive frozen definitions, SDK transports, CLI and backup restart without replay (37473.9012ms)
+✔ nested script preflight rejects disabled malformed descendants before any earlier HTTP effect (410.37ms)
+▶ nested collection consumers see confirmed PRE but never rejected gRPC POST or partial extraction candidates
+  ✔ missing-extraction (9288.6641ms)
+  ✔ post-test (9326.9974ms)
+✔ nested collection consumers see confirmed PRE but never rejected gRPC POST or partial extraction candidates (18616.9161ms)
+✔ concurrent runs of one nested gRPC plan keep runtime and local variables bound to their own environment (2369.0219ms)
+✔ generates a bounded editable message accepted by the actual gRPC serializer (15.544ms)
+✔ handles maps, enums, nested messages and JSON schema discovered by reflection (2.183ms)
+✔ rejects missing methods, unexpected sources and required recursive messages (1.6769ms)
+✔ MCP generates from a granted saved definition without changing it or contacting a server (783.0476ms)
+✔ cuts an optional ancestor of a required cycle without rejecting a valid message (1.5839ms)
+✔ bounds all recursive omissions, not only generated values (6.2219ms)
+✔ generated boolean map keys survive a real protobuf wire round trip (1.5765ms)
+✔ enum normalization retains the existing non-finite default rejection (1.2376ms)
+✔ MCP covers project/environment/service/global lifecycle and plan CRUD with scoped grants (1218.8757ms)
+✔ MCP HTTP execution uses selected service/global variables and exposes runtime extraction (688.1706ms)
+✔ MCP plan execution reports ordered progress and preserves final evidence (348.8577ms)
+✔ native gRPC metadata declarations require explicit runtime binding across HTTP SDK frozen plans and restore (1057.8593ms)
+✔ gRPC required metadata preserves old shapes and rejects controlled or ambiguous declarations (1.316ms)
+✔ native binary metadata remains explicit unsupported while canonical runtime preserves Base64 bytes (0.6427ms)
+✔ root repeat admission preserves nested ordering and rejects unknown disabled descendants before any HTTP (38.2529ms)
+✔ direct CLI grants reject unknown types before reading connection input (0.6746ms)
+✔ repeat type and structural diagnostics retain loop context without evaluating hooks (0.8687ms)
+✔ repeat input admission rejects cyclic and proxy data without traps but accepts inert aliases (0.2785ms)
+✔ restore preflights live and historical type getters before any generic plan traversal (0.2384ms)
+✔ restore keeps invalid run-container diagnostics before snapshot admission (0.2516ms)
+✔ type-only preflight preserves Postman OAuth2 diagnostics without invoking disabled auth getters (0.5081ms)
+✔ native OAuth2 and OAuth1 payload accessors retain existing repeat diagnostics and zero side effects (1.0623ms)
+✔ type graph preflight rejects nested node, child-array proxies and children/type accessors without reading payloads (0.3644ms)
+✔ repeat payload Proxy protection runs before OAuth descriptor readers without consuming accessors (0.7001ms)
+✔ repeat data rejects inherited Proxy hooks before OAuth inherited-marker detection (0.8341ms)
+✔ type preflight and repeat data safety retain exact group-depth and data-work boundaries (141.4649ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59957.8813

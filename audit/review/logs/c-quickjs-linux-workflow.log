@@ -1,0 +1,21 @@
+pull_request: unconditional quickjs-reproducible; required gate includes job
+GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=true node scripts/build-quickjs.mjs prepare "$RUNNER_TEMP/quickjs"
+Cloning into '/tmp/workbench-c-qjs-ci-37hmbri1/quickjs'...
+Note: switching to '235f6da2fd4f7354fa4765fde4aea880d2a4aef5'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+QUICKJS_SOURCE_PREPARED 235f6da2fd4f7354fa4765fde4aea880d2a4aef5 70

@@ -101,8 +101,9 @@ export function ProjectSettings(p: {
         collapsed.set(hidden.filter((id) => id !== "transfer"));
     }
   });
-  const compact = () => windowSize().width < 675;
-  const smallPadding = () => (windowSize().width < 610 ? 14 : 24);
+  const layoutWidth = signal(0);
+  const compact = () => layoutWidth() - p.sidebarWidth < points(510);
+  const smallPadding = () => (layoutWidth() < 550 ? 14 : 24);
   const narrowSidebar = () => p.sidebarWidth < points(180);
   const navStyle = () => ({
     justifyContent: "flex-start" as const,
@@ -140,6 +141,7 @@ export function ProjectSettings(p: {
   }
   return (
     <View
+      onLayout={(event) => layoutWidth.set(event.bounds.size.width)}
       style={{
         flex: 1,
         minHeight: 0,
@@ -153,6 +155,7 @@ export function ProjectSettings(p: {
             testID="project-settings-sidebar"
             style={{
               width: p.sidebarWidth,
+              flexShrink: 0,
               backgroundColor: colors().panel,
               borderRightWidth: 1,
               borderColor: colors().line,

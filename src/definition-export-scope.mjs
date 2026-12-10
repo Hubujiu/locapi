@@ -933,6 +933,8 @@ export function prepareDefinitionExportScope(source, input) {
             for (const rows of Object.values(current))
               for (const row of array(rows, MAX_NODES))
                 scanSchema(node, row, "parameter");
+          if (path[0] === "settings" && path[1] === "defaultServerId")
+            ref(node, "server", current, true);
           if (
             hasTemplates(current) ||
             (path[0] === "settings" &&

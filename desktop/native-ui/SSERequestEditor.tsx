@@ -18,6 +18,7 @@ import {
   caption,
   colors,
   options,
+  points,
   row,
 } from "./controls";
 import { openSavedShare } from "./share-data";
@@ -43,6 +44,7 @@ const textFields = {
 export function SSERequestEditor(p: {
   w: Workspace;
   tab: Wire;
+  width: number;
   current: () => boolean;
   connect: () => void;
   save: () => void;
@@ -51,8 +53,8 @@ export function SSERequestEditor(p: {
   const state = tab.sse!;
   const fields = state.draft;
   const panel = state.panel;
-  const compact = () => windowSize().width <= 650;
-  const stacked = () => windowSize().width <= 500;
+  const compact = () => p.width < points(500);
+  const stacked = () => p.width < points(370);
   const def = tab.def;
   const method = () => def().method || "GET";
   const allowsBody = () => !["GET", "HEAD"].includes(method());
@@ -299,7 +301,7 @@ export function SSERequestEditor(p: {
           />
         </View>
       </View>
-      <View style={{ gap: 9, minHeight: 210 }}>
+      <View style={{ gap: 9, minHeight: windowSize().height >= 680 && !compact() ? 210 : undefined }}>
         <WirePanelTabs
           id="sse-panel"
           label="请求参数"

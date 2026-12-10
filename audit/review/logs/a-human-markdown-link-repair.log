@@ -1,0 +1,22 @@
+docs/ADR-ASAP-AUTH.md:30  ADR-NATIVE-ASAP-CANONICAL-ROUNDTRIP.md -> ../tests/native-asap-definition-roundtrip.test.mjs
+docs/ADR-MCP-HTTP-GRPC-BIDI-SESSIONS.md:4  ADR-MCP-STDIO-GRPC-BIDI-SESSIONS.md -> ../tests/mcp-stdio-grpc-workflow.test.mjs
+docs/ADR-NTLMV2.md:5  ADR-NTLMV2-MIC.md -> ../src/ntlm.mjs
+docs/ADR-POSTGRES-WRITES.md:7  ADR-MYSQL-WRITES.md -> ../tests/mysql-write.test.mjs
+docs/ADR-POSTMAN-GRAPHQL-BODY.md:11  ADR-GRAPHQL-VARIABLE-STRINGS.md -> ../src/graphql-variable-template.mjs
+docs/ADR-REQUEST-CODE-GENERATION.md:7  ADR-PYTHON-UTF8-CODE-EXPORT.md -> ../src/request-code-generation.mjs
+docs/branch-audit-2026-11-17.md:67  branch-audit-2026-11-17/evidence/integration-ci-initial.json -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/evidence/integration-ci-initial.json
+docs/branch-audit-2026-11-17.md:71  branch-audit-2026-11-17/evidence/integration-ci-second.json -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/evidence/integration-ci-second.json
+docs/branch-audit-2026-11-17.md:79  CI-NODE-RUNTIME-PIN-20261117.md -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/CI-NODE-RUNTIME-PIN-20261117.md
+docs/branch-audit-2026-11-17.md:83  branch-audit-2026-11-17/evidence/integration-ci-third.json -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/evidence/integration-ci-third.json
+docs/branch-audit-2026-11-17.md:87  ADR-NATIVE-XML-GUARD-COST-20261117.md -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/ADR-NATIVE-XML-GUARD-COST-20261117.md
+docs/branch-audit-2026-11-17.md:93  branch-audit-2026-11-17/evidence/integration-ci-fourth.json -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/evidence/integration-ci-fourth.json
+docs/branch-audit-2026-11-17.md:115  branch-audit-2026-11-17/branches.json -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/branch-audit-2026-11-17/branches.json
+docs/CURRENT-PARITY.md:5  parity-current.json -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/parity-current.json
+docs/PARITY-CURRENT.md:130  parity-current.json -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/parity-current.json
+docs/visual/APIPOST-NATIVE-VISUAL-MATRIX.md:97  SECONDARY-PIXEL-DIAGNOSTICS.json -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/visual/SECONDARY-PIXEL-DIAGNOSTICS.json
+HANDOFF.md:61  public/grpc-unary-workbench.js -> https://github.com/Hubujiu/local-api-workbench/blob/442961809c20ac1fc1b7109110319b3c201e8e3c/public/grpc-unary-workbench.js
+README.md:109  docs/ADR-MCP-STDIO-WEBSOCKET-SESSIONS.md -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/ADR-MCP-STDIO-WEBSOCKET-SESSIONS.md
+README.md:113  docs/ADR-MCP-STDIO-GRPC-BIDI-SESSIONS.md -> https://github.com/Hubujiu/local-api-workbench/blob/d3b193c8c51c163dc6741a674a01ed8cc3af2115/docs/ADR-MCP-STDIO-GRPC-BIDI-SESSIONS.md
+19 destination-only changes in 12 files; 6 current and 13 historical
+scanned 201 findings 0 {}
+git diff --check passed for all 12 touched Markdown files.

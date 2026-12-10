@@ -1,5 +1,11 @@
 # Project-bound interactive protocol sessions
 
+> Host note: this ADR records the Electron-era shutdown wiring. Since 2026-12-03 the
+> desktop host is NSH (Native Shell). The protocol-session persistence contract
+> remains, but `will-quit`/`before-quit` details no longer describe the shipped
+> host. Current shutdown wiring lives in `src/host-shutdown.mjs` and
+> `desktop/native-launch.mjs`.
+
 The new project protocol-sessions API binds TCP/WebSocket/SSE connections to the owning project. Start accepts a saved project-local definition or explicit bounded configuration; send/get/stop verify ownership. Project-bound IDs cannot be accessed through another project or the legacy global diagnostic API. The existing global API remains available for existing clients, but cannot claim project ownership by injecting a projectId.
 
 Definitions and runtime credentials follow the one-shot preparation contract. Saved TCP receive encoding is honored. A default message in a saved definition is not sent at connection creation: an explicit send action is still required. No frontend controls were added; this is a backend interface and does not silently migrate the current global diagnostic UI.

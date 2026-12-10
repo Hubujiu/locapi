@@ -1,0 +1,86 @@
+baseline source f00558d21b62f8fa25eccfd55aca4ecc83a6f225; test blob b8add750:tests/parameter-dictionary.test.mjs
+✔ parameter dictionary imports KV, JSON and bounded MySQL column definitions without executing SQL (4.1331ms)
+✔ dictionary preview chooses complete source duplicates and flags existing key/type conflicts (0.3829ms)
+✔ body helper inserts typed dictionary fields without overwriting or prototype mutation (33.1529ms)
+✔ explicit null dictionary defaults and enums are preserved rather than replaced by examples (0.2261ms)
+✖ DDL literals do not become attributes and enum parentheses stay inside strings (0.3243ms)
+✖ DDL comments, unsafe integer defaults and unevaluated expressions are explicit (0.8261ms)
+✖ DDL handles quoted identifiers and comments without accepting executable or unbounded input (0.1601ms)
+✖ DDL adjacent comment literals are preserved and missing DEFAULT values are rejected (0.3187ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 4
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 149.1615
+
+✖ failing tests:
+
+test at tests\parameter-dictionary.test.mjs:109:1
+✖ DDL literals do not become attributes and enum parentheses stay inside strings (0.3243ms)
+  Error: DDL括号或引号不完整
+      at splitSQL (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-ddl-4_y8kifz/base/src/parameter-dictionary.mjs:63:35)
+      at parseParameterImport (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-ddl-4_y8kifz/base/src/parameter-dictionary.mjs:144:20)
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-ddl-4_y8kifz/base/tests/parameter-dictionary.test.mjs:110:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\parameter-dictionary.test.mjs:122:1
+✖ DDL comments, unsafe integer defaults and unevaluated expressions are explicit (0.8261ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-ddl-4_y8kifz/base/tests/parameter-dictionary.test.mjs:127:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\parameter-dictionary.test.mjs:148:1
+✖ DDL handles quoted identifiers and comments without accepting executable or unbounded input (0.1601ms)
+  Error: 仅支持单条CREATE TABLE字段定义，不执行SQL
+      at parseParameterImport (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-ddl-4_y8kifz/base/src/parameter-dictionary.mjs:106:21)
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-ddl-4_y8kifz/base/tests/parameter-dictionary.test.mjs:149:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\parameter-dictionary.test.mjs:179:1
+✖ DDL adjacent comment literals are preserved and missing DEFAULT values are rejected (0.3187ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'one' !== 'onetwo'
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-ddl-4_y8kifz/base/tests/parameter-dictionary.test.mjs:184:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'one',
+    expected: 'onetwo',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

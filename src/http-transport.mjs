@@ -30,7 +30,12 @@ import {
   setURLQuery,
   setAPIKeyQuery,
 } from "./query-serialization.mjs";
-import { generatedHTTP1Headers, requestHeaderMap } from "./request-headers.mjs";
+import {
+  generatedHTTP1Headers,
+  requestHeaderMap,
+  applySystemRequestHeaders,
+  systemConnectionHeader,
+} from "./request-headers.mjs";
 import { asapAuthorization } from "./asap-auth.mjs";
 import { jwtAuthorization } from "./jwt-auth.mjs";
 import { ntlmType1, parseNtlmChallenge, ntlmType3 } from "./ntlm.mjs";
@@ -117,6 +122,7 @@ async function executeRequestWithinDeadline(
   appendRequestQuery(u, r.query, r.queryAddEqual);
   const headers = requestHeaderMap(r.headers, r.auth.type);
   validateRedirectAdmission(r, headers);
+  applySystemRequestHeaders(r, headers);
   if (r.redirect && Buffer.byteLength(u.href) > 8192)
     throw Error("redirect URL 超过 8 KiB");
   const tokenPolicy =
@@ -270,6 +276,8 @@ async function executeRequestWithinDeadline(
         viaProxy: Boolean(r.proxy),
         startAt: start,
       });
+      const systemConnection = systemConnectionHeader(r, headers);
+      if (systemConnection) headers.connection = systemConnection;
       const req = connection.client.request(
         connection.url,
         {
@@ -368,6 +376,7 @@ async function executeRequestWithinDeadline(
           });
         },
       );
+      if (systemConnection === false) req.removeHeader("Connection");
       tracker.attachRequest(req);
       // Keep Node's existing default range visible to ordinary requests. Set the
       // public parser cap before socket/parser binding, never the smaller native

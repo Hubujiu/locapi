@@ -1,0 +1,140 @@
+{
+  "gitFacts": {
+    "451": {
+      "head": "f147a3b0f3183f3af08d3b0393c00b2674c0b997",
+      "unique": [],
+      "cherry": [],
+      "stable": {}
+    },
+    "631": {
+      "head": "ee13e2b5fdd6ac3c3520b873058b07a8888c3eb9",
+      "unique": [
+        "ee13e2b5fdd6ac3c3520b873058b07a8888c3eb9"
+      ],
+      "cherry": [
+        "- ee13e2b5fdd6ac3c3520b873058b07a8888c3eb9"
+      ],
+      "stable": {
+        "2d5f390270e52037bc48f437eb45c52aeca54106": "88fab15520a3e09b8853e7b8b6510ac3def48456"
+      }
+    },
+    "1368": {
+      "head": "70f49d2bc5d089c44da01225a1852dcfe65b2f7f",
+      "unique": [],
+      "cherry": [],
+      "stable": {}
+    },
+    "1643": {
+      "head": "295cccb5b9ab8b5f2e9b6f457946eb3197dd2de0",
+      "unique": [],
+      "cherry": [],
+      "stable": {}
+    },
+    "develop": {
+      "head": "88f70bb515c48b93536b28b7fe3ec780f2e150f3",
+      "base": "5af2f63913e097efd6fb3325103bd5fd2ee0f6a1",
+      "candidate": "2532d67136fbc89000ecaf079f826ed229600e86",
+      "changed": 707,
+      "isAncestor": true
+    },
+    "diagnostic": {
+      "head": "d3669c7da260d8d79fe1f4a08317f84d00746b75",
+      "parent": "22efe52c618e92f855470ba279dd08de42fefced",
+      "candidate": "2532d67136fbc89000ecaf079f826ed229600e86",
+      "uniqueDelta": ".github/workflows/macos-grpc-counter-diagnostic.yml",
+      "currentMainHasWorkflow": false
+    },
+    "43": {
+      "base": "afefbef328c793e0ccd4a4a0957b3718080a121b",
+      "head": "a2a084904694442cf2a736a90d7086ba24610538",
+      "paths": [
+        "docs/DELIVERY-STATUS.md",
+        "docs/INSTALLER-RELEASE-ACCEPTANCE.md"
+      ]
+    },
+    "44": {
+      "base": "88f70bb515c48b93536b28b7fe3ec780f2e150f3",
+      "head": "365af86b43be180311580d88b01db4432e8832b8",
+      "paths": [
+        "README.md",
+        "docs/DELIVERY.md",
+        "docs/DESKTOP-VALIDATION.md"
+      ]
+    },
+    "45": {
+      "base": "ad2182e9582421d3dfa38548ef80720f1e4c9bb7",
+      "head": "74762c5c4a282f147ce4efec35de87922a5348e0",
+      "paths": [
+        "README.md",
+        "docs/BACKEND-CHECKPOINT-2026-10-25.md",
+        "docs/DELIVERY-STATUS.md",
+        "docs/PLAN.md"
+      ]
+    },
+    "46": {
+      "base": "adf8dbbf2efc35bf41128404cc7887f08cbade42",
+      "head": "adc150c481b05e34b043e8e90781c57e7d7591d6",
+      "paths": [
+        "README.md",
+        "docs/BACKEND-CHECKPOINT-2026-10-25.md",
+        "docs/DESKTOP-RESTART-JOURNEY.md"
+      ]
+    },
+    "47": {
+      "base": "19bd7cbd57c99804fb712430ea6f8ede498938b0",
+      "head": "65819ce3b9379ca41c6738ac58e2ec3fffa183e6",
+      "paths": [
+        "docs/DELIVERY-STATUS.md",
+        "docs/STANDALONE-PARITY.md"
+      ]
+    },
+    "48": {
+      "base": "794cff388991bcb4535aebc3810e8bac118ddaca",
+      "head": "b5e4899b27e3986c8044ed31a0e624eac8654a0c",
+      "paths": [
+        "docs/DELIVERY-STATUS.md",
+        "docs/PORTABLE-QUICKSTART.md"
+      ]
+    },
+    "49": {
+      "base": "3a8d9ee8e66b1744e11256396635663621f32b35",
+      "head": "c1048acd527cd94a3f7543b6977ca03f5a8a2c1e",
+      "paths": [
+        "docs/PORTABLE-DOWNLOAD-VERIFICATION.md",
+        "docs/PORTABLE-QUICKSTART.md"
+      ]
+    }
+  },
+  "diagnostic": {
+    "run": 41918773244,
+    "job": 126885401726,
+    "checkoutSha": "d3669c7da260d8d79fe1f4a08317f84d00746b75",
+    "conclusion": "success",
+    "completedRounds": 20,
+    "console": [
+      "2026-11-04T21:44:10.4761570Z round 01: passed",
+      "2026-11-04T21:44:26.5199580Z round 02: passed",
+      "2026-11-04T21:44:39.9535670Z round 03: passed",
+      "2026-11-04T21:44:48.5730480Z round 04: passed",
+      "2026-11-04T21:44:57.3043670Z round 05: passed",
+      "2026-11-04T21:45:06.5815940Z round 06: passed",
+      "2026-11-04T21:45:20.1254600Z round 07: passed",
+      "2026-11-04T21:45:33.5986660Z round 08: passed",
+      "2026-11-04T21:45:46.4896850Z round 09: passed",
+      "2026-11-04T21:45:58.0951090Z round 10: passed",
+      "2026-11-04T21:46:09.2533840Z round 11: passed",
+      "2026-11-04T21:46:20.3968840Z round 12: passed",
+      "2026-11-04T21:46:32.2248500Z round 13: passed",
+      "2026-11-04T21:46:43.2324530Z round 14: passed",
+      "2026-11-04T21:46:54.3243680Z round 15: passed",
+      "2026-11-04T21:47:03.2719650Z round 16: passed",
+      "2026-11-04T21:47:15.7441920Z round 17: passed",
+      "2026-11-04T21:47:29.7261610Z round 18: passed",
+      "2026-11-04T21:47:41.0234630Z round 19: passed",
+      "2026-11-04T21:47:53.5146840Z round 20: passed",
+      "2026-11-04T21:47:53.5242450Z 20 complete rounds did not reproduce the failure; cause remains unknown, not fixed.",
+      "2026-11-04T21:47:55.7324690Z Artifact one-off-macos-grpc-counter-d3669c7da260d8d79fe1f4a08317f84d00746b75 has been successfully uploaded! Final size is 14695 bytes. Artifact ID is 13365553858"
+    ],
+    "artifactListNowEmpty": true
+  }
+}

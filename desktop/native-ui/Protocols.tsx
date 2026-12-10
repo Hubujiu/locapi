@@ -407,6 +407,7 @@ export async function saveWire(w: Workspace, t: Wire) {
 export function ProtocolEditor(p: {
   w: Workspace;
   tab: Wire;
+  width: number;
   register: (actions: { connect: () => void; save: () => void }) => void;
   tcpMethods: RecordData[];
   newTCPMethod: () => void;
@@ -420,12 +421,13 @@ export function ProtocolEditor(p: {
       <SocketIOEditor
         w={w}
         tab={t}
+        width={p.width}
         register={p.register}
         save={() => saveWire(w, t)}
       />
     );
   if (t.tcp?.method)
-    return <TCPMethod w={w} tab={t} register={p.register} openTCP={p.openTCP} save={() => saveWire(w, t)} />;
+    return <TCPMethod w={w} tab={t} width={p.width} register={p.register} openTCP={p.openTCP} save={() => saveWire(w, t)} />;
   const root = "/projects/" + encodeURIComponent(t.project);
   const endpoint = "protocol-sessions";
   const httpWire = t.sse || t.websocket;
@@ -824,6 +826,7 @@ export function ProtocolEditor(p: {
         <SSERequestEditor
           w={w}
           tab={t}
+          width={p.width - 26}
           current={() => !disposed}
           connect={connect}
           save={save}
@@ -836,6 +839,7 @@ export function ProtocolEditor(p: {
     <WebSocketWorkspace
       w={w}
       tab={t}
+      width={p.width}
       current={() => !disposed}
       connect={connect}
       send={() => w.act(() => exclusive(transmit))}
@@ -1075,9 +1079,9 @@ export function ProtocolEditor(p: {
   );
   return (
     <View
-      style={{ flex: 1, gap: 10, padding: 16, backgroundColor: colors().bg }}
+      style={{ flex: 1, minWidth: 0, minHeight: 0, gap: 10, padding: 16, backgroundColor: colors().bg }}
     >
-      <View style={{ ...row, gap: 8, flexWrap: t.tcp && windowSize().width <= 650 ? "wrap" : "nowrap" }}>
+      <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
         <Label bold size={16}>
           {protocolNames[t.type]}
         </Label>
@@ -1087,7 +1091,7 @@ export function ProtocolEditor(p: {
           value={def().name || ""}
           change={(name) => edit({ name })}
           maxLength={200}
-          style={{ flex: 1, minWidth: t.tcp ? 112 : undefined }}
+          style={{ flexGrow: 1, minWidth: 112 }}
         />
         <If when={t.tcp}>
           {() => (
@@ -1112,7 +1116,7 @@ export function ProtocolEditor(p: {
         </If>
         <Button id="protocol-save" label={caption("保存")} disabled={t.pending()} onPress={save} />
       </View>
-      <View style={{ ...row, gap: 7 }}>
+      <View style={{ ...row, gap: 7, flexWrap: "wrap" }}>
         <Field
           id="protocol-url"
           disabled={t.pending() || !!t.session()}
@@ -1120,7 +1124,7 @@ export function ProtocolEditor(p: {
           placeholder={t.type === "grpc" ? "grpc://主机:端口" : "连接地址"}
           value={String(t.type === "grpc" ? def().target : def().url)}
           change={(v) => edit(t.type === "grpc" ? { target: v } : { url: v })}
-          style={{ flex: 1 }}
+          style={{ flexGrow: 1, minWidth: 104 }}
         />
         <If when={t.type === "tcp"}>
           {() => (
@@ -1197,7 +1201,7 @@ export function ProtocolEditor(p: {
         when={t.streamMode()}
         else={
           <If
-            when={t.tcp || t.type === "grpc" || windowSize().height < 535}
+            when={t.tcp || t.type === "grpc" || windowSize().height <= 560}
             else={form(false)}
           >
             {() => (

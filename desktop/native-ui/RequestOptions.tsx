@@ -1,5 +1,5 @@
 import { codeFontFamily } from "./typography";
-import { View, windowSize, type JSX } from "nsh";
+import { View, signal, windowSize, type JSX } from "nsh";
 import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { ShareCheck } from "./SharePicker";
 import type { RecordData, Workspace } from "./workspace";
@@ -11,13 +11,12 @@ const tlsFields = [
   ["key", "客户端私钥（PEM）"],
   ["passphrase", "私钥口令"],
 ];
-function Option(p: { label: string; children: JSX.Element }) {
-  const narrow = () => windowSize().width < 760;
+function Option(p: { label: string; narrow: boolean; children: JSX.Element }) {
   return (
     <View
       style={{
-        flexDirection: narrow() ? "column" : "row",
-        alignItems: narrow() ? "stretch" : "flex-start",
+        flexDirection: p.narrow ? "column" : "row",
+        alignItems: p.narrow ? "stretch" : "flex-start",
         gap: 7,
       }}
     >
@@ -25,13 +24,13 @@ function Option(p: { label: string; children: JSX.Element }) {
         wrap
         color={colors().secondary}
         style={{
-          width: narrow() ? undefined : 176,
-          paddingTop: narrow() ? 0 : 6,
+          width: p.narrow ? undefined : 176,
+          paddingTop: p.narrow ? 0 : 6,
         }}
       >
         {p.label}
       </Label>
-      <View style={{ flex: narrow() ? undefined : 1, minWidth: 0, gap: 4 }}>
+      <View style={{ flex: p.narrow ? undefined : 1, minWidth: 0, gap: 4 }}>
         {p.children}
       </View>
     </View>
@@ -40,6 +39,9 @@ function Option(p: { label: string; children: JSX.Element }) {
 export function RequestOptions(p: { w: Workspace }) {
   const w = p.w,
     r = () => w.current()!;
+  const containerWidth = signal(0);
+  const narrow = () =>
+    containerWidth() > 0 ? containerWidth() < 480 : windowSize().width < 760;
   const invalid = (key: string) => w.designInputs()[r().id]?.[key];
   function parse(key: string, text: string, edit: () => void) {
     try {
@@ -67,8 +69,11 @@ export function RequestOptions(p: { w: Workspace }) {
     );
   }
   return (
-    <View style={{ gap: 10 }}>
-      <Option label={caption("绑定服务")}>
+    <View
+      onLayout={(e) => containerWidth.set(e.bounds.size.width)}
+      style={{ gap: 10 }}
+    >
+      <Option label={caption("绑定服务")} narrow={narrow()}>
         <Choice
           id="request-option-service"
           label={caption("绑定服务")}
@@ -84,7 +89,7 @@ export function RequestOptions(p: { w: Workspace }) {
           style={{ height: 32, borderWidth: 1, borderColor: colors().edge }}
         />
       </Option>
-      <Option label="全局请求参数">
+      <Option label="全局请求参数" narrow={narrow()}>
         <View style={row}>
           <ShareCheck
             label="继承项目及目录公共参数"
@@ -95,12 +100,12 @@ export function RequestOptions(p: { w: Workspace }) {
               })
             }
           />
-          <Label wrap style={{ flex: 1 }}>
+          <Label wrap style={{ flex: 1, minWidth: 0 }}>
             继承项目及目录 Header / Query / Cookie / 表单参数
           </Label>
         </View>
       </Option>
-      <Option label="超时（ms）">
+      <Option label="超时（ms）" narrow={narrow()}>
         <Field
           label="超时（ms）"
           value={invalid("timeout")?.text ?? String(r().timeout ?? 15000)}
@@ -115,7 +120,7 @@ export function RequestOptions(p: { w: Workspace }) {
         />
         {issue("timeout")}
       </Option>
-      <Option label="HTTP/HTTPS 代理">
+      <Option label="HTTP/HTTPS 代理" narrow={narrow()}>
         <Field
           label="HTTP/HTTPS 代理"
           placeholder="http://127.0.0.1:8080"
@@ -125,7 +130,7 @@ export function RequestOptions(p: { w: Workspace }) {
       </Option>
       <Each of={tlsFields} key={(f) => f[0]}>
         {(f) => (
-          <Option label={f()[1]}>
+          <Option label={f()[1]} narrow={narrow()}>
             <Field
               label={f()[1]}
               value={r().tls?.[f()[0]] || ""}

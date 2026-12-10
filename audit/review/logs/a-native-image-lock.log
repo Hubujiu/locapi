@@ -1,0 +1,10 @@
+
+added 5 packages in 781ms
+local-api-desktop@0.1.1 C:\Users\Hubujiu\AppData\Local\Temp\workbench-semantic-review-20261204\a-image-lock
+└─┬ local-api-native-ui@ -> .\native-ui
+  ├─┬ fast-png@8.0.0
+  │ ├── fflate@0.8.3 deduped
+  │ └── iobuffer@6.0.1
+  ├── fflate@0.8.3
+  └── jpeg-js@0.4.4
+

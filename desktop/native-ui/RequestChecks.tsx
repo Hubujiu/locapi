@@ -3,7 +3,7 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal, View, windowSize, type JSX } from "nsh";
 import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
-import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
+import { Button, Choice, Field, Label, Toggle, caption, colors, points, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -36,15 +36,18 @@ const examples = {
   ],
 };
 export type CheckGroup = keyof typeof examples;
+type CheckDraft = { rows: () => RecordData[]; change: (rows: RecordData[]) => void };
 export const checkLabels: Record<CheckGroup, string> = {
   assertions: "断言",
   extract: "提取变量",
 };
 export function appendRequestCheck(w: Workspace, group: CheckGroup) {
-  const rule = group === "assertions"
+  w.edit({ [group]: [...(w.current()?.[group] || []), newRequestCheck(group)] });
+}
+export function newRequestCheck(group: CheckGroup) {
+  return group === "assertions"
     ? { target: "status", op: "eq", value: 200 }
     : { name: "token", path: "$.token" };
-  w.edit({ [group]: [...(w.current()?.[group] || []), rule] });
 }
 const prefix = "debug-extract-group/";
 function withOriginal(
@@ -59,13 +62,15 @@ function withOriginal(
 function AdvancedChecks(p: {
   w: Workspace;
   group: CheckGroup;
+  draft?: CheckDraft;
   apply: (rows: RecordData[]) => void;
   close: () => void;
 }) {
   const w = p.w,
     owner = w.project()!.id,
     id = w.selected(),
-    original = w.current()![p.group] || [];
+    rows = () => p.draft?.rows() ?? w.current()?.[p.group] ?? [],
+    original = rows();
   const raw = signal(JSON.stringify(original, null, 2)),
     error = signal("");
   let field: any;
@@ -73,10 +78,10 @@ function AdvancedChecks(p: {
     try {
       if (
         w.project()?.id !== owner ||
-        w.selected() !== id ||
-        w.mode() !== "调试" ||
-        w.parameter() !== "after" ||
-        !sameProjectData(w.current()?.[p.group] || [], original)
+        (!p.draft && (w.selected() !== id ||
+          w.mode() !== "调试" ||
+          w.parameter() !== "after")) ||
+        !sameProjectData(rows(), original)
       )
         throw Error("接口或操作规则已变化，请重新打开编辑器");
       const rules = JSON.parse(raw());
@@ -130,12 +135,12 @@ function AdvancedChecks(p: {
     </ShareWindow>
   );
 }
-export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
+export function RequestChecks(p: { w: Workspace; group: CheckGroup; draft?: CheckDraft }) {
   const w = p.w,
     id = w.selected(),
     group = p.group,
     assertion = group === "assertions";
-  const rows = () => (w.current()?.[group] || []) as RecordData[],
+  const rows = () => (p.draft?.rows() ?? w.current()?.[group] ?? []) as RecordData[],
     width = signal(850),
     advanced = signal(false);
   const typed = signal<Record<number, string>>({});
@@ -146,7 +151,9 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
   const small = () => width() < (assertion ? 525 : 740),
     grid = () => ({
       display: "grid" as const,
-      gridTemplateColumns: small()
+      gridTemplateColumns: width() < 340
+        ? "1fr"
+        : small()
         ? "1fr 1fr"
         : assertion
           ? "3fr 1.78fr 3fr .76fr"
@@ -155,10 +162,12 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
       alignItems: "center" as const,
       paddingHorizontal: 7,
     });
-  const edit = (list: RecordData[]) => w.edit({ [group]: list });
-  const invalid = (i: number) => w.designInputs()[id]?.[prefix + i];
+  const edit = (list: RecordData[]) => p.draft ? p.draft.change(list) : w.edit({ [group]: list });
+  const invalid = (i: number) => p.draft
+    ? typeof rows()[i]?.group === "string" ? { text: rows()[i].group } : undefined
+    : w.designInputs()[id]?.[prefix + i];
   const pending = () =>
-    Object.entries(w.designInputs()[id] || {}).filter(([k]) =>
+    Object.entries(p.draft ? {} : w.designInputs()[id] || {}).filter(([k]) =>
       k.startsWith(prefix),
     );
   function patch(i: number, values: RecordData) {
@@ -179,6 +188,10 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
   }
   function groupNumber(i: number, text: string) {
     const n = Number(text);
+    if (p.draft) {
+      patch(i, { group: text.trim() && Number.isInteger(n) && n >= 0 && n <= 99 ? n : text });
+      return;
+    }
     if (!text.trim() || !Number.isInteger(n) || n < 0 || n > 99) {
       w.pendingDesign(id, prefix + i, {
         text,
@@ -236,6 +249,20 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
             {(index) => {
               const item = () => rows()[index()] || {},
                 update = (values: RecordData) => patch(index(), values);
+              const removeButton = () => (
+                <Button
+                  id={group + "-remove-" + index()}
+                  title={assertion ? "删除断言" : "删除提取变量"}
+                  icon="close"
+                  outline
+                  style={{
+                    alignSelf: small() ? "flex-end" : "center",
+                    width: 30,
+                    height: 27,
+                  }}
+                  onPress={() => remove(index())}
+                />
+              );
               return (
                 <View
                   style={{
@@ -334,7 +361,7 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
                               item().op || "eq",
                             )}
                             change={(op) => update({ op })}
-                            style={{ ...selectStyle, maxWidth: 100 }}
+                            style={{ ...selectStyle, maxWidth: points(130) }}
                           />,
                         )}
                         {cell(
@@ -360,18 +387,18 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
                       </>
                     )}
                   </If>
-                  <Button
-                    id={group + "-remove-" + index()}
-                    title={assertion ? "删除断言" : "删除提取变量"}
-                    icon="close"
-                    outline
-                    style={{
-                      alignSelf: small() ? "flex-end" : "center",
-                      width: 30,
-                      height: 27,
-                    }}
-                    onPress={() => remove(index())}
-                  />
+                  <If when={!!p.draft} else={removeButton()}>
+                    {() => (
+                      <View style={{ gap: 5 }}>
+                        <Toggle
+                          label={assertion ? "启用断言" : "启用提取变量"}
+                          checked={item().enabled !== false}
+                          change={(enabled) => update({ enabled })}
+                        />
+                        {removeButton()}
+                      </View>
+                    )}
+                  </If>
                 </View>
               );
             }}
@@ -387,7 +414,7 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
             onPress={() => advanced.set(true)}
           />
         </View>
-        <If when={!assertion && pending().length > 0}>
+        <If when={!assertion && (pending().length > 0 || rows().some((_, i) => !!invalid(i)))}>
           {() => (
             <Label wrap color={colors().red}>
               正则捕获组须为 0 至 99 的整数
@@ -413,6 +440,7 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup }) {
             <AdvancedChecks
               w={w}
               group={group}
+              draft={p.draft}
               apply={(list) => {
                 if (!assertion)
                   for (const [key] of pending()) w.pendingDesign(id, key);

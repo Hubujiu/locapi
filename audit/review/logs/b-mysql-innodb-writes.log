@@ -1,0 +1,2 @@
+Started isolated MySQL on a random loopback port
+Real MySQL HTTP opt-in -> typed write -> readback, rollback/limit/warnings/timeout, read-only grant isolation and pinned SSH writes passed

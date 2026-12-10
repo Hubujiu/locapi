@@ -1,0 +1,23 @@
+{
+  "run": 47465518797,
+  "head": "78755923fbd4e2e4ec7ff841c80f51925e106102",
+  "python": "3.13.14",
+  "packageVersion": "0.1.1",
+  "platforms": {
+    "Linux": {
+      "artifactId": 15909711328,
+      "archiveBytes": 111417136,
+      "archiveSha256": "f5e7502305d25fda67812285501bb86c16d9d9fa192a04d5778d9572fad3bef0",
+      "manifestSha256": "043730d9d6c3b0f8974c20bea0f5932f3f893d76d3e918f4666c8c11a48aa77e",
+      "embeddedPackageSha256": "6e468dc5b24ceeae25b76f3ce0f459deea4edd4c3d7c76396f5c92f945ca1602",
+      "verifiedPayload": {
+        "arch": "x64",
+        "bytes": 424292693,
+        "files": 18281,
+        "head": "78755923fbd4e2e4ec7ff841c80f51925e106102",
+        "links": 9,
+        "platform": "linux"
+      }
+    }
+  }
+}

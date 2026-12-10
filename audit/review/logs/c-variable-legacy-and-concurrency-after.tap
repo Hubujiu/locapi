@@ -1,0 +1,47 @@
+✔ modern export preserves wrapped parameters, environments, services, globals and response examples (28.0978ms)
+✔ modern dependency and merge failures are atomic and request-only conversion refuses metadata loss (2.4089ms)
+✔ modern inheritance is flattened explicitly and cyclic or ambiguous dependencies reject (3.4979ms)
+✔ modern flat models preserve references and generate usable schemas without fetching remote resources (3.3624ms)
+✔ model-local pointers are rebased and conflicting reimports remain atomic (1.3813ms)
+✔ modern import preserves literal reference-shaped examples end to end (0.728ms)
+✔ modern import rejects conflicting initial variable definitions atomically (0.4225ms)
+✔ modern import upgrades matching legacy environment definitions and rejects changed configuration (1.2892ms)
+✔ modern explicit empty response examples survive import, Mock selection and OpenAPI roundtrip (8.2158ms)
+✔ modern disabled numeric Mock allowlist flag is not mistaken for enabled access control (1.0636ms)
+✔ modern omit-equals numeric sentinel preserves the explicit request setting (1.1737ms)
+✔ modern requests without active inherited rows preserve duplicate parameters (6.4725ms)
+✔ modern plain text body mode preserves literal bytes and media type over HTTP (5.0263ms)
+✔ modern response delays preserve milliseconds through import, persistence and real Mock HTTP (533.7153ms)
+✔ modern response delay limits and definition-only delays reject atomically (2.4386ms)
+✔ modern Cookie encoding maps enabled, disabled and absent flags to actual wire semantics (11.0694ms)
+✔ modern plain response headers survive import and real Mock HTTP (163.8208ms)
+✔ modern response header controls, duplicates and unsupported row semantics reject atomically (1.7297ms)
+✔ single enabled modern script tasks preserve code and run only after explicit execution (1567.2178ms)
+✔ modern task imports reject mixed excessive or unknown semantics atomically (3.0676ms)
+✔ modern integer wait 10 is imported and executes through the bounded native phase (419.4071ms)
+✔ empty modern task placeholders retain preexisting no-script import semantics (1.5609ms)
+✔ ordered modern custom-script blocks share lexical scope and preserve await ordering (1247.7337ms)
+✔ disabled modern custom scripts survive native backup without entering the executable program (386.3432ms)
+✔ disabled modern child parameters do not suppress active ancestor values on the wire (3.9434ms)
+✔ inherited system rows remain effective without activating disabled request-local system rows (3.9098ms)
+✔ modern form bodies inherit bounded ancestor text rows without replacing their body mode (5.5165ms)
+✔ unsupported inherited form dependencies reject atomically rather than disappearing (0.7938ms)
+✔ modern inherited duplicate parameters reject atomically instead of guessing source deduplication (1.0861ms)
+✔ inheritance duplicate guard covers ancestor duplicates but permits inactive rows and case-sensitive query keys (0.6351ms)
+✔ Store sync definite rejection is not replayed (1.4354ms)
+✔ Store sync uncertain rejection is not replayed (0.194ms)
+✔ Store sync success then archive revoke failure remains unknown (0.1988ms)
+✔ Store async definite rejection is not replayed (0.1071ms)
+✔ Store async uncertain rejection is not replayed (0.1073ms)
+✔ Store async success then archive revoke failure remains unknown (0.0961ms)
+✔ read and post-commit boundaries never infer commit outcome from HTTP-style error codes (0.2325ms)
+✔ real owner PUT validation and stale revision are definite rejection with no disk mutation (319.7478ms)
+✔ real journal publication failure is unknown and recovers once without replay (179.269ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5031.5656

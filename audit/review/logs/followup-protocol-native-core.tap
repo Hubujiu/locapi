@@ -1,0 +1,394 @@
+TAP version 13
+# Subtest: native Socket.IO handshake inputs preserve frozen events with ephemeral credentials over SDK and restart
+ok 1 - native Socket.IO handshake inputs preserve frozen events with ephemeral credentials over SDK and restart
+  ---
+  duration_ms: 551.0826
+  type: 'test'
+  ...
+# Subtest: explicit Accept survives real v2 and v4 polling handshakes and acknowledgments
+ok 2 - explicit Accept survives real v2 and v4 polling handshakes and acknowledgments
+  ---
+  duration_ms: 76.0446
+  type: 'test'
+  ...
+# Subtest: visual schema edits preserve nested constraints and typed false zero null examples
+ok 3 - visual schema edits preserve nested constraints and typed false zero null examples
+  ---
+  duration_ms: 3.2988
+  type: 'test'
+  ...
+# Subtest: visual schema add remove are atomic and reject dangling local references and duplicate keys
+ok 4 - visual schema add remove are atomic and reject dangling local references and duplicate keys
+  ---
+  duration_ms: 0.9021
+  type: 'test'
+  ...
+# Subtest: visual response definitions retain media examples headers and unrelated responses
+ok 5 - visual response definitions retain media examples headers and unrelated responses
+  ---
+  duration_ms: 0.6551
+  type: 'test'
+  ...
+# Subtest: visual constraint edits preserve advanced keywords and validate atomically
+ok 6 - visual constraint edits preserve advanced keywords and validate atomically
+  ---
+  duration_ms: 1.3422
+  type: 'test'
+  ...
+# Subtest: literal reference-shaped examples do not block field edits while nested schema references still do
+ok 7 - literal reference-shaped examples do not block field edits while nested schema references still do
+  ---
+  duration_ms: 0.7229
+  type: 'test'
+  ...
+# Subtest: visual local schema references resolve schema positions and preserve siblings atomically
+ok 8 - visual local schema references resolve schema positions and preserve siblings atomically
+  ---
+  duration_ms: 2.345
+  type: 'test'
+  ...
+# Subtest: response schema copy refuses an existing Content-Type without mutating either format
+ok 9 - response schema copy refuses an existing Content-Type without mutating either format
+  ---
+  duration_ms: 0.8463
+  type: 'test'
+  ...
+# Subtest: response settings never synthesize media or mutate unrelated responses
+ok 10 - response settings never synthesize media or mutate unrelated responses
+  ---
+  duration_ms: 0.3967
+  type: 'test'
+  ...
+# Subtest: real Socket.IO lost incoming ack HTTP response recovers by exact local receipt without retransmission
+ok 11 - real Socket.IO lost incoming ack HTTP response recovers by exact local receipt without retransmission
+  ---
+  duration_ms: 564.9795
+  type: 'test'
+  ...
+# Subtest: Socket.IO repeated and concurrent stop reconcile a recovered identical record without append or network replay
+ok 12 - Socket.IO repeated and concurrent stop reconcile a recovered identical record without append or network replay
+  ---
+  duration_ms: 565.643
+  type: 'test'
+  ...
+# Subtest: Socket.IO recovered same-ID acknowledgement payload collision fails closed without overwriting evidence
+ok 13 - Socket.IO recovered same-ID acknowledgement payload collision fails closed without overwriting evidence
+  ---
+  duration_ms: 457.0966
+  type: 'test'
+  ...
+# Subtest: Socket.IO recovered same-ID record metadata collision fails closed without overwriting evidence
+ok 14 - Socket.IO recovered same-ID record metadata collision fails closed without overwriting evidence
+  ---
+  duration_ms: 497.9003
+  type: 'test'
+  ...
+# Subtest: Socket.IO reconciliation only considers the session's own project, not a matching foreign record ID
+ok 15 - Socket.IO reconciliation only considers the session's own project, not a matching foreign record ID
+  ---
+  duration_ms: 616.9291
+  type: 'test'
+  ...
+# Subtest: Socket.IO simultaneous first stop requests share a single evidence append
+ok 16 - Socket.IO simultaneous first stop requests share a single evidence append
+  ---
+  duration_ms: 371.501
+  type: 'test'
+  ...
+# Subtest: definition save excludes runtime and retains handshake
+ok 17 - definition save excludes runtime and retains handshake
+  ---
+  duration_ms: 4.1287
+  type: 'test'
+  ...
+# Subtest: partial events JSON remains editable and rejected only at save
+ok 18 - partial events JSON remains editable and rejected only at save
+  ---
+  duration_ms: 0.8323
+  type: 'test'
+  ...
+# Subtest: tab listeners update the existing connection and preserve sending with an unsaved listener draft
+ok 19 - tab listeners update the existing connection and preserve sending with an unsaved listener draft
+  ---
+  duration_ms: 1.7986
+  type: 'test'
+  ...
+# Subtest: a lost listener receipt keeps the previous reported filter until a read confirms it
+ok 20 - a lost listener receipt keeps the previous reported filter until a read confirms it
+  ---
+  duration_ms: 0.6236
+  type: 'test'
+  ...
+# Subtest: saved switch requires explicit discard and keeps old draft
+ok 21 - saved switch requires explicit discard and keeps old draft
+  ---
+  duration_ms: 0.2396
+  type: 'test'
+  ...
+# Subtest: definition switch keeps uncertainty and session
+ok 22 - definition switch keeps uncertainty and session
+  ---
+  duration_ms: 0.1833
+  type: 'test'
+  ...
+# Subtest: connect marks recoverable intent before posting and gates duplicate
+ok 23 - connect marks recoverable intent before posting and gates duplicate
+  ---
+  duration_ms: 0.512
+  type: 'test'
+  ...
+# Subtest: storage failure blocks connect before network
+ok 24 - storage failure blocks connect before network
+  ---
+  duration_ms: 0.174
+  type: 'test'
+  ...
+# Subtest: missing evidence callback blocks new effects
+ok 25 - missing evidence callback blocks new effects
+  ---
+  duration_ms: 0.1709
+  type: 'test'
+  ...
+# Subtest: unknown connect does not retry or claim listed session
+ok 26 - unknown connect does not retry or claim listed session
+  ---
+  duration_ms: 0.4722
+  type: 'test'
+  ...
+# Subtest: late connect does not update current selection
+ok 27 - late connect does not update current selection
+  ---
+  duration_ms: 0.2659
+  type: 'test'
+  ...
+# Subtest: leave panel clears runtime but keeps evidence
+ok 28 - leave panel clears runtime but keeps evidence
+  ---
+  duration_ms: 0.1082
+  type: 'test'
+  ...
+# Subtest: dirty definition never connects
+ok 29 - dirty definition never connects
+  ---
+  duration_ms: 0.1153
+  type: 'test'
+  ...
+# Subtest: folder organization does not prevent sending and the ack clears the unknown marker
+ok 30 - folder organization does not prevent sending and the ack clears the unknown marker
+  ---
+  duration_ms: 0.2103
+  type: 'test'
+  ...
+# Subtest: background polling announces connection and preserves acknowledgments
+ok 31 - background polling announces connection and preserves acknowledgments
+  ---
+  duration_ms: 3.0223
+  type: 'test'
+  ...
+# Subtest: sent blocks repeat and read-only refresh cannot erase unknown
+ok 32 - sent blocks repeat and read-only refresh cannot erase unknown
+  ---
+  duration_ms: 0.2289
+  type: 'test'
+  ...
+# Subtest: ack-timeout blocks repeat and read-only refresh cannot erase unknown
+ok 33 - ack-timeout blocks repeat and read-only refresh cannot erase unknown
+  ---
+  duration_ms: 0.1486
+  type: 'test'
+  ...
+# Subtest: disconnected blocks repeat and read-only refresh cannot erase unknown
+ok 34 - disconnected blocks repeat and read-only refresh cannot erase unknown
+  ---
+  duration_ms: 0.2528
+  type: 'test'
+  ...
+# Subtest: failed send does not auto retry
+ok 35 - failed send does not auto retry
+  ---
+  duration_ms: 0.2338
+  type: 'test'
+  ...
+# Subtest: storage failure blocks send
+ok 36 - storage failure blocks send
+  ---
+  duration_ms: 0.1306
+  type: 'test'
+  ...
+# Subtest: session mismatched definition cannot send
+ok 37 - session mismatched definition cannot send
+  ---
+  duration_ms: 0.1167
+  type: 'test'
+  ...
+# Subtest: stop works while send pending, blocks duplicate and retains unknown
+ok 38 - stop works while send pending, blocks duplicate and retains unknown
+  ---
+  duration_ms: 0.3565
+  type: 'test'
+  ...
+# Subtest: stop record failure is not a transport failure or success claim
+ok 39 - stop record failure is not a transport failure or success claim
+  ---
+  duration_ms: 0.1868
+  type: 'test'
+  ...
+# Subtest: GET closed never implies record saved
+ok 40 - GET closed never implies record saved
+  ---
+  duration_ms: 0.1607
+  type: 'test'
+  ...
+# Subtest: read-only list and refresh do not POST
+ok 41 - read-only list and refresh do not POST
+  ---
+  duration_ms: 0.1725
+  type: 'test'
+  ...
+# Subtest: same ID with changed target cannot send on stale session
+ok 42 - same ID with changed target cannot send on stale session
+  ---
+  duration_ms: 0.1553
+  type: 'test'
+  ...
+# Subtest: lost stop survives later send ack
+ok 43 - lost stop survives later send ack
+  ---
+  duration_ms: 0.7593
+  type: 'test'
+  ...
+# Subtest: inconsistent send receipt fails closed
+ok 44 - inconsistent send receipt fails closed
+  ---
+  duration_ms: 0.2346
+  type: 'test'
+  ...
+# Subtest: stop intent persists before dispatch and success does not erase prior send unknown
+ok 45 - stop intent persists before dispatch and success does not erase prior send unknown
+  ---
+  duration_ms: 0.1404
+  type: 'test'
+  ...
+# Subtest: ordinary successful stop clears only its own pending markers
+ok 46 - ordinary successful stop clears only its own pending markers
+  ---
+  duration_ms: 0.1117
+  type: 'test'
+  ...
+# Subtest: unavailable recovery storage does not prevent safety stop and warns
+ok 47 - unavailable recovery storage does not prevent safety stop and warns
+  ---
+  duration_ms: 0.1343
+  type: 'test'
+  ...
+# Subtest: restored stop problems block new effects but allow read-only recovery
+ok 48 - restored stop problems block new effects but allow read-only recovery
+  ---
+  duration_ms: 0.1397
+  type: 'test'
+  ...
+# Subtest: incoming ack uses current evidence once and distinguishes local receipt
+ok 49 - incoming ack uses current evidence once and distinguishes local receipt
+  ---
+  duration_ms: 0.4557
+  type: 'test'
+  ...
+# Subtest: lost incoming ack receipt blocks resend and survives view invalidation
+ok 50 - lost incoming ack receipt blocks resend and survives view invalidation
+  ---
+  duration_ms: 0.2441
+  type: 'test'
+  ...
+# Subtest: unknown or foreign incoming ID and oversized arrays never dispatch
+ok 51 - unknown or foreign incoming ID and oversized arrays never dispatch
+  ---
+  duration_ms: 0.1855
+  type: 'test'
+  ...
+# Subtest: ack duplicate clicks dispatch once while pending
+ok 52 - ack duplicate clicks dispatch once while pending
+  ---
+  duration_ms: 0.2121
+  type: 'test'
+  ...
+# Subtest: ack storage unavailable never dispatches
+ok 53 - ack storage unavailable never dispatches
+  ---
+  duration_ms: 0.1367
+  type: 'test'
+  ...
+# Subtest: expired ack refusal remains visible unknown and does not replay
+ok 54 - expired ack refusal remains visible unknown and does not replay
+  ---
+  duration_ms: 0.2087
+  type: 'test'
+  ...
+# Subtest: late ack cannot change newer view or remove its unknown evidence
+ok 55 - late ack cannot change newer view or remove its unknown evidence
+  ---
+  duration_ms: 0.2987
+  type: 'test'
+  ...
+# Subtest: stop remains available during incoming ack and late ack cannot clear stop failure
+ok 56 - stop remains available during incoming ack and late ack cannot clear stop failure
+  ---
+  duration_ms: 0.1571
+  type: 'test'
+  ...
+# Subtest: incoming ack local receipt quota fails closed without dropping evidence
+ok 57 - incoming ack local receipt quota fails closed without dropping evidence
+  ---
+  duration_ms: 0.2264
+  type: 'test'
+  ...
+# Subtest: only exact submitted incoming ack receipt resolves its unknown marker
+ok 58 - only exact submitted incoming ack receipt resolves its unknown marker
+  ---
+  duration_ms: 0.3807
+  type: 'test'
+  ...
+# Subtest: a new outbound send discards stale ack proof before network so it cannot clear unknown send
+ok 59 - a new outbound send discards stale ack proof before network so it cannot clear unknown send
+  ---
+  duration_ms: 0.1803
+  type: 'test'
+  ...
+# Subtest: ack correlation is persisted before dispatch and persistence refusal sends nothing
+ok 60 - ack correlation is persisted before dispatch and persistence refusal sends nothing
+  ---
+  duration_ms: 0.1274
+  type: 'test'
+  ...
+# Subtest: asynchronous desktop storage confirms creation intent before dispatch and rejects a departed view
+ok 61 - asynchronous desktop storage confirms creation intent before dispatch and rejects a departed view
+  ---
+  duration_ms: 0.2768
+  type: 'test'
+  ...
+# Subtest: stop during a delayed send ledger write never submits the peer operation
+ok 62 - stop during a delayed send ledger write never submits the peer operation
+  ---
+  duration_ms: 0.2523
+  type: 'test'
+  ...
+# Subtest: stop during a delayed ack ledger write never submits the peer operation
+ok 63 - stop during a delayed ack ledger write never submits the peer operation
+  ---
+  duration_ms: 0.1416
+  type: 'test'
+  ...
+# Subtest: stop persistence failure survives a later send ack
+ok 64 - stop persistence failure survives a later send ack
+  ---
+  duration_ms: 0.1739
+  type: 'test'
+  ...
+1..64
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3429.8756

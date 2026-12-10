@@ -1,0 +1,14 @@
+run 39636013999 52c10212eee0f3dff499760cc69d96ca170a8333 failure https://github.com/Hubujiu/local-api-workbench/actions/runs/39636013999
+job 119346563016 database-integration failure [('Run node tests/clickhouse-integration.mjs', 'failure')]
+READONLY 1 ["2026-10-21T16:35:46.4110468Z Error: ClickHouse查询失败(500): Code: 164. DB::Exception: Cannot modify 'readonly' setting in readonly mode. (READONLY) (version 26.8.3.105 (official build))"]
+Code: 164 1 ["2026-10-21T16:35:46.4110468Z Error: ClickHouse查询失败(500): Code: 164. DB::Exception: Cannot modify 'readonly' setting in readonly mode. (READONLY) (version 26.8.3.105 (official build))"]
+18446744073709551615 0 []
+18446744073709552000 0 []
+AssertionError 0 []
+run 39636710785 aed7fa1febc2d40d4703523b4af1449c41c30788 failure https://github.com/Hubujiu/local-api-workbench/actions/runs/39636710785
+job 119349084178 database-integration failure [('Run node tests/clickhouse-integration.mjs', 'failure')]
+READONLY 0 []
+Code: 164 0 []
+18446744073709551615 2 ["2026-10-21T16:40:21.9885585Z - '18446744073709551615'", "2026-10-21T16:40:21.9887196Z   expected: '18446744073709551615',"]
+18446744073709552000 2 ['2026-10-21T16:40:21.9885427Z + 18446744073709552000', '2026-10-21T16:40:21.9886988Z   actual: 18446744073709552000,']
+AssertionError 1 ['2026-10-21T16:40:21.9885066Z AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:']

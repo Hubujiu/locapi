@@ -1,0 +1,4 @@
+✓ bundled tests\workbench-fixture.tsx (2314512 B in 306.2 ms)
+✗ tests\workbench.test.tsx › native Mock rule edits stay in the dialog until accepted and its settings link opens the field catalogue (7.9s)
+    `text:Apipost 日期规则使用系统时钟，本地日期格式还取决于系统时区。` showing never happened in 5000 ms; on screen: ["默认项目", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "智能 Mock 匹配", "智能 Mock 匹配", "项目配置 · 默认项目", "归档项目", "保存配置", "启用内置姓名、邮箱、电话、URL、整数 ID 与离线头像规则", "固定种子", "按字段名通配符和字段类型选择数据生成规则。规则从上到下匹配。", "新建字段规则", "名称 / 匹配字段", "Mock 数据", "操作"]
+error 1 test: 0 passed, 1 failed (8.0s)

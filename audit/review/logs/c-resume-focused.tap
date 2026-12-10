@@ -1,0 +1,23 @@
+✔ CSV data supports BOM, quoted commas, doubled quotes and multiline strings (1.6474ms)
+✔ CSV rejects invalid shape, ambiguous syntax, dangerous keys and oversized input (0.4742ms)
+✔ load data cycles by iteration, stays isolated, and invalid data sends no HTTP (1386.8543ms)
+✔ observer measures completed phases and the last phase even on errors (1.1954ms)
+✔ a phase observer excludes its own CPU sampling time from the phase wall metric (0.1628ms)
+✔ invalid CPU values are omitted and diagnostic errors never replace execution (0.2095ms)
+✔ projection rejects proxies and accessors without invoking them (0.5584ms)
+✔ failure diagnostics carry bounded breakdown through runtime and test projections (532.9979ms)
+✔ CLI projection keeps four maximum breakdowns bounded and excludes extra values (0.6288ms)
+✔ script CPU diagnostics accompany success without exposing host process APIs (553.9272ms)
+✔ script CPU diagnostics survive worker errors and completed sequence stages (1281.6455ms)
+✔ skip records an explicit non-executed assertion and index follows registration including async tests (991.428ms)
+✔ skipped assertions consume the same per-sequence assertion budget (806.8805ms)
+✔ skipping cannot hide a real assertion failure or HTTP error (1449.9097ms)
+✔ one held local SSE GET closes after the exact cancel, read-only history resolves only its owner (433.3624ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3802.9484

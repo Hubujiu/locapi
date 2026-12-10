@@ -1,0 +1,567 @@
+{
+  "candidate": {
+    "head": "78755923fbd4e2e4ec7ff841c80f51925e106102",
+    "tree": "ee218fc9cf083dbd59920bc8cdb1dcdbf9c2b46d",
+    "run": 47465518797,
+    "attempt": 1
+  },
+  "downloadJourney": "followup-desktop-main-download-journeys.json",
+  "fullCombinedPackagedJourney": false,
+  "indexClosure": "342:9853:9902",
+  "scenarios": [
+    {
+      "scenario": "project creation",
+      "assertionSources": [
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 4786,
+          "assertionWitness": "native creation matches the blue form"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › native creation matches the blue form, sends name, directory and multiline description once, and verifies adoption (638ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › native creation matches the blue form, sends name, directory and multiline description once, and verifies adoption (1.7s)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › native creation matches the blue form, sends name, directory and multiline description once, and verifies adoption (558ms)"
+            }
+          }
+        }
+      ],
+      "remainingPackagedScope": "The packaged journey pre-seeds a project; interactive creation on first launch remains outside its assertions."
+    },
+    {
+      "scenario": "project import",
+      "assertionSources": [
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 4578,
+          "assertionWitness": "manual import validates backup JSON"
+        },
+        {
+          "path": "desktop/native-host.test.mjs",
+          "line": 162,
+          "assertionWitness": "directory imports read only the folder"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › manual import validates backup JSON before posting and adopts only the fresh project identity (258ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › manual import validates backup JSON before posting and adopts only the fresh project identity (850ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › manual import validates backup JSON before posting and adopts only the fresh project identity (223ms)"
+            }
+          }
+        },
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✔ directory imports read only the folder the user picked and reject changed or unrecognized entries (39.9836ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✔ directory imports read only the folder the user picked and reject changed or unrecognized entries (21.371708ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✔ directory imports read only the folder the user picked and reject changed or unrecognized entries (15.004416ms)"
+            }
+          }
+        }
+      ],
+      "remainingPackagedScope": "A packaged first-use journey remains to be run through the OS picker and the imported project."
+    },
+    {
+      "scenario": "editing and unsaved drafts",
+      "assertionSources": [
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 2205,
+          "assertionWitness": "native design parameters keep name entry focused"
+        },
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 4341,
+          "assertionWitness": "workspace tab actions ask before discarding"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › native design parameters keep name entry focused and discard only untouched URL-generated path rows (457ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › native design parameters keep name entry focused and discard only untouched URL-generated path rows (628ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › native design parameters keep name entry focused and discard only untouched URL-generated path rows (323ms)"
+            }
+          }
+        },
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › workspace tab actions ask before discarding an unpublished HTTP draft and publish only the acknowledged save (1.1s)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › workspace tab actions ask before discarding an unpublished HTTP draft and publish only the acknowledged save (1.8s)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › workspace tab actions ask before discarding an unpublished HTTP draft and publish only the acknowledged save (953ms)"
+            }
+          }
+        }
+      ],
+      "remainingPackagedScope": "The downloaded package still needs an edited draft exercised through discard and persist decisions."
+    },
+    {
+      "scenario": "save conflict and recovery",
+      "assertionSources": [
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 4540,
+          "assertionWitness": "manual import blocks an uncertain duplicate"
+        },
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 1982,
+          "assertionWitness": "a lost native plan receipt survives restart"
+        },
+        {
+          "path": "tests/desktop-native-runtime.py",
+          "line": 370,
+          "assertionWitness": "Incorrect native shutdown receipt"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › manual import blocks an uncertain duplicate until an explicit project reload (271ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › manual import blocks an uncertain duplicate until an explicit project reload (544ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › manual import blocks an uncertain duplicate until an explicit project reload (246ms)"
+            }
+          }
+        },
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › a lost native plan receipt survives restart, reading history and cancellation without replay (711ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › a lost native plan receipt survives restart, reading history and cancellation without replay (807ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › a lost native plan receipt survives restart, reading history and cancellation without replay (533ms)"
+            }
+          }
+        },
+        {
+          "kind": "downloaded native package",
+          "jobs": {
+            "Windows": 145507433400,
+            "macOS": 145507433450,
+            "Linux": 145507433394
+          }
+        }
+      ],
+      "remainingPackagedScope": "The downloaded recovery checks saved history and launch behavior. A draft conflict and its recovery still need a packaged replay."
+    },
+    {
+      "scenario": "execute plan and inspect evidence",
+      "assertionSources": [
+        {
+          "path": "desktop/native-live.test.mjs",
+          "line": 316,
+          "assertionWitness": "assert.deepEqual(planHits"
+        },
+        {
+          "path": "desktop/native-ui/tests/live-plans.ts",
+          "line": 63,
+          "assertionWitness": "app.waitFor(\"label:导出证据 JSON\")"
+        },
+        {
+          "path": "tests/grpc-plan.test.mjs",
+          "line": 129,
+          "assertionWitness": "MCP saves frozen gRPC plan"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✔ native protocol controls exchange bytes with local peers and save terminal receipts (20785.7649ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✔ native protocol controls exchange bytes with local peers and save terminal receipts (28951.470125ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✔ native protocol controls exchange bytes with local peers and save terminal receipts (18411.777978ms)"
+            }
+          }
+        }
+      ],
+      "remainingPackagedScope": "The native loopback plan case, SDK-backed plan test and packaged MCP smoke run independently. A packaged journey still needs to create a plan through MCP, run it in the native window and inspect its human-readable receipt."
+    },
+    {
+      "scenario": "protocols and terminal records",
+      "assertionSources": [
+        {
+          "path": "desktop/native-live.test.mjs",
+          "line": 319,
+          "assertionWitness": "assert.deepEqual(hits.socketio"
+        },
+        {
+          "path": "tests/desktop-native-runtime.py",
+          "line": 354,
+          "assertionWitness": "Missing terminal receipt"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✔ native protocol controls exchange bytes with local peers and save terminal receipts (20785.7649ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✔ native protocol controls exchange bytes with local peers and save terminal receipts (28951.470125ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✔ native protocol controls exchange bytes with local peers and save terminal receipts (18411.777978ms)"
+            }
+          }
+        },
+        {
+          "kind": "downloaded native package",
+          "jobs": {
+            "Windows": 145507433400,
+            "macOS": 145507433450,
+            "Linux": 145507433394
+          }
+        }
+      ],
+      "remainingPackagedScope": "The downloaded journey exercises connection draining and persistent terminal history; multi-protocol authoring is exercised by the native loopback fixture."
+    },
+    {
+      "scenario": "request and protocol history",
+      "assertionSources": [
+        {
+          "path": "tests/desktop-native-runtime.py",
+          "line": 323,
+          "assertionWitness": "one matching peer and storage receipt"
+        },
+        {
+          "path": "tests/recent-history-ui.mjs",
+          "line": 214,
+          "assertionWitness": "RECENT_HTTP_HISTORY_PASS"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "downloaded native package",
+          "jobs": {
+            "Windows": 145507433400,
+            "macOS": 145507433450,
+            "Linux": 145507433394
+          }
+        },
+        {
+          "kind": "browser fixture",
+          "job": 145501202194,
+          "test": "tests/recent-history-ui.mjs"
+        }
+      ],
+      "remainingPackagedScope": "The packaged trace checks received and stored responses. Native history filtering, opening and export still need a packaged sequence."
+    },
+    {
+      "scenario": "export and cancellation",
+      "assertionSources": [
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 5269,
+          "assertionWitness": "native scoped export previews every dependency"
+        },
+        {
+          "path": "desktop/native-host.test.mjs",
+          "line": 10,
+          "assertionWitness": "desktop exports respect the user's destination"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › native scoped export previews every dependency before handing only selected bytes to the system picker (385ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › native scoped export previews every dependency before handing only selected bytes to the system picker (826ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › native scoped export previews every dependency before handing only selected bytes to the system picker (356ms)"
+            }
+          }
+        },
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✔ desktop exports respect the user's destination and cancellation, and preferences survive restart (118.5454ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✔ desktop exports respect the user's destination and cancellation, and preferences survive restart (148.378541ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✔ desktop exports respect the user's destination and cancellation, and preferences survive restart (106.377459ms)"
+            }
+          }
+        }
+      ],
+      "remainingPackagedScope": "The native host API and fixture cover destination and cancellation. A downloaded window still needs to operate an OS save picker."
+    },
+    {
+      "scenario": "first launch and restart",
+      "assertionSources": [
+        {
+          "path": "tests/desktop-native-runtime.py",
+          "line": 307,
+          "assertionWitness": "Unrequested dispatch on launch"
+        },
+        {
+          "path": "tests/desktop-native-runtime.py",
+          "line": 67,
+          "assertionWitness": "verify_runtime(renderer, members)"
+        },
+        {
+          "path": "tests/desktop-native-runtime.py",
+          "line": 370,
+          "assertionWitness": "Incorrect native shutdown receipt"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "downloaded native package",
+          "jobs": {
+            "Windows": 145507433400,
+            "macOS": 145507433450,
+            "Linux": 145507433394
+          }
+        }
+      ],
+      "remainingPackagedScope": "Packaged fresh-profile launch, clean restart and hard-stop recovery are verified with a pre-seeded project. Unseeded first-use discovery remains untested."
+    },
+    {
+      "scenario": "keyboard navigation",
+      "assertionSources": [
+        {
+          "path": "tests/desktop-native-runtime.py",
+          "line": 314,
+          "assertionWitness": "window.shortcut(\"Return\")"
+        },
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 844,
+          "assertionWitness": "the project switcher opens within the viewport"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "downloaded native package",
+          "jobs": {
+            "Windows": 145507433400,
+            "macOS": 145507433450,
+            "Linux": 145507433394
+          }
+        },
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › the project switcher opens within the viewport, filters and returns focus on Escape (245ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › the project switcher opens within the viewport, filters and returns focus on Escape (169ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › the project switcher opens within the viewport, filters and returns focus on Escape (107ms)"
+            }
+          }
+        }
+      ],
+      "remainingPackagedScope": "The downloaded window verifies Enter dispatch; complete native navigation and focus restoration use component fixtures."
+    },
+    {
+      "scenario": "cancel and return",
+      "assertionSources": [
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 4902,
+          "assertionWitness": "a native creation receipt arriving after Escape"
+        },
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 5384,
+          "assertionWitness": "native scoped export cancels a pending preview"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › a native creation receipt arriving after Escape cannot open a project in a later form or cause a second POST (1.4s)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › a native creation receipt arriving after Escape cannot open a project in a later form or cause a second POST (1.5s)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › a native creation receipt arriving after Escape cannot open a project in a later form or cause a second POST (1.4s)"
+            }
+          }
+        },
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › native scoped export cancels a pending preview and drops its late receipt (1.6s)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › native scoped export cancels a pending preview and drops its late receipt (1.9s)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › native scoped export cancels a pending preview and drops its late receipt (1.5s)"
+            }
+          }
+        }
+      ],
+      "remainingPackagedScope": "Component fixtures cover cancel and return. The downloaded window still needs a modal cancel and return journey."
+    },
+    {
+      "scenario": "error and empty states",
+      "assertionSources": [
+        {
+          "path": "desktop/native-ui/tests/workbench.test.tsx",
+          "line": 4433,
+          "assertionWitness": "manual import preserves the pasted source after rejection"
+        },
+        {
+          "path": "tests/recent-history-ui.mjs",
+          "line": 149,
+          "assertionWitness": "暂无符合名称的发送记录"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "native-component or native loopback fixture",
+          "platforms": {
+            "Windows": {
+              "job": 145501201939,
+              "passLine": "✓ tests\\workbench.test.tsx › manual import preserves the pasted source after rejection and opens the confirmed request (268ms)"
+            },
+            "macOS": {
+              "job": 145501201955,
+              "passLine": "✓ tests/workbench.test.tsx › manual import preserves the pasted source after rejection and opens the confirmed request (512ms)"
+            },
+            "Linux": {
+              "job": 145501202142,
+              "passLine": "✓ tests/workbench.test.tsx › manual import preserves the pasted source after rejection and opens the confirmed request (117ms)"
+            }
+          }
+        },
+        {
+          "kind": "browser fixture",
+          "job": 145501202194,
+          "test": "tests/recent-history-ui.mjs"
+        }
+      ],
+      "remainingPackagedScope": "The downloaded package journey covers a successful fixture request. Error and empty states remain to be exercised in the package."
+    },
+    {
+      "scenario": "project isolation",
+      "assertionSources": [
+        {
+          "path": "tests/active-project-import.test.mjs",
+          "line": 232,
+          "assertionWitness": "public HTTP API completes YAML import"
+        },
+        {
+          "path": "tests/grpc-plan.test.mjs",
+          "line": 129,
+          "assertionWitness": "isolates projects"
+        }
+      ],
+      "runEvidence": [
+        {
+          "kind": "browser fixture",
+          "job": 145501202194,
+          "test": "tests/project-switch-confirmation-ui.mjs"
+        }
+      ],
+      "remainingPackagedScope": "The downloaded package journey owns one fixture project. API checks cover cross-project isolation. A packaged two-project UI replay remains to be run."
+    }
+  ]
+}

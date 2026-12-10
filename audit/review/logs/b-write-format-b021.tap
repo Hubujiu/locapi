@@ -1,0 +1,48 @@
+✔ chunk preflight matches JSON UTF-8 bytes for escapes, lone surrogates, Unicode, numbers, arrays and own prototype-like keys (12.2675ms)
+✔ chunk serializer rejects callbacks, traps, unsupported data and cycles without invoking them (0.6528ms)
+✔ chunk serializer does not call inherited toJSON hooks on plain objects or arrays (0.2405ms)
+✔ chunk preflight enforces escaped serialized bytes, value count and depth before record stringify (74.1684ms)
+✔ chunk arguments require own bounded JSON scalars, safe byte offsets, strict sizes and pinned continuation (0.6218ms)
+✔ new tool validates malicious direct arguments before generic enumeration, performs no store reads, and does not echo keys (2.3378ms)
+✔ maximum chunk and bounded identifier metadata fit well below an 8 MiB double-JSON RPC frame (10.1111ms)
+✔ chunk-only storage failures are fixed short errors, without changing legacy error behavior (0.5798ms)
+✔ the stored result ceiling admits exactly 32 MiB of serialized UTF-8 (265.3251ms)
+✔ real MySQL commit ACK remains authoritative when the test process delays its continuation beyond the deadline (3387.7907ms)
+✔ real MySQL rollback ACK remains authoritative when the test process delays its continuation beyond the deadline (3367.422ms)
+✔ real mysql2 full prepared write observes metadata, binds once and closes both half-open transports before success (118.3776ms)
+✔ held setup, metadata and DML PREPARE/execute, COMMIT and ROLLBACK are bounded by owned transport deadlines (1481.22ms)
+✔ both data and control authentication deadlines close all acquired sockets (6080.015ms)
+✔ wire failures preserve rollback and unknown-commit distinctions without leaking server detail or replaying DML (371.2511ms)
+✔ whole-operation deadline prevents individually timely phases from running without a total bound (353.2119ms)
+✔ a held own-thread KILL cannot keep a timed-out DML or either transport alive (1142.5875ms)
+✔ owner HTTP metadata PREPARE and SET deadlines close real transports without persisting credentials or mutating projects across restart (4421.8546ms)
+✔ five real stalled writes retain capacity until actual close and a different project can write afterward (2297.5964ms)
+✔ disconnecting owner HTTP does not revoke an explicitly authorized write already awaiting COMMIT (154.8832ms)
+✔ MySQL writes own both verified TLS streams and close held auth/metadata without unhandled driver errors (3410.6669ms)
+✔ held TLS ClientHello closes cleanly and the write process exits without hidden driver timers or uncaught errors (3247.0147ms)
+✔ MySQL write TLS verification rejects an untrusted certificate before SQL and has no plaintext fallback (44.5664ms)
+✔ pinned SSH write owns data and control transports, preserves TLS identity checks and reuses all five tunnel leases after faults (448.461ms)
+✔ MySQL AST validation rejects batches, non-DML, joined or external-schema targets and ambiguous modifiers (523.199ms)
+✔ MySQL write opt-in and explicit target are checked before connection (1.2085ms)
+✔ MySQL transaction pins table metadata, requires InnoDB, binds parameters and commits a verified row count (142.4601ms)
+✔ MySQL excess rows and warnings roll back while commit acknowledgement loss is never reported as success (167.7883ms)
+✔ MySQL write deadline kills only its own query and never races cancellation into COMMIT (96.7489ms)
+✔ MySQL concurrent write leases reject a sixth operation and are released on failure (107.4785ms)
+✔ MySQL confirmed COMMIT survives slow teardown and retains capacity until actual close (291.4834ms)
+✔ MySQL late metadata completion after deadline cannot send DML or COMMIT (140.8004ms)
+✔ native OAuth2 retains all known definition data without defaults or evaluation (2.5912ms)
+✔ native OAuth2 rejects ambiguous controls, unknown fields and unsafe JSON atomically (0.8671ms)
+✔ native OAuth2 descriptors never invoke getters, toJSON or array hooks (0.2603ms)
+✔ native OAuth2 enforces cumulative depth/node/UTF8 bounds and preserves plain null prototypes (1.7137ms)
+✔ native OAuth2 parameter metadata admits 256 items, depth eight and 2048 cumulative nodes (1.5005ms)
+✔ original directory selection imports genuine user records and preserves built-in catalog as inert backup data (329.3557ms)
+✔ directory artifact validation preserves existing project atomically and rejects arbitrary paths and oversized retained data (94.2949ms)
+✔ directory selection and retained catalogs use inclusive byte, file and project limits (22.2699ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17268.943

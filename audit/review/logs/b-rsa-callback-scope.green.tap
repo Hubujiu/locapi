@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: owned loopback callback signs both exchanges, hides secrets, and consumes owner result once without saving
+ok 1 - owned loopback callback signs both exchanges, hides secrets, and consumes owner result once without saving
+  ---
+  duration_ms: 74.9234
+  type: 'test'
+  ...
+# Subtest: OAuth1 RSA matches an independently signed PKCS1v15 golden fixture
+ok 2 - OAuth1 RSA matches an independently signed PKCS1v15 golden fixture
+  ---
+  duration_ms: 3.8478
+  type: 'test'
+  ...
+# Subtest: OAuth1 RSA requires inline RSA private keys and handles encrypted PEM without file reads
+ok 3 - OAuth1 RSA requires inline RSA private keys and handles encrypted PEM without file reads
+  ---
+  duration_ms: 4.5495
+  type: 'test'
+  ...
+# Subtest: the RSA signer measures the inline PEM limit in UTF-8 bytes
+ok 4 - the RSA signer measures the inline PEM limit in UTF-8 bytes
+  ---
+  duration_ms: 1.3829
+  type: 'test'
+  ...
+# Subtest: real HTTP OAuth1 RSA signature validates independently against received query and form
+ok 5 - real HTTP OAuth1 RSA signature validates independently against received query and form
+  ---
+  duration_ms: 20.4508
+  type: 'test'
+  ...
+# Subtest: Postman RSA import retains only explicit inline key material
+ok 6 - Postman RSA import retains only explicit inline key material
+  ---
+  duration_ms: 2.7216
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 853.7865

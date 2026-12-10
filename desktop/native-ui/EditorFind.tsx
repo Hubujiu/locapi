@@ -69,9 +69,9 @@ export function createEditorFind(p: {
               change={query.set}
               submit={findNext}
               bind={(v) => (searchInput = v)}
-              style={{ flexGrow: 1, flexBasis: 98, minWidth: 98, height: 29 }}
+              style={{ flexGrow: 1, flexBasis: 64, minWidth: 64, height: 29 }}
             />
-            <View style={{ ...row, gap: 3, flexWrap: "wrap", flexShrink: 1 }}>
+            <View style={{ ...row, gap: 3, flexWrap: "wrap", flexShrink: 1, minWidth: 0 }}>
               <Button
                 label="Aa"
                 title={caption("区分大小写")}
@@ -133,8 +133,8 @@ export function createEditorFind(p: {
                   change={replacement.set}
                   style={{
                     flexGrow: 1,
-                    flexBasis: 98,
-                    minWidth: 98,
+                    flexBasis: 64,
+                    minWidth: 64,
                     height: 29,
                   }}
                 />

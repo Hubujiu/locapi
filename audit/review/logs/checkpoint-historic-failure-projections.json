@@ -1,0 +1,42 @@
+{
+  "resize": {
+    "job": "122355165512",
+    "sha256": "d320e40b66da681772e9343eee7ab2ced62a11e61f1c3d8947792936ec27e5a9",
+    "projections": {
+      "elapsed836": 693,
+      "actual": 710,
+      "expected": 711
+    }
+  },
+  "desktop": {
+    "job": "122425618783",
+    "sha256": "e50758e9ba7ed71d9a8957e222607eefdfe7fad91a1e18f9f6f9332495d9f55d",
+    "projections": {
+      "originalScriptFailed": 327,
+      "activityBudgetMs": {
+        "line": 458,
+        "value": "250"
+      },
+      "userScriptMs": {
+        "line": 458,
+        "value": "373"
+      },
+      "elapsedMs": {
+        "line": 458,
+        "value": "981"
+      },
+      "lastWorkerStage": {
+        "line": 458,
+        "value": "script"
+      }
+    }
+  },
+  "upload": {
+    "job": "122280290888",
+    "sha256": "73b57d9c1e1861f15f9885121e47fa35419258d54bc3305324a2612b8c6bd77f",
+    "projections": {
+      "smoke": 317,
+      "ENOTFOUND": 358
+    }
+  }
+}

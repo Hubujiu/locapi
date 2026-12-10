@@ -1,0 +1,17 @@
+base 02ae16b8f98462fbcdbc9673d77ddcabee7da576 (128, '02ae16b8f98462fbcdbc9673d77ddcabee7da576^{tree}')
+ancestor? 23871b56ff21905ab1f9c75dfef5bdbf6b365edd 128 test(database): preserve native SSH policy checks with explicit PostgreSQL identity
+ancestor? 00fd43ddab9398a428a7f24b53cac5db015069e5 128 feat(diagnostics): retain bounded bootstrap failure observations without budget changes
+ancestor? ad06548d96dd7c338bc2caaaf02de55a69d6edb8 128 test: verify cancelled plan lifecycle across archive and restart
+ancestor? 82336c421e9702b258228c2cdfd95197c1eb8125 128 fix(storage): reject ambiguous execution IDs before backup restore; focused workflows passed, CI pending
+ancestor? 7c5afb162c6814964ea7cc7ce8047caddcadc603 128 test: bound plan evidence CLI fixtures and clean subprocess timers
+ancestor? ba68cf82f4692bd1465ef1079a7e831b6d761680 128 fix(redis): await owned write transport closure before settlement
+develop baseline object: (0, '107767d4d92f69fc0b5a048d41371267fea5a568')
+verified replacement base: (0, 'b07afdbfcf296d9dd1245202a073eebf9cca4e12 fee56f9788a2745c65fc62fdcfeec7920f6909ab 23871b56ff21905ab1f9c75dfef5bdbf6b365edd 00fd43ddab9398a428a7f24b53cac5db015069e5 ad06548d96dd7c338bc2caaaf02de55a69d6edb8 82336c421e9702b258228c2cdfd95197c1eb8125 7c5afb162c6814964ea7cc7ce8047caddcadc603 ba68cf82f4692bd1465ef1079a7e831b6d761680')
+ADR actual first parent: (0, 'b07afdbfcf296d9dd1245202a073eebf9cca4e12')
+verified replacement base ancestor? 23871b56ff21905ab1f9c75dfef5bdbf6b365edd 0
+verified replacement base ancestor? 00fd43ddab9398a428a7f24b53cac5db015069e5 0
+verified replacement base ancestor? ad06548d96dd7c338bc2caaaf02de55a69d6edb8 0
+verified replacement base ancestor? 82336c421e9702b258228c2cdfd95197c1eb8125 0
+verified replacement base ancestor? 7c5afb162c6814964ea7cc7ce8047caddcadc603 0
+verified replacement base ancestor? ba68cf82f4692bd1465ef1079a7e831b6d761680 0
+candidate root 59463aa2 NOT ancestor (exit 1): 1

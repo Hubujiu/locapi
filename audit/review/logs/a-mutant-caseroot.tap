@@ -1,0 +1,29 @@
+✔ case folders preserve nested empty groups, ownership and escaped display (1.2758ms)
+✔ invalid folder edits and nonempty deletes are atomic (3.0768ms)
+✔ case folder graph rejects dangling, cross-interface, cyclic and over-depth links (0.4664ms)
+✔ HTTP saves enforce case ownership atomically and groups survive restart and backup restore (687.6931ms)
+✔ case evidence distinguishes missing response status from an unsent request (0.572ms)
+✔ compact case rows preserve existing action handles and expose only genuine result evidence (0.5158ms)
+✖ folder ownership includes recycled requests and enforces exact graph size and depth limits (0.5439ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1223.8708
+
+✖ failing tests:
+
+test at tests\case-folders.test.mjs:275:1
+✖ folder ownership includes recycled requests and enforces exact graph size and depth limits (0.5439ms)
+  Error: 用例分组定义或关联接口无效
+      at validateCaseFolders (file:///D:/Workspace/local-api-workbench/src/shared/case-folder-model.js:29:13)
+      at TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/case-folders.test.mjs:289:16)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

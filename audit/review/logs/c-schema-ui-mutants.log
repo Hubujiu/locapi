@@ -1,0 +1,10 @@
+Old partial-width browser layout applied to the idle native panel
+✓ bundled tests\workbench-fixture.tsx (2340678 B in 562.3 ms)
+✗ tests\workbench.test.tsx › native visual schema keeps headings and actions in view, and applies typed deletion guards (1.7s)
+    expected false to be true
+    at <anonymous> (tests/workbench.test.tsx:8234:80)
+Previous serialized identifier search incorrectly treats literal example as a declaration
+✓ bundled tests\workbench-fixture.tsx (2340789 B in 287.6 ms)
+✗ tests\workbench.test.tsx › native visual schema keeps headings and actions in view, and applies typed deletion guards (1.8s)
+    expected true to be false
+    at <anonymous> (tests/workbench.test.tsx:8267:60)

@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: isolated xml2Json converts element text repeated children attributes and CDATA without host objects
+ok 1 - isolated xml2Json converts element text repeated children attributes and CDATA without host objects
+  ---
+  duration_ms: 424.6796
+  type: 'test'
+  ...
+# Subtest: XML rejects type within one normal script budget
+ok 2 - XML rejects type within one normal script budget
+  ---
+  duration_ms: 381.8777
+  type: 'test'
+  ...
+# Subtest: XML rejects malformed within one normal script budget
+ok 3 - XML rejects malformed within one normal script budget
+  ---
+  duration_ms: 392.1233
+  type: 'test'
+  ...
+# Subtest: XML rejects DTD within one normal script budget
+ok 4 - XML rejects DTD within one normal script budget
+  ---
+  duration_ms: 391.4832
+  type: 'test'
+  ...
+# Subtest: XML rejects unknown entity within one normal script budget
+ok 5 - XML rejects unknown entity within one normal script budget
+  ---
+  duration_ms: 380.9461
+  type: 'test'
+  ...
+# Subtest: XML rejects mixed content within one normal script budget
+ok 6 - XML rejects mixed content within one normal script budget
+  ---
+  duration_ms: 388.9702
+  type: 'test'
+  ...
+# Subtest: XML rejects options within one normal script budget
+ok 7 - XML rejects options within one normal script budget
+  ---
+  duration_ms: 376.4444
+  type: 'test'
+  ...
+# Subtest: XML rejects bytes within one normal script budget
+ok 8 - XML rejects bytes within one normal script budget
+  ---
+  duration_ms: 395.7748
+  type: 'test'
+  ...
+# Subtest: XML rejects depth within one normal script budget
+ok 9 - XML rejects depth within one normal script budget
+  ---
+  duration_ms: 413.8603
+  type: 'test'
+  ...
+# Subtest: XML rejects nodes within one normal script budget
+ok 10 - XML rejects nodes within one normal script budget
+  ---
+  duration_ms: 399.377
+  type: 'test'
+  ...
+# Subtest: XML element names stay data and namespace-qualified names remain explicit
+ok 11 - XML element names stay data and namespace-qualified names remain explicit
+  ---
+  duration_ms: 431.8167
+  type: 'test'
+  ...
+# Subtest: XML preflight ignores literal markup in CDATA and comments
+ok 12 - XML preflight ignores literal markup in CDATA and comments
+  ---
+  duration_ms: 385.2055
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5143.378

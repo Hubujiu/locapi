@@ -77,6 +77,31 @@ test("cookie domain expiry prefixes and concurrent response writes are enforced"
   assert(!String(await jar.header("http://localhost/")).includes("secure="));
 });
 
+test("Cookie domain groups persist without placeholder cookies and remove only their own domain", async (t) => {
+  const root = await fixture(t);
+  const jar = new ProjectCookieJar(root, "project", "dev");
+  await jar.setDomain({ domain: "API.example.test", expectedRevision: 0 });
+  const reopened = new ProjectCookieJar(root, "project", "dev");
+  assert.deepEqual((await reopened.inspect()).domains, ["api.example.test"]);
+  assert.deepEqual((await reopened.inspect()).cookies, []);
+  await reopened.setCookie("https://api.example.test/", "a=1; Path=/", {
+    expectedRevision: 1,
+  });
+  await reopened.setCookie("https://other.example.test/", "b=2; Path=/", {
+    expectedRevision: 2,
+  });
+  await reopened.setDomain(
+    { domain: "api.example.test", expectedRevision: 3 },
+    true,
+  );
+  const state = await reopened.inspect();
+  assert.equal(state.domains, undefined);
+  assert.deepEqual(
+    state.cookies.map((cookie) => cookie.domain),
+    ["other.example.test"],
+  );
+});
+
 test("manual cookie mutations require a fresh revision and preserve other entries", async (t) => {
   const jar = new ProjectCookieJar(await fixture(t), "project", "dev");
   await jar.setCookie("https://api.example.test/", "a=1; Path=/", {

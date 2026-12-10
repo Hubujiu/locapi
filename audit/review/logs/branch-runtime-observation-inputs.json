@@ -1,0 +1,94 @@
+{
+  "script-accounting-green.tap": {
+    "sha256": "0e4347a0eb1a0a5ee55797fcab850638800d9265b8e03bc9a88ea13a0d27a2be",
+    "failures": [],
+    "footer": {
+      "tests": 72,
+      "pass": 72,
+      "fail": 0,
+      "skipped": 0
+    },
+    "reportedActivityMs": [
+      17.15064999999686,
+      45.51413300000149,
+      42.46592099999907,
+      40.62458400000014,
+      36.55056700000114,
+      34.26599399999759,
+      34.31115900000168,
+      17.596042999999554
+    ]
+  },
+  "script-accounting-red.tap": {
+    "sha256": "71ce034e8cb8e503902bb9986ba38c6d67731680ceeda1cc686d152feaa21fa8",
+    "failures": [
+      "compatibility CPU observations cannot spend the shared guest allowance (1163.386748ms)",
+      "the final serialization CPU observation cannot reject an already bounded output (826.531686ms)",
+      "failing tests:",
+      "compatibility CPU observations cannot spend the shared guest allowance (1163.386748ms)",
+      "the final serialization CPU observation cannot reject an already bounded output (826.531686ms)"
+    ],
+    "footer": {
+      "tests": 2,
+      "pass": 0,
+      "fail": 2,
+      "skipped": 0
+    },
+    "reportedActivityMs": [
+      18.00282200000106
+    ]
+  },
+  "script-evidence-accounting-red.tap": {
+    "sha256": "082690d094d9167df5d2d8928e469f51b8896f63e845cfe5b98ebbdd61f9240d",
+    "failures": [
+      "native assertion evidence conversion cannot escape the active wall allowance (811.354702ms)",
+      "failing tests:",
+      "native assertion evidence conversion cannot escape the active wall allowance (811.354702ms)"
+    ],
+    "footer": {
+      "tests": 1,
+      "pass": 0,
+      "fail": 1,
+      "skipped": 0
+    },
+    "reportedActivityMs": [
+      24.5330120000001
+    ]
+  },
+  "script-accounting-portable-green.tap": {
+    "sha256": "e52d918a6ad94fc584385f81f3551ae1e7bda05490253549fa3940ed9705bef9",
+    "failures": [],
+    "footer": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "reportedActivityMs": []
+  },
+  "initialWindowsCore": {
+    "job": "134111717662",
+    "sha256": "a42ecb7e05a320f61a38494caaf2830c508da47b40cad886d6f2d8b3d3f6f732",
+    "knownSettle": {
+      "439": {
+        "related": {
+          "spawnMs": 1,
+          "timerArmMs": 1,
+          "timerTargetMs": 2001,
+          "onlineMs": 66,
+          "librariesMs": 185,
+          "engineMs": 188,
+          "bootstrapMs": 206,
+          "compatibilityMs": 400,
+          "scriptMs": 504,
+          "asyncMs": 649,
+          "terminalMs": 661,
+          "finishMs": 664,
+          "exitMs": 664,
+          "settleMs": 664
+        },
+        "hasActiveBudget250": true
+      }
+    }
+  }
+}

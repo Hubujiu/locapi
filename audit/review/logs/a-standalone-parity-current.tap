@@ -1,0 +1,42 @@
+✔ standalone documentation escapes untrusted markup and has no remote assets (4.2525ms)
+✔ local documentation shares publish only their selected saved definitions (656.4911ms)
+✔ password protected documentation grants access only to the selected live share (1099.5443ms)
+✔ desktop falls back to a usable origin and reports when the saved share port is occupied (57.7606ms)
+✔ environment CRUD, global precedence and shared service addresses are deterministic (2.247ms)
+✔ missing environment and unsafe variable keys never fall back silently (0.2203ms)
+✔ HTTP/2 sends real request body and returns status, headers and response bytes (26.1034ms)
+✔ HTTP/2 TLS verification remains on and custom CA is supported (21.6272ms)
+✔ CSV data supports BOM, quoted commas, doubled quotes and multiline strings (1.6666ms)
+✔ CSV rejects invalid shape, ambiguous syntax, dangerous keys and oversized input (0.4979ms)
+✔ load data cycles by iteration, stays isolated, and invalid data sends no HTTP (1564.786ms)
+✔ MCP-only database grants use real SQLite and official SDK across revoke, rotate, project change and restart (6203.1905ms)
+✔ MCP grant epochs reject stale registration and discard in-flight results (88.6597ms)
+✔ read selects only saved history, leaves drafts and CAS/authority untouched (1.4331ms)
+✔ late read rejected when project or page changed (0.8905ms)
+✔ late read rejected when same-id project reopened (0.2587ms)
+✔ late read rejected when draft edited (0.2293ms)
+✔ late read rejected when execution started (0.1654ms)
+✔ concurrent run adoption cannot be overwritten (0.1648ms)
+✔ latest refresh wins, old response cannot replace evidence (0.2023ms)
+✔ malformed or wrong-owner receipt leaves history intact {"id":"other","runs":[]} (0.2053ms)
+✔ malformed or wrong-owner receipt leaves history intact {"id":"p"} (0.3219ms)
+✔ malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[null]} (0.1806ms)
+✔ malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[],"status":"passed"},{"id":"a","results":[],"status":"passed"}]} (0.1363ms)
+✔ malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a"}]} (0.1406ms)
+✔ malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[null],"status":"passed"}]} (0.1648ms)
+✔ malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[{"assertions":{}}],"status":"passed"}]} (2.1668ms)
+✔ malformed or wrong-owner receipt leaves history intact {"id":"p","runs":[{"id":"a","results":[{"assertions":[null]}],"status":"passed"}]} (0.4346ms)
+✔ read error leaves cached evidence and draft intact (0.5818ms)
+✔ creating a plan step does not inherit interface-page scripts (2.9054ms)
+✔ interactive TCP retains multiple sends and closes deterministically (34.439ms)
+✔ invalid connection attempts do not retain an unbounded session registry (3.8538ms)
+✔ terminal lifecycle retains failed receipts within fifty states, binds synchronous failures and expires only saved evidence (2.3251ms)
+✔ deadline and expiry callbacks close real TCP once, and observer failure cannot skip cleanup (22.7194ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7497.7537

@@ -345,7 +345,7 @@ export function DebugExamples(p: { w: Workspace }) {
       version.set(version() + 1);
     }
   }
-  const compact = () => windowSize().width <= 760 || width() < 470;
+  const compact = () => windowSize().width <= 760 || width() < 600;
   const sizes = signal<Record<string, number>>({});
   function measure(key: string, size: number) {
     if (sizes()[key] !== size) sizes.set({ ...sizes(), [key]: size });
@@ -366,7 +366,7 @@ export function DebugExamples(p: { w: Workspace }) {
           style={{
             ...row,
             gap: compact() ? 4 : 6,
-            flexWrap: compact() ? "wrap" : "nowrap",
+            flexWrap: "wrap",
           }}
         >
           <Scroll

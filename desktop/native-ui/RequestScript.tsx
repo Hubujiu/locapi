@@ -126,7 +126,9 @@ export function InlineScript(p: {
     key = p.phase + "Script";
   const r = () => w.current() || {},
     text = () => String(r()[key] || "");
-  const compact = () => windowSize().width <= 760;
+  const containerWidth = signal(0);
+  const compact = () =>
+    containerWidth() > 0 ? containerWidth() < 500 : windowSize().width <= 760;
   const snippets = () =>
     [
       "graphqlEditorVersion",
@@ -249,16 +251,19 @@ export function InlineScript(p: {
     codeSelection(input, source, change.start, change.end);
     input.insert(change.replacement);
   }
-  const tall = () => (snippets() && !p.folded && !compact() ? 149 : 116);
+  const foldedMinHeight = () => Math.max(116, points(20) * 4 + 34);
+  const tall = () =>
+    snippets() && !p.folded && !compact() ? 149 : foldedMinHeight();
   return (
     <View
+      onLayout={(e) => containerWidth.set(e.bounds.size.width)}
       style={{
         flexDirection: compact() ? "column" : "row",
         minWidth: 0,
         alignItems: "stretch",
-        paddingTop: !compact() && windowSize().width >= 1240 ? 16 : 0,
-        paddingLeft: !compact() && windowSize().width >= 1240 ? 12 : 0,
-        paddingRight: !compact() && windowSize().width >= 1240 ? 24 : 0,
+        paddingTop: !compact() && containerWidth() >= 920 ? 16 : 0,
+        paddingLeft: !compact() && containerWidth() >= 920 ? 12 : 0,
+        paddingRight: !compact() && containerWidth() >= 920 ? 24 : 0,
       }}
     >
       <CodeEditor
@@ -309,7 +314,12 @@ export function InlineScript(p: {
                 ? "100%"
                 : p.folded
                   ? 40
-                  : Math.min(277, windowSize().width * 0.25),
+                  : Math.min(
+                      277,
+                      containerWidth() > 0
+                        ? Math.max(180, Math.floor(containerWidth() * 0.35))
+                        : Math.floor(windowSize().width * 0.25),
+                    ),
               borderWidth: 1,
               borderColor: colors().line,
               borderRadius: cornerRadius,

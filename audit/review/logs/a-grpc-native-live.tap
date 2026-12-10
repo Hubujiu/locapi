@@ -1,0 +1,14 @@
+▶ native protocol controls exchange bytes with local peers and save terminal receipts
+  ✔ native UI journeys (62321.2613ms)
+  ✔ local peers receive the expected traffic (0.4092ms)
+  ✔ saved project, share and protocol receipts match the UI (105.2859ms)
+  ✔ saved dictionary matches the model draft (0.2529ms)
+✔ native protocol controls exchange bytes with local peers and save terminal receipts (62672.7831ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63568.739

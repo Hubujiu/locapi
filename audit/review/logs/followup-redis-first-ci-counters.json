@@ -1,0 +1,450 @@
+{
+  "archiveSha256": "4da5b8a0222b2ae09d5d5d6a6217431d2f3bfdb19be14c9250997fa7f0a0fdfa",
+  "archiveBytes": 1043037,
+  "source": "https://api.github.com/repos/Hubujiu/local-api-workbench/actions/runs/42857224635/attempts/1/logs",
+  "run": 42857224635,
+  "attempt": 1,
+  "head": "b3267a9b644f377ab6a3e1046828bb1099cb4bf3",
+  "checkout": "e13ce5eb549fcae42930e6e0d612d344b213948d",
+  "tree": "4cdd07b05a4ec75ac82f8a40d49def264cb0ec20",
+  "uniquePaths": 796,
+  "corePathsSha256": "2569f276b046881ddf9dd63621fbb86d538f98b72907ddc5d9a26e98b78c06aa",
+  "shardPlannerUrl": "https://api.github.com/repos/Hubujiu/local-api-workbench/contents/scripts/run-core-tests.mjs?ref=e13ce5eb549fcae42930e6e0d612d344b213948d",
+  "platforms": {
+    "ubuntu-latest": {
+      "totals": {
+        "files": 796,
+        "tests": 5764,
+        "pass": 5763,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "shards": {
+        "1": {
+          "files": 65,
+          "archiveMember": "32_core (ubuntu-latest, shard 1_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:30.7202728Z",
+          "tests": 522,
+          "pass": 521,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "2": {
+          "files": 66,
+          "archiveMember": "34_core (ubuntu-latest, shard 2_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:30.0748061Z",
+          "tests": 410,
+          "pass": 410,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "3": {
+          "files": 67,
+          "archiveMember": "28_core (ubuntu-latest, shard 3_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:30.8748873Z",
+          "tests": 442,
+          "pass": 442,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "4": {
+          "files": 66,
+          "archiveMember": "17_core (ubuntu-latest, shard 4_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:32.2234602Z",
+          "tests": 498,
+          "pass": 498,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "5": {
+          "files": 66,
+          "archiveMember": "24_core (ubuntu-latest, shard 5_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:31.3807875Z",
+          "tests": 392,
+          "pass": 392,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "6": {
+          "files": 67,
+          "archiveMember": "36_core (ubuntu-latest, shard 6_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:27.0910440Z",
+          "tests": 457,
+          "pass": 457,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "7": {
+          "files": 67,
+          "archiveMember": "16_core (ubuntu-latest, shard 7_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:27.6999711Z",
+          "tests": 432,
+          "pass": 432,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "8": {
+          "files": 66,
+          "archiveMember": "0_core (ubuntu-latest, shard 8_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:30.7335282Z",
+          "tests": 501,
+          "pass": 501,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "9": {
+          "files": 67,
+          "archiveMember": "33_core (ubuntu-latest, shard 9_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:30.1645386Z",
+          "tests": 437,
+          "pass": 437,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "10": {
+          "files": 66,
+          "archiveMember": "14_core (ubuntu-latest, shard 10_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:30.1298340Z",
+          "tests": 457,
+          "pass": 457,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "11": {
+          "files": 66,
+          "archiveMember": "9_core (ubuntu-latest, shard 11_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:29.3098416Z",
+          "tests": 502,
+          "pass": 502,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "12": {
+          "files": 67,
+          "archiveMember": "2_core (ubuntu-latest, shard 12_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:29.2579618Z",
+          "tests": 714,
+          "pass": 714,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    },
+    "windows-latest": {
+      "totals": {
+        "files": 796,
+        "tests": 5764,
+        "pass": 5754,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 8,
+        "todo": 0
+      },
+      "shards": {
+        "1": {
+          "files": 65,
+          "archiveMember": "3_core (windows-latest, shard 1_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:57.3181771Z",
+          "tests": 522,
+          "pass": 517,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 4,
+          "todo": 0
+        },
+        "2": {
+          "files": 66,
+          "archiveMember": "13_core (windows-latest, shard 2_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:46.6681541Z",
+          "tests": 410,
+          "pass": 410,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "3": {
+          "files": 67,
+          "archiveMember": "35_core (windows-latest, shard 3_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:50.4424595Z",
+          "tests": 442,
+          "pass": 442,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "4": {
+          "files": 66,
+          "archiveMember": "15_core (windows-latest, shard 4_12).txt",
+          "manifestTimestamp": "2026-11-10T16:43:02.2589573Z",
+          "tests": 498,
+          "pass": 498,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "5": {
+          "files": 66,
+          "archiveMember": "12_core (windows-latest, shard 5_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:50.4755262Z",
+          "tests": 392,
+          "pass": 392,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "6": {
+          "files": 67,
+          "archiveMember": "8_core (windows-latest, shard 6_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:59.0312650Z",
+          "tests": 457,
+          "pass": 457,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "7": {
+          "files": 67,
+          "archiveMember": "7_core (windows-latest, shard 7_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:57.4520331Z",
+          "tests": 432,
+          "pass": 432,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "8": {
+          "files": 66,
+          "archiveMember": "27_core (windows-latest, shard 8_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:53.3939535Z",
+          "tests": 501,
+          "pass": 501,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "9": {
+          "files": 67,
+          "archiveMember": "30_core (windows-latest, shard 9_12).txt",
+          "manifestTimestamp": "2026-11-10T16:43:09.0521493Z",
+          "tests": 437,
+          "pass": 436,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "10": {
+          "files": 66,
+          "archiveMember": "37_core (windows-latest, shard 10_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:52.6428214Z",
+          "tests": 457,
+          "pass": 456,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "11": {
+          "files": 66,
+          "archiveMember": "10_core (windows-latest, shard 11_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:55.9328942Z",
+          "tests": 502,
+          "pass": 499,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 3,
+          "todo": 0
+        },
+        "12": {
+          "files": 67,
+          "archiveMember": "21_core (windows-latest, shard 12_12).txt",
+          "manifestTimestamp": "2026-11-10T16:43:02.8245222Z",
+          "tests": 714,
+          "pass": 714,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    },
+    "macos-latest": {
+      "totals": {
+        "files": 796,
+        "tests": 5764,
+        "pass": 5761,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0
+      },
+      "shards": {
+        "1": {
+          "files": 65,
+          "archiveMember": "19_core (macos-latest, shard 1_12).txt",
+          "manifestTimestamp": "2026-11-10T16:46:28.5633070Z",
+          "tests": 522,
+          "pass": 520,
+          "fail": 2,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "2": {
+          "files": 66,
+          "archiveMember": "23_core (macos-latest, shard 2_12).txt",
+          "manifestTimestamp": "2026-11-10T16:44:48.2820980Z",
+          "tests": 410,
+          "pass": 410,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "3": {
+          "files": 67,
+          "archiveMember": "29_core (macos-latest, shard 3_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:39.8135860Z",
+          "tests": 442,
+          "pass": 442,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "4": {
+          "files": 66,
+          "archiveMember": "18_core (macos-latest, shard 4_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:33.7073670Z",
+          "tests": 498,
+          "pass": 498,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "5": {
+          "files": 66,
+          "archiveMember": "25_core (macos-latest, shard 5_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:28.4835990Z",
+          "tests": 392,
+          "pass": 392,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "6": {
+          "files": 67,
+          "archiveMember": "11_core (macos-latest, shard 6_12).txt",
+          "manifestTimestamp": "2026-11-10T16:51:06.1768180Z",
+          "tests": 457,
+          "pass": 457,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "7": {
+          "files": 67,
+          "archiveMember": "5_core (macos-latest, shard 7_12).txt",
+          "manifestTimestamp": "2026-11-10T16:47:07.3064020Z",
+          "tests": 432,
+          "pass": 432,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "8": {
+          "files": 66,
+          "archiveMember": "4_core (macos-latest, shard 8_12).txt",
+          "manifestTimestamp": "2026-11-10T16:48:14.9684290Z",
+          "tests": 501,
+          "pass": 501,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "9": {
+          "files": 67,
+          "archiveMember": "6_core (macos-latest, shard 9_12).txt",
+          "manifestTimestamp": "2026-11-10T16:51:06.3205200Z",
+          "tests": 437,
+          "pass": 436,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "10": {
+          "files": 66,
+          "archiveMember": "22_core (macos-latest, shard 10_12).txt",
+          "manifestTimestamp": "2026-11-10T16:45:06.4720060Z",
+          "tests": 457,
+          "pass": 457,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "11": {
+          "files": 66,
+          "archiveMember": "26_core (macos-latest, shard 11_12).txt",
+          "manifestTimestamp": "2026-11-10T16:42:31.7216930Z",
+          "tests": 502,
+          "pass": 502,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "12": {
+          "files": 67,
+          "archiveMember": "20_core (macos-latest, shard 12_12).txt",
+          "manifestTimestamp": "2026-11-10T16:45:33.6282950Z",
+          "tests": 714,
+          "pass": 714,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    }
+  }
+}

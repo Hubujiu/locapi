@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: native OAuth2 retains all known definition data without defaults or evaluation
+ok 1 - native OAuth2 retains all known definition data without defaults or evaluation
+  ---
+  duration_ms: 2.957
+  type: 'test'
+  ...
+# Subtest: native OAuth2 rejects ambiguous controls, unknown fields and unsafe JSON atomically
+ok 2 - native OAuth2 rejects ambiguous controls, unknown fields and unsafe JSON atomically
+  ---
+  duration_ms: 1.1256
+  type: 'test'
+  ...
+# Subtest: native OAuth2 descriptors never invoke getters, toJSON or array hooks
+ok 3 - native OAuth2 descriptors never invoke getters, toJSON or array hooks
+  ---
+  duration_ms: 0.2978
+  type: 'test'
+  ...
+# Subtest: native OAuth2 enforces cumulative depth/node/UTF8 bounds and preserves plain null prototypes
+ok 4 - native OAuth2 enforces cumulative depth/node/UTF8 bounds and preserves plain null prototypes
+  ---
+  duration_ms: 1.8708
+  type: 'test'
+  ...
+# Subtest: native OAuth2 parameter metadata admits 256 items, depth eight and 2048 cumulative nodes
+ok 5 - native OAuth2 parameter metadata admits 256 items, depth eight and 2048 cumulative nodes
+  ---
+  duration_ms: 1.4702
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.3614

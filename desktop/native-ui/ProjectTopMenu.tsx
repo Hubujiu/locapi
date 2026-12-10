@@ -9,6 +9,7 @@ import {
   TooltipBubble,
   caption,
   colors,
+  points,
   row,
 } from "./controls";
 
@@ -98,7 +99,7 @@ export function ProjectTopMenu(p: {
         </View>
       }
       popupStyle={{
-        width: 152,
+        minWidth: points(160),
       }}
     >
       <Each
@@ -128,7 +129,7 @@ export function ProjectTopMenu(p: {
             }}
           >
             <Glyph name={item()[2]} size={14} color={colors().secondary} />
-            <Label>{caption(item()[1])}</Label>
+            <Label style={{ flex: 1, minWidth: 0 }}>{caption(item()[1])}</Label>
           </DropdownItem>
         )}
       </Each>

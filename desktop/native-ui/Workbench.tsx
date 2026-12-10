@@ -5,13 +5,15 @@ import { WorkspaceTree } from "./WorkspaceTree";
 import { directoryDetails, saveDirectoryScopes } from "./directory-scopes";
 import { directoryResourceList } from "../../src/shared/protocol-organization.js";
 import type { DirectorySelection } from "./directory-batch";
-import type { DirectoryStructureAction } from "./directory-structure";
+import { directoryStructureIssue, moveDirectorySelection, type DirectoryStructureAction } from "./directory-structure";
+import { moveTreeFolder, moveTreeResources, placeTreeSibling, treeResourceMove, type WorkspaceTreeDrop, type WorkspaceTreeEntry } from "./workspace-tree-move";
 import { ScopedExport } from "./ScopedExport";
 import { workspaceTreeItems, workspaceTreeTypes } from "../../src/shared/workspace-tree-items.js";
 import {
   FolderActionDialog,
   insideFolder,
   pasteFolder,
+  saveInheritedFolderLocation,
   type FolderIntent,
 } from "./FolderActions";
 import { openSavedShare } from "./share-data";
@@ -45,6 +47,7 @@ import {
   signal,
   windowSize,
   type ViewRef,
+  type ScrollRef,
   type ViewStyle,
 } from "nsh";
 import { DocumentPreview } from "./DocumentPreview";
@@ -66,6 +69,7 @@ import {
   colors,
   configureGlobalChrome,
   locale,
+  points,
   row,
   textScale,
 } from "./controls";
@@ -88,6 +92,7 @@ import {
   type Wire,
 } from "./Protocols";
 import { ProjectSettings } from "./ProjectSettings";
+import { EnvironmentManager } from "./EnvironmentManager";
 import {
   ProtocolTools,
   ProtocolToolsMenu,
@@ -110,7 +115,8 @@ import {
   SPRING_SMOOTH,
   SpringStage,
 } from "./Motion";
-import { activeFolderPaths } from "../../src/shared/folder-tree.js";
+import { DialogGenieWarmup, recordGenieTrigger } from "./DialogGenie";
+import { activeFolderPaths, folderDisplayName } from "../../src/shared/folder-tree.js";
 
 const pages: [Pane, string][] = [
   ["recent", "最近"],
@@ -175,7 +181,7 @@ function CreateTile(p: {
       onPress={p.onPress}
     >
       <Glyph name={p.icon} variant="solid-tint" size={20} color={hue()} />
-      <Label>{p.name}</Label>
+      <Label style={{ flexShrink: 1, minWidth: 0 }}>{p.name}</Label>
     </Button>
   );
 }
@@ -183,7 +189,6 @@ export function Workbench(
   p: {
     session?: string;
     desktop?: any;
-    onWindowMinimize?: () => void;
     onWindowClose?: () => void;
   } = {},
 ) {
@@ -250,7 +255,12 @@ export function Workbench(
   } | null>(null);
   const creation = projectCreationState();
   const createDialog = signal<{ owner?: string; opener?: any } | null>(null);
-  let importButton: any, exportButton: any, exportOpener: any;
+  const environmentManager = signal<{ owner: string; opener?: ViewRef } | null>(null);
+  function openEnvironmentManager(opener?: ViewRef) {
+    const owner = w.project()?.id;
+    if (owner) environmentManager.set({ owner, opener });
+  }
+  let exportOpener: any;
   const scopedExport = signal<{
     owner: RecordData;
     pane: Pane;
@@ -260,6 +270,7 @@ export function Workbench(
   const popup = signal(""),
     search = signal(""),
     treeSearchFocused = signal(false),
+    treeRefreshing = signal(false),
     projectSearch = signal(""),
     filter = signal("all"),
     input = signal("");
@@ -332,6 +343,10 @@ export function Workbench(
     } | null>(null);
   const createHeight = signal(412);
   const closed = () => collapsedByProject()[w.project()?.id || ""] || [];
+  const treeFolders = computed(() => w.project() ? activeFolderPaths(w.project()!) : new Set<string>());
+  const allTreeFoldersOpen = () => !closed().some((path) => treeFolders().has(path));
+  const treeScrollY = signal(0);
+  let treeViewport: ScrollRef | undefined;
   function setClosed(paths: string[]) {
     const owner = w.project()?.id;
     if (owner)
@@ -378,27 +393,52 @@ export function Workbench(
     refPanelClose: any,
     panelSequence = 0;
   const treePane = () => ["apis", "docs", "directory", "interfaces"].includes(w.pane());
-  const narrowWorkspace = () => treePane() && width() <= 650;
   const cardGap = 6;
-  const railButtonWidth = () => (width() <= 650 ? 40 : 46);
+  const railButtonWidth = () => width() <= 650 ? 40 : locale() === "en" ? points(53) : 46;
+  const railButtonHeight = () => Math.round(Math.max(43, Math.min(48, 43 + (windowSize().height - 540) / 24)));
+  const railButtonGap = () => Math.round(Math.max(1, Math.min(16, 5 + (windowSize().height - 540) / 12)));
   const railWidth = () => railButtonWidth() + 4 + cardGap;
-  const visibleSide = () => width() >= 610 || treePane();
   const cardBorder = 1;
+  const cardRightInset = () => (width() <= 650 ? cardGap : 10);
+  const cardWidth = () => width() - railWidth() - cardRightInset() - 2 * cardBorder;
+  const sideMin = () =>
+    width() <= 650
+      ? 155
+      : width() < 860
+        ? 200
+        : Math.max(220, Math.round(points(204)));
   const sideLimit = () =>
-    Math.min(370, Math.max(124, Math.floor(width() * 0.42)));
+    Math.min(
+      370,
+      Math.max(
+        sideMin(),
+        width() <= 650
+          ? Math.floor(width() * 0.42)
+          : Math.min(Math.floor(width() * 0.36), cardWidth() - 520),
+      ),
+    );
   const boundedSide = (n: number) =>
-    Math.round(Math.max(124, Math.min(sideLimit(), n)));
+    Math.round(Math.max(sideMin(), Math.min(sideLimit(), n)));
   const sideWidth = () =>
     boundedSide(
       side() ||
         (width() <= 650
           ? 155
           : width() <= 900
-            ? 210
+            ? 220
             : width() >= 1360
               ? 305
               : 263),
     );
+  const compactSide = () => sideWidth() < Math.max(214, Math.round(points(204)));
+  const sideInset = () => compactSide() ? 8 : sideWidth() < 240 ? 10 : 12;
+  const treeToolbarButtonStyle = () => ({
+    width: compactSide() ? 20 : 22,
+    height: 26,
+    paddingHorizontal: 0,
+  });
+  const contentWidth = () => cardWidth() - (treePane() ? sideWidth() : 0);
+  const compactTabs = () => contentWidth() < points(480);
   const storeSide = (n: number) => {
     side.set(boundedSide(n));
     w.act(() => w.prefer("api-sidebar-width", String(side())));
@@ -431,8 +471,7 @@ export function Workbench(
     if (name === "file") {
       const id = w.project()?.id;
       if (!id) return;
-      const opener =
-        anchor || (popup() === "create" ? createOpener : importButton);
+      const opener = anchor || createOpener;
       popup.set("");
       manualImport.set({ project: id, pane: w.pane(), opener });
       return;
@@ -610,9 +649,7 @@ export function Workbench(
   let railPillInit = false;
   effect(() => {
     const idx = activeRailIndex();
-    const tall = windowSize().height >= 580;
-    const itemH = tall ? 48 : 43;
-    const step = itemH + (tall ? 16 : 1);
+    const step = railButtonHeight() + railButtonGap();
     if (idx < 0 || idx >= 5) {
       railPillOpacity.set(0);
       return;
@@ -687,26 +724,21 @@ export function Workbench(
       if (popup() === "create") createFirst?.focus();
     }, 0);
   }
-  const popupWidth = () =>
-    menuAnchor()?.width ??
-    Math.min(
-      popup() === "trash" ? 800 : popup() === "create" ? 446 : 390,
-      width() - 24,
-    );
-  const panelTop = () =>
-    menuAnchor()?.y ??
-    (popup() === "trash"
-      ? Math.max(12, (windowSize().height - 459) / 2)
-      : popup() === "create"
-        ? 100
-        : 44);
+  const popupWidth = () => Math.min(
+    popup() === "trash" ? 800 : popup() === "create" ? 446 : menuAnchor()?.width ?? 390,
+    width() - 24,
+  );
+  const panelTop = () => Math.max(12, Math.min(
+    menuAnchor()?.y ?? (popup() === "trash"
+      ? (windowSize().height - 459) / 2
+      : popup() === "create" ? 100 : 44),
+    windowSize().height - 156,
+  ));
   const panelLeft = () =>
-    menuAnchor()?.x ??
-    (popup() === "create"
-      ? visibleSide()
-        ? 61
-        : 10
-      : Math.max(8, (width() - popupWidth()) / 2));
+    Math.max(12, Math.min(
+      menuAnchor()?.x ?? (popup() === "create" ? railWidth() : (width() - popupWidth()) / 2),
+      width() - popupWidth() - 12,
+    ));
   effect(() => {
     if (popup() !== "create" || !createOpener) return;
     const trigger = createOpener,
@@ -717,11 +749,14 @@ export function Workbench(
       panelWidth = popupWidth(),
       panelHeight = createHeight();
     const sidebarRight = railWidth() + cardBorder + sideWidth();
+    let cancelled = false;
+    cleanup(() => { cancelled = true; });
     void trigger.measure().then((bounds: any) => {
-      if (!bounds || seq !== panelSequence || popup() !== "create") return;
+      if (cancelled || !bounds || seq !== panelSequence || popup() !== "create") return;
       const center = bounds.pagePosition.x + bounds.bounds.size.width / 2;
+      const leftInset = viewport.width >= 800 ? railWidth() + cardBorder : 12;
       const x = Math.max(
-        12,
+        leftInset,
         Math.min(
           beside ? sidebarRight - 3 : center - panelWidth / 2,
           viewport.width - panelWidth - 12,
@@ -738,7 +773,9 @@ export function Workbench(
             ),
           )
         : bounds.pagePosition.y + bounds.bounds.size.height + 12;
-      menuAnchor.set({ x, y, ...(beside ? {} : { pointer: center - x }) });
+      menuAnchor.set({ x, y, ...(beside ? {} : {
+        pointer: Math.max(10, Math.min(panelWidth - 10, center - x)),
+      }) });
     });
   });
   function openProtocol(name: string, saved?: RecordData, session?: string) {
@@ -1482,6 +1519,54 @@ export function Workbench(
       focusTreeFolder?.(next);
     else requestAnimationFrame(() => refAdd?.focus());
   }
+  const canDragTree = () => !w.saving() && !w.lifecycle() && !w.running() && !popup() && !projectFormDepth();
+  async function dropTreeRow(owner: RecordData, source: WorkspaceTreeEntry, drop: WorkspaceTreeDrop) {
+    const current = () => treePane() && w.project() === owner;
+    if (!current() || !canDragTree()) return;
+    if (drop.position !== "inside") {
+      const next = placeTreeSibling(owner, source, drop);
+      if (next === owner) return;
+      w.checkDraft();
+      w.updateProject({ settings: next.settings });
+      w.say(caption("已调整顺序，请保存项目"));
+      return;
+    }
+    const destination = drop.path;
+    if (destination === source.parent || (destination && !activeFolderPaths(owner).has(destination))) return;
+    const ready = () => current() && !unsaved() && !planState()?.activeRun() && !planState()?.pending();
+    let saved = false;
+    if (source.item) {
+      const { intent, affected } = treeResourceMove(owner, source);
+      const issue = directoryStructureIssue(intent);
+      if (issue) throw Error(caption(issue));
+      if (!directoryControls.canChange(affected))
+        throw Error(caption("请先保存目录中的协议草稿，并结束该目录的活动连接"));
+      if (intent.items[0].nativeInheritance) {
+        await moveDirectorySelection(w, intent, affected, destination, ready);
+        saved = true;
+      } else {
+        w.checkDraft();
+        w.updateProject(moveTreeResources(owner, affected, destination));
+      }
+      directoryControls.changed("move", affected);
+    } else {
+      if (insideFolder(destination, source.path)) return;
+      if (!canRebaseFolder(source.path))
+        throw Error(caption("请先保存目录中的协议草稿，并结束该目录的活动连接"));
+      const moved = moveTreeFolder(owner, source, destination);
+      if (owner.settings?.nativeInheritance) {
+        await saveInheritedFolderLocation(w, owner, source.path, moved.destination,
+          folderDisplayName(moved.destination, moved.project.settings), ready);
+        saved = true;
+      } else {
+        w.checkDraft();
+        w.updateProject(moved.project);
+      }
+      folderChanged(source.path, moved.destination, false, false);
+    }
+    revealFolderPath(destination);
+    w.say(caption(saved ? "已保存到本地" : "已移动，请保存项目"));
+  }
   function folderCommand(path: string, action: string, opener: any) {
     const owner = w.project(),
       seq = ++folderCommandSequence;
@@ -1614,6 +1699,19 @@ export function Workbench(
       path !== folder && !folder.startsWith(path + "/"),
     ));
   }
+  async function refreshWorkspaceTree() {
+    const owner = w.project()?.id;
+    if (!owner || treeRefreshing() || w.saving() || w.lifecycle()) return;
+    if (unsaved()) throw Error(caption("请先保存当前项目草稿，再刷新接口列表"));
+    treeRefreshing.set(true);
+    try {
+      await w.refresh();
+      if (w.project()?.id === owner && !unsaved())
+        w.say(caption("已刷新接口列表"));
+    } finally {
+      treeRefreshing.set(false);
+    }
+  }
   function locateCurrentResource() {
     const pane = w.pane();
     if (pane === "interfaces") {
@@ -1673,7 +1771,7 @@ export function Workbench(
           paddingLeft: 8,
         }}
       >
-        <If when={width() > 800}>
+        <If when={contentWidth() > points(580)}>
           {() => (
             <View style={{ ...row, gap: 1 }}>
               <Button
@@ -1707,10 +1805,11 @@ export function Workbench(
           {() => <ProtocolToolsMenu select={openProtocolTool} />}
         </If>
         <EnvironmentCapsule
+          compact={contentWidth() < points(600)}
           environments={w.project()?.environments || []}
           value={w.environment()}
           onChange={w.chooseEnvironment}
-          onOpenSettings={() => enterPage("settings", "env")}
+          onOpenSettings={openEnvironmentManager}
         />
       </View>
     );
@@ -1727,7 +1826,7 @@ export function Workbench(
           environments={w.project()?.environments || []}
           value={w.environment()}
           onChange={w.chooseEnvironment}
-          onOpenSettings={() => enterPage("settings", "env")}
+          onOpenSettings={openEnvironmentManager}
         />
       </>
     );
@@ -1747,6 +1846,12 @@ export function Workbench(
     )[popup()] || popup();
   return (
     <View
+      onTouchStartCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
+      onTouchEndCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
+      onMouseUp={(e) => recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)}
+      onContextMenu={(e) =>
+        recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
+      }
       style={{
         flex: 1,
         backgroundImage:
@@ -1758,8 +1863,8 @@ export function Workbench(
           platform.os === "linux" && blurredDialogs() ? "blur(3px)" : undefined,
       }}
     >
+      <DialogGenieWarmup />
       <TopBar
-        onWindowMinimize={p.onWindowMinimize}
         onWindowClose={p.onWindowClose}
         projectName={w.project()?.name}
         projectsOpen={popup() === "projects"}
@@ -1808,7 +1913,7 @@ export function Workbench(
               top: 0,
               left: Math.max(2, (railWidth() - railButtonWidth()) / 2),
               width: railButtonWidth(),
-              height: windowSize().height >= 580 ? 48 : 43,
+              height: railButtonHeight(),
               borderRadius: cornerRadius,
               backgroundColor: colors().soft,
               opacity: railPillOpacity,
@@ -1821,12 +1926,7 @@ export function Workbench(
               <View
                 style={{
                   marginTop: page()[0] === "trash" ? "auto" : 0,
-                  marginBottom:
-                    page()[0] === "trash"
-                      ? 0
-                      : windowSize().height >= 580
-                        ? 16
-                        : 1,
+                  marginBottom: page()[0] === "trash" ? 0 : railButtonGap(),
                 }}
               >
                 <Button
@@ -1847,7 +1947,7 @@ export function Workbench(
                   current={requestRail(page()[0]) ? "page" : undefined}
                   style={{
                     width: railButtonWidth(),
-                    height: windowSize().height >= 580 ? 48 : 43,
+                    height: railButtonHeight(),
                     flexDirection: "column",
                     paddingHorizontal: 0,
                     gap: 2,
@@ -1889,7 +1989,7 @@ export function Workbench(
               flex: 1,
               minHeight: 0,
               marginTop: 4,
-              marginRight: width() <= 650 ? cardGap : 10,
+              marginRight: cardRightInset(),
               marginBottom: cardGap,
               backgroundColor: colors().bg,
               borderWidth: cardBorder,
@@ -1899,24 +1999,13 @@ export function Workbench(
               overflow: "hidden",
             }}
           >
-            <If
-              when={
-                visibleSide() &&
-                ![
-                  "recent",
-                  "settings",
-                  "shares",
-                  "plans",
-                  "dictionary",
-                  "protocols",
-                ].includes(w.pane())
-              }
-            >
+            <If when={treePane()}>
               {() => (
                 <View
                   testID="workspace-tree-sidebar"
                   style={{
                     width: sideWidth(),
+                    flexShrink: 0,
                     backgroundColor: colors().panel,
                     borderRightWidth: 1,
                     borderColor: colors().line,
@@ -1925,10 +2014,10 @@ export function Workbench(
                   <View
                     style={{
                       ...row,
-                      height: narrowWorkspace() ? 54 : 58,
-                      paddingHorizontal: narrowWorkspace() ? 8 : 12,
+                      height: compactSide() ? 54 : 58,
+                      paddingHorizontal: sideInset(),
                       paddingBottom: 2,
-                      gap: 4,
+                      gap: compactSide() ? 4 : 6,
                     }}
                   >
                     <SearchField
@@ -1936,12 +2025,17 @@ export function Workbench(
                       label="搜索接口"
                       placeholder="关键字 / URL"
                       fontSize={12}
+                      iconSize={compactSide() ? 12 : 14}
                       value={search()}
                       change={search.set}
                       focused={treeSearchFocused()}
                       onFocusChange={treeSearchFocused.set}
                       style={{
                         flex: 1,
+                        minWidth: 0,
+                        paddingLeft: compactSide() ? 6 : 9,
+                        paddingRight: compactSide() ? 2 : 4,
+                        gap: compactSide() ? 3 : 6,
                         backgroundColor: colors().bg,
                         boxShadow: treeSearchFocused()
                           ? "0 0 0 3px " + colors().blue + "38"
@@ -1958,7 +2052,17 @@ export function Workbench(
                           color={colors().muted}
                           popupMinWidth={126}
                           popupAlign="end"
-                          style={{ width: 72, paddingLeft: 8, paddingRight: 4 }}
+                          style={{
+                            width: compactSide()
+                              ? sideWidth() < 180
+                                ? 44
+                                : 54
+                              : Math.max(64, Math.min(76, points(64))),
+                            flexShrink: 0,
+                            gap: compactSide() ? 2 : 4,
+                            paddingLeft: compactSide() ? 3 : 6,
+                            paddingRight: compactSide() ? 2 : 4,
+                          }}
                           options={workspaceTreeTypes.map(([value, label]) => ({
                             value,
                             label: caption(label),
@@ -1985,11 +2089,20 @@ export function Workbench(
                       }}
                     />
                   </View>
-                  <View style={{ ...row, paddingHorizontal: 14, height: 28 }}>
+                  <View
+                    style={{
+                      ...row,
+                      paddingHorizontal: sideInset(),
+                      height: 28,
+                      gap: 2,
+                    }}
+                  >
                     <Button
                       id="open-all-interfaces"
                       label={caption("全部接口")}
                       title={caption("打开全部接口列表")}
+                      icon="nav-apis"
+                      size={13}
                       bind={(v) => (refProjectInterfaces = v)}
                       disabled={!w.project()}
                       onPress={() => {
@@ -1997,49 +2110,95 @@ export function Workbench(
                         focusWorkspaceTab();
                       }}
                       selected={w.pane() === "interfaces"}
-                      style={{ height: 26, paddingHorizontal: 7, marginLeft: -7 }}
+                      style={{
+                        height: 26,
+                        paddingHorizontal: compactSide() ? 4 : 7,
+                        flexShrink: 1,
+                        minWidth: 0,
+                        gap: 4,
+                        justifyContent: "flex-start",
+                      }}
                     />
-                    <View style={{ flex: 1 }} />
+                    <View style={{ flex: 1, minWidth: 0 }} />
+                    <Button
+                      id="sidebar-refresh"
+                      icon="restart"
+                      title={caption("刷新接口列表")}
+                      size={15}
+                      disabled={!w.project() || treeRefreshing() || w.saving() || !!w.lifecycle()}
+                      busy={treeRefreshing()}
+                      style={treeToolbarButtonStyle()}
+                      onPress={() => w.act(refreshWorkspaceTree)}
+                    />
                     <Button
                       icon="locate"
                       title={caption("定位当前资源")}
-                      size={14}
-                      style={{ width: 22, paddingHorizontal: 0 }}
+                      size={13}
+                      style={treeToolbarButtonStyle()}
                       id="locate-request"
                       onPress={locateCurrentResource}
                     />
                     <Button
-                      id="sidebar-import"
-                      bind={(v) => (importButton = v)}
-                      icon="import-project"
-                      title={caption("导入项目")}
-                      size={14}
-                      style={{ width: 24, paddingHorizontal: 0 }}
-                      onPress={() => show("file")}
-                    />
-                    <Button
-                      id="sidebar-export"
-                      bind={(v) => (exportButton = v)}
-                      icon="export-project"
-                      title={caption("导出项目")}
-                      size={14}
-                      style={{ width: 24, paddingHorizontal: 0 }}
-                      onPress={() => openExport(exportButton)}
-                    />
+                      id="sidebar-expand"
+                      title={caption(!treeFolders().size ? "没有目录" : allTreeFoldersOpen() ? "折叠全部目录" : "展开全部目录")}
+                      tooltip={caption(allTreeFoldersOpen() ? "折叠全部目录" : "展开全部目录")}
+                      expanded={!!treeFolders().size && allTreeFoldersOpen()}
+                      style={treeToolbarButtonStyle()}
+                      onPress={() => {
+                        if (treeFolders().size) setClosed(allTreeFoldersOpen() ? [...treeFolders()] : []);
+                      }}
+                    >
+                      <View style={{ flexShrink: 0 }}>
+                        <View
+                          style={{
+                            flexShrink: 0,
+                            transform: [
+                              { rotate: allTreeFoldersOpen() ? "0deg" : "180deg" },
+                              { scaleY: 0.8 },
+                            ],
+                          }}
+                        >
+                          <Glyph name="chevron-down" size={16} color={colors().secondary} />
+                        </View>
+                        <View
+                          style={{
+                            flexShrink: 0,
+                            marginTop: -8,
+                            transform: [
+                              { rotate: allTreeFoldersOpen() ? "180deg" : "0deg" },
+                              { scaleY: 0.8 },
+                            ],
+                          }}
+                        >
+                          <Glyph name="chevron-down" size={16} color={colors().secondary} />
+                        </View>
+                      </View>
+                    </Button>
                   </View>
                   <Scroll
+                    ref={(v) => {
+                      treeViewport = v;
+                      if (!v) treeScrollY.set(0);
+                    }}
+                    onScroll={(e) => treeScrollY.set(e.offset.y)}
                     style={{
                       flex: 1,
-                      paddingHorizontal: narrowWorkspace() ? 8 : 12,
+                      minHeight: 0,
+                      paddingHorizontal: sideInset(),
                     }}
                   >
                     <WorkspaceTree
-                      indent={width() <= 900 ? 18 : 24}
+                      indent={sideWidth() < 240 ? 18 : 24}
                       sidebarWidth={sideWidth()}
+                      compact={compactSide()}
                       w={w}
                       search={search()}
                       type={filter()}
                       closed={closed()}
+                      viewport={() => treeViewport}
+                      scrollY={treeScrollY}
+                      canDrag={canDragTree}
+                      drop={(owner, source, target) => w.act(() => dropTreeRow(owner, source, target))}
                       activeWire={
                         activeWire()
                           ? { id: activeWire()!.id, kind: activeWire()!.type }
@@ -2083,7 +2242,7 @@ export function Workbench(
                     onPress={() => refSeparator?.focus()}
                     accessibilityLabel="调整侧栏宽度"
                     accessibilityValue={{
-                      min: 124,
+                      min: sideMin(),
                       max: sideLimit(),
                       now: sideWidth(),
                       text: sideWidth() + " 像素",
@@ -2109,7 +2268,7 @@ export function Workbench(
                       const next: Record<string, number> = {
                         ArrowLeft: sideWidth() - step,
                         ArrowRight: sideWidth() + step,
-                        Home: 124,
+                        Home: sideMin(),
                         End: sideLimit(),
                       };
                       if (e.key in next) storeSide(next[e.key]);
@@ -2139,7 +2298,7 @@ export function Workbench(
                 id="workspace-tabs-frame"
                 label="工作区标签"
                 visible={treePane()}
-                compact={narrowWorkspace()}
+                compact={compactTabs()}
                 tabs={workspaceTabs()}
                 active={selectedTabKey()}
                 bindSwitch={(key, node) => {
@@ -2324,6 +2483,7 @@ export function Workbench(
                             createPlan={createRequestPlan}
                             saveAll={saveAll}
                             w={w}
+                            width={contentWidth()}
                             expanded={expanded()}
                             expand={expanded.set}
                             split={split()}
@@ -2343,6 +2503,7 @@ export function Workbench(
                           <ProtocolEditor
                             w={w}
                             tab={tab()}
+                            width={contentWidth()}
                             tcpMethods={tcpMethods(tab())}
                             newTCPMethod={() => newTCPMethod(tab())}
                             openTCP={openTCP}
@@ -2672,6 +2833,7 @@ export function Workbench(
                           }}
                         />
                         <Scroll
+                          contentStyle={{ gap: sidebarRowGap }}
                           style={{
                             maxHeight: Math.max(
                               0,
@@ -2767,10 +2929,7 @@ export function Workbench(
                   <Scroll
                     scrollbar={false}
                     style={{
-                      maxHeight: Math.max(
-                        120,
-                        windowSize().height - panelTop() - 38,
-                      ),
+                      maxHeight: Math.min(554, windowSize().height - panelTop() - 38),
                     }}
                   >
                     <View style={{ gap: 8 }}>
@@ -2816,7 +2975,14 @@ export function Workbench(
                       >
                         {caption("导入")}
                       </Label>
-                      <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          rowGap: 8,
+                        }}
+                      >
                         <CreateTile
                           name="cURL导入"
                           icon="import-curl"
@@ -3048,6 +3214,21 @@ export function Workbench(
           );
         }}
       </Each>
+      <If when={environmentManager()?.owner === w.project()?.id && !!environmentManager()}>
+        {() => {
+          const opened = environmentManager()!;
+          return (
+            <EnvironmentManager
+              w={w}
+              close={() => {
+                if (environmentManager() !== opened) return;
+                environmentManager.set(null);
+                setTimeout(() => opened.opener?.focus(), 0);
+              }}
+            />
+          );
+        }}
+      </If>
       <NoticeToast message={w.notice()} onDismiss={() => w.notice.set("")} />
       <ConfirmDialogHost />
     </View>

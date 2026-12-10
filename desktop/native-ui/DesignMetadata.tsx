@@ -38,7 +38,9 @@ export function DesignMetadata(p: {
   const w = p.w,
     r = () => w.current()!,
     standalone = () => p.height !== undefined,
-    narrow = () => windowSize().width < 650,
+    hostWidth = signal(0),
+    narrow = () =>
+      hostWidth() > 0 ? hostWidth() < 540 : windowSize().width < 650,
     paneHeight = () =>
       standalone()
         ? Math.max(64, Math.floor(p.height! / (narrow() ? 2 : 1)))
@@ -117,7 +119,10 @@ export function DesignMetadata(p: {
       label: value ? label : caption(label),
     }));
   return (
-    <View style={{ gap: standalone() ? 0 : 24 }}>
+    <View
+      onLayout={(e) => hostWidth.set(e.bounds.size.width)}
+      style={{ gap: standalone() ? 0 : 24 }}
+    >
       <If
         when={
           !standalone() &&

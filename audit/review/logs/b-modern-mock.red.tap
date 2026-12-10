@@ -1,0 +1,22 @@
+✖ modern disabled numeric Mock allowlist flag is not mistaken for enabled access control (4.0538ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 625.226
+
+✖ failing tests:
+
+test at tests\apipost-modern.test.mjs:256:1
+✖ modern disabled numeric Mock allowlist flag is not mistaken for enabled access control (4.0538ms)
+  Error: Apipost Mock IP白名单需手工迁移
+      at importModernApipost (file:///D:/Workspace/local-api-workbench/src/apipost-modern.mjs:436:13)
+      at importIntoProject (file:///D:/Workspace/local-api-workbench/src/core.mjs:3392:7)
+      at TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/apipost-modern.test.mjs:260:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)

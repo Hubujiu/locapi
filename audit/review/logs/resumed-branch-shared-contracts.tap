@@ -1,0 +1,330 @@
+TAP version 13
+# Subtest: modern attribute definitions and values retain types, options, disabled data and escaped help
+ok 1 - modern attribute definitions and values retain types, options, disabled data and escaped help
+  ---
+  duration_ms: 11.192
+  type: 'test'
+  ...
+# Subtest: attribute import rejects unresolved, lossy and conflicting metadata atomically
+ok 2 - attribute import rejects unresolved, lossy and conflicting metadata atomically
+  ---
+  duration_ms: 3.6386
+  type: 'test'
+  ...
+# Subtest: disabled attribute settings remain validated and help is safely escaped
+ok 3 - disabled attribute settings remain validated and help is safely escaped
+  ---
+  duration_ms: 0.5474
+  type: 'test'
+  ...
+# Subtest: HTTP import and restart preserve attribute definitions and disabled values
+ok 4 - HTTP import and restart preserve attribute definitions and disabled values
+  ---
+  duration_ms: 671.7398
+  type: 'test'
+  ...
+# Subtest: attribute ties follow source order and an omitted sort uses the original position
+ok 5 - attribute ties follow source order and an omitted sort uses the original position
+  ---
+  duration_ms: 0.9507
+  type: 'test'
+  ...
+# Subtest: modern Apipost code dictionaries retain string codes and labels without enabling HTTP hints
+ok 6 - modern Apipost code dictionaries retain string codes and labels without enabling HTTP hints
+  ---
+  duration_ms: 10.1583
+  type: 'test'
+  ...
+# Subtest: code import is atomic for conflicts, invalid or unknown fields and duplicate canonical codes
+ok 7 - code import is atomic for conflicts, invalid or unknown fields and duplicate canonical codes
+  ---
+  duration_ms: 2.8321
+  type: 'test'
+  ...
+# Subtest: equal code definitions keep local options and repeated import does not duplicate them
+ok 8 - equal code definitions keep local options and repeated import does not duplicate them
+  ---
+  duration_ms: 1.2904
+  type: 'test'
+  ...
+# Subtest: code import rejects accessors without invoking them
+ok 9 - code import rejects accessors without invoking them
+  ---
+  duration_ms: 0.4781
+  type: 'test'
+  ...
+# Subtest: HTTP project import persists code definitions through restart and native export
+ok 10 - HTTP project import persists code definitions through restart and native export
+  ---
+  duration_ms: 578.534
+  type: 'test'
+  ...
+# Subtest: previously empty dictionary placeholders remain importable
+ok 11 - previously empty dictionary placeholders remain importable
+  ---
+  duration_ms: 3.356
+  type: 'test'
+  ...
+# Subtest: the 2000-code limit applies to the deduplicated merged dictionary
+ok 12 - the 2000-code limit applies to the deduplicated merged dictionary
+  ---
+  duration_ms: 5.0396
+  type: 'test'
+  ...
+# Subtest: apipost pure entrypoint preserves the exact owner fixture through two generations
+ok 13 - apipost pure entrypoint preserves the exact owner fixture through two generations
+  ---
+  duration_ms: 17.8411
+  type: 'test'
+  ...
+# Subtest: apipost-directory pure entrypoint preserves the exact owner fixture through two generations
+ok 14 - apipost-directory pure entrypoint preserves the exact owner fixture through two generations
+  ---
+  duration_ms: 8.1244
+  type: 'test'
+  ...
+# Subtest: both public export entrypoints reject unknown or oversized descriptions without changing project state
+ok 15 - both public export entrypoints reject unknown or oversized descriptions without changing project state
+  ---
+  duration_ms: 1.43
+  type: 'test'
+  ...
+# Subtest: both public export entrypoints reject catalogue accessors without invocation
+ok 16 - both public export entrypoints reject catalogue accessors without invocation
+  ---
+  duration_ms: 0.8405
+  type: 'test'
+  ...
+# Subtest: nested A gRPC B A scopes survive frozen definitions, SDK transports, CLI and backup restart without replay
+ok 17 - nested A gRPC B A scopes survive frozen definitions, SDK transports, CLI and backup restart without replay
+  ---
+  duration_ms: 48850.3089
+  type: 'test'
+  ...
+# Subtest: nested script preflight rejects disabled malformed descendants before any earlier HTTP effect
+ok 18 - nested script preflight rejects disabled malformed descendants before any earlier HTTP effect
+  ---
+  duration_ms: 462.8792
+  type: 'test'
+  ...
+# Subtest: nested collection consumers see confirmed PRE but never rejected gRPC POST or partial extraction candidates
+    # Subtest: missing-extraction
+    ok 1 - missing-extraction
+      ---
+      duration_ms: 11733.3135
+      type: 'test'
+      ...
+    # Subtest: post-test
+    ok 2 - post-test
+      ---
+      duration_ms: 12866.877
+      type: 'test'
+      ...
+    1..2
+ok 19 - nested collection consumers see confirmed PRE but never rejected gRPC POST or partial extraction candidates
+  ---
+  duration_ms: 24601.6941
+  type: 'test'
+  ...
+# Subtest: concurrent runs of one nested gRPC plan keep runtime and local variables bound to their own environment
+ok 20 - concurrent runs of one nested gRPC plan keep runtime and local variables bound to their own environment
+  ---
+  duration_ms: 4256.7097
+  type: 'test'
+  ...
+# Subtest: shared Cookie evidence preserves exact existing bounded ordinary-name semantics
+ok 21 - shared Cookie evidence preserves exact existing bounded ordinary-name semantics
+  ---
+  duration_ms: 2.1205
+  type: 'test'
+  ...
+# Subtest: unsupported or ambiguous cookies reject globally without downgrading Header evidence
+ok 22 - unsupported or ambiguous cookies reject globally without downgrading Header evidence
+  ---
+  duration_ms: 0.2841
+  type: 'test'
+  ...
+# Subtest: shared evidence accepts only complete bounded dense own raw transport pairs
+ok 23 - shared evidence accepts only complete bounded dense own raw transport pairs
+  ---
+  duration_ms: 0.3327
+  type: 'test'
+  ...
+# Subtest: root apipost Digest inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 24 - root apipost Digest inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 5579.8347
+  type: 'test'
+  ...
+# Subtest: root apipost-directory Digest inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 25 - root apipost-directory Digest inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 6432.4044
+  type: 'test'
+  ...
+# Subtest: owner atomically renames a preserved folder without changing its source identity
+ok 26 - owner atomically renames a preserved folder without changing its source identity
+  ---
+  duration_ms: 311.3004
+  type: 'test'
+  ...
+# Subtest: owner graph subtree/API moves preserve frozen cases, repeat plans and history; live parent changes, two-format two-generation export and real restart remain isolated
+ok 27 - owner graph subtree/API moves preserve frozen cases, repeat plans and history; live parent changes, two-format two-generation export and real restart remain isolated
+  ---
+  duration_ms: 3785.9389
+  type: 'test'
+  ...
+# Stored repeat, case and history survived all structural edits; restored live and frozen consumers executed after real restart with confirmed disk receipts.
+# Subtest: graph edits reject stale/ambiguous/cyclic/cross-project and inherited-form changes atomically; ordinary saves cannot bypass identity
+ok 28 - graph edits reject stale/ambiguous/cyclic/cross-project and inherited-form changes atomically; ordinary saves cannot bypass identity
+  ---
+  duration_ms: 1703.8017
+  type: 'test'
+  ...
+# Subtest: official SDK respects moved live graph and unchanged saved plan without gaining structural or cross-project authority
+ok 29 - official SDK respects moved live graph and unchanged saved plan without gaining structural or cross-project authority
+  ---
+  duration_ms: 1426.4664
+  type: 'test'
+  ...
+# Subtest: owner recycles and restores a bound API without deleting graph identity or frozen evidence
+ok 30 - owner recycles and restores a bound API without deleting graph identity or frozen evidence
+  ---
+  duration_ms: 633.2147
+  type: 'test'
+  ...
+# Subtest: owner bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+ok 31 - owner bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+  ---
+  duration_ms: 7696.1915
+  type: 'test'
+  ...
+# Subtest: canonical bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+ok 32 - canonical bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+  ---
+  duration_ms: 6909.158
+  type: 'test'
+  ...
+# Subtest: native bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+ok 33 - native bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+  ---
+  duration_ms: 6315.5119
+  type: 'test'
+  ...
+# Subtest: root apipost OAuth1 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 34 - root apipost OAuth1 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 5101.2433
+  type: 'test'
+  ...
+# Subtest: root apipost-directory OAuth1 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 35 - root apipost-directory OAuth1 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 6168.8844
+  type: 'test'
+  ...
+# Subtest: root apipost OAuth2 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 36 - root apipost OAuth2 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 5386.6722
+  type: 'test'
+  ...
+# Subtest: root apipost-directory OAuth2 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+ok 37 - root apipost-directory OAuth2 inheritance preserve/flatten definitions maintain source graph, no-auth boundaries and frozen restart execution
+  ---
+  duration_ms: 6559.7876
+  type: 'test'
+  ...
+# Subtest: native task apipost roundtrip reaches official MCP and true CLI with failure evidence, project isolation and backup restart
+ok 38 - native task apipost roundtrip reaches official MCP and true CLI with failure evidence, project isolation and backup restart
+  ---
+  duration_ms: 10952.7127
+  type: 'test'
+  ...
+# Subtest: native task apipost-directory roundtrip reaches official MCP and true CLI with failure evidence, project isolation and backup restart
+ok 39 - native task apipost-directory roundtrip reaches official MCP and true CLI with failure evidence, project isolation and backup restart
+  ---
+  duration_ms: 10721.8861
+  type: 'test'
+  ...
+# Subtest: root repeat admission preserves nested ordering and rejects unknown disabled descendants before any HTTP
+ok 40 - root repeat admission preserves nested ordering and rejects unknown disabled descendants before any HTTP
+  ---
+  duration_ms: 64.644
+  type: 'test'
+  ...
+# Subtest: direct CLI grants reject unknown types before reading connection input
+ok 41 - direct CLI grants reject unknown types before reading connection input
+  ---
+  duration_ms: 1.2471
+  type: 'test'
+  ...
+# Subtest: repeat type and structural diagnostics retain loop context without evaluating hooks
+ok 42 - repeat type and structural diagnostics retain loop context without evaluating hooks
+  ---
+  duration_ms: 1.6063
+  type: 'test'
+  ...
+# Subtest: repeat input admission rejects cyclic and proxy data without traps but accepts inert aliases
+ok 43 - repeat input admission rejects cyclic and proxy data without traps but accepts inert aliases
+  ---
+  duration_ms: 0.4695
+  type: 'test'
+  ...
+# Subtest: restore preflights live and historical type getters before any generic plan traversal
+ok 44 - restore preflights live and historical type getters before any generic plan traversal
+  ---
+  duration_ms: 0.3638
+  type: 'test'
+  ...
+# Subtest: restore keeps invalid run-container diagnostics before snapshot admission
+ok 45 - restore keeps invalid run-container diagnostics before snapshot admission
+  ---
+  duration_ms: 0.4423
+  type: 'test'
+  ...
+# Subtest: type-only preflight preserves Postman OAuth2 diagnostics without invoking disabled auth getters
+ok 46 - type-only preflight preserves Postman OAuth2 diagnostics without invoking disabled auth getters
+  ---
+  duration_ms: 0.8268
+  type: 'test'
+  ...
+# Subtest: native OAuth2 and OAuth1 payload accessors retain existing repeat diagnostics and zero side effects
+ok 47 - native OAuth2 and OAuth1 payload accessors retain existing repeat diagnostics and zero side effects
+  ---
+  duration_ms: 3.5336
+  type: 'test'
+  ...
+# Subtest: type graph preflight rejects nested node, child-array proxies and children/type accessors without reading payloads
+ok 48 - type graph preflight rejects nested node, child-array proxies and children/type accessors without reading payloads
+  ---
+  duration_ms: 1.3165
+  type: 'test'
+  ...
+# Subtest: repeat payload Proxy protection runs before OAuth descriptor readers without consuming accessors
+ok 49 - repeat payload Proxy protection runs before OAuth descriptor readers without consuming accessors
+  ---
+  duration_ms: 2.6855
+  type: 'test'
+  ...
+# Subtest: repeat data rejects inherited Proxy hooks before OAuth inherited-marker detection
+ok 50 - repeat data rejects inherited Proxy hooks before OAuth inherited-marker detection
+  ---
+  duration_ms: 1.6392
+  type: 'test'
+  ...
+# Subtest: type preflight and repeat data safety retain exact group-depth and data-work boundaries
+ok 51 - type preflight and repeat data safety retain exact group-depth and data-work boundaries
+  ---
+  duration_ms: 277.9803
+  type: 'test'
+  ...
+1..51
+# tests 53
+# suites 0
+# pass 53
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92216.5048

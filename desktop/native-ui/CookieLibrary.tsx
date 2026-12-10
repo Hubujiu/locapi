@@ -4,7 +4,7 @@ import { cleanup, signal, View, windowSize, type ViewRef } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import { Input } from "nsh/base";
 import { confirmDialog } from "./ConfirmDialog";
-import { Button, Field, Label, caption, colors, points, row } from "./controls";
+import { Button, Choice, Field, Label, caption, colors, points, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import { TableRowsSkeleton } from "./Skeleton";
 import type { RecordData, Workspace } from "./workspace";
@@ -42,6 +42,7 @@ export function CookieLibrary(p: {
   w: Workspace;
   environment: string;
   grouped?: boolean;
+  inline?: boolean;
   current: () => boolean;
   close: () => void;
 }) {
@@ -54,6 +55,8 @@ export function CookieLibrary(p: {
     error = signal(""),
     source = signal(""),
     line = signal(""),
+    domainInput = signal(""),
+    domainFilter = signal(""),
     editing = signal(false),
     editOpen = signal(!p.grouped);
   let live = true,
@@ -74,12 +77,21 @@ export function CookieLibrary(p: {
     p.current() &&
     w.project()?.environments?.some((v: RecordData) => v.id === env);
   const cookies = () => (jar()?.cookies || []) as RecordData[];
+  const domains = () => [...new Set<string>([
+    ...(jar()?.domains || []),
+    ...cookies().map((cookie) => cookie.domain),
+  ])];
+  const activeDomain = () => domains().includes(domainFilter()) ? domainFilter() : "";
+  const visibleCookies = () => activeDomain()
+    ? cookies().filter((cookie) => cookie.domain === activeDomain()) : cookies();
   function accept(result: RecordData) {
     if (
       typeof result?.enabled !== "boolean" ||
       !Number.isSafeInteger(result.revision) ||
       result.revision < 0 ||
       !Array.isArray(result.cookies) ||
+      (result.domains !== undefined && (!Array.isArray(result.domains) ||
+        result.domains.some((domain: unknown) => typeof domain !== "string"))) ||
       result.cookies.length > 500 ||
       result.cookies.some(
         (c: RecordData) =>
@@ -129,8 +141,8 @@ export function CookieLibrary(p: {
     try {
       if (confirmText) {
         const { action } = await confirmDialog.show({
-          title:
-            input.operation === "clear" ? "清空当前环境Cookie" : "删除 Cookie",
+          title: input.operation === "clear" ? "清空当前环境Cookie"
+            : input.operation === "remove-domain" ? "删除域名" : "删除 Cookie",
           description: confirmText,
           actions: [
             { id: "cancel", label: "取消", role: "cancel" },
@@ -158,6 +170,11 @@ export function CookieLibrary(p: {
       if (result.revision <= before.revision)
         throw Error("Cookie 库版本未确认，请重新读取");
       accept(result);
+      if (input.operation === "add-domain") {
+        const added = result.domains?.find((domain: string) => !before.domains?.includes(domain));
+        if (added) domainFilter.set(added);
+        if (domainInput().trim() === input.domain) domainInput.set("");
+      }
       if (
         input.operation === "set" &&
         source() === snapshot.url &&
@@ -228,18 +245,8 @@ export function CookieLibrary(p: {
     flexBasis: 0,
     minWidth: 0,
   });
-  return (
-    <ShareWindow
-      title="Cookie管理器"
-      width={760}
-      height={editOpen() ? 712 : 592}
-      framed
-      form
-      action="完成"
-      close={p.close}
-      submit={p.close}
-      locked={!!working() && working() !== "read"}
-    >
+  const content = () => (
+    <View style={{ gap: 12 }}>
       <View
         style={{
           paddingHorizontal: 14,
@@ -323,6 +330,27 @@ export function CookieLibrary(p: {
       <If when={jar()}>
         {() => (
           <View style={{ gap: 12 }}>
+            <If when={p.inline}>
+              {() => (
+                <View style={{ gap: 8 }}>
+                  <View style={{ ...row, gap: 6 }}>
+                    <Field label="Cookie 域名" placeholder="example.com" value={domainInput()}
+                      change={domainInput.set} style={{ flex: 1 }} />
+                    <Button label="添加域名" primary disabled={!domainInput().trim() || !!working()}
+                      onPress={() => change({ operation: "add-domain", domain: domainInput().trim() })} />
+                  </View>
+                  <View style={{ ...row, gap: 6 }}>
+                    <Choice label="按域名查看 Cookie" value={activeDomain()} style={{ flex: 1 }}
+                      options={[{ value: "", label: "全部域名" }, ...domains().map((domain) => ({
+                        value: domain, label: domain + " · " + cookies().filter((cookie) => cookie.domain === domain).length,
+                      }))]} change={domainFilter.set} />
+                    <Button label="删除域名" disabled={!activeDomain() || !!working()}
+                      onPress={() => change({ operation: "remove-domain", domain: activeDomain() },
+                        "删除此域名及其全部 Cookie？")} />
+                  </View>
+                </View>
+              )}
+            </If>
             <View
               style={{
                 ...row,
@@ -371,7 +399,7 @@ export function CookieLibrary(p: {
                 </Label>
               </View>
             </View>
-            <If when={!narrow() && cookies().length > 0}>
+            <If when={!narrow() && visibleCookies().length > 0}>
               {() => (
                 <View
                   style={{
@@ -398,7 +426,7 @@ export function CookieLibrary(p: {
               )}
             </If>
             <Each
-              of={cookies()}
+              of={visibleCookies()}
               key={(c) => JSON.stringify([c.domain, c.path, c.key])}
             >
               {(item) => {
@@ -508,6 +536,10 @@ export function CookieLibrary(p: {
                   style={{ alignSelf: "flex-start" }}
                   onPress={() => {
                     const open = !editOpen();
+                    if (open && !editing() && activeDomain()) {
+                      const domain = activeDomain();
+                      source.set("https://" + (domain.includes(":") ? "[" + domain + "]" : domain) + "/");
+                    }
                     editOpen.set(open);
                     if (open) focusEditor();
                   }}
@@ -581,6 +613,22 @@ export function CookieLibrary(p: {
           </View>
         )}
       </If>
+    </View>
+  );
+  if (p.inline) return content();
+  return (
+    <ShareWindow
+      title="Cookie管理器"
+      width={760}
+      height={editOpen() ? 712 : 592}
+      framed
+      form
+      action="完成"
+      close={p.close}
+      submit={p.close}
+      locked={!!working() && working() !== "read"}
+    >
+      {content()}
     </ShareWindow>
   );
 }

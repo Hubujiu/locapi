@@ -1,0 +1,316 @@
+TAP version 13
+# Subtest: modern export preserves wrapped parameters, environments, services, globals and response examples
+ok 1 - modern export preserves wrapped parameters, environments, services, globals and response examples
+  ---
+  duration_ms: 27.5
+  type: 'test'
+  ...
+# Subtest: modern dependency and merge failures are atomic and request-only conversion refuses metadata loss
+ok 2 - modern dependency and merge failures are atomic and request-only conversion refuses metadata loss
+  ---
+  duration_ms: 2.0377
+  type: 'test'
+  ...
+# Subtest: modern inheritance is flattened explicitly and cyclic or ambiguous dependencies reject
+ok 3 - modern inheritance is flattened explicitly and cyclic or ambiguous dependencies reject
+  ---
+  duration_ms: 2.034
+  type: 'test'
+  ...
+# Subtest: modern flat models preserve references and generate usable schemas without fetching remote resources
+ok 4 - modern flat models preserve references and generate usable schemas without fetching remote resources
+  ---
+  duration_ms: 3.0692
+  type: 'test'
+  ...
+# Subtest: model-local pointers are rebased and conflicting reimports remain atomic
+ok 5 - model-local pointers are rebased and conflicting reimports remain atomic
+  ---
+  duration_ms: 1.3145
+  type: 'test'
+  ...
+# Subtest: modern import preserves literal reference-shaped examples end to end
+ok 6 - modern import preserves literal reference-shaped examples end to end
+  ---
+  duration_ms: 0.8954
+  type: 'test'
+  ...
+# Subtest: modern import rejects conflicting initial variable definitions atomically
+ok 7 - modern import rejects conflicting initial variable definitions atomically
+  ---
+  duration_ms: 0.6848
+  type: 'test'
+  ...
+# Subtest: modern explicit empty response examples survive import, Mock selection and OpenAPI roundtrip
+ok 8 - modern explicit empty response examples survive import, Mock selection and OpenAPI roundtrip
+  ---
+  duration_ms: 7.3394
+  type: 'test'
+  ...
+# Subtest: modern disabled numeric Mock allowlist flag is not mistaken for enabled access control
+ok 9 - modern disabled numeric Mock allowlist flag is not mistaken for enabled access control
+  ---
+  duration_ms: 0.9905
+  type: 'test'
+  ...
+# Subtest: modern omit-equals numeric sentinel preserves the explicit request setting
+ok 10 - modern omit-equals numeric sentinel preserves the explicit request setting
+  ---
+  duration_ms: 1.3047
+  type: 'test'
+  ...
+# Subtest: modern requests without active inherited rows preserve duplicate parameters
+ok 11 - modern requests without active inherited rows preserve duplicate parameters
+  ---
+  duration_ms: 6.1989
+  type: 'test'
+  ...
+# Subtest: modern plain text body mode preserves literal bytes and media type over HTTP
+ok 12 - modern plain text body mode preserves literal bytes and media type over HTTP
+  ---
+  duration_ms: 4.7516
+  type: 'test'
+  ...
+# Subtest: modern response delays preserve milliseconds through import, persistence and real Mock HTTP
+ok 13 - modern response delays preserve milliseconds through import, persistence and real Mock HTTP
+  ---
+  duration_ms: 488.5591
+  type: 'test'
+  ...
+# Subtest: modern response delay limits and definition-only delays reject atomically
+ok 14 - modern response delay limits and definition-only delays reject atomically
+  ---
+  duration_ms: 1.8816
+  type: 'test'
+  ...
+# Subtest: modern Cookie encoding maps enabled, disabled and absent flags to actual wire semantics
+ok 15 - modern Cookie encoding maps enabled, disabled and absent flags to actual wire semantics
+  ---
+  duration_ms: 7.4168
+  type: 'test'
+  ...
+# Subtest: modern plain response headers survive import and real Mock HTTP
+ok 16 - modern plain response headers survive import and real Mock HTTP
+  ---
+  duration_ms: 158.7946
+  type: 'test'
+  ...
+# Subtest: modern response header controls, duplicates and unsupported row semantics reject atomically
+ok 17 - modern response header controls, duplicates and unsupported row semantics reject atomically
+  ---
+  duration_ms: 3.3851
+  type: 'test'
+  ...
+# Subtest: single enabled modern script tasks preserve code and run only after explicit execution
+ok 18 - single enabled modern script tasks preserve code and run only after explicit execution
+  ---
+  duration_ms: 1655.5349
+  type: 'test'
+  ...
+# Subtest: modern task imports reject mixed excessive or unknown semantics atomically
+ok 19 - modern task imports reject mixed excessive or unknown semantics atomically
+  ---
+  duration_ms: 3.3601
+  type: 'test'
+  ...
+# Subtest: modern integer wait 10 is imported and executes through the bounded native phase
+ok 20 - modern integer wait 10 is imported and executes through the bounded native phase
+  ---
+  duration_ms: 387.1646
+  type: 'test'
+  ...
+# Subtest: empty modern task placeholders retain preexisting no-script import semantics
+ok 21 - empty modern task placeholders retain preexisting no-script import semantics
+  ---
+  duration_ms: 1.6336
+  type: 'test'
+  ...
+# Subtest: ordered modern custom-script blocks share lexical scope and preserve await ordering
+ok 22 - ordered modern custom-script blocks share lexical scope and preserve await ordering
+  ---
+  duration_ms: 1122.8599
+  type: 'test'
+  ...
+# Subtest: disabled modern custom scripts survive native backup without entering the executable program
+ok 23 - disabled modern custom scripts survive native backup without entering the executable program
+  ---
+  duration_ms: 383.347
+  type: 'test'
+  ...
+# Subtest: disabled modern child parameters do not suppress active ancestor values on the wire
+ok 24 - disabled modern child parameters do not suppress active ancestor values on the wire
+  ---
+  duration_ms: 3.6243
+  type: 'test'
+  ...
+# Subtest: inherited system rows remain effective without activating disabled request-local system rows
+ok 25 - inherited system rows remain effective without activating disabled request-local system rows
+  ---
+  duration_ms: 3.3258
+  type: 'test'
+  ...
+# Subtest: modern form bodies inherit bounded ancestor text rows without replacing their body mode
+ok 26 - modern form bodies inherit bounded ancestor text rows without replacing their body mode
+  ---
+  duration_ms: 4.8253
+  type: 'test'
+  ...
+# Subtest: unsupported inherited form dependencies reject atomically rather than disappearing
+ok 27 - unsupported inherited form dependencies reject atomically rather than disappearing
+  ---
+  duration_ms: 0.8563
+  type: 'test'
+  ...
+# Subtest: modern inherited duplicate parameters reject atomically instead of guessing source deduplication
+ok 28 - modern inherited duplicate parameters reject atomically instead of guessing source deduplication
+  ---
+  duration_ms: 1.0865
+  type: 'test'
+  ...
+# Subtest: inheritance duplicate guard covers ancestor duplicates but permits inactive rows and case-sensitive query keys
+ok 29 - inheritance duplicate guard covers ancestor duplicates but permits inactive rows and case-sensitive query keys
+  ---
+  duration_ms: 0.632
+  type: 'test'
+  ...
+# Subtest: official MCP SDK negotiates HTTP, discovers tools, respects grants and rejects revoked tokens
+ok 30 - official MCP SDK negotiates HTTP, discovers tools, respects grants and rejects revoked tokens
+  ---
+  duration_ms: 5017.4814
+  type: 'test'
+  ...
+# Subtest: official MCP SDK stdio transport initializes a real subprocess with read-only project isolation
+ok 31 - official MCP SDK stdio transport initializes a real subprocess with read-only project isolation
+  ---
+  duration_ms: 833.9065
+  type: 'test'
+  ...
+# Subtest: native global omitted variable fields preserve explicit JSON null and other falsy values
+ok 32 - native global omitted variable fields preserve explicit JSON null and other falsy values
+  ---
+  duration_ms: 2.9488
+  type: 'test'
+  ...
+# Subtest: native environment omitted variable fields preserve explicit JSON null and other falsy values
+ok 33 - native environment omitted variable fields preserve explicit JSON null and other falsy values
+  ---
+  duration_ms: 1.1269
+  type: 'test'
+  ...
+# Subtest: native variable absent/new/legacy fallback and null rendering remain unchanged
+ok 34 - native variable absent/new/legacy fallback and null rendering remain unchanged
+  ---
+  duration_ms: 0.3668
+  type: 'test'
+  ...
+# Subtest: invalid native partial updates never publish changed variable state
+ok 35 - invalid native partial updates never publish changed variable state
+  ---
+  duration_ms: 1.0458
+  type: 'test'
+  ...
+# Subtest: AND filters full saved content without mutation, including unknown evidence
+ok 36 - AND filters full saved content without mutation, including unknown evidence
+  ---
+  duration_ms: 1.2698
+  type: 'test'
+  ...
+# Subtest: empty and unknown types/states stay honest
+ok 37 - empty and unknown types/states stay honest
+  ---
+  duration_ms: 0.132
+  type: 'test'
+  ...
+# Subtest: session state is explicitly labeled, not fabricated business success
+ok 38 - session state is explicitly labeled, not fabricated business success
+  ---
+  duration_ms: 0.704
+  type: 'test'
+  ...
+# Subtest: variable definitions preserve independent initial value and description when current values change
+ok 39 - variable definitions preserve independent initial value and description when current values change
+  ---
+  duration_ms: 1.8218
+  type: 'test'
+  ...
+# Subtest: invalid variable-definition updates are atomic and do not silently accept ambiguous values
+ok 40 - invalid variable-definition updates are atomic and do not silently accept ambiguous values
+  ---
+  duration_ms: 0.6379
+  type: 'test'
+  ...
+# Subtest: variable rows retain typed initial values, distinguish missing current values, and reject duplicate names
+ok 41 - variable rows retain typed initial values, distinguish missing current values, and reject duplicate names
+  ---
+  duration_ms: 0.8035
+  type: 'test'
+  ...
+# Subtest: scope precedence, runtime deletion and explicit false/null values remain distinct
+ok 42 - scope precedence, runtime deletion and explicit false/null values remain distinct
+  ---
+  duration_ms: 0.8135
+  type: 'test'
+  ...
+# Subtest: field-level scope persistence keeps unrelated edits and rejects same-variable conflicts
+ok 43 - field-level scope persistence keeps unrelated edits and rejects same-variable conflicts
+  ---
+  duration_ms: 327.0035
+  type: 'test'
+  ...
+# Subtest: debug effective values become runtime deltas, not copies that mask later scope changes
+ok 44 - debug effective values become runtime deltas, not copies that mask later scope changes
+  ---
+  duration_ms: 0.4579
+  type: 'test'
+  ...
+# Subtest: script scoped APIs keep environment/global maps separate and report no half-write on errors
+ok 45 - script scoped APIs keep environment/global maps separate and report no half-write on errors
+  ---
+  duration_ms: 1281.3669
+  type: 'test'
+  ...
+# Subtest: plan commits pre-script scopes before HTTP and retains them when HTTP fails
+ok 46 - plan commits pre-script scopes before HTTP and retains them when HTTP fails
+  ---
+  duration_ms: 374.0192
+  type: 'test'
+  ...
+# Subtest: extraction destination scopes control post-script visibility and persistence failures preserve response evidence
+ok 47 - extraction destination scopes control post-script visibility and persistence failures preserve response evidence
+  ---
+  duration_ms: 398.7474
+  type: 'test'
+  ...
+# Subtest: UI adopts only its verified scope-write receipt and preserves unrelated unsaved fields
+ok 48 - UI adopts only its verified scope-write receipt and preserves unrelated unsaved fields
+  ---
+  duration_ms: 1.5622
+  type: 'test'
+  ...
+# Subtest: real HTTP debug and MCP execute persist selected environment/global scopes without leaking request locals
+ok 49 - real HTTP debug and MCP execute persist selected environment/global scopes without leaking request locals
+  ---
+  duration_ms: 2454.2173
+  type: 'test'
+  ...
+# Subtest: Workbench Digest extension only patches defined credential fields, preserving challenge policy
+ok 50 - Workbench Digest extension only patches defined credential fields, preserving challenge policy
+  ---
+  duration_ms: 2.8045
+  type: 'test'
+  ...
+# Subtest: saved repeated Digest steps keep independent credentials through update/reopen and real challenge execution
+ok 51 - saved repeated Digest steps keep independent credentials through update/reopen and real challenge execution
+  ---
+  duration_ms: 687.4276
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6908.6833

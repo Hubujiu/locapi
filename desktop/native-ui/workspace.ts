@@ -1260,9 +1260,10 @@ export function createWorkspace(session: string, desktop?: any) {
       saving.set(false);
     }
   }
-  async function saveDirectoryProject(
+  async function saveStagedProject(
     owner: RecordData,
     stage: ProjectSaveStage,
+    uncertainMessage?: string,
   ) {
     if (owner !== project() || lifecycle() || saving() || running())
       throw Error("请等待当前项目操作完成");
@@ -1285,6 +1286,7 @@ export function createWorkspace(session: string, desktop?: any) {
         error,
         submitted,
         operation.requireReconciliation,
+        uncertainMessage,
       );
     } finally {
       lifecycle.set(false);
@@ -1645,6 +1647,7 @@ export function createWorkspace(session: string, desktop?: any) {
     error: unknown,
     submitted: boolean,
     requireReconciliation: () => void,
+    message = "目录操作结果未确认，请重新加载原项目核对。",
   ): never {
     const result = error as {
       projectCommit?: string;
@@ -1657,7 +1660,7 @@ export function createWorkspace(session: string, desktop?: any) {
     ) {
       requireReconciliation();
       throw Error(
-        "目录操作结果未确认，请重新加载原项目核对。 " +
+        message + " " +
           (error as Error).message,
       );
     }
@@ -2638,7 +2641,7 @@ export function createWorkspace(session: string, desktop?: any) {
     commitProjectField,
     changeRequestVersion,
     commitDirectoryOperation,
-    saveDirectoryProject,
+    saveStagedProject,
     syncDirectoryTabs,
     savePlan,
     adoptPlanExecution,

@@ -1,0 +1,397 @@
+TAP version 13
+# Subtest: wire host rejects root native capabilities before task compilation or worker admission
+ok 1 - wire host rejects root native capabilities before task compilation or worker admission
+  ---
+  duration_ms: 1.5977
+  type: 'test'
+  ...
+# Subtest: wire worker independently rejects mixed modes, native tasks and collection bindings before VM creation
+ok 2 - wire worker independently rejects mixed modes, native tasks and collection bindings before VM creation
+  ---
+  duration_ms: 1623.5087
+  type: 'test'
+  ...
+# Subtest: shared wire phases reject forged collection scopes before PRE publication or any transport
+ok 3 - shared wire phases reject forged collection scopes before PRE publication or any transport
+  ---
+  duration_ms: 851.79
+  type: 'test'
+  ...
+# Subtest: nested imported wire scripts preserve collection isolation through owner, official SDKs, CLI and frozen backup restart
+ok 4 - nested imported wire scripts preserve collection isolation through owner, official SDKs, CLI and frozen backup restart
+  ---
+  duration_ms: 38060.9113
+  type: 'test'
+  ...
+# Subtest: scripted native WebSocket preserves explicit empty-frame intent
+ok 5 - scripted native WebSocket preserves explicit empty-frame intent
+  ---
+  duration_ms: 1294.3343
+  type: 'test'
+  ...
+# Subtest: nested wire preflight validates disabled descendants but only active scripts require authority
+ok 6 - nested wire preflight validates disabled descendants but only active scripts require authority
+  ---
+  duration_ms: 517.8193
+  type: 'test'
+  ...
+# Subtest: nested wire scripts distinguish unwritten and confirmed Store lock cancellation
+    # Subtest: before
+    ok 1 - before
+      ---
+      duration_ms: 1151.2829
+      type: 'test'
+      ...
+    # Subtest: after
+    ok 2 - after
+      ---
+      duration_ms: 1524.1501
+      type: 'test'
+      ...
+    1..2
+ok 7 - nested wire scripts distinguish unwritten and confirmed Store lock cancellation
+  ---
+  duration_ms: 2676.7819
+  type: 'test'
+  ...
+# Subtest: nested wire scripts distinguish unwritten and confirmed Store acknowledgement cancellation
+    # Subtest: before
+    ok 1 - before
+      ---
+      duration_ms: 1101.7734
+      type: 'test'
+      ...
+    # Subtest: after
+    ok 2 - after
+      ---
+      duration_ms: 1563.4887
+      type: 'test'
+      ...
+    1..2
+ok 8 - nested wire scripts distinguish unwritten and confirmed Store acknowledgement cancellation
+  ---
+  duration_ms: 2665.9609
+  type: 'test'
+  ...
+# Subtest: nested scripted wire typed-unknown Store acknowledgement halts every later leaf without replay
+    # Subtest: before
+    ok 1 - before
+      ---
+      duration_ms: 1036.9715
+      type: 'test'
+      ...
+    # Subtest: after
+    ok 2 - after
+      ---
+      duration_ms: 1819.438
+      type: 'test'
+      ...
+    1..2
+ok 9 - nested scripted wire typed-unknown Store acknowledgement halts every later leaf without replay
+  ---
+  duration_ms: 2857.273
+  type: 'test'
+  ...
+# Subtest: wire script native projection checks exact markers and source-derived equivalence without scanning business JSON or omitted history
+ok 10 - wire script native projection checks exact markers and source-derived equivalence without scanning business JSON or omitted history
+  ---
+  duration_ms: 58.6687
+  type: 'test'
+  ...
+# Subtest: nested protocolScripts admission preserves occurrence identities without expanding other leaf capabilities
+ok 11 - nested protocolScripts admission preserves occurrence identities without expanding other leaf capabilities
+  ---
+  duration_ms: 2.7904
+  type: 'test'
+  ...
+# Subtest: wire host and worker binding excludes root-only collection and native task capabilities
+ok 12 - wire host and worker binding excludes root-only collection and native task capabilities
+  ---
+  duration_ms: 0.7763
+  type: 'test'
+  ...
+# Subtest: native HTTP projection rejects protocolScripts by presence without inspecting application data
+ok 13 - native HTTP projection rejects protocolScripts by presence without inspecting application data
+  ---
+  duration_ms: 0.3853
+  type: 'test'
+  ...
+# Subtest: scripted wire authority preflight is active-only without skipping disabled static validation
+ok 14 - scripted wire authority preflight is active-only without skipping disabled static validation
+  ---
+  duration_ms: 0.3628
+  type: 'test'
+  ...
+# Subtest: wire scripts run real TCP WebSocket and SSE PRE transport POST HTTP workflows with native evidence
+ok 15 - wire scripts run real TCP WebSocket and SSE PRE transport POST HTTP workflows with native evidence
+  ---
+  duration_ms: 2424.2526
+  type: 'test'
+  ...
+# Subtest: wire script real payload templates distinguish literal variables and absent mode without recursive expansion
+ok 16 - wire script real payload templates distinguish literal variables and absent mode without recursive expansion
+  ---
+  duration_ms: 7222.1897
+  type: 'test'
+  ...
+# Subtest: wire script binary messages retain exact TCP bytes and authoritative WebSocket base64 encoding
+ok 17 - wire script binary messages retain exact TCP bytes and authoritative WebSocket base64 encoding
+  ---
+  duration_ms: 1627.2713
+  type: 'test'
+  ...
+# Subtest: wire script real delimiter completion preserves exact frame trailing bytes and partial expectations
+ok 18 - wire script real delimiter completion preserves exact frame trailing bytes and partial expectations
+  ---
+  duration_ms: 1660.7782
+  type: 'test'
+  ...
+# Subtest: wire script SSE handshake 200 remains partial at the event limit and a failed handshake stays error-only
+ok 19 - wire script SSE handshake 200 remains partial at the event limit and a failed handshake stays error-only
+  ---
+  duration_ms: 1384.6512
+  type: 'test'
+  ...
+# Subtest: wire script WebSocket bounded capture requires explicit partial even when POST assertions pass
+ok 20 - wire script WebSocket bounded capture requires explicit partial even when POST assertions pass
+  ---
+  duration_ms: 848.1805
+  type: 'test'
+  ...
+# Subtest: wire script cancellation of an actual held TCP connection preserves returned error not invented partial data
+ok 21 - wire script cancellation of an actual held TCP connection preserves returned error not invented partial data
+  ---
+  duration_ms: 432.7171
+  type: 'test'
+  ...
+# Subtest: wire script actual valid 1 MiB TCP response survives the independent context ceiling without truncation
+ok 22 - wire script actual valid 1 MiB TCP response survives the independent context ceiling without truncation
+  ---
+  duration_ms: 443.3558
+  type: 'test'
+  ...
+# Subtest: wire scripts persist through owner HTTP MCP aliases CLI backup and restart without live-definition drift
+ok 23 - wire scripts persist through owner HTTP MCP aliases CLI backup and restart without live-definition drift
+  ---
+  duration_ms: 4719.8966
+  type: 'test'
+  ...
+# Subtest: wire script concurrent projects retain their own selected environment and persisted POST values
+ok 24 - wire script concurrent projects retain their own selected environment and persisted POST values
+  ---
+  duration_ms: 1632.0023
+  type: 'test'
+  ...
+# Subtest: wire script actual history-save failures return phase evidence and never replay transport
+ok 25 - wire script actual history-save failures return phase evidence and never replay transport
+  ---
+  duration_ms: 1822.5804
+  type: 'test'
+  ...
+# Subtest: wire scripts expose deeply frozen native aliases and commit PRE then POST plus extraction
+ok 26 - wire scripts expose deeply frozen native aliases and commit PRE then POST plus extraction
+  ---
+  duration_ms: 794.3771
+  type: 'test'
+  ...
+# Subtest: wire script markers preflight the complete graph including disabled wrong-type descendants
+ok 27 - wire script markers preflight the complete graph including disabled wrong-type descendants
+  ---
+  duration_ms: 2.4893
+  type: 'test'
+  ...
+# Subtest: wire PRE failures discard candidate scopes and cannot start transport
+ok 28 - wire PRE failures discard candidate scopes and cannot start transport
+  ---
+  duration_ms: 2121.9368
+  type: 'test'
+  ...
+# Subtest: wire POST tests status and complete extraction failures preserve only confirmed PRE
+ok 29 - wire POST tests status and complete extraction failures preserve only confirmed PRE
+  ---
+  duration_ms: 3793.1175
+  type: 'test'
+  ...
+# Subtest: wire expected partial and failed statuses reach POST but scripts cannot launder unexpected evidence
+ok 30 - wire expected partial and failed statuses reach POST but scripts cannot launder unexpected evidence
+  ---
+  duration_ms: 3425.4344
+  type: 'test'
+  ...
+# Subtest: wire scripts cannot retarget edit evidence or enable HTTP cookie database or network capabilities
+ok 31 - wire scripts cannot retarget edit evidence or enable HTTP cookie database or network capabilities
+  ---
+  duration_ms: 5233.592
+  type: 'test'
+  ...
+# Subtest: wire host options alone select native mode and reject mixed or HTTP bindings
+ok 32 - wire host options alone select native mode and reject mixed or HTTP bindings
+  ---
+  duration_ms: 1.2236
+  type: 'test'
+  ...
+# Subtest: wire executor authority and whole credential maps are validated before any PRE
+ok 33 - wire executor authority and whole credential maps are validated before any PRE
+  ---
+  duration_ms: 4.345
+  type: 'test'
+  ...
+# Subtest: wire invalid resolved encoded payload keeps confirmed PRE but never starts transport
+ok 34 - wire invalid resolved encoded payload keeps confirmed PRE but never starts transport
+  ---
+  duration_ms: 408.2633
+  type: 'test'
+  ...
+# Subtest: wire executor exceptions without returned evidence cannot invent a POST result
+ok 35 - wire executor exceptions without returned evidence cannot invent a POST result
+  ---
+  duration_ms: 406.5756
+  type: 'test'
+  ...
+# Subtest: wire confirmed PRE acknowledgement cancellation keeps scopes without transport
+ok 36 - wire confirmed PRE acknowledgement cancellation keeps scopes without transport
+  ---
+  duration_ms: 397.4981
+  type: 'test'
+  ...
+# Subtest: wire confirmed POST acknowledgement cancellation keeps one complete batch without later work
+ok 37 - wire confirmed POST acknowledgement cancellation keeps one complete batch without later work
+  ---
+  duration_ms: 843.3793
+  type: 'test'
+  ...
+# Subtest: wire transport cancellation keeps actual error-only evidence and skips POST
+ok 38 - wire transport cancellation keeps actual error-only evidence and skips POST
+  ---
+  duration_ms: 436.0917
+  type: 'test'
+  ...
+# Subtest: wire returned cancellation without an aborted signal still forbids POST and extraction
+ok 39 - wire returned cancellation without an aborted signal still forbids POST and extraction
+  ---
+  duration_ms: 476.8918
+  type: 'test'
+  ...
+# Subtest: wire PRE and POST uncertain commits stop later work without publishing or replay
+ok 40 - wire PRE and POST uncertain commits stop later work without publishing or replay
+  ---
+  duration_ms: 4366.8746
+  type: 'test'
+  ...
+# Subtest: wire context independent 2 MiB ceiling fails POST without truncating valid transport evidence
+ok 41 - wire context independent 2 MiB ceiling fails POST without truncating valid transport evidence
+  ---
+  duration_ms: 487.5637
+  type: 'test'
+  ...
+# Subtest: wire absent and empty scripts preserve ordinary execution while raw display identity remains optional
+ok 42 - wire absent and empty scripts preserve ordinary execution while raw display identity remains optional
+  ---
+  duration_ms: 867.3062
+  type: 'test'
+  ...
+# Subtest: wire execution snapshots remain frozen across live edits and concurrent VM phase locals stay isolated
+ok 43 - wire execution snapshots remain frozen across live edits and concurrent VM phase locals stay isolated
+  ---
+  duration_ms: 857.4949
+  type: 'test'
+  ...
+# Subtest: wire script semantics cannot disappear through HTTP definition exporters but business JSON is not scanned
+ok 44 - wire script semantics cannot disappear through HTTP definition exporters but business JSON is not scanned
+  ---
+  duration_ms: 5.7548
+  type: 'test'
+  ...
+# Subtest: wire script v1 fields normalize exactly and reject non-JSON source descriptors
+ok 45 - wire script v1 fields normalize exactly and reject non-JSON source descriptors
+  ---
+  duration_ms: 1.4927
+  type: 'test'
+  ...
+# Subtest: wire context whitelists native request and result fields without carrying credentials
+ok 46 - wire context whitelists native request and result fields without carrying credentials
+  ---
+  duration_ms: 1.0899
+  type: 'test'
+  ...
+# Subtest: wire context preserves WS binary encoding and only actual optional terminal fields
+ok 47 - wire context preserves WS binary encoding and only actual optional terminal fields
+  ---
+  duration_ms: 0.3862
+  type: 'test'
+  ...
+# Subtest: wire context distinguishes SSE handshake status from bounded native completion
+ok 48 - wire context distinguishes SSE handshake status from bounded native completion
+  ---
+  duration_ms: 0.3425
+  type: 'test'
+  ...
+# Subtest: wire context preserves error-only failure and cancellation without synthetic captures
+ok 49 - wire context preserves error-only failure and cancellation without synthetic captures
+  ---
+  duration_ms: 1.4161
+  type: 'test'
+  ...
+# Subtest: wire delimiter view validates exact bytes frame tails and partial evidence
+ok 50 - wire delimiter view validates exact bytes frame tails and partial evidence
+  ---
+  duration_ms: 0.7537
+  type: 'test'
+  ...
+# Subtest: wire context rejects altered bytes malformed shapes and forbidden native fields
+ok 51 - wire context rejects altered bytes malformed shapes and forbidden native fields
+  ---
+  duration_ms: 0.4288
+  type: 'test'
+  ...
+# Subtest: wire context independently caps the complete JSON at 2 MiB without truncation
+ok 52 - wire context independently caps the complete JSON at 2 MiB without truncation
+  ---
+  duration_ms: 5.0361
+  type: 'test'
+  ...
+# Subtest: wire context graph limits reject cycles depth nodes getters and array subclasses before serialization
+ok 53 - wire context graph limits reject cycles depth nodes getters and array subclasses before serialization
+  ---
+  duration_ms: 4.9908
+  type: 'test'
+  ...
+# Subtest: wire host and worker binding guard denies HTTP dialect network and task capabilities
+ok 54 - wire host and worker binding guard denies HTTP dialect network and task capabilities
+  ---
+  duration_ms: 0.4643
+  type: 'test'
+  ...
+# Subtest: wire script marker admission visits disabled repeat descendants but not application data
+ok 55 - wire script marker admission visits disabled repeat descendants but not application data
+  ---
+  duration_ms: 0.3159
+  type: 'test'
+  ...
+# Subtest: HTTP projection rejects executable marker presence without scanning business JSON
+ok 56 - HTTP projection rejects executable marker presence without scanning business JSON
+  ---
+  duration_ms: 0.105
+  type: 'test'
+  ...
+# Subtest: wire graph authority requires only active scripted leaves and rejects recursive malformed graphs
+ok 57 - wire graph authority requires only active scripted leaves and rejects recursive malformed graphs
+  ---
+  duration_ms: 0.3435
+  type: 'test'
+  ...
+# Subtest: wire context bounds raw string and repeated-reference bytes before whole-graph serialization
+ok 58 - wire context bounds raw string and repeated-reference bytes before whole-graph serialization
+  ---
+  duration_ms: 8.3049
+  type: 'test'
+  ...
+1..58
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53758.7045

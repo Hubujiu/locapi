@@ -1,0 +1,193 @@
+39360235336 browser fixture stop, raw trace upload path sha256 500d5107b7607be6a75fcbc353224cfffe503046f0a1cb41eef17d6eee1e1ad6 bytes 627946
+216 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-20T02:41:20.4334938Z PACKAGED_DESKTOP_SMOKE_PASS
+929 database-integration	UNKNOWN STEP	2026-10-20T02:41:55.0336694Z REAL_DATABASE_FIXTURES_PASS
+2071 desktop (windows-latest)	UNKNOWN STEP	2026-10-20T02:41:56.3803621Z PACKAGED_DESKTOP_SMOKE_PASS
+2851 desktop (macos-latest)	UNKNOWN STEP	2026-10-20T02:41:39.6087100Z PACKAGED_DESKTOP_SMOKE_PASS
+3948 browser	UNKNOWN STEP	2026-10-20T02:41:55.4584748Z 
+3949 browser	UNKNOWN STEP	2026-10-20T02:41:55.4584850Z + undefined
+3950 browser	UNKNOWN STEP	2026-10-20T02:41:55.4585094Z - true
+3951 browser	UNKNOWN STEP	2026-10-20T02:41:55.4585232Z 
+3952 browser	UNKNOWN STEP	2026-10-20T02:41:55.4585850Z     at file:///home/runner/work/local-api-workbench/local-api-workbench/tests/ui-smoke.mjs:1041:10 {
+3953 browser	UNKNOWN STEP	2026-10-20T02:41:55.4586461Z   generatedMessage: true,
+3954 browser	UNKNOWN STEP	2026-10-20T02:41:55.4586758Z   code: 'ERR_ASSERTION',
+3967 browser	UNKNOWN STEP	2026-10-20T02:41:55.4860379Z   path: /tmp/local-api-*.png
+3968 browser	UNKNOWN STEP	/tmp/local-api-trace.zip
+39360846438 browser rerun without changing first failure sha256 e11dd3faefeaee999f761e5844789473574c71e298bd34e2e9bd3f417b2fe95c bytes 619488
+1595 database-integration	UNKNOWN STEP	2026-10-20T02:48:40.6510311Z REAL_DATABASE_FIXTURES_PASS
+3322 browser	UNKNOWN STEP	2026-10-20T02:49:07.7335722Z UI_SMOKE_PASS
+3572 desktop (macos-latest)	UNKNOWN STEP	2026-10-20T02:48:36.4355050Z PACKAGED_DESKTOP_SMOKE_PASS
+3889 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-20T02:48:13.3651028Z PACKAGED_DESKTOP_SMOKE_PASS
+4190 desktop (windows-latest)	UNKNOWN STEP	2026-10-20T02:48:29.6786773Z PACKAGED_DESKTOP_SMOKE_PASS
+39622688416 PNG historical browser/renderer sha256 f0c34b85f7a6748d826906d412082a7b30e6ce7d2f8c97993ce78f989b1902b5 bytes 650624
+216 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-21T15:06:48.2402468Z PACKAGED_DESKTOP_SMOKE_PASS
+517 desktop (windows-latest)	UNKNOWN STEP	2026-10-21T15:07:13.2579726Z PACKAGED_DESKTOP_SMOKE_PASS
+1564 desktop (macos-latest)	UNKNOWN STEP	2026-10-21T15:06:43.8875580Z PACKAGED_DESKTOP_SMOKE_PASS
+3041 browser	UNKNOWN STEP	2026-10-21T15:07:47.0361943Z UI_SMOKE_PASS
+3512 database-integration	UNKNOWN STEP	2026-10-21T15:07:12.4958299Z REAL_DATABASE_FIXTURES_PASS
+39733528691 DDL history sha256 fa8f5a1c3c9a588aafc48155912410a3ad8167e2c8b8c8da8169e6bdbaccd318 bytes 691528
+854 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T06:22:47.5281382Z PACKAGED_DESKTOP_SMOKE_PASS
+1228 desktop (macos-latest)	UNKNOWN STEP	2026-10-22T06:23:07.2093180Z PACKAGED_DESKTOP_SMOKE_PASS
+2370 browser	UNKNOWN STEP	2026-10-22T06:24:07.2088559Z UI_SMOKE_PASS
+2683 desktop (windows-latest)	UNKNOWN STEP	2026-10-22T06:23:20.7590830Z PACKAGED_DESKTOP_SMOKE_PASS
+3866 database-integration	UNKNOWN STEP	2026-10-22T06:23:21.3998810Z REAL_DATABASE_FIXTURES_PASS
+39878199528 document revision initial exact job sha256 4b00a58f64c8b95f34fde911bee153ab7b2a9f76b7e08d5479dc322557193331 bytes 846012
+505 database-integration	UNKNOWN STEP	2026-10-23T00:28:27.6333876Z REAL_DATABASE_FIXTURES_PASS
+1401 core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4091650Z ✔ JWT HMAC variants preserve payload bytes and verify independently (5.300416ms)
+1402 core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4092920Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (114.254333ms)
+1403 core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4094320Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (0.610208ms)
+1404 core (macos-latest)	UNKNOWN STEP	2026-10-23T00:27:43.4096300Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (58.523667ms)
+2170 desktop (macos-latest)	UNKNOWN STEP	2026-10-23T00:28:04.6835000Z PACKAGED_DESKTOP_SMOKE_PASS
+2660 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8782451Z ✔ JWT HMAC variants preserve payload bytes and verify independently (5.647999ms)
+2661 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8783176Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (75.270759ms)
+2662 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8783940Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (0.7064ms)
+2663 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:27:45.8784856Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (62.955229ms)
+3443 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-23T00:27:38.9011326Z PACKAGED_DESKTOP_SMOKE_PASS
+3919 core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1144390Z ✔ JWT HMAC variants preserve payload bytes and verify independently (10.6817ms)
+3920 core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1146341Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (71.4077ms)
+3921 core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1147951Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (1.2452ms)
+3922 core (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:11.1149805Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (157.0406ms)
+5169 desktop (windows-latest)	UNKNOWN STEP	2026-10-23T00:28:18.6668847Z PACKAGED_DESKTOP_SMOKE_PASS
+39880538834 document narrow exact rerun sha256 eeda37187a36a4aaaa088ffae7490c1a87da17000bd3a8cdbb3ece0a97cfad7b bytes 853249
+504 database-integration	UNKNOWN STEP	2026-10-23T00:52:06.6753723Z REAL_DATABASE_FIXTURES_PASS
+1446 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0451078Z ✔ JWT HMAC variants preserve payload bytes and verify independently (5.840473ms)
+1447 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0451828Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (61.838992ms)
+1448 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0453129Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (0.873146ms)
+1449 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T00:51:24.0454065Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (68.160023ms)
+2237 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-23T00:51:15.1937464Z PACKAGED_DESKTOP_SMOKE_PASS
+2664 desktop (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:35.7720720Z PACKAGED_DESKTOP_SMOKE_PASS
+3735 browser	UNKNOWN STEP	2026-10-23T00:53:48.8446829Z UI_SMOKE_PASS
+4165 core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7980570Z ✔ JWT HMAC variants preserve payload bytes and verify independently (5.646ms)
+4166 core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7981260Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (62.333417ms)
+4167 core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7982300Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (0.794334ms)
+4168 core (macos-latest)	UNKNOWN STEP	2026-10-23T00:51:23.7983200Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (71.637167ms)
+4944 desktop (windows-latest)	UNKNOWN STEP	2026-10-23T00:51:59.3332478Z PACKAGED_DESKTOP_SMOKE_PASS
+5417 core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9882887Z ✔ JWT HMAC variants preserve payload bytes and verify independently (10.6143ms)
+5418 core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9884111Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (58.5653ms)
+5419 core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9885331Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (1.1365ms)
+5420 core (windows-latest)	UNKNOWN STEP	2026-10-23T00:52:09.9887606Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (147.111ms)
+39951347709 browser and packaged script HMAC sha256 2fa1d57cfd08c166f57669889ac55f9c23b82185a040d920d43b3951277b5fde bytes 881585
+697 browser	UNKNOWN STEP	2026-10-23T12:13:18.8075426Z UI_SMOKE_PASS
+1096 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-23T12:11:05.4820371Z PACKAGED_DESKTOP_SMOKE_PASS
+1709 database-integration	UNKNOWN STEP	2026-10-23T12:11:32.3392716Z REAL_DATABASE_FIXTURES_PASS
+2522 desktop (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:26.9276379Z PACKAGED_DESKTOP_SMOKE_PASS
+3276 core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5425076Z ✔ JWT HMAC variants preserve payload bytes and verify independently (11.1847ms)
+3277 core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5426237Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (79.1515ms)
+3278 core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5427822Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (1.1981ms)
+3279 core (windows-latest)	UNKNOWN STEP	2026-10-23T12:11:34.5429411Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (170.0283ms)
+4236 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3854906Z ✔ JWT HMAC variants preserve payload bytes and verify independently (5.68143ms)
+4237 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3855498Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (113.083928ms)
+4238 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3856148Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (0.778079ms)
+4239 core (ubuntu-latest)	UNKNOWN STEP	2026-10-23T12:11:06.3856957Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (75.723991ms)
+5113 desktop (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:02.8437260Z PACKAGED_DESKTOP_SMOKE_PASS
+5610 core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.4676220Z ✔ JWT HMAC variants preserve payload bytes and verify independently (15.173958ms)
+5611 core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.4776620Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (314.15525ms)
+5612 core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.4792640Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (1.238417ms)
+5613 core (macos-latest)	UNKNOWN STEP	2026-10-23T12:11:18.4839380Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (245.135208ms)
+39751472852 browser and packaged JWT signature fixtures sha256 0fc3e2c5614e6fa9e65eda84b8d42e02f44dff10b07bda68a6bcb28f9296c203 bytes 754030
+446 browser	UNKNOWN STEP	2026-10-22T08:58:19.4009251Z UI_SMOKE_PASS
+847 core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T08:56:27.9343392Z ✔ JWT HMAC variants preserve payload bytes and verify independently (10.059584ms)
+848 core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T08:56:27.9344721Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (81.758557ms)
+849 core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T08:56:27.9346156Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (1.170391ms)
+850 core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T08:56:27.9348184Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (113.964732ms)
+1471 desktop (windows-latest)	UNKNOWN STEP	2026-10-22T08:56:56.1433849Z PACKAGED_DESKTOP_SMOKE_PASS
+1911 core (windows-latest)	UNKNOWN STEP	2026-10-22T08:56:51.4684347Z ✔ JWT HMAC variants preserve payload bytes and verify independently (14.7267ms)
+1912 core (windows-latest)	UNKNOWN STEP	2026-10-22T08:56:51.4685800Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (168.1328ms)
+1913 core (windows-latest)	UNKNOWN STEP	2026-10-22T08:56:51.4687282Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (1.4947ms)
+1914 core (windows-latest)	UNKNOWN STEP	2026-10-22T08:56:51.4689347Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (184.1908ms)
+2727 database-integration	UNKNOWN STEP	2026-10-22T08:56:53.1755904Z REAL_DATABASE_FIXTURES_PASS
+3989 core (macos-latest)	UNKNOWN STEP	2026-10-22T08:56:26.9777400Z ✔ JWT HMAC variants preserve payload bytes and verify independently (6.30125ms)
+3990 core (macos-latest)	UNKNOWN STEP	2026-10-22T08:56:26.9778790Z ✔ JWT RSA, PSS and ECDSA variants verify with independent Node crypto (68.471708ms)
+3991 core (macos-latest)	UNKNOWN STEP	2026-10-22T08:56:26.9780990Z ✔ JWT rejects unsafe or unsupported algorithms, keys, headers and input shapes (0.683583ms)
+3992 core (macos-latest)	UNKNOWN STEP	2026-10-22T08:56:26.9783010Z ✔ JWT explicit query destination replaces same-name parameters and rejects invalid config before HTTP (78.584917ms)
+4627 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T08:56:27.5850748Z PACKAGED_DESKTOP_SMOKE_PASS
+5312 desktop (macos-latest)	UNKNOWN STEP	2026-10-22T08:56:22.9023240Z PACKAGED_DESKTOP_SMOKE_PASS
+39743195242 parity current exact run sha256 618c8a8bf2739252c93d285e201e7c121bbb66b8c04ab67894ddae8c363108d8 bytes 747161
+446 browser	UNKNOWN STEP	2026-10-22T07:51:00.9942024Z UI_SMOKE_PASS
+816 desktop (macos-latest)	UNKNOWN STEP	2026-10-22T07:51:29.2030520Z PACKAGED_DESKTOP_SMOKE_PASS
+1256 desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T07:49:46.4320684Z PACKAGED_DESKTOP_SMOKE_PASS
+1872 database-integration	UNKNOWN STEP	2026-10-22T07:50:16.4119467Z REAL_DATABASE_FIXTURES_PASS
+3392 core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:50:25.7721847Z ℹ tests 402
+3759 desktop (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:03.1943066Z PACKAGED_DESKTOP_SMOKE_PASS
+4705 core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:58.5131247Z ℹ tests 402
+5334 core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:32.3820790Z ℹ tests 402
+go-linux-failure run 42087352450 job 127455916663 sha256 b101152172dc8e1c50d5df85abb4acade5af7f6c8440902aeac7cfc78a83212c bytes 115092
+297 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:00.4078593Z   ✖ POST json "" go (60083.421146ms)
+303 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:00.8297599Z   ✔ PATCH json "" curl (17.124799ms)
+304 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:00.8953452Z   ✔ PATCH json "" node (59.769906ms)
+305 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:00.9316694Z   ✔ PATCH json "" python (37.975999ms)
+306 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:01.2029816Z   ✔ PATCH json "" go (276.215552ms)
+307 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:01.2227844Z   ✔ DELETE json "" curl (17.39871ms)
+308 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:01.2895219Z   ✔ DELETE json "" node (61.581063ms)
+309 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:01.3259427Z   ✔ DELETE json "" python (37.113495ms)
+310 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:01.6037751Z   ✔ DELETE json "" go (282.781165ms)
+311 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:01.6244445Z   ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" curl (18.149387ms)
+312 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:01.6935165Z   ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" node (63.967635ms)
+313 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:01.7312115Z   ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" python (38.708529ms)
+314 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.0341325Z   ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" go (307.755493ms)
+315 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.0539116Z   ✔ POST raw "" curl (17.040372ms)
+316 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.1225706Z   ✔ POST raw "" node (65.252694ms)
+317 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.1614396Z   ✔ POST raw "" python (38.025905ms)
+318 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.4388194Z   ✔ POST raw "" go (282.332481ms)
+319 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.4586121Z   ✔ POST none "" curl (17.221654ms)
+320 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.5197970Z   ✔ POST none "" node (57.299348ms)
+321 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.5575544Z   ✔ POST none "" python (37.320376ms)
+322 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.8777725Z   ✔ POST none "" go (325.030868ms)
+323 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.8977608Z   ✔ POST urlencoded "" curl (17.540633ms)
+324 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:02.9707815Z   ✔ POST urlencoded "" node (68.375429ms)
+325 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:03.0076483Z   ✔ POST urlencoded "" python (37.517272ms)
+326 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:50:03.2816142Z   ✔ POST urlencoded "" go (278.34021ms)
+680 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:52:25.7014874Z ✖ POST json "" go (60083.421146ms)
+681 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:52:25.7017704Z   Error: go: null: 
+682 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:52:25.7018627Z       at ChildProcess.<anonymous> (file:///home/runner/work/local-api-workbench/local-api-workbench/tests/empty-json-export.test.mjs:97:19)
+683 core (ubuntu-latest, shard 2/12)	UNKNOWN STEP	2026-11-05T18:52:25.7019496Z       at ChildProcess.wrapper (node:events:639:12)
+go-win-failure run 42093157480 job 127476208812 sha256 f6456aefb1a219de5acd4874e086f93103dc3bd0ecce81328d4f29badf6752ca bytes 122491
+270 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:22:58.0408204Z ✔ fixture launcher reports safe build/execute failures and never treats timeout as success (969.8087ms)
+271 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:03.0838289Z ✖ fixture launcher timeout stops child and grandchild heartbeats (5042.7158ms)
+272 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:03.0841348Z ℹ CORE_WORKER_OBSERVATION_V1 {"version":1,"availability":"unavailable","traversal":"complete"}
+273 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:03.3040879Z ✖ fixture launcher abort stops child and grandchild heartbeats (220.5778ms)
+274 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:03.3042586Z ℹ CORE_WORKER_OBSERVATION_V1 {"version":1,"availability":"unavailable","traversal":"complete"}
+275 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:03.3399774Z ✔ Go build planner writes every original source and invokes one bounded multi-package build without retries (36.6359ms)
+276 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:03.3567697Z ✔ wire observations never consume a late old request for the next fixture (11.8289ms)
+277 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:03.4659966Z ✖ build timeout remains a build failure with the original bounded budget (112.9658ms)
+278 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:03.4661301Z ℹ CORE_WORKER_OBSERVATION_V1 {"version":1,"availability":"unavailable","traversal":"complete"}
+279 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:04.0921753Z ✔ fixture owner cleans live descendants after the direct parent exits successfully (387.6571ms)
+280 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:04.0925124Z ✔ bounded version probe timeout is failure rather than unavailable-tool skip (239.3339ms)
+281 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:04.2901325Z ✔ cookie jars are opt-in and isolated by project/environment across restart (68.3529ms)
+282 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:23:04.3742493Z ✔ cookie domain expiry prefixes and concurrent response writes are enforced (83.9365ms)
+686 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5503878Z ✖ fixture launcher timeout stops child and grandchild heartbeats (5042.7158ms)
+687 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5504756Z   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+688 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5505393Z   
+689 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5505646Z   false !== true
+690 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5505923Z   
+691 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5507212Z       at TestContext.<anonymous> (file:///D:/a/local-api-workbench/local-api-workbench/tests/codegen-fixture-process.test.mjs:80:14)
+692 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5508517Z       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+693 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5509327Z       at async Test.run (node:internal/test_runner/test:1409:7)
+694 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5510173Z       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+695 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5510832Z     generatedMessage: true,
+696 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5511200Z     code: 'ERR_ASSERTION',
+697 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5511531Z     actual: false,
+698 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5511830Z     expected: true,
+699 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5512165Z     operator: 'strictEqual',
+700 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5512513Z     diff: 'simple'
+704 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5514163Z ✖ fixture launcher abort stops child and grandchild heartbeats (220.5778ms)
+705 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5515008Z   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+706 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5515580Z   
+707 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5515830Z   false !== true
+708 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5516109Z   
+709 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5517003Z       at TestContext.<anonymous> (file:///D:/a/local-api-workbench/local-api-workbench/tests/codegen-fixture-process.test.mjs:80:14)
+710 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5518282Z       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+711 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5519101Z       at async Test.run (node:internal/test_runner/test:1409:7)
+712 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5519924Z       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+713 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5520606Z     generatedMessage: true,
+714 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5520965Z     code: 'ERR_ASSERTION',
+715 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5521295Z     actual: false,
+716 core (windows-latest, shard 1/12)	UNKNOWN STEP	2026-11-05T19:26:56.5521592Z     expected: true,
+go-win-version run 42093157480 job 127476208857 sha256 C2920DB58CFC8C0FCC975AE83CECD39D5471BBCABAECC2E5A801CBC3533DC704
+core (windows-latest, shard 3/12)	UNKNOWN STEP	2026-11-05T19:26:34.0663438Z ✖ ordinary JSON and empty-body controls match runtime bytes on loopback (5052.6995ms)
+core (windows-latest, shard 3/12)	UNKNOWN STEP	2026-11-05T19:26:34.0664791Z   Error: {"phase":"probe","fixture":"tool-go","exitCode":null,"signal":"SIGKILL","timedOut":true}
+core (windows-latest, shard 3/12)	UNKNOWN STEP	2026-11-05T19:26:34.0666355Z       at fixtureToolAvailable (file:///D:/a/local-api-workbench/local-api-workbench/tests/helpers/codegen-fixture-process.mjs:232:25)
+core (windows-latest, shard 3/12)	UNKNOWN STEP	2026-11-05T19:26:34.0668528Z       at TestContext.<anonymous> (file:///D:/a/local-api-workbench/local-api-workbench/tests/empty-json-export.test.mjs:154:11)
+core (windows-latest, shard 3/12)	UNKNOWN STEP	2026-11-05T19:26:34.0669840Z       at async Test.run (node:internal/test_runner/test:1409:7)
+core (windows-latest, shard 3/12)	UNKNOWN STEP	2026-11-05T19:26:34.0671212Z       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+core (windows-latest, shard 3/12)	UNKNOWN STEP	2026-11-05T19:26:34.0672448Z     receipt: { phase: 'probe', fixture: 'tool-go', exitCode: null, signal: 'SIGKILL', timedOut: true }
+core (windows-latest, shard 3/12)	UNKNOWN STEP	2026-11-05T19:26:34.0673327Z   }

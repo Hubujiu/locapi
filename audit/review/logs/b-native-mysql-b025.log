@@ -1,0 +1,4 @@
+Started isolated MySQL on a random loopback port
+mysql verifyNativeDatabaseFlow passed
+mysql verifyNativeImportHTTPFlow passed
+mysql verifyNativeDatabaseScopes passed

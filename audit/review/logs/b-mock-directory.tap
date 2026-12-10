@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: directory export preserves independent frozen HTTP steps, inert sources and responses through real execution, restore and restart
+ok 1 - directory export preserves independent frozen HTTP steps, inert sources and responses through real execution, restore and restart
+  ---
+  duration_ms: 8239.0899
+  type: 'test'
+  ...
+# Subtest: native directory export rejects unrepresentable execution semantics and response ambiguity without changing input
+ok 2 - native directory export rejects unrepresentable execution semantics and response ambiguity without changing input
+  ---
+  duration_ms: 11.4942
+  type: 'test'
+  ...
+# Subtest: native JSON response interchange retains empty bodies, delay, headers and inline schema without enabling assertions
+ok 3 - native JSON response interchange retains empty bodies, delay, headers and inline schema without enabling assertions
+  ---
+  duration_ms: 0.919
+  type: 'test'
+  ...
+# Subtest: response-only examples with duplicate status/media or reference aliases reject before emitting a partial document
+ok 4 - response-only examples with duplicate status/media or reference aliases reject before emitting a partial document
+  ---
+  duration_ms: 1.1862
+  type: 'test'
+  ...
+# Subtest: response media whitelist cannot be satisfied by inherited object properties
+ok 5 - response media whitelist cannot be satisfied by inherited object properties
+  ---
+  duration_ms: 1.3617
+  type: 'test'
+  ...
+# Subtest: native parameter schemas retain supported basic types and reject dropped constraints
+ok 6 - native parameter schemas retain supported basic types and reject dropped constraints
+  ---
+  duration_ms: 6.2262
+  type: 'test'
+  ...
+# Subtest: raw text uses the original plain body mode and retains explicit media
+ok 7 - raw text uses the original plain body mode and retains explicit media
+  ---
+  duration_ms: 0.9219
+  type: 'test'
+  ...
+# Subtest: frozen plan folders cannot resurrect removed active directories on native export roundtrip
+ok 8 - frozen plan folders cannot resurrect removed active directories on native export roundtrip
+  ---
+  duration_ms: 5.8807
+  type: 'test'
+  ...
+# Subtest: native definition exports reject resource trash instead of dropping recoverable state
+ok 9 - native definition exports reject resource trash instead of dropping recoverable state
+  ---
+  duration_ms: 0.6843
+  type: 'test'
+  ...
+# Subtest: HTTP native export rejects stale frozen folders without changing disk, while full backup preserves the plan
+ok 10 - HTTP native export rejects stale frozen folders without changing disk, while full backup preserves the plan
+  ---
+  duration_ms: 239.5559
+  type: 'test'
+  ...
+# Subtest: conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples
+ok 11 - conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples
+  ---
+  duration_ms: 3199.2575
+  type: 'test'
+  ...
+# Subtest: conditional Mock export rejects unsupported semantics atomically and never evaluates patterns or source scripts
+ok 12 - conditional Mock export rejects unsupported semantics atomically and never evaluates patterns or source scripts
+  ---
+  duration_ms: 8.3811
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9457.1364

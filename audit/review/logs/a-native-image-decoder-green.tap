@@ -1,0 +1,3 @@
+✓ bundled tests\workbench-fixture.tsx (2424169 B in 316.7 ms)
+✓ tests\workbench.test.tsx › offline document image insertion accepts decoded PNG bytes and refuses a truncated image with a valid header (2.4s)
+✓ 1 test: 1 passed, 0 failed (2.5s)

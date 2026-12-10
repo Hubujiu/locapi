@@ -1,0 +1,5 @@
+{
+  "registration": "253c74a21d7fdbadb2759bd79db5df76f5194484",
+  "reason": "All 9 initial native-shell sessions reported denied filename discovery and yielded clean candidate trees. Shell CLI also loaded host instructions despite disable settings.",
+  "method": "Fresh read-only model session per replicate. Operator lists OpenAPI filenames, includes only requested file contents, accepts JSON replacements, max 11 model turns and 48000 characters per requested file. All decisions are logged. Private CLI home and no tools. Same task, committees, probes, model pair, grading and prune rule."
+}

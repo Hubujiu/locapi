@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: MCP destructive tools require explicit boolean confirmation without replacing write grants
+ok 1 - MCP destructive tools require explicit boolean confirmation without replacing write grants
+  ---
+  duration_ms: 1019.8939
+  type: 'test'
+  ...
+# Subtest: official MCP SDK negotiates HTTP, discovers tools, respects grants and rejects revoked tokens
+ok 2 - official MCP SDK negotiates HTTP, discovers tools, respects grants and rejects revoked tokens
+  ---
+  duration_ms: 3503.819
+  type: 'test'
+  ...
+# Subtest: official MCP SDK stdio transport initializes a real subprocess with read-only project isolation
+ok 3 - official MCP SDK stdio transport initializes a real subprocess with read-only project isolation
+  ---
+  duration_ms: 788.6214
+  type: 'test'
+  ...
+# Subtest: DDL model inference reuses static column types and preserves notes without guessing API requiredness
+ok 4 - DDL model inference reuses static column types and preserves notes without guessing API requiredness
+  ---
+  duration_ms: 2.431
+  type: 'test'
+  ...
+# Subtest: DDL model enums retain punctuation and incompatible defaults never become invalid examples
+ok 5 - DDL model enums retain punctuation and incompatible defaults never become invalid examples
+  ---
+  duration_ms: 0.9922
+  type: 'test'
+  ...
+# Subtest: DDL model preview rejects ambiguity and unsupported inputs before creating a schema
+ok 6 - DDL model preview rejects ambiguity and unsupported inputs before creating a schema
+  ---
+  duration_ms: 0.2935
+  type: 'test'
+  ...
+# Subtest: editing an imported model preserves its identity and folder and updates its linked component
+ok 7 - editing an imported model preserves its identity and folder and updates its linked component
+  ---
+  duration_ms: 2.4388
+  type: 'test'
+  ...
+# Subtest: invalid model edits are atomic and new models can explicitly select a valid folder
+ok 8 - invalid model edits are atomic and new models can explicitly select a valid folder
+  ---
+  duration_ms: 0.3976
+  type: 'test'
+  ...
+# Subtest: duplicate model names are rejected atomically while editing the same model remains valid
+ok 9 - duplicate model names are rejected atomically while editing the same model remains valid
+  ---
+  duration_ms: 0.3334
+  type: 'test'
+  ...
+# Subtest: XML model inference shares the explicit JSON mapping without guessing text types
+ok 10 - XML model inference shares the explicit JSON mapping without guessing text types
+  ---
+  duration_ms: 4.2619
+  type: 'test'
+  ...
+# Subtest: XML model inference rejects DTD entities malformed and mixed-content input before draft mutation
+ok 11 - XML model inference rejects DTD entities malformed and mixed-content input before draft mutation
+  ---
+  duration_ms: 1.8946
+  type: 'test'
+  ...
+# Subtest: native browser XML error documents are rejected across Gecko and WebKit namespaces
+ok 12 - native browser XML error documents are rejected across Gecko and WebKit namespaces
+  ---
+  duration_ms: 0.6321
+  type: 'test'
+  ...
+# Subtest: MySQL UI validates raw decimal spelling before number coercion
+ok 13 - MySQL UI validates raw decimal spelling before number coercion
+  ---
+  duration_ms: 0.9166
+  type: 'test'
+  ...
+# Subtest: MySQL UI preserves blank, zero, whitespace and decimal compatibility
+ok 14 - MySQL UI preserves blank, zero, whitespace and decimal compatibility
+  ---
+  duration_ms: 0.1405
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5312.3488

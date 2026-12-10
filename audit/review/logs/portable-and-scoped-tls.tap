@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: custom CA works without disabling TLS verification
+ok 1 - custom CA works without disabling TLS verification
+  ---
+  duration_ms: 39.6755
+  type: 'test'
+  ...
+# Subtest: HTTP proxy receives absolute URL and separate proxy authorization
+ok 2 - HTTP proxy receives absolute URL and separate proxy authorization
+  ---
+  duration_ms: 8.5932
+  type: 'test'
+  ...
+# Subtest: HTTPS proxy CONNECT keeps target TLS validation and does not forward proxy credentials
+ok 3 - HTTPS proxy CONNECT keeps target TLS validation and does not forward proxy credentials
+  ---
+  duration_ms: 14.4504
+  type: 'test'
+  ...
+# Subtest: HTTPS proxy CONNECT includes port 443 when target URL uses its default
+ok 4 - HTTPS proxy CONNECT includes port 443 when target URL uses its default
+  ---
+  duration_ms: 4.2168
+  type: 'test'
+  ...
+# Subtest: HTTP1 forward requests use the HTTPS proxy CA rather than the origin CA
+ok 5 - HTTP1 forward requests use the HTTPS proxy CA rather than the origin CA
+  ---
+  duration_ms: 11.9477
+  type: 'test'
+  ...
+# Subtest: Windows package inspection rejects an external junction as an ordinary user
+ok 6 - Windows package inspection rejects an external junction as an ordinary user
+  ---
+  duration_ms: 8.8363
+  type: 'test'
+  ...
+# Subtest: relative production bin links survive copy and relocation without their source tree
+ok 7 - relative production bin links survive copy and relocation without their source tree # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 2.6529
+  type: 'test'
+  ...
+# Subtest: all fourteen framework link shapes resolve without following aliases
+ok 8 - all fourteen framework link shapes resolve without following aliases # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 2.0615
+  type: 'test'
+  ...
+# Subtest: distribution notices match the installed OAuth and Markdown dependencies
+ok 9 - distribution notices match the installed OAuth and Markdown dependencies
+  ---
+  duration_ms: 10.3315
+  type: 'test'
+  ...
+# Subtest: portable manifest retains hidden files and ordinary Windows bin shims
+ok 10 - portable manifest retains hidden files and ordinary Windows bin shims
+  ---
+  duration_ms: 46.1427
+  type: 'test'
+  ...
+# Subtest: final package verification rejects omitted hidden files, changed bytes and extra members
+ok 11 - final package verification rejects omitted hidden files, changed bytes and extra members
+  ---
+  duration_ms: 67.0497
+  type: 'test'
+  ...
+# Subtest: final verification CLI fails closed on incomplete staged package without launching it
+ok 12 - final verification CLI fails closed on incomplete staged package without launching it
+  ---
+  duration_ms: 447.2412
+  type: 'test'
+  ...
+# Subtest: manifest link-target changes cannot hide behind identical file bytes
+ok 13 - manifest link-target changes cannot hide behind identical file bytes # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 2.1698
+  type: 'test'
+  ...
+# Subtest: absolute links and lexical or intermediate escapes fail without following targets
+ok 14 - absolute links and lexical or intermediate escapes fail without following targets # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 1.6564
+  type: 'test'
+  ...
+# Subtest: dangling, cyclic, excessive chains and non-directory components fail closed
+ok 15 - dangling, cyclic, excessive chains and non-directory components fail closed # SKIP This Windows account cannot create relative symbolic links
+  ---
+  duration_ms: 1.6297
+  type: 'test'
+  ...
+# Subtest: build validates before chmod/signing and manifest hashing; hidden upload remains dist-only
+ok 16 - build validates before chmod/signing and manifest hashing; hidden upload remains dist-only
+  ---
+  duration_ms: 2.496
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 5
+# todo 0
+# duration_ms 874.8064

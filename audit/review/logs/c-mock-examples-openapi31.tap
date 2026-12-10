@@ -1,0 +1,29 @@
+✔ Mock examples preserve explicit empty bodies, literal headers and delay instead of inventing JSON (1.3476ms)
+✔ Mock example final responses reject informational status, malformed values and transport-header overrides (0.4347ms)
+✔ example edits preserve metadata and validate all changes before replacing an example (7.1349ms)
+✔ shared literal header validation agrees with the HTTP engine for allowed values (19.9892ms)
+✔ Mock sends exact example bodies and headers over HTTP and suppresses bodies for 204/205/304 (1185.8897ms)
+✔ explicit Mock example selection never silently returns a different or invented response (0.8088ms)
+✔ explicit example selection bypasses conditional rules but ordinary Mock retains rule priority (0.184ms)
+✔ Mock debug targets preserve unrelated query values and do not mutate source rows (1.4692ms)
+✔ non-null JSON constants export as equivalent singleton enums (117.3512ms)
+✔ constant and existing enum/allOf remain an intersection, including impossible schemas (42.1729ms)
+✔ numeric exclusive bounds preserve the stricter inclusive or exclusive constraint (83.8433ms)
+✔ bound intersections agree at negative, fractional, zero, and extreme finite boundaries (533.1032ms)
+✔ nested const/bounds support positive/negative composition, items and additional properties (49.3496ms)
+✔ reference siblings keep constant and bounds constraints as Schema Object conjunctions (11.9607ms)
+✔ all OpenAPI Schema positions convert while schema-looking data stays opaque (0.8232ms)
+✔ imported OpenAPI 3.1 request schemas can export and reimport without value-set changes (15.866ms)
+✔ workflow fixture preserves referenced components, parameter and response constraints through pure project roundtrip (5.5158ms)
+✔ existing OpenAPI 3.0 boolean exclusivity stays unchanged (0.497ms)
+✔ null constants and unrelated unsupported dialect constructs still reject (0.6396ms)
+✔ new conversions reject nonfinite numbers and malformed companion bounds (0.9629ms)
+✔ constant literal traversal retains existing depth/node bounds (29.0487ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2814.5494

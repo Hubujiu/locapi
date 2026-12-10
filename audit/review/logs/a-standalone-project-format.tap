@@ -1,0 +1,24 @@
+✔ native HTTP samples and empty groups preserve API ownership, current order and identity graphs in both formats twice (37.9927ms)
+✔ sample export rejects unrepresentable live API reinheritance and incomplete or unsupported graphs without mutation (53.0427ms)
+✔ same native sample IDs in distinct source namespaces and explicit current sort remain distinct (37.6523ms)
+✔ sample definition interchange is zero-network and frozen cases execute unchanged after live edits, backup and restart (1536.3656ms)
+✔ explicit service binding in a case resolves in each selected environment despite snapshot flags (21.3323ms)
+✔ flat modern samples become independent cases linked to imported APIs (7.8194ms)
+✔ imported root samples preserve selected-environment service addresses and folder scripts without executing origin API tasks (1657.2276ms)
+✔ unsupported or conflicting samples reject the whole import before mutation (5.9067ms)
+✔ HTTP import, restart, explicit case execution and local restore preserve sample linkage (753.5204ms)
+✔ sample array and record accessors are rejected without invocation (0.7407ms)
+✔ sample groups preserve hierarchy and grouped requests include API ancestry while roots do not (771.3502ms)
+✔ empty sample groups survive import and invalid group graphs or collisions are atomic (2.3611ms)
+✔ split project files isolate API diffs and recover an interrupted transaction (68.4209ms)
+✔ Store migrates legacy files on save while keeping the original backup (118.6992ms)
+✔ external Git-style API edits are read and cannot be overwritten by a stale UI save (177.9849ms)
+✔ offline Git clone reopens a Workbench project and restores an API without importing runtime history (1060.868ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3875.9528

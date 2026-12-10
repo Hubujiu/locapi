@@ -1,0 +1,262 @@
+TAP version 13
+# Subtest: SQLite diagnostic codes reject arbitrary error content
+ok 1 - SQLite diagnostic codes reject arbitrary error content
+  ---
+  duration_ms: 0.8351
+  type: 'test'
+  ...
+# Subtest: status-only IPC is not a completed result and actual worker errors remain redacted
+ok 2 - status-only IPC is not a completed result and actual worker errors remain redacted
+  ---
+  duration_ms: 214.9109
+  type: 'test'
+  ...
+# Subtest: SQLite startup without readiness retains hard deadline and never retries writes
+ok 3 - SQLite startup without readiness retains hard deadline and never retries writes
+  ---
+  duration_ms: 2025.2905
+  type: 'test'
+  ...
+# Subtest: SQLite completion IPC followed by hung process retains hard deadline and never retries writes
+ok 4 - SQLite completion IPC followed by hung process retains hard deadline and never retries writes
+  ---
+  duration_ms: 2028.4185
+  type: 'test'
+  ...
+# Subtest: SQLite completed worker plus successful process close returns result and serialization failures expose code only
+ok 5 - SQLite completed worker plus successful process close returns result and serialization failures expose code only
+  ---
+  duration_ms: 99.3267
+  type: 'test'
+  ...
+# Subtest: public SQLite diagnostics reconstruct only bounded known fields
+ok 6 - public SQLite diagnostics reconstruct only bounded known fields
+  ---
+  duration_ms: 0.4686
+  type: 'test'
+  ...
+# Subtest: SQLite operation-only worker exit cannot acknowledge a write (smuggled=false)
+ok 7 - SQLite operation-only worker exit cannot acknowledge a write (smuggled=false)
+  ---
+  duration_ms: 94.8319
+  type: 'test'
+  ...
+# Subtest: SQLite operation-only worker exit cannot acknowledge a write (smuggled=true)
+ok 8 - SQLite operation-only worker exit cannot acknowledge a write (smuggled=true)
+  ---
+  duration_ms: 90.8456
+  type: 'test'
+  ...
+# Subtest: SQLite supervisor progress rejects secrets, replayed stages and overflow without result fallthrough
+ok 9 - SQLite supervisor progress rejects secrets, replayed stages and overflow without result fallthrough
+  ---
+  duration_ms: 94.2079
+  type: 'test'
+  ...
+# Subtest: SQLite host progress rejects secrets, replayed stages and overflow without result fallthrough
+ok 10 - SQLite host progress rejects secrets, replayed stages and overflow without result fallthrough
+  ---
+  duration_ms: 59.5213
+  type: 'test'
+  ...
+# Subtest: SQLite commit-stage followed by hung worker keeps deadline and one execution
+ok 11 - SQLite commit-stage followed by hung worker keeps deadline and one execution
+  ---
+  duration_ms: 2020.1107
+  type: 'test'
+  ...
+# Subtest: SQLite real execution worker preserves invalid-mode error envelope
+ok 12 - SQLite real execution worker preserves invalid-mode error envelope
+  ---
+  duration_ms: 208.6411
+  type: 'test'
+  ...
+# Subtest: SQLite execution worker diagnostic IPC failure preserves fake database result and error
+ok 13 - SQLite execution worker diagnostic IPC failure preserves fake database result and error
+  ---
+  duration_ms: 192.8168
+  type: 'test'
+  ...
+# Subtest: SQLite supervisor diagnostic exhaustion cannot suppress a later real result envelope
+ok 14 - SQLite supervisor diagnostic exhaustion cannot suppress a later real result envelope
+  ---
+  duration_ms: 99.8084
+  type: 'test'
+  ...
+# Subtest: SQLite host diagnostic exhaustion cannot suppress a later real result envelope
+ok 15 - SQLite host diagnostic exhaustion cannot suppress a later real result envelope
+  ---
+  duration_ms: 65.8181
+  type: 'test'
+  ...
+# Subtest: authenticated HTTP preserves unknown-write protection and exposes only redacted stage evidence
+ok 16 - authenticated HTTP preserves unknown-write protection and exposes only redacted stage evidence
+  ---
+  duration_ms: 2916.8957
+  type: 'test'
+  ...
+# Subtest: SQLite progress accepts the fixed success path with independent copies
+ok 17 - SQLite progress accepts the fixed success path with independent copies
+  ---
+  duration_ms: 1.4875
+  type: 'test'
+  ...
+# Subtest: SQLite progress accepts rollback only before commit acknowledgement
+ok 18 - SQLite progress accepts rollback only before commit acknowledgement
+  ---
+  duration_ms: 0.2188
+  type: 'test'
+  ...
+# Subtest: SQLite progress permits missing observations but not duplicates or reversal
+ok 19 - SQLite progress permits missing observations but not duplicates or reversal
+  ---
+  duration_ms: 0.135
+  type: 'test'
+  ...
+# Subtest: SQLite progress caps all attempts and never resumes after overflow
+ok 20 - SQLite progress caps all attempts and never resumes after overflow
+  ---
+  duration_ms: 0.1345
+  type: 'test'
+  ...
+# Subtest: SQLite progress requires exactly three own data properties
+ok 21 - SQLite progress requires exactly three own data properties
+  ---
+  duration_ms: 0.1863
+  type: 'test'
+  ...
+# Subtest: SQLite progress never invokes accessors, proxy traps or conversion hooks
+ok 22 - SQLite progress never invokes accessors, proxy traps or conversion hooks
+  ---
+  duration_ms: 0.1671
+  type: 'test'
+  ...
+# Subtest: SQLite progress integer time boundaries and malformed stages are bounded
+ok 23 - SQLite progress integer time boundaries and malformed stages are bounded
+  ---
+  duration_ms: 0.1632
+  type: 'test'
+  ...
+# Subtest: SQLite progress public reconstruction never changes unknown-write status
+ok 24 - SQLite progress public reconstruction never changes unknown-write status
+  ---
+  duration_ms: 0.3405
+  type: 'test'
+  ...
+# Subtest: SQLite phase suffix retains bounded operation evidence and original error
+ok 25 - SQLite phase suffix retains bounded operation evidence and original error
+  ---
+  duration_ms: 0.7749
+  type: 'test'
+  ...
+# Subtest: SQLite throwing operation observer cannot change commit or rollback outcomes
+ok 26 - SQLite throwing operation observer cannot change commit or rollback outcomes
+  ---
+  duration_ms: 47.6724
+  type: 'test'
+  ...
+# Subtest: phase diagnostics preserve successful sync and async values with one callback
+ok 27 - phase diagnostics preserve successful sync and async values with one callback
+  ---
+  duration_ms: 0.8507
+  type: 'test'
+  ...
+# Subtest: independent-write rejection retains identity, code, stack, cause and valid evidence
+ok 28 - independent-write rejection retains identity, code, stack, cause and valid evidence
+  ---
+  duration_ms: 1.5711
+  type: 'test'
+  ...
+# Subtest: sync assertion failures retain assertion fields and receive phase only
+ok 29 - sync assertion failures retain assertion fields and receive phase only
+  ---
+  duration_ms: 0.7544
+  type: 'test'
+  ...
+# Subtest: error and diagnostic accessors are never invoked, including lazy stack
+ok 30 - error and diagnostic accessors are never invoked, including lazy stack
+  ---
+  duration_ms: 0.4697
+  type: 'test'
+  ...
+# Subtest: proxies and revoked proxies are skipped without any trap
+ok 31 - proxies and revoked proxies are skipped without any trap
+  ---
+  duration_ms: 0.3387
+  type: 'test'
+  ...
+# Subtest: cycles, unknown keys, secrets, huge values and coercion hooks cannot enter suffix
+ok 32 - cycles, unknown keys, secrets, huge values and coercion hooks cannot enter suffix
+  ---
+  duration_ms: 0.8411
+  type: 'test'
+  ...
+# Subtest: numeric boundaries are bounded and unknown enum values are redacted
+ok 33 - numeric boundaries are bounded and unknown enum values are redacted
+  ---
+  duration_ms: 0.5533
+  type: 'test'
+  ...
+# Subtest: even an inherited toJSON hook is not invoked for the safe suffix
+ok 34 - even an inherited toJSON hook is not invoked for the safe suffix
+  ---
+  duration_ms: 0.2073
+  type: 'test'
+  ...
+# Subtest: unsupported and frozen errors retain their original throw without mutation
+ok 35 - unsupported and frozen errors retain their original throw without mutation
+  ---
+  duration_ms: 0.4081
+  type: 'test'
+  ...
+# Subtest: only fixed phase labels can be appended
+ok 36 - only fixed phase labels can be appended
+  ---
+  duration_ms: 0.2432
+  type: 'test'
+  ...
+# Subtest: Node TAP exposes phase and redacted evidence for a tiny fake rejection
+ok 37 - Node TAP exposes phase and redacted evidence for a tiny fake rejection
+  ---
+  duration_ms: 60.7528
+  type: 'test'
+  ...
+# Subtest: trigger-write unknown outcome with diagnostic 1000 still fails the original /1000/ assertion
+ok 38 - trigger-write unknown outcome with diagnostic 1000 still fails the original /1000/ assertion
+  ---
+  duration_ms: 2.3572
+  type: 'test'
+  ...
+# Subtest: expected trigger limit rejection passes unchanged and later operations run once in order
+ok 39 - expected trigger limit rejection passes unchanged and later operations run once in order
+  ---
+  duration_ms: 0.3087
+  type: 'test'
+  ...
+# Subtest: unexpected mutation success still fails without reporting or retrying the operation
+ok 40 - unexpected mutation success still fails without reporting or retrying the operation
+  ---
+  duration_ms: 0.2259
+  type: 'test'
+  ...
+# Subtest: a throwing reporter retains the original unknown error and all original properties
+ok 41 - a throwing reporter retains the original unknown error and all original properties
+  ---
+  duration_ms: 0.2962
+  type: 'test'
+  ...
+# Subtest: report-only diagnostics do not invoke getters and work with a frozen original error
+ok 42 - report-only diagnostics do not invoke getters and work with a frozen original error
+  ---
+  duration_ms: 0.2998
+  type: 'test'
+  ...
+1..42
+# tests 42
+# suites 0
+# pass 42
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10312.806

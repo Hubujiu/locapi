@@ -1,0 +1,39 @@
+✔ HTTP gRPC bidi reads a real challenge, sends once and deduplicates half-close without reconnect (649.1895ms)
+✔ HTTP gRPC DELETE revokes owner and drains terminal evidence before returning (423.4746ms)
+✔ HTTP gRPC authorization reduction cancels the live call without sending or restarting (464.3422ms)
+✔ HTTP gRPC archive cancels only the revoked project and preserves another bidi stream (671.9875ms)
+✔ HTTP MCP gRPC uses the existing five-slot owner pool and refuses non-bidi definitions (1208.9887ms)
+✔ HTTP gRPC uncertain persistence stays unknown and repeated cancel never retries storage or network (286.2652ms)
+✔ official stdio SDK without execute grant does not expose or execute interactive gRPC tools (1037.62ms)
+✔ HTTP gRPC host shutdown cancels its stream and waits for the original save without replay (385.8105ms)
+✔ metadata preserves raw inert expressions, trims only destination names and stays post-only (1189.1849ms)
+✔ metadata reads current captured facade without body or public readers and preserves scalar types (6758.9236ms)
+✔ metadata rejects absent unsafe and oversized values without invoking accessors (11452.2421ms)
+✔ metadata snapshots once per task before setters and preserves trimmed name collisions (2.0475ms)
+✔ request picks are pre-only with independent response phase guard and inert disabled provenance (434.0681ms)
+✔ request snapshots precede custom scripts, remain isolated and preserve scoped scalar values (770.8846ms)
+✔ request source errors stay deferred to their task and unrelated unsupported sources are not parsed (3374.0288ms)
+✔ request Header rejects missing ambiguous invalid and unsupported values without getter coercion (2238.1283ms)
+✔ request Body supports unique enabled text forms and strict JSON values with bounded depth before parse (6341.6092ms)
+✔ request snapshot arrays reject holes masked by extra keys and array-prototype impostors (0.7669ms)
+✔ schema-only native responses round trip with models and explicit empty examples through JSON, directory, persistence and restore (1008.3538ms)
+✔ definition-only output never invents body bytes and preserves supported media (0.531ms)
+✔ unrepresentable response definitions and combined over-budget records reject without mutation (1.3783ms)
+✔ owner JSON and directory export expose schema-only definitions without changing persisted examples (415.196ms)
+✔ OAuth1 policy real owner shared/own signing, frozen live edits, backup/restart, canonical SDK and CLI keep exact wire intent (2855.5423ms)
+✔ OAuth1 static-policy owner save/import/restore/plan/execute rejection is atomic before any wire request (1086.9547ms)
+✔ OAuth1 policy owner cancellation preserves one signed request and stops the later plan step (253.9863ms)
+✔ OAuth1 RSA matches an independently signed PKCS1v15 golden fixture (3.7759ms)
+✔ OAuth1 RSA requires inline RSA private keys and handles encrypted PEM without file reads (4.1526ms)
+✔ the RSA signer measures the inline PEM limit in UTF-8 bytes (1.3352ms)
+✔ real HTTP OAuth1 RSA signature validates independently against received query and form (20.3569ms)
+✔ Postman RSA import retains only explicit inline key material (2.8761ms)
+✔ OAuth1 accepts both ordinary RSA PEM encodings and rejects a restricted RSA-PSS signing key (8.4489ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47767.0516

@@ -1,0 +1,46 @@
+Historical design-qa run and artifact availability
+39100470579	ad4587cab116987afe4df52f18d4e3ea6ae2efe8	1	success
+currently listed: 0
+Browser job 117595525053
+372:2026-10-18T05:26:00.1072074Z UI_SMOKE_PASS
+397:2026-10-18T05:26:03.1518836Z SHA256 digest of uploaded artifact zip is 44ce12666578eb58a9681e7d1df390371bdd573a37bce4518c81f2e48b7f26e0
+399:2026-10-18T05:26:03.4364356Z Artifact ui-evidence.zip successfully finalized. Artifact ID 12125919386
+39113795792	eb2935b9e5031e44cbc7f91b416072a6a74b3a5e	1	success
+currently listed: 0
+Browser job 117635285360
+372:2026-10-18T09:03:34.3819783Z UI_SMOKE_PASS
+396:2026-10-18T09:03:36.2071159Z SHA256 digest of uploaded artifact zip is b15b9f599d7bfe08f63a6520c97562b2b123476b90ea9793a109d1ef473524cc
+398:2026-10-18T09:03:36.4300855Z Artifact ui-evidence.zip successfully finalized. Artifact ID 12130919825
+39115885319	946f5d95ed36cd52568fc57c7ce5b7bf708d21a8	1	success
+currently listed: 0
+Browser job 117641458565
+372:2026-10-18T09:35:41.9758335Z UI_SMOKE_PASS
+397:2026-10-18T09:35:43.9344326Z SHA256 digest of uploaded artifact zip is 18e5d6b76438af205a5f620afeb03ebd987bc34e7bac3b813f4cb6777500175e
+399:2026-10-18T09:35:44.1775833Z Artifact ui-evidence.zip successfully finalized. Artifact ID 12132740651
+39119424829	b131877c20487b89812102b9125e3cf7e2bad66d	1	success
+currently listed: 0
+Browser job 117651791811
+378:2026-10-18T10:29:55.7908548Z UI_SMOKE_PASS
+403:2026-10-18T10:29:57.9149745Z SHA256 digest of uploaded artifact zip is 5efcd639d8ac43515a935f65bc174e2e0c3e95f0bd723742f19388c55374bd36
+405:2026-10-18T10:29:58.1650513Z Artifact ui-evidence.zip successfully finalized. Artifact ID 12133252896
+39120343402	c222710a85200b9e08fcfae7bbc2c5b5bebe6571	1	success
+currently listed: 0
+Browser job 117654497708
+378:2026-10-18T10:43:56.8133433Z UI_SMOKE_PASS
+403:2026-10-18T10:43:59.6727582Z SHA256 digest of uploaded artifact zip is 030a3bd5a9ec283a54c32705d936b4831a1b06f8d3de7c8b4d74eef104710fef
+405:2026-10-18T10:43:59.9400709Z Artifact ui-evidence.zip successfully finalized. Artifact ID 12133464973
+39138963665	f287e7287ddb2e510f243809b80a61838c9bd6b5	1	success
+currently listed: 0
+Browser job 117709217435
+378:2026-10-18T15:07:00.9112039Z UI_SMOKE_PASS
+403:2026-10-18T15:07:03.1992001Z SHA256 digest of uploaded artifact zip is bd80a041532e5442f222c3fe8f84b38b3d8ff5361b396c39fc8fc803ab79e44c
+405:2026-10-18T15:07:03.4269078Z Artifact ui-evidence.zip successfully finalized. Artifact ID 12139859472
+39113570716	Validate Local API	failure
+gh: No commit found for SHA: 522faff8985a6966ec87e4fff3f270953102e4e7 (HTTP 422)
+{"message":"No commit found for SHA: 522faff8985a6966ec87e4fff3f270953102e4e7","documentation_url":"https://docs.github.com/rest/commits/commits#get-a-commit","status":"422"}
+Current official public light image (1328, 875) 7edf654fbe4473bd1abf99e4fc8184720986a9a9054b0aea7b2b92b848a5de29
+117634630526	failure
+484:2026-10-18T09:00:13.9888924Z SHA256 digest of uploaded artifact zip is e48b516a16c13d2a5f89612c1cb056b1d904e66e11979989de5964d34f9fafc1
+486:2026-10-18T09:00:14.2215316Z Artifact ui-evidence.zip successfully finalized. Artifact ID 12130943185
+487:2026-10-18T09:00:14.2216207Z Artifact ui-evidence has been successfully uploaded! Final size is 3146432 bytes. Artifact ID is 12130943185
+488:2026-10-18T09:00:14.2221872Z Artifact download URL: https://github.com/Hubujiu/local-api-workbench/actions/runs/39113570716/artifacts/12130943185

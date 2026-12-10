@@ -224,6 +224,8 @@ export function ProjectEnvironment(p: { w: Workspace }) {
       });
   }
   async function remove(key: string, service = false) {
+    if (service && w.project()?.settings?.defaultServerId === key)
+      throw Error("默认服务不能删除，请清空环境地址");
     if (!service && envs().length < 2) throw Error("至少保留一个环境");
     const stamp = dataStamp();
     const reply = await confirmDialog.show({

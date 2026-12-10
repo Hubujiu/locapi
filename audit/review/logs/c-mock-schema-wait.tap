@@ -1,0 +1,160 @@
+TAP version 13
+# Subtest: visual and OpenAPI response content schemas drive automatic Mock without fabricated examples
+ok 1 - visual and OpenAPI response content schemas drive automatic Mock without fabricated examples
+  ---
+  duration_ms: 15.3522
+  type: 'test'
+  ...
+# Subtest: response schema media selection supports JSON suffixes, prefers application/json and rejects unsatisfiable or non-JSON schemas
+ok 2 - response schema media selection supports JSON suffixes, prefers application/json and rejects unsatisfiable or non-JSON schemas
+  ---
+  duration_ms: 0.5287
+  type: 'test'
+  ...
+# Subtest: explicit JSON falsy examples remain authoritative, while absent and wildcard-status examples are not invented as 200
+ok 3 - explicit JSON falsy examples remain authoritative, while absent and wildcard-status examples are not invented as 200
+  ---
+  duration_ms: 4.0642
+  type: 'test'
+  ...
+# Subtest: imported schema-only responses are generated over actual HTTP with their status and JSON media type
+ok 4 - imported schema-only responses are generated over actual HTTP with their status and JSON media type
+  ---
+  duration_ms: 780.7401
+  type: 'test'
+  ...
+# Subtest: OpenAPI export keeps named examples exclusive and literal text media literal
+ok 5 - OpenAPI export keeps named examples exclusive and literal text media literal
+  ---
+  duration_ms: 1.8024
+  type: 'test'
+  ...
+# Subtest: invalid media keys cannot reach inherited object properties during export
+ok 6 - invalid media keys cannot reach inherited object properties during export
+  ---
+  duration_ms: 0.8504
+  type: 'test'
+  ...
+# Subtest: native wait accepts bounded integer durations and inert disabled scalars without coercion
+ok 7 - native wait accepts bounded integer durations and inert disabled scalars without coercion
+  ---
+  duration_ms: 2.7588
+  type: 'test'
+  ...
+# Subtest: zero wait is synchronous and does not allocate a timer or yield to queued microtasks
+ok 8 - zero wait is synchronous and does not allocate a timer or yield to queued microtasks
+  ---
+  duration_ms: 546.9533
+  type: 'test'
+  ...
+# Subtest: real inherited pre and post waits order HTTP, persist frozen tasks, and survive restore/restart
+ok 9 - real inherited pre and post waits order HTTP, persist frozen tasks, and survive restore/restart
+  ---
+  duration_ms: 6850.228
+  type: 'test'
+  ...
+# Subtest: raw native waits resist Number Promise timer and Date tampering using server monotonic ordering
+ok 10 - raw native waits resist Number Promise timer and Date tampering using server monotonic ordering
+  ---
+  duration_ms: 2113.5848
+  type: 'test'
+  ...
+# Subtest: completion and unchanged timer quotas reject early return caught failure and guessed cancellation
+ok 11 - completion and unchanged timer quotas reject early return caught failure and guessed cancellation
+  ---
+  duration_ms: 7565.9029
+  type: 'test'
+  ...
+# Subtest: native wait validation is atomic after inheritance and no disabled data is coerced or interpolated
+ok 12 - native wait validation is atomic after inheritance and no disabled data is coerced or interpolated
+  ---
+  duration_ms: 489.0376
+  type: 'test'
+  ...
+# Subtest: real HTTP cancellation during pre and post waits preserves only committed scopes and independent projects
+ok 13 - real HTTP cancellation during pre and post waits preserves only committed scopes and independent projects
+  ---
+  duration_ms: 3073.8569
+  type: 'test'
+  ...
+# Subtest: wait-only stage failure keeps ordinary plan continuation while enabled pick retains strict stop
+ok 14 - wait-only stage failure keeps ordinary plan continuation while enabled pick retains strict stop
+  ---
+  duration_ms: 1178.4046
+  type: 'test'
+  ...
+# Subtest: literal identifier-shaped annotations do not prevent deleting a schema property
+ok 15 - literal identifier-shaped annotations do not prevent deleting a schema property
+  ---
+  duration_ms: 3.7124
+  type: 'test'
+  ...
+# Subtest: identifier-shaped property names are not schema identifiers
+ok 16 - identifier-shaped property names are not schema identifiers
+  ---
+  duration_ms: 0.412
+  type: 'test'
+  ...
+# Subtest: actual identifiers in typed schema positions still block deletion atomically
+ok 17 - actual identifiers in typed schema positions still block deletion atomically
+  ---
+  duration_ms: 4.1394
+  type: 'test'
+  ...
+# Subtest: visual schema edits preserve nested constraints and typed false zero null examples
+ok 18 - visual schema edits preserve nested constraints and typed false zero null examples
+  ---
+  duration_ms: 2.9727
+  type: 'test'
+  ...
+# Subtest: visual schema add remove are atomic and reject dangling local references and duplicate keys
+ok 19 - visual schema add remove are atomic and reject dangling local references and duplicate keys
+  ---
+  duration_ms: 1.3779
+  type: 'test'
+  ...
+# Subtest: visual response definitions retain media examples headers and unrelated responses
+ok 20 - visual response definitions retain media examples headers and unrelated responses
+  ---
+  duration_ms: 1.001
+  type: 'test'
+  ...
+# Subtest: visual constraint edits preserve advanced keywords and validate atomically
+ok 21 - visual constraint edits preserve advanced keywords and validate atomically
+  ---
+  duration_ms: 0.9605
+  type: 'test'
+  ...
+# Subtest: literal reference-shaped examples do not block field edits while nested schema references still do
+ok 22 - literal reference-shaped examples do not block field edits while nested schema references still do
+  ---
+  duration_ms: 0.5479
+  type: 'test'
+  ...
+# Subtest: visual local schema references resolve schema positions and preserve siblings atomically
+ok 23 - visual local schema references resolve schema positions and preserve siblings atomically
+  ---
+  duration_ms: 1.8522
+  type: 'test'
+  ...
+# Subtest: response schema copy refuses an existing Content-Type without mutating either format
+ok 24 - response schema copy refuses an existing Content-Type without mutating either format
+  ---
+  duration_ms: 0.5978
+  type: 'test'
+  ...
+# Subtest: response settings never synthesize media or mutate unrelated responses
+ok 25 - response settings never synthesize media or mutate unrelated responses
+  ---
+  duration_ms: 0.4906
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23117.3818

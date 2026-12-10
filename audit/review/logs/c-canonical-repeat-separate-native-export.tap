@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: three catalogues and values survive typed repeat dispatch and backup without implying native repeat export support
+ok 1 - three catalogues and values survive typed repeat dispatch and backup without implying native repeat export support
+  ---
+  duration_ms: 27.9911
+  type: 'test'
+  ...
+# Subtest: unknown disabled repeat descendants reject before dispatch, binding or CLI grant input with all three catalogues unchanged
+ok 2 - unknown disabled repeat descendants reject before dispatch, binding or CLI grant input with all three catalogues unchanged
+  ---
+  duration_ms: 10.8325
+  type: 'test'
+  ...
+# Subtest: valid empty-attribute HTTP snapshots and all three catalogues roundtrip the native directory twice, invalid type never becomes HTTP
+ok 3 - valid empty-attribute HTTP snapshots and all three catalogues roundtrip the native directory twice, invalid type never becomes HTTP
+  ---
+  duration_ms: 33.7574
+  type: 'test'
+  ...
+# Subtest: typed restore preflight keeps three catalogue data and historical getter boundaries intact
+ok 4 - typed restore preflight keeps three catalogue data and historical getter boundaries intact
+  ---
+  duration_ms: 1.754
+  type: 'test'
+  ...
+# Subtest: combined catalogue snapshots retain OAuth admission diagnostics and never invoke disabled auth getters
+ok 5 - combined catalogue snapshots retain OAuth admission diagnostics and never invoke disabled auth getters
+  ---
+  duration_ms: 2.4528
+  type: 'test'
+  ...
+# Subtest: combined catalogue plans preserve type-before-payload and prototype-before-OAuth rejection ordering
+ok 6 - combined catalogue plans preserve type-before-payload and prototype-before-OAuth rejection ordering
+  ---
+  duration_ms: 1.5098
+  type: 'test'
+  ...
+# Subtest: repeat BEFORE Header/JSON5 picks retain strict stop through official http SDK, CLI and restored restart
+ok 7 - repeat BEFORE Header/JSON5 picks retain strict stop through official http SDK, CLI and restored restart
+  ---
+  duration_ms: 6740.1365
+  type: 'test'
+  ...
+# Subtest: repeat BEFORE Header/JSON5 picks retain strict stop through official stdio SDK, CLI and restored restart
+ok 8 - repeat BEFORE Header/JSON5 picks retain strict stop through official stdio SDK, CLI and restored restart
+  ---
+  duration_ms: 6858.0206
+  type: 'test'
+  ...
+# Subtest: single-level: owner and official SDK HTTP/stdio retain repeat graphs, frozen definitions and project isolation through backup/restart and CLI
+ok 9 - single-level: owner and official SDK HTTP/stdio retain repeat graphs, frozen definitions and project isolation through backup/restart and CLI
+  ---
+  duration_ms: 4209.377
+  type: 'test'
+  ...
+# Subtest: single-level: repeat completed wire evidence survives real generic and post-journal save failures without replay
+    # Subtest: generic
+    ok 1 - generic
+      ---
+      duration_ms: 434.5703
+      type: 'test'
+      ...
+    # Subtest: unknown
+    ok 2 - unknown
+      ---
+      duration_ms: 536.0157
+      type: 'test'
+      ...
+    1..2
+ok 10 - single-level: repeat completed wire evidence survives real generic and post-journal save failures without replay
+  ---
+  duration_ms: 971.4047
+  type: 'test'
+  ...
+# Subtest: single-level: owner cancellation interrupts an actual in-flight repeat leaf and durably records only started occurrences
+ok 11 - single-level: owner cancellation interrupts an actual in-flight repeat leaf and durably records only started occurrences
+  ---
+  duration_ms: 449.917
+  type: 'test'
+  ...
+# Subtest: nested: owner and official SDK HTTP/stdio retain repeat graphs, frozen definitions and project isolation through backup/restart and CLI
+ok 12 - nested: owner and official SDK HTTP/stdio retain repeat graphs, frozen definitions and project isolation through backup/restart and CLI
+  ---
+  duration_ms: 3879.2581
+  type: 'test'
+  ...
+# Subtest: nested: repeat completed wire evidence survives real generic and post-journal save failures without replay
+    # Subtest: generic
+    ok 1 - generic
+      ---
+      duration_ms: 508.1871
+      type: 'test'
+      ...
+    # Subtest: unknown
+    ok 2 - unknown
+      ---
+      duration_ms: 618.6761
+      type: 'test'
+      ...
+    1..2
+ok 13 - nested: repeat completed wire evidence survives real generic and post-journal save failures without replay
+  ---
+  duration_ms: 1127.9598
+  type: 'test'
+  ...
+# Subtest: nested: owner cancellation interrupts an actual in-flight repeat leaf and durably records only started occurrences
+ok 14 - nested: owner cancellation interrupts an actual in-flight repeat leaf and durably records only started occurrences
+  ---
+  duration_ms: 501.7443
+  type: 'test'
+  ...
+1..14
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14794.0708

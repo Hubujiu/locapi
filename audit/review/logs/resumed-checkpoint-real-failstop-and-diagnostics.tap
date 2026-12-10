@@ -1,0 +1,754 @@
+TAP version 13
+# Subtest: Text CLI failure adds only bounded metadata and preserves the exit assertion
+ok 1 - Text CLI failure adds only bounded metadata and preserves the exit assertion
+  ---
+  duration_ms: 2.1742
+  type: 'test'
+  ...
+# Subtest: retains only numeric/enumerated persisted diagnostics and zero-based index
+ok 2 - retains only numeric/enumerated persisted diagnostics and zero-based index
+  ---
+  duration_ms: 0.2589
+  type: 'test'
+  ...
+# Subtest: drops unknown labels, wrong types, negative, fractional and over-cap numbers
+ok 3 - drops unknown labels, wrong types, negative, fractional and over-cap numbers
+  ---
+  duration_ms: 0.6733
+  type: 'test'
+  ...
+# Subtest: malformed/truncated JSON and shape return fixed labels without data
+ok 4 - malformed/truncated JSON and shape return fixed labels without data
+  ---
+  duration_ms: 0.1503
+  type: 'test'
+  ...
+# Subtest: byte and code-unit input guards reject before parsing or coercion
+ok 5 - byte and code-unit input guards reject before parsing or coercion
+  ---
+  duration_ms: 1.3743
+  type: 'test'
+  ...
+# Subtest: bounded scan, retained steps and explicit omission counts
+ok 6 - bounded scan, retained steps and explicit omission counts
+  ---
+  duration_ms: 1.003
+  type: 'test'
+  ...
+# Subtest: same assertion error, original message/expected/actual, one call
+ok 7 - same assertion error, original message/expected/actual, one call
+  ---
+  duration_ms: 0.3734
+  type: 'test'
+  ...
+# Subtest: successful assertion never parses stdout; nonassertion/read-only errors unchanged
+ok 8 - successful assertion never parses stdout; nonassertion/read-only errors unchanged
+  ---
+  duration_ms: 0.2005
+  type: 'test'
+  ...
+# Subtest: pure synthetic subprocess emits retained evidence in failing TAP
+ok 9 - pure synthetic subprocess emits retained evidence in failing TAP
+  ---
+  duration_ms: 57.208
+  type: 'test'
+  ...
+# Subtest: maximum whitelist values still produce bounded failure suffix
+ok 10 - maximum whitelist values still produce bounded failure suffix
+  ---
+  duration_ms: 0.6079
+  type: 'test'
+  ...
+# Subtest: JSON proto keys cannot inject labels or serialization hooks
+ok 11 - JSON proto keys cannot inject labels or serialization hooks
+  ---
+  duration_ms: 0.1694
+  type: 'test'
+  ...
+# Subtest: persisted bootstrap run retains substep counters without manufacturing missing CPU
+ok 12 - persisted bootstrap run retains substep counters without manufacturing missing CPU
+  ---
+  duration_ms: 0.5306
+  type: 'test'
+  ...
+# Subtest: persisted bootstrap counters reject unsafe values and keep maximum suffix bounded
+ok 13 - persisted bootstrap counters reject unsafe values and keep maximum suffix bounded
+  ---
+  duration_ms: 1.2794
+  type: 'test'
+  ...
+# Subtest: workflow observations retain only own fixed booleans and bounded hit counts
+ok 14 - workflow observations retain only own fixed booleans and bounded hit counts
+  ---
+  duration_ms: 0.2845
+  type: 'test'
+  ...
+# Subtest: workflow observations never read accessors, inherited values or proxy traps
+ok 15 - workflow observations never read accessors, inherited values or proxy traps
+  ---
+  duration_ms: 0.1333
+  type: 'test'
+  ...
+# Subtest: workflow evidence is appended only after original regex failure with identical assertion error
+ok 16 - workflow evidence is appended only after original regex failure with identical assertion error
+  ---
+  duration_ms: 0.6875
+  type: 'test'
+  ...
+# Subtest: successful assertions never inspect optional workflow observations and old calls keep their shape
+ok 17 - successful assertions never inspect optional workflow observations and old calls keep their shape
+  ---
+  duration_ms: 0.3055
+  type: 'test'
+  ...
+# Subtest: error kinds use only exact persisted strings, never fragments or error objects
+ok 18 - error kinds use only exact persisted strings, never fragments or error objects
+  ---
+  duration_ms: 0.519
+  type: 'test'
+  ...
+# Subtest: error classification does not read getters, proxies or coercion hooks
+ok 19 - error classification does not read getters, proxies or coercion hooks
+  ---
+  duration_ms: 0.1387
+  type: 'test'
+  ...
+# Subtest: classified evidence preserves the original exit assertion and failure identity
+ok 20 - classified evidence preserves the original exit assertion and failure identity
+  ---
+  duration_ms: 0.5346
+  type: 'test'
+  ...
+# Subtest: XML CLI failure diagnostics preserve exit assertions and exclude XML token URL and stdout sentinels
+ok 21 - XML CLI failure diagnostics preserve exit assertions and exclude XML token URL and stdout sentinels
+  ---
+  duration_ms: 0.4304
+  type: 'test'
+  ...
+# Subtest: failure diagnostic reaches Node spec reporter despite cached assertion stack
+ok 22 - failure diagnostic reaches Node spec reporter despite cached assertion stack
+  ---
+  duration_ms: 53.7399
+  type: 'test'
+  ...
+# Subtest: diagnostic callback only observes failure and cannot replace it
+ok 23 - diagnostic callback only observes failure and cannot replace it
+  ---
+  duration_ms: 0.339
+  type: 'test'
+  ...
+# Subtest: failure whitelist survives the actual CI preload and spec/tap reporters
+ok 24 - failure whitelist survives the actual CI preload and spec/tap reporters
+  ---
+  duration_ms: 148.6564
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation revoke, omitted continue, durable history
+ok 25 - official SDK IF/repeat before operation revoke, omitted continue, durable history
+  ---
+  duration_ms: 704.0971
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation revoke, continue, durable history
+ok 26 - official SDK IF/repeat before operation revoke, continue, durable history
+  ---
+  duration_ms: 630.3195
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation revoke, stop, durable history
+ok 27 - official SDK IF/repeat before operation revoke, stop, durable history
+  ---
+  duration_ms: 645.9537
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation rotate, omitted continue, durable history
+ok 28 - official SDK IF/repeat before operation rotate, omitted continue, durable history
+  ---
+  duration_ms: 719.7073
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation rotate, continue, durable history
+ok 29 - official SDK IF/repeat before operation rotate, continue, durable history
+  ---
+  duration_ms: 620.2787
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation rotate, stop, durable history
+ok 30 - official SDK IF/repeat before operation rotate, stop, durable history
+  ---
+  duration_ms: 658.0281
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation disable-execute, omitted continue, durable history
+ok 31 - official SDK IF/repeat before operation disable-execute, omitted continue, durable history
+  ---
+  duration_ms: 590.1466
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation disable-execute, continue, durable history
+ok 32 - official SDK IF/repeat before operation disable-execute, continue, durable history
+  ---
+  duration_ms: 612.1523
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation disable-execute, stop, durable history
+ok 33 - official SDK IF/repeat before operation disable-execute, stop, durable history
+  ---
+  duration_ms: 592.3953
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation sdk-cancel, omitted continue, durable history
+ok 34 - official SDK IF/repeat before operation sdk-cancel, omitted continue, durable history
+  ---
+  duration_ms: 552.6227
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation sdk-cancel, continue, durable history
+ok 35 - official SDK IF/repeat before operation sdk-cancel, continue, durable history
+  ---
+  duration_ms: 625.4149
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation sdk-cancel, stop, durable history
+ok 36 - official SDK IF/repeat before operation sdk-cancel, stop, durable history
+  ---
+  duration_ms: 585.121
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat native task revoke, omitted continue, durable history
+ok 37 - official SDK IF/repeat native task revoke, omitted continue, durable history
+  ---
+  duration_ms: 1553.0471
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat native task revoke, stop, durable history
+ok 38 - official SDK IF/repeat native task revoke, stop, durable history
+  ---
+  duration_ms: 1342.2431
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat native task sdk-cancel, omitted continue, durable history
+ok 39 - official SDK IF/repeat native task sdk-cancel, omitted continue, durable history
+  ---
+  duration_ms: 1069.7931
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat native task sdk-cancel, stop, durable history
+ok 40 - official SDK IF/repeat native task sdk-cancel, stop, durable history
+  ---
+  duration_ms: 1089.6487
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation sdk-cancel, stop, missing-file save refusal
+ok 41 - official SDK IF/repeat before operation sdk-cancel, stop, missing-file save refusal
+  ---
+  duration_ms: 634.8628
+  type: 'test'
+  ...
+# Subtest: official SDK IF/repeat before operation disable-execute, stop, missing-file save refusal
+ok 42 - official SDK IF/repeat before operation disable-execute, stop, missing-file save refusal
+  ---
+  duration_ms: 643.596
+  type: 'test'
+  ...
+# Subtest: CLI grant close cancels an actual held Redis transport and a fresh invocation remains usable
+ok 43 - CLI grant close cancels an actual held Redis transport and a fresh invocation remains usable
+  ---
+  duration_ms: 45.9409
+  type: 'test'
+  ...
+# Subtest: CLI caller cancellation remains cancellation and does not revoke its saved invocation grant
+ok 44 - CLI caller cancellation remains cancellation and does not revoke its saved invocation grant
+  ---
+  duration_ms: 23.8
+  type: 'test'
+  ...
+# Subtest: stdio api preserves 200 response after genuine progress journal failure and never replays
+ok 45 - stdio api preserves 200 response after genuine progress journal failure and never replays
+  ---
+  duration_ms: 2841.3275
+  type: 'test'
+  ...
+# Subtest: stdio api preserves 503 response after genuine progress journal failure and never replays
+ok 46 - stdio api preserves 503 response after genuine progress journal failure and never replays
+  ---
+  duration_ms: 2813.6104
+  type: 'test'
+  ...
+# Subtest: stdio flow preserves 200 response after genuine progress journal failure and never replays
+ok 47 - stdio flow preserves 200 response after genuine progress journal failure and never replays
+  ---
+  duration_ms: 2698.9571
+  type: 'test'
+  ...
+# Subtest: stdio flow preserves 503 response after genuine progress journal failure and never replays
+ok 48 - stdio flow preserves 503 response after genuine progress journal failure and never replays
+  ---
+  duration_ms: 3246.4007
+  type: 'test'
+  ...
+# Subtest: external cancellation wins over a real post-response progress filesystem failure
+ok 49 - external cancellation wins over a real post-response progress filesystem failure
+  ---
+  duration_ms: 23.8577
+  type: 'test'
+  ...
+# Subtest: canonical api progress fail-stop with stdio failure preserves restart/restore evidence
+ok 50 - canonical api progress fail-stop with stdio failure preserves restart/restore evidence
+  ---
+  duration_ms: 3554.5432
+  type: 'test'
+  ...
+# Subtest: canonical api progress fail-stop with actual unknown commit preserves restart/restore evidence
+ok 51 - canonical api progress fail-stop with actual unknown commit preserves restart/restore evidence
+  ---
+  duration_ms: 3128.3434
+  type: 'test'
+  ...
+# Subtest: canonical flow progress fail-stop with stdio failure preserves restart/restore evidence
+ok 52 - canonical flow progress fail-stop with stdio failure preserves restart/restore evidence
+  ---
+  duration_ms: 4110.9272
+  type: 'test'
+  ...
+# Subtest: canonical flow progress fail-stop with actual unknown commit preserves restart/restore evidence
+ok 53 - canonical flow progress fail-stop with actual unknown commit preserves restart/restore evidence
+  ---
+  duration_ms: 3316.4372
+  type: 'test'
+  ...
+# Subtest: native api progress fail-stop with stdio failure preserves restart/restore evidence
+ok 54 - native api progress fail-stop with stdio failure preserves restart/restore evidence
+  ---
+  duration_ms: 3804.7563
+  type: 'test'
+  ...
+# Subtest: native api progress fail-stop with actual unknown commit preserves restart/restore evidence
+ok 55 - native api progress fail-stop with actual unknown commit preserves restart/restore evidence
+  ---
+  duration_ms: 2906.979
+  type: 'test'
+  ...
+# Subtest: native flow progress fail-stop with stdio failure preserves restart/restore evidence
+ok 56 - native flow progress fail-stop with stdio failure preserves restart/restore evidence
+  ---
+  duration_ms: 3579.3466
+  type: 'test'
+  ...
+# Subtest: native flow progress fail-stop with actual unknown commit preserves restart/restore evidence
+ok 57 - native flow progress fail-stop with actual unknown commit preserves restart/restore evidence
+  ---
+  duration_ms: 2842.9018
+  type: 'test'
+  ...
+# Subtest: restore rejects ambiguous execution IDs before any project mutation
+ok 58 - restore rejects ambiguous execution IDs before any project mutation
+  ---
+  duration_ms: 735.6694
+  type: 'test'
+  ...
+# Subtest: actual API and plan evidence survives restore, restart and both SDK transports without replay
+ok 59 - actual API and plan evidence survives restore, restart and both SDK transports without replay
+  ---
+  duration_ms: 1481.0483
+  type: 'test'
+  ...
+# Subtest: restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces
+ok 60 - restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces
+  ---
+  duration_ms: 2423.3271
+  type: 'test'
+  ...
+# Subtest: restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely
+ok 61 - restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely
+  ---
+  duration_ms: 526.2812
+  type: 'test'
+  ...
+# Subtest: owner: service configuration is stable inside a run and current between runs while extraction evolves
+ok 62 - owner: service configuration is stable inside a run and current between runs while extraction evolves
+  ---
+  duration_ms: 1001.2065
+  type: 'test'
+  ...
+# Subtest: http: service configuration is stable inside a run and current between runs while extraction evolves
+ok 63 - http: service configuration is stable inside a run and current between runs while extraction evolves
+  ---
+  duration_ms: 1067.8258
+  type: 'test'
+  ...
+# Subtest: stdio: service configuration is stable inside a run and current between runs while extraction evolves
+ok 64 - stdio: service configuration is stable inside a run and current between runs while extraction evolves
+  ---
+  duration_ms: 1781.7538
+  type: 'test'
+  ...
+# Subtest: cli: service configuration is stable inside a run and current between runs while extraction evolves
+ok 65 - cli: service configuration is stable inside a run and current between runs while extraction evolves
+  ---
+  duration_ms: 2098.2148
+  type: 'test'
+  ...
+# Subtest: native-http: service configuration is stable inside a run and current between runs while extraction evolves
+ok 66 - native-http: service configuration is stable inside a run and current between runs while extraction evolves
+  ---
+  duration_ms: 1024.2976
+  type: 'test'
+  ...
+# Subtest: native-stdio: service configuration is stable inside a run and current between runs while extraction evolves
+ok 67 - native-stdio: service configuration is stable inside a run and current between runs while extraction evolves
+  ---
+  duration_ms: 1790.3434
+  type: 'test'
+  ...
+# Subtest: owner: cleared service address applies to the next run, not an active run
+ok 68 - owner: cleared service address applies to the next run, not an active run
+  ---
+  duration_ms: 547.6033
+  type: 'test'
+  ...
+# Subtest: owner: deleted service applies to the next run, not an active run
+ok 69 - owner: deleted service applies to the next run, not an active run
+  ---
+  duration_ms: 533.7443
+  type: 'test'
+  ...
+# Subtest: owner: cancellation does not send later leaves or commit extraction
+ok 70 - owner: cancellation does not send later leaves or commit extraction
+  ---
+  duration_ms: 392.5161
+  type: 'test'
+  ...
+# Subtest: owner: conflicting extraction preserves real response and does not retry HTTP or overwrite owner state
+ok 71 - owner: conflicting extraction preserves real response and does not retry HTTP or overwrite owner state
+  ---
+  duration_ms: 525.4674
+  type: 'test'
+  ...
+# Subtest: concurrent projects keep independent service contexts and extracted values for identical service IDs
+ok 72 - concurrent projects keep independent service contexts and extracted values for identical service IDs
+  ---
+  duration_ms: 618.0375
+  type: 'test'
+  ...
+# Subtest: owner: completed service run retains uncertain receipt and recovers without retrying HTTP
+ok 73 - owner: completed service run retains uncertain receipt and recovers without retrying HTTP
+  ---
+  duration_ms: 508.7635
+  type: 'test'
+  ...
+# Subtest: http: completed service run retains uncertain receipt and recovers without retrying HTTP
+ok 74 - http: completed service run retains uncertain receipt and recovers without retrying HTTP
+  ---
+  duration_ms: 571.8655
+  type: 'test'
+  ...
+# Subtest: stdio: completed service run retains uncertain receipt and recovers without retrying HTTP
+ok 75 - stdio: completed service run retains uncertain receipt and recovers without retrying HTTP
+  ---
+  duration_ms: 1316.2275
+  type: 'test'
+  ...
+# Subtest: cli: completed service run retains uncertain receipt and recovers without retrying HTTP
+ok 76 - cli: completed service run retains uncertain receipt and recovers without retrying HTTP
+  ---
+  duration_ms: 1165.7728
+  type: 'test'
+  ...
+# Subtest: native-http: completed service run retains uncertain receipt and recovers without retrying HTTP
+ok 77 - native-http: completed service run retains uncertain receipt and recovers without retrying HTTP
+  ---
+  duration_ms: 574.2739
+  type: 'test'
+  ...
+# Subtest: native-stdio: completed service run retains uncertain receipt and recovers without retrying HTTP
+ok 78 - native-stdio: completed service run retains uncertain receipt and recovers without retrying HTTP
+  ---
+  duration_ms: 1246.8695
+  type: 'test'
+  ...
+# Subtest: SQLite diagnostic codes reject arbitrary error content
+ok 79 - SQLite diagnostic codes reject arbitrary error content
+  ---
+  duration_ms: 0.7164
+  type: 'test'
+  ...
+# Subtest: status-only IPC is not a completed result and actual worker errors remain redacted
+ok 80 - status-only IPC is not a completed result and actual worker errors remain redacted
+  ---
+  duration_ms: 199.8443
+  type: 'test'
+  ...
+# Subtest: SQLite startup without readiness retains hard deadline and never retries writes
+ok 81 - SQLite startup without readiness retains hard deadline and never retries writes
+  ---
+  duration_ms: 2020.8075
+  type: 'test'
+  ...
+# Subtest: SQLite completion IPC followed by hung process retains hard deadline and never retries writes
+ok 82 - SQLite completion IPC followed by hung process retains hard deadline and never retries writes
+  ---
+  duration_ms: 2019.9518
+  type: 'test'
+  ...
+# Subtest: SQLite completed worker plus successful process close returns result and serialization failures expose code only
+ok 83 - SQLite completed worker plus successful process close returns result and serialization failures expose code only
+  ---
+  duration_ms: 101.6204
+  type: 'test'
+  ...
+# Subtest: public SQLite diagnostics reconstruct only bounded known fields
+ok 84 - public SQLite diagnostics reconstruct only bounded known fields
+  ---
+  duration_ms: 0.4575
+  type: 'test'
+  ...
+# Subtest: SQLite operation-only worker exit cannot acknowledge a write (smuggled=false)
+ok 85 - SQLite operation-only worker exit cannot acknowledge a write (smuggled=false)
+  ---
+  duration_ms: 100.6892
+  type: 'test'
+  ...
+# Subtest: SQLite operation-only worker exit cannot acknowledge a write (smuggled=true)
+ok 86 - SQLite operation-only worker exit cannot acknowledge a write (smuggled=true)
+  ---
+  duration_ms: 107.2767
+  type: 'test'
+  ...
+# Subtest: SQLite supervisor progress rejects secrets, replayed stages and overflow without result fallthrough
+ok 87 - SQLite supervisor progress rejects secrets, replayed stages and overflow without result fallthrough
+  ---
+  duration_ms: 98.4563
+  type: 'test'
+  ...
+# Subtest: SQLite host progress rejects secrets, replayed stages and overflow without result fallthrough
+ok 88 - SQLite host progress rejects secrets, replayed stages and overflow without result fallthrough
+  ---
+  duration_ms: 64.3204
+  type: 'test'
+  ...
+# Subtest: SQLite commit-stage followed by hung worker keeps deadline and one execution
+ok 89 - SQLite commit-stage followed by hung worker keeps deadline and one execution
+  ---
+  duration_ms: 2024.6964
+  type: 'test'
+  ...
+# Subtest: SQLite real execution worker preserves invalid-mode error envelope
+ok 90 - SQLite real execution worker preserves invalid-mode error envelope
+  ---
+  duration_ms: 197.9019
+  type: 'test'
+  ...
+# Subtest: SQLite execution worker diagnostic IPC failure preserves fake database result and error
+ok 91 - SQLite execution worker diagnostic IPC failure preserves fake database result and error
+  ---
+  duration_ms: 167.4146
+  type: 'test'
+  ...
+# Subtest: SQLite supervisor diagnostic exhaustion cannot suppress a later real result envelope
+ok 92 - SQLite supervisor diagnostic exhaustion cannot suppress a later real result envelope
+  ---
+  duration_ms: 88.1617
+  type: 'test'
+  ...
+# Subtest: SQLite host diagnostic exhaustion cannot suppress a later real result envelope
+ok 93 - SQLite host diagnostic exhaustion cannot suppress a later real result envelope
+  ---
+  duration_ms: 69.308
+  type: 'test'
+  ...
+# Subtest: authenticated HTTP preserves unknown-write protection and exposes only redacted stage evidence
+ok 94 - authenticated HTTP preserves unknown-write protection and exposes only redacted stage evidence
+  ---
+  duration_ms: 2880.1963
+  type: 'test'
+  ...
+# Subtest: SQLite read timeout stops native execution and leaves no child keeping its caller alive
+ok 95 - SQLite read timeout stops native execution and leaves no child keeping its caller alive
+  ---
+  duration_ms: 2351.1621
+  type: 'test'
+  ...
+# Subtest: SQLite write timeout stops native execution and leaves no child keeping its caller alive
+ok 96 - SQLite write timeout stops native execution and leaves no child keeping its caller alive
+  ---
+  duration_ms: 2443.9818
+  type: 'test'
+  ...
+# Subtest: SQLite process errors settle and subsequent independent operations work
+ok 97 - SQLite process errors settle and subsequent independent operations work
+  ---
+  duration_ms: 205.0452
+  type: 'test'
+  ...
+# Subtest: SQLite supervisor terminates native work when parent deadline enforcement is absent
+ok 98 - SQLite supervisor terminates native work when parent deadline enforcement is absent
+  ---
+  duration_ms: 2145.0039
+  type: 'test'
+  ...
+# Subtest: SQLite supervisor terminates native work when parent channel is lost
+ok 99 - SQLite supervisor terminates native work when parent channel is lost
+  ---
+  duration_ms: 605.1692
+  type: 'test'
+  ...
+# Subtest: worker metadata retains only explicit raw fields at their accepted caps
+ok 100 - worker metadata retains only explicit raw fields at their accepted caps
+  ---
+  duration_ms: 1.3883
+  type: 'test'
+  ...
+# Subtest: worker metadata accepts only the known stage and operation enums
+ok 101 - worker metadata accepts only the known stage and operation enums
+  ---
+  duration_ms: 0.8355
+  type: 'test'
+  ...
+# Subtest: worker metadata omits secret-bearing objects, text and arbitrary diagnostic fields
+ok 102 - worker metadata omits secret-bearing objects, text and arbitrary diagnostic fields
+  ---
+  duration_ms: 0.2971
+  type: 'test'
+  ...
+# Subtest: worker metadata never invokes getters, toJSON or conversion hooks
+ok 103 - worker metadata never invokes getters, toJSON or conversion hooks
+  ---
+  duration_ms: 0.2399
+  type: 'test'
+  ...
+# Subtest: worker metadata ignores inherited fields and proxies without invoking their traps
+ok 104 - worker metadata ignores inherited fields and proxies without invoking their traps
+  ---
+  duration_ms: 0.1603
+  type: 'test'
+  ...
+# Subtest: worker metadata preserves zero and rejects nonfinite, negative, oversized and nonnumeric values
+ok 105 - worker metadata preserves zero and rejects nonfinite, negative, oversized and nonnumeric values
+  ---
+  duration_ms: 1.8729
+  type: 'test'
+  ...
+# Subtest: a passing rejection assertion inspects no worker metadata and invokes its workload once
+ok 106 - a passing rejection assertion inspects no worker metadata and invokes its workload once
+  ---
+  duration_ms: 0.507
+  type: 'test'
+  ...
+# Subtest: a mismatch appends bounded JSON only to the same assertion failure and preserves the original rejection
+ok 107 - a mismatch appends bounded JSON only to the same assertion failure and preserves the original rejection
+  ---
+  duration_ms: 0.6766
+  type: 'test'
+  ...
+# Subtest: unexpected fulfillment still fails the original assertion once with empty metadata
+ok 108 - unexpected fulfillment still fails the original assertion once with empty metadata
+  ---
+  duration_ms: 0.3122
+  type: 'test'
+  ...
+# Subtest: non-assertion failures pass through unchanged and no rejection is wrapped
+ok 109 - non-assertion failures pass through unchanged and no rejection is wrapped
+  ---
+  duration_ms: 0.4991
+  type: 'test'
+  ...
+# Subtest: bootstrap raw diagnostics retain only gated substep metadata and preserve missing CPU
+ok 110 - bootstrap raw diagnostics retain only gated substep metadata and preserve missing CPU
+  ---
+  duration_ms: 0.8416
+  type: 'test'
+  ...
+# Subtest: bootstrap raw diagnostics reject invalid numbers and never execute getters or proxies
+ok 111 - bootstrap raw diagnostics reject invalid numbers and never execute getters or proxies
+  ---
+  duration_ms: 0.6123
+  type: 'test'
+  ...
+# Subtest: labelled phase success returns the same value once without inspecting metadata
+ok 112 - labelled phase success returns the same value once without inspecting metadata
+  ---
+  duration_ms: 0.1445
+  type: 'test'
+  ...
+# Subtest: labelled expected rejection matches its original regex before any metadata observation
+ok 113 - labelled expected rejection matches its original regex before any metadata observation
+  ---
+  duration_ms: 0.1509
+  type: 'test'
+  ...
+# Subtest: a label matching the expected regex cannot turn interrupted into an accepted rejection
+ok 114 - a label matching the expected regex cannot turn interrupted into an accepted rejection
+  ---
+  duration_ms: 0.5744
+  type: 'test'
+  ...
+# Subtest: unexpected labelled success-path rejection retains its original Error and bounded metadata
+ok 115 - unexpected labelled success-path rejection retains its original Error and bounded metadata
+  ---
+  duration_ms: 0.195
+  type: 'test'
+  ...
+# Subtest: labelled unexpected fulfillment remains the original missing-rejection assertion
+ok 116 - labelled unexpected fulfillment remains the original missing-rejection assertion
+  ---
+  duration_ms: 0.1802
+  type: 'test'
+  ...
+# Subtest: labelled metadata ignores throwing fields and malformed values without replacing failure
+ok 117 - labelled metadata ignores throwing fields and malformed values without replacing failure
+  ---
+  duration_ms: 0.1377
+  type: 'test'
+  ...
+# Subtest: unwritable, accessor, proxy and primitive failures pass through without diagnostic effects
+ok 118 - unwritable, accessor, proxy and primitive failures pass through without diagnostic effects
+  ---
+  duration_ms: 0.1583
+  type: 'test'
+  ...
+# Subtest: invalid diagnostic labels and observer exceptions cannot replace the workload failure
+ok 119 - invalid diagnostic labels and observer exceptions cannot replace the workload failure
+  ---
+  duration_ms: 0.416
+  type: 'test'
+  ...
+# Subtest: XML rejection mismatch retains a fixed case label and worker metadata without accepting timeout
+ok 120 - XML rejection mismatch retains a fixed case label and worker metadata without accepting timeout
+  ---
+  duration_ms: 0.2803
+  type: 'test'
+  ...
+# Subtest: heap workflow OOM assertions retain PRE POST and plan contracts without inspecting success diagnostics
+ok 121 - heap workflow OOM assertions retain PRE POST and plan contracts without inspecting success diagnostics
+  ---
+  duration_ms: 0.1874
+  type: 'test'
+  ...
+# Subtest: heap workflow timeout remains a failing OOM assertion with safe phase metadata
+ok 122 - heap workflow timeout remains a failing OOM assertion with safe phase metadata
+  ---
+  duration_ms: 0.4715
+  type: 'test'
+  ...
+# Subtest: heap workflow diagnostic wrapper preserves outcome stage and activity budget failures
+ok 123 - heap workflow diagnostic wrapper preserves outcome stage and activity budget failures
+  ---
+  duration_ms: 0.539
+  type: 'test'
+  ...
+# Subtest: heap workflow labels never serialize arbitrary caller text
+ok 124 - heap workflow labels never serialize arbitrary caller text
+  ---
+  duration_ms: 0.136
+  type: 'test'
+  ...
+1..124
+# tests 124
+# suites 0
+# pass 124
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97598.6747

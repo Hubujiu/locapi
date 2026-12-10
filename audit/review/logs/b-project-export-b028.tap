@@ -1,0 +1,86 @@
+✔ native signing definitions export without changing explicit or default behavior and reject unmapped data (2.0692ms)
+✔ owner signed HTTP import dual export/reimport frozen execution live edits restore restart and isolation (6536.1841ms)
+✔ directory export preserves independent frozen HTTP steps, inert sources and responses through real execution, restore and restart (8637.0037ms)
+✔ native directory export rejects unrepresentable execution semantics and response ambiguity without changing input (11.0548ms)
+✔ native JSON response interchange retains empty bodies, delay, headers and inline schema without enabling assertions (0.9579ms)
+✔ response-only examples with duplicate status/media or reference aliases reject before emitting a partial document (1.315ms)
+✔ response media whitelist cannot be satisfied by inherited object properties (2.2016ms)
+✔ native parameter schemas retain supported basic types and reject dropped constraints (7.5203ms)
+✔ raw text uses the original plain body mode and retains explicit media (0.8982ms)
+✔ frozen plan folders cannot resurrect removed active directories on native export roundtrip (6.8544ms)
+✔ native definition exports reject resource trash instead of dropping recoverable state (0.738ms)
+✔ HTTP native export rejects stale frozen folders without changing disk, while full backup preserves the plan (358.5517ms)
+✔ active native and plain documents preserve edited definitions through owner JSON/directory double roundtrip, restore and restart (7173.6429ms)
+✔ native document export rejects unrepresentable metadata and archives without mutating the input (3.7355ms)
+✔ native definition files preserve separate same-name folders and scope their descriptions (489.4885ms)
+✔ native JSON definition export reimports, persists and restores literal HTTP and environment values without mutation (424.2171ms)
+✔ unsupported native export dependencies reject rather than create silently partial definitions (9.1927ms)
+✔ current native script source cannot be silently replaced by stale provenance (2.1748ms)
+✔ public export endpoint is authenticated, read-only and rejects partial native exports (607.5885ms)
+✔ native custom scripts and text forms execute after export/import, while disabled source remains inert (1198.1103ms)
+✔ native export matrix preserves service, URL-only query, path and multipart through restore; API-key export shape is explicit (2233.0361ms)
+✔ native task pipelines cannot be silently erased by native JSON export (3.5281ms)
+✔ HTTP native export refuses a stored native pipeline without changing the project (174.0797ms)
+✔ native exports preserve disabled Mock by refusing it, while neutral false and empty settings remain exportable (263.8926ms)
+✔ native exports refuse SDK URL mode without disabling its real execution or backup/frozen-plan recovery (1522.7123ms)
+✔ native extended protocol graph and exact derived messages roundtrip both formats twice (56.8496ms)
+✔ extended source ambiguity and all unrepresentable mutations reject without changing state (24.084ms)
+✔ Socket.IO source export retains the active message and derived response examples (31.0668ms)
+✔ source and plan accessors reject before invocation (2.5003ms)
+✔ empty protocol messages and multiple source namespaces remain complete; TLS and stripped credentials reject (32.6926ms)
+✔ directory keeps ordinary HTTP flows separate from exact protocol message plans (25.1788ms)
+✔ projects without extended protocols retain the original absent-plan default (1.1147ms)
+✔ extended collection and ordinary-plan identity accessors are not invoked (2.8324ms)
+✔ plan array hooks and symbol properties reject without invocation (2.2883ms)
+✔ conditional Mock survives authenticated JSON/directory export, real HTTP, isolated restore and restart without modifying document examples (3618.3387ms)
+✔ conditional Mock export rejects unsupported semantics atomically and never evaluates patterns or source scripts (7.9606ms)
+✔ native Mock string preserves two-format two-generation wire, plans and restarted isolation (3594.0791ms)
+ℹ string: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 3424ms
+✔ native Mock number preserves two-format two-generation wire, plans and restarted isolation (3533.6437ms)
+ℹ number: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 3416ms
+✔ native Mock integer preserves two-format two-generation wire, plans and restarted isolation (4454.1539ms)
+ℹ integer: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4344ms
+✔ native Mock boolean preserves two-format two-generation wire, plans and restarted isolation (4584.6168ms)
+ℹ boolean: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4406ms
+✔ native Mock null preserves two-format two-generation wire, plans and restarted isolation (4273.4926ms)
+ℹ null: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4130ms
+✔ native Mock array preserves two-format two-generation wire, plans and restarted isolation (4346.6096ms)
+ℹ array: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4224ms
+✔ native Mock object preserves two-format two-generation wire, plans and restarted isolation (4593.5189ms)
+ℹ object: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4471ms
+✔ native Mock raw-0 preserves two-format two-generation wire, plans and restarted isolation (4152.1159ms)
+ℹ raw-0: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4021ms
+✔ native Mock raw-1 preserves two-format two-generation wire, plans and restarted isolation (4532.6502ms)
+ℹ raw-1: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4365ms
+✔ native Mock raw-2 preserves two-format two-generation wire, plans and restarted isolation (4544.311ms)
+ℹ raw-2: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4345ms
+✔ native Mock raw-3 preserves two-format two-generation wire, plans and restarted isolation (4241.1318ms)
+ℹ raw-3: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4097ms
+✔ native Mock raw-4 preserves two-format two-generation wire, plans and restarted isolation (4321.1008ms)
+ℹ raw-4: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4192ms
+✔ native Mock raw-5 preserves two-format two-generation wire, plans and restarted isolation (4148.7298ms)
+ℹ raw-5: both formats/two generations, four wire plan responses, backup records and restarted isolation completed in 4024ms
+✔ empty model folders are preserved rather than silently discarded (14.9806ms)
+✔ static reusable graph and request/response links survive editing, owner dual-format double roundtrip, HTTP, restore and restart (5592.3393ms)
+✔ unsupported model graphs and naming are rejected atomically (9.8556ms)
+✔ boolean models remain definitions while direct API booleans reject before normalization (6.3853ms)
+✔ explicit preserve names survives project renames, both formats and frozen directory snapshots without changing defaults (24.9045ms)
+✔ owner preserve option is explicit, atomic, persisted through backup/restart and isolated (1698.1318ms)
+✔ TCP/SSE complete resource graphs roundtrip twice in JSON and directory alongside HTTP docs models and nested folders (57.8401ms)
+✔ source-backed export rejects incomplete graphs changed wire definitions stripped credentials and WS without mutation (35.5436ms)
+✔ current ordinary folder paths remap consistently but shared source IDs remain project-scoped (19.4369ms)
+✔ owner TCP/SSE definition export import has zero network then frozen loopback execution and restart retain isolation (2309.4909ms)
+✔ native HTTP samples and empty groups preserve API ownership, current order and identity graphs in both formats twice (72.2956ms)
+✔ sample export rejects unrepresentable live API reinheritance and incomplete or unsupported graphs without mutation (95.7063ms)
+✔ same native sample IDs in distinct source namespaces and explicit current sort remain distinct (53.6441ms)
+✔ sample definition interchange is zero-network and frozen cases execute unchanged after live edits, backup and restart (1751.2023ms)
+✔ conditional Mock object/scalar/raw http SDK apipost roundtrip reaches real CLI and isolated durable results (2915.4708ms)
+✔ conditional Mock object/scalar/raw stdio SDK apipost-directory roundtrip reaches real CLI and isolated durable results (4502.3037ms)
+ℹ tests 65
+ℹ suites 0
+ℹ pass 65
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73625.1394

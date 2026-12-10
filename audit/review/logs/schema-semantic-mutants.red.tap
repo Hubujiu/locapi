@@ -1,0 +1,205 @@
+# one-const
+TAP version 13
+# Subtest: non-null JSON constants export as equivalent singleton enums
+not ok 1 - non-null JSON constants export as equivalent singleton enums
+  ---
+  duration_ms: 46.7462
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\openapi31-schema-export.test.mjs:105:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"source":{"const":true},"target":{"enum":[false]},"value":false}
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    equivalent (file:///D:/Workspace/local-api-workbench/tests/openapi31-schema-export.test.mjs:96:12)
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/openapi31-schema-export.test.mjs:117:22)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 648.1082
+
+# enum-intersection
+TAP version 13
+# Subtest: constant and existing enum/allOf remain an intersection, including impossible schemas
+not ok 1 - constant and existing enum/allOf remain an intersection, including impossible schemas
+  ---
+  duration_ms: 33.0329
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\openapi31-schema-export.test.mjs:121:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'active',
+    -   'other'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'active'
+    1: 'other'
+  actual:
+    0: 'active'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/openapi31-schema-export.test.mjs:131:29)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 598.3837
+
+# numeric-strictness
+TAP version 13
+# Subtest: numeric exclusive bounds preserve the stricter inclusive or exclusive constraint
+not ok 1 - numeric exclusive bounds preserve the stricter inclusive or exclusive constraint
+  ---
+  duration_ms: 105.3954
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\openapi31-schema-export.test.mjs:135:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"source":{"minimum":2,"exclusiveMinimum":2},"target":{"minimum":2},"value":2}
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    equivalent (file:///D:/Workspace/local-api-workbench/tests/openapi31-schema-export.test.mjs:96:12)
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/openapi31-schema-export.test.mjs:149:5)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 687.0763
+
+# ref-conjunction
+TAP version 13
+# Subtest: reference siblings keep constant and bounds constraints as Schema Object conjunctions
+not ok 1 - reference siblings keep constant and bounds constraints as Schema Object conjunctions
+  ---
+  duration_ms: 49.1684
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\openapi31-schema-export.test.mjs:222:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+          '$ref': '#/components/schemas/Score'
+        },
+    -   {
+    -     minimum: 1
+    -   },
+    -   {
+    -     enum: [
+    -       3
+    -     ]
+    -   }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      $ref: '#/components/schemas/Score'
+    1:
+      minimum: 1
+    2:
+      enum:
+        0: 3
+  actual:
+    0:
+      $ref: '#/components/schemas/Score'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/openapi31-schema-export.test.mjs:255:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 881.0847
+
+# guard-literal-depth
+TAP version 13
+# Subtest: constant literal traversal retains existing depth/node bounds
+not ok 1 - constant literal traversal retains existing depth/node bounds
+  ---
+  duration_ms: 30.2568
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\openapi31-schema-export.test.mjs:486:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/openapi31-schema-export.test.mjs:490:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 612.81

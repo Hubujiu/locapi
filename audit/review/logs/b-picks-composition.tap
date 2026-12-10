@@ -1,0 +1,1353 @@
+TAP version 13
+# Subtest: dynamic values use typed variables, ordered transforms and preserve returned literals
+ok 1 - dynamic values use typed variables, ordered transforms and preserve returned literals
+  ---
+  duration_ms: 857.2721
+  type: 'test'
+  ...
+# Subtest: dynamic request execution uses final pre-script scope and snapshotted functions
+ok 2 - dynamic request execution uses final pre-script scope and snapshotted functions
+  ---
+  duration_ms: 1190.8725
+  type: 'test'
+  ...
+# Subtest: disabled dynamic rows skip evaluation and files cannot transform
+ok 3 - disabled dynamic rows skip evaluation and files cannot transform
+  ---
+  duration_ms: 0.5254
+  type: 'test'
+  ...
+# Subtest: dynamic values reject invalid JSON and excessive aggregate work before evaluation
+ok 4 - dynamic values reject invalid JSON and excessive aggregate work before evaluation
+  ---
+  duration_ms: 0.7488
+  type: 'test'
+  ...
+# Subtest: raw Body dynamic tokens preserve typed JSON and do not interpolate generated strings
+ok 5 - raw Body dynamic tokens preserve typed JSON and do not interpolate generated strings
+  ---
+  duration_ms: 414.5022
+  type: 'test'
+  ...
+# Subtest: Mock dynamic sources are seeded, typed and feed transforms without arbitrary evaluation
+ok 6 - Mock dynamic sources are seeded, typed and feed transforms without arbitrary evaluation
+  ---
+  duration_ms: 448.7342
+  type: 'test'
+  ...
+# Subtest: dynamic value budgets measure serialized UTF-8 bytes across fixed and variable sources
+ok 7 - dynamic value budgets measure serialized UTF-8 bytes across fixed and variable sources
+  ---
+  duration_ms: 1.127
+  type: 'test'
+  ...
+# Subtest: dynamic transforms stop between calls at the shared monotonic deadline
+ok 8 - dynamic transforms stop between calls at the shared monotonic deadline
+  ---
+  duration_ms: 784.4772
+  type: 'test'
+  ...
+# Subtest: every dynamic transform result must fit 64 KiB UTF-8 before a downstream transform can shrink it
+ok 9 - every dynamic transform result must fit 64 KiB UTF-8 before a downstream transform can shrink it
+  ---
+  duration_ms: 1176.8839
+  type: 'test'
+  ...
+# Subtest: dynamic quotas count live row and body occurrences and reject excessive chains before lookup
+ok 10 - dynamic quotas count live row and body occurrences and reject excessive chains before lookup
+  ---
+  duration_ms: 2.743
+  type: 'test'
+  ...
+# Subtest: fifteen native comparators and eleven sources survive HTTP/1.1 official http SDK, CLI, export and restart
+ok 11 - fifteen native comparators and eleven sources survive HTTP/1.1 official http SDK, CLI, export and restart
+  ---
+  duration_ms: 11966.9584
+  type: 'test'
+  ...
+# Subtest: fifteen native comparators and eleven sources survive HTTP/2 official stdio SDK, CLI, export and restart
+ok 12 - fifteen native comparators and eleven sources survive HTTP/2 official stdio SDK, CLI, export and restart
+  ---
+  duration_ms: 13528.2763
+  type: 'test'
+  ...
+# Subtest: numeric NaN and unary asymmetry keep private false evidence with soft disabled pick across SDK, CLI and backup
+ok 13 - numeric NaN and unary asymmetry keep private false evidence with soft disabled pick across SDK, CLI and backup
+  ---
+  duration_ms: 3275.8859
+  type: 'test'
+  ...
+# Subtest: numeric NaN and unary asymmetry keep private false evidence with strict active pick across SDK, CLI and backup
+ok 14 - numeric NaN and unary asymmetry keep private false evidence with strict active pick across SDK, CLI and backup
+  ---
+  duration_ms: 3792.8156
+  type: 'test'
+  ...
+# Subtest: SDK absence comparisons do not swallow source read errors or widen the finite primitive domain
+    # Subtest: provided unary expected still rejects unsupported builtin at runtime
+    ok 1 - provided unary expected still rejects unsupported builtin at runtime
+      ---
+      duration_ms: 1279.6428
+      type: 'test'
+      ...
+    # Subtest: expanded invalid regex fails only at task execution
+    ok 2 - expanded invalid regex fails only at task execution
+      ---
+      duration_ms: 1234.9968
+      type: 'test'
+      ...
+    # Subtest: invalid regular expression is a runtime stage failure
+    ok 3 - invalid regular expression is a runtime stage failure
+      ---
+      duration_ms: 1211.0201
+      type: 'test'
+      ...
+    # Subtest: duplicate Cookie
+    ok 4 - duplicate Cookie
+      ---
+      duration_ms: 1225.5096
+      type: 'test'
+      ...
+    # Subtest: duplicate Header
+    ok 5 - duplicate Header
+      ---
+      duration_ms: 1436.6181
+      type: 'test'
+      ...
+    # Subtest: missing XML node
+    ok 6 - missing XML node
+      ---
+      duration_ms: 1350.9123
+      type: 'test'
+      ...
+    # Subtest: malformed JSON
+    ok 7 - malformed JSON
+      ---
+      duration_ms: 1275.6706
+      type: 'test'
+      ...
+    # Subtest: object outside primitive domain
+    ok 8 - object outside primitive domain
+      ---
+      duration_ms: 1421.1814
+      type: 'test'
+      ...
+    # Subtest: array outside primitive domain
+    ok 9 - array outside primitive domain
+      ---
+      duration_ms: 1724.501
+      type: 'test'
+      ...
+    # Subtest: nonfinite JSON number
+    ok 10 - nonfinite JSON number
+      ---
+      duration_ms: 1442.9063
+      type: 'test'
+      ...
+    # Subtest: own Header accessor
+    ok 11 - own Header accessor
+      ---
+      duration_ms: 1600.024
+      type: 'test'
+      ...
+    1..11
+ok 15 - SDK absence comparisons do not swallow source read errors or widen the finite primitive domain
+  ---
+  duration_ms: 15241.2227
+  type: 'test'
+  ...
+# Subtest: raw comparator import rejects missing binary, invalid Unicode, regex bounds and operands atomically with no execution
+ok 16 - raw comparator import rejects missing binary, invalid Unicode, regex bounds and operands atomically with no execution
+  ---
+  duration_ms: 658.6419
+  type: 'test'
+  ...
+# Subtest: private numeric false records survive a real final journal unknown and recover one attempted ID without network replay
+ok 17 - private numeric false records survive a real final journal unknown and recover one attempted ID without network replay
+  ---
+  duration_ms: 1502.3906
+  type: 'test'
+  ...
+# Subtest: all four operand-omitting unary flow provenance tasks remain inert in SDK, CLI and backup restart
+ok 18 - all four operand-omitting unary flow provenance tasks remain inert in SDK, CLI and backup restart
+  ---
+  duration_ms: 1271.5561
+  type: 'test'
+  ...
+# Subtest: Cookie HTTP/1.1 import current edits scopes next request frozen plan restore restart rollback
+ok 19 - Cookie HTTP/1.1 import current edits scopes next request frozen plan restore restart rollback
+  ---
+  duration_ms: 7179.9095
+  type: 'test'
+  ...
+# Subtest: Cookie HTTP/2 import current edits scopes next request frozen plan restore restart rollback
+ok 20 - Cookie HTTP/2 import current edits scopes next request frozen plan restore restart rollback
+  ---
+  duration_ms: 6648.1418
+  type: 'test'
+  ...
+# Subtest: Cookie pick trims only expression, preserves raw target, disabled inert and post-only
+ok 21 - Cookie pick trims only expression, preserves raw target, disabled inert and post-only
+  ---
+  duration_ms: 437.6672
+  type: 'test'
+  ...
+# Subtest: Cookie current captured map survives public replacement without invoking body or methods
+ok 22 - Cookie current captured map survives public replacement without invoking body or methods
+  ---
+  duration_ms: 1285.1722
+  type: 'test'
+  ...
+# Subtest: Cookie missing deleted unsafe and unproven current fields reject without getters
+ok 23 - Cookie missing deleted unsafe and unproven current fields reject without getters
+  ---
+  duration_ms: 3485.8813
+  type: 'test'
+  ...
+# Subtest: Cookie ambiguous transport fails but Header remains usable on same real response
+ok 24 - Cookie ambiguous transport fails but Header remains usable on same real response
+  ---
+  duration_ms: 3416.8284
+  type: 'test'
+  ...
+# Subtest: Cookie all rows prepare before writes and task boundaries retain map reference not deep copy
+ok 25 - Cookie all rows prepare before writes and task boundaries retain map reference not deep copy
+  ---
+  duration_ms: 4.2328
+  type: 'test'
+  ...
+# Subtest: Cookie bootstrap projection mismatch fails even if scripts later repair it
+ok 26 - Cookie bootstrap projection mismatch fails even if scripts later repair it
+  ---
+  duration_ms: 5.4192
+  type: 'test'
+  ...
+# Subtest: native Header validates only enabled literal fields and keeps disabled closed data inert
+ok 27 - native Header validates only enabled literal fields and keeps disabled closed data inert
+  ---
+  duration_ms: 2.4162
+  type: 'test'
+  ...
+# Subtest: native Header required fields cannot be inherited or invoke prototype getters
+ok 28 - native Header required fields cannot be inherited or invoke prototype getters
+  ---
+  duration_ms: 0.3137
+  type: 'test'
+  ...
+# Subtest: native Header count evidence is frozen, complete, bounded, no values and identity-only
+ok 29 - native Header count evidence is frozen, complete, bounded, no values and identity-only
+  ---
+  duration_ms: 0.8011
+  type: 'test'
+  ...
+# Subtest: native Header validates all rows before writes and never invokes a selected getter or body reader
+ok 30 - native Header validates all rows before writes and never invokes a selected getter or body reader
+  ---
+  duration_ms: 1.1472
+  type: 'test'
+  ...
+# Subtest: native Header captures current map but not replaced public readers, map, facade or intrinsics
+ok 31 - native Header captures current map but not replaced public readers, map, facade or intrinsics
+  ---
+  duration_ms: 456.4904
+  type: 'test'
+  ...
+# Subtest: native Header rejects absent/forged/replayed transport proof and new header names
+ok 32 - native Header rejects absent/forged/replayed transport proof and new header names
+  ---
+  duration_ms: 1198.6548
+  type: 'test'
+  ...
+# Subtest: native Header bounds current primitive strings and rejects getter, deletion, array and object values
+ok 33 - native Header bounds current primitive strings and rejects getter, deletion, array and object values
+  ---
+  duration_ms: 3659.4475
+  type: 'test'
+  ...
+# Subtest: native Header completion cannot be bypassed by return, cross-task catch or replacing global proof
+ok 34 - native Header completion cannot be bypassed by return, cross-task catch or replacing global proof
+  ---
+  duration_ms: 1595.7385
+  type: 'test'
+  ...
+# Subtest: native Header proof overflow does not truncate ordinary visible headers or reject JSON extraction
+ok 35 - native Header proof overflow does not truncate ordinary visible headers or reject JSON extraction
+  ---
+  duration_ms: 774.7388
+  type: 'test'
+  ...
+# Subtest: Header HTTP/1.1 native API export reaches official http SDK and true CLI with scoped backup restart
+ok 36 - Header HTTP/1.1 native API export reaches official http SDK and true CLI with scoped backup restart
+  ---
+  duration_ms: 5885.2444
+  type: 'test'
+  ...
+# Subtest: Header HTTP/2 native API export reaches official stdio SDK and true CLI with scoped backup restart
+ok 37 - Header HTTP/2 native API export reaches official stdio SDK and true CLI with scoped backup restart
+  ---
+  duration_ms: 8196.052
+  type: 'test'
+  ...
+# Subtest: SDK Header late-row keeps before state, rolls back all post rows and blocks stale Bearer
+ok 38 - SDK Header late-row keeps before state, rolls back all post rows and blocks stale Bearer
+  ---
+  duration_ms: 1419.5845
+  type: 'test'
+  ...
+# Subtest: SDK Header duplicate keeps before state, rolls back all post rows and blocks stale Bearer
+ok 39 - SDK Header duplicate keeps before state, rolls back all post rows and blocks stale Bearer
+  ---
+  duration_ms: 1362.1138
+  type: 'test'
+  ...
+# Subtest: SDK Header proof-overflow keeps before state, rolls back all post rows and blocks stale Bearer
+ok 40 - SDK Header proof-overflow keeps before state, rolls back all post rows and blocks stale Bearer
+  ---
+  duration_ms: 1321.4412
+  type: 'test'
+  ...
+# Subtest: SDK Header post-scope journal uncertainty preserves before state and actual response, not a saved-record acknowledgement or stale-token retry
+ok 41 - SDK Header post-scope journal uncertainty preserves before state and actual response, not a saved-record acknowledgement or stale-token retry
+  ---
+  duration_ms: 1409.796
+  type: 'test'
+  ...
+# Subtest: original-flow Header task provenance remains inert through true CLI and backup restart
+ok 42 - original-flow Header task provenance remains inert through true CLI and backup restart
+  ---
+  duration_ms: 1289.3609
+  type: 'test'
+  ...
+# Subtest: native responseHeader HTTP/1.1 HTML login closes import, frozen plan, scopes, Bearer, backup and restart
+ok 43 - native responseHeader HTTP/1.1 HTML login closes import, frozen plan, scopes, Bearer, backup and restart
+  ---
+  duration_ms: 4905.8621
+  type: 'test'
+  ...
+# Subtest: native responseHeader HTTP/2 HTML login closes import, frozen plan, scopes, Bearer, backup and restart
+ok 44 - native responseHeader HTTP/2 HTML login closes import, frozen plan, scopes, Bearer, backup and restart
+  ---
+  duration_ms: 4645.0181
+  type: 'test'
+  ...
+# Subtest: native responseHeader fails closed on real ambiguous or incomplete HTTP/1 headers and never sends the stale token
+    # Subtest: missing selected header
+    ok 1 - missing selected header
+      ---
+      duration_ms: 1108.0935
+      type: 'test'
+      ...
+    # Subtest: same-spelling duplicate
+    ok 2 - same-spelling duplicate
+      ---
+      duration_ms: 1152.1902
+      type: 'test'
+      ...
+    # Subtest: interleaved mixed-case duplicate
+    ok 3 - interleaved mixed-case duplicate
+      ---
+      duration_ms: 1055.9877
+      type: 'test'
+      ...
+    # Subtest: single set-cookie is still a non-string transport value
+    ok 4 - single set-cookie is still a non-string transport value
+      ---
+      duration_ms: 1106.7196
+      type: 'test'
+      ...
+    # Subtest: set-cookie array
+    ok 5 - set-cookie array
+      ---
+      duration_ms: 1472.2506
+      type: 'test'
+      ...
+    # Subtest: bounded evidence overflow preserves ordinary visible headers
+    ok 6 - bounded evidence overflow preserves ordinary visible headers
+      ---
+      duration_ms: 1249.6888
+      type: 'test'
+      ...
+    # Subtest: parser-saturated prefix cannot prove a unique token
+    ok 7 - parser-saturated prefix cannot prove a unique token
+      ---
+      duration_ms: 1106.9452
+      type: 'test'
+      ...
+    # Subtest: later missing row rolls back every post assignment
+    ok 8 - later missing row rolls back every post assignment
+      ---
+      duration_ms: 1083.7656
+      type: 'test'
+      ...
+    # Subtest: return cannot skip required header extraction
+    ok 9 - return cannot skip required header extraction
+      ---
+      duration_ms: 1044.9144
+      type: 'test'
+      ...
+    # Subtest: return cannot hide an incomplete later header task
+    ok 10 - return cannot hide an incomplete later header task
+      ---
+      duration_ms: 1068.1076
+      type: 'test'
+      ...
+    # Subtest: cross-task catch cannot hide missing header
+    ok 11 - cross-task catch cannot hide missing header
+      ---
+      duration_ms: 1096.3927
+      type: 'test'
+      ...
+    # Subtest: script failure after extraction rolls back
+    ok 12 - script failure after extraction rolls back
+      ---
+      duration_ms: 1231.185
+      type: 'test'
+      ...
+    # Subtest: post assertion failure rolls back
+    ok 13 - post assertion failure rolls back
+      ---
+      duration_ms: 1222.1972
+      type: 'test'
+      ...
+    # Subtest: wire failure is not hidden by body or status changes
+    ok 14 - wire failure is not hidden by body or status changes
+      ---
+      duration_ms: 1270.102
+      type: 'test'
+      ...
+    # Subtest: network failure prevents stale token followup
+    ok 15 - network failure prevents stale token followup
+      ---
+      duration_ms: 774.2432
+      type: 'test'
+      ...
+    # Subtest: pre failure prevents stale token followup
+    ok 16 - pre failure prevents stale token followup
+      ---
+      duration_ms: 695.7836
+      type: 'test'
+      ...
+    1..16
+ok 45 - native responseHeader fails closed on real ambiguous or incomplete HTTP/1 headers and never sends the stale token
+  ---
+  duration_ms: 17785.2215
+  type: 'test'
+  ...
+# Subtest: native responseHeader HTTP/1.1 reads the captured current map, ignores facade replacement and coexists with JSON tasks
+ok 46 - native responseHeader HTTP/1.1 reads the captured current map, ignores facade replacement and coexists with JSON tasks
+  ---
+  duration_ms: 435.947
+  type: 'test'
+  ...
+# Subtest: native responseHeader HTTP/2 reads the captured current map, ignores facade replacement and coexists with JSON tasks
+ok 47 - native responseHeader HTTP/2 reads the captured current map, ignores facade replacement and coexists with JSON tasks
+  ---
+  duration_ms: 386.3547
+  type: 'test'
+  ...
+# Subtest: native responseHeader HTTP/1.1 rejects duplicate evidence even when script replaces the merged value
+ok 48 - native responseHeader HTTP/1.1 rejects duplicate evidence even when script replaces the merged value
+  ---
+  duration_ms: 413.253
+  type: 'test'
+  ...
+# Subtest: native responseHeader HTTP/2 rejects duplicate evidence even when script replaces the merged value
+ok 49 - native responseHeader HTTP/2 rejects duplicate evidence even when script replaces the merged value
+  ---
+  duration_ms: 569.2983
+  type: 'test'
+  ...
+# Subtest: native responseHeader validates every row before assigning and cancellation discards the whole post phase
+ok 50 - native responseHeader validates every row before assigning and cancellation discards the whole post phase
+  ---
+  duration_ms: 1802.9785
+  type: 'test'
+  ...
+# Subtest: metadata HTTP/1.1 import, all scopes, frozen plan, backup, restart and strict rollback
+ok 51 - metadata HTTP/1.1 import, all scopes, frozen plan, backup, restart and strict rollback
+  ---
+  duration_ms: 5369.5047
+  type: 'test'
+  ...
+# Subtest: metadata HTTP/2 import, all scopes, frozen plan, backup, restart and strict rollback
+ok 52 - metadata HTTP/2 import, all scopes, frozen plan, backup, restart and strict rollback
+  ---
+  duration_ms: 5736.0472
+  type: 'test'
+  ...
+# Subtest: metadata preserves raw inert expressions, trims only destination names and stays post-only
+ok 53 - metadata preserves raw inert expressions, trims only destination names and stays post-only
+  ---
+  duration_ms: 1187.4953
+  type: 'test'
+  ...
+# Subtest: metadata reads current captured facade without body or public readers and preserves scalar types
+ok 54 - metadata reads current captured facade without body or public readers and preserves scalar types
+  ---
+  duration_ms: 7439.934
+  type: 'test'
+  ...
+# Subtest: metadata rejects absent unsafe and oversized values without invoking accessors
+ok 55 - metadata rejects absent unsafe and oversized values without invoking accessors
+  ---
+  duration_ms: 11390.6198
+  type: 'test'
+  ...
+# Subtest: metadata snapshots once per task before setters and preserves trimmed name collisions
+ok 56 - metadata snapshots once per task before setters and preserves trimmed name collisions
+  ---
+  duration_ms: 1.2629
+  type: 'test'
+  ...
+# Subtest: request JSON5 snapshot accepts bounded grammar and keeps initial captured values
+ok 57 - request JSON5 snapshot accepts bounded grammar and keeps initial captured values
+  ---
+  duration_ms: 442.8567
+  type: 'test'
+  ...
+# Subtest: none and exact empty bodies snapshot as independent empty objects, not blank/comment documents
+ok 58 - none and exact empty bodies snapshot as independent empty objects, not blank/comment documents
+  ---
+  duration_ms: 7584.441
+  type: 'test'
+  ...
+# Subtest: request snapshot parser is not loaded for Header, none, empty, or excessive depth; errors remain source receipts
+ok 59 - request snapshot parser is not loaded for Header, none, empty, or excessive depth; errors remain source receipts
+  ---
+  duration_ms: 2.9168
+  type: 'test'
+  ...
+# Subtest: JSON5 syntax errors remain deferred behind earlier tasks
+ok 60 - JSON5 syntax errors remain deferred behind earlier tasks
+  ---
+  duration_ms: 388.0408
+  type: 'test'
+  ...
+# Subtest: JSON5 snapshot keeps UTF-8, structural and decoded-value limits
+ok 61 - JSON5 snapshot keeps UTF-8, structural and decoded-value limits
+  ---
+  duration_ms: 1639.7266
+  type: 'test'
+  ...
+# Subtest: request snapshot HTTP/1.1 JSON import, SDK edits, frozen plan, scopes, restart and strict failure
+ok 62 - request snapshot HTTP/1.1 JSON import, SDK edits, frozen plan, scopes, restart and strict failure
+  ---
+  duration_ms: 7452.9769
+  type: 'test'
+  ...
+# Subtest: request snapshot HTTP/1.1 JSON5 import, SDK edits, frozen plan, scopes, restart and strict failure
+ok 63 - request snapshot HTTP/1.1 JSON5 import, SDK edits, frozen plan, scopes, restart and strict failure
+  ---
+  duration_ms: 8205.6713
+  type: 'test'
+  ...
+# Subtest: request snapshot HTTP/2 JSON import, SDK edits, frozen plan, scopes, restart and strict failure
+ok 64 - request snapshot HTTP/2 JSON import, SDK edits, frozen plan, scopes, restart and strict failure
+  ---
+  duration_ms: 9433.4199
+  type: 'test'
+  ...
+# Subtest: request snapshot HTTP/2 JSON5 import, SDK edits, frozen plan, scopes, restart and strict failure
+ok 65 - request snapshot HTTP/2 JSON5 import, SDK edits, frozen plan, scopes, restart and strict failure
+  ---
+  duration_ms: 8712.1961
+  type: 'test'
+  ...
+# Subtest: empty request snapshots HTTP/1.1 persist, execute and restore without changing wire bodies
+ok 66 - empty request snapshots HTTP/1.1 persist, execute and restore without changing wire bodies
+  ---
+  duration_ms: 3580.4738
+  type: 'test'
+  ...
+# Subtest: empty request snapshots HTTP/2 persist, execute and restore without changing wire bodies
+ok 67 - empty request snapshots HTTP/2 persist, execute and restore without changing wire bodies
+  ---
+  duration_ms: 3691.7124
+  type: 'test'
+  ...
+# Subtest: request picks are pre-only with independent response phase guard and inert disabled provenance
+ok 68 - request picks are pre-only with independent response phase guard and inert disabled provenance
+  ---
+  duration_ms: 434.3061
+  type: 'test'
+  ...
+# Subtest: request snapshots precede custom scripts, remain isolated and preserve scoped scalar values
+ok 69 - request snapshots precede custom scripts, remain isolated and preserve scoped scalar values
+  ---
+  duration_ms: 797.7697
+  type: 'test'
+  ...
+# Subtest: request source errors stay deferred to their task and unrelated unsupported sources are not parsed
+ok 70 - request source errors stay deferred to their task and unrelated unsupported sources are not parsed
+  ---
+  duration_ms: 3627.1961
+  type: 'test'
+  ...
+# Subtest: request Header rejects missing ambiguous invalid and unsupported values without getter coercion
+ok 71 - request Header rejects missing ambiguous invalid and unsupported values without getter coercion
+  ---
+  duration_ms: 2483.5261
+  type: 'test'
+  ...
+# Subtest: request Body supports unique enabled text forms and strict JSON values with bounded depth before parse
+ok 72 - request Body supports unique enabled text forms and strict JSON values with bounded depth before parse
+  ---
+  duration_ms: 6321.1838
+  type: 'test'
+  ...
+# Subtest: request snapshot arrays reject holes masked by extra keys and array-prototype impostors
+ok 73 - request snapshot arrays reject holes masked by extra keys and array-prototype impostors
+  ---
+  duration_ms: 0.4592
+  type: 'test'
+  ...
+# Subtest: native Text retains optional inert expressions and raw names but compiles trimmed safe names
+ok 74 - native Text retains optional inert expressions and raw names but compiles trimmed safe names
+  ---
+  duration_ms: 2.8342
+  type: 'test'
+  ...
+# Subtest: native Text retains closed data limits and rejects present invalid expressions without invoking getters
+ok 75 - native Text retains closed data limits and rejects present invalid expressions without invoking getters
+  ---
+  duration_ms: 1.1363
+  type: 'test'
+  ...
+# Subtest: native Text reader is own-data-only, captures intrinsics, and never calls a body getter
+ok 76 - native Text reader is own-data-only, captures intrinsics, and never calls a body getter
+  ---
+  duration_ms: 1.4331
+  type: 'test'
+  ...
+# Subtest: native Text reads once per task and prepares all rows before any setter
+ok 77 - native Text reads once per task and prepares all rows before any setter
+  ---
+  duration_ms: 1.2559
+  type: 'test'
+  ...
+# Subtest: native Text uses the current whole body without templates parsing public readers or XML initialization
+ok 78 - native Text uses the current whole body without templates parsing public readers or XML initialization
+  ---
+  duration_ms: 989.0099
+  type: 'test'
+  ...
+# Subtest: native Text preserves empty whitespace and exact valid UTF8 limits without coercing invalid bodies
+ok 79 - native Text preserves empty whitespace and exact valid UTF8 limits without coercing invalid bodies
+  ---
+  duration_ms: 7856.3068
+  type: 'test'
+  ...
+# Subtest: native task declarations never participate in HTTP template interpolation
+ok 80 - native task declarations never participate in HTTP template interpolation
+  ---
+  duration_ms: 4.0171
+  type: 'test'
+  ...
+# Subtest: native responseText HTTP/1.1 login closes import, trim-only names, scopes, Bearer, frozen plan, backup and restart
+ok 81 - native responseText HTTP/1.1 login closes import, trim-only names, scopes, Bearer, frozen plan, backup and restart
+  ---
+  duration_ms: 5283.6471
+  type: 'test'
+  ...
+# Subtest: native responseText HTTP/2 login closes import, trim-only names, scopes, Bearer, frozen plan, backup and restart
+ok 82 - native responseText HTTP/2 login closes import, trim-only names, scopes, Bearer, frozen plan, backup and restart
+  ---
+  duration_ms: 4442.0688
+  type: 'test'
+  ...
+# Subtest: native responseText HTTP/1.1 preserves empty and Unicode non-JSON text without interpreting expression
+ok 83 - native responseText HTTP/1.1 preserves empty and Unicode non-JSON text without interpreting expression
+  ---
+  duration_ms: 1199.7376
+  type: 'test'
+  ...
+# Subtest: native responseText HTTP/2 preserves empty and Unicode non-JSON text without interpreting expression
+ok 84 - native responseText HTTP/2 preserves empty and Unicode non-JSON text without interpreting expression
+  ---
+  duration_ms: 1216.8112
+  type: 'test'
+  ...
+# Subtest: native responseText failures roll back post changes, keep pre commits and stop stale Bearer requests
+    # Subtest: ASCII body over 64KiB
+    ok 1 - ASCII body over 64KiB
+      ---
+      duration_ms: 1055.2376
+      type: 'test'
+      ...
+    # Subtest: UTF8 body over 64KiB
+    ok 2 - UTF8 body over 64KiB
+      ---
+      duration_ms: 1063.3099
+      type: 'test'
+      ...
+    # Subtest: processed body is not a string
+    ok 3 - processed body is not a string
+      ---
+      duration_ms: 1246.2502
+      type: 'test'
+      ...
+    # Subtest: processed body is missing
+    ok 4 - processed body is missing
+      ---
+      duration_ms: 1390.1751
+      type: 'test'
+      ...
+    # Subtest: processed body has invalid Unicode
+    ok 5 - processed body has invalid Unicode
+      ---
+      duration_ms: 1204.7551
+      type: 'test'
+      ...
+    # Subtest: later text task rejects and rolls back earlier extraction
+    ok 6 - later text task rejects and rolls back earlier extraction
+      ---
+      duration_ms: 1083.7795
+      type: 'test'
+      ...
+    # Subtest: return cannot skip text extraction
+    ok 7 - return cannot skip text extraction
+      ---
+      duration_ms: 1111.234
+      type: 'test'
+      ...
+    # Subtest: return cannot hide a later text task
+    ok 8 - return cannot hide a later text task
+      ---
+      duration_ms: 1095.3142
+      type: 'test'
+      ...
+    # Subtest: cross-task catch cannot hide text failure
+    ok 9 - cross-task catch cannot hide text failure
+      ---
+      duration_ms: 1117.7577
+      type: 'test'
+      ...
+    # Subtest: post assertion rolls back extracted text
+    ok 10 - post assertion rolls back extracted text
+      ---
+      duration_ms: 1176.0694
+      type: 'test'
+      ...
+    # Subtest: post throw rolls back extracted text
+    ok 11 - post throw rolls back extracted text
+      ---
+      duration_ms: 1167.5082
+      type: 'test'
+      ...
+    # Subtest: wire 500 is not hidden by processed response
+    ok 12 - wire 500 is not hidden by processed response
+      ---
+      duration_ms: 1222.727
+      type: 'test'
+      ...
+    # Subtest: pre failure prevents stale followup
+    ok 13 - pre failure prevents stale followup
+      ---
+      duration_ms: 694.7152
+      type: 'test'
+      ...
+    # Subtest: network failure prevents stale followup
+    ok 14 - network failure prevents stale followup
+      ---
+      duration_ms: 726.8138
+      type: 'test'
+      ...
+    1..14
+ok 85 - native responseText failures roll back post changes, keep pre commits and stop stale Bearer requests
+  ---
+  duration_ms: 15393.8091
+  type: 'test'
+  ...
+# Subtest: native responseText cancellation discards extracted post variables and disabled-only text retains legacy continuation
+ok 86 - native responseText cancellation discards extracted post variables and disabled-only text retains legacy continuation
+  ---
+  duration_ms: 1545.5801
+  type: 'test'
+  ...
+# Subtest: native pickVars: official HTTP MCP ordered login/Bearer, frozen evidence, restart and fail-closed extraction
+ok 87 - native pickVars: official HTTP MCP ordered login/Bearer, frozen evidence, restart and fail-closed extraction
+  ---
+  duration_ms: 2935.7815
+  type: 'test'
+  ...
+# Subtest: native pickVars: true CLI subprocess preserves imported ordered extraction and stops stale-token followup
+ok 88 - native pickVars: true CLI subprocess preserves imported ordered extraction and stops stale-token followup
+  ---
+  duration_ms: 2973.5023
+  type: 'test'
+  ...
+# Subtest: native pickVars: true CLI SQLite grant, ordered mixed tasks, exact binding preflight and per-process revocation
+ok 89 - native pickVars: true CLI SQLite grant, ordered mixed tasks, exact binding preflight and per-process revocation
+  ---
+  duration_ms: 7735.5012
+  type: 'test'
+  ...
+# Subtest: native assertions: actual mcp assert-only: commit and continue, immutable failure evidence and backup/restart
+ok 90 - native assertions: actual mcp assert-only: commit and continue, immutable failure evidence and backup/restart
+  ---
+  duration_ms: 1622.1797
+  type: 'test'
+  ...
+# Subtest: native assertions: actual mcp pick coexists: rollback and stop, immutable failure evidence and backup/restart
+ok 91 - native assertions: actual mcp pick coexists: rollback and stop, immutable failure evidence and backup/restart
+  ---
+  duration_ms: 1148.4275
+  type: 'test'
+  ...
+# Subtest: native assertions: actual cli assert-only: commit and continue, immutable failure evidence and backup/restart
+ok 92 - native assertions: actual cli assert-only: commit and continue, immutable failure evidence and backup/restart
+  ---
+  duration_ms: 2451.9451
+  type: 'test'
+  ...
+# Subtest: native assertions: actual cli pick coexists: rollback and stop, immutable failure evidence and backup/restart
+ok 93 - native assertions: actual cli pick coexists: rollback and stop, immutable failure evidence and backup/restart
+  ---
+  duration_ms: 1875.9092
+  type: 'test'
+  ...
+# Subtest: native extraction reports a real journaled scope commit as unknown, stops later HTTP, and recovers without replay
+ok 94 - native extraction reports a real journaled scope commit as unknown, stops later HTTP, and recovers without replay
+  ---
+  duration_ms: 783.2183
+  type: 'test'
+  ...
+# Subtest: pickVars validates descriptors and keeps disabled supported source inert
+ok 95 - pickVars validates descriptors and keeps disabled supported source inert
+  ---
+  duration_ms: 2.2297
+  type: 'test'
+  ...
+# Subtest: pickVars keeps one VM lexical order and preserves zero false null without stringifying
+ok 96 - pickVars keeps one VM lexical order and preserves zero false null without stringifying
+  ---
+  duration_ms: 453.123
+  type: 'test'
+  ...
+# Subtest: native login response extraction reaches next real Bearer HTTP, freezes source, and survives backup/restart
+ok 97 - native login response extraction reaches next real Bearer HTTP, freezes source, and survives backup/restart
+  ---
+  duration_ms: 4460.0918
+  type: 'test'
+  ...
+# Subtest: pickVars response-stage failures roll back only post scopes and stop real later HTTP, including Store conflicts
+    # Subtest: pre-stage assertion prevents stale followup
+    ok 1 - pre-stage assertion prevents stale followup
+      ---
+      duration_ms: 592.4752
+      type: 'test'
+      ...
+    # Subtest: pre-stage throw prevents stale followup
+    ok 2 - pre-stage throw prevents stale followup
+      ---
+      duration_ms: 577.0369
+      type: 'test'
+      ...
+    # Subtest: network failure prevents stale followup
+    ok 3 - network failure prevents stale followup
+      ---
+      duration_ms: 811.716
+      type: 'test'
+      ...
+    # Subtest: missing later row
+    ok 4 - missing later row
+      ---
+      duration_ms: 1281.3655
+      type: 'test'
+      ...
+    # Subtest: return before extraction cannot claim success
+    ok 5 - return before extraction cannot claim success
+      ---
+      duration_ms: 1123.1179
+      type: 'test'
+      ...
+    # Subtest: return after first extraction rolls back partial stage
+    ok 6 - return after first extraction rolls back partial stage
+      ---
+      duration_ms: 1149.0748
+      type: 'test'
+      ...
+    # Subtest: cross-task catch cannot hide failed extraction
+    ok 7 - cross-task catch cannot hide failed extraction
+      ---
+      duration_ms: 1067.795
+      type: 'test'
+      ...
+    # Subtest: caught extraction failure stays sticky across later tasks
+    ok 8 - caught extraction failure stays sticky across later tasks
+      ---
+      duration_ms: 1112.1222
+      type: 'test'
+      ...
+    # Subtest: invalid JSON
+    ok 9 - invalid JSON
+      ---
+      duration_ms: 1101.9534
+      type: 'test'
+      ...
+    # Subtest: root null
+    ok 10 - root null
+      ---
+      duration_ms: 1074.3871
+      type: 'test'
+      ...
+    # Subtest: root 0
+    ok 11 - root 0
+      ---
+      duration_ms: 1067.4909
+      type: 'test'
+      ...
+    # Subtest: root false
+    ok 12 - root false
+      ---
+      duration_ms: 1095.2455
+      type: 'test'
+      ...
+    # Subtest: root "text"
+    ok 13 - root "text"
+      ---
+      duration_ms: 1084.7015
+      type: 'test'
+      ...
+    # Subtest: assert before
+    ok 14 - assert before
+      ---
+      duration_ms: 1145.3157
+      type: 'test'
+      ...
+    # Subtest: assert after
+    ok 15 - assert after
+      ---
+      duration_ms: 1440.5716
+      type: 'test'
+      ...
+    # Subtest: throw before
+    ok 16 - throw before
+      ---
+      duration_ms: 1169.5146
+      type: 'test'
+      ...
+    # Subtest: throw after
+    ok 17 - throw after
+      ---
+      duration_ms: 1125.0593
+      type: 'test'
+      ...
+    # Subtest: wire response assertion
+    ok 18 - wire response assertion
+      ---
+      duration_ms: 1154.3357
+      type: 'test'
+      ...
+    # Subtest: declarative runtime extraction also rolls back
+    ok 19 - declarative runtime extraction also rolls back
+      ---
+      duration_ms: 1186.6233
+      type: 'test'
+      ...
+    # Subtest: wire status cannot be replaced
+    ok 20 - wire status cannot be replaced
+      ---
+      duration_ms: 1182.5794
+      type: 'test'
+      ...
+    # Subtest: real Store optimistic conflict
+    ok 21 - real Store optimistic conflict
+      ---
+      duration_ms: 1301.2474
+      type: 'test'
+      ...
+    # Subtest: no pick cannot forge host policy
+    ok 22 - no pick cannot forge host policy
+      ---
+      duration_ms: 724.1339
+      type: 'test'
+      ...
+    # Subtest: disabled pick retains legacy continue
+    ok 23 - disabled pick retains legacy continue
+      ---
+      duration_ms: 821.0658
+      type: 'test'
+      ...
+    1..23
+ok 98 - pickVars response-stage failures roll back only post scopes and stop real later HTTP, including Store conflicts
+  ---
+  duration_ms: 24443.7547
+  type: 'test'
+  ...
+# Subtest: pickVars bounded own JSON selection is not replaced by user intrinsics or setters
+ok 99 - pickVars bounded own JSON selection is not replaced by user intrinsics or setters
+  ---
+  duration_ms: 1274.4854
+  type: 'test'
+  ...
+# Subtest: pickVars import rejects unknown shapes and limits atomically before mutating the project
+ok 100 - pickVars import rejects unknown shapes and limits atomically before mutating the project
+  ---
+  duration_ms: 90.0339
+  type: 'test'
+  ...
+# Subtest: pickVars enforces phase descriptor, UTF8, response depth and node budgets
+ok 101 - pickVars enforces phase descriptor, UTF8, response depth and node budgets
+  ---
+  duration_ms: 1180.6772
+  type: 'test'
+  ...
+# Subtest: real scope persistence I/O failure stops later HTTP without assuming disk rollback or replaying login
+ok 102 - real scope persistence I/O failure stops later HTTP without assuming disk rollback or replaying login
+  ---
+  duration_ms: 734.1192
+  type: 'test'
+  ...
+# Subtest: only host persistence uncertainty creates a safe non-retry marker; VM fields cannot forge it
+ok 103 - only host persistence uncertainty creates a safe non-retry marker; VM fields cannot forge it
+  ---
+  duration_ms: 912.5445
+  type: 'test'
+  ...
+# Subtest: native XML compiles only bounded string(P) and never compiles disabled retained declarations
+ok 104 - native XML compiles only bounded string(P) and never compiles disabled retained declarations
+  ---
+  duration_ms: 2.1254
+  type: 'test'
+  ...
+# Subtest: native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs
+ok 105 - native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs
+  ---
+  duration_ms: 98.9784
+  type: 'test'
+  ...
+# Subtest: native XML attribute rules accept LF and CRLF without weakening exact line checks
+ok 106 - native XML attribute rules accept LF and CRLF without weakening exact line checks
+  ---
+  duration_ms: 0.8885
+  type: 'test'
+  ...
+# Subtest: native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text
+ok 107 - native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text
+  ---
+  duration_ms: 1075.4864
+  type: 'test'
+  ...
+# Subtest: native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets
+ok 108 - native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets
+  ---
+  duration_ms: 4667.2792
+  type: 'test'
+  ...
+# Subtest: native XML rejects malformed, XML control characters and namespace-bearing documents
+ok 109 - native XML rejects malformed, XML control characters and namespace-bearing documents
+  ---
+  duration_ms: 5550.7732
+  type: 'test'
+  ...
+# Subtest: native XML checks the complete intrinsic graph before each task without invoking injected getters
+ok 110 - native XML checks the complete intrinsic graph before each task without invoking injected getters
+  ---
+  duration_ms: 7063.1727
+  type: 'test'
+  ...
+# Subtest: disabled XML is inert and unrelated JSON/header tasks do not load the strict XML guard
+ok 111 - disabled XML is inert and unrelated JSON/header tasks do not load the strict XML guard
+  ---
+  duration_ms: 431.5586
+  type: 'test'
+  ...
+# Subtest: native XML repeated tasks share the original phase activity budget without a per-parser reset
+ok 112 - native XML repeated tasks share the original phase activity budget without a per-parser reset
+  ---
+  duration_ms: 645.9166
+  type: 'test'
+  ...
+# Subtest: native XML preserves literal numeric-reference text in CDATA comments and processing instructions
+ok 113 - native XML preserves literal numeric-reference text in CDATA comments and processing instructions
+  ---
+  duration_ms: 1739.7524
+  type: 'test'
+  ...
+# Subtest: native XML seven current-body tasks retain concurrent phase budget headroom
+ok 114 - native XML seven current-body tasks retain concurrent phase budget headroom
+  ---
+  duration_ms: 473.5136
+  type: 'test'
+  ...
+# Subtest: native XML intrinsic descriptors retain exact shape, SameValue and getter-free checks in tracked QuickJS
+ok 115 - native XML intrinsic descriptors retain exact shape, SameValue and getter-free checks in tracked QuickJS
+  ---
+  duration_ms: 162.444
+  type: 'test'
+  ...
+# Subtest: XML HTTP/1.1 native API export reaches official http SDK and true CLI with scoped backup restart
+ok 116 - XML HTTP/1.1 native API export reaches official http SDK and true CLI with scoped backup restart
+  ---
+  duration_ms: 6053.8984
+  type: 'test'
+  ...
+# Subtest: XML HTTP/2 native API export reaches official stdio SDK and true CLI with scoped backup restart
+ok 117 - XML HTTP/2 native API export reaches official stdio SDK and true CLI with scoped backup restart
+  ---
+  duration_ms: 8309.1574
+  type: 'test'
+  ...
+# Subtest: SDK XML late-row keeps before state, rolls back all post rows and blocks stale Bearer
+ok 118 - SDK XML late-row keeps before state, rolls back all post rows and blocks stale Bearer
+  ---
+  duration_ms: 1323.3789
+  type: 'test'
+  ...
+# Subtest: SDK XML missing keeps before state, rolls back all post rows and blocks stale Bearer
+ok 119 - SDK XML missing keeps before state, rolls back all post rows and blocks stale Bearer
+  ---
+  duration_ms: 1367.9737
+  type: 'test'
+  ...
+# Subtest: SDK XML multiple keeps before state, rolls back all post rows and blocks stale Bearer
+ok 120 - SDK XML multiple keeps before state, rolls back all post rows and blocks stale Bearer
+  ---
+  duration_ms: 1317.7784
+  type: 'test'
+  ...
+# Subtest: SDK XML malformed keeps before state, rolls back all post rows and blocks stale Bearer
+ok 121 - SDK XML malformed keeps before state, rolls back all post rows and blocks stale Bearer
+  ---
+  duration_ms: 1288.5767
+  type: 'test'
+  ...
+# Subtest: SDK XML post-scope journal uncertainty preserves before state and actual response, not a saved-record acknowledgement or stale-token retry
+ok 122 - SDK XML post-scope journal uncertainty preserves before state and actual response, not a saved-record acknowledgement or stale-token retry
+  ---
+  duration_ms: 1608.2748
+  type: 'test'
+  ...
+# Subtest: raw XML task grammar rejects atomically while native flow source stays inert through true CLI and backup restart
+ok 123 - raw XML task grammar rejects atomically while native flow source stays inert through true CLI and backup restart
+  ---
+  duration_ms: 1398.9745
+  type: 'test'
+  ...
+# Subtest: native responseXml real login closes import, current XML view, scopes, Bearer, frozen plan, backup and restart
+ok 124 - native responseXml real login closes import, current XML view, scopes, Bearer, frozen plan, backup and restart
+  ---
+  duration_ms: 5186.5497
+  type: 'test'
+  ...
+# Subtest: native responseXml rejects unsafe or ambiguous login XML atomically, preserves pre commits and stops stale Bearer requests
+    # Subtest: mismatched XML
+    ok 1 - mismatched XML
+      ---
+      duration_ms: 1137.5777
+      type: 'test'
+      ...
+    # Subtest: trailing second document root
+    ok 2 - trailing second document root
+      ---
+      duration_ms: 1129.1675
+      type: 'test'
+      ...
+    # Subtest: missing node
+    ok 3 - missing node
+      ---
+      duration_ms: 1126.6046
+      type: 'test'
+      ...
+    # Subtest: multiple matching nodes
+    ok 4 - multiple matching nodes
+      ---
+      duration_ms: 1175.5409
+      type: 'test'
+      ...
+    # Subtest: non-leaf token
+    ok 5 - non-leaf token
+      ---
+      duration_ms: 1206.2227
+      type: 'test'
+      ...
+    # Subtest: default namespace
+    ok 6 - default namespace
+      ---
+      duration_ms: 1164.4326
+      type: 'test'
+      ...
+    # Subtest: prefixed namespace
+    ok 7 - prefixed namespace
+      ---
+      duration_ms: 1150.437
+      type: 'test'
+      ...
+    # Subtest: unknown entity
+    ok 8 - unknown entity
+      ---
+      duration_ms: 1170.0778
+      type: 'test'
+      ...
+    # Subtest: internal DTD entity
+    ok 9 - internal DTD entity
+      ---
+      duration_ms: 1487.5475
+      type: 'test'
+      ...
+    # Subtest: external DTD does not create a network request
+    ok 10 - external DTD does not create a network request
+      ---
+      duration_ms: 1307.8891
+      type: 'test'
+      ...
+    # Subtest: external entity does not create a network request
+    ok 11 - external entity does not create a network request
+      ---
+      duration_ms: 1181.6335
+      type: 'test'
+      ...
+    # Subtest: later missing row
+    ok 12 - later missing row
+      ---
+      duration_ms: 1196.6759
+      type: 'test'
+      ...
+    # Subtest: return cannot skip XML extraction
+    ok 13 - return cannot skip XML extraction
+      ---
+      duration_ms: 1363.3905
+      type: 'test'
+      ...
+    # Subtest: cross-task catch cannot hide XML failure
+    ok 14 - cross-task catch cannot hide XML failure
+      ---
+      duration_ms: 1665.4635
+      type: 'test'
+      ...
+    # Subtest: post assertion rolls back extracted XML
+    ok 15 - post assertion rolls back extracted XML
+      ---
+      duration_ms: 1953.2378
+      type: 'test'
+      ...
+    # Subtest: wire 500 is not hidden by processed response
+    ok 16 - wire 500 is not hidden by processed response
+      ---
+      duration_ms: 1799.3019
+      type: 'test'
+      ...
+    1..16
+ok 125 - native responseXml rejects unsafe or ambiguous login XML atomically, preserves pre commits and stops stale Bearer requests
+  ---
+  duration_ms: 21266.0595
+  type: 'test'
+  ...
+# Subtest: native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence
+ok 126 - native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence
+  ---
+  duration_ms: 653.7404
+  type: 'test'
+  ...
+# Subtest: native responseXml validates all rows before assignment and cancellation discards extracted post variables
+ok 127 - native responseXml validates all rows before assignment and cancellation discards extracted post variables
+  ---
+  duration_ms: 2545.3525
+  type: 'test'
+  ...
+# Subtest: native task apipost roundtrip reaches official MCP and true CLI with failure evidence, project isolation and backup restart
+ok 128 - native task apipost roundtrip reaches official MCP and true CLI with failure evidence, project isolation and backup restart
+  ---
+  duration_ms: 11025.8802
+  type: 'test'
+  ...
+# Subtest: native task apipost-directory roundtrip reaches official MCP and true CLI with failure evidence, project isolation and backup restart
+ok 129 - native task apipost-directory roundtrip reaches official MCP and true CLI with failure evidence, project isolation and backup restart
+  ---
+  duration_ms: 9960.0819
+  type: 'test'
+  ...
+# Subtest: official MCP SDK cannot inherit manual HTTP database grants for saved native plans
+ok 130 - official MCP SDK cannot inherit manual HTTP database grants for saved native plans
+  ---
+  duration_ms: 2382.601
+  type: 'test'
+  ...
+# Subtest: native mixed phase preserves lexical scope and database order with real SQLite
+ok 131 - native mixed phase preserves lexical scope and database order with real SQLite
+  ---
+  duration_ms: 1124.1072
+  type: 'test'
+  ...
+# Subtest: native database permissions are explicit, project bound, revocable and never recreated
+ok 132 - native database permissions are explicit, project bound, revocable and never recreated
+  ---
+  duration_ms: 989.5061
+  type: 'test'
+  ...
+# Subtest: native database validation rejects writes, interpolation, excessive calls and malformed extraction before execution
+ok 133 - native database validation rejects writes, interpolation, excessive calls and malformed extraction before execution
+  ---
+  duration_ms: 1.8998
+  type: 'test'
+  ...
+# Subtest: disabled native tasks do not query; failed extraction stops later scripts without partial success
+ok 134 - disabled native tasks do not query; failed extraction stops later scripts without partial success
+  ---
+  duration_ms: 1373.2792
+  type: 'test'
+  ...
+# Subtest: database cancellation and unchanged script deadline abort the broker and suppress late results
+ok 135 - database cancellation and unchanged script deadline abort the broker and suppress late results
+  ---
+  duration_ms: 1098.6908
+  type: 'test'
+  ...
+# Subtest: mixed database phase feeds an actual HTTP request and retains independent scope state
+ok 136 - mixed database phase feeds an actual HTTP request and retains independent scope state
+  ---
+  duration_ms: 1197.3373
+  type: 'test'
+  ...
+# Subtest: MySQL resultsets retain native nested extraction and console shape without changing ordinary rows
+ok 137 - MySQL resultsets retain native nested extraction and console shape without changing ordinary rows
+  ---
+  duration_ms: 400.9638
+  type: 'test'
+  ...
+# Subtest: native tasks execute through frozen plans after save/reload/restore without retaining grants
+ok 138 - native tasks execute through frozen plans after save/reload/restore without retaining grants
+  ---
+  duration_ms: 2017.5272
+  type: 'test'
+  ...
+# Subtest: native task preflight rejects ambiguous legacy mixing and malformed later phases before any effect
+ok 139 - native task preflight rejects ambiguous legacy mixing and malformed later phases before any effect
+  ---
+  duration_ms: 1.2638
+  type: 'test'
+  ...
+# Subtest: scripts cannot rewrite frozen native tasks before later execution
+ok 140 - scripts cannot rewrite frozen native tasks before later execution
+  ---
+  duration_ms: 379.7415
+  type: 'test'
+  ...
+# Subtest: skip records an explicit non-executed assertion and index follows registration including async tests
+ok 141 - skip records an explicit non-executed assertion and index follows registration including async tests
+  ---
+  duration_ms: 848.6994
+  type: 'test'
+  ...
+# Subtest: skipped assertions consume the same per-sequence assertion budget
+ok 142 - skipped assertions consume the same per-sequence assertion budget
+  ---
+  duration_ms: 760.3043
+  type: 'test'
+  ...
+# Subtest: skipping cannot hide a real assertion failure or HTTP error
+ok 143 - skipping cannot hide a real assertion failure or HTTP error
+  ---
+  duration_ms: 1526.3396
+  type: 'test'
+  ...
+1..143
+# tests 223
+# suites 0
+# pass 223
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 228741.6986

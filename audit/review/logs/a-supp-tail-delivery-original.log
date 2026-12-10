@@ -1,0 +1,82 @@
+Exact candidate CI, tree and archive observations
+43674731764	794cff388991bcb4535aebc3810e8bac118ddaca	1	success
+currently listed: 0
+Job 132692289722
+156:2026-11-15T03:59:32.6676307Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0:refs/remotes/pull/247/merge
+158:2026-11-15T03:59:33.1724935Z  * [new ref]         a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0 -> pull/247/merge
+186:2026-11-15T03:59:33.3609558Z a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0
+256:2026-11-15T03:59:48.4399963Z PLAN_HISTORY_REFRESH_HELD_BROWSER_PASS real-GET/tab-return/handler-settled/no-hidden-adoption/disabled-no-duplicate
+257:2026-11-15T03:59:48.9216569Z PLAN_HISTORY_REFRESH_BROWSER_PASS register-login GUI-before-MCP/draft/CAS/export/no-replay
+258:2026-11-15T03:59:49.8364793Z PLAN_HISTORY_REFRESH_HELD_BROWSER_PASS real-GET/tab-return/handler-settled/no-hidden-adoption/disabled-no-duplicate
+259:2026-11-15T03:59:50.2869215Z PLAN_HISTORY_REFRESH_BROWSER_PASS failure-stop GUI-before-MCP/draft/CAS/export/no-replay
+266:2026-11-15T04:03:15.4698459Z PROTOCOL_HISTORY_FILTER_BROWSER_PASS loaded-records/no-network/stable-identity
+267:2026-11-15T04:03:15.7340712Z PROTOCOL_HISTORY_EXPORT_BROWSER_PASS exact-record/explicit-download/no-replay
+268:2026-11-15T04:03:15.7850823Z PROTOCOL_HISTORY_BROWSER_PASS saved-evidence/read-only/full-detail
+361:2026-11-15T04:04:02.2437650Z SHA256 digest of uploaded artifact zip is cda11d086b3f3e2c607e41ee1ebadee150b0c888c4def736bf7f5147f36230d7
+Job 132693804325
+87:2026-11-15T04:05:52.7336911Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0:refs/remotes/pull/247/merge
+89:2026-11-15T04:05:54.3850776Z  * [new ref]         a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0 -> pull/247/merge
+117:2026-11-15T04:05:54.9878999Z a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0
+349:2026-11-15T04:07:58.1648052Z DOWNLOADED_DESKTOP_RESTART_JOURNEY_PASS
+383:2026-11-15T04:08:15.9563342Z DOWNLOADED_DESKTOP_CRASH_JOURNEY_PASS
+419:2026-11-15T04:08:18.1279516Z SHA256 digest of uploaded artifact zip is db75132594ee447306102f07bc2d3772c83a26ff45cc3a95d226a906995ee8a1
+Job 132693804346
+100:2026-11-15T04:05:49.3039299Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0:refs/remotes/pull/247/merge
+102:2026-11-15T04:05:49.9977446Z  * [new ref]         a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0 -> pull/247/merge
+130:2026-11-15T04:05:50.1556643Z a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0
+370:2026-11-15T04:06:38.6174855Z DOWNLOADED_DESKTOP_RESTART_JOURNEY_PASS
+405:2026-11-15T04:06:49.2324663Z DOWNLOADED_DESKTOP_CRASH_JOURNEY_PASS
+441:2026-11-15T04:06:55.1958586Z SHA256 digest of uploaded artifact zip is 777f32a8a816e61cf225ad152d9c0f20bb546bfdb30b6efebb2a2ad1be289210
+Job 132693804383
+101:2026-11-15T04:07:51.4282610Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0:refs/remotes/pull/247/merge
+103:2026-11-15T04:07:52.4957540Z  * [new ref]         a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0 -> pull/247/merge
+114:2026-11-15T04:07:52.8744550Z a71e019b9c399fa2b9c11a2ee9fd47178e17ebc0
+346:2026-11-15T04:09:04.2983000Z DOWNLOADED_DESKTOP_RESTART_JOURNEY_PASS
+380:2026-11-15T04:09:17.9655980Z DOWNLOADED_DESKTOP_CRASH_JOURNEY_PASS
+416:2026-11-15T04:09:19.9969140Z SHA256 digest of uploaded artifact zip is a1f44dff8dedd85264281110c37f57be6c275815112bcd889cbb845b92457e63
+43425542187	ad2182e9582421d3dfa38548ef80720f1e4c9bb7	1	success
+currently listed: 0
+Job 131885936653
+156:2026-11-13T12:29:34.3453696Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab:refs/remotes/pull/235/merge
+158:2026-11-13T12:29:35.1518304Z  * [new ref]         ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab -> pull/235/merge
+186:2026-11-13T12:29:35.3413304Z ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab
+258:2026-11-13T12:32:54.9548386Z PROTOCOL_HISTORY_FILTER_BROWSER_PASS loaded-records/no-network/stable-identity
+259:2026-11-13T12:32:55.2343359Z PROTOCOL_HISTORY_EXPORT_BROWSER_PASS exact-record/explicit-download/no-replay
+260:2026-11-13T12:32:55.2880743Z PROTOCOL_HISTORY_BROWSER_PASS saved-evidence/read-only/full-detail
+350:2026-11-13T12:33:41.0174057Z SHA256 digest of uploaded artifact zip is d9a926497e34f5375d6e41272a873e8ee3c88b82df3faa0a925a53c1338b26d4
+352:2026-11-13T12:33:41.5410577Z Artifact ui-evidence.zip successfully finalized. Artifact ID 14036682377
+Job 131887620319
+99:2026-11-13T12:38:10.1772050Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab:refs/remotes/pull/235/merge
+101:2026-11-13T12:38:11.3772540Z  * [new ref]         ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab -> pull/235/merge
+112:2026-11-13T12:38:11.7542210Z ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab
+Job 131887620349
+85:2026-11-13T12:32:49.3228228Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab:refs/remotes/pull/235/merge
+87:2026-11-13T12:32:50.7785274Z  * [new ref]         ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab -> pull/235/merge
+115:2026-11-13T12:32:51.3967076Z ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab
+Job 131887620411
+98:2026-11-13T12:32:44.4836728Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab:refs/remotes/pull/235/merge
+100:2026-11-13T12:32:45.0768093Z  * [new ref]         ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab -> pull/235/merge
+128:2026-11-13T12:32:45.1621440Z ee5b3fb6c0e59ae06419498caf55baf9a3fa9aab
+794cff388991bcb4535aebc3810e8bac118ddaca f3eff2505633cc2afb013834f70ceddd057e6280
+ad2182e9582421d3dfa38548ef80720f1e4c9bb7 2782bdaff432c3e0ef3df3d45d32b93cbb92c334
+131885936624	desktop (macos-latest)	success
+131885936668	desktop (ubuntu-22.04)	success
+131885936954	desktop (windows-latest)	success
+Desktop job 131885936624
+535:2026-11-13T12:31:02.6657710Z PACKAGED_DESKTOP_RESTART_JOURNEY_PASS
+559:2026-11-13T12:31:14.4564710Z PACKAGED_DESKTOP_CRASH_JOURNEY_PASS
+Desktop job 131885936668
+550:2026-11-13T12:30:20.1168147Z PACKAGED_DESKTOP_RESTART_JOURNEY_PASS
+574:2026-11-13T12:30:29.4486532Z PACKAGED_DESKTOP_CRASH_JOURNEY_PASS
+Desktop job 131885936954
+538:2026-11-13T12:31:41.1761379Z PACKAGED_DESKTOP_RESTART_JOURNEY_PASS
+562:2026-11-13T12:31:58.4907603Z PACKAGED_DESKTOP_CRASH_JOURNEY_PASS
+Downloaded job 131887620319
+191:2026-11-13T12:38:13.0670770Z - LocalAPI-macOS-portable (ID: 14038410391, Size: 171651550, Expected Digest: sha256:e77a520447d43304ee2713c8ea9622a24a66f955396f8c8f5a70858a7a7403e4)
+195:2026-11-13T12:38:22.4124290Z SHA256 digest of downloaded artifact is e77a520447d43304ee2713c8ea9622a24a66f955396f8c8f5a70858a7a7403e4
+Downloaded job 131887620349
+194:2026-11-13T12:32:54.3542964Z - LocalAPI-Windows-portable (ID: 14036692260, Size: 211294531, Expected Digest: sha256:f8dbfb42f2e4c11d31d105c79e3679df8979c2d48ca133c48dba550c701b0b21)
+198:2026-11-13T12:33:10.4639026Z SHA256 digest of downloaded artifact is f8dbfb42f2e4c11d31d105c79e3679df8979c2d48ca133c48dba550c701b0b21
+Downloaded job 131887620411
+209:2026-11-13T12:32:47.4547482Z - LocalAPI-Linux-portable (ID: 14038290285, Size: 164511163, Expected Digest: sha256:212e75ffce975e8f08620a27823cdeee52905ab2563fe60d0f24dc0d31ca89cc)
+213:2026-11-13T12:32:51.1105788Z SHA256 digest of downloaded artifact is 212e75ffce975e8f08620a27823cdeee52905ab2563fe60d0f24dc0d31ca89cc

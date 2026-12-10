@@ -1,0 +1,38 @@
+Referenced docs/DELIVERY.md .\README.md
+Referenced docs/evidence/apipost-multiple-fields/README.md .\HANDOFF.md
+.\native\dameng\vendor\dm-rust\README.md
+.\native\dameng\vendor\dm-rust\Cargo.toml
+.\native\dameng\upstream.json
+Referenced docs/evidence/import-shutdown-read-drain/README.md .\HANDOFF.md
+.\native\dameng\upstream.json
+.\native\dameng\vendor\dm-rust\Cargo.toml
+.\native\dameng\vendor\dm-rust\README.md
+Referenced docs/evidence/manual-import-document-metadata/README.md .\HANDOFF.md
+.\native\dameng\vendor\dm-rust\Cargo.toml
+.\native\dameng\upstream.json
+.\native\dameng\vendor\dm-rust\README.md
+Referenced docs/evidence/native-append-legacy/README.md .\HANDOFF.md
+.\native\dameng\upstream.json
+.\native\dameng\vendor\dm-rust\Cargo.toml
+.\native\dameng\vendor\dm-rust\README.md
+Referenced docs/evidence/native-inheritance-append/README.md .\HANDOFF.md
+.\native\dameng\vendor\dm-rust\Cargo.toml
+.\native\dameng\upstream.json
+.\native\dameng\vendor\dm-rust\README.md
+Referenced docs/evidence/openapi-object-header-cookie/README.md .\HANDOFF.md
+.\native\dameng\upstream.json
+.\native\dameng\vendor\dm-rust\Cargo.toml
+.\native\dameng\vendor\dm-rust\README.md
+Referenced docs/evidence/openapi-query-object-safe/README.md .\HANDOFF.md
+.\native\dameng\upstream.json
+.\native\dameng\vendor\dm-rust\README.md
+.\native\dameng\vendor\dm-rust\Cargo.toml
+Referenced docs/evidence/openapi-reserved-scalar/README.md .\HANDOFF.md
+.\native\dameng\upstream.json
+.\native\dameng\vendor\dm-rust\Cargo.toml
+.\native\dameng\vendor\dm-rust\README.md
+Referenced docs/evidence/openapi31-schema-export/README.md .\HANDOFF.md
+.\native\dameng\vendor\dm-rust\Cargo.toml
+.\native\dameng\upstream.json
+.\native\dameng\vendor\dm-rust\README.md
+Eligible: 20 files 227609 Git bytes

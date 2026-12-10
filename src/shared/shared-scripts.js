@@ -6,12 +6,20 @@ function validateConfig(config) {
     typeof config !== "object" ||
     Array.isArray(config) ||
     Object.keys(config).some(
-      (key) => !["beforeScript", "afterScript", "enabled"].includes(key),
+      (key) =>
+        ![
+          "beforeScript",
+          "afterScript",
+          "enabled",
+          "beforeEnabled",
+          "afterEnabled",
+        ].includes(key),
     )
   )
     throw Error("共享脚本配置无效");
-  if (config.enabled !== undefined && typeof config.enabled !== "boolean")
-    throw Error("脚本启用状态必须为布尔值");
+  for (const field of ["enabled", "beforeEnabled", "afterEnabled"])
+    if (config[field] !== undefined && typeof config[field] !== "boolean")
+      throw Error("脚本启用状态必须为布尔值");
   for (const field of ["beforeScript", "afterScript"])
     if (config[field] !== undefined && typeof config[field] !== "string")
       throw Error("脚本源码必须是文本");

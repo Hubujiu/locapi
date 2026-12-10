@@ -8,7 +8,8 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { OriginSpringSurface, reduceAppMotion } from "./Motion";
+import { reduceAppMotion } from "./Motion";
+import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
 import { Dialog } from "nsh/base";
 import {
   validateCreatedProject,
@@ -148,8 +149,18 @@ export function ProjectCreation(p: {
     }
   }
   void initialize();
+  const left = () => (windowSize().width - width()) / 2;
+  const top = () => (windowSize().height - height()) / 2;
+  const genie = createDialogGenie({
+    frame: () => ({
+      left: left(),
+      top: top(),
+      width: width(),
+      height: height(),
+    }),
+  });
   function close() {
-    if (active()) p.close();
+    if (active()) genie.dismiss(() => p.close());
   }
   async function pick() {
     if (frozen() || picking() || !ownsAction()) return;
@@ -243,7 +254,7 @@ export function ProjectCreation(p: {
       await ledger.release(attempt);
       if (active()) {
         p.adopted();
-        p.close(false);
+        genie.dismiss(() => p.close(false));
       }
     } catch (e) {
       if (!posted && active()) problem.set((e as Error).message);
@@ -318,29 +329,37 @@ export function ProjectCreation(p: {
     <Dialog
       testID="create-project-dialog"
       accessibilityLabel={caption("新建项目")}
-      animation={reduceAppMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
       closeOnEscape={false}
-      closeOnBackdropPress
+      closeOnBackdropPress={!genie.active()}
+      onCancel={() => {
+        if (genie.active() && !confirmDialogOpen()) close();
+      }}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
       onOpen={() => {
+        if (genie.closing()) return;
         if (ledger.current()) focusStatus();
         else focusName();
       }}
-      backdropStyle={dialogBackdrop()}
+      backdropStyle={{
+        ...dialogBackdrop(),
+        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
+      }}
       style={{
         position: "absolute",
-        left: (windowSize().width - width()) / 2,
-        top: (windowSize().height - height()) / 2,
+        left: left(),
+        top: top(),
         width: width(),
         height: height(),
       }}
     >
-      <OriginSpringSurface
-        origin="center center"
-        fromScale={0.94}
-        offsetY={10}
+      <GenieDialogSurface
+        genie={genie}
+        fallbackOrigin="center center"
+        fallbackScale={0.94}
+        fallbackOffsetY={10}
         style={{ flex: 1, minHeight: 0, ...dialogSurfaceStyle() }}
       >
       <DialogHeader
@@ -506,7 +525,7 @@ export function ProjectCreation(p: {
           onPress={() => void submit()}
         />
       </View>
-      </OriginSpringSurface>
+      </GenieDialogSurface>
     </Dialog>
   );
 }

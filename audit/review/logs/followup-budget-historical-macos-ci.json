@@ -1,0 +1,22 @@
+{
+  "archiveSha256": "f1fcac0909cfda220a9b41fab3cafb0ca47c3ed10ef0cd81c7753ce0285f7bb1",
+  "archiveBytes": 224812,
+  "source": "https://api.github.com/repos/Hubujiu/local-api-workbench/actions/runs/40211041861/attempts/1/logs",
+  "run": 40211041861,
+  "attempt": 1,
+  "head": "78a96753ba39e97bff6a93dcda2795dcff816353",
+  "archiveMember": "1_core (macos-latest).txt",
+  "visualizer": [
+    "2026-10-25T16:21:25.6679740Z test at tests/script-visualizer.test.mjs:37:1",
+    "2026-10-25T16:21:25.6682910Z ✖ visualizer rejects ASTs, pre-request use and oversized input without exposing host execution (2078.971625ms)",
+    "2026-10-25T16:21:25.6688610Z   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /大小/. Input:",
+    "2026-10-25T16:21:25.6704550Z   'Error: 脚本执行超时'"
+  ],
+  "xml": [
+    "2026-10-25T16:21:25.6827310Z test at tests/script-xml.test.mjs:41:3",
+    "2026-10-25T16:21:25.6828820Z ✖ XML rejects DTD within one normal script budget (942.337583ms)",
+    "2026-10-25T16:21:25.6829930Z   Error: 脚本执行超时",
+    "2026-10-25T16:21:25.6842410Z     scriptDiagnostics: { activityBudgetMs: 250, fakerCalls: 0, timerCount: 0, requestCount: 0 },",
+    "2026-10-25T16:21:25.6845660Z     activityMetrics: { compatibilityMs: 212, functionLibraryMs: 2, userScriptMs: 0, microtaskMs: 0, callbackMs: 0, promiseStateMs: 0, serializationMs: 0, fakerLoadMs: 0 },"
+  ]
+}

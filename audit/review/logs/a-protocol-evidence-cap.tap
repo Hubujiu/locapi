@@ -1,0 +1,17 @@
+✔ restore rejects ambiguous execution IDs before any project mutation (903.7652ms)
+✔ actual API and plan evidence survives restore, restart and both SDK transports without replay (1748.435ms)
+✔ restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces (3267.6618ms)
+✔ restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely (648.0766ms)
+✔ TCP/WebSocket/SSE execution records persist, restore and remain project-scoped through read-only MCP (771.7629ms)
+✔ protocol failure/cancellation persists honestly and disk failure never replays network traffic (505.0663ms)
+✔ protocol history retains only the latest fifty actual executions and rejects corrupt restore atomically (5114.3255ms)
+✔ oversized serialized SSE evidence is reported unsaved without replay or fabricated truncation (313.6598ms)
+✔ real TCP result keeps a typed unknown history receipt and recovers the same record without another connection (347.5056ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8139.1046

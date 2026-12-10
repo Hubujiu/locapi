@@ -1,0 +1,32 @@
+✔ JSON example inference preserves structure and example without inventing required fields (2.3566ms)
+✔ JSON inference retains heterogeneous array alternatives and safe literal property names (0.2919ms)
+✔ JSON inference rejects unsafe numbers and bounded-input violations without truncation (1.1776ms)
+✖ JSON inference accepts each exact structural limit and rejects the next input (0.6963ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 613.9233
+
+✖ failing tests:
+
+test at tests\schema-inference.test.mjs:62:1
+✖ JSON inference accepts each exact structural limit and rejects the next input (0.6963ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/schema-inference.test.mjs:70:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /16种/,
+    operator: 'throws',
+    diff: 'simple'
+  }

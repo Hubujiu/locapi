@@ -1,0 +1,3 @@
+✓ bundled tests\workbench-fixture.tsx (2338129 B in 307.4 ms)
+✓ tests\workbench.test.tsx › gRPC calls the selected unary method without saving a draft or sending HTTP (3.2s)
+✓ 1 test: 1 passed, 0 failed (3.3s)

@@ -1,0 +1,4 @@
+✓ bundled tests\workbench-fixture.tsx (2315673 B in 279.0 ms)
+✗ tests\workbench.test.tsx › native imported wildcard rules identify their matching mode in the editor (8.7s)
+    `text:Apipost 导入规则 · 通配符匹配` showing never happened in 5000 ms; on screen: ["Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "基本设置", "Mock 服务", "Mock 设置", "智能 Mock 匹配", "公共资源维护", "自定义函数", "状态码字典", "接口属性", "接口状态", "参数说明库", "导入 / 导出", "导入项目（手动）", "导出项目", "MCP 连接", "更多配置", "环境与服务", "全局请求参数", "数据库连接", "智能 Mock 匹配", "项目配置 · 默认项目", "归档项目", "保存配置", "启用内置姓名、邮箱、电话、URL、整数 ID 与离线头像规则", "固定种子", "Apipost 日期规则使用系统时钟，本地日期格式还取决于系统时区。", "按字段名通配符和字段类型选择数据生成规则。规则从上到下匹配。", "新建字段规则", "名称 / 匹配字段", "Mock 数据", "操作", "undefined · count*", "@integer(1,1)", "编辑", "编辑智能 Mock 匹配", "规则名称", "字段通配符", "字段类型", "integer", "Mock 表达式 / JSON 常量", "忽略字段名大小写", "取消", "确定"]
+error 1 test: 0 passed, 1 failed (8.8s)

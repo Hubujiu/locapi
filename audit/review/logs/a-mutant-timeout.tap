@@ -1,0 +1,93 @@
+TAP version 13
+# Subtest: audit retries a transient network failure once but only a genuine clean report passes
+ok 1 - audit retries a transient network failure once but only a genuine clean report passes
+  ---
+  duration_ms: 0.7398
+  type: 'test'
+  ...
+# Subtest: audit rejects security findings and malformed success without retrying
+ok 2 - audit rejects security findings and malformed success without retrying
+  ---
+  duration_ms: 0.2745
+  type: 'test'
+  ...
+# Subtest: audit keeps repeated network failure as failure and never retries indefinitely
+ok 3 - audit keeps repeated network failure as failure and never retries indefinitely
+  ---
+  duration_ms: 0.1428
+  type: 'test'
+  ...
+# Subtest: both install scopes skip implicit audits and inherit bounded npm fetches
+ok 4 - both install scopes skip implicit audits and inherit bounded npm fetches
+  ---
+  duration_ms: 15.7403
+  type: 'test'
+  ...
+# Subtest: audit CLI forwards both scopes to npm with a high threshold and bounded child lifetime
+not ok 5 - audit CLI forwards both scopes to npm with a high threshold and bounded child lifetime
+  ---
+  duration_ms: 46.0698
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\ci-audit-retry.test.mjs:122:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        args: [
+          'fixture-npm',
+          'audit',
+          '--json',
+    ...
+        executable: 'D:\\Workspace\\local-api-workbench\\dist\\LocalAPI\\resources\\node.exe',
+    +   timeout: 0
+    -   timeout: 90000
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    executable: 'D:\\Workspace\\local-api-workbench\\dist\\LocalAPI\\resources\\node.exe'
+    args:
+      0: 'fixture-npm'
+      1: 'audit'
+      2: '--json'
+      3: '--audit-level=high'
+      4: '--fetch-timeout=30000'
+      5: '--fetch-retries=1'
+      6: '--fetch-retry-mintimeout=2000'
+      7: '--fetch-retry-maxtimeout=5000'
+    timeout: 90000
+  actual:
+    executable: 'D:\\Workspace\\local-api-workbench\\dist\\LocalAPI\\resources\\node.exe'
+    args:
+      0: 'fixture-npm'
+      1: 'audit'
+      2: '--json'
+      3: '--audit-level=high'
+      4: '--fetch-timeout=30000'
+      5: '--fetch-retries=1'
+      6: '--fetch-retry-mintimeout=2000'
+      7: '--fetch-retry-maxtimeout=5000'
+    timeout: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/ci-audit-retry.test.mjs:150:12)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 162.2788

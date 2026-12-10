@@ -1,11 +1,12 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { View, signal, windowSize } from "nsh";
+import { View, signal } from "nsh";
 import { Button, DragHandle, Field, Label, TooltipBubble, caption, colors, points, row } from "./controls";
 import { Toggle } from "./SettingRow";
 import type { ListenerRow } from "./socketio";
 import { sameSocketIOListeners } from "../../src/shared/socketio-listener-model.js";
 
 export function SocketIOListeners(p: {
+  width: number;
   rows: ListenerRow[];
   all: boolean;
   live?: string[] | null;
@@ -13,7 +14,7 @@ export function SocketIOListeners(p: {
   change: (rows: ListenerRow[], all: boolean, apply?: boolean) => void;
   apply: () => void;
 }) {
-  const narrow = () => windowSize().width < 740;
+  const narrow = () => p.width < 500;
   const handles = new Map<number, any>();
   const target = signal(-1);
   let origin = 0;

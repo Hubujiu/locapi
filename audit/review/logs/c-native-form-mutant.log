@@ -1,0 +1,6 @@
+✓ bundled tests\workbench-fixture.tsx (2317300 B in 377.5 ms)
+✗ tests\workbench.test.tsx › editing example-only form values preserves their undeclared status until a definition is applied (1.7s)
+    expected [["value","edited",true],["manual","source",true],["dictionary","from dictionary",true]] to equal [["value","edited",true],["manual","source",false],["dictionary","from dictionary",false]]
+    at <anonymous> (tests/workbench.test.tsx:3967:98)
+    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "全部", "全部接口", "示例接口", "(1)", "POST", "创建用户", "＋ 新建", "POST", "创建用户", "‹", "›", "默认环境", "设计", "调试", "接口用例", "一键压测", "Mock", "开发中", "分享", "POST", "http/1.1", "发 送", "保存", "Header", "Query", "Path", "Body (3)", "认证", "Cookie", "预执行操作", "后执行操作", "响应示例", "断言", "提取变量", "none", "form-data", "urlencoded", "binary", "msgpack", "raw", "参数名", "参数值", "描述", "操作", "", "动态", "字典", "定义", "", "动态", "字典", "定义", "saved", "动态", "字典", "定义", "＋", "", "基于数据结构生成 JSON", "实时响应", "响应头", "Cookie", "响应示例", "实际请求", "控制台", "可视化", "脚本视图", "断言结果", "提取变量", "输入 URL 后点击发送获取响应结果", "Ctrl + Enter 发送请求 · Ctrl + S 保存接口", "已保存到本地"
+error 1 test: 0 passed, 1 failed (1.8s)

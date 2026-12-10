@@ -1,0 +1,4 @@
+Treating skipped:true as authoritative over passed:false hides the saved failure.
+✗ tests\workbench.test.tsx › saved plan history displays skipped and contradictory assertions distinctly (2.6s)
+    expected false to be true
+error 1 test: 0 passed, 1 failed (2.7s)

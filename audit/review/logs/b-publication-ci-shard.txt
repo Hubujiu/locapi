@@ -1,0 +1,13 @@
+2026-10-29T20:59:03.0304473Z ✖ official SDK http apipost default namespaced interchange is permission-scoped, atomic, persistent and execution-free (190.369136ms)
+2026-10-29T20:59:03.1531040Z ✖ official SDK http apipost preserve interchange is permission-scoped, atomic, persistent and execution-free (123.259498ms)
+2026-10-29T20:59:03.3018323Z ✖ official SDK http apipost-directory default namespaced interchange is permission-scoped, atomic, persistent and execution-free (148.793733ms)
+2026-10-29T20:59:03.4292214Z ✖ official SDK http apipost-directory preserve interchange is permission-scoped, atomic, persistent and execution-free (127.13357ms)
+2026-10-29T21:02:46.3704433Z ℹ fail 4
+2026-10-29T21:02:46.3726920Z ✖ official SDK http apipost default namespaced interchange is permission-scoped, atomic, persistent and execution-free (190.369136ms)
+2026-10-29T21:02:46.3728087Z   400 !== 200
+2026-10-29T21:02:46.3735389Z ✖ official SDK http apipost preserve interchange is permission-scoped, atomic, persistent and execution-free (123.259498ms)
+2026-10-29T21:02:46.3736946Z   400 !== 200
+2026-10-29T21:02:46.3745776Z ✖ official SDK http apipost-directory default namespaced interchange is permission-scoped, atomic, persistent and execution-free (148.793733ms)
+2026-10-29T21:02:46.3747780Z   400 !== 200
+2026-10-29T21:02:46.3753694Z ✖ official SDK http apipost-directory preserve interchange is permission-scoped, atomic, persistent and execution-free (127.13357ms)
+2026-10-29T21:02:46.3754786Z   400 !== 200

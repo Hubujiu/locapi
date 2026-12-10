@@ -1,0 +1,23 @@
+isolated build root C:\Users\Hubujiu\AppData\Local\Temp\workbench-semantic-review-20261204\pack-windows-rawi8put
+RUN scripts/build-desktop.mjs
+     Ignored package `nsh-windows-app v0.8.0` is already installed, use --force to override
+warning: be sure to add `C:\Users\Hubujiu\AppData\Local\Temp\workbench-semantic-review-20261204\pack-windows-rawi8put\desktop\native-ui\.nsh\runners\0.8.0-windows-x64\bin` to your PATH to be able to run the installed binaries
+✓ built App.tsx (1.5 MB js, 1.7 MB bytecode, 1.2s)
+✓ packaged C:\Users\Hubujiu\AppData\Local\Temp\workbench-semantic-review-20261204\pack-windows-rawi8put\dist\.native-build-yxO1ff\window\Local API and C:\Users\Hubujiu\AppData\Local\Temp\workbench-semantic-review-20261204\pack-windows-rawi8put\dist\.native-build-yxO1ff\window\Local API.zip (1.8s)
+warn wrote C:\Users\Hubujiu\AppData\Local\Temp\workbench-semantic-review-20261204\pack-windows-rawi8put\dist\.native-build-yxO1ff\window\Local API.iss but not the installer: install Inno Setup 6 (https://jrsoftware.org/isinfo.php, or `winget install JRSoftware.InnoSetup`) and package again, or run ISCC.exe on it
+PORTABLE_LINK_INTEGRITY_PASS 0
+{"platform":"win32","arch":"x64","executable":"C:\\Users\\Hubujiu\\AppData\\Local\\Temp\\workbench-semantic-review-20261204\\pack-windows-rawi8put\\dist\\LocalAPI\\LocalAPI.exe"}
+RUN tests/mcp-production-smoke.mjs
+PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS
+RUN scripts/build-manifest.mjs
+RUN scripts/verify-portable.mjs
+PORTABLE_MANIFEST_INTEGRITY_PASS {"files":18363,"links":0}
+{
+  "output": "C:\\Users\\Hubujiu\\AppData\\Local\\Temp\\workbench-semantic-review-20261204\\pack-windows-rawi8put\\dist\\LocalAPI",
+  "inputFiles": 820,
+  "inputSHA256": "c3263e3b9c7638db52e6a2056be6f37947a68bd9c5880554f280ba5c18428287",
+  "files": 18363,
+  "platform": "win32",
+  "arch": "x64",
+  "manifestSHA256": "be35ac342ec3453afd724b300da8eef7075c775af1d184e3d118431fa84aa777"
+}

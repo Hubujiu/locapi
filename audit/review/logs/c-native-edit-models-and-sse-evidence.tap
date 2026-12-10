@@ -1,0 +1,179 @@
+TAP version 13
+# Subtest: step dynamic edits preserve typed values and metadata with explicit removal
+ok 1 - step dynamic edits preserve typed values and metadata with explicit removal
+  ---
+  duration_ms: 1.5805
+  type: 'test'
+  ...
+# Subtest: dynamic Mock seed follows the runtime unsigned32-bit contract
+ok 2 - dynamic Mock seed follows the runtime unsigned32-bit contract
+  ---
+  duration_ms: 0.3613
+  type: 'test'
+  ...
+# Subtest: step body dynamic definitions preserve typed formats and reject dangling tokens atomically
+ok 3 - step body dynamic definitions preserve typed formats and reject dangling tokens atomically
+  ---
+  duration_ms: 0.3425
+  type: 'test'
+  ...
+# Subtest: Query template editor rejects embedded fields without changing the prior snapshot
+ok 4 - Query template editor rejects embedded fields without changing the prior snapshot
+  ---
+  duration_ms: 0.8263
+  type: 'test'
+  ...
+# Subtest: visual schema edits preserve nested constraints and typed false zero null examples
+ok 5 - visual schema edits preserve nested constraints and typed false zero null examples
+  ---
+  duration_ms: 1.7157
+  type: 'test'
+  ...
+# Subtest: visual schema add remove are atomic and reject dangling local references and duplicate keys
+ok 6 - visual schema add remove are atomic and reject dangling local references and duplicate keys
+  ---
+  duration_ms: 0.8295
+  type: 'test'
+  ...
+# Subtest: visual response definitions retain media examples headers and unrelated responses
+ok 7 - visual response definitions retain media examples headers and unrelated responses
+  ---
+  duration_ms: 0.6262
+  type: 'test'
+  ...
+# Subtest: visual constraint edits preserve advanced keywords and validate atomically
+ok 8 - visual constraint edits preserve advanced keywords and validate atomically
+  ---
+  duration_ms: 0.5833
+  type: 'test'
+  ...
+# Subtest: literal reference-shaped examples do not block field edits while nested schema references still do
+ok 9 - literal reference-shaped examples do not block field edits while nested schema references still do
+  ---
+  duration_ms: 0.3324
+  type: 'test'
+  ...
+# Subtest: visual local schema references resolve schema positions and preserve siblings atomically
+ok 10 - visual local schema references resolve schema positions and preserve siblings atomically
+  ---
+  duration_ms: 0.5387
+  type: 'test'
+  ...
+# Subtest: response schema copy refuses an existing Content-Type without mutating either format
+ok 11 - response schema copy refuses an existing Content-Type without mutating either format
+  ---
+  duration_ms: 0.8954
+  type: 'test'
+  ...
+# Subtest: response settings never synthesize media or mutate unrelated responses
+ok 12 - response settings never synthesize media or mutate unrelated responses
+  ---
+  duration_ms: 0.3139
+  type: 'test'
+  ...
+# Subtest: step form and transport edits preserve metadata and do not mutate the saved source
+ok 13 - step form and transport edits preserve metadata and do not mutate the saved source
+  ---
+  duration_ms: 1.5122
+  type: 'test'
+  ...
+# Subtest: project-bound interactive TCP sends twice, rejects foreign/global access, finalizes once and restores inert evidence
+ok 14 - project-bound interactive TCP sends twice, rejects foreign/global access, finalizes once and restores inert evidence
+  ---
+  duration_ms: 542.2999
+  type: 'test'
+  ...
+# Subtest: SSE remote completion and WebSocket event-window truncation retain honest session outcomes
+ok 15 - SSE remote completion and WebSocket event-window truncation retain honest session outcomes
+  ---
+  duration_ms: 495.9672
+  type: 'test'
+  ...
+# Subtest: uncertain session storage outcome is reconciled on retry without a duplicate record or another send
+ok 16 - uncertain session storage outcome is reconciled on retry without a duplicate record or another send
+  ---
+  duration_ms: 353.2058
+  type: 'test'
+  ...
+# Subtest: session previews flag truncation without splitting a surrogate pair and snapshots cannot mutate live events
+ok 17 - session previews flag truncation without splitting a surrogate pair and snapshots cannot mutate live events
+  ---
+  duration_ms: 0.9629
+  type: 'test'
+  ...
+# Subtest: failed connections remain failed after stop and pre-write storage failures retry storage only
+ok 18 - failed connections remain failed after stop and pre-write storage failures retry storage only
+  ---
+  duration_ms: 312.1079
+  type: 'test'
+  ...
+# Subtest: large SSE display framing retains a bounded honest preview without lowering the existing session byte budget
+ok 19 - large SSE display framing retains a bounded honest preview without lowering the existing session byte budget
+  ---
+  duration_ms: 378.6082
+  type: 'test'
+  ...
+# Subtest: remote TCP, WebSocket and SSE terminal histories persist without stop and survive restart
+ok 20 - remote TCP, WebSocket and SSE terminal histories persist without stop and survive restart
+  ---
+  duration_ms: 655.6135
+  type: 'test'
+  ...
+# Subtest: failed automatic save shares concurrent storage-only retries without repeating transport
+ok 21 - failed automatic save shares concurrent storage-only retries without repeating transport
+  ---
+  duration_ms: 366.1168
+  type: 'test'
+  ...
+# Subtest: real pre-journal and post-journal filesystem failures retain readable receipts and reconcile storage only
+    # Subtest: before
+    ok 1 - before
+      ---
+      duration_ms: 340.6962
+      type: 'test'
+      ...
+    # Subtest: after
+    ok 2 - after
+      ---
+      duration_ms: 356.4027
+      type: 'test'
+      ...
+    1..2
+ok 22 - real pre-journal and post-journal filesystem failures retain readable receipts and reconcile storage only
+  ---
+  duration_ms: 697.7781
+  type: 'test'
+  ...
+# Subtest: graceful shutdown waits for automatic live-session saves and never reconnects on restart
+ok 23 - graceful shutdown waits for automatic live-session saves and never reconnects on restart
+  ---
+  duration_ms: 595.0236
+  type: 'test'
+  ...
+# Subtest: real SSE and WebSocket rejected handshakes automatically save failed evidence without stop
+ok 24 - real SSE and WebSocket rejected handshakes automatically save failed evidence without stop
+  ---
+  duration_ms: 438.9943
+  type: 'test'
+  ...
+# Subtest: application close reports real unsaved shutdown evidence instead of equating settled with durable
+ok 25 - application close reports real unsaved shutdown evidence instead of equating settled with durable
+  ---
+  duration_ms: 251.1621
+  type: 'test'
+  ...
+# Subtest: shutdown freezes the retry set even when an authenticated stop body completes after close begins
+ok 26 - shutdown freezes the retry set even when an authenticated stop body completes after close begins
+  ---
+  duration_ms: 230.9181
+  type: 'test'
+  ...
+1..26
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6188.0627

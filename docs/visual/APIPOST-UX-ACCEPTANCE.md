@@ -1,5 +1,7 @@
 # Apipost 单机版双侧验收
 
+> 历史记录：本文的桌面实测针对 Electron 时期产物。2026-12-03 起当前桌面宿主为 NSH（Native Shell）；文中 Electron 流程仅代表当时版本，不代表当前技术栈。
+
 验收使用 Linux 上运行的 Apipost 单机版 2.0.1。最新一轮从 GitHub 的 `codex/apipost-ui-ux-handoff` 分支提交 `556a04a206f77cd20a0f371baf411d69dc5c1668` 接续。工作台的网页交互在 Chromium 中验证，桌面启动、退出和重启使用从当前工作树构建的 Linux Electron 包。
 
 两侧分别使用隔离项目。接口发送、压测、协议会话和查询使用本机合成数据及本地服务。原版较早的逐页面观察见[原生视觉验收索引](APIPOST-NATIVE-VISUAL-MATRIX.md)。下表按首轮操作及可验证的结果记录。当前状态见文末的本轮补验。
@@ -13,7 +15,7 @@
 | HTTP 列表批量标签 | 跨页勾选后增加自定义标签，核对所选范围。 | 实测添加、取消和仅移除所选标签。协议资源的批量动作逐类型核对仍需要补足。 |
 | 最近保存与发送历史 | 用实际保存和本机请求验证当天分组、保存记录和发送记录。发送成功、失败和取消使用同一个测试项目。 | 实际发送后打开最近记录，另复测保存版本、折叠、搜索、窄窗及失效读取。定位当天记录时查询限定在当前选中的历史面板。`recent-history-ui.mjs`、`recent-saved-versions-ui.mjs` |
 | 回收站 | 合成 HTTP 先取消删除再确认，进入非空回收站勾选，取消恢复后条目仍在，再确认恢复并在接口树重开。 | 加入搜索、当前结果全选和恢复确认，保留行内恢复入口。430 px 隔离项目实测跨筛选选中两项，取消后数据及勾选保留，确认后逐项落盘且他项目不变。永久删除和清空已标注待接入。`empty-trash-ui.mjs`、`request-trash-confirmation-ui.mjs`、`recent-saved-trash-ui.mjs` |
-| 定义导入、导出与备份 | Swagger 文件预览显示 4 个接口。关闭后树未写入，重新选择及确认后树出现 4 个入口。Apipost 导出对文件选择器取消后仍保留勾选，重新保存的 JSON 只包含选中的 1 个接口。 | 手动导入先核对未保存草稿的拦截，再验证预览、取消、取消勾选、更新预览和按勾选落盘。桌面实测无效文件返回拒绝回执，项目不变，重读后导入有效定义，继而备份、还原和重启。`openapi-file-selection-ui.mjs`、`scoped-export-surface-ui.mjs`、`desktop-restart-journey.mjs` |
+| 定义导入、导出与备份 | Swagger 文件预览显示 4 个接口。关闭后树未写入，重新选择及确认后树出现 4 个入口。Apipost 导出对文件选择器取消后仍保留勾选，重新保存的 JSON 只包含选中的 1 个接口。 | 手动导入先核对未保存草稿的拦截，再验证预览、取消、取消勾选、更新预览和按勾选落盘。桌面实测无效文件返回拒绝回执，项目不变，重读后导入有效定义，继而备份、还原和重启。`openapi-file-selection-ui.mjs`、`scoped-export-surface-ui.mjs`、`desktop-restart-journey-legacy-electron.mjs` |
 | HTTP 发送与取消 | 对本机合成服务观察 200、403、响应和发送中取消。 | 对同一测试服务实测 200、403 与取消。浏览器检查设计、Path 编辑、JSON 格式化、认证、前后执行操作和环境。 |
 | 接口用例 | 创建独立用例，保存后重开，发请求得到 HTTP 200。 | 创建时取消草稿保存，确认字段未丢失。保存草稿并保存用例，运行并确认通过 1 / 1。 |
 | Markdown 与字典 | 导入 Markdown，项目树重开核对正文。创建合成数据字段并在字典列表读回。 | 文档编辑实时预览，保存并切回预览。另复测文档历史、双栏滚动、分享范围与字典写入。`workspace-document-ui.mjs`、`document-share-ui.mjs`、`dictionary-entry-ui.mjs` |

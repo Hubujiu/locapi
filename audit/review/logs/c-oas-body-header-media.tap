@@ -1,0 +1,166 @@
+TAP version 13
+# Subtest: OAS3 import ignores reserved Content-Type parameters case-insensitively, using only the body media
+ok 1 - OAS3 import ignores reserved Content-Type parameters case-insensitively, using only the body media
+  ---
+  duration_ms: 1.1932
+  type: 'test'
+  ...
+# Subtest: supported body media roundtrip as one Content-Type, never a redundant header parameter
+ok 2 - supported body media roundtrip as one Content-Type, never a redundant header parameter
+  ---
+  duration_ms: 1.0097
+  type: 'test'
+  ...
+# Subtest: OpenAPI form export preserves an explicit urlencoded charset media instead of silently resetting it
+ok 3 - OpenAPI form export preserves an explicit urlencoded charset media instead of silently resetting it
+  ---
+  duration_ms: 0.3876
+  type: 'test'
+  ...
+# Subtest: disabled Content-Type is not a conflict; multipart retains the generated-boundary contract
+ok 4 - disabled Content-Type is not a conflict; multipart retains the generated-boundary contract
+  ---
+  duration_ms: 0.2745
+  type: 'test'
+  ...
+# Subtest: OpenAPI export rejects duplicate or nonrepresentable explicit Content-Type rather than normalizing away semantics
+ok 5 - OpenAPI export rejects duplicate or nonrepresentable explicit Content-Type rather than normalizing away semantics
+  ---
+  duration_ms: 0.6071
+  type: 'test'
+  ...
+# Subtest: OpenAPI text/XML and JSON-suffix media retain body and content type
+ok 6 - OpenAPI text/XML and JSON-suffix media retain body and content type
+  ---
+  duration_ms: 5.5056
+  type: 'test'
+  ...
+# Subtest: OpenAPI scalar forms preserve examples and multipart files require selection
+ok 7 - OpenAPI scalar forms preserve examples and multipart files require selection
+  ---
+  duration_ms: 1.1663
+  type: 'test'
+  ...
+# Subtest: unsupported binary media and complex encodings fail explicitly instead of sending fake JSON
+ok 8 - unsupported binary media and complex encodings fail explicitly instead of sending fake JSON
+  ---
+  duration_ms: 0.4174
+  type: 'test'
+  ...
+# Subtest: text and scalar form media survive OpenAPI export and reimport
+ok 9 - text and scalar form media survive OpenAPI export and reimport
+  ---
+  duration_ms: 6.0803
+  type: 'test'
+  ...
+# Subtest: text and URL encoded imported bodies arrive at a real server; unselected file is rejected
+ok 10 - text and URL encoded imported bodies arrive at a real server; unselected file is rejected
+  ---
+  duration_ms: 177.5444
+  type: 'test'
+  ...
+# Subtest: OpenAPI request body annotations survive media regeneration without overriding its schema
+ok 11 - OpenAPI request body annotations survive media regeneration without overriding its schema
+  ---
+  duration_ms: 2.7536
+  type: 'test'
+  ...
+# Subtest: OpenAPI body annotations preserve explicit false and empty values but do not resurrect a removed body
+ok 12 - OpenAPI body annotations preserve explicit false and empty values but do not resurrect a removed body
+  ---
+  duration_ms: 1.2703
+  type: 'test'
+  ...
+# Subtest: OpenAPI local requestBody references retain their annotations on export
+ok 13 - OpenAPI local requestBody references retain their annotations on export
+  ---
+  duration_ms: 0.9228
+  type: 'test'
+  ...
+# Subtest: OpenAPI malformed request body annotations fail explicitly instead of coercing values
+ok 14 - OpenAPI malformed request body annotations fail explicitly instead of coercing values
+  ---
+  duration_ms: 0.4998
+  type: 'test'
+  ...
+# Subtest: 3.0.3 rejects unsupported header object contracts and compound selected values
+ok 15 - 3.0.3 rejects unsupported header object contracts and compound selected values
+  ---
+  duration_ms: 6.5945
+  type: 'test'
+  ...
+# Subtest: 3.0.3 header object refusal is atomic for ordinary import and all MCP cover modes
+ok 16 - 3.0.3 header object refusal is atomic for ordinary import and all MCP cover modes
+  ---
+  duration_ms: 41.6608
+  type: 'test'
+  ...
+# Subtest: 3.0.3 rejects unsupported cookie object contracts and compound selected values
+ok 17 - 3.0.3 rejects unsupported cookie object contracts and compound selected values
+  ---
+  duration_ms: 3.609
+  type: 'test'
+  ...
+# Subtest: 3.0.3 cookie object refusal is atomic for ordinary import and all MCP cover modes
+ok 18 - 3.0.3 cookie object refusal is atomic for ordinary import and all MCP cover modes
+  ---
+  duration_ms: 30.1505
+  type: 'test'
+  ...
+# Subtest: 3.1.0 rejects unsupported header object contracts and compound selected values
+ok 19 - 3.1.0 rejects unsupported header object contracts and compound selected values
+  ---
+  duration_ms: 1.3865
+  type: 'test'
+  ...
+# Subtest: 3.1.0 header object refusal is atomic for ordinary import and all MCP cover modes
+ok 20 - 3.1.0 header object refusal is atomic for ordinary import and all MCP cover modes
+  ---
+  duration_ms: 26.7789
+  type: 'test'
+  ...
+# Subtest: 3.1.0 rejects unsupported cookie object contracts and compound selected values
+ok 21 - 3.1.0 rejects unsupported cookie object contracts and compound selected values
+  ---
+  duration_ms: 2.2783
+  type: 'test'
+  ...
+# Subtest: 3.1.0 cookie object refusal is atomic for ordinary import and all MCP cover modes
+ok 22 - 3.1.0 cookie object refusal is atomic for ordinary import and all MCP cover modes
+  ---
+  duration_ms: 35.9877
+  type: 'test'
+  ...
+# Subtest: resolved and inherited object Header/Cookie parameters cannot bypass admission
+ok 23 - resolved and inherited object Header/Cookie parameters cannot bypass admission
+  ---
+  duration_ms: 1.4845
+  type: 'test'
+  ...
+# Subtest: ignored OAS3 Content-Type object parameters do not block valid body media
+ok 24 - ignored OAS3 Content-Type object parameters do not block valid body media
+  ---
+  duration_ms: 1.2536
+  type: 'test'
+  ...
+# Subtest: scalar values, literal JSON text and annotations retain OpenAPI roundtrip and cURL
+ok 25 - scalar values, literal JSON text and annotations retain OpenAPI roundtrip and cURL
+  ---
+  duration_ms: 8.7323
+  type: 'test'
+  ...
+# Subtest: legacy Swagger/manual rows and primitive arrays are not reinterpreted
+ok 26 - legacy Swagger/manual rows and primitive arrays are not reinterpreted
+  ---
+  duration_ms: 0.5582
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 831.7719

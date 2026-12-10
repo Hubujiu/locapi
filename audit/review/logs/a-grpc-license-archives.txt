@@ -1,0 +1,115 @@
+https://cdn-offline.apipost.net/dl/2.0.0/Apipost-offline_linux_x64_2.0.0.deb 7c66b8963960dd22a384072ecb714c9d8ba1164bb2ecd8f2d90d325fa3d83942 send.asar/index.js 59983892 5dabd6d0b85214084895a7044f9b045bb005cb010ecec156e98cf883a914ceff
+static symbol ServerReflectionInfo byte offset 16579563
+static symbol listServices byte offset 9270454
+static symbol fileContainingSymbol byte offset 9271229
+static symbol makeUnaryRequest byte offset 6438669
+static symbol makeClientStreamRequest byte offset 6442586
+static symbol makeServerStreamRequest byte offset 6447013
+static symbol makeBidiStreamRequest byte offset 6450054
+installed official files src/vendor/grpc-reflection-v1.proto node_modules/@grpc/reflection/build/proto/grpc/reflection/v1/reflection.proto normalized SHA256 873f0d93cb89138f6cbfce5e3abfa184c41e23cbf8f4837e6317921fa1902299 873f0d93cb89138f6cbfce5e3abfa184c41e23cbf8f4837e6317921fa1902299 equal True
+installed official files src/vendor/grpc-reflection-v1alpha.proto node_modules/@grpc/reflection/build/proto/grpc/reflection/v1alpha/reflection.proto normalized SHA256 9dc8aa98b92cdce134932222ee4c96f3a16b8d3142006888a12798a531f726fc 9dc8aa98b92cdce134932222ee4c96f3a16b8d3142006888a12798a531f726fc equal True
+installed official files src/vendor/GRPC-REFLECTION-LICENSE.txt node_modules/@grpc/reflection/LICENSE normalized SHA256 b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1 b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1 equal True
+@grpc/grpc-js 1.14.6 Apache-2.0
+@grpc/proto-loader 0.8.1 Apache-2.0
+protobufjs 7.6.6 BSD-3-Clause
+@grpc/reflection 1.0.4 Apache-2.0
+PR 230 feat: expose Socket.IO definitions and explicit event sessions https://github.com/Hubujiu/local-api-workbench/pull/230 head 00e197c5747746af4d70993882c8503be645c6f1 merged None
+PR author note - Real loopback browser fixture is wired into ui-smoke: save/reload, namespace/auth/query/header connection, inbound event, echo ack, duplicate click and unknown ack without replay, stale list ownership, hard browser reload recovery, stop/save and runtime credential isolation. **Local Chromium fails before page entry with socket EPERM/SIGABRT even in the supported elevated attempt. The browser jou
+PR author note - No second local full suite was started while #229's frozen full suite was still running, avoiding resource interference. Focused pass is not a local full-pass claim.
+current API receipt 43332687577 success https://github.com/Hubujiu/local-api-workbench/actions/runs/43332687577
+job database-integration success 131581011837
+job desktop (windows-latest) success 131581012126
+job core (ubuntu-latest, shard 9/12) success 131581012171
+job core (ubuntu-latest, shard 2/12) success 131581012180
+job core (ubuntu-latest, shard 12/12) success 131581012189
+job desktop (ubuntu-22.04) success 131581012190
+job core (ubuntu-latest, shard 7/12) success 131581012216
+job core (ubuntu-latest, shard 1/12) success 131581012234
+job core (ubuntu-latest, shard 5/12) success 131581012249
+job core (ubuntu-latest, shard 11/12) success 131581012256
+job desktop (macos-latest) success 131581012263
+job core (windows-latest, shard 1/12) success 131581012277
+job core (ubuntu-latest, shard 4/12) success 131581012280
+job core (windows-latest, shard 9/12) success 131581012288
+job core (windows-latest, shard 2/12) success 131581012290
+job core (ubuntu-latest, shard 8/12) success 131581012293
+job core (windows-latest, shard 3/12) success 131581012296
+job core (ubuntu-latest, shard 10/12) success 131581012305
+job core (windows-latest, shard 4/12) success 131581012315
+job core (macos-latest, shard 2/12) success 131581012331
+job core (macos-latest, shard 12/12) success 131581012340
+job core (macos-latest, shard 3/12) success 131581012343
+job core (macos-latest, shard 1/12) success 131581012350
+job core (windows-latest, shard 12/12) success 131581012365
+job source-format success 131581012366
+job core (macos-latest, shard 6/12) success 131581012379
+job core (ubuntu-latest, shard 6/12) success 131581012386
+job core (windows-latest, shard 11/12) success 131581012390
+job core (windows-latest, shard 7/12) success 131581012392
+job core (windows-latest, shard 5/12) success 131581012393
+job core (macos-latest, shard 9/12) success 131581012408
+job core (macos-latest, shard 7/12) success 131581012412
+job core (macos-latest, shard 8/12) success 131581012419
+job core (macos-latest, shard 10/12) success 131581012429
+job core (macos-latest, shard 5/12) success 131581012441
+job core (macos-latest, shard 4/12) success 131581012453
+job browser success 131581012479
+job core (windows-latest, shard 6/12) success 131581012482
+job quickjs-reproducible success 131581012487
+job core (macos-latest, shard 11/12) success 131581012508
+job core (ubuntu-latest, shard 3/12) success 131581012655
+job core (windows-latest, shard 10/12) success 131581012719
+job core (windows-latest, shard 8/12) success 131581012813
+job downloaded portable (windows-latest) success 131582923663
+job downloaded portable (macos-latest) success 131582923700
+job downloaded portable (ubuntu-22.04) success 131582923765
+PR 231 feat: expose explicit gRPC streaming sessions in workbench https://github.com/Hubujiu/local-api-workbench/pull/231 head d2d0900b4de2f52b85315593f3898f97c5260bf5 merged None
+PR author note - Final affected regression 247/247 passed; independent final verification 111/111 passed (actual app adapter, controller, real backend fixtures, prior unary).
+PR author note - Real browser fixture wired into ui-smoke: server/client/bidi, message/half-close/cancel/record, lost-send without replay, hard reload recovery and credential isolation. Local Chromium fails before page entry with socket EPERM in ordinary and supported elevated attempts. Real browser and exact-head CI remain required, NOT locally passed.
+current API receipt 43391521738 success https://github.com/Hubujiu/local-api-workbench/actions/runs/43391521738
+job database-integration success 131772341059
+job core (windows-latest, shard 3/12) success 131772341320
+job core (windows-latest, shard 4/12) success 131772341340
+job core (macos-latest, shard 4/12) success 131772341361
+job core (windows-latest, shard 8/12) success 131772341374
+job core (windows-latest, shard 9/12) success 131772341390
+job core (windows-latest, shard 1/12) success 131772341397
+job core (windows-latest, shard 7/12) success 131772341401
+job core (windows-latest, shard 11/12) success 131772341403
+job source-format success 131772341405
+job browser success 131772341430
+job core (macos-latest, shard 12/12) success 131772341433
+job quickjs-reproducible success 131772341444
+job core (windows-latest, shard 10/12) success 131772341457
+job core (macos-latest, shard 1/12) success 131772341458
+job core (macos-latest, shard 10/12) success 131772341463
+job desktop (ubuntu-22.04) success 131772341477
+job desktop (macos-latest) success 131772341480
+job core (macos-latest, shard 5/12) success 131772341483
+job core (macos-latest, shard 11/12) success 131772341487
+job core (macos-latest, shard 2/12) success 131772341491
+job core (macos-latest, shard 3/12) success 131772341492
+job core (windows-latest, shard 12/12) success 131772341502
+job core (macos-latest, shard 9/12) success 131772341518
+job core (macos-latest, shard 8/12) success 131772341561
+job core (macos-latest, shard 7/12) success 131772341570
+job core (ubuntu-latest, shard 8/12) success 131772341600
+job core (windows-latest, shard 6/12) success 131772341652
+job core (macos-latest, shard 6/12) success 131772341655
+job desktop (windows-latest) success 131772341674
+job core (ubuntu-latest, shard 5/12) success 131772341975
+job core (windows-latest, shard 2/12) success 131772342012
+job core (ubuntu-latest, shard 10/12) success 131772342042
+job core (ubuntu-latest, shard 12/12) success 131772342058
+job core (windows-latest, shard 5/12) success 131772342088
+job core (ubuntu-latest, shard 11/12) success 131772342090
+job core (ubuntu-latest, shard 9/12) success 131772342096
+job core (ubuntu-latest, shard 4/12) success 131772342115
+job core (ubuntu-latest, shard 2/12) success 131772342163
+job core (ubuntu-latest, shard 1/12) success 131772342164
+job core (ubuntu-latest, shard 3/12) success 131772342175
+job core (ubuntu-latest, shard 7/12) success 131772342196
+job core (ubuntu-latest, shard 6/12) success 131772342205
+job downloaded portable (windows-latest) success 131774269367
+job downloaded portable (macos-latest) success 131774269459
+job downloaded portable (ubuntu-22.04) success 131774269486

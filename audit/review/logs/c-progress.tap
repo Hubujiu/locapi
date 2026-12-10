@@ -1,0 +1,268 @@
+TAP version 13
+# Subtest: stdio api preserves 200 response after genuine progress journal failure and never replays
+ok 1 - stdio api preserves 200 response after genuine progress journal failure and never replays
+  ---
+  duration_ms: 5488.268
+  type: 'test'
+  ...
+# Subtest: stdio api preserves 503 response after genuine progress journal failure and never replays
+ok 2 - stdio api preserves 503 response after genuine progress journal failure and never replays
+  ---
+  duration_ms: 7009.2942
+  type: 'test'
+  ...
+# Subtest: stdio flow preserves 200 response after genuine progress journal failure and never replays
+ok 3 - stdio flow preserves 200 response after genuine progress journal failure and never replays
+  ---
+  duration_ms: 5465.1547
+  type: 'test'
+  ...
+# Subtest: stdio flow preserves 503 response after genuine progress journal failure and never replays
+ok 4 - stdio flow preserves 503 response after genuine progress journal failure and never replays
+  ---
+  duration_ms: 5322.2969
+  type: 'test'
+  ...
+# Subtest: external cancellation wins over a real post-response progress filesystem failure
+ok 5 - external cancellation wins over a real post-response progress filesystem failure
+  ---
+  duration_ms: 28.4213
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves true evidence and durable identity without replay
+ok 6 - sync terminal IF progress failure preserves true evidence and durable identity without replay
+  ---
+  duration_ms: 354.3159
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves false evidence and durable identity without replay
+ok 7 - sync terminal IF progress failure preserves false evidence and durable identity without replay
+  ---
+  duration_ms: 261.4746
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves condition-error evidence and durable identity without replay
+ok 8 - sync terminal IF progress failure preserves condition-error evidence and durable identity without replay
+  ---
+  duration_ms: 279.9689
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves cancelled evidence and durable identity without replay
+ok 9 - sync terminal IF progress failure preserves cancelled evidence and durable identity without replay
+  ---
+  duration_ms: 278.7652
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves terminal-cancel-reject evidence and durable identity without replay
+ok 10 - sync terminal IF progress failure preserves terminal-cancel-reject evidence and durable identity without replay
+  ---
+  duration_ms: 281.2497
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves terminal-cancel-resolve evidence and durable identity without replay
+ok 11 - sync terminal IF progress failure preserves terminal-cancel-resolve evidence and durable identity without replay
+  ---
+  duration_ms: 278.2752
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves terminal-cancel-condition-error evidence and durable identity without replay
+ok 12 - sync terminal IF progress failure preserves terminal-cancel-condition-error evidence and durable identity without replay
+  ---
+  duration_ms: 257.8575
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves evidence-limit evidence and durable identity without replay
+ok 13 - sync terminal IF progress failure preserves evidence-limit evidence and durable identity without replay
+  ---
+  duration_ms: 586.2667
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves step-failure evidence and durable identity without replay
+ok 14 - sync terminal IF progress failure preserves step-failure evidence and durable identity without replay
+  ---
+  duration_ms: 231.7196
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves terminal-cancel-step-failure-reject evidence and durable identity without replay
+ok 15 - sync terminal IF progress failure preserves terminal-cancel-step-failure-reject evidence and durable identity without replay
+  ---
+  duration_ms: 214.1831
+  type: 'test'
+  ...
+# Subtest: sync terminal IF progress failure preserves terminal-cancel-step-failure-resolve evidence and durable identity without replay
+ok 16 - sync terminal IF progress failure preserves terminal-cancel-step-failure-resolve evidence and durable identity without replay
+  ---
+  duration_ms: 242.2365
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves true evidence and durable identity without replay
+ok 17 - async terminal IF progress failure preserves true evidence and durable identity without replay
+  ---
+  duration_ms: 251.2767
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves false evidence and durable identity without replay
+ok 18 - async terminal IF progress failure preserves false evidence and durable identity without replay
+  ---
+  duration_ms: 201.2881
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves condition-error evidence and durable identity without replay
+ok 19 - async terminal IF progress failure preserves condition-error evidence and durable identity without replay
+  ---
+  duration_ms: 235.9355
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves cancelled evidence and durable identity without replay
+ok 20 - async terminal IF progress failure preserves cancelled evidence and durable identity without replay
+  ---
+  duration_ms: 188.2806
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves terminal-cancel-reject evidence and durable identity without replay
+ok 21 - async terminal IF progress failure preserves terminal-cancel-reject evidence and durable identity without replay
+  ---
+  duration_ms: 235.8897
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves terminal-cancel-resolve evidence and durable identity without replay
+ok 22 - async terminal IF progress failure preserves terminal-cancel-resolve evidence and durable identity without replay
+  ---
+  duration_ms: 235.1232
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves terminal-cancel-condition-error evidence and durable identity without replay
+ok 23 - async terminal IF progress failure preserves terminal-cancel-condition-error evidence and durable identity without replay
+  ---
+  duration_ms: 211.4685
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves evidence-limit evidence and durable identity without replay
+ok 24 - async terminal IF progress failure preserves evidence-limit evidence and durable identity without replay
+  ---
+  duration_ms: 580.6698
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves step-failure evidence and durable identity without replay
+ok 25 - async terminal IF progress failure preserves step-failure evidence and durable identity without replay
+  ---
+  duration_ms: 262.2514
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves terminal-cancel-step-failure-reject evidence and durable identity without replay
+ok 26 - async terminal IF progress failure preserves terminal-cancel-step-failure-reject evidence and durable identity without replay
+  ---
+  duration_ms: 221.6991
+  type: 'test'
+  ...
+# Subtest: async terminal IF progress failure preserves terminal-cancel-step-failure-resolve evidence and durable identity without replay
+ok 27 - async terminal IF progress failure preserves terminal-cancel-step-failure-resolve evidence and durable identity without replay
+  ---
+  duration_ms: 220.123
+  type: 'test'
+  ...
+# Subtest: canonical api progress fail-stop with stdio failure preserves restart/restore evidence
+ok 28 - canonical api progress fail-stop with stdio failure preserves restart/restore evidence
+  ---
+  duration_ms: 5346.7664
+  type: 'test'
+  ...
+# Subtest: canonical api progress fail-stop with actual unknown commit preserves restart/restore evidence
+ok 29 - canonical api progress fail-stop with actual unknown commit preserves restart/restore evidence
+  ---
+  duration_ms: 3633.7567
+  type: 'test'
+  ...
+# Subtest: canonical flow progress fail-stop with stdio failure preserves restart/restore evidence
+ok 30 - canonical flow progress fail-stop with stdio failure preserves restart/restore evidence
+  ---
+  duration_ms: 6723.0682
+  type: 'test'
+  ...
+# Subtest: canonical flow progress fail-stop with actual unknown commit preserves restart/restore evidence
+ok 31 - canonical flow progress fail-stop with actual unknown commit preserves restart/restore evidence
+  ---
+  duration_ms: 5097.9173
+  type: 'test'
+  ...
+# Subtest: native api progress fail-stop with stdio failure preserves restart/restore evidence
+ok 32 - native api progress fail-stop with stdio failure preserves restart/restore evidence
+  ---
+  duration_ms: 6086.211
+  type: 'test'
+  ...
+# Subtest: native api progress fail-stop with actual unknown commit preserves restart/restore evidence
+ok 33 - native api progress fail-stop with actual unknown commit preserves restart/restore evidence
+  ---
+  duration_ms: 3990.2949
+  type: 'test'
+  ...
+# Subtest: native flow progress fail-stop with stdio failure preserves restart/restore evidence
+ok 34 - native flow progress fail-stop with stdio failure preserves restart/restore evidence
+  ---
+  duration_ms: 5845.4108
+  type: 'test'
+  ...
+# Subtest: native flow progress fail-stop with actual unknown commit preserves restart/restore evidence
+ok 35 - native flow progress fail-stop with actual unknown commit preserves restart/restore evidence
+  ---
+  duration_ms: 5117.8957
+  type: 'test'
+  ...
+# Subtest: Windows progress replacement preserves old journal until transient contention clears
+ok 36 - Windows progress replacement preserves old journal until transient contention clears
+  ---
+  duration_ms: 13.9968
+  type: 'test'
+  ...
+# Subtest: permanent Windows EPERM is bounded and preserves the original error
+ok 37 - permanent Windows EPERM is bounded and preserves the original error
+  ---
+  duration_ms: 0.8121
+  type: 'test'
+  ...
+# Subtest: permanent Windows EACCES is bounded and preserves the original error
+ok 38 - permanent Windows EACCES is bounded and preserves the original error
+  ---
+  duration_ms: 0.4528
+  type: 'test'
+  ...
+# Subtest: permanent Windows EBUSY is bounded and preserves the original error
+ok 39 - permanent Windows EBUSY is bounded and preserves the original error
+  ---
+  duration_ms: 0.3155
+  type: 'test'
+  ...
+# Subtest: linux EPERM does not retry
+ok 40 - linux EPERM does not retry
+  ---
+  duration_ms: 0.4311
+  type: 'test'
+  ...
+# Subtest: darwin EBUSY does not retry
+ok 41 - darwin EBUSY does not retry
+  ---
+  duration_ms: 0.1853
+  type: 'test'
+  ...
+# Subtest: win32 ENOENT does not retry
+ok 42 - win32 ENOENT does not retry
+  ---
+  duration_ms: 0.0992
+  type: 'test'
+  ...
+# Subtest: win32 ENOSPC does not retry
+ok 43 - win32 ENOSPC does not retry
+  ---
+  duration_ms: 0.082
+  type: 'test'
+  ...
+1..43
+# tests 43
+# suites 0
+# pass 43
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75067.726

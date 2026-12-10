@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: Apipost 8 dialect uses callable response JSON and request-local variables
+ok 1 - Apipost 8 dialect uses callable response JSON and request-local variables
+  ---
+  duration_ms: 402.8251
+  type: 'test'
+  ...
+# Subtest: legacy dialect remains default and keeps property JSON and environment variable scope
+ok 2 - legacy dialect remains default and keeps property JSON and environment variable scope
+  ---
+  duration_ms: 373.1952
+  type: 'test'
+  ...
+# Subtest: dialect is validated and frozen in request snapshots
+ok 3 - dialect is validated and frozen in request snapshots
+  ---
+  duration_ms: 4.1302
+  type: 'test'
+  ...
+# Subtest: modern pre/post stages preserve local variables without environment persistence
+ok 4 - modern pre/post stages preserve local variables without environment persistence
+  ---
+  duration_ms: 727.8712
+  type: 'test'
+  ...
+# Subtest: plan step edits validate the selected script dialect without altering the source snapshot
+ok 5 - plan step edits validate the selected script dialect without altering the source snapshot
+  ---
+  duration_ms: 0.673
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1974.8418

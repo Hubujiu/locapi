@@ -1,0 +1,184 @@
+TAP version 13
+# Subtest: sync accepts JSON strings, preserves IDs by method URL folder and attaches mapped scripts
+ok 1 - sync accepts JSON strings, preserves IDs by method URL folder and attaches mapped scripts
+  ---
+  duration_ms: 6.0401
+  type: 'test'
+  ...
+# Subtest: explicit cover modes distinguish folder overwrite, URL overwrite, skip and append
+ok 2 - explicit cover modes distinguish folder overwrite, URL overwrite, skip and append
+  ---
+  duration_ms: 1.62
+  type: 'test'
+  ...
+# Subtest: invalid sync inputs fail atomically and clear is deliberately unavailable
+ok 3 - invalid sync inputs fail atomically and clear is deliberately unavailable
+  ---
+  duration_ms: 1.1078
+  type: 'test'
+  ...
+# Subtest: local path references map scripts and component updates without mutating the source document
+ok 4 - local path references map scripts and component updates without mutating the source document
+  ---
+  duration_ms: 0.9565
+  type: 'test'
+  ...
+# Subtest: append mode never reuses IDs when source operation IDs collide
+ok 5 - append mode never reuses IDs when source operation IDs collide
+  ---
+  duration_ms: 0.6064
+  type: 'test'
+  ...
+# Subtest: OpenAPI YAML sync uses the same modes and refuses other formats before mutation
+ok 6 - OpenAPI YAML sync uses the same modes and refuses other formats before mutation
+  ---
+  duration_ms: 9.7414
+  type: 'test'
+  ...
+# Subtest: cyclic YAML example components reject before publishing any sync mutation
+ok 7 - cyclic YAML example components reject before publishing any sync mutation
+  ---
+  duration_ms: 1.6346
+  type: 'test'
+  ...
+# Subtest: MCP YAML http/canonical: atomic sync, grants, restore and execution
+ok 8 - MCP YAML http/canonical: atomic sync, grants, restore and execution
+  ---
+  duration_ms: 2423.6607
+  type: 'test'
+  ...
+# Subtest: MCP YAML http/native: atomic sync, grants, restore and execution
+ok 9 - MCP YAML http/native: atomic sync, grants, restore and execution
+  ---
+  duration_ms: 1941.9975
+  type: 'test'
+  ...
+# Subtest: MCP YAML stdio/canonical: atomic sync, grants, restore and execution
+ok 10 - MCP YAML stdio/canonical: atomic sync, grants, restore and execution
+  ---
+  duration_ms: 4075.5365
+  type: 'test'
+  ...
+# Subtest: MCP YAML stdio/native: atomic sync, grants, restore and execution
+ok 11 - MCP YAML stdio/native: atomic sync, grants, restore and execution
+  ---
+  duration_ms: 4067.0524
+  type: 'test'
+  ...
+# Subtest: SDK native API preserves own scripts/auth/body and completed evidence when storage fails, without replay
+ok 12 - SDK native API preserves own scripts/auth/body and completed evidence when storage fails, without replay
+  ---
+  duration_ms: 4350.1233
+  type: 'test'
+  ...
+# Subtest: API freezes selected environment across a concurrent switch and script scope commit
+ok 13 - API freezes selected environment across a concurrent switch and script scope commit
+  ---
+  duration_ms: 632.6759
+  type: 'test'
+  ...
+# Subtest: official SDK environment/service/variable lifecycle preserves independent values, real execution, backup/restart and permissions
+ok 14 - official SDK environment/service/variable lifecycle preserves independent values, real execution, backup/restart and permissions
+  ---
+  duration_ms: 4325.0531
+  type: 'test'
+  ...
+# Subtest: http SDK native partial variable updates retain stored null through canonical reads, backup restore and restart
+ok 15 - http SDK native partial variable updates retain stored null through canonical reads, backup restore and restart
+  ---
+  duration_ms: 3041.3072
+  type: 'test'
+  ...
+# Subtest: stdio SDK native partial variable updates retain stored null through canonical reads, backup restore and restart
+ok 16 - stdio SDK native partial variable updates retain stored null through canonical reads, backup restore and restart
+  ---
+  duration_ms: 6112.1609
+  type: 'test'
+  ...
+# Subtest: native history filters before limiting and retains bounded safe summaries across both stores
+ok 17 - native history filters before limiting and retains bounded safe summaries across both stores
+  ---
+  duration_ms: 8.3607
+  type: 'test'
+  ...
+# Subtest: SDK managed project, atomic OpenAPI sync and confirmed soft delete survive restart without inherited grants
+ok 18 - SDK managed project, atomic OpenAPI sync and confirmed soft delete survive restart without inherited grants
+  ---
+  duration_ms: 1979.4383
+  type: 'test'
+  ...
+# Subtest: remembered MCP configuration cannot persist native session grants through a later canonical create
+ok 19 - remembered MCP configuration cannot persist native session grants through a later canonical create
+  ---
+  duration_ms: 241.64
+  type: 'test'
+  ...
+# Subtest: native global omitted variable fields preserve explicit JSON null and other falsy values
+ok 20 - native global omitted variable fields preserve explicit JSON null and other falsy values
+  ---
+  duration_ms: 3.1757
+  type: 'test'
+  ...
+# Subtest: native environment omitted variable fields preserve explicit JSON null and other falsy values
+ok 21 - native environment omitted variable fields preserve explicit JSON null and other falsy values
+  ---
+  duration_ms: 1.1582
+  type: 'test'
+  ...
+# Subtest: native variable absent/new/legacy fallback and null rendering remain unchanged
+ok 22 - native variable absent/new/legacy fallback and null rendering remain unchanged
+  ---
+  duration_ms: 0.3751
+  type: 'test'
+  ...
+# Subtest: invalid native partial updates never publish changed variable state
+ok 23 - invalid native partial updates never publish changed variable state
+  ---
+  duration_ms: 1.1424
+  type: 'test'
+  ...
+# Subtest: official SDK native-input workflow closes discovery/documents/create/update/frozen execution/evidence/restore with isolated grants
+ok 24 - official SDK native-input workflow closes discovery/documents/create/update/frozen execution/evidence/restore with isolated grants
+  ---
+  duration_ms: 2558.2694
+  type: 'test'
+  ...
+# Subtest: independent HTTP MCP dispatches share a running-plan lock and release it after completion
+ok 25 - independent HTTP MCP dispatches share a running-plan lock and release it after completion
+  ---
+  duration_ms: 317.0844
+  type: 'test'
+  ...
+# Subtest: official SDK stdio restarts and executes restored native-input plans without inheriting HTTP grants
+ok 26 - official SDK stdio restarts and executes restored native-input plans without inheriting HTTP grants
+  ---
+  duration_ms: 3548.6582
+  type: 'test'
+  ...
+# Subtest: mutation-first and execution-read-inflight interleavings are excluded before asynchronous storage
+ok 27 - mutation-first and execution-read-inflight interleavings are excluded before asynchronous storage
+  ---
+  duration_ms: 249.0267
+  type: 'test'
+  ...
+# Subtest: native frozen metadata preserves disabled steps, detaches explicit manual edits and bounds aggregate expansion
+ok 28 - native frozen metadata preserves disabled steps, detaches explicit manual edits and bounds aggregate expansion
+  ---
+  duration_ms: 17.4409
+  type: 'test'
+  ...
+# Subtest: native MCP base snapshots reject inert API task provenance
+ok 29 - native MCP base snapshots reject inert API task provenance
+  ---
+  duration_ms: 0.7682
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14772.0504

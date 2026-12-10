@@ -1,0 +1,700 @@
+TAP version 13
+# Subtest: document metadata contributes typed status and attribute dependencies, never body-text references
+ok 1 - document metadata contributes typed status and attribute dependencies, never body-text references
+  ---
+  duration_ms: 4.0805
+  type: 'test'
+  ...
+# Subtest: dangling document metadata rejects before a source graph can be planned
+ok 2 - dangling document metadata rejects before a source graph can be planned
+  ---
+  duration_ms: 1.4506
+  type: 'test'
+  ...
+# Subtest: owner JSON document-only import retains status through reopen and backup without importing unselected documents or APIs
+ok 3 - owner JSON document-only import retains status through reopen and backup without importing unselected documents or APIs
+  ---
+  duration_ms: 533.657
+  type: 'test'
+  ...
+# Subtest: sdk JSON document-only import retains status through reopen and backup without importing unselected documents or APIs
+ok 4 - sdk JSON document-only import retains status through reopen and backup without importing unselected documents or APIs
+  ---
+  duration_ms: 527.0035
+  type: 'test'
+  ...
+# Subtest: owner directory document-only import retains status through reopen and backup without importing unselected documents or APIs
+ok 5 - owner directory document-only import retains status through reopen and backup without importing unselected documents or APIs
+  ---
+  duration_ms: 446.4441
+  type: 'test'
+  ...
+# Subtest: sdk directory document-only import retains status through reopen and backup without importing unselected documents or APIs
+ok 6 - sdk directory document-only import retains status through reopen and backup without importing unselected documents or APIs
+  ---
+  duration_ms: 484.8619
+  type: 'test'
+  ...
+# Subtest: document status dependency cannot be excluded or silently replace a conflicting registry entry
+ok 7 - document status dependency cannot be excluded or silently replace a conflicting registry entry
+  ---
+  duration_ms: 496.4713
+  type: 'test'
+  ...
+# Subtest: manual import input is explicit and leaves its caller's data unchanged
+ok 8 - manual import input is explicit and leaves its caller's data unchanged
+  ---
+  duration_ms: 1.7137
+  type: 'test'
+  ...
+# Subtest: unsupported or implicit modes, invalid selection and unknown authorization fields reject
+ok 9 - unsupported or implicit modes, invalid selection and unknown authorization fields reject
+  ---
+  duration_ms: 1.5084
+  type: 'test'
+  ...
+# Subtest: descriptor and proxy attacks are rejected before any field access
+ok 10 - descriptor and proxy attacks are rejected before any field access
+  ---
+  duration_ms: 0.2397
+  type: 'test'
+  ...
+# Subtest: explicit null is not omission or permission to select a default mode
+ok 11 - explicit null is not omission or permission to select a default mode
+  ---
+  duration_ms: 0.3092
+  type: 'test'
+  ...
+# Subtest: apply envelope cannot supply trusted context or candidate output and result bounds do not truncate
+ok 12 - apply envelope cannot supply trusted context or candidate output and result bounds do not truncate
+  ---
+  duration_ms: 0.4545
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP read-only preview is complete, private, session-bound and non-mutating
+ok 13 - official HTTP MCP read-only preview is complete, private, session-bound and non-mutating
+  ---
+  duration_ms: 340.997
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP applies only the same session/source/configuration and exposes no saved credentials
+ok 14 - official HTTP MCP applies only the same session/source/configuration and exposes no saved credentials
+  ---
+  duration_ms: 606.2693
+  type: 'test'
+  ...
+# Subtest: HTTP MCP delegates strict nested input checks and supports explicit empty no-op without revisions
+ok 15 - HTTP MCP delegates strict nested input checks and supports explicit empty no-op without revisions
+  ---
+  duration_ms: 523.5358
+  type: 'test'
+  ...
+# Subtest: direct MCP requires host session context and rejects envelope getters without invoking them
+ok 16 - direct MCP requires host session context and rejects envelope getters without invoking them
+  ---
+  duration_ms: 174.164
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP cancel aborts manual apply at the last pre-publication gate
+ok 17 - official HTTP MCP cancel aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 307.6801
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP delete-session aborts manual apply at the last pre-publication gate
+ok 18 - official HTTP MCP delete-session aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 300.3502
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP revoke-write aborts manual apply at the last pre-publication gate
+ok 19 - official HTTP MCP revoke-write aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 303.0777
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP revoke-project aborts manual apply at the last pre-publication gate
+ok 20 - official HTTP MCP revoke-project aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 310.0161
+  type: 'test'
+  ...
+# Subtest: official HTTP MCP close-server aborts manual apply at the last pre-publication gate
+ok 21 - official HTTP MCP close-server aborts manual apply at the last pre-publication gate
+  ---
+  duration_ms: 3307.8996
+  type: 'test'
+  ...
+# Subtest: authorization epoch changes invalidate a prior preview even after write is restored
+ok 22 - authorization epoch changes invalidate a prior preview even after write is restored
+  ---
+  duration_ms: 563.5629
+  type: 'test'
+  ...
+# Subtest: HTTP MCP preserves uncertain-commit metadata and recovery imports exactly once after a real publication fault
+ok 23 - HTTP MCP preserves uncertain-commit metadata and recovery imports exactly once after a real publication fault
+  ---
+  duration_ms: 469.1323
+  type: 'test'
+  ...
+# Subtest: pure plan imports all typed resources with final sample/model/environment and registry references
+ok 24 - pure plan imports all typed resources with final sample/model/environment and registry references
+  ---
+  duration_ms: 11.5259
+  type: 'test'
+  ...
+# Subtest: selecting Socket.IO definitions includes and rebinds the editor's referenced model
+ok 25 - selecting Socket.IO definitions includes and rebinds the editor's referenced model
+  ---
+  duration_ms: 2.9049
+  type: 'test'
+  ...
+# Subtest: explicit sample-only selection closes its API, groups, model cycles and configuration dependencies
+ok 26 - explicit sample-only selection closes its API, groups, model cycles and configuration dependencies
+  ---
+  duration_ms: 2.4952
+  type: 'test'
+  ...
+# Subtest: explicit empty is no-op and both folders never silently merge into an existing path
+ok 27 - explicit empty is no-op and both folders never silently merge into an existing path
+  ---
+  duration_ms: 2.8823
+  type: 'test'
+  ...
+# Subtest: API modes use exact keys, ignore drops unused dependencies, and ambiguous or double claims block
+ok 28 - API modes use exact keys, ignore drops unused dependencies, and ambiguous or double claims block
+  ---
+  duration_ms: 1.402
+  type: 'test'
+  ...
+# Subtest: safe globals conflict atomically instead of overwriting existing variables or dropping source metadata
+ok 29 - safe globals conflict atomically instead of overwriting existing variables or dropping source metadata
+  ---
+  duration_ms: 3.1784
+  type: 'test'
+  ...
+# Subtest: clear recycles scoped leaf IDs, preserves shells and evidence, then restores alongside the new definitions
+ok 30 - clear recycles scoped leaf IDs, preserves shells and evidence, then restores alongside the new definitions
+  ---
+  duration_ms: 3.8607
+  type: 'test'
+  ...
+# Subtest: model name overwrite blocks unselected live consumers rather than silently changing their schema
+ok 31 - model name overwrite blocks unselected live consumers rather than silently changing their schema
+  ---
+  duration_ms: 1.9734
+  type: 'test'
+  ...
+# Subtest: non-schema component references stay complete and require their globals bundle
+ok 32 - non-schema component references stay complete and require their globals bundle
+  ---
+  duration_ms: 2.9548
+  type: 'test'
+  ...
+# Subtest: model overwrite automatically scans live reverse consumers without caller-provided evidence
+ok 33 - model overwrite automatically scans live reverse consumers without caller-provided evidence
+  ---
+  duration_ms: 2.5432
+  type: 'test'
+  ...
+# Subtest: explicit sample dependency binding reuses its existing ancestor folder without changing the API
+ok 34 - explicit sample dependency binding reuses its existing ancestor folder without changing the API
+  ---
+  duration_ms: 1.8362
+  type: 'test'
+  ...
+# Subtest: global values and component records are atomic, not recursively merged complementary data
+ok 35 - global values and component records are atomic, not recursively merged complementary data
+  ---
+  duration_ms: 6.7332
+  type: 'test'
+  ...
+# Subtest: selective import rejects live plans but permits unrelated API selection
+ok 36 - selective import rejects live plans but permits unrelated API selection
+  ---
+  duration_ms: 2.1302
+  type: 'test'
+  ...
+# Subtest: a frozen request attribute named liveRequestId is not a live API reference
+ok 37 - a frozen request attribute named liveRequestId is not a live API reference
+  ---
+  duration_ms: 1.5115
+  type: 'test'
+  ...
+# Subtest: private summary assertion detects escaped script and raw-body strings
+ok 38 - private summary assertion detects escaped script and raw-body strings
+  ---
+  duration_ms: 1.7924
+  type: 'test'
+  ...
+# Subtest: manual Postman preview/apply composes raw signing, frozen cases/plans, overwrite history and fresh-identity backup without replay
+ok 39 - manual Postman preview/apply composes raw signing, frozen cases/plans, overwrite history and fresh-identity backup without replay
+  ---
+  duration_ms: 3190.3316
+  type: 'test'
+  ...
+# Subtest: manual canonical native OAuth2 acquisition/refresh metadata survives import, freeze and restore without token traffic
+ok 40 - manual canonical native OAuth2 acquisition/refresh metadata survives import, freeze and restore without token traffic
+  ---
+  duration_ms: 618.1483
+  type: 'test'
+  ...
+# Subtest: manual imported raw definitions remain explicit live and frozen native export refusals
+ok 41 - manual imported raw definitions remain explicit live and frozen native export refusals
+  ---
+  duration_ms: 780.0671
+  type: 'test'
+  ...
+# Subtest: manual import rejects malformed canonical/raw Postman metadata before any persistence, even when the invalid row is unselected
+ok 42 - manual import rejects malformed canonical/raw Postman metadata before any persistence, even when the invalid row is unselected
+  ---
+  duration_ms: 2174.0292
+  type: 'test'
+  ...
+# Subtest: pure: source graph preserves every canonical resource in typed ownership paths
+ok 43 - pure: source graph preserves every canonical resource in typed ownership paths
+  ---
+  duration_ms: 8.9813
+  type: 'test'
+  ...
+# Subtest: pure: generated IDs and business times are deterministic and references remain typed
+ok 44 - pure: generated IDs and business times are deterministic and references remain typed
+  ---
+  duration_ms: 7.1754
+  type: 'test'
+  ...
+# Subtest: pure: sample dependency includes owning API and groups, own models and conservative globals
+ok 45 - pure: sample dependency includes owning API and groups, own models and conservative globals
+  ---
+  duration_ms: 1.532
+  type: 'test'
+  ...
+# Subtest: pure: schema cycles are legal, model ancestors and transitive edges are complete, literals stay literal
+ok 46 - pure: schema cycles are legal, model ancestors and transitive edges are complete, literals stay literal
+  ---
+  duration_ms: 1.2317
+  type: 'test'
+  ...
+# Subtest: pure: graph rejects duplicate IDs, dangling typed IDs, folder cycles and cross-API case parents
+ok 47 - pure: graph rejects duplicate IDs, dangling typed IDs, folder cycles and cross-API case parents
+  ---
+  duration_ms: 6.6584
+  type: 'test'
+  ...
+# Subtest: pure: all source schemas are validated including unselected and literal-target pointer rejection
+ok 48 - pure: all source schemas are validated including unselected and literal-target pointer rejection
+  ---
+  duration_ms: 2.7942
+  type: 'test'
+  ...
+# Subtest: pure: schema subpointer suffix and pure local refs preserve schema-position semantics
+ok 49 - pure: schema subpointer suffix and pure local refs preserve schema-position semantics
+  ---
+  duration_ms: 1.1125
+  type: 'test'
+  ...
+# Subtest: pure: input shape and options reject before application dependency loading
+ok 50 - pure: input shape and options reject before application dependency loading
+  ---
+  duration_ms: 0.989
+  type: 'test'
+  ...
+# Subtest: pure: globals retain deterministic native identities across preview nonces
+ok 51 - pure: globals retain deterministic native identities across preview nonces
+  ---
+  duration_ms: 2.0774
+  type: 'test'
+  ...
+# Subtest: pure: implicit API folders add ancestors but not sibling resources
+ok 52 - pure: implicit API folders add ancestors but not sibling resources
+  ---
+  duration_ms: 0.5623
+  type: 'test'
+  ...
+# Subtest: pure: trusted converter output may omit undefined object fields, never execute accessors/toJSON or omit array entries
+ok 53 - pure: trusted converter output may omit undefined object fields, never execute accessors/toJSON or omit array entries
+  ---
+  duration_ms: 1.1795
+  type: 'test'
+  ...
+# Subtest: pure: native mock response schemas are live dependencies and literal conditions remain unchanged
+ok 54 - pure: native mock response schemas are live dependencies and literal conditions remain unchanged
+  ---
+  duration_ms: 1.4687
+  type: 'test'
+  ...
+# Subtest: pure: schema refs cannot change declaration kind or use unresolved scopes
+ok 55 - pure: schema refs cannot change declaration kind or use unresolved scopes
+  ---
+  duration_ms: 3.2513
+  type: 'test'
+  ...
+# Subtest: pure: reverse reference collector scans current cases/plans/mock/schema definitions, not literal or retained evidence
+ok 56 - pure: reverse reference collector scans current cases/plans/mock/schema definitions, not literal or retained evidence
+  ---
+  duration_ms: 1.1912
+  type: 'test'
+  ...
+# Subtest: pure: format mismatches and unknown/native test resource fields fail before converter loading
+ok 57 - pure: format mismatches and unknown/native test resource fields fail before converter loading
+  ---
+  duration_ms: 0.8365
+  type: 'test'
+  ...
+# Subtest: pure: non-schema components retain their literal pointer and contribute typed dependency edges
+ok 58 - pure: non-schema components retain their literal pointer and contribute typed dependency edges
+  ---
+  duration_ms: 1.1407
+  type: 'test'
+  ...
+# Subtest: pure: directory assembler retains supported samples, globals, model definitions and generated flow key
+ok 59 - pure: directory assembler retains supported samples, globals, model definitions and generated flow key
+  ---
+  duration_ms: 3.4711
+  type: 'test'
+  ...
+# Subtest: converter: modern samples/global/models survive conversion and dependency inventory
+ok 60 - converter: modern samples/global/models survive conversion and dependency inventory
+  ---
+  duration_ms: 675.0982
+  type: 'test'
+  ...
+# Subtest: converter: directory flow/sample/artifact bundles are retained without rejecting assembled keys
+ok 61 - converter: directory flow/sample/artifact bundles are retained without rejecting assembled keys
+  ---
+  duration_ms: 21.395
+  type: 'test'
+  ...
+# Subtest: converter: unknown modern test_cases is rejected by the existing converter, never relabeled or discarded
+ok 62 - converter: unknown modern test_cases is rejected by the existing converter, never relabeled or discarded
+  ---
+  duration_ms: 2.193
+  type: 'test'
+  ...
+# Subtest: converter: OpenAPI reference cycles, literal examples and deterministic generated request IDs compose
+ok 63 - converter: OpenAPI reference cycles, literal examples and deterministic generated request IDs compose
+  ---
+  duration_ms: 8.2577
+  type: 'test'
+  ...
+# Subtest: converter: Postman collection registry and environment variable modes both preserve complete values
+ok 64 - converter: Postman collection registry and environment variable modes both preserve complete values
+  ---
+  duration_ms: 8.1109
+  type: 'test'
+  ...
+# Subtest: converter: supported protocol definitions and source evidence stay atomic without generated drift
+ok 65 - converter: supported protocol definitions and source evidence stay atomic without generated drift
+  ---
+  duration_ms: 34.9625
+  type: 'test'
+  ...
+# Subtest: pure: reverse references reject live discriminator bindings but ignore literal annotations
+ok 66 - pure: reverse references reject live discriminator bindings but ignore literal annotations
+  ---
+  duration_ms: 0.765
+  type: 'test'
+  ...
+# Subtest: converter: explicit and implicit OpenAPI discriminator bindings reject before schema identities can change
+ok 67 - converter: explicit and implicit OpenAPI discriminator bindings reject before schema identities can change
+  ---
+  duration_ms: 4.1432
+  type: 'test'
+  ...
+# Subtest: converter: discriminator-shaped literal examples and defaults remain valid unchanged data
+ok 68 - converter: discriminator-shaped literal examples and defaults remain valid unchanged data
+  ---
+  duration_ms: 1.2384
+  type: 'test'
+  ...
+# Subtest: pure: reverse reference collector refuses active OpenAPI Link targets but ignores literal link-shaped data
+ok 69 - pure: reverse reference collector refuses active OpenAPI Link targets but ignores literal link-shaped data
+  ---
+  duration_ms: 0.9335
+  type: 'test'
+  ...
+# Subtest: converter: OpenAPI Link operationId and operationRef reject before partial selection can lose the target
+ok 70 - converter: OpenAPI Link operationId and operationRef reject before partial selection can lose the target
+  ---
+  duration_ms: 4.6215
+  type: 'test'
+  ...
+# Subtest: converter: Link-shaped example values, defaults and extensions remain literal data
+ok 71 - converter: Link-shaped example values, defaults and extensions remain literal data
+  ---
+  duration_ms: 3.3225
+  type: 'test'
+  ...
+# Subtest: pure: folder-scoped configuration owns typed folder keys and rejects dangling folders
+ok 72 - pure: folder-scoped configuration owns typed folder keys and rejects dangling folders
+  ---
+  duration_ms: 4.844
+  type: 'test'
+  ...
+# Subtest: pure: shared folder/global scripts retain conservative environment dependencies
+ok 73 - pure: shared folder/global scripts retain conservative environment dependencies
+  ---
+  duration_ms: 0.5562
+  type: 'test'
+  ...
+# Subtest: stdio supplies stable host session bindings and cancels both import tools without execution activities
+ok 74 - stdio supplies stable host session bindings and cancels both import tools without execution activities
+  ---
+  duration_ms: 10.5768
+  type: 'test'
+  ...
+# Subtest: official stdio SDK read scope previews without writes; per-process identity prevents token replay
+ok 75 - official stdio SDK read scope previews without writes; per-process identity prevents token replay
+  ---
+  duration_ms: 3575.4858
+  type: 'test'
+  ...
+# Subtest: official stdio SDK explicit empty selection keeps all target bytes and revisions unchanged
+ok 76 - official stdio SDK explicit empty selection keeps all target bytes and revisions unchanged
+  ---
+  duration_ms: 1210.767
+  type: 'test'
+  ...
+# Subtest: official stdio SDK cancellation aborts real manual apply before journal publication
+ok 77 - official stdio SDK cancellation aborts real manual apply before journal publication
+  ---
+  duration_ms: 1395.003
+  type: 'test'
+  ...
+# Subtest: real stdio EOF aborts manual apply and waits for Store cleanup before process exit
+ok 78 - real stdio EOF aborts manual apply and waits for Store cleanup before process exit
+  ---
+  duration_ms: 1297.4162
+  type: 'test'
+  ...
+# Subtest: two independent Stores accept one same-revision token exactly once and preserve newer activity
+ok 79 - two independent Stores accept one same-revision token exactly once and preserve newer activity
+  ---
+  duration_ms: 248.2129
+  type: 'test'
+  ...
+# Subtest: configuration changes without revision bumps and different host sessions invalidate preview
+ok 80 - configuration changes without revision bumps and different host sessions invalidate preview
+  ---
+  duration_ms: 123.5033
+  type: 'test'
+  ...
+# Subtest: cancellation and expiration after waiting for the lock cannot publish
+ok 81 - cancellation and expiration after waiting for the lock cannot publish
+  ---
+  duration_ms: 211.2758
+  type: 'test'
+  ...
+# Subtest: journal temporary-write cancellation and expiration execute the final publication gate
+ok 82 - journal temporary-write cancellation and expiration execute the final publication gate
+  ---
+  duration_ms: 238.9237
+  type: 'test'
+  ...
+# Subtest: failure after journal publication reports unknown outcome and recovery rolls forward once
+ok 83 - failure after journal publication reports unknown outcome and recovery rolls forward once
+  ---
+  duration_ms: 173.2365
+  type: 'test'
+  ...
+# Subtest: API overwrite previews the same Store history owner and archives the exact prior definition
+ok 84 - API overwrite previews the same Store history owner and archives the exact prior definition
+  ---
+  duration_ms: 176.4233
+  type: 'test'
+  ...
+# Subtest: different processes race with their own valid same-revision previews, not invalid cross-host signatures
+ok 85 - different processes race with their own valid same-revision previews, not invalid cross-host signatures
+  ---
+  duration_ms: 932.9694
+  type: 'test'
+  ...
+# Subtest: real process exit holding a published import journal recovers the complete transaction exactly once
+ok 86 - real process exit holding a published import journal recovers the complete transaction exactly once
+  ---
+  duration_ms: 938.2319
+  type: 'test'
+  ...
+# Subtest: matching existing journal bytes still invoke the final publication guard and remain recoverable
+ok 87 - matching existing journal bytes still invoke the final publication guard and remain recoverable
+  ---
+  duration_ms: 81.7553
+  type: 'test'
+  ...
+# Subtest: small imports do not impose the bounded source budget on existing large target definitions
+ok 88 - small imports do not impose the bounded source budget on existing large target definitions
+  ---
+  duration_ms: 1718.4465
+  type: 'test'
+  ...
+# Subtest: authenticate returns only trusted context and signed plan commitment before deterministic rebuilding
+ok 89 - authenticate returns only trusted context and signed plan commitment before deterministic rebuilding
+  ---
+  duration_ms: 4.3695
+  type: 'test'
+  ...
+# Subtest: digest uses stable JSON object keys, array order, and exact literal strings
+ok 90 - digest uses stable JSON object keys, array order, and exact literal strings
+  ---
+  duration_ms: 0.6724
+  type: 'test'
+  ...
+# Subtest: digest preserves literal schema constructor, prototype and __proto__ keys
+ok 91 - digest preserves literal schema constructor, prototype and __proto__ keys
+  ---
+  duration_ms: 0.2997
+  type: 'test'
+  ...
+# Subtest: digest rejects accessors, proxies, custom prototypes and toJSON without running them
+ok 92 - digest rejects accessors, proxies, custom prototypes and toJSON without running them
+  ---
+  duration_ms: 0.3217
+  type: 'test'
+  ...
+# Subtest: digest rejects non-JSON data, cycles, holes, extra array keys and hidden/symbol properties
+ok 93 - digest rejects non-JSON data, cycles, holes, extra array keys and hidden/symbol properties
+  ---
+  duration_ms: 0.3553
+  type: 'test'
+  ...
+# Subtest: digest enforces UTF-8 byte, node and depth budgets including keys and JSON escapes
+ok 94 - digest enforces UTF-8 byte, node and depth budgets including keys and JSON escapes
+  ---
+  duration_ms: 17.7839
+  type: 'test'
+  ...
+# Subtest: digest and token envelope validation never read option or binding accessors/proxies
+ok 95 - digest and token envelope validation never read option or binding accessors/proxies
+  ---
+  duration_ms: 0.6917
+  type: 'test'
+  ...
+# Subtest: contexts have bounded lifetime, independent random nonces and no source data
+ok 96 - contexts have bounded lifetime, independent random nonces and no source data
+  ---
+  duration_ms: 0.341
+  type: 'test'
+  ...
+# Subtest: sign and verify round trip without mutation; replay only reconstructs the same context
+ok 97 - sign and verify round trip without mutation; replay only reconstructs the same context
+  ---
+  duration_ms: 0.6047
+  type: 'test'
+  ...
+# Subtest: every binding field is mandatory and checked across projects, sessions, revisions and digests
+ok 98 - every binding field is mandatory and checked across projects, sessions, revisions and digests
+  ---
+  duration_ms: 1.1004
+  type: 'test'
+  ...
+# Subtest: binding scalar types and digest encodings are exact and bounded
+ok 99 - binding scalar types and digest encodings are exact and bounded
+  ---
+  duration_ms: 0.7955
+  type: 'test'
+  ...
+# Subtest: tampering, wrong keys and separately restarted default keys reject the token
+ok 100 - tampering, wrong keys and separately restarted default keys reject the token
+  ---
+  duration_ms: 64.1915
+  type: 'test'
+  ...
+# Subtest: verification checks expiration, future issuance, clock safety and maximum TTL
+ok 101 - verification checks expiration, future issuance, clock safety and maximum TTL
+  ---
+  duration_ms: 2.0408
+  type: 'test'
+  ...
+# Subtest: token verification rejects noncanonical encodings even with a valid HMAC
+ok 102 - token verification rejects noncanonical encodings even with a valid HMAC
+  ---
+  duration_ms: 0.83
+  type: 'test'
+  ...
+# Subtest: signed payload purpose/version/fields/nonces cannot be changed or extended
+ok 103 - signed payload purpose/version/fields/nonces cannot be changed or extended
+  ---
+  duration_ms: 1.5724
+  type: 'test'
+  ...
+# Subtest: factory options, secret representations and invocation clocks are validated without disclosure
+ok 104 - factory options, secret representations and invocation clocks are validated without disclosure
+  ---
+  duration_ms: 1.236
+  type: 'test'
+  ...
+# Subtest: generated IDs are stable UUIDs isolated by nonce, source key and resource kind
+ok 105 - generated IDs are stable UUIDs isolated by nonce, source key and resource kind
+  ---
+  duration_ms: 0.5451
+  type: 'test'
+  ...
+# Subtest: public commitments are keyed, domain-separated, stable and never echo source secrets
+ok 106 - public commitments are keyed, domain-separated, stable and never echo source secrets
+  ---
+  duration_ms: 0.7527
+  type: 'test'
+  ...
+# Subtest: hostile secret/clock options and invalid envelopes cause zero access side effects
+ok 107 - hostile secret/clock options and invalid envelopes cause zero access side effects
+  ---
+  duration_ms: 0.4792
+  type: 'test'
+  ...
+# Subtest: owner previews without persistence, atomically applies all supported metadata, then reopens and restores a backup
+ok 108 - owner previews without persistence, atomically applies all supported metadata, then reopens and restores a backup
+  ---
+  duration_ms: 606.0792
+  type: 'test'
+  ...
+# Subtest: explicit empty selection is a genuine no-op and clear cannot turn empty selection into deletion
+ok 109 - explicit empty selection is a genuine no-op and clear cannot turn empty selection into deletion
+  ---
+  duration_ms: 404.5047
+  type: 'test'
+  ...
+# Subtest: owner cannot apply a changed source, selection, token or stale configuration, and neither route bypasses authorization
+ok 110 - owner cannot apply a changed source, selection, token or stale configuration, and neither route bypasses authorization
+  ---
+  duration_ms: 587.5659
+  type: 'test'
+  ...
+# Subtest: clear is a recoverable scoped leaf replacement, not a destructive folder or sibling operation
+ok 111 - clear is a recoverable scoped leaf replacement, not a destructive folder or sibling operation
+  ---
+  duration_ms: 403.8071
+  type: 'test'
+  ...
+# Subtest: owner malformed input never reflects secret text and close cancels before journal publication
+ok 112 - owner malformed input never reflects secret text and close cancels before journal publication
+  ---
+  duration_ms: 3268.7009
+  type: 'test'
+  ...
+# Subtest: owner applies complete modern and native directory resource closures, reopens, and backs up without effects
+ok 113 - owner applies complete modern and native directory resource closures, reopens, and backs up without effects
+  ---
+  duration_ms: 706.8083
+  type: 'test'
+  ...
+# Subtest: owner Postman registry survives final mapped IDs and explicit sample-only selection closes references
+ok 114 - owner Postman registry survives final mapped IDs and explicit sample-only selection closes references
+  ---
+  duration_ms: 756.4356
+  type: 'test'
+  ...
+# Subtest: owner OpenAPI schema cycles resolve after final IDs, while unsupported discriminators refuse without persistence
+ok 115 - owner OpenAPI schema cycles resolve after final IDs, while unsupported discriminators refuse without persistence
+  ---
+  duration_ms: 308.6999
+  type: 'test'
+  ...
+1..115
+# tests 115
+# suites 0
+# pass 115
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25758.2314

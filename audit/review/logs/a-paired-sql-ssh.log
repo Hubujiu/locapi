@@ -1,0 +1,7 @@
+Started isolated PostgreSQL on a random loopback port
+Started isolated MySQL on a random loopback port
+REAL_NATIVE_REQUIRED_SSH_PG_MYSQL_HTTP_REBIND_PASS
+REAL_NATIVE_REQUIRED_SSH_PG_MYSQL_MCP_SDK_PASS
+REAL_NATIVE_REQUIRED_SSH_POSTGRES_CLI_PREFLIGHT_RESTORE_PASS
+REAL_NATIVE_REQUIRED_SSH_MYSQL_CLI_PREFLIGHT_RESTORE_PASS
+Real PostgreSQL/MySQL over pinned SSH, PostgreSQL write/rollback/readback, scoped grant -> script -> HTTP -> persisted plan passed

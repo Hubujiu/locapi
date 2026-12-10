@@ -17,10 +17,14 @@ import {
 } from "../../src/shared/folder-tree.js";
 import {
   globalParameterKinds,
+  systemHeaderRows,
   validateGlobalParameters,
 } from "../../src/shared/global-parameters.js";
 import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { Toggle, SettingRow } from "./SettingRow";
+import { ShareCheck } from "./SharePicker";
+import { UnderlineTabs } from "./UnderlineTabs";
+import { ProjectOperations } from "./ProjectOperations";
 import type { RecordData, Workspace } from "./workspace";
 
 const groups: Record<string, string> = {
@@ -29,15 +33,37 @@ const groups: Record<string, string> = {
   cookies: "Cookie",
   form: "表单文本",
 };
+const phases = [
+  ["beforeScript", "预执行操作"],
+  ["afterScript", "后执行操作"],
+];
+const tabs = [
+  ["headers", "Header"],
+  ["form", "Body"],
+  ["query", "Query"],
+  ["auth", "认证"],
+  ["cookies", "Cookie"],
+  ...phases,
+].map(([key, label]) => ({ key, label }));
+
 export function ProjectParameters(p: {
   w: Workspace;
-  bindSave: (fn: () => Promise<void>) => void;
+  bindSave?: (fn: () => Promise<void>) => void;
+  draft?: {
+    settings: () => RecordData;
+    update: (settings: RecordData) => void;
+  };
 }) {
   const w = p.w,
     folder = signal(""),
     owner = w.project()!.id,
-    err = signal("");
-  const settings = (): RecordData => w.project()?.settings || {};
+    err = signal(""),
+    tab = signal("headers"),
+    showSystem = signal(true);
+  const settings = (): RecordData =>
+    p.draft?.settings() ?? w.project()?.settings ?? {};
+  const replaceSettings = (next: RecordData) =>
+    p.draft ? p.draft.update(next) : w.updateProject({ settings: next });
   const paths = () =>
     Array.from(activeFolderPaths(w.project()) as Set<string>).filter(Boolean);
   function read(global: string, scoped: string) {
@@ -51,7 +77,7 @@ export function ProjectParameters(p: {
     if (value === undefined) delete obj[key];
     else obj[key] = value;
     if (folder()) next[scoped] = obj;
-    w.updateProject({ settings: next });
+    replaceSettings(next);
     err.set("");
   }
   const params = (): RecordData =>
@@ -88,61 +114,82 @@ export function ProjectParameters(p: {
       err.set((e as Error).message);
     }
   }
-  p.bindSave(save);
+  p.bindSave?.(save);
   return (
     <View style={{ gap: 14 }}>
+      <UnderlineTabs
+        label="全局请求参数"
+        prefix="global-parameter-"
+        items={tabs}
+        value={tab()}
+        onChange={tab.set}
+        overflow
+      />
       <If
         when={settings().nativeInheritance}
         else={
           <View style={{ gap: 14 }}>
-            <SettingRow label="参数作用范围">
-              <Choice
-                label="参数作用范围"
-                value={folder()}
-                options={[
-                  { value: "", label: "整个项目" },
-                  ...paths().map((path) => ({
-                    value: path,
-                    label: folderDisplayPath(path, settings()),
-                  })),
-                ]}
-                change={folder.set}
-              />
-            </SettingRow>
-            <SettingRow label="祖先目录的参数、认证和脚本递归作用于子目录">
-              <Toggle
-                label="目录递归继承"
-                checked={!!settings().recursiveFolderScopes}
-                change={(enabled) =>
-                  w.act(async () => {
-                    if (
-                      enabled &&
-                      (
-                        await confirmDialog.show({
-                          tone: "warning",
-                          title: "启用目录递归继承",
-                          description:
-                            "祖先目录的参数、认证和脚本将用于后代接口。请确认这些接口都值得信任。",
-                          actions: [
-                            { id: "cancel", label: "取消", role: "cancel" },
-                            { id: "enable", label: "启用" },
-                          ],
+            <If when={!p.draft}>
+              {() => (
+                <>
+                  <SettingRow label="参数作用范围">
+                    <Choice
+                      label="参数作用范围"
+                      value={folder()}
+                      options={[
+                        { value: "", label: "整个项目" },
+                        ...paths().map((path) => ({
+                          value: path,
+                          label: folderDisplayPath(path, settings()),
+                        })),
+                      ]}
+                      change={folder.set}
+                    />
+                  </SettingRow>
+                  <SettingRow label="祖先目录的参数、认证和脚本递归作用于子目录">
+                    <Toggle
+                      label="目录递归继承"
+                      checked={!!settings().recursiveFolderScopes}
+                      change={(enabled) =>
+                        w.act(async () => {
+                          if (
+                            enabled &&
+                            (
+                              await confirmDialog.show({
+                                tone: "warning",
+                                title: "启用目录递归继承",
+                                description:
+                                  "祖先目录的参数、认证和脚本将用于后代接口。请确认这些接口都值得信任。",
+                                actions: [
+                                  {
+                                    id: "cancel",
+                                    label: "取消",
+                                    role: "cancel",
+                                  },
+                                  { id: "enable", label: "启用" },
+                                ],
+                              })
+                            ).action !== "enable"
+                          )
+                            return;
+                          if (w.project()?.id === owner)
+                            w.updateProject({
+                              settings: {
+                                ...settings(),
+                                recursiveFolderScopes: enabled,
+                              },
+                            });
                         })
-                      ).action !== "enable"
-                    )
-                      return;
-                    if (w.project()?.id === owner)
-                      w.updateProject({
-                        settings: {
-                          ...settings(),
-                          recursiveFolderScopes: enabled,
-                        },
-                      });
-                  })
-                }
-              />
-            </SettingRow>
-            <Each of={globalParameterKinds} key={(kind) => kind}>
+                      }
+                    />
+                  </SettingRow>
+                </>
+              )}
+            </If>
+            <Each
+              of={globalParameterKinds.filter((kind) => tab() === kind)}
+              key={(kind) => kind}
+            >
               {(kind) => (
                 <View
                   style={{
@@ -153,6 +200,58 @@ export function ProjectParameters(p: {
                     borderColor: colors().line,
                   }}
                 >
+                  <If when={kind() === "headers" && !folder()}>
+                    {() => (
+                      <View style={{ gap: 4, paddingBottom: 10 }}>
+                        <Button
+                          label="系统（Header）"
+                          icon={showSystem() ? "chevron-down" : "chevron-right"}
+                          expanded={showSystem()}
+                          style={{ alignSelf: "flex-start" }}
+                          onPress={() => showSystem.set(!showSystem())}
+                        />
+                        <If when={showSystem()}>
+                          {() => (
+                            <Each
+                              of={systemHeaderRows(settings())}
+                              key={(item) => item.key}
+                            >
+                              {(item) => (
+                                <View
+                                  style={{
+                                    ...row,
+                                    gap: 10,
+                                    minHeight: 28,
+                                    paddingHorizontal: 6,
+                                  }}
+                                >
+                                  <ShareCheck
+                                    label={item().key}
+                                    on={item().enabled}
+                                    change={() =>
+                                      replaceSettings({
+                                        ...settings(),
+                                        systemHeaders: {
+                                          ...settings().systemHeaders,
+                                          [item().key]: !item().enabled,
+                                        },
+                                      })
+                                    }
+                                  />
+                                  <Label style={{ width: 120 }}>
+                                    {item().key}
+                                  </Label>
+                                  <Label wrap style={{ flex: 1 }}>
+                                    {item().value}
+                                  </Label>
+                                </View>
+                              )}
+                            </Each>
+                          )}
+                        </If>
+                      </View>
+                    )}
+                  </If>
                   <View style={{ ...row, justifyContent: "space-between" }}>
                     <Label bold>{groups[kind()]}</Label>
                     <Button
@@ -197,6 +296,15 @@ export function ProjectParameters(p: {
                           change={(value) => updateRow(kind(), i(), { value })}
                           style={{ flex: 1 }}
                         />
+                        <Field
+                          label={groups[kind()] + "参数描述"}
+                          placeholder="描述"
+                          value={params()[kind()][i()].description || ""}
+                          change={(description) =>
+                            updateRow(kind(), i(), { description })
+                          }
+                          style={{ flex: 1 }}
+                        />
                         <Button
                           title="删除全局参数"
                           icon="close"
@@ -215,45 +323,74 @@ export function ProjectParameters(p: {
                 </View>
               )}
             </Each>
-            <SettingRow label="为本作用域设置认证覆盖">
-              <Toggle
-                label="共享认证"
-                checked={!!auth()}
-                change={(enabled) =>
-                  write(
-                    "globalAuth",
-                    "folderAuth",
-                    enabled ? { type: "none" } : undefined,
-                  )
-                }
-              />
-            </SettingRow>
-            <If when={auth()}>
+            <If when={tab() === "auth"}>
               {() => (
-                <AuthScope
-                  value={auth()}
-                  change={(v) => write("globalAuth", "folderAuth", v)}
+                <>
+                  <SettingRow label="为本作用域设置认证覆盖">
+                    <Toggle
+                      label="共享认证"
+                      checked={!!auth()}
+                      change={(enabled) =>
+                        write(
+                          "globalAuth",
+                          "folderAuth",
+                          enabled ? { type: "none" } : undefined,
+                        )
+                      }
+                    />
+                  </SettingRow>
+                  <If when={auth()}>
+                    {() => (
+                      <AuthScope
+                        value={auth()}
+                        change={(v) => write("globalAuth", "folderAuth", v)}
+                      />
+                    )}
+                  </If>
+                </>
+              )}
+            </If>
+            <If when={!!p.draft && tab() === "beforeScript"}>
+              {() => (
+                <ProjectOperations
+                  w={w}
+                  phase="before"
+                  settings={settings}
+                  change={(patch) =>
+                    replaceSettings({ ...settings(), ...patch })
+                  }
                 />
               )}
             </If>
-            <SettingRow label="启用本作用域脚本">
-              <Toggle
-                label="共享前后置脚本"
-                checked={!!scripts() && scripts().enabled !== false}
-                change={(enabled) =>
-                  write("globalScripts", "folderScripts", {
-                    ...scripts(),
-                    enabled,
-                  })
-                }
-              />
-            </SettingRow>
-            <Each
-              of={[
-                ["beforeScript", "前置脚本"],
-                ["afterScript", "后置脚本"],
-              ]}
-            >
+            <If when={!!p.draft && tab() === "afterScript"}>
+              {() => (
+                <ProjectOperations
+                  w={w}
+                  phase="after"
+                  settings={settings}
+                  change={(patch) =>
+                    replaceSettings({ ...settings(), ...patch })
+                  }
+                />
+              )}
+            </If>
+            <If when={!p.draft && phases.some(([key]) => key === tab())}>
+              {() => (
+                <SettingRow label="启用本作用域脚本">
+                  <Toggle
+                    label="共享前后置脚本"
+                    checked={!!scripts() && scripts().enabled !== false}
+                    change={(enabled) =>
+                      write("globalScripts", "folderScripts", {
+                        ...scripts(),
+                        enabled,
+                      })
+                    }
+                  />
+                </SettingRow>
+              )}
+            </If>
+            <Each of={p.draft ? [] : phases.filter(([key]) => key === tab())}>
               {(pair) => (
                 <View style={{ gap: 4 }}>
                   <Label>{caption(pair()[1])}</Label>
@@ -267,7 +404,11 @@ export function ProjectParameters(p: {
                         [pair()[0]]: value,
                       })
                     }
-                    style={{ height: 70, padding: 8, fontFamily: codeFontFamily }}
+                    style={{
+                      height: 70,
+                      padding: 8,
+                      fontFamily: codeFontFamily,
+                    }}
                   />
                 </View>
               )}

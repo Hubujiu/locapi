@@ -1,0 +1,7 @@
+✓ tests\protocol-tools.test.tsx › native protocol session persists start and send markers before network and restores by GET (1ms)
+✓ tests\protocol-tools.test.tsx › native protocol capture refuses replay and accepts only the matching owned record (0ms)
+✓ tests\protocol-tools.test.tsx › native stop takes effect during connect with a held storage receipt (0ms)
+✓ tests\protocol-tools.test.tsx › native stop takes effect during connect with a held network receipt (0ms)
+✓ tests\protocol-tools.test.tsx › native stop takes effect during send with a held storage receipt (0ms)
+✓ tests\protocol-tools.test.tsx › native stop takes effect during send with a held network receipt (0ms)
+✓ 6 tests: 6 passed, 0 failed (32ms)

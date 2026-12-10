@@ -39,6 +39,46 @@ const revision = (owner: RecordData) => owner.configRevision ?? owner.revision;
 const parentOf = (path: string) =>
   path.slice(0, Math.max(0, path.lastIndexOf("/")));
 
+export async function saveInheritedFolderLocation(
+  w: Workspace,
+  owner: RecordData,
+  path: string,
+  destination: string,
+  displayName: string,
+  ready: () => boolean,
+) {
+  const folders = owner.settings?.nativeInheritance?.folders || [];
+  const source = folders.find((folder: RecordData) => folder.path === path);
+  if (!source) throw Error("当前目录缺少原生继承绑定");
+  const parent = parentOf(destination);
+  const parentId = parent
+    ? folders.find((folder: RecordData) => folder.path === parent)?.sourceId
+    : "0";
+  if (!parentId) throw Error("目标目录不属于活动继承图");
+  await w.commitDirectoryOperation(
+    owner,
+    ready,
+    (url, saved) => w.api(url + "/native-inheritance-edit", "POST", {
+      configRevision: revision(saved),
+      operation: {
+        type: "edit-folder",
+        sourceId: source.sourceId,
+        parentId,
+        name: destination.split("/").at(-1),
+        displayName,
+      },
+    }),
+    (saved) =>
+      activeFolderPaths(saved).has(destination) &&
+      !activeFolderPaths(saved).has(path) &&
+      folderDisplayName(destination, saved.settings) === displayName &&
+      saved.settings?.nativeInheritance?.folders.some(
+        (folder: RecordData) => folder.sourceId === source.sourceId &&
+          folder.path === destination && folder.parentId === parentId,
+      ),
+  );
+}
+
 export async function pasteFolder(
   w: Workspace,
   owner: RecordData,
@@ -243,42 +283,19 @@ export function FolderActionDialog(p: {
       p.changed(path, destination, false);
       return;
     }
-    const target = parentOf(destination!);
-    const parentId = target
-      ? graph?.folders.find((folder: RecordData) => folder.path === target)
-          ?.sourceId
-      : "0";
-    if (graph && !parentId) throw Error("目标目录不属于活动继承图");
-    const next = graph ? null : moveFolderTree(owner, path, destination);
-    if (next) setFolderDisplayName(next.settings, destination!, label);
-    await w.commitDirectoryOperation(
-      owner,
-      ready,
-      (url, saved) =>
-        graph
-          ? w.api(url + "/native-inheritance-edit", "POST", {
-              configRevision: revision(saved),
-              operation: {
-                type: "edit-folder",
-                sourceId: source.sourceId,
-                parentId,
-                name: destination!.split("/").at(-1),
-                displayName: label,
-              },
-            })
-          : w.api(url, "PUT", { ...next, history: [], runs: [] }),
-      (saved) =>
-        activeFolderPaths(saved).has(destination!) &&
-        !activeFolderPaths(saved).has(path) &&
-        folderDisplayName(destination!, saved.settings) === label &&
-        (!graph ||
-          saved.settings.nativeInheritance?.folders.some(
-            (folder: RecordData) =>
-              folder.sourceId === source.sourceId &&
-              folder.path === destination &&
-              folder.parentId === parentId,
-          )),
-    );
+    if (graph) await saveInheritedFolderLocation(w, owner, path, destination!, label, ready);
+    else {
+      const next = moveFolderTree(owner, path, destination);
+      setFolderDisplayName(next.settings, destination!, label);
+      await w.commitDirectoryOperation(
+        owner,
+        ready,
+        (url) => w.api(url, "PUT", { ...next, history: [], runs: [] }),
+        (saved) => activeFolderPaths(saved).has(destination!) &&
+          !activeFolderPaths(saved).has(path) &&
+          folderDisplayName(destination!, saved.settings) === label,
+      );
+    }
     p.changed(path, destination, false);
     w.say(action === "move" ? "已移动目录" : "已保存到本地");
   }

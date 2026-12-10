@@ -1,0 +1,65 @@
+{
+  "officialIncident": {
+    "statusUrl": "https://www.githubstatus.com/api/v2/incidents/dvy0t3mvh1lg.json",
+    "rawSHA256": "2e2bbc8eb118c247a37a8346fa8971dd91ee0fc00d08368452b8b05cd602d774",
+    "page": "https://www.githubstatus.com/incidents/dvy0t3mvh1lg",
+    "publicIncidentOpened": "2026-11-11T20:48:12.265Z",
+    "reportedImpactWindowUTC": [
+      "2026-11-11T20:05:00Z",
+      "2026-11-11T21:02:00Z"
+    ],
+    "reportedActionsTriggerDelayWindowUTC": [
+      "2026-11-11T20:18:00Z",
+      "2026-11-11T20:55:00Z"
+    ]
+  },
+  "runs": {
+    "43094696449": {
+      "created_at": "2026-11-11T20:14:53Z",
+      "run_started_at": "2026-11-11T20:14:53Z",
+      "updated_at": "2026-11-11T21:01:57Z",
+      "run_attempt": 1,
+      "conclusion": "failure"
+    },
+    "43095668942": {
+      "created_at": "2026-11-11T20:22:35Z",
+      "run_started_at": "2026-11-11T20:22:35Z",
+      "updated_at": "2026-11-16T06:55:23Z",
+      "run_attempt": 1,
+      "conclusion": "cancelled"
+    },
+    "43147844278": {
+      "created_at": "2026-11-12T03:23:09Z",
+      "run_started_at": "2026-11-12T03:23:09Z",
+      "updated_at": "2026-11-12T03:36:08Z",
+      "run_attempt": 1,
+      "conclusion": "failure"
+    }
+  },
+  "uploadJobs": {
+    "130780393787": {
+      "name": "desktop (macos-latest)",
+      "started_at": "2026-11-11T20:14:57Z",
+      "completed_at": "2026-11-11T20:27:55Z",
+      "rawLogSHA256": "c897c20e5cfc899113a00799ce93ac7e4fb2f773a6d9ae6f99bb6a4d6abe1bef",
+      "failureTimestampLines": [
+        [
+          415,
+          "2026-11-11T20:27:45.8305870Z"
+        ]
+      ]
+    },
+    "130780394123": {
+      "name": "desktop (windows-latest)",
+      "started_at": "2026-11-11T20:14:58Z",
+      "completed_at": "2026-11-11T20:28:08Z",
+      "rawLogSHA256": "b368aef3aa380d021289fe046b059c31ec19fca498521b7f39c3c797c9202040",
+      "failureTimestampLines": [
+        [
+          442,
+          "2026-11-11T20:28:04.8805774Z"
+        ]
+      ]
+    }
+  }
+}

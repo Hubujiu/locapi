@@ -1,0 +1,2 @@
+common.tgz: OK
+ClickHouse local version 26.8.3.105 (official build).

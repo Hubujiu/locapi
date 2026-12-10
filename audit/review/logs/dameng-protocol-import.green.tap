@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: imports an actual official swagger2apipost0.1.89 conversion fixture
+ok 1 - imports an actual official swagger2apipost0.1.89 conversion fixture
+  ---
+  duration_ms: 5.3973
+  type: 'test'
+  ...
+# Subtest: legacy import preserves flags and basic auth, requires file reselection and resolves flat folders
+ok 2 - legacy import preserves flags and basic auth, requires file reselection and resolves flat folders
+  ---
+  duration_ms: 0.567
+  type: 'test'
+  ...
+# Subtest: unsupported legacy dependencies and cycles fail instead of silently dropping data
+ok 3 - unsupported legacy dependencies and cycles fail instead of silently dropping data
+  ---
+  duration_ms: 0.6622
+  type: 'test'
+  ...
+# Subtest: legacy metadata import preserves empty folders and rejects dependencies before mutating project
+ok 4 - legacy metadata import preserves empty folders and rejects dependencies before mutating project
+  ---
+  duration_ms: 1.3167
+  type: 'test'
+  ...
+# Subtest: Offline2 export markers cannot silently enter the legacy importer
+ok 5 - Offline2 export markers cannot silently enter the legacy importer
+  ---
+  duration_ms: 1.3981
+  type: 'test'
+  ...
+# Subtest: legacy empty response sections retain their existing definition-only interpretation
+ok 6 - legacy empty response sections retain their existing definition-only interpretation
+  ---
+  duration_ms: 0.2923
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback reads and rolls back with verified server TLS
+ok 7 - native DM8 loopback reads and rolls back with verified server TLS
+  ---
+  duration_ms: 110.7483
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback rejects a mismatched CA before LOGIN
+ok 8 - native DM8 loopback rejects a mismatched CA before LOGIN
+  ---
+  duration_ms: 30.505
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback requires a client identity for mutual TLS before LOGIN
+ok 9 - native DM8 loopback requires a client identity for mutual TLS before LOGIN
+  ---
+  duration_ms: 23.4899
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback rejects an unused client identity before LOGIN
+ok 10 - native DM8 loopback rejects an unused client identity before LOGIN
+  ---
+  duration_ms: 25.2386
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback reads and rolls back with verified mutual TLS
+ok 11 - native DM8 loopback reads and rolls back with verified mutual TLS
+  ---
+  duration_ms: 27.2765
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 518.0069

@@ -319,6 +319,8 @@ export function CaseDialog(p: {
       style={{
         height: 34,
         minWidth: 120,
+        maxWidth: 170,
+        flexShrink: 1,
         borderWidth: 1,
         borderColor: colors().edge,
       }}
@@ -419,7 +421,7 @@ export function CaseDialog(p: {
           <RequestEndpoint
             w={draft!}
             disabled={blocked() || rawOpen()}
-            showVersion={windowSize().width >= 850}
+            showVersion={undefined}
           />
           <RequestSplitButton
             id="send"

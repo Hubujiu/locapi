@@ -235,6 +235,8 @@ async function launch(item, generation, foreign) {
       return null;
     },
   );
+  // Current products ship NSH under resources/native. Keep the Playwright launch
+  // only for legacy Electron packages from older releases.
   if (native?.isDirectory()) return launchNative(executable, item, generation);
   const application = await electron.launch({
     executablePath: executable,

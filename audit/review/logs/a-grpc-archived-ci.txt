@@ -1,0 +1,29 @@
+job 131772341430 return code 1 bytes 0
+Action job log download unavailable
+job 131772341477 return code 0 bytes 47604
+gRPC 0 []
+grpc 0 []
+ui-smoke 0 []
+test:ui 0 []
+247/247 0 []
+111/111 0 []
+desktop 91 ['2026-11-13T08:14:47.5589506Z Artifact desktop-build-metadata-Linux.zip successfully finalized. Artifact ID 14021350579', '2026-11-13T08:14:47.5590778Z Artifact desktop-build-metadata-Linux has been successfully uploaded! Final size is 5694709 bytes. Artifact ID is 14021350579']
+tests passed 0 []
+job 131772341480 return code 0 bytes 47122
+gRPC 0 []
+grpc 0 []
+ui-smoke 0 []
+test:ui 0 []
+247/247 0 []
+111/111 0 []
+desktop 92 ['2026-11-13T08:17:28.6645330Z Artifact desktop-build-metadata-macOS.zip successfully finalized. Artifact ID 14020797297', '2026-11-13T08:17:28.6648270Z Artifact desktop-build-metadata-macOS has been successfully uploaded! Final size is 13103007 bytes. Artifact ID is 14020797297']
+tests passed 0 []
+job 131772341674 return code 0 bytes 48051
+gRPC 0 []
+grpc 0 []
+ui-smoke 0 []
+test:ui 0 []
+247/247 0 []
+111/111 0 []
+desktop 92 ['2026-11-13T08:15:59.1067959Z Artifact desktop-build-metadata-Windows.zip successfully finalized. Artifact ID 14020444701', '2026-11-13T08:15:59.1069167Z Artifact desktop-build-metadata-Windows has been successfully uploaded! Final size is 12395926 bytes. Artifact ID is 14020444701']
+tests passed 0 []

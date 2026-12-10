@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: explicit recursive mode inherits ancestors with nearest overrides and disabled masks
+ok 1 - explicit recursive mode inherits ancestors with nearest overrides and disabled masks
+  ---
+  duration_ms: 3.1465
+  type: 'test'
+  ...
+# Subtest: existing projects remain exact-scoped and frozen snapshots never gain ancestors
+ok 2 - existing projects remain exact-scoped and frozen snapshots never gain ancestors
+  ---
+  duration_ms: 0.5727
+  type: 'test'
+  ...
+# Subtest: recursive scopes reach HTTP in order while snapshots remain frozen
+not ok 3 - recursive scopes reach HTTP in order while snapshots remain frozen
+  ---
+  duration_ms: 2018.1121
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\folder-inheritance.test.mjs:83:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"result":{"id":"4437fc73-1f54-408f-857e-ce45668d2f3b","planId":"9ef54279-d857-486f-b09d-07be6d2f5d0b","planName":"新执行计划","durationMs":2005.8449999999998,"planHash":"3c880ca5a2a3c75145e747ac4ce6e0b34b01d267864cda25c9c2f99f2c404cd0","snapshot":{"id":"9ef54279-d857-486f-b09d-07be6d2f5d0b","name":"新执行计划","description":"","statusPolicy":"assertions","functions":[],"updatedAt":"2026-12-04T15:22:52.364Z","source":"manual","provenance":{"fields":{},"steps":{}},"environmentId":"","createdAt":"2026-12-04T15:22:52.364Z","steps":[{"id":"eb2e63d4-09ab-4d79-84f2-c50ef4ffd99c","name":"未命名接口","enabled":true,"request":{"id":"8cffb7a7-0cd8-48b2-a752-4a3e30b8cc0a","name":"未命名接口","sourceOperationId":"","serviceId":"","serviceSnapshot":true,"parametersSnapshot":true,"authSnapshot":true,"sharedScriptsSnapshot":true,"inheritSharedScripts":true,"sharedBeforeScripts":[{"name":"project","code":"apt.setVar(\"chain\",\"project\")"},{"name":"folder:0:A","code":"apt.setVar(\"chain\",apt.getVar(\"chain\")+\"-parent\")"},{"name":"folder:1:A/B","code":"apt.setVar(\"chain\",apt.getVar(\"chain\")+\"-child\")"}],"sharedAfterScripts":[],"inheritAuth":true,"inheritGlobalParameters":true,"httpVersion":"1.1","folder":"A/B/C","description":"","importNotes":[],"statusId":"","attributes":{},"method":"GET","url":"http://127.0.0.1:6771","query":[],"queryAddEqual":true,"headers":[{"key":"x-test","value":"parent","enabled":true}],"path":[],"cookies":[],"cookieEncoding":"raw","auth":{"type":"none"},"bodyType":"none","body":"","bodyDynamic":{},"form":[],"assertions":[],"extract":[],"before":[],"scriptDialect":"legacy","beforeScript":"apt.setRequestHeader(\"X-Chain\",apt.getVar(\"chain\"))","afterScript":"","after":[],"examples":[],"mockRules":[],"schema":{},"responses":[],"openapiOperation":{},"proxy":"","tls":{},"timeout":15000}}]},"createdAt":"2026-12-04T15:22:54.372Z","status":"failed","results":[{"stepId":"eb2e63d4-09ab-4d79-84f2-c50ef4ffd99c","name":"未命名接口","startedAt":"2026-12-04T15:22:52.367Z","status":"failed","logs":[],"assertions":[],"subrequests":[],"extracted":{},"error":"脚本执行超时","scriptStage":"total-deadline","scriptScope":"request","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":1,"timerArmMs":1,"timerTargetMs":418,"onlineMs":21,"librariesMs":327,"engineMs":334,"bootstrapMs":339,"compatibilityMs":413,"timerFireMs":418,"finishMs":418,"terminateMs":418,"exitMs":421,"settleMs":421,"exitCode":1,"finishReason":"total-deadline"},"hostSequence":{"version":1,"stageIndex":3,"completed":3,"elapsedMs":2004,"priorWorkerMs":1582,"priorSpawnMs":3,"priorExitWaitMs":8},"lastWorkerStage":"compatibility","elapsedMs":417},"sequenceActivity":[{"stageIndex":0,"activityBudgetMs":250,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":14,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":0,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":1,"activityMs":15.181499999999915,"elapsedMs":534},{"stageIndex":1,"activityBudgetMs":234.81850000000009,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":13,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":0,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityMs":14.018399999999929,"elapsedMs":503},{"stageIndex":2,"activityBudgetMs":220.80010000000016,"fakerCalls":0,"mockCalls":0,"mockNodes":0,"mockBytes":0,"timerCount":0,"requestCount":0,"compatibilityCPUUs":0,"functionLibraryCPUUs":0,"userScriptCPUUs":0,"promiseStateCPUUs":0,"serializationCPUUs":0,"compatibilityMs":15,"fakerLoadMs":0,"functionLibraryMs":0,"userScriptMs":0,"microtaskMs":0,"callbackMs":0,"promiseStateMs":0,"serializationMs":0,"activityMs":15.406700000000455,"elapsedMs":545}],"request":{"id":"8cffb7a7-0cd8-48b2-a752-4a3e30b8cc0a","name":"未命名接口","sourceOperationId":"","serviceId":"","serviceSnapshot":true,"parametersSnapshot":true,"authSnapshot":true,"sharedScriptsSnapshot":true,"inheritSharedScripts":true,"sharedBeforeScripts":[{"name":"project","code":"apt.setVar(\"chain\",\"project\")"},{"name":"folder:0:A","code":"apt.setVar(\"chain\",apt.getVar(\"chain\")+\"-parent\")"},{"name":"folder:1:A/B","code":"apt.setVar(\"chain\",apt.getVar(\"chain\")+\"-child\")"}],"sharedAfterScripts":[],"inheritAuth":true,"inheritGlobalParameters":true,"httpVersion":"1.1","folder":"A/B/C","description":"","importNotes":[],"statusId":"","attributes":{},"method":"GET","url":"http://127.0.0.1:6771","query":[],"queryAddEqual":true,"headers":[{"key":"x-test","value":"parent","enabled":true}],"path":[],"cookies":[],"cookieEncoding":"raw","auth":{"type":"none"},"bodyType":"none","body":"","bodyDynamic":{},"form":[],"assertions":[],"extract":[],"before":[],"scriptDialect":"legacy","beforeScript":"apt.setRequestHeader(\"X-Chain\",apt.getVar(\"chain\"))","afterScript":"","after":[],"examples":[],"mockRules":[],"schema":{},"responses":[],"openapiOperation":{},"proxy":"","tls":{},"timeout":15000},"requestUnresolved":true}],"initialVariables":{},"variables":{}},"requestReached":false}
+    
+    'failed' !== 'passed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'passed'
+  actual: 'failed'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/folder-inheritance.test.mjs:109:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: script environment metadata and collections use selected environment rather than merged variables
+ok 4 - script environment metadata and collections use selected environment rather than merged variables
+  ---
+  duration_ms: 520.2796
+  type: 'test'
+  ...
+# Subtest: real load iterations retain chosen environment identity independently of CSV values
+ok 5 - real load iterations retain chosen environment identity independently of CSV values
+  ---
+  duration_ms: 1121.0796
+  type: 'test'
+  ...
+# Subtest: environment metadata is bounded and absent contexts are not fabricated
+ok 6 - environment metadata is bounded and absent contexts are not fabricated
+  ---
+  duration_ms: 430.6268
+  type: 'test'
+  ...
+# Subtest: script form collections preserve duplicate text values, disabled rows, live entries and detached arrays
+ok 7 - script form collections preserve duplicate text values, disabled rows, live entries and detached arrays
+  ---
+  duration_ms: 998.4447
+  type: 'test'
+  ...
+# Subtest: form updates reject unsupported data and preserve valid state atomically
+ok 8 - form updates reject unsupported data and preserve valid state atomically
+  ---
+  duration_ms: 526.1078
+  type: 'test'
+  ...
+# Subtest: existing uploaded file references remain opaque and cannot be overwritten by text upsert
+ok 9 - existing uploaded file references remain opaque and cannot be overwritten by text upsert
+  ---
+  duration_ms: 506.2322
+  type: 'test'
+  ...
+# Subtest: form lists enforce entry and aggregate UTF-8 budgets without resetting shared-stage state
+ok 10 - form lists enforce entry and aggregate UTF-8 budgets without resetting shared-stage state
+  ---
+  duration_ms: 1529.7123
+  type: 'test'
+  ...
+# Subtest: form byte boundaries and replacing a body invalidate old collections without losing new data
+ok 11 - form byte boundaries and replacing a body invalidate old collections without losing new data
+  ---
+  duration_ms: 376.245
+  type: 'test'
+  ...
+# Subtest: scripted urlencoded and multipart forms execute as real HTTP including the unchanged selected upload
+ok 12 - scripted urlencoded and multipart forms execute as real HTTP including the unchanged selected upload
+  ---
+  duration_ms: 913.622
+  type: 'test'
+  ...
+# Subtest: live form entries retain identity through upsert, reject stale writes and validate metadata atomically
+ok 13 - live form entries retain identity through upsert, reject stale writes and validate metadata atomically
+  ---
+  duration_ms: 361.5641
+  type: 'test'
+  ...
+# Subtest: form updates reject hidden unknown fields without partial changes
+ok 14 - form updates reject hidden unknown fields without partial changes
+  ---
+  duration_ms: 690.3137
+  type: 'test'
+  ...
+# Subtest: form collection iterators keep live entries, context, snapshots and mode invalidation
+ok 15 - form collection iterators keep live entries, context, snapshots and mode invalidation
+  ---
+  duration_ms: 705.481
+  type: 'test'
+  ...
+# Subtest: form membership, index and removal use live identity without removing sibling duplicates
+ok 16 - form membership, index and removal use live identity without removing sibling duplicates
+  ---
+  duration_ms: 860.968
+  type: 'test'
+  ...
+# Subtest: shared authentication obeys request, exact folder and project precedence with explicit no-auth
+ok 17 - shared authentication obeys request, exact folder and project precedence with explicit no-auth
+  ---
+  duration_ms: 4.25
+  type: 'test'
+  ...
+# Subtest: new auth snapshots freeze credentials templates; legacy plans never acquire defaults
+ok 18 - new auth snapshots freeze credentials templates; legacy plans never acquire defaults
+  ---
+  duration_ms: 3.3006
+  type: 'test'
+  ...
+# Subtest: shared authentication validation rejects malformed or oversized scope definitions
+ok 19 - shared authentication validation rejects malformed or oversized scope definitions
+  ---
+  duration_ms: 0.936
+  type: 'test'
+  ...
+# Subtest: shared credentials reach real HTTP and cURL while old plan templates stay frozen
+ok 20 - shared credentials reach real HTTP and cURL while old plan templates stay frozen
+  ---
+  duration_ms: 1454.6675
+  type: 'test'
+  ...
+# Subtest: shared script sources are frozen for debug/cases but never implicitly added to plans
+ok 21 - shared script sources are frozen for debug/cases but never implicitly added to plans
+  ---
+  duration_ms: 6.2268
+  type: 'test'
+  ...
+# Subtest: shared callbacks finish in explicit project-folder-interface order and post source is not interpolated
+ok 22 - shared callbacks finish in explicit project-folder-interface order and post source is not interpolated
+  ---
+  duration_ms: 2839.7103
+  type: 'test'
+  ...
+# Subtest: shared script settings reject unknown operations and oversized combined phase before HTTP
+ok 23 - shared script settings reject unknown operations and oversized combined phase before HTTP
+  ---
+  duration_ms: 1.5525
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 22
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8004.137

@@ -1,0 +1,44 @@
+{
+  "readOnlyEndpoints": [
+    "/rulesets/27517134",
+    "/rules/branches/main",
+    "/branches/main"
+  ],
+  "repository": "Hubujiu/local-api-workbench",
+  "ruleset_id": 27517134,
+  "scope": {
+    "target": "branch",
+    "enforcement": "active",
+    "bypass_actors": [],
+    "conditions": {
+      "ref_name": {
+        "exclude": [],
+        "include": [
+          "refs/heads/main"
+        ]
+      }
+    }
+  },
+  "effectiveMainRules": {
+    "deletion": {},
+    "non_fast_forward": {},
+    "pull_request": {
+      "required_approving_review_count": 0,
+      "dismiss_stale_reviews_on_push": false,
+      "require_code_owner_review": false,
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": true
+    },
+    "required_status_checks": {
+      "strict_required_status_checks_policy": true,
+      "required_status_checks": [
+        {
+          "context": "required",
+          "integration_id": 15368
+        }
+      ]
+    }
+  },
+  "protected": true,
+  "templateSHA256": "84b9ae6064fa0fe5481550968d5a3c0b9c56ff68bd73938f3eef062e95a89f30"
+}

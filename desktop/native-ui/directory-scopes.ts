@@ -315,7 +315,7 @@ export async function saveDirectoryScopes(
         candidate = applyOrdinary(candidate, change);
         changes.push(change);
       }
-      await w.saveDirectoryProject(owner, {
+      await w.saveStagedProject(owner, {
         apply: (project) =>
           project === owner
             ? candidate

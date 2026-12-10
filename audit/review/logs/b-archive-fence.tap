@@ -1,0 +1,197 @@
+TAP version 13
+# Subtest: database reads use parameters and refuse writes
+ok 1 - database reads use parameters and refuse writes
+  ---
+  duration_ms: 52.9777
+  type: 'test'
+  ...
+# Subtest: bounded process returns database result
+ok 2 - bounded process returns database result
+  ---
+  duration_ms: 316.1818
+  type: 'test'
+  ...
+# Subtest: explicit bounded SQLite mutation commits one statement and rolls back excessive changes
+ok 3 - explicit bounded SQLite mutation commits one statement and rolls back excessive changes
+  ---
+  duration_ms: 1026.0049
+  type: 'test'
+  ...
+# Subtest: SQLite writes preserve quoted delimiters, return values, and reject replacement/multiple statements
+ok 4 - SQLite writes preserve quoted delimiters, return values, and reject replacement/multiple statements
+  ---
+  duration_ms: 1752.5648
+  type: 'test'
+  ...
+# Subtest: SQLite write transaction rolls back trigger effects and oversized RETURNING output
+ok 5 - SQLite write transaction rolls back trigger effects and oversized RETURNING output
+  ---
+  duration_ms: 632.5715
+  type: 'test'
+  ...
+# SQLITE_PHASE_METADATA {"phase":"trigger-write-rollback"}
+# Subtest: database HTTP writes require local authentication, valid origin and explicit SQLite opt-in
+ok 6 - database HTTP writes require local authentication, valid origin and explicit SQLite opt-in
+  ---
+  duration_ms: 3334.6596
+  type: 'test'
+  ...
+# Subtest: immediate project fence aborts stateful execution before owner publication can finish
+ok 7 - immediate project fence aborts stateful execution before owner publication can finish
+  ---
+  duration_ms: 1340.375
+  type: 'test'
+  ...
+# Subtest: immediate project fence aborts stateless execution before owner publication can finish
+ok 8 - immediate project fence aborts stateless execution before owner publication can finish
+  ---
+  duration_ms: 1097.6966
+  type: 'test'
+  ...
+# Subtest: official SDK http apipost default namespaced interchange is permission-scoped, atomic, persistent and execution-free
+ok 9 - official SDK http apipost default namespaced interchange is permission-scoped, atomic, persistent and execution-free
+  ---
+  duration_ms: 7547.0684
+  type: 'test'
+  ...
+# Subtest: official SDK http apipost preserve interchange is permission-scoped, atomic, persistent and execution-free
+ok 10 - official SDK http apipost preserve interchange is permission-scoped, atomic, persistent and execution-free
+  ---
+  duration_ms: 5860.4916
+  type: 'test'
+  ...
+# Subtest: official SDK http apipost-directory default namespaced interchange is permission-scoped, atomic, persistent and execution-free
+ok 11 - official SDK http apipost-directory default namespaced interchange is permission-scoped, atomic, persistent and execution-free
+  ---
+  duration_ms: 6172.4395
+  type: 'test'
+  ...
+# Subtest: official SDK http apipost-directory preserve interchange is permission-scoped, atomic, persistent and execution-free
+ok 12 - official SDK http apipost-directory preserve interchange is permission-scoped, atomic, persistent and execution-free
+  ---
+  duration_ms: 4474.6525
+  type: 'test'
+  ...
+# Subtest: official SDK stdio apipost default namespaced interchange is permission-scoped, atomic, persistent and execution-free
+ok 13 - official SDK stdio apipost default namespaced interchange is permission-scoped, atomic, persistent and execution-free
+  ---
+  duration_ms: 6873.8486
+  type: 'test'
+  ...
+# Subtest: official SDK stdio apipost preserve interchange is permission-scoped, atomic, persistent and execution-free
+ok 14 - official SDK stdio apipost preserve interchange is permission-scoped, atomic, persistent and execution-free
+  ---
+  duration_ms: 6098.2714
+  type: 'test'
+  ...
+# Subtest: official SDK stdio apipost-directory default namespaced interchange is permission-scoped, atomic, persistent and execution-free
+ok 15 - official SDK stdio apipost-directory default namespaced interchange is permission-scoped, atomic, persistent and execution-free
+  ---
+  duration_ms: 5153.637
+  type: 'test'
+  ...
+# Subtest: official SDK stdio apipost-directory preserve interchange is permission-scoped, atomic, persistent and execution-free
+ok 16 - official SDK stdio apipost-directory preserve interchange is permission-scoped, atomic, persistent and execution-free
+  ---
+  duration_ms: 5271.3922
+  type: 'test'
+  ...
+# Subtest: official SDK stdio rejects the full escaped output frame and oversized error text without losing the session
+ok 17 - official SDK stdio rejects the full escaped output frame and oversized error text without losing the session
+  ---
+  duration_ms: 1975.6119
+  type: 'test'
+  ...
+# Subtest: official SDK http default-directory import reports real published-journal uncertainty without retry or execution
+ok 18 - official SDK http default-directory import reports real published-journal uncertainty without retry or execution
+  ---
+  duration_ms: 1503.1271
+  type: 'test'
+  ...
+# Subtest: official SDK http custom-directory import reports real published-journal uncertainty without retry or execution
+ok 19 - official SDK http custom-directory import reports real published-journal uncertainty without retry or execution
+  ---
+  duration_ms: 1095.6149
+  type: 'test'
+  ...
+# Subtest: official SDK stdio default-directory import reports real published-journal uncertainty without retry or execution
+ok 20 - official SDK stdio default-directory import reports real published-journal uncertainty without retry or execution
+  ---
+  duration_ms: 5465.2011
+  type: 'test'
+  ...
+# Subtest: official SDK stdio custom-directory import reports real published-journal uncertainty without retry or execution
+ok 21 - official SDK stdio custom-directory import reports real published-journal uncertainty without retry or execution
+  ---
+  duration_ms: 4263.6071
+  type: 'test'
+  ...
+# Subtest: real SDK stdio rejects the doubled-JSON 8 MiB export frame and remains usable without changing projects
+ok 22 - real SDK stdio rejects the doubled-JSON 8 MiB export frame and remains usable without changing projects
+  ---
+  duration_ms: 4000.2563
+  type: 'test'
+  ...
+# Subtest: failed archive preserves owner project and SDK grants; successful archive persists revocation with remember=false
+ok 23 - failed archive preserves owner project and SDK grants; successful archive persists revocation with remember=false
+  ---
+  duration_ms: 4938.7129
+  type: 'test'
+  ...
+# Subtest: failed archive preserves owner project and SDK grants; successful archive persists revocation with remember=true
+ok 24 - failed archive preserves owner project and SDK grants; successful archive persists revocation with remember=true
+  ---
+  duration_ms: 4503.9932
+  type: 'test'
+  ...
+# Subtest: real journaled archive failure revokes conservatively and recovers once without replay or a rollback claim
+ok 25 - real journaled archive failure revokes conservatively and recovers once without replay or a rollback claim
+  ---
+  duration_ms: 3942.0018
+  type: 'test'
+  ...
+# Subtest: native SDK-created session grants survive rejected archive and are target-only revoked on success or uncertainty
+ok 26 - native SDK-created session grants survive rejected archive and are target-only revoked on success or uncertainty
+  ---
+  duration_ms: 3566.3375
+  type: 'test'
+  ...
+# Subtest: remembered-config failure after archive commit cannot restore grants or pretend the project rolled back
+ok 27 - remembered-config failure after archive commit cannot restore grants or pretend the project rolled back
+  ---
+  duration_ms: 2370.545
+  type: 'test'
+  ...
+# Subtest: archive revocation waits for a successful save and uses current grants
+ok 28 - archive revocation waits for a successful save and uses current grants
+  ---
+  duration_ms: 2.7955
+  type: 'test'
+  ...
+# Subtest: definite and foreign failures preserve grants and exact thrown identity without retry
+ok 29 - definite and foreign failures preserve grants and exact thrown identity without retry
+  ---
+  duration_ms: 3.4942
+  type: 'test'
+  ...
+# Subtest: same-project uncertain archive stays fail-closed and preserves its primary outcome
+ok 30 - same-project uncertain archive stays fail-closed and preserves its primary outcome
+  ---
+  duration_ms: 0.9999
+  type: 'test'
+  ...
+# Subtest: ordinary save and unarchive never grant or revoke authority on success or uncertainty
+ok 31 - ordinary save and unarchive never grant or revoke authority on success or uncertainty
+  ---
+  duration_ms: 0.7614
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52560.3793

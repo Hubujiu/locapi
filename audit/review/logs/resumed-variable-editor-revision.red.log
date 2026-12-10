@@ -1,0 +1,5 @@
+✓ bundled tests\project-environment-fixture.tsx (331727 B in 70.2 ms)
+✗ tests\project-environment.test.tsx › variable definition confirmation rejects a draft opened before a project revision change (6.3s)
+    `id:project-form-error` showing never happened in 5000 ms; on screen: ["环境管理", "清空调试临时变量", "＋ 新建环境", "全局变量", "初始值 / 当前值", "编辑全局变量", "同名值优先级依次为全局、环境和本次调试运行时。", "{\n  \"key00\": 42,\n  \"key01\": 1,\n  \"key02\": 2,\n  \"key03\": 3,\n  \"key04\": 4,\n  \"key05\": 5,\n  \"key06\": 6,\n  \"key07\": 7,\n  \"key08\": 8,\n  \"key09\": 9,\n  \"key10\": 10,\n  \"key11\": 11,\n  \"key12\": 12,\n  \"key13\": 13,\n  \"key14\": 14,\n  \"key15\": 15,\n  \"key16\": 16,\n  \"key17\": 17,\n  \"key18\": 18,\n  \"key19\": 19,\n  \"key20\": 20,\n  \"key21\": 21,\n  \"key22\": 22,\n  \"key23\": 23,\n  \"key24\": 24,\n  \"key25\": 25,\n  \"key26\": 26,\n  \"key27\": 27,\n  \"key28\": 28,\n  \"key29\": 29,\n  \"key30\": 30\n}", "共享服务与环境地址", "＋ 新建服务"]
+error 1 test: 0 passed, 1 failed (6.3s)
+MUTANT REJECTED: without the captured revision check the stale draft does not show the owner error.

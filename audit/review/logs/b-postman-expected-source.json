@@ -1,0 +1,32 @@
+[
+  {
+    "bytes": 6955,
+    "has_replacer": true,
+    "path": "lib/superstring/index.js",
+    "has_19": true,
+    "blob": "a2701670467743368e93525ee7062bffcdacba8a",
+    "apache": false,
+    "commit": "e2453a5c1eb23f92f09df68712b30a87f775bb6d",
+    "has_to_string": true
+  },
+  {
+    "bytes": 14872,
+    "has_replacer": false,
+    "path": "lib/collection/variable.js",
+    "has_19": false,
+    "blob": "0bbb9366a745acae0fe22ed053891d51e2ee3cb5",
+    "apache": false,
+    "commit": "e2453a5c1eb23f92f09df68712b30a87f775bb6d",
+    "has_to_string": true
+  },
+  {
+    "bytes": 10173,
+    "has_replacer": false,
+    "path": "LICENSE.md",
+    "has_19": false,
+    "blob": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe",
+    "apache": true,
+    "commit": "e2453a5c1eb23f92f09df68712b30a87f775bb6d",
+    "has_to_string": false
+  }
+]

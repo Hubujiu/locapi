@@ -123,11 +123,19 @@ export function OriginSpringSurface(p: {
   offsetY?: number;
   offsetX?: number;
   spring?: MotionSpring;
+  disabled?: boolean;
   testID?: string;
   style?: ViewStyle;
   onLayout?: (e: any) => void;
   children?: JSX.Element;
 }) {
+  if (p.disabled) {
+    return (
+      <View testID={p.testID} onLayout={p.onLayout} style={p.style}>
+        {p.children}
+      </View>
+    );
+  }
   const fromScale = p.fromScale ?? 0.91;
   const offsetY = p.offsetY ?? 8;
   const offsetX = p.offsetX ?? 0;

@@ -1,0 +1,5 @@
+✓ bundled tests\workbench-fixture.tsx (2316406 B in 369.0 ms)
+✓ tests\workbench.test.tsx › native Cookie dialog ignores a closed instance's delayed read after reopening (660ms)
+✓ tests\workbench.test.tsx › native Cookie encoding selection survives saving and reopening and reaches execute (2.0s)
+✓ tests\workbench.test.tsx › native Cookie delete requires confirmation and survives reopening (1.2s)
+✓ 3 tests: 3 passed, 0 failed (4.0s)

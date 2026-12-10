@@ -1,0 +1,25 @@
+Accepted input tree 2b8f2d65c0fbba527783417465198776cf10fa4c matches accessible commit 4be142f2e739313a6ea6a30fa6c26e7b7fef074f.
+Feature first-run tree c5bf0c46b2b24e3e7bbffee0a043e13689935cf6 matches run head 4ee015bb339882c846e68ca2dc591b94edc44784.
+Corrected feature exact observed head 12e8a961c4c1d1d7f1e9a86c991c03a4fa251013 run 41435755904 success; fixture file identical to integrated head.
+Corrected integrated head aa75ff6a2a5968ceb4065a05e0fc6bdfc5ce012d run 41437078805 success; 25 jobs succeeded.
+Origin Git fetch did not expose the report's original e0ba, b2ff or 453 commit names; equivalent input/feature trees and corrected fixture bytes observed directly.
+41433978668 job 125239170917 raw sha256 d9ec171935efc34dcd1e548fc9b2822472bf0c1b17a2c5ac9a9e85cc6321baa3 bytes 216550
+847: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:07:25.8050451Z ✔ save has no implicit fresh-identity upsert even when revision fields are absent (17.288816ms)
+848: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:07:25.8052321Z ✖ missing split manifest never falls back to the retained legacy backup (3.260533ms)
+849: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:07:25.8055241Z ✖ legacy migration retries a bare precommit directory (5.188559ms)
+850: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:07:25.8056935Z ✖ legacy migration retries a temporary-journal-only precommit directory (3.669151ms)
+851: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:07:25.8058842Z ✖ real pre-journal legacy migration permission failure leaves a retryable source (4.841555ms)
+1289: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:08:42.9596415Z ✖ missing split manifest never falls back to the retained legacy backup (3.260533ms)
+1291: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:08:42.9598389Z       at validateEnvironmentModel (file:///home/runner/work/local-api-workbench/local-api-workbench/src/environments.mjs:301:11)
+1299: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:08:42.9605384Z ✖ legacy migration retries a bare precommit directory (5.188559ms)
+1301: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:08:42.9606406Z       at validateEnvironmentModel (file:///home/runner/work/local-api-workbench/local-api-workbench/src/environments.mjs:301:11)
+1309: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:08:42.9616074Z ✖ legacy migration retries a temporary-journal-only precommit directory (3.669151ms)
+1311: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:08:42.9618055Z       at validateEnvironmentModel (file:///home/runner/work/local-api-workbench/local-api-workbench/src/environments.mjs:301:11)
+1319: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:08:42.9628425Z ✖ real pre-journal legacy migration permission failure leaves a retryable source (4.841555ms)
+1334: core (ubuntu-latest)	UNKNOWN STEP	2026-11-02T11:08:42.9641159Z         at validateEnvironmentModel (file:///home/runner/work/local-api-workbench/local-api-workbench/src/environments.mjs:301:11)
+41437078805 job 125249453004 raw sha256 e6a3408afc9a6a9b8316a2921ff2b0e82a5f38047597f56399a05409f1282ea7 bytes 155804
+696: core (ubuntu-latest, shard 4/6)	UNKNOWN STEP	2026-11-02T11:32:22.1086404Z ✔ save has no implicit fresh-identity upsert even when revision fields are absent (19.344025ms)
+697: core (ubuntu-latest, shard 4/6)	UNKNOWN STEP	2026-11-02T11:32:22.1425564Z ✔ missing split manifest never falls back to the retained legacy backup (33.696342ms)
+698: core (ubuntu-latest, shard 4/6)	UNKNOWN STEP	2026-11-02T11:32:22.1599646Z ✔ legacy migration retries a bare precommit directory (17.792706ms)
+699: core (ubuntu-latest, shard 4/6)	UNKNOWN STEP	2026-11-02T11:32:22.1778178Z ✔ legacy migration retries a temporary-journal-only precommit directory (17.570256ms)
+700: core (ubuntu-latest, shard 4/6)	UNKNOWN STEP	2026-11-02T11:32:22.2016720Z ✔ real pre-journal legacy migration permission failure leaves a retryable source (23.87272ms)

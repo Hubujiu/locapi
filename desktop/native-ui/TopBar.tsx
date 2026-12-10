@@ -38,11 +38,7 @@ function Hairline() {
 const windowButtonSize = 26;
 const windowControlsWidth = 3 * windowButtonSize + 10;
 
-function WindowControls(p: {
-  height: number;
-  onMinimize?: () => void;
-  onClose: () => void;
-}) {
+function WindowControls(p: { height: number; onClose: () => void }) {
   const win = currentWindow();
   const maximized = () => win.state()?.mode === "maximized";
   const buttonStyle = {
@@ -65,12 +61,12 @@ function WindowControls(p: {
     >
       <Button
         id="window-minimize"
-        desktop={p.onMinimize ? undefined : { windowControl: "minimize" }}
+        desktop={{ windowControl: "minimize" }}
         icon="window-minimize"
         size={14}
         title={caption("最小化")}
         style={buttonStyle}
-        onPress={() => (p.onMinimize ? p.onMinimize() : win.minimize())}
+        onPress={() => win.minimize()}
       />
       <Button
         id="window-maximize"
@@ -99,7 +95,6 @@ function WindowControls(p: {
 const tooltipBox = (text: string) => <TooltipBubble text={text} />;
 
 export function TopBar(p: {
-  onWindowMinimize?: () => void;
   onWindowClose?: () => void;
   projectName?: string;
   projectsOpen: boolean;
@@ -310,8 +305,8 @@ export function TopBar(p: {
                     minWidth: Math.min(140, toolbarWidth() * 0.22),
                     flexShrink: 1,
                     maxWidth: Math.min(
-                      220,
-                      Math.max(110, toolbarWidth() * 0.22),
+                      242,
+                      Math.max(140, toolbarWidth() * 0.28),
                     ),
                     height: 26,
                     paddingHorizontal: 8,
@@ -565,7 +560,6 @@ export function TopBar(p: {
           {() => (
             <WindowControls
               height={capsuleHeight()}
-              onMinimize={p.onWindowMinimize}
               onClose={p.onWindowClose!}
             />
           )}

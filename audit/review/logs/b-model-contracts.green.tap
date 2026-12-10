@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: DDL model inference reuses static column types and preserves notes without guessing API requiredness
+ok 1 - DDL model inference reuses static column types and preserves notes without guessing API requiredness
+  ---
+  duration_ms: 2.3711
+  type: 'test'
+  ...
+# Subtest: DDL model enums retain punctuation and incompatible defaults never become invalid examples
+ok 2 - DDL model enums retain punctuation and incompatible defaults never become invalid examples
+  ---
+  duration_ms: 1.0178
+  type: 'test'
+  ...
+# Subtest: DDL model preview rejects ambiguity and unsupported inputs before creating a schema
+ok 3 - DDL model preview rejects ambiguity and unsupported inputs before creating a schema
+  ---
+  duration_ms: 0.3217
+  type: 'test'
+  ...
+# Subtest: model DDL and dictionary parsing have independent byte budgets and bounded structure
+ok 4 - model DDL and dictionary parsing have independent byte budgets and bounded structure
+  ---
+  duration_ms: 32.1487
+  type: 'test'
+  ...
+# Subtest: editing an imported model preserves its identity and folder and updates its linked component
+ok 5 - editing an imported model preserves its identity and folder and updates its linked component
+  ---
+  duration_ms: 2.3893
+  type: 'test'
+  ...
+# Subtest: invalid model edits are atomic and new models can explicitly select a valid folder
+ok 6 - invalid model edits are atomic and new models can explicitly select a valid folder
+  ---
+  duration_ms: 0.3885
+  type: 'test'
+  ...
+# Subtest: duplicate model names are rejected atomically while editing the same model remains valid
+ok 7 - duplicate model names are rejected atomically while editing the same model remains valid
+  ---
+  duration_ms: 0.3303
+  type: 'test'
+  ...
+# Subtest: name, identifier and UTF-8 schema limits reject without changing either collection
+ok 8 - name, identifier and UTF-8 schema limits reject without changing either collection
+  ---
+  duration_ms: 6.1467
+  type: 'test'
+  ...
+# Subtest: editing keeps caller, dictionary and linked component schema trees independent
+ok 9 - editing keeps caller, dictionary and linked component schema trees independent
+  ---
+  duration_ms: 0.2755
+  type: 'test'
+  ...
+# Subtest: model folder create/rename/move preserves model identity and resolves paths
+ok 10 - model folder create/rename/move preserves model identity and resolves paths
+  ---
+  duration_ms: 1.2472
+  type: 'test'
+  ...
+# Subtest: invalid folder moves/edits and nonempty deletion reject atomically; empty removal is precise
+ok 11 - invalid folder moves/edits and nonempty deletion reject atomically; empty removal is precise
+  ---
+  duration_ms: 0.6114
+  type: 'test'
+  ...
+# Subtest: a rename retains imported folder metadata and an explicit empty description clears it
+ok 12 - a rename retains imported folder metadata and an explicit empty description clears it
+  ---
+  duration_ms: 0.1582
+  type: 'test'
+  ...
+# Subtest: XML model inference shares the explicit JSON mapping without guessing text types
+ok 13 - XML model inference shares the explicit JSON mapping without guessing text types
+  ---
+  duration_ms: 4.1646
+  type: 'test'
+  ...
+# Subtest: qualified names, attributes and leaf content retain their text across ignored nodes
+ok 14 - qualified names, attributes and leaf content retain their text across ignored nodes
+  ---
+  duration_ms: 0.8708
+  type: 'test'
+  ...
+# Subtest: XML and converted model each enforce their own structural limits
+ok 15 - XML and converted model each enforce their own structural limits
+  ---
+  duration_ms: 9.3652
+  type: 'test'
+  ...
+# Subtest: XML model inference rejects DTD entities malformed and mixed-content input before draft mutation
+ok 16 - XML model inference rejects DTD entities malformed and mixed-content input before draft mutation
+  ---
+  duration_ms: 3.4095
+  type: 'test'
+  ...
+# Subtest: native browser XML error documents are rejected across Gecko and WebKit namespaces
+ok 17 - native browser XML error documents are rejected across Gecko and WebKit namespaces
+  ---
+  duration_ms: 0.9101
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 581.7778

@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: response extraction supports typed JSON, case-insensitive headers, cookies, duration and whole text
+ok 1 - response extraction supports typed JSON, case-insensitive headers, cookies, duration and whole text
+  ---
+  duration_ms: 6.3646
+  type: 'test'
+  ...
+# Subtest: non-JSON extraction passes values to the next request and missing headers fail with evidence
+ok 2 - non-JSON extraction passes values to the next request and missing headers fail with evidence
+  ---
+  duration_ms: 38.8026
+  type: 'test'
+  ...
+# Subtest: text regex extraction is isolated, bounded and distinguishes empty matches from missing groups
+ok 3 - text regex extraction is isolated, bounded and distinguishes empty matches from missing groups
+  ---
+  duration_ms: 4049.612
+  type: 'test'
+  ...
+# Subtest: regex extraction is awaited before subsequent plan variable interpolation
+ok 4 - regex extraction is awaited before subsequent plan variable interpolation
+  ---
+  duration_ms: 782.5504
+  type: 'test'
+  ...
+# Subtest: a rejected HTTP after script preserves extracted evidence and lets the ordinary plan continue
+ok 5 - a rejected HTTP after script preserves extracted evidence and lets the ordinary plan continue
+  ---
+  duration_ms: 798.2063
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7348.58

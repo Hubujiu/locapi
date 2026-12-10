@@ -55,7 +55,9 @@ export function RawHelper(p: {
   toggle: () => void;
   selection: () => { start: number; end: number };
   focus: (start: number, end?: number) => void;
+  containerWidth?: number;
   designWidth?: number;
+  compactRail?: boolean;
 }) {
   const w = p.w,
     r = () => w.current() || {},
@@ -69,8 +71,16 @@ export function RawHelper(p: {
       windowSize().width >= 1000 &&
       windowSize().height >= 720
     );
-  const dictionaryWidth = () => p.designWidth === undefined ? 296 :
-    Math.min(282, Math.max(138, Math.floor((p.designWidth || 636) * 0.445)));
+  const availablePanelWidth = (target: number) =>
+    p.containerWidth && p.containerWidth > 0
+      ? Math.max(120, Math.min(target, Math.floor(p.containerWidth - 150)))
+      : target;
+  const dictionaryWidth = () =>
+    availablePanelWidth(
+      p.designWidth === undefined
+        ? 296
+        : Math.min(282, Math.max(138, Math.floor((p.designWidth || 636) * 0.445))),
+    );
   const visible = () => p.open;
   const tab = signal("dictionary"),
     filter = signal(""),
@@ -227,10 +237,11 @@ export function RawHelper(p: {
                   id={"raw-action-" + a()[0]}
                   bind={(v) => refs.set(a()[0], v)}
                   style={{
-                    height: 54,
+                    minHeight: 54,
                     width: "100%",
                     marginBottom: 3,
                     paddingHorizontal: 8,
+                    paddingVertical: 6,
                     gap: 9,
                     borderWidth: 1,
                     borderColor: "transparent",
@@ -354,7 +365,7 @@ export function RawHelper(p: {
       </View>
     );
   }
-  const railButton = (compact: boolean) => (
+  const railButton = (compact: boolean, onPress?: () => void) => (
     <Button
       id="raw-helper-toggle"
       title="参数助手"
@@ -362,9 +373,9 @@ export function RawHelper(p: {
       bind={(v) => (rail = v)}
       style={
         compact
-          ? { width: 24, height: 24, paddingHorizontal: 0 }
+          ? { width: 24, height: 24, paddingHorizontal: 0, alignSelf: "flex-start" }
           : {
-              width: 42,
+              width: 34,
               height: "100%",
               paddingHorizontal: 0,
               borderLeftWidth: 1,
@@ -373,41 +384,37 @@ export function RawHelper(p: {
               backgroundColor: colors().panel,
             }
       }
-      onPress={p.toggle}
+      onPress={onPress}
     >
-      <If
-        when={compact}
-        else={
-          <View style={{ alignItems: "center", gap: 3 }}>
-            <Glyph
-              name={p.open ? "panel-collapse" : "panel-expand"}
-              size={14}
-              color={colors().secondary}
-            />
-            <Each of={["参", "数", "助", "手"]}>
-              {(v) => (
-                <Label color={colors().secondary} size={12}>
-                  {v()}
-                </Label>
-              )}
-            </Each>
-          </View>
-        }
-      >
-        {() => (
-          <Glyph
-            name="panel-collapse"
-            size={14}
-            color={colors().secondary}
-          />
-        )}
-      </If>
+      <Glyph name={p.open ? "panel-collapse" : "panel-expand"} size={14}
+        color={colors().secondary} />
     </Button>
   );
   return (
     <View style={{ ...row, alignItems: "stretch", minWidth: 0, flexShrink: 0 }}>
-      <If when={!p.open || !tabbed()}>{() => railButton(false)}</If>
-      <If when={p.open}>
+      <If when={p.compactRail && !tabbed()} else={
+        <If when={!p.open || !tabbed()}>{() => railButton(false, p.toggle)}</If>
+      }>
+        {() => (
+          <DropdownPopover
+            open={p.open}
+            onOpenChange={({ open }) => { if (open !== p.open) p.toggle(); }}
+            placement="top"
+            align="end"
+            trigger={railButton(true)}
+            popupStyle={{ width: Math.min(300, windowSize().width - 24), padding: 10 }}
+          >
+            <Scroll
+              testID="raw-helper-panel"
+              accessibilityLabel="参数助手内容"
+              style={{ maxHeight: Math.min(260, windowSize().height * 0.44) }}
+            >
+              {dynamic()}
+            </Scroll>
+          </DropdownPopover>
+        )}
+      </If>
+      <If when={p.open && (!p.compactRail || tabbed())}>
         {() => (
           <View
             testID="raw-helper-panel"
@@ -415,7 +422,9 @@ export function RawHelper(p: {
             style={{
               width: tabbed()
                 ? dictionaryWidth()
-                : Math.min(230, Math.floor(windowSize().width * 0.44)),
+                : availablePanelWidth(
+                    Math.min(230, Math.floor(windowSize().width * 0.44)),
+                  ),
               minHeight: 0,
               borderLeftWidth: 1,
               borderColor: colors().line,
@@ -442,6 +451,7 @@ export function RawHelper(p: {
                     <SegmentedTabs
                       label="参数助手类别"
                       compact
+                      scrollable
                       items={[
                         { key: "dictionary", label: "字典库", id: "raw-tab-dictionary" },
                         { key: "dynamic", label: "动态值", id: "raw-tab-dynamic" },
@@ -449,7 +459,7 @@ export function RawHelper(p: {
                       selected={tab()}
                       onSelect={tab.set}
                     />
-                    {railButton(true)}
+                    {railButton(true, p.toggle)}
                   </View>
                   <If
                     when={tab() === "dictionary"}
@@ -520,7 +530,7 @@ export function RawHelper(p: {
                             )}
                           </If>
                         </Scroll>
-                        <View testID="raw-dictionary-footer" style={{ ...row, justifyContent: "space-between",
+                        <View testID="raw-dictionary-footer" style={{ ...row, flexWrap: "wrap", justifyContent: "space-between",
                           borderTopWidth: 1, borderColor: colors().line, paddingTop: 6, paddingHorizontal: 4, flexShrink: 0, gap: 4 }}>
                           <Button id="raw-open-dictionary" label={caption("字典库")} icon="dictionary"
                             size={12} style={{ height: 27, paddingHorizontal: 3 }} onPress={() => library.set(true)} />

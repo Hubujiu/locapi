@@ -1,0 +1,9 @@
+
+> local-api-workbench@0.1.1 format:check
+> prettier --end-of-line auto --check "src/**/*.mjs" "scripts/**/*.mjs" "tests/**/*.mjs" "src/shared/*.js" "src/share-reader/*" "desktop/*.{mjs,cjs,json}" "*.json" ".github/workflows/*.yml"
+
+Checking formatting...
+[warn] src/apipost-modern.mjs
+[warn] tests/script-form-body.test.mjs
+[warn] tests/swagger2-request-body-workflow.test.mjs
+[warn] Code style issues found in 3 files. Run Prettier with --write to fix.

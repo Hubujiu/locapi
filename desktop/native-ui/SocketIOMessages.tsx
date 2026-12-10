@@ -1,7 +1,7 @@
 import { codeFontFamily } from "./typography";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Scroll, View, cleanup, signal, windowSize } from "nsh";
+import { Scroll, View, cleanup, signal } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
 import {
   Glyph,
@@ -23,6 +23,7 @@ import type { SocketMessage } from "./socketio";
 import type { Workspace } from "./workspace";
 
 export function SocketIOMessages(p: {
+  width: number;
   tab: Wire;
   w: Workspace;
   locked: boolean;
@@ -53,7 +54,7 @@ export function SocketIOMessages(p: {
     borderColor: colors().edge,
     borderRadius: cornerRadius,
   });
-  const narrow = () => windowSize().width < 830;
+  const narrow = () => p.width < 590;
   const mark = () => p.tab.dirty.set(true);
   function change(patch: Partial<SocketMessage>) {
     messages.set(
@@ -163,11 +164,12 @@ export function SocketIOMessages(p: {
           minWidth: narrow() ? undefined : 148,
           maxWidth: narrow() ? undefined : 220,
           gap: 6,
+          flexDirection: narrow() ? "row" : "column",
         }}
       >
         <Scroll
           horizontal={narrow()}
-          style={{ maxHeight: narrow() ? 35 : 220 }}
+          style={{ flex: narrow() ? 1 : undefined, minWidth: 0, maxHeight: narrow() ? 35 : 220 }}
         >
           <View style={{ flexDirection: narrow() ? "row" : "column", gap: 3 }}>
             <Each of={messages().map((_, i) => i)} key={(i) => i}>

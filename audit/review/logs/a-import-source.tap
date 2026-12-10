@@ -1,0 +1,16 @@
+✔ task provenance is preserved as inert source, independently of the editable program (5.7162ms)
+✔ task provenance validates states, total source size and array/object shapes without invoking accessors (0.7802ms)
+✔ serialized imported task provenance is bounded after JSON escaping (2.0666ms)
+✔ inert task scope origins survive validation and render escaped without accessor execution (0.3815ms)
+✔ official Offline2 native-echo-original.json preserves the observed request through import, persistence and backup restore (278.8977ms)
+✔ official Offline2 native-echo-reexport.json preserves the observed request through import, persistence and backup restore (211.0553ms)
+✔ synthetic variations remove only mirrored query occurrences and retain independent raw fields (305.8771ms)
+✔ genuine original script export executes pre-variable HTTP post-response scopes with persistence and project isolation (3027.9987ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4642.725

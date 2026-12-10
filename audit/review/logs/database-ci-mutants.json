@@ -1,0 +1,42 @@
+{
+  "mongo": {
+    "removed": "quit(db.runCommand({ping:1}).ok === 1 ? 0 : 1)",
+    "replacement": "quit(0)",
+    "exit": 1,
+    "assertion": [
+      "0 !== 1",
+      "expected: 1",
+      "actual: 0",
+      "operator: 'strictEqual'"
+    ]
+  },
+  "mysql": {
+    "removed": "--protocol=tcp -h 127.0.0.1",
+    "replacement": "--protocol=socket",
+    "exit": 1,
+    "assertion": [
+      "expected: \"mysql --protocol=tcp -h 127.0.0.1 -u tester -plocal-fixture-only fixture -e 'SELECT 1'\"",
+      "actual: \"mysql --protocol=socket -u tester -plocal-fixture-only fixture -e 'SELECT 1'\"",
+      "operator: 'strictEqual'"
+    ]
+  },
+  "postgres": {
+    "removed": "pg_isready -U tester -d fixture",
+    "replacement": "pg_isready",
+    "exit": 1,
+    "assertion": [
+      "expected: 'pg_isready -U tester -d fixture'",
+      "actual: 'pg_isready'",
+      "operator: 'strictEqual'"
+    ]
+  },
+  "missing-step": {
+    "removed": "- run: node tests/mongodb-integration.mjs",
+    "replacement": "- run: echo skipped",
+    "exit": 1,
+    "assertion": [
+      "expected: true",
+      "operator: '=='"
+    ]
+  }
+}

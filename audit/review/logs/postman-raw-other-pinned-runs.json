@@ -1,0 +1,66 @@
+{
+  "41787488204": {
+    "attempt": 1,
+    "head": "08578acea5eb5be6b5e5db3b3882d1496d09ff85",
+    "jobs": {
+      "success": 10
+    },
+    "checkouts": {
+      "0_desktop (windows-latest).txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "1_quickjs-reproducible.txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "2_desktop (macos-latest).txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "3_source-format.txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "4_database-integration.txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "5_browser.txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "6_desktop (ubuntu-22.04).txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "7_core (macos-latest).txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "8_core (windows-latest).txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ],
+      "9_core (ubuntu-latest).txt": [
+        "6ca99e21e666d986694afa7ca26d8bc807ccba88"
+      ]
+    },
+    "trees": {
+      "6ca99e21e666d986694afa7ca26d8bc807ccba88": "ef030d46d7d99501fa049b00e0e408b0cc4fc847"
+    },
+    "rawArchiveSHA256": "ad1e6d6ae16741ca199853d31cca00b8a7a6045a48d6d71ef456d1acec365d1d"
+  },
+  "41784383391": {
+    "attempt": 1,
+    "head": "8f42653300e25cad795c51dcb4d7f755e5148f34",
+    "job": 126423035160,
+    "name": "core (windows-latest, shard 6/6)",
+    "jobs": {
+      "success": 24,
+      "failure": 1
+    },
+    "rawJobSHA256": "8a2326979b71f2caa5bf8a3e88ab13343242f4e210a896c7427b05af0eefd0d7",
+    "failureEvidence": [
+      [
+        720,
+        "✖ Postman collections owner import -> http SDK A/B/A -> cURL -> backup/restart/CLI retains scope identity and evidence (6181.945ms)"
+      ],
+      [
+        923,
+        "✖ Postman collections owner import -> http SDK A/B/A -> cURL -> backup/restart/CLI retains scope identity and evidence (6181.945ms)"
+      ]
+    ]
+  }
+}

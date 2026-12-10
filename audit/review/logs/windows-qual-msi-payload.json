@@ -1,0 +1,11 @@
+{
+  "method": "msiextract without executing MSI actions; every extracted file checked against the embedded manifest",
+  "msiSha256": "46a802bc25612698c315dd926dd454530b88cba0a2ec53f6c5f134747f3e222d",
+  "manifestSha256": "05b66ddb01c6d4e91fa1f2e7cb0f088d7d1bb3a2f5fff0935376ff5a538c8e72",
+  "head": "64d2dddd3511a9e064c64291a5e221ed2a917cbb",
+  "platform": "win32",
+  "arch": "x64",
+  "matchingFiles": 18509,
+  "extraFiles": 0,
+  "manifestLinks": 0
+}

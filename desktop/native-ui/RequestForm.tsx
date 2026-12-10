@@ -290,13 +290,14 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   const columnVisible = (key: string) =>
     w.preferences()[columnKey(key)] !== "hidden";
   const showMedia = () => multipart && columnVisible("media");
-  const tableWidth = () => Math.max(showMedia() ? 792 : 610, viewport() - 2);
-  const keyWidth = () => Math.round(tableWidth() * (multipart ? 0.265 : 0.31));
+  const tableWidth = () => Math.max(showMedia() ? 820 : 660, viewport() - 2);
+  const keyWidth = () =>
+    Math.max(points(216), Math.round(tableWidth() * (multipart ? 0.265 : 0.33)));
   const mediaWidth = () => (showMedia() ? Math.round(tableWidth() * 0.215) : 0);
   const detailWidth = () =>
     columnVisible("description")
-      ? Math.round(tableWidth() * (multipart ? 0.26 : 0.33))
-      : 152;
+      ? Math.max(points(188), Math.round(tableWidth() * (multipart ? 0.26 : 0.31)))
+      : Math.max(188, points(176));
   const valueWidth = () =>
     tableWidth() - selectionWidth() - keyWidth() - mediaWidth() - detailWidth();
   const headerHeight = () => Math.max(34, points(24) + 10);
@@ -1555,8 +1556,10 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
               <View
                 testID={prefix + "-empty-guidance"}
                 style={{
-                  height: emptyPathHeight(),
+                  width: viewport() > 2 ? Math.min(tableWidth(), viewport() - 2) : undefined,
+                  minHeight: emptyPathHeight(),
                   paddingHorizontal: 16,
+                  paddingVertical: 10,
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 4,

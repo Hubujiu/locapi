@@ -1,0 +1,128 @@
+TAP version 13
+# (node:21120) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: close drains a successful locked poll read without late state or requests
+ok 1 - close drains a successful locked poll read without late state or requests
+  ---
+  duration_ms: 130.4952
+  type: 'test'
+  ...
+# Subtest: close drains a failing locked poll read without late state or requests
+ok 2 - close drains a failing locked poll read without late state or requests
+  ---
+  duration_ms: 113.3824
+  type: 'test'
+  ...
+# Subtest: close drains a successful locked activate read without late state or requests
+ok 3 - close drains a successful locked activate read without late state or requests
+  ---
+  duration_ms: 103.444
+  type: 'test'
+  ...
+# Subtest: close drains a failing locked activate read without late state or requests
+ok 4 - close drains a failing locked activate read without late state or requests
+  ---
+  duration_ms: 107.1964
+  type: 'test'
+  ...
+# Subtest: close drains a successful locked reactivate read without late state or requests
+ok 5 - close drains a successful locked reactivate read without late state or requests
+  ---
+  duration_ms: 148.6713
+  type: 'test'
+  ...
+# Subtest: close drains a failing locked reactivate read without late state or requests
+ok 6 - close drains a failing locked reactivate read without late state or requests
+  ---
+  duration_ms: 136.5956
+  type: 'test'
+  ...
+# Subtest: actual interval poll remains owned by shutdown until its Store guard is released
+ok 7 - actual interval poll remains owned by shutdown until its Store guard is released
+  ---
+  duration_ms: 1106.723
+  type: 'test'
+  ...
+# Subtest: sync accepts JSON strings, preserves IDs by method URL folder and attaches mapped scripts
+ok 8 - sync accepts JSON strings, preserves IDs by method URL folder and attaches mapped scripts
+  ---
+  duration_ms: 7.0619
+  type: 'test'
+  ...
+# Subtest: explicit cover modes distinguish folder overwrite, URL overwrite, skip and append
+ok 9 - explicit cover modes distinguish folder overwrite, URL overwrite, skip and append
+  ---
+  duration_ms: 2.1808
+  type: 'test'
+  ...
+# Subtest: invalid sync inputs fail atomically and clear is deliberately unavailable
+ok 10 - invalid sync inputs fail atomically and clear is deliberately unavailable
+  ---
+  duration_ms: 1.0945
+  type: 'test'
+  ...
+# Subtest: local path references map scripts and component updates without mutating the source document
+ok 11 - local path references map scripts and component updates without mutating the source document
+  ---
+  duration_ms: 1.2579
+  type: 'test'
+  ...
+# Subtest: append mode never reuses IDs when source operation IDs collide
+ok 12 - append mode never reuses IDs when source operation IDs collide
+  ---
+  duration_ms: 0.8436
+  type: 'test'
+  ...
+# Subtest: OpenAPI YAML sync uses the same modes and refuses other formats before mutation
+ok 13 - OpenAPI YAML sync uses the same modes and refuses other formats before mutation
+  ---
+  duration_ms: 10.8627
+  type: 'test'
+  ...
+# Subtest: cyclic YAML example components reject before publishing any sync mutation
+ok 14 - cyclic YAML example components reject before publishing any sync mutation
+  ---
+  duration_ms: 1.5565
+  type: 'test'
+  ...
+# (node:34824) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: session, project persistence, permission boundary, mock and snapshot plan
+ok 15 - session, project persistence, permission boundary, mock and snapshot plan
+  ---
+  duration_ms: 408.7165
+  type: 'test'
+  ...
+# Subtest: HTTP MCP is disabled by default and enforces token, project and write grants
+ok 16 - HTTP MCP is disabled by default and enforces token, project and write grants
+  ---
+  duration_ms: 103.456
+  type: 'test'
+  ...
+# Subtest: UI bootstrap token is not available to unauthenticated loopback clients
+ok 17 - UI bootstrap token is not available to unauthenticated loopback clients
+  ---
+  duration_ms: 13.1963
+  type: 'test'
+  ...
+# Subtest: manual debug variables remain project scoped and can be cleared
+ok 18 - manual debug variables remain project scoped and can be cleared
+  ---
+  duration_ms: 417.222
+  type: 'test'
+  ...
+# Subtest: bounded load execution reports actual requests and assertion failures
+ok 19 - bounded load execution reports actual requests and assertion failures
+  ---
+  duration_ms: 9118.7625
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14005.827

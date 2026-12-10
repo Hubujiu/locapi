@@ -1,0 +1,13 @@
+✔ every validation job feeds the check required by the main ruleset (335.873ms)
+✔ desktop dependency audits remain mandatory before building despite bounded network waits (9.6795ms)
+✔ main ruleset requires a current Actions check and resolved PR discussions (0.5026ms)
+✔ database readiness uses fixture identities, TCP, and the MongoDB ping result (154.0403ms)
+✔ each desktop build is verified from its own portable artifact in the same run (6.8528ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 649.6182

@@ -1,0 +1,19 @@
+ABSENT public
+ABSENT tests/ui-smoke.mjs
+ABSENT scripts/ci-ubuntu-mirror.mjs
+ABSENT tests/ci-ubuntu-mirror.test.mjs
+ABSENT tests/desktop-smoke.mjs
+ABSENT tests/desktop-script-probes.test.mjs
+ABSENT tests/fixtures/desktop-script-probes.mjs
+WORKFLOW_EXCLUDES   browser:
+WORKFLOW_EXCLUDES ci-ubuntu-mirror.mjs
+WORKFLOW_EXCLUDES tests/desktop-smoke.mjs
+WORKFLOW_EXCLUDES playwright:v1.64.1
+WORKFLOW_RETAINS tests/curl-http2.mjs
+WORKFLOW_RETAINS contents: read
+WORKFLOW_RETAINS tests/desktop-native-runtime.py
+WORKFLOW_RETAINS shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+WORKFLOW_RETAINS timeout-minutes: 10
+HISTORICAL_EXECUTABLE 4bcc62da:.github/workflows/ci.yml ['image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:', 'options: --shm-size=1g', 'playwright@1.64.1', 'tests/ui-smoke.mjs']
+HISTORICAL_EXECUTABLE 3af7f0cc:scripts/ci-ubuntu-mirror.mjs ['azure.archive.ubuntu.com']
+HISTORICAL_EXECUTABLE 425d9d17:tests/desktop-smoke.mjs ['desktopScriptProbes(original)', 'dist/desktop-failure.png']

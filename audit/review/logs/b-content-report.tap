@@ -1,0 +1,579 @@
+TAP version 13
+# Subtest: Digest policy is absent only when omitted; valid six canonical algorithms produce immutable copies
+ok 1 - Digest policy is absent only when omitted; valid six canonical algorithms produce immutable copies
+  ---
+  duration_ms: 1.8312
+  type: 'test'
+  ...
+# Subtest: Digest policy exact schema rejects own undefined/null/arrays/missing/extra/type/coercion without secret errors
+ok 2 - Digest policy exact schema rejects own undefined/null/arrays/missing/extra/type/coercion without secret errors
+  ---
+  duration_ms: 1.1877
+  type: 'test'
+  ...
+# Subtest: Digest direct policy descriptor preflight rejects accessors hidden/symbol/custom prototype without getters or toJSON
+ok 3 - Digest direct policy descriptor preflight rejects accessors hidden/symbol/custom prototype without getters or toJSON
+  ---
+  duration_ms: 0.7326
+  type: 'test'
+  ...
+# Subtest: shared auth model rejects policy on every non-Digest type, even undefined
+ok 4 - shared auth model rejects policy on every non-Digest type, even undefined
+  ---
+  duration_ms: 0.8254
+  type: 'test'
+  ...
+# Subtest: direct Digest policy MD5 matches normalized challenge and independent auth/auth-int/session hashes
+ok 5 - direct Digest policy MD5 matches normalized challenge and independent auth/auth-int/session hashes
+  ---
+  duration_ms: 1.4746
+  type: 'test'
+  ...
+# Subtest: direct Digest policy MD5-sess matches normalized challenge and independent auth/auth-int/session hashes
+ok 6 - direct Digest policy MD5-sess matches normalized challenge and independent auth/auth-int/session hashes
+  ---
+  duration_ms: 0.3269
+  type: 'test'
+  ...
+# Subtest: direct Digest policy SHA-256 matches normalized challenge and independent auth/auth-int/session hashes
+ok 7 - direct Digest policy SHA-256 matches normalized challenge and independent auth/auth-int/session hashes
+  ---
+  duration_ms: 0.3462
+  type: 'test'
+  ...
+# Subtest: direct Digest policy SHA-256-sess matches normalized challenge and independent auth/auth-int/session hashes
+ok 8 - direct Digest policy SHA-256-sess matches normalized challenge and independent auth/auth-int/session hashes
+  ---
+  duration_ms: 0.2991
+  type: 'test'
+  ...
+# Subtest: direct Digest policy SHA-512-256 matches normalized challenge and independent auth/auth-int/session hashes
+ok 9 - direct Digest policy SHA-512-256 matches normalized challenge and independent auth/auth-int/session hashes
+  ---
+  duration_ms: 0.2907
+  type: 'test'
+  ...
+# Subtest: direct Digest policy SHA-512-256-sess matches normalized challenge and independent auth/auth-int/session hashes
+ok 10 - direct Digest policy SHA-512-256-sess matches normalized challenge and independent auth/auth-int/session hashes
+  ---
+  duration_ms: 0.319
+  type: 'test'
+  ...
+# Subtest: policy enforces first supported challenge, never scans later offers to satisfy an algorithm preference
+ok 11 - policy enforces first supported challenge, never scans later offers to satisfy an algorithm preference
+  ---
+  duration_ms: 0.6315
+  type: 'test'
+  ...
+# Subtest: retry false returns no Digest authorization without parsing malformed or oversized challenge
+ok 12 - retry false returns no Digest authorization without parsing malformed or oversized challenge
+  ---
+  duration_ms: 0.1724
+  type: 'test'
+  ...
+# Subtest: legacy top-level algorithm and disableRetryRequest stay inert
+ok 13 - legacy top-level algorithm and disableRetryRequest stay inert
+  ---
+  duration_ms: 0.1341
+  type: 'test'
+  ...
+# Subtest: HTTP MD5 explicit matching policy replays exact prepared multipart and binary entity once
+ok 14 - HTTP MD5 explicit matching policy replays exact prepared multipart and binary entity once
+  ---
+  duration_ms: 39.7285
+  type: 'test'
+  ...
+# Subtest: HTTP MD5-sess explicit matching policy replays exact prepared multipart and binary entity once
+ok 15 - HTTP MD5-sess explicit matching policy replays exact prepared multipart and binary entity once
+  ---
+  duration_ms: 15.763
+  type: 'test'
+  ...
+# Subtest: HTTP SHA-256 explicit matching policy replays exact prepared multipart and binary entity once
+ok 16 - HTTP SHA-256 explicit matching policy replays exact prepared multipart and binary entity once
+  ---
+  duration_ms: 14.0399
+  type: 'test'
+  ...
+# Subtest: HTTP SHA-256-sess explicit matching policy replays exact prepared multipart and binary entity once
+ok 17 - HTTP SHA-256-sess explicit matching policy replays exact prepared multipart and binary entity once
+  ---
+  duration_ms: 9.5539
+  type: 'test'
+  ...
+# Subtest: HTTP SHA-512-256 explicit matching policy replays exact prepared multipart and binary entity once
+ok 18 - HTTP SHA-512-256 explicit matching policy replays exact prepared multipart and binary entity once
+  ---
+  duration_ms: 9.9781
+  type: 'test'
+  ...
+# Subtest: HTTP SHA-512-256-sess explicit matching policy replays exact prepared multipart and binary entity once
+ok 19 - HTTP SHA-512-256-sess explicit matching policy replays exact prepared multipart and binary entity once
+  ---
+  duration_ms: 7.9066
+  type: 'test'
+  ...
+# Subtest: invalid policy fails before any connection setup, including disabled but malformed policy and non-Digest use
+ok 20 - invalid policy fails before any connection setup, including disabled but malformed policy and non-Digest use
+  ---
+  duration_ms: 3.378
+  type: 'test'
+  ...
+# Subtest: HTTP retry false returns malformed first 401 unchanged; non-401 response also cannot trigger retry
+ok 21 - HTTP retry false returns malformed first 401 unchanged; non-401 response also cannot trigger retry
+  ---
+  duration_ms: 12.6869
+  type: 'test'
+  ...
+# Subtest: HTTP policy mismatch and malformed preferred offer send no credentials and cannot downgrade
+ok 22 - HTTP policy mismatch and malformed preferred offer send no credentials and cannot downgrade
+  ---
+  duration_ms: 6.474
+  type: 'test'
+  ...
+# Subtest: HTTP omitted policy preserves legacy retry despite ignored old top-level fields
+ok 23 - HTTP omitted policy preserves legacy retry despite ignored old top-level fields
+  ---
+  duration_ms: 5.7143
+  type: 'test'
+  ...
+# Subtest: runtime snapshots policy before first IO and refreshes challenge cookies without reading later caller mutations
+ok 24 - runtime snapshots policy before first IO and refreshes challenge cookies without reading later caller mutations
+  ---
+  duration_ms: 6.2832
+  type: 'test'
+  ...
+# Subtest: concurrent Digest identities and repeated executions use fresh challenge nonces/cnonces without persisted state
+ok 25 - concurrent Digest identities and repeated executions use fresh challenge nonces/cnonces without persisted state
+  ---
+  duration_ms: 19.8775
+  type: 'test'
+  ...
+# Subtest: authenticated 401 is returned without a third request even with stale-looking new challenge
+ok 26 - authenticated 401 is returned without a third request even with stale-looking new challenge
+  ---
+  duration_ms: 4.7708
+  type: 'test'
+  ...
+# Subtest: Digest abort after first challenge prevents replay under original deadline
+ok 27 - Digest abort after first challenge prevents replay under original deadline
+  ---
+  duration_ms: 7.0489
+  type: 'test'
+  ...
+# Subtest: Digest deadline after first challenge prevents replay under original deadline
+ok 28 - Digest deadline after first challenge prevents replay under original deadline
+  ---
+  duration_ms: 135.189
+  type: 'test'
+  ...
+# Subtest: abort while authenticated response is outstanding cannot issue a third request
+ok 29 - abort while authenticated response is outstanding cannot issue a third request
+  ---
+  duration_ms: 4.8151
+  type: 'test'
+  ...
+# Subtest: narrow Digest transport returns 3xx without follow or credential forwarding before or after authentication
+ok 30 - narrow Digest transport returns 3xx without follow or credential forwarding before or after authentication
+  ---
+  duration_ms: 12.8683
+  type: 'test'
+  ...
+# Subtest: direct credentials type association rejects foreign/accessor/inherited type without reading getters; missing type remains supported
+ok 31 - direct credentials type association rejects foreign/accessor/inherited type without reading getters; missing type remains supported
+  ---
+  duration_ms: 0.602
+  type: 'test'
+  ...
+# Subtest: normalization preserves policy selector safety and runtime rejects malformed inner descriptors before connections
+ok 32 - normalization preserves policy selector safety and runtime rejects malformed inner descriptors before connections
+  ---
+  duration_ms: 3.124
+  type: 'test'
+  ...
+# Subtest: HTTP unsupported leading offer preserves supported selection and empty/no-Digest challenge returns first response
+ok 33 - HTTP unsupported leading offer preserves supported selection and empty/no-Digest challenge returns first response
+  ---
+  duration_ms: 14.0455
+  type: 'test'
+  ...
+# Subtest: independently rejected credentials receive one authenticated 401, never a replay loop
+ok 34 - independently rejected credentials receive one authenticated 401, never a replay loop
+  ---
+  duration_ms: 5.6419
+  type: 'test'
+  ...
+# Subtest: retry true still processes only 401, never a valid Digest challenge on 403
+ok 35 - retry true still processes only 401, never a valid Digest challenge on 403
+  ---
+  duration_ms: 5.9227
+  type: 'test'
+  ...
+# Subtest: raw plan policy cannot become valid through variable interpolation
+ok 36 - raw plan policy cannot become valid through variable interpolation
+  ---
+  duration_ms: 3.4436
+  type: 'test'
+  ...
+# Subtest: whole raw plan policy preflight precedes scripts that try to repair it
+ok 37 - whole raw plan policy preflight precedes scripts that try to repair it
+  ---
+  duration_ms: 0.5922
+  type: 'test'
+  ...
+# Subtest: Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection
+ok 38 - Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection
+  ---
+  duration_ms: 50.8343
+  type: 'test'
+  ...
+# Subtest: concurrent Digest bodies and identities stay isolated and failed credentials do not loop
+ok 39 - concurrent Digest bodies and identities stay isolated and failed credentials do not loop
+  ---
+  duration_ms: 13.1335
+  type: 'test'
+  ...
+# Subtest: Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline
+ok 40 - Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline
+  ---
+  duration_ms: 148.4646
+  type: 'test'
+  ...
+# Subtest: Digest proxy retry carries the authenticated header and the original entity
+ok 41 - Digest proxy retry carries the authenticated header and the original entity
+  ---
+  duration_ms: 17.821
+  type: 'test'
+  ...
+# Subtest: Digest single-challenge plan and real CLI freeze auth across save restore and restart
+ok 42 - Digest single-challenge plan and real CLI freeze auth across save restore and restart
+  ---
+  duration_ms: 3407.1208
+  type: 'test'
+  ...
+# Subtest: Digest multi-challenge plan and real CLI freeze auth across save restore and restart
+ok 43 - Digest multi-challenge plan and real CLI freeze auth across save restore and restart
+  ---
+  duration_ms: 3006.9364
+  type: 'test'
+  ...
+# Subtest: Digest authenticated retry keeps the original deadline even below normalized minimum timeout
+ok 44 - Digest authenticated retry keeps the original deadline even below normalized minimum timeout
+  ---
+  duration_ms: 202.7209
+  type: 'test'
+  ...
+# Subtest: one-shot owner report states its legacy policy without changing 404 positive assertions or ordinary 2xx
+ok 45 - one-shot owner report states its legacy policy without changing 404 positive assertions or ordinary 2xx
+  ---
+  duration_ms: 264.2212
+  type: 'test'
+  ...
+# Subtest: one-shot owner report separates assertion and execution failures without VM scripts
+ok 46 - one-shot owner report separates assertion and execution failures without VM scripts
+  ---
+  duration_ms: 147.3405
+  type: 'test'
+  ...
+# Subtest: staged owner report states its legacy policy without changing 404 positive assertions or ordinary 2xx
+ok 47 - staged owner report states its legacy policy without changing 404 positive assertions or ordinary 2xx
+  ---
+  duration_ms: 420.3292
+  type: 'test'
+  ...
+# Subtest: staged owner report separates assertion and execution failures without VM scripts
+ok 48 - staged owner report separates assertion and execution failures without VM scripts
+  ---
+  duration_ms: 292.8684
+  type: 'test'
+  ...
+# Subtest: staged owner SSE counts each failure class once per iteration while retaining each failed step
+ok 49 - staged owner SSE counts each failure class once per iteration while retaining each failed step
+  ---
+  duration_ms: 180.7924
+  type: 'test'
+  ...
+# Subtest: one-shot owner report classifies redirect refusal without treating an intermediate 302 as terminal status failure
+ok 50 - one-shot owner report classifies redirect refusal without treating an intermediate 302 as terminal status failure
+  ---
+  duration_ms: 115.3661
+  type: 'test'
+  ...
+# Subtest: one-shot explicit owner cancellation returns a terminal cancellation class rather than execution failure
+ok 51 - one-shot explicit owner cancellation returns a terminal cancellation class rather than execution failure
+  ---
+  duration_ms: 112.6276
+  type: 'test'
+  ...
+# Subtest: staged owner report classifies redirect refusal without treating an intermediate 302 as terminal status failure
+ok 52 - staged owner report classifies redirect refusal without treating an intermediate 302 as terminal status failure
+  ---
+  duration_ms: 199.6413
+  type: 'test'
+  ...
+# Subtest: staged explicit owner cancellation returns a terminal cancellation class rather than execution failure
+ok 53 - staged explicit owner cancellation returns a terminal cancellation class rather than execution failure
+  ---
+  duration_ms: 176.2938
+  type: 'test'
+  ...
+# Subtest: new load report classification does not rewrite pre-existing owner run history or label it version 1
+ok 54 - new load report classification does not rewrite pre-existing owner run history or label it version 1
+  ---
+  duration_ms: 336.1262
+  type: 'test'
+  ...
+# Subtest: receipts preserve concurrent configuration and other activities; terminal commits are idempotent
+ok 55 - receipts preserve concurrent configuration and other activities; terminal commits are idempotent
+  ---
+  duration_ms: 729.1058
+  type: 'test'
+  ...
+# Subtest: bounded transitions refuse 11th pending and retain exactly 50 terminal records
+ok 56 - bounded transitions refuse 11th pending and retain exactly 50 terminal records
+  ---
+  duration_ms: 32.5613
+  type: 'test'
+  ...
+# Subtest: uncertain admission/terminal writes retain attempted identity without retries or secret errors
+ok 57 - uncertain admission/terminal writes retain attempted identity without retries or secret errors
+  ---
+  duration_ms: 214.5882
+  type: 'test'
+  ...
+# Subtest: restart leaves pending unconfirmed and never reconstructs execution
+ok 58 - restart leaves pending unconfirmed and never reconstructs execution
+  ---
+  duration_ms: 173.2855
+  type: 'test'
+  ...
+# Subtest: twelve independent Stores serialize receipt admission and ten terminal transitions without revision retries
+ok 59 - twelve independent Stores serialize receipt admission and ten terminal transitions without revision retries
+  ---
+  duration_ms: 1533.1782
+  type: 'test'
+  ...
+# Subtest: classification preserves existing status policies and separates assertions
+ok 60 - classification preserves existing status policies and separates assertions
+  ---
+  duration_ms: 1.8276
+  type: 'test'
+  ...
+# Subtest: fixed vocabulary cannot carry remote messages and errors are not parsed
+ok 61 - fixed vocabulary cannot carry remote messages and errors are not parsed
+  ---
+  duration_ms: 0.4812
+  type: 'test'
+  ...
+# Subtest: classification is a read-only projection of execution records
+ok 62 - classification is a read-only projection of execution records
+  ---
+  duration_ms: 0.8534
+  type: 'test'
+  ...
+# Subtest: load receipts have separate private history storage, survive reopen and journal recovery, and never affect definition fingerprint
+ok 63 - load receipts have separate private history storage, survive reopen and journal recovery, and never affect definition fingerprint
+  ---
+  duration_ms: 75.6019
+  type: 'test'
+  ...
+# Subtest: legacy projects and restores do not acquire fabricated load receipts
+ok 64 - legacy projects and restores do not acquire fabricated load receipts
+  ---
+  duration_ms: 39.4042
+  type: 'test'
+  ...
+# Subtest: backup restore preserves pending and terminal evidence unchanged under new project identity
+ok 65 - backup restore preserves pending and terminal evidence unchanged under new project identity
+  ---
+  duration_ms: 0.7564
+  type: 'test'
+  ...
+# Subtest: invalid records are rejected before publication and during read/recovery/restore
+ok 66 - invalid records are rejected before publication and during read/recovery/restore
+  ---
+  duration_ms: 52.02
+  type: 'test'
+  ...
+# Subtest: owner and existing MCP project envelopes omit receipts without changing nested user literals
+ok 67 - owner and existing MCP project envelopes omit receipts without changing nested user literals
+  ---
+  duration_ms: 0.397
+  type: 'test'
+  ...
+# Subtest: definition selection and native interchange cannot export or forge load receipts
+ok 68 - definition selection and native interchange cannot export or forge load receipts
+  ---
+  duration_ms: 22.2681
+  type: 'test'
+  ...
+# Subtest: existing MCP project-returning tools do not acquire load receipt visibility
+ok 69 - existing MCP project-returning tools do not acquire load receipt visibility
+  ---
+  duration_ms: 2.3121
+  type: 'test'
+  ...
+# Subtest: Store restart and full restore preserve receipts without exposing them as project-list metadata
+ok 70 - Store restart and full restore preserve receipts without exposing them as project-list metadata
+  ---
+  duration_ms: 173.594
+  type: 'test'
+  ...
+# Subtest: load receipt manifest fails closed for missing evidence, embedded history and unknown versions
+ok 71 - load receipt manifest fails closed for missing evidence, embedded history and unknown versions
+  ---
+  duration_ms: 101.6103
+  type: 'test'
+  ...
+# Subtest: legacy unmarked projects do not gain evidence from an orphan history file
+ok 72 - legacy unmarked projects do not gain evidence from an orphan history file
+  ---
+  duration_ms: 51.9122
+  type: 'test'
+  ...
+# Subtest: native directory active doc export and deletion backup survive restart without losing archives
+ok 73 - native directory active doc export and deletion backup survive restart without losing archives
+  ---
+  duration_ms: 1031.2127
+  type: 'test'
+  ...
+# Subtest: empty imported TCP connection containers cannot be mistaken for ordinary deletable folders
+ok 74 - empty imported TCP connection containers cannot be mistaken for ordinary deletable folders
+  ---
+  duration_ms: 2.5672
+  type: 'test'
+  ...
+# Subtest: bounded legacy/modern documents preserve source/body and reject semantic loss atomically
+ok 75 - bounded legacy/modern documents preserve source/body and reject semantic loss atomically
+  ---
+  duration_ms: 33.3186
+  type: 'test'
+  ...
+# Subtest: native subtree preflight rejects ambiguous/reserved/unknown IDs and unsupported scopes without mutations
+ok 76 - native subtree preflight rejects ambiguous/reserved/unknown IDs and unsupported scopes without mutations
+  ---
+  duration_ms: 8.6761
+  type: 'test'
+  ...
+# Subtest: trash validation is bounded, descriptor-safe, retained by backup and rejects before a Store journal
+ok 77 - trash validation is bounded, descriptor-safe, retained by backup and rejects before a Store journal
+  ---
+  duration_ms: 360.0749
+  type: 'test'
+  ...
+# Subtest: official SDK native document/tree deletion persists, keeps frozen HTTP evidence and old HTTP restore semantics
+ok 78 - official SDK native document/tree deletion persists, keeps frozen HTTP evidence and old HTTP restore semantics
+  ---
+  duration_ms: 1567.6212
+  type: 'test'
+  ...
+# Subtest: project-bound interactive TCP sends twice, rejects foreign/global access, finalizes once and restores inert evidence
+ok 79 - project-bound interactive TCP sends twice, rejects foreign/global access, finalizes once and restores inert evidence
+  ---
+  duration_ms: 563.4833
+  type: 'test'
+  ...
+# Subtest: SSE remote completion and WebSocket event-window truncation retain honest session outcomes
+ok 80 - SSE remote completion and WebSocket event-window truncation retain honest session outcomes
+  ---
+  duration_ms: 575.9284
+  type: 'test'
+  ...
+# Subtest: uncertain session storage outcome is reconciled on retry without a duplicate record or another send
+ok 81 - uncertain session storage outcome is reconciled on retry without a duplicate record or another send
+  ---
+  duration_ms: 405.3504
+  type: 'test'
+  ...
+# Subtest: session previews flag truncation without splitting a surrogate pair and snapshots cannot mutate live events
+ok 82 - session previews flag truncation without splitting a surrogate pair and snapshots cannot mutate live events
+  ---
+  duration_ms: 1.1987
+  type: 'test'
+  ...
+# Subtest: failed connections remain failed after stop and pre-write storage failures retry storage only
+ok 83 - failed connections remain failed after stop and pre-write storage failures retry storage only
+  ---
+  duration_ms: 381.8804
+  type: 'test'
+  ...
+# Subtest: large SSE display framing retains a bounded honest preview without lowering the existing session byte budget
+ok 84 - large SSE display framing retains a bounded honest preview without lowering the existing session byte budget
+  ---
+  duration_ms: 358.1997
+  type: 'test'
+  ...
+# Subtest: remote TCP, WebSocket and SSE terminal histories persist without stop and survive restart
+ok 85 - remote TCP, WebSocket and SSE terminal histories persist without stop and survive restart
+  ---
+  duration_ms: 783.1832
+  type: 'test'
+  ...
+# Subtest: failed automatic save shares concurrent storage-only retries without repeating transport
+ok 86 - failed automatic save shares concurrent storage-only retries without repeating transport
+  ---
+  duration_ms: 381.2749
+  type: 'test'
+  ...
+# Subtest: real pre-journal and post-journal filesystem failures retain readable receipts and reconcile storage only
+    # Subtest: before
+    ok 1 - before
+      ---
+      duration_ms: 398.3667
+      type: 'test'
+      ...
+    # Subtest: after
+    ok 2 - after
+      ---
+      duration_ms: 442.3383
+      type: 'test'
+      ...
+    1..2
+ok 87 - real pre-journal and post-journal filesystem failures retain readable receipts and reconcile storage only
+  ---
+  duration_ms: 841.7302
+  type: 'test'
+  ...
+# Subtest: graceful shutdown waits for automatic live-session saves and never reconnects on restart
+not ok 88 - graceful shutdown waits for automatic live-session saves and never reconnects on restart
+  ---
+  duration_ms: 4394.6201
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\wire-session-evidence.test.mjs:523:1'
+  failureType: 'testCodeFailure'
+  error: 'session fixture timeout'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    until (file:///D:/Workspace/local-api-workbench/tests/wire-session-evidence.test.mjs:19:33)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/wire-session-evidence.test.mjs:541:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: real SSE and WebSocket rejected handshakes automatically save failed evidence without stop
+ok 89 - real SSE and WebSocket rejected handshakes automatically save failed evidence without stop
+  ---
+  duration_ms: 505.9303
+  type: 'test'
+  ...
+# Subtest: application close reports real unsaved shutdown evidence instead of equating settled with durable
+ok 90 - application close reports real unsaved shutdown evidence instead of equating settled with durable
+  ---
+  duration_ms: 224.5559
+  type: 'test'
+  ...
+# Subtest: shutdown freezes the retry set even when an authenticated stop body completes after close begins
+ok 91 - shutdown freezes the retry set even when an authenticated stop body completes after close begins
+  ---
+  duration_ms: 221.8204
+  type: 'test'
+  ...
+1..91
+# tests 93
+# suites 0
+# pass 92
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10838.8644

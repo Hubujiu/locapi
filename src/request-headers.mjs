@@ -3,6 +3,7 @@ import {
   encodeHeaderObject,
 } from "./openapi-header-objects.mjs";
 import { validateHeaderName, validateHeaderValue } from "node:http";
+import { systemHeaderRows } from "./shared/global-parameters.js";
 // Do not turn ambiguous framing/authentication fields into repeated wire fields.
 const singleton = new Set([
   "host",
@@ -74,4 +75,38 @@ export function generatedHTTP1Headers(request, prepared) {
     }
   }
   return Object.keys(generated).length ? generated : undefined;
+}
+
+export function applySystemRequestHeaders(definition, headers) {
+  if (!definition.systemHeaders) return;
+  const explicit = new Set(
+    (definition.headers || []).map((row) =>
+      String(row.key ?? "").toLowerCase(),
+    ),
+  );
+  for (const { key, value, enabled } of systemHeaderRows(
+    { systemHeaders: definition.systemHeaders },
+    definition.httpVersion,
+  )) {
+    const name = key.toLowerCase();
+    if (name !== "connection" && enabled && !explicit.has(name))
+      headers[name] = value;
+  }
+}
+
+export function systemConnectionHeader(definition, headers) {
+  if (
+    !definition.systemHeaders ||
+    definition.httpVersion === "2" ||
+    Object.hasOwn(headers, "connection")
+  )
+    return undefined;
+  return definition.systemHeaders.Connection === false ||
+    definition.headers?.some(
+      (row) =>
+        row.enabled === false &&
+        String(row.key ?? "").toLowerCase() === "connection",
+    )
+    ? false
+    : "keep-alive";
 }

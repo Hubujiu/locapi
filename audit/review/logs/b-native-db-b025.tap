@@ -1,0 +1,57 @@
+✔ native PostgreSQL definition imports without connection configuration; explicit ephemeral rebinding completes HTTP and roundtrip (3887.7185ms)
+✔ native database import failures are atomic and unknown/unsafe configuration is not silently dropped (3.6609ms)
+✔ native mixed tasks retain inherited script order and stable rebinding identity without double translation (2.469ms)
+✔ native result scope names map explicitly and survive inherited task flattening (2.206ms)
+✔ native MySQL catalog strips credentials and retains scoped engine identity (1.9916ms)
+✔ native MySQL resultset wrapper survives inheritance and cannot be injected by source (1.4865ms)
+✔ CLI database grants require exact explicit bindings and reject write options (2.969ms)
+✔ CLI database grants real SQLite query, closure isolation and subprocess persistence (9112.1083ms)
+✔ CLI native-task reference collection requires exact enabled bindings and keeps readonly isolation (101.5495ms)
+✔ CLI imported bindings and typed native task results require matching engines before any connection (1.5292ms)
+✔ CLI source SSH requirements cannot be downgraded or supplied as a grant flag (1.4812ms)
+✔ CLI Mongo document tasks require their engine and explicit authentication database (0.8633ms)
+✔ mongodb: revoke closes actual resource, isolates same-project grant, close permits fresh registration (1013.6843ms)
+✔ clickhouse: revoke closes actual resource, isolates same-project grant, close permits fresh registration (53.718ms)
+✔ SQLite: session revoke/close waits for actual child exit and fresh grants still query (392.7499ms)
+✔ Mongo caller cancellation retains driver Error and leaves grant reusable (610.4733ms)
+✔ SDK cancellation stops native Mongo worker sockets and persists interrupted API/plan evidence (5518.2225ms)
+ℹ MONGO_FIXTURE_TIMING {"call":75,"accept":1293,"data":1297,"abort":1297,"terminal":1298,"close":1307}
+ℹ MONGO_FIXTURE_TIMING {"call":104,"accept":1053,"data":1059,"abort":1059,"terminal":1060,"close":1065}
+ℹ MONGO_FIXTURE_TIMING {"call":61,"accept":853,"data":857,"abort":857,"terminal":857,"close":861}
+ℹ MONGO_FIXTURE_TIMING {"call":54,"accept":895,"data":900,"abort":900,"terminal":901,"close":905}
+✔ Mongo total deadline remains failed/interrupted without fixture cancellation (9241.2045ms)
+ℹ MONGO_FIXTURE_TIMING {"call":59,"accept":834,"data":837,"close":2086,"terminal":2176}
+ℹ MONGO_FIXTURE_TIMING {"call":58,"accept":784,"data":787,"close":2083,"terminal":2166}
+ℹ MONGO_FIXTURE_TIMING {"call":59,"accept":757,"data":760,"close":2091,"terminal":2192}
+ℹ MONGO_FIXTURE_TIMING {"call":58,"accept":784,"data":787,"close":2093,"terminal":2180}
+✔ Mongo cancellation stops its worker sockets without cancelling another project (738.4393ms)
+✔ native script cancellation propagates to Mongo and preserves interrupted evidence (1633.2175ms)
+✔ HTTP plan cancellation persists interrupted Mongo evidence without sending the request (2347.4312ms)
+✔ frozen credential-free database provenance stays inert across directory generations, owner export, restore and restart (5622.0226ms)
+✔ database source refuses ambiguous bindings, credentials and unsupported shapes atomically (12.113ms)
+✔ database provenance readback requires exact mapped references and all source semantics (0.7723ms)
+✔ declared native findone becomes a bounded readonly Mongo query and retains no source connection details (26.9606ms)
+✔ Mongo task conversion rejects executable commands, forged shapes and ambiguous inputs atomically (6.1187ms)
+✔ Mongo document fields preserve Extended JSON while null assigns null without path traversal (0.5192ms)
+✔ enabled database console output does not silently omit falsey scalar and empty-document results (3118.8835ms)
+✔ native Redis JSON-object queries become explicit readonly commands without retaining credentials (31.5083ms)
+✔ unsupported Redis methods, command injection, malformed parameters and forged source shape reject atomically (3.6987ms)
+✔ Redis scalar task pipelines preserve scope and HTTP preparation without parsing JSON-looking values (1665.2062ms)
+✔ native Redis scalar extraction never indexes a string through retained path metadata (0.981ms)
+✔ native SET imports inert intent and every ordinary runPlan entrypoint denies before effects (4.9084ms)
+✔ active native SSH imports only an effective default requirement, not secrets or file paths (28.3852ms)
+✔ missing SSH and incompatible source policies reject without treating the marker as authorization (1.5894ms)
+✔ current catalog changes reject old direct grants by imported ID and by session UUID before connecting (1.1273ms)
+✔ revocation while current source is loading cannot start a database query (0.5671ms)
+✔ HTTP uses the current source requirement even when a task references the old session UUID (3165.2228ms)
+✔ completed query results are discarded if the source policy changes during execution (183.3409ms)
+✔ completed query discards results when final policy check is resolver-error (174.0581ms)
+✔ completed query discards results when final policy check is cancelled (169.8193ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16779.2743

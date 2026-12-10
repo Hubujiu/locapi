@@ -1,0 +1,45 @@
+{
+  "run": 44284284067,
+  "head": "d89cc05ca368a157c169615731c587f40d6bafba",
+  "rawLogZipSHA256": "bf5995cacad33551de871826280e3b1e577cfd19f347e105b10b764cd5af5e2c",
+  "jobs": {
+    "0_real-service (sqlserver).txt": {
+      "checkout": [
+        "d89cc05ca368a157c169615731c587f40d6bafba"
+      ],
+      "rawSha256": "a8d3ad468125ffd4f4de4e92eca2ad50b4c5cb27f2e9889957653685af286c44",
+      "lines": [
+        [
+          195,
+          "2026-11-18T10:20:01.1336508Z SQLSERVER_NATIVE_CONTROL_PASS verified-TLS/restricted-permissions"
+        ],
+        [
+          196,
+          "2026-11-18T10:20:03.8426413Z SQLSERVER_REAL_READ_GATE_PASS real-service/prepared-positive/read-write-no-query-dispatch"
+        ]
+      ]
+    },
+    "1_real-service (oracle).txt": {
+      "checkout": [
+        "d89cc05ca368a157c169615731c587f40d6bafba"
+      ],
+      "rawSha256": "f3e7fff3ec4483e9075cc1618210bd3858974b67fb3c20be7231e4886acfd2ce",
+      "lines": [
+        [
+          371,
+          "2026-11-18T10:21:09.5179229Z ORACLE_NATIVE_CONTROL_PASS native-TCPS/exact-NUMBER"
+        ],
+        [
+          372,
+          "2026-11-18T10:21:10.5946329Z ORACLE_REAL_READ_GATE_PASS verified-TCPS/exact-NUMBER/project-grant/revocation/DN-rejection"
+        ]
+      ]
+    }
+  },
+  "currentWorktreeOriginalArtifacts": {
+    "dist/apipost-db-followup-2026-12-02": false,
+    "test-results/enterprise-vendor-mx65ip2a/windows-vendor-database-evidence.zip": true,
+    "ssh-compare-ui.log": false,
+    "ssh-compare-wire.jsonl": false
+  }
+}

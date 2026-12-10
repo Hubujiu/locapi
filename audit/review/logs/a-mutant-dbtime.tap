@@ -1,0 +1,28 @@
+✖ declarative database operations share exactly ten seconds within each phase (10.3926ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 581.6084
+
+✖ failing tests:
+
+test at tests\database-operation-limits.test.mjs:57:1
+✖ declarative database operations share exactly ten seconds within each phase (10.3926ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'passed' !== 'failed'
+  
+      at TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/database-operation-limits.test.mjs:99:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'passed',
+    expected: 'failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: projection keeps individual occurrences and lexically distinct plus and blank fields
+ok 1 - projection keeps individual occurrences and lexically distinct plus and blank fields
+  ---
+  duration_ms: 1.6539
+  type: 'test'
+  ...
+# Subtest: ambiguous syntax and imported schemas are not editable
+ok 2 - ambiguous syntax and imported schemas are not editable
+  ---
+  duration_ms: 3.7839
+  type: 'test'
+  ...
+# Subtest: existing runtime and cURL get one literal edit; table keys and inheritance stay independent
+ok 3 - existing runtime and cURL get one literal edit; table keys and inheritance stay independent
+  ---
+  duration_ms: 2.0367
+  type: 'test'
+  ...
+# Subtest: literal blank equality only changes empty tokens and preserves spelling through cURL
+ok 4 - literal blank equality only changes empty tokens and preserves spelling through cURL
+  ---
+  duration_ms: 0.523
+  type: 'test'
+  ...
+# Subtest: editing the address expires disabled query rows for the previous address
+ok 5 - editing the address expires disabled query rows for the previous address
+  ---
+  duration_ms: 0.2066
+  type: 'test'
+  ...
+# Subtest: invalid lexical draft never overwrites canonical data, remains linked across reorder, and can clear
+ok 6 - invalid lexical draft never overwrites canonical data, remains linked across reorder, and can clear
+  ---
+  duration_ms: 1.9611
+  type: 'test'
+  ...
+# Subtest: native/imported, GraphQL and SDK requests never acquire an ordinary wait
+ok 7 - native/imported, GraphQL and SDK requests never acquire an ordinary wait
+  ---
+  duration_ms: 0.6951
+  type: 'test'
+  ...
+# Subtest: ordinary draft addition is genuine, exact and bounded
+ok 8 - ordinary draft addition is genuine, exact and bounded
+  ---
+  duration_ms: 0.2514
+  type: 'test'
+  ...
+# Subtest: versioned waits survive definition normalization and validate all rows and ranges
+ok 9 - versioned waits survive definition normalization and validate all rows and ranges
+  ---
+  duration_ms: 5.6131
+  type: 'test'
+  ...
+# Subtest: complete new ordinary list is admitted before preceding DB or execution can start
+ok 10 - complete new ordinary list is admitted before preceding DB or execution can start
+  ---
+  duration_ms: 1.6473
+  type: 'test'
+  ...
+# Subtest: ordinary Wait is serial before scripts, disabled Wait skips, and wire never receives it
+ok 11 - ordinary Wait is serial before scripts, disabled Wait skips, and wire never receives it
+  ---
+  duration_ms: 492.3848
+  type: 'test'
+  ...
+# Subtest: abort or pre-dispatch deadline during Wait prevents remaining operations, script and wire
+ok 12 - abort or pre-dispatch deadline during Wait prevents remaining operations, script and wire
+  ---
+  duration_ms: 103.2892
+  type: 'test'
+  ...
+# Subtest: expired dynamic nodes and a cancelled running transform never start later transforms
+ok 13 - expired dynamic nodes and a cancelled running transform never start later transforms
+  ---
+  duration_ms: 7.5407
+  type: 'test'
+  ...
+# Subtest: ordinary Wait plus imported dynamic compatibility template rejects before DB or wire
+ok 14 - ordinary Wait plus imported dynamic compatibility template rejects before DB or wire
+  ---
+  duration_ms: 0.4533
+  type: 'test'
+  ...
+# Subtest: unmarked ordinary Wait is retained for read and backup but has no execution admission
+ok 15 - unmarked ordinary Wait is retained for read and backup but has no execution admission
+  ---
+  duration_ms: 0.509
+  type: 'test'
+  ...
+# Subtest: Wait admission reads no linear request, phase, row, or marker hooks
+ok 16 - Wait admission reads no linear request, phase, row, or marker hooks
+  ---
+  duration_ms: 0.9907
+  type: 'test'
+  ...
+# Subtest: unsupported surfaces fail closed rather than dropping enabled or disabled Wait
+ok 17 - unsupported surfaces fail closed rather than dropping enabled or disabled Wait
+  ---
+  duration_ms: 2.4043
+  type: 'test'
+  ...
+# Subtest: owner manual API executes one loopback request only for a valid explicit dispatch
+ok 18 - owner manual API executes one loopback request only for a valid explicit dispatch
+  ---
+  duration_ms: 512.9039
+  type: 'test'
+  ...
+# Subtest: insert after the selection-end line without splitting its token or deleting earlier text
+ok 19 - insert after the selection-end line without splitting its token or deleting earlier text
+  ---
+  duration_ms: 1.1268
+  type: 'test'
+  ...
+# Subtest: literal rows preserve occurrences and exact fragment, including all off then restore
+ok 20 - literal rows preserve occurrences and exact fragment, including all off then restore
+  ---
+  duration_ms: 3.8852
+  type: 'test'
+  ...
+# Subtest: malformed, ambiguous, foreign and inadmissible state never validates
+ok 21 - malformed, ambiguous, foreign and inadmissible state never validates
+  ---
+  duration_ms: 5.7645
+  type: 'test'
+  ...
+# Subtest: restart and complete backup restore private state through the transactional ignored file
+ok 22 - restart and complete backup restore private state through the transactional ignored file
+  ---
+  duration_ms: 374.5546
+  type: 'test'
+  ...
+# Subtest: normal writer omission preserves unchanged URL, but URL change then ABA never restores dormant data
+ok 23 - normal writer omission preserves unchanged URL, but URL change then ABA never restores dormant data
+  ---
+  duration_ms: 424.302
+  type: 'test'
+  ...
+# Subtest: out-of-process request file change and ABA cannot revive its stale witness
+ok 24 - out-of-process request file change and ABA cannot revive its stale witness
+  ---
+  duration_ms: 186.5663
+  type: 'test'
+  ...
+# Subtest: interrupted journal reconciles both active URL and its matching private rows
+ok 25 - interrupted journal reconciles both active URL and its matching private rows
+  ---
+  duration_ms: 160.7121
+  type: 'test'
+  ...
+# Subtest: runtime, cURL, definitions, history and MCP disclose only canonical active request
+ok 26 - runtime, cURL, definitions, history and MCP disclose only canonical active request
+  ---
+  duration_ms: 222.2857
+  type: 'test'
+  ...
+# Subtest: an intentional bad sidecar or activity write cannot alter committed owner state
+ok 27 - an intentional bad sidecar or activity write cannot alter committed owner state
+  ---
+  duration_ms: 208.2991
+  type: 'test'
+  ...
+# Subtest: explicit owner backup route retains exact state; physical state metadata cannot live in tracked manifest
+ok 28 - explicit owner backup route retains exact state; physical state metadata cannot live in tracked manifest
+  ---
+  duration_ms: 278.2555
+  type: 'test'
+  ...
+# Subtest: normal identical request regeneration and same-byte journal recovery preserve the sidecar
+ok 29 - normal identical request regeneration and same-byte journal recovery preserve the sidecar
+  ---
+  duration_ms: 210.0631
+  type: 'test'
+  ...
+# Subtest: Store rejects a proxy before inspecting the added editor properties
+ok 30 - Store rejects a proxy before inspecting the added editor properties
+  ---
+  duration_ms: 116.2287
+  type: 'test'
+  ...
+# Subtest: missing or malformed private sidecar leaves canonical reads, config and activity available without erasure
+ok 31 - missing or malformed private sidecar leaves canonical reads, config and activity available without erasure
+  ---
+  duration_ms: 528.1798
+  type: 'test'
+  ...
+# Subtest: a committed canonical journal rolls forward while preserving an invalid private file and marker
+ok 32 - a committed canonical journal rolls forward while preserving an invalid private file and marker
+  ---
+  duration_ms: 172.216
+  type: 'test'
+  ...
+# Subtest: degraded owner reads diagnose without disclosing private bytes; incomplete backups are refused
+ok 33 - degraded owner reads diagnose without disclosing private bytes; incomplete backups are refused
+  ---
+  duration_ms: 279.3093
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3987.0128

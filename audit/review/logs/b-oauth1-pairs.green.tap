@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: OAuth1 explicit policy HMAC-SHA1 signs actual header, query and form bytes independently
+ok 1 - OAuth1 explicit policy HMAC-SHA1 signs actual header, query and form bytes independently
+  ---
+  duration_ms: 7.1015
+  type: 'test'
+  ...
+# Subtest: OAuth1 explicit policy HMAC-SHA256 signs actual header, query and form bytes independently
+ok 2 - OAuth1 explicit policy HMAC-SHA256 signs actual header, query and form bytes independently
+  ---
+  duration_ms: 3.1759
+  type: 'test'
+  ...
+# Subtest: OAuth1 explicit policy RSA-SHA1 signs actual header, query and form bytes independently
+ok 3 - OAuth1 explicit policy RSA-SHA1 signs actual header, query and form bytes independently
+  ---
+  duration_ms: 17.5057
+  type: 'test'
+  ...
+# Subtest: OAuth1 empty core parameters are visible in query/form, omitted when disabled, and ambiguous header empties reject
+ok 4 - OAuth1 empty core parameters are visible in query/form, omitted when disabled, and ambiguous header empties reject
+  ---
+  duration_ms: 1.3708
+  type: 'test'
+  ...
+# Subtest: OAuth1 explicit raw header permits unambiguous ASCII only while encoded header preserves Unicode
+ok 5 - OAuth1 explicit raw header permits unambiguous ASCII only while encoded header preserves Unicode
+  ---
+  duration_ms: 1.1434
+  type: 'test'
+  ...
+# Subtest: OAuth1 policy keeps collision, body-mode, multipart, key and post-append size failures closed
+ok 6 - OAuth1 policy keeps collision, body-mode, multipart, key and post-append size failures closed
+  ---
+  duration_ms: 62.9944
+  type: 'test'
+  ...
+# Subtest: OAuth1 legacy header and new absent-policy request outputs are identical, including Host and IPv6
+ok 7 - OAuth1 legacy header and new absent-policy request outputs are identical, including Host and IPv6
+  ---
+  duration_ms: 0.9031
+  type: 'test'
+  ...
+# Subtest: OAuth1 generated nonce remains cryptographic and each execution signs independently
+ok 8 - OAuth1 generated nonce remains cryptographic and each execution signs independently
+  ---
+  duration_ms: 1.641
+  type: 'test'
+  ...
+# Subtest: OAuth1 independent verifier rejects altered payloads, missing fields and unparsed header material
+ok 9 - OAuth1 independent verifier rejects altered payloads, missing fields and unparsed header material
+  ---
+  duration_ms: 2.1927
+  type: 'test'
+  ...
+# Subtest: OAuth1 counts ordinary decoded query and form pairs together at the 10000-pair boundary
+ok 10 - OAuth1 counts ordinary decoded query and form pairs together at the 10000-pair boundary
+  ---
+  duration_ms: 21.8473
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 224.3565

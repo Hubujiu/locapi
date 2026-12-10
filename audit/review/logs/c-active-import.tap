@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: source definitions are explicit bounded data and unsupported policies fail closed
+ok 1 - source definitions are explicit bounded data and unsupported policies fail closed
+  ---
+  duration_ms: 2.3396
+  type: 'test'
+  ...
+# Subtest: real fetch sync persists stable IDs; restart and inactive projects cannot run
+ok 2 - real fetch sync persists stable IDs; restart and inactive projects cannot run
+  ---
+  duration_ms: 560.7019
+  type: 'test'
+  ...
+# Subtest: scheduled imports use current project only and reopening resets the interval
+ok 3 - scheduled imports use current project only and reopening resets the interval
+  ---
+  duration_ms: 596.8144
+  type: 'test'
+  ...
+# Subtest: invalid remote documents and missing folders preserve existing project data
+ok 4 - invalid remote documents and missing folders preserve existing project data
+  ---
+  duration_ms: 656.9804
+  type: 'test'
+  ...
+# Subtest: switching aborts an in-flight request and stale responses cannot import
+ok 5 - switching aborts an in-flight request and stale responses cannot import
+  ---
+  duration_ms: 278.5723
+  type: 'test'
+  ...
+# Subtest: disabled or edited definitions reject a response already in flight
+ok 6 - disabled or edited definitions reject a response already in flight
+  ---
+  duration_ms: 323.4789
+  type: 'test'
+  ...
+# Subtest: cancellation while waiting for the save queue prevents a new disk commit
+ok 7 - cancellation while waiting for the save queue prevents a new disk commit
+  ---
+  duration_ms: 292.0422
+  type: 'test'
+  ...
+# Subtest: public HTTP API completes YAML import, backup roundtrip, explicit reactivation and isolation
+ok 8 - public HTTP API completes YAML import, backup roundtrip, explicit reactivation and isolation
+  ---
+  duration_ms: 1435.3583
+  type: 'test'
+  ...
+# Subtest: uncertain save acknowledgement stops scheduling without retrying or claiming rollback
+ok 9 - uncertain save acknowledgement stops scheduling without retrying or claiming rollback
+  ---
+  duration_ms: 284.5635
+  type: 'test'
+  ...
+# Subtest: stale scheduler read failure cannot deactivate a newer project session
+ok 10 - stale scheduler read failure cannot deactivate a newer project session
+  ---
+  duration_ms: 381.1499
+  type: 'test'
+  ...
+# Subtest: scheduler failures stop only their own activation, including same-project reactivation
+ok 11 - scheduler failures stop only their own activation, including same-project reactivation
+  ---
+  duration_ms: 228.5346
+  type: 'test'
+  ...
+# Subtest: source authentication is activation-scoped, validated before network, and never saved
+ok 12 - source authentication is activation-scoped, validated before network, and never saved
+  ---
+  duration_ms: 574.9191
+  type: 'test'
+  ...
+# Subtest: authenticated source API uses real Basic/Bearer/API-key HTTP and forgets credentials on config edits and restore
+ok 13 - authenticated source API uses real Basic/Bearer/API-key HTTP and forgets credentials on config edits and restore
+  ---
+  duration_ms: 1480.1701
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8149.4406

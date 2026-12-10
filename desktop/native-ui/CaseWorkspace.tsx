@@ -136,7 +136,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
     expanded = signal<Record<string, boolean>>({}),
     urls = signal<string[]>([]),
     paneWidth = signal(0),
-    compact = () => paneWidth() < 610,
+    compact = () => paneWidth() < 680,
     empty = () => !cases().length && !folders().length;
   const selected = () =>
       cases().filter((v) => session.selection().includes(v.id)),

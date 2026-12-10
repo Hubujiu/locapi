@@ -1,0 +1,36 @@
+TAP version 13
+# Subtest: newly created plans default to original strict-200 while existing legacy policy remains unchanged
+not ok 1 - newly created plans default to original strict-200 while existing legacy policy remains unchanged
+  ---
+  duration_ms: 2.6961
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\plan-version.test.mjs:48:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'assertions'
+    - 'strict200'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'strict200'
+  actual: 'assertions'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/plan-version.test.mjs:50:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 511.9572

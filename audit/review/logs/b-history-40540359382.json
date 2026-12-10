@@ -1,0 +1,159 @@
+{
+  "id": 40540359382,
+  "head_sha": "ac9b66ae69129e12d23af4c6c839fea7d4c8ff7f",
+  "conclusion": "failure",
+  "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382",
+  "event": "pull_request",
+  "jobs": [
+    {
+      "id": 122316774152,
+      "name": "source-format",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316774152"
+    },
+    {
+      "id": 122316774712,
+      "name": "core (ubuntu-latest, shard 1/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316774712"
+    },
+    {
+      "id": 122316774743,
+      "name": "quickjs-reproducible",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316774743"
+    },
+    {
+      "id": 122316774807,
+      "name": "database-integration",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316774807"
+    },
+    {
+      "id": 122316774812,
+      "name": "core (macos-latest, shard 1/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316774812"
+    },
+    {
+      "id": 122316774824,
+      "name": "core (ubuntu-latest, shard 3/4)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316774824",
+      "witnesses": [
+        "2026-10-27T16:23:05.0083009Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)",
+        "2026-10-27T16:23:06.7690239Z [command]/usr/bin/git log -1 --format=%H",
+        "2026-10-27T16:23:37.2543117Z ✖ preserved graph and independent HTTP flow survive two native directory generations without source mutation (27.653499ms)",
+        "2026-10-27T16:23:37.3282697Z ✖ directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart (78.022601ms)",
+        "2026-10-27T16:23:37.4000347Z ✖ directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart (57.910549ms)",
+        "2026-10-27T16:24:06.6255912Z ℹ fail 3",
+        "2026-10-27T16:24:06.6266560Z ✖ preserved graph and independent HTTP flow survive two native directory generations without source mutation (27.653499ms)",
+        "2026-10-27T16:24:06.6272760Z ✖ directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart (78.022601ms)",
+        "2026-10-27T16:24:06.6277534Z ✖ directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart (57.910549ms)"
+      ]
+    },
+    {
+      "id": 122316774864,
+      "name": "core (windows-latest, shard 1/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316774864"
+    },
+    {
+      "id": 122316774932,
+      "name": "core (ubuntu-latest, shard 2/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316774932"
+    },
+    {
+      "id": 122316775052,
+      "name": "core (macos-latest, shard 2/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775052"
+    },
+    {
+      "id": 122316775053,
+      "name": "core (macos-latest, shard 3/4)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775053",
+      "witnesses": [
+        "2026-10-27T16:23:05.5916250Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)",
+        "2026-10-27T16:23:07.9891420Z [command]/opt/homebrew/bin/git log -1 --format=%H",
+        "2026-10-27T16:23:39.7310840Z ✖ preserved graph and independent HTTP flow survive two native directory generations without source mutation (26.033334ms)",
+        "2026-10-27T16:23:39.8548440Z ✖ directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart (125.810167ms)",
+        "2026-10-27T16:23:39.9318950Z ✖ directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart (68.258042ms)",
+        "2026-10-27T16:24:11.3915790Z ℹ fail 3",
+        "2026-10-27T16:24:11.3926630Z ✖ preserved graph and independent HTTP flow survive two native directory generations without source mutation (26.033334ms)",
+        "2026-10-27T16:24:11.3935300Z ✖ directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart (125.810167ms)",
+        "2026-10-27T16:24:11.3943820Z ✖ directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart (68.258042ms)"
+      ]
+    },
+    {
+      "id": 122316775177,
+      "name": "desktop (ubuntu-22.04)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775177"
+    },
+    {
+      "id": 122316775212,
+      "name": "core (windows-latest, shard 2/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775212"
+    },
+    {
+      "id": 122316775235,
+      "name": "browser",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775235"
+    },
+    {
+      "id": 122316775408,
+      "name": "core (ubuntu-latest, shard 4/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775408"
+    },
+    {
+      "id": 122316775412,
+      "name": "core (windows-latest, shard 4/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775412"
+    },
+    {
+      "id": 122316775427,
+      "name": "desktop (windows-latest)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775427"
+    },
+    {
+      "id": 122316775493,
+      "name": "core (windows-latest, shard 3/4)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775493",
+      "witnesses": [
+        "2026-10-27T16:23:05.4438476Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)",
+        "2026-10-27T16:24:36.4092983Z ✖ preserved graph and independent HTTP flow survive two native directory generations without source mutation (34.6053ms)",
+        "2026-10-27T16:24:36.7295555Z ✖ directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart (323.669ms)",
+        "2026-10-27T16:24:37.1126748Z ✖ directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart (370.3503ms)",
+        "2026-10-27T16:25:22.6986862Z ℹ fail 3",
+        "2026-10-27T16:25:22.7004328Z ✖ preserved graph and independent HTTP flow survive two native directory generations without source mutation (34.6053ms)",
+        "2026-10-27T16:25:22.7016358Z ✖ directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart (323.669ms)",
+        "2026-10-27T16:25:22.7026365Z ✖ directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart (370.3503ms)"
+      ]
+    },
+    {
+      "id": 122316775519,
+      "name": "core (macos-latest, shard 4/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775519"
+    },
+    {
+      "id": 122316775853,
+      "name": "desktop (macos-latest)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40540359382/job/122316775853",
+      "witnesses": [
+        "2026-10-27T16:23:08.6927770Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)",
+        "2026-10-27T16:23:12.8773770Z [command]/opt/homebrew/bin/git log -1 --format=%H"
+      ]
+    }
+  ]
+}

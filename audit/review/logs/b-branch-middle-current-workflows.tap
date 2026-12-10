@@ -1,0 +1,1526 @@
+TAP version 13
+# Subtest: gRPC repeat-until four call types consume independent responses through owner, SDK HTTP/stdio, CLI and restore
+ok 1 - gRPC repeat-until four call types consume independent responses through owner, SDK HTTP/stdio, CLI and restore
+  ---
+  duration_ms: 3850.0479
+  type: 'test'
+  ...
+# Subtest: nested gRPC required metadata is checked before an earlier HTTP step; concurrent credentials never persist
+ok 2 - nested gRPC required metadata is checked before an earlier HTTP step; concurrent credentials never persist
+  ---
+  duration_ms: 1104.8345
+  type: 'test'
+  ...
+# (node:31508) [DEP0123] DeprecationWarning: Setting the TLS ServerName to an IP address is not permitted by RFC 6066. This will be ignored in a future version.
+# (Use `node --trace-deprecation ...` to show where the warning was created)
+# Subtest: gRPC repeat-until CA and mutual TLS remain mandatory and temporary
+ok 3 - gRPC repeat-until CA and mutual TLS remain mandatory and temporary
+  ---
+  duration_ms: 633.4311
+  type: 'test'
+  ...
+# Subtest: gRPC repeat-until second call cancellation or external deadline prevents later HTTP and occurrences
+    # Subtest: owner-cancel
+    ok 1 - owner-cancel
+      ---
+      duration_ms: 329.7448
+      type: 'test'
+      ...
+    # Subtest: deadline
+    ok 2 - deadline
+      ---
+      duration_ms: 296.1251
+      type: 'test'
+      ...
+    1..2
+ok 4 - gRPC repeat-until second call cancellation or external deadline prevents later HTTP and occurrences
+  ---
+  duration_ms: 626.5435
+  type: 'test'
+  ...
+# Subtest: gRPC repeat-until nonzero statuses and bounded response overflow never masquerade as successful extraction
+    # Subtest: Fail
+    ok 1 - Fail
+      ---
+      duration_ms: 343.2107
+      type: 'test'
+      ...
+    # Subtest: Overflow
+    ok 2 - Overflow
+      ---
+      duration_ms: 359.8742
+      type: 'test'
+      ...
+    1..2
+ok 5 - gRPC repeat-until nonzero statuses and bounded response overflow never masquerade as successful extraction
+  ---
+  duration_ms: 703.7081
+  type: 'test'
+  ...
+# Subtest: completed gRPC repeat-until is not replayed after genuine journal uncertainty or generic append failure
+    # Subtest: generic
+    ok 1 - generic
+      ---
+      duration_ms: 288.8163
+      type: 'test'
+      ...
+    # Subtest: unknown
+    ok 2 - unknown
+      ---
+      duration_ms: 393.9261
+      type: 'test'
+      ...
+    1..2
+ok 6 - completed gRPC repeat-until is not replayed after genuine journal uncertainty or generic append failure
+  ---
+  duration_ms: 683.3147
+  type: 'test'
+  ...
+# Subtest: gRPC repeat-until freezes virtual proto bundles and descriptor schemas, not live definitions
+    # Subtest: bundle
+    ok 1 - bundle
+      ---
+      duration_ms: 776.7306
+      type: 'test'
+      ...
+    # Subtest: descriptor
+    ok 2 - descriptor
+      ---
+      duration_ms: 725.4286
+      type: 'test'
+      ...
+    1..2
+ok 7 - gRPC repeat-until freezes virtual proto bundles and descriptor schemas, not live definitions
+  ---
+  duration_ms: 1502.8352
+  type: 'test'
+  ...
+# Subtest: gRPC repeat-until native deadline and atomic failed extraction retain prior variables
+    # Subtest: native-deadline
+    ok 1 - native-deadline
+      ---
+      duration_ms: 581.8222
+      type: 'test'
+      ...
+    # Subtest: atomic-extraction
+    ok 2 - atomic-extraction
+      ---
+      duration_ms: 387.5487
+      type: 'test'
+      ...
+    1..2
+ok 8 - gRPC repeat-until native deadline and atomic failed extraction retain prior variables
+  ---
+  duration_ms: 970.1352
+  type: 'test'
+  ...
+# Subtest: gRPC repeat-until rejects bounded message and temporary metadata excess before transport
+ok 9 - gRPC repeat-until rejects bounded message and temporary metadata excess before transport
+  ---
+  duration_ms: 360.2484
+  type: 'test'
+  ...
+# Subtest: two-by-two nested gRPC repeat-untils retain ordered path identities and independent calls
+ok 10 - two-by-two nested gRPC repeat-untils retain ordered path identities and independent calls
+  ---
+  duration_ms: 457.6067
+  type: 'test'
+  ...
+# Subtest: real unary/server/client/bidi until decisions await terminal completion and complete messages
+    # Subtest: Unary
+    ok 1 - Unary
+      ---
+      duration_ms: 360.9231
+      type: 'test'
+      ...
+    # Subtest: Watch
+    ok 2 - Watch
+      ---
+      duration_ms: 376.855
+      type: 'test'
+      ...
+    # Subtest: Collect
+    ok 3 - Collect
+      ---
+      duration_ms: 394.6323
+      type: 'test'
+      ...
+    # Subtest: Chat
+    ok 4 - Chat
+      ---
+      duration_ms: 356.6594
+      type: 'test'
+      ...
+    1..4
+ok 11 - real unary/server/client/bidi until decisions await terminal completion and complete messages
+  ---
+  duration_ms: 1490.3076
+  type: 'test'
+  ...
+# Subtest: until false IF still preflights gRPC executor and credentials before HTTP, disabled leaf does not
+ok 12 - until false IF still preflights gRPC executor and credentials before HTTP, disabled leaf does not
+  ---
+  duration_ms: 401.8527
+  type: 'test'
+  ...
+# Subtest: until real gRPC environment/global extraction is atomic and visible to tail conditions
+    # Subtest: valid
+    ok 1 - valid
+      ---
+      duration_ms: 214.2236
+      type: 'test'
+      ...
+    # Subtest: invalid
+    ok 2 - invalid
+      ---
+      duration_ms: 261.3584
+      type: 'test'
+      ...
+    1..2
+ok 13 - until real gRPC environment/global extraction is atomic and visible to tail conditions
+  ---
+  duration_ms: 476.5431
+  type: 'test'
+  ...
+# Subtest: until synthetic unknown scope acknowledgement after real RPC prevents body tail, decision, delay and replay
+    # Subtest: continue
+    ok 1 - continue
+      ---
+      duration_ms: 194.9439
+      type: 'test'
+      ...
+    # Subtest: stop
+    ok 2 - stop
+      ---
+      duration_ms: 201.3195
+      type: 'test'
+      ...
+    1..2
+ok 14 - until synthetic unknown scope acknowledgement after real RPC prevents body tail, decision, delay and replay
+  ---
+  duration_ms: 396.7754
+  type: 'test'
+  ...
+# Subtest: until real expected nonzero status permits message-root extraction; unexpected status respects stop/continue
+    # Subtest: 0/continue
+    ok 1 - 0/continue
+      ---
+      duration_ms: 305.3984
+      type: 'test'
+      ...
+    # Subtest: 0/stop
+    ok 2 - 0/stop
+      ---
+      duration_ms: 304.8595
+      type: 'test'
+      ...
+    # Subtest: 7/continue
+    ok 3 - 7/continue
+      ---
+      duration_ms: 329.3571
+      type: 'test'
+      ...
+    # Subtest: 7/stop
+    ok 4 - 7/stop
+      ---
+      duration_ms: 319.2328
+      type: 'test'
+      ...
+    1..4
+ok 15 - until real expected nonzero status permits message-root extraction; unexpected status respects stop/continue
+  ---
+  duration_ms: 1259.6767
+  type: 'test'
+  ...
+# Subtest: gRPC until remains excluded from staged load and native linear execution without dispatch
+ok 16 - gRPC until remains excluded from staged load and native linear execution without dispatch
+  ---
+  duration_ms: 212.9034
+  type: 'test'
+  ...
+# Subtest: until owner commits real gRPC environment/global extraction to Store before the tail condition
+ok 17 - until owner commits real gRPC environment/global extraction to Store before the tail condition
+  ---
+  duration_ms: 434.6444
+  type: 'test'
+  ...
+# Subtest: repeat-until Socket.IO v2/v4 websocket/polling/auto consume independent responses through owner, SDK HTTP/stdio, CLI and restore
+ok 18 - repeat-until Socket.IO v2/v4 websocket/polling/auto consume independent responses through owner, SDK HTTP/stdio, CLI and restore
+  ---
+  duration_ms: 6992.0587
+  type: 'test'
+  ...
+# Subtest: repeat-until Socket.IO second call cancellation or external deadline prevents later HTTP and occurrences
+    # Subtest: owner-cancel
+    ok 1 - owner-cancel
+      ---
+      duration_ms: 450.9863
+      type: 'test'
+      ...
+    # Subtest: deadline
+    ok 2 - deadline
+      ---
+      duration_ms: 501.9045
+      type: 'test'
+      ...
+    1..2
+ok 19 - repeat-until Socket.IO second call cancellation or external deadline prevents later HTTP and occurrences
+  ---
+  duration_ms: 953.5154
+  type: 'test'
+  ...
+# Subtest: completed repeat-until Socket.IO is not replayed after genuine journal uncertainty or generic append failure
+    # Subtest: generic
+    ok 1 - generic
+      ---
+      duration_ms: 300.1111
+      type: 'test'
+      ...
+    # Subtest: unknown
+    ok 2 - unknown
+      ---
+      duration_ms: 362.6476
+      type: 'test'
+      ...
+    1..2
+ok 20 - completed repeat-until Socket.IO is not replayed after genuine journal uncertainty or generic append failure
+  ---
+  duration_ms: 663.3823
+  type: 'test'
+  ...
+# Subtest: false repeat-until Socket.IO preflights independent executor and credentials before HTTP, disabled descendants require neither
+ok 21 - false repeat-until Socket.IO preflights independent executor and credentials before HTTP, disabled descendants require neither
+  ---
+  duration_ms: 592.093
+  type: 'test'
+  ...
+# Subtest: repeat-until Socket.IO uncertain scope commit retains ACK evidence and fail-stops without replay for instance and code
+    # Subtest: instance
+    ok 1 - instance
+      ---
+      duration_ms: 200.1358
+      type: 'test'
+      ...
+    # Subtest: code
+    ok 2 - code
+      ---
+      duration_ms: 195.9205
+      type: 'test'
+      ...
+    1..2
+ok 22 - repeat-until Socket.IO uncertain scope commit retains ACK evidence and fail-stops without replay for instance and code
+  ---
+  duration_ms: 396.7741
+  type: 'test'
+  ...
+# Subtest: repeat-until Socket.IO retains no-script contract and unknown scope fails before any network
+ok 23 - repeat-until Socket.IO retains no-script contract and unknown scope fails before any network
+  ---
+  duration_ms: 215.5386
+  type: 'test'
+  ...
+# Subtest: active HTTP-only IF fail-stops non-repeat-until Socket.IO sibling on unknown commit
+ok 24 - active HTTP-only IF fail-stops non-repeat-until Socket.IO sibling on unknown commit
+  ---
+  duration_ms: 279.1659
+  type: 'test'
+  ...
+# Subtest: repeat-until Socket.IO condition with an unknown scope is rejected statically
+ok 25 - repeat-until Socket.IO condition with an unknown scope is rejected statically
+  ---
+  duration_ms: 203.5305
+  type: 'test'
+  ...
+# Subtest: until-only Socket.IO partial failures preserve prior extraction, cleanup and declared continuation
+    # Subtest: ack-timeout/stop
+    ok 1 - ack-timeout/stop
+      ---
+      duration_ms: 509.4807
+      type: 'test'
+      ...
+    # Subtest: ack-timeout/continue
+    ok 2 - ack-timeout/continue
+      ---
+      duration_ms: 441.0231
+      type: 'test'
+      ...
+    # Subtest: wait-timeout/stop
+    ok 3 - wait-timeout/stop
+      ---
+      duration_ms: 430.0846
+      type: 'test'
+      ...
+    # Subtest: wait-timeout/continue
+    ok 4 - wait-timeout/continue
+      ---
+      duration_ms: 466.0577
+      type: 'test'
+      ...
+    # Subtest: flow-deadline/stop
+    ok 5 - flow-deadline/stop
+      ---
+      duration_ms: 618.0181
+      type: 'test'
+      ...
+    # Subtest: flow-deadline/continue
+    ok 6 - flow-deadline/continue
+      ---
+      duration_ms: 624.4443
+      type: 'test'
+      ...
+    # Subtest: disconnect/stop
+    ok 7 - disconnect/stop
+      ---
+      duration_ms: 290.3529
+      type: 'test'
+      ...
+    # Subtest: disconnect/continue
+    ok 8 - disconnect/continue
+      ---
+      duration_ms: 312.9692
+      type: 'test'
+      ...
+    # Subtest: handshake-timeout/stop
+    ok 9 - handshake-timeout/stop
+      ---
+      duration_ms: 634.6612
+      type: 'test'
+      ...
+    # Subtest: handshake-timeout/continue
+    ok 10 - handshake-timeout/continue
+      ---
+      duration_ms: 604.5859
+      type: 'test'
+      ...
+    1..10
+ok 26 - until-only Socket.IO partial failures preserve prior extraction, cleanup and declared continuation
+  ---
+  duration_ms: 4934.015
+  type: 'test'
+  ...
+# Subtest: until-only Socket.IO preflights before HTTP and fail-stops uncertain commits without IF
+ok 27 - until-only Socket.IO preflights before HTTP and fail-stops uncertain commits without IF
+  ---
+  duration_ms: 222.8974
+  type: 'test'
+  ...
+# Subtest: until-only Socket.IO extraction and HTTP scripts commit before tail evaluation
+ok 28 - until-only Socket.IO extraction and HTTP scripts commit before tail evaluation
+  ---
+  duration_ms: 1748.0584
+  type: 'test'
+  ...
+# Subtest: until-only Socket.IO explicit failed status may extract bounded partial ACK evidence
+ok 29 - until-only Socket.IO explicit failed status may extract bounded partial ACK evidence
+  ---
+  duration_ms: 497.7927
+  type: 'test'
+  ...
+# Subtest: Socket.IO until remains excluded from staged load and native linear execution
+ok 30 - Socket.IO until remains excluded from staged load and native linear execution
+  ---
+  duration_ms: 287.6054
+  type: 'test'
+  ...
+# Subtest: until-only Socket.IO rejects a whole extraction batch without publishing earlier environment values
+ok 31 - until-only Socket.IO rejects a whole extraction batch without publishing earlier environment values
+  ---
+  duration_ms: 350.9409
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE owner, SDK HTTP/stdio and CLI use frozen snapshots across backup, restore and restart
+ok 32 - repeat-until SSE owner, SDK HTTP/stdio and CLI use frozen snapshots across backup, restore and restart
+  ---
+  duration_ms: 3037.7585
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE EOF, duration, event cap and stop/continue preserve extraction contracts
+    # Subtest: eof/false/stop
+    ok 1 - eof/false/stop
+      ---
+      duration_ms: 340.8395
+      type: 'test'
+      ...
+    # Subtest: eof/false/continue
+    ok 2 - eof/false/continue
+      ---
+      duration_ms: 787.6519
+      type: 'test'
+      ...
+    # Subtest: eof/true/stop
+    ok 3 - eof/true/stop
+      ---
+      duration_ms: 437.4871
+      type: 'test'
+      ...
+    # Subtest: eof/true/continue
+    ok 4 - eof/true/continue
+      ---
+      duration_ms: 455.8432
+      type: 'test'
+      ...
+    # Subtest: timeout/false/stop
+    ok 5 - timeout/false/stop
+      ---
+      duration_ms: 404.329
+      type: 'test'
+      ...
+    # Subtest: timeout/false/continue
+    ok 6 - timeout/false/continue
+      ---
+      duration_ms: 421.1821
+      type: 'test'
+      ...
+    # Subtest: timeout/true/stop
+    ok 7 - timeout/true/stop
+      ---
+      duration_ms: 373.3974
+      type: 'test'
+      ...
+    # Subtest: timeout/true/continue
+    ok 8 - timeout/true/continue
+      ---
+      duration_ms: 401.3737
+      type: 'test'
+      ...
+    # Subtest: limit/false/stop
+    ok 9 - limit/false/stop
+      ---
+      duration_ms: 286.3899
+      type: 'test'
+      ...
+    # Subtest: limit/false/continue
+    ok 10 - limit/false/continue
+      ---
+      duration_ms: 295.2132
+      type: 'test'
+      ...
+    # Subtest: limit/true/stop
+    ok 11 - limit/true/stop
+      ---
+      duration_ms: 353.0595
+      type: 'test'
+      ...
+    # Subtest: limit/true/continue
+    ok 12 - limit/true/continue
+      ---
+      duration_ms: 346.4964
+      type: 'test'
+      ...
+    1..12
+ok 33 - repeat-until SSE EOF, duration, event cap and stop/continue preserve extraction contracts
+  ---
+  duration_ms: 4905.8934
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE invalid extraction batches publish no stale or partial values
+ok 34 - repeat-until SSE invalid extraction batches publish no stale or partial values
+  ---
+  duration_ms: 337.3634
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE credentials and executor preflight precede all HTTP; credentials never persist
+ok 35 - repeat-until SSE credentials and executor preflight precede all HTTP; credentials never persist
+  ---
+  duration_ms: 494.8701
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE cancellation closes the live stream and suppresses tail and following HTTP
+ok 36 - repeat-until SSE cancellation closes the live stream and suppresses tail and following HTTP
+  ---
+  duration_ms: 283.6592
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE uncertain scope commit fails closed without publishing extraction or evaluating tail
+ok 37 - repeat-until SSE uncertain scope commit fails closed without publishing extraction or evaluating tail
+  ---
+  duration_ms: 195.5413
+  type: 'test'
+  ...
+# Subtest: completed repeat-until SSE evidence is never replayed after generic append failure or genuine post-journal uncertainty
+    # Subtest: generic
+    ok 1 - generic
+      ---
+      duration_ms: 286.7901
+      type: 'test'
+      ...
+    # Subtest: unknown
+    ok 2 - unknown
+      ---
+      duration_ms: 381.9727
+      type: 'test'
+      ...
+    1..2
+ok 38 - completed repeat-until SSE evidence is never replayed after generic append failure or genuine post-journal uncertainty
+  ---
+  duration_ms: 669.5239
+  type: 'test'
+  ...
+# Subtest: nested IF inside SSE until evaluates fresh evidence and preserves native/staged boundaries
+ok 39 - nested IF inside SSE until evaluates fresh evidence and preserves native/staged boundaries
+  ---
+  duration_ms: 444.113
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE failed second capture cannot overwrite last successful extraction or satisfy the tail
+    # Subtest: stop
+    ok 1 - stop
+      ---
+      duration_ms: 504.4673
+      type: 'test'
+      ...
+    # Subtest: continue
+    ok 2 - continue
+      ---
+      duration_ms: 449.1542
+      type: 'test'
+      ...
+    1..2
+ok 40 - repeat-until SSE failed second capture cannot overwrite last successful extraction or satisfy the tail
+  ---
+  duration_ms: 954.4787
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE POST deliberately repeats body effects without reusing Last-Event-ID
+ok 41 - repeat-until SSE POST deliberately repeats body effects without reusing Last-Event-ID
+  ---
+  duration_ms: 429.8764
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE bad handshake and disconnect fail capture without publishing values
+    # Subtest: unauthorized/stop
+    ok 1 - unauthorized/stop
+      ---
+      duration_ms: 335.2279
+      type: 'test'
+      ...
+    # Subtest: unauthorized/continue
+    ok 2 - unauthorized/continue
+      ---
+      duration_ms: 316.2879
+      type: 'test'
+      ...
+    # Subtest: wrong-content-type/stop
+    ok 3 - wrong-content-type/stop
+      ---
+      duration_ms: 277.1974
+      type: 'test'
+      ...
+    # Subtest: wrong-content-type/continue
+    ok 4 - wrong-content-type/continue
+      ---
+      duration_ms: 308.8193
+      type: 'test'
+      ...
+    # Subtest: disconnect/stop
+    ok 5 - disconnect/stop
+      ---
+      duration_ms: 340.5283
+      type: 'test'
+      ...
+    # Subtest: disconnect/continue
+    ok 6 - disconnect/continue
+      ---
+      duration_ms: 299.6307
+      type: 'test'
+      ...
+    1..6
+ok 42 - repeat-until SSE bad handshake and disconnect fail capture without publishing values
+  ---
+  duration_ms: 1879.0149
+  type: 'test'
+  ...
+# Subtest: repeat-until SSE empty and incomplete EOF complete without synthesizing an event
+    # Subtest: ""
+    ok 1 - ""
+      ---
+      duration_ms: 290.7709
+      type: 'test'
+      ...
+    # Subtest: "data: incomplete"
+    ok 2 - "data: incomplete"
+      ---
+      duration_ms: 324.4163
+      type: 'test'
+      ...
+    1..2
+ok 43 - repeat-until SSE empty and incomplete EOF complete without synthesizing an event
+  ---
+  duration_ms: 615.9026
+  type: 'test'
+  ...
+# Subtest: disabled repeat-until SSE leaves still reject malformed static capture options
+ok 44 - disabled repeat-until SSE leaves still reject malformed static capture options
+  ---
+  duration_ms: 245.0729
+  type: 'test'
+  ...
+# Subtest: TCP repeat-until owner, canonical SDK HTTP/stdio and CLI preserve frozen references and backup graph identities
+ok 45 - TCP repeat-until owner, canonical SDK HTTP/stdio and CLI preserve frozen references and backup graph identities
+  ---
+  duration_ms: 3539.0938
+  type: 'test'
+  ...
+# Subtest: second-iteration hanging TCP cancellation and explicit deadline prevent the next HTTP and release sockets
+    # Subtest: owner-cancel
+    ok 1 - owner-cancel
+      ---
+      duration_ms: 539.9873
+      type: 'test'
+      ...
+    # Subtest: deadline
+    ok 2 - deadline
+      ---
+      duration_ms: 414.2658
+      type: 'test'
+      ...
+    1..2
+ok 46 - second-iteration hanging TCP cancellation and explicit deadline prevent the next HTTP and release sockets
+  ---
+  duration_ms: 955.4165
+  type: 'test'
+  ...
+# Subtest: completed TCP repeat evidence is never replayed after generic append failure or genuine post-journal uncertainty
+    # Subtest: generic
+    ok 1 - generic
+      ---
+      duration_ms: 360.4989
+      type: 'test'
+      ...
+    # Subtest: unknown
+    ok 2 - unknown
+      ---
+      duration_ms: 425.232
+      type: 'test'
+      ...
+    # Subtest: delimiter-unknown
+    ok 3 - delimiter-unknown
+      ---
+      duration_ms: 416.8714
+      type: 'test'
+      ...
+    1..3
+ok 47 - completed TCP repeat evidence is never replayed after generic append failure or genuine post-journal uncertainty
+  ---
+  duration_ms: 1203.4743
+  type: 'test'
+  ...
+# Subtest: TCP repeat malformed wrappers, disabled invalid wire options and invalid credential identities fail before network
+ok 48 - TCP repeat malformed wrappers, disabled invalid wire options and invalid credential identities fail before network
+  ---
+  duration_ms: 463.5113
+  type: 'test'
+  ...
+# Subtest: WebSocket repeat-until owner, canonical SDK HTTP/stdio and CLI preserve frozen references and backup graph identities
+ok 49 - WebSocket repeat-until owner, canonical SDK HTTP/stdio and CLI preserve frozen references and backup graph identities
+  ---
+  duration_ms: 3934.8292
+  type: 'test'
+  ...
+# Subtest: second-iteration hanging WebSocket cancellation and explicit deadline prevent the next HTTP and release sockets
+    # Subtest: owner-cancel
+    ok 1 - owner-cancel
+      ---
+      duration_ms: 418.9086
+      type: 'test'
+      ...
+    # Subtest: deadline
+    ok 2 - deadline
+      ---
+      duration_ms: 369.3333
+      type: 'test'
+      ...
+    1..2
+ok 50 - second-iteration hanging WebSocket cancellation and explicit deadline prevent the next HTTP and release sockets
+  ---
+  duration_ms: 789.3674
+  type: 'test'
+  ...
+# Subtest: completed WebSocket repeat evidence is never replayed after generic append failure or genuine post-journal uncertainty
+    # Subtest: generic
+    ok 1 - generic
+      ---
+      duration_ms: 346.8393
+      type: 'test'
+      ...
+    # Subtest: unknown
+    ok 2 - unknown
+      ---
+      duration_ms: 412.3787
+      type: 'test'
+      ...
+    1..2
+ok 51 - completed WebSocket repeat evidence is never replayed after generic append failure or genuine post-journal uncertainty
+  ---
+  duration_ms: 760.2413
+  type: 'test'
+  ...
+# Subtest: WebSocket until reuses leaf credentials on fresh connections without persisting or caching secrets
+ok 52 - WebSocket until reuses leaf credentials on fresh connections without persisting or caching secrets
+  ---
+  duration_ms: 773.6369
+  type: 'test'
+  ...
+# Subtest: WebSocket until bounded capture stays partial and only explicit partial permits extraction
+    # Subtest: completed
+    ok 1 - completed
+      ---
+      duration_ms: 392.8394
+      type: 'test'
+      ...
+    # Subtest: partial
+    ok 2 - partial
+      ---
+      duration_ms: 380.5736
+      type: 'test'
+      ...
+    1..2
+ok 53 - WebSocket until bounded capture stays partial and only explicit partial permits extraction
+  ---
+  duration_ms: 774.4464
+  type: 'test'
+  ...
+# Subtest: nested fixed and until WebSocket repeats create independent occurrences and carry extracted state
+ok 54 - nested fixed and until WebSocket repeats create independent occurrences and carry extracted state
+  ---
+  duration_ms: 426.2556
+  type: 'test'
+  ...
+# Subtest: silent WebSocket until duration timeout remains partial under default completed and does not extract
+ok 55 - silent WebSocket until duration timeout remains partial under default completed and does not extract
+  ---
+  duration_ms: 510.4518
+  type: 'test'
+  ...
+# Subtest: inline rows expose iterationData to real WebSocket until scripts and commit extraction before tail evaluation
+ok 56 - inline rows expose iterationData to real WebSocket until scripts and commit extraction before tail evaluation
+  ---
+  duration_ms: 2976.2937
+  type: 'test'
+  ...
+# Subtest: source definitions are explicit bounded data and unsupported policies fail closed
+ok 57 - source definitions are explicit bounded data and unsupported policies fail closed
+  ---
+  duration_ms: 2.4516
+  type: 'test'
+  ...
+# Subtest: real fetch sync persists stable IDs; restart and inactive projects cannot run
+ok 58 - real fetch sync persists stable IDs; restart and inactive projects cannot run
+  ---
+  duration_ms: 732.1323
+  type: 'test'
+  ...
+# Subtest: scheduled imports use current project only and reopening resets the interval
+ok 59 - scheduled imports use current project only and reopening resets the interval
+  ---
+  duration_ms: 678.854
+  type: 'test'
+  ...
+# Subtest: invalid remote documents and missing folders preserve existing project data
+ok 60 - invalid remote documents and missing folders preserve existing project data
+  ---
+  duration_ms: 786.1082
+  type: 'test'
+  ...
+# Subtest: switching aborts an in-flight request and stale responses cannot import
+ok 61 - switching aborts an in-flight request and stale responses cannot import
+  ---
+  duration_ms: 337.8323
+  type: 'test'
+  ...
+# Subtest: disabled or edited definitions reject a response already in flight
+ok 62 - disabled or edited definitions reject a response already in flight
+  ---
+  duration_ms: 428.3397
+  type: 'test'
+  ...
+# Subtest: cancellation while waiting for the save queue prevents a new disk commit
+ok 63 - cancellation while waiting for the save queue prevents a new disk commit
+  ---
+  duration_ms: 345.8082
+  type: 'test'
+  ...
+# Subtest: public HTTP API completes YAML import, backup roundtrip, explicit reactivation and isolation
+ok 64 - public HTTP API completes YAML import, backup roundtrip, explicit reactivation and isolation
+  ---
+  duration_ms: 1367.0104
+  type: 'test'
+  ...
+# Subtest: uncertain save acknowledgement stops scheduling without retrying or claiming rollback
+ok 65 - uncertain save acknowledgement stops scheduling without retrying or claiming rollback
+  ---
+  duration_ms: 384.6863
+  type: 'test'
+  ...
+# Subtest: stale scheduler read failure cannot deactivate a newer project session
+ok 66 - stale scheduler read failure cannot deactivate a newer project session
+  ---
+  duration_ms: 526.9122
+  type: 'test'
+  ...
+# Subtest: scheduler failures stop only their own activation, including same-project reactivation
+ok 67 - scheduler failures stop only their own activation, including same-project reactivation
+  ---
+  duration_ms: 317.1565
+  type: 'test'
+  ...
+# Subtest: source authentication is activation-scoped, validated before network, and never saved
+ok 68 - source authentication is activation-scoped, validated before network, and never saved
+  ---
+  duration_ms: 808.6591
+  type: 'test'
+  ...
+# Subtest: authenticated source API uses real Basic/Bearer/API-key HTTP and forgets credentials on config edits and restore
+ok 69 - authenticated source API uses real Basic/Bearer/API-key HTTP and forgets credentials on config edits and restore
+  ---
+  duration_ms: 1748.7175
+  type: 'test'
+  ...
+# Subtest: ten sources and a 24-hour interval are accepted and only the latest twenty runs survive reload
+ok 70 - ten sources and a 24-hour interval are accepted and only the latest twenty runs survive reload
+  ---
+  duration_ms: 2390.3871
+  type: 'test'
+  ...
+# Subtest: multiple whitelisted fields import passively and reach actual Header, urlencoded, multipart, raw and JSON transports
+ok 71 - multiple whitelisted fields import passively and reach actual Header, urlencoded, multipart, raw and JSON transports
+  ---
+  duration_ms: 13910.5423
+  type: 'test'
+  ...
+# Subtest: multiple-field frozen plans preserve source through live edits, Store reopen and backup restore
+ok 72 - multiple-field frozen plans preserve source through live edits, Store reopen and backup restore
+  ---
+  duration_ms: 7298.5626
+  type: 'test'
+  ...
+# Subtest: multiple-expression custom functions and Query remain atomic import refusals with no transport
+ok 73 - multiple-expression custom functions and Query remain atomic import refusals with no transport
+  ---
+  duration_ms: 480.1576
+  type: 'test'
+  ...
+# Subtest: multiple fields retain JavaScript replacement symbols and the initial ordered expression list over real HTTP
+ok 74 - multiple fields retain JavaScript replacement symbols and the initial ordered expression list over real HTTP
+  ---
+  duration_ms: 4123.2715
+  type: 'test'
+  ...
+# Subtest: multiple fields preserve original ordered matches, including duplicate occurrences
+ok 75 - multiple fields preserve original ordered matches, including duplicate occurrences
+  ---
+  duration_ms: 4788.0037
+  type: 'test'
+  ...
+# Subtest: each original occurrence replaces the first match in accumulated text, not its original position
+ok 76 - each original occurrence replaces the first match in accumulated text, not its original position
+  ---
+  duration_ms: 1947.6302
+  type: 'test'
+  ...
+# Subtest: multiple fields use native JS dollar, whole-match, prefix and suffix replacement semantics
+ok 77 - multiple fields use native JS dollar, whole-match, prefix and suffix replacement semantics
+  ---
+  duration_ms: 5623.4286
+  type: 'test'
+  ...
+# Subtest: multiple fields reject Query and all custom-function stages before evaluating variable getters
+ok 78 - multiple fields reject Query and all custom-function stages before evaluating variable getters
+  ---
+  duration_ms: 1.1059
+  type: 'test'
+  ...
+# Subtest: multiple fields share request stage budgets and reject oversized accumulated output
+ok 79 - multiple fields share request stage budgets and reject oversized accumulated output
+  ---
+  duration_ms: 949.0825
+  type: 'test'
+  ...
+# Subtest: synchronous builtin failure retains its prior value and later original expressions still run
+ok 80 - synchronous builtin failure retains its prior value and later original expressions still run
+  ---
+  duration_ms: 2094.0258
+  type: 'test'
+  ...
+# Subtest: multiple expressions honor an already exhausted shared deadline before reading variables
+ok 81 - multiple expressions honor an already exhausted shared deadline before reading variables
+  ---
+  duration_ms: 0.4501
+  type: 'test'
+  ...
+# Subtest: dynamic editor accepts multiple Header expressions but rejects Query and custom mixtures without changing prior metadata
+ok 82 - dynamic editor accepts multiple Header expressions but rejects Query and custom mixtures without changing prior metadata
+  ---
+  duration_ms: 2.7741
+  type: 'test'
+  ...
+# Subtest: independent verifier and production signer match the published AWS S3 query signature
+ok 83 - independent verifier and production signer match the published AWS S3 query signature
+  ---
+  duration_ms: 5.4212
+  type: 'test'
+  ...
+# Subtest: Postman query auth reaches a real query-only HTTP verifier instead of silently falling back to headers
+ok 84 - Postman query auth reaches a real query-only HTTP verifier instead of silently falling back to headers
+  ---
+  duration_ms: 28.6946
+  type: 'test'
+  ...
+# Subtest: S3 GET/HEAD query signatures verify over real HTTP1 and HTTP2 with duplicate query, Unicode, escaped paths and clean headers
+ok 85 - S3 GET/HEAD query signatures verify over real HTTP1 and HTTP2 with duplicate query, Unicode, escaped paths and clean headers
+  ---
+  duration_ms: 43.6869
+  type: 'test'
+  ...
+# Subtest: query-mode unsupported methods/services/body, ambiguous controls and header/query collisions reject before any network
+ok 86 - query-mode unsupported methods/services/body, ambiguous controls and header/query collisions reject before any network
+  ---
+  duration_ms: 15.1287
+  type: 'test'
+  ...
+# Subtest: real verifier rejects wrong signatures, changed query/token and expiration without silent retries
+ok 87 - real verifier rejects wrong signatures, changed query/token and expiration without silent retries
+  ---
+  duration_ms: 17.4069
+  type: 'test'
+  ...
+# Subtest: query URLs are freshly generated per execution while legacy Header mode retains its Date and signature behavior
+ok 88 - query URLs are freshly generated per execution while legacy Header mode retains its Date and signature behavior
+  ---
+  duration_ms: 17.6507
+  type: 'test'
+  ...
+# Subtest: Postman query auth survives frozen plans, real Store backup/restart and concurrent project execution without mutating definitions
+ok 89 - Postman query auth survives frozen plans, real Store backup/restart and concurrent project execution without mutating definitions
+  ---
+  duration_ms: 1687.4275
+  type: 'test'
+  ...
+# Subtest: native S3 Query import preserves inherited mode through HTTP frozen execution, backup and restart without crossing identities
+ok 90 - native S3 Query import preserves inherited mode through HTTP frozen execution, backup and restart without crossing identities
+  ---
+  duration_ms: 3091.7809
+  type: 'test'
+  ...
+# Subtest: CLI database grants require exact explicit bindings and reject write options
+ok 91 - CLI database grants require exact explicit bindings and reject write options
+  ---
+  duration_ms: 2.3856
+  type: 'test'
+  ...
+# Subtest: CLI database grants real SQLite query, closure isolation and subprocess persistence
+ok 92 - CLI database grants real SQLite query, closure isolation and subprocess persistence
+  ---
+  duration_ms: 8924.4978
+  type: 'test'
+  ...
+# Subtest: CLI native-task reference collection requires exact enabled bindings and keeps readonly isolation
+ok 93 - CLI native-task reference collection requires exact enabled bindings and keeps readonly isolation
+  ---
+  duration_ms: 120.6069
+  type: 'test'
+  ...
+# Subtest: CLI imported bindings and typed native task results require matching engines before any connection
+ok 94 - CLI imported bindings and typed native task results require matching engines before any connection
+  ---
+  duration_ms: 0.8495
+  type: 'test'
+  ...
+# Subtest: CLI source SSH requirements cannot be downgraded or supplied as a grant flag
+ok 95 - CLI source SSH requirements cannot be downgraded or supplied as a grant flag
+  ---
+  duration_ms: 0.9084
+  type: 'test'
+  ...
+# Subtest: CLI Mongo document tasks require their engine and explicit authentication database
+ok 96 - CLI Mongo document tasks require their engine and explicit authentication database
+  ---
+  duration_ms: 0.4369
+  type: 'test'
+  ...
+# Subtest: redirect definitions preserve default-off shape and normalize only explicit opt-in
+ok 97 - redirect definitions preserve default-off shape and normalize only explicit opt-in
+  ---
+  duration_ms: 4.6646
+  type: 'test'
+  ...
+# Subtest: case, plan and backup round-trip keep frozen redirect policies without aliasing live definitions
+ok 98 - case, plan and backup round-trip keep frozen redirect policies without aliasing live definitions
+  ---
+  duration_ms: 4.6051
+  type: 'test'
+  ...
+# Subtest: lossy exports reject only policies on definitions they actually export
+ok 99 - lossy exports reject only policies on definitions they actually export
+  ---
+  duration_ms: 2.2977
+  type: 'test'
+  ...
+# Subtest: load runner rejects excessive redirect budget before environment lookup or traffic
+ok 100 - load runner rejects excessive redirect budget before environment lookup or traffic
+  ---
+  duration_ms: 0.8447
+  type: 'test'
+  ...
+# Subtest: trusted redirect failure preserves actual 302 and skips accepted-status postwork and subsequent steps
+ok 101 - trusted redirect failure preserves actual 302 and skips accepted-status postwork and subsequent steps
+  ---
+  duration_ms: 7.2966
+  type: 'test'
+  ...
+# Subtest: untrusted error response fields cannot fabricate redirect evidence
+ok 102 - untrusted error response fields cannot fabricate redirect evidence
+  ---
+  duration_ms: 1.5479
+  type: 'test'
+  ...
+# Subtest: owner redirect definitions survive saved case/plan freezing, real CLI, backup restore and app restart without replay
+ok 103 - owner redirect definitions survive saved case/plan freezing, real CLI, backup restore and app restart without replay
+  ---
+  duration_ms: 2559.5999
+  type: 'test'
+  ...
+# Subtest: owner and actual CLI retain blocked redirect 302 evidence, skip post-work and following steps, and preserve it through restore
+ok 104 - owner and actual CLI retain blocked redirect 302 evidence, skip post-work and following steps, and preserve it through restore
+  ---
+  duration_ms: 1801.5637
+  type: 'test'
+  ...
+# Subtest: shared capability never refunds reservations; untrusted JSON is not authority
+ok 105 - shared capability never refunds reservations; untrusted JSON is not authority
+  ---
+  duration_ms: 1.588
+  type: 'test'
+  ...
+# Subtest: exhaustion rejects before the next connection and retains actual response
+ok 106 - exhaustion rejects before the next connection and retains actual response
+  ---
+  duration_ms: 21.3671
+  type: 'test'
+  ...
+# Subtest: grpcScripts validation traverses disabled IF and repeat descendants
+ok 107 - grpcScripts validation traverses disabled IF and repeat descendants
+  ---
+  duration_ms: 1.6745
+  type: 'test'
+  ...
+# Subtest: plain non-IF unscripted gRPC keeps legacy unknown-commit continuation
+ok 108 - plain non-IF unscripted gRPC keeps legacy unknown-commit continuation
+  ---
+  duration_ms: 204.7657
+  type: 'test'
+  ...
+# Subtest: IF gRPC four real RPC modes survive owner, official MCP HTTP/stdio, CLI, backup and reload
+ok 109 - IF gRPC four real RPC modes survive owner, official MCP HTTP/stdio, CLI, backup and reload
+  ---
+  duration_ms: 26332.6952
+  type: 'test'
+  ...
+# Subtest: false IF gRPC preflights executor and credentials before earlier HTTP; false and disabled never run scripts or transport
+ok 110 - false IF gRPC preflights executor and credentials before earlier HTTP; false and disabled never run scripts or transport
+  ---
+  duration_ms: 610.4433
+  type: 'test'
+  ...
+# Subtest: IF gRPC cancellation and external deadline stop later branch HTTP and conditions
+    # Subtest: owner-cancel
+    ok 1 - owner-cancel
+      ---
+      duration_ms: 973.6948
+      type: 'test'
+      ...
+    # Subtest: deadline
+    ok 2 - deadline
+      ---
+      duration_ms: 1015.4613
+      type: 'test'
+      ...
+    1..2
+ok 111 - IF gRPC cancellation and external deadline stop later branch HTTP and conditions
+  ---
+  duration_ms: 1990.2917
+  type: 'test'
+  ...
+# Subtest: IF gRPC scope commit unknown is fail-stop without replay even with continue policy
+    # Subtest: scripted=false/instance
+    ok 1 - scripted=false/instance
+      ---
+      duration_ms: 319.6317
+      type: 'test'
+      ...
+    # Subtest: scripted=false/code
+    ok 2 - scripted=false/code
+      ---
+      duration_ms: 313.9409
+      type: 'test'
+      ...
+    # Subtest: scripted=true/instance
+    ok 3 - scripted=true/instance
+      ---
+      duration_ms: 1470.0263
+      type: 'test'
+      ...
+    # Subtest: scripted=true/code
+    ok 4 - scripted=true/code
+      ---
+      duration_ms: 1516.4109
+      type: 'test'
+      ...
+    1..4
+ok 112 - IF gRPC scope commit unknown is fail-stop without replay even with continue policy
+  ---
+  duration_ms: 3621.6587
+  type: 'test'
+  ...
+# Subtest: IF after gRPC reads extracted response and committed script environment variables
+    # Subtest: scripted=false
+    ok 1 - scripted=false
+      ---
+      duration_ms: 448.6532
+      type: 'test'
+      ...
+    # Subtest: scripted=true
+    ok 2 - scripted=true
+      ---
+      duration_ms: 1515.1287
+      type: 'test'
+      ...
+    1..2
+ok 113 - IF after gRPC reads extracted response and committed script environment variables
+  ---
+  duration_ms: 1964.5377
+  type: 'test'
+  ...
+# Subtest: IF gRPC real RPC deadline preserves default continue semantics and suppresses extraction
+ok 114 - IF gRPC real RPC deadline preserves default continue semantics and suppresses extraction
+  ---
+  duration_ms: 610.7626
+  type: 'test'
+  ...
+# Subtest: IF reads only the current row and does not publish it to variables or evidence
+ok 115 - IF reads only the current row and does not publish it to variables or evidence
+  ---
+  duration_ms: 14.185
+  type: 'test'
+  ...
+# Subtest: rows flow into nested ordinary repeats and remain outside runtime scopes
+ok 116 - rows flow into nested ordinary repeats and remain outside runtime scopes
+  ---
+  duration_ms: 5.9044
+  type: 'test'
+  ...
+# Subtest: all rows and disabled branches are checked before execution
+ok 117 - all rows and disabled branches are checked before execution
+  ---
+  duration_ms: 2.7811
+  type: 'test'
+  ...
+# Subtest: existing conditions and graphs have unchanged snapshots and decisions
+ok 118 - existing conditions and graphs have unchanged snapshots and decisions
+  ---
+  duration_ms: 3.6615
+  type: 'test'
+  ...
+# Subtest: owner IF frozen plans preserve decisions, history and hashes through full backup, restore and restart with changed initial inputs
+ok 119 - owner IF frozen plans preserve decisions, history and hashes through full backup, restore and restart with changed initial inputs
+  ---
+  duration_ms: 1620.5174
+  type: 'test'
+  ...
+# Subtest: owner IF runtime failure retains the earlier real effect and saved failure decision without dispatching child or sibling
+ok 120 - owner IF runtime failure retains the earlier real effect and saved failure decision without dispatching child or sibling
+  ---
+  duration_ms: 661.0032
+  type: 'test'
+  ...
+# Subtest: owner cancellation inside a true IF saves the held child and decision without starting later children or siblings
+ok 121 - owner cancellation inside a true IF saves the held child and decision without starting later children or siblings
+  ---
+  duration_ms: 751.2919
+  type: 'test'
+  ...
+# Subtest: owner condition edits version the frozen definition without rewriting prior decisions or replaying earlier effects
+ok 122 - owner condition edits version the frozen definition without rewriting prior decisions or replaying earlier effects
+  ---
+  duration_ms: 990.8449
+  type: 'test'
+  ...
+# Subtest: IF completed run survives real post-journal uncertainty and restart recovery without replay
+ok 123 - IF completed run survives real post-journal uncertainty and restart recovery without replay
+  ---
+  duration_ms: 900.9225
+  type: 'test'
+  ...
+# Subtest: IF condition failure survives real post-journal uncertainty and restart recovery without replay
+ok 124 - IF condition failure survives real post-journal uncertainty and restart recovery without replay
+  ---
+  duration_ms: 749.658
+  type: 'test'
+  ...
+# Subtest: text contains is directional, case-sensitive, literal and not normalized
+ok 125 - text contains is directional, case-sensitive, literal and not normalized
+  ---
+  duration_ms: 1.3155
+  type: 'test'
+  ...
+# Subtest: invalid text operands never become a successful negative match
+ok 126 - invalid text operands never become a successful negative match
+  ---
+  duration_ms: 0.8579
+  type: 'test'
+  ...
+# Subtest: all potential inline row text operands are preflighted, including disabled branches
+ok 127 - all potential inline row text operands are preflighted, including disabled branches
+  ---
+  duration_ms: 6.9058
+  type: 'test'
+  ...
+# Subtest: row/runtime combinations keep scopes separate and skip false descendants
+ok 128 - row/runtime combinations keep scopes separate and skip false descendants
+  ---
+  duration_ms: 8.42
+  type: 'test'
+  ...
+# Subtest: root repeat admission preserves nested ordering and rejects unknown disabled descendants before any HTTP
+ok 129 - root repeat admission preserves nested ordering and rejects unknown disabled descendants before any HTTP
+  ---
+  duration_ms: 53.7509
+  type: 'test'
+  ...
+# Subtest: direct CLI grants reject unknown types before reading connection input
+ok 130 - direct CLI grants reject unknown types before reading connection input
+  ---
+  duration_ms: 1.0844
+  type: 'test'
+  ...
+# Subtest: repeat type and structural diagnostics retain loop context without evaluating hooks
+ok 131 - repeat type and structural diagnostics retain loop context without evaluating hooks
+  ---
+  duration_ms: 1.6294
+  type: 'test'
+  ...
+# Subtest: repeat input admission rejects cyclic and proxy data without traps but accepts inert aliases
+ok 132 - repeat input admission rejects cyclic and proxy data without traps but accepts inert aliases
+  ---
+  duration_ms: 0.4884
+  type: 'test'
+  ...
+# Subtest: restore preflights live and historical type getters before any generic plan traversal
+ok 133 - restore preflights live and historical type getters before any generic plan traversal
+  ---
+  duration_ms: 0.3189
+  type: 'test'
+  ...
+# Subtest: restore keeps invalid run-container diagnostics before snapshot admission
+ok 134 - restore keeps invalid run-container diagnostics before snapshot admission
+  ---
+  duration_ms: 0.2732
+  type: 'test'
+  ...
+# Subtest: type-only preflight preserves Postman OAuth2 diagnostics without invoking disabled auth getters
+ok 135 - type-only preflight preserves Postman OAuth2 diagnostics without invoking disabled auth getters
+  ---
+  duration_ms: 0.5764
+  type: 'test'
+  ...
+# Subtest: native OAuth2 and OAuth1 payload accessors retain existing repeat diagnostics and zero side effects
+ok 136 - native OAuth2 and OAuth1 payload accessors retain existing repeat diagnostics and zero side effects
+  ---
+  duration_ms: 1.3064
+  type: 'test'
+  ...
+# Subtest: type graph preflight rejects nested node, child-array proxies and children/type accessors without reading payloads
+ok 137 - type graph preflight rejects nested node, child-array proxies and children/type accessors without reading payloads
+  ---
+  duration_ms: 0.5026
+  type: 'test'
+  ...
+# Subtest: repeat payload Proxy protection runs before OAuth descriptor readers without consuming accessors
+ok 138 - repeat payload Proxy protection runs before OAuth descriptor readers without consuming accessors
+  ---
+  duration_ms: 1.0415
+  type: 'test'
+  ...
+# Subtest: repeat data rejects inherited Proxy hooks before OAuth inherited-marker detection
+ok 139 - repeat data rejects inherited Proxy hooks before OAuth inherited-marker detection
+  ---
+  duration_ms: 0.7494
+  type: 'test'
+  ...
+# Subtest: type preflight and repeat data safety retain exact group-depth and data-work boundaries
+ok 140 - type preflight and repeat data safety retain exact group-depth and data-work boundaries
+  ---
+  duration_ms: 168.9465
+  type: 'test'
+  ...
+# Subtest: root collection repeat A/B/A keeps occurrence identities, frozen bindings and backup/restart isolation
+ok 141 - root collection repeat A/B/A keeps occurrence identities, frozen bindings and backup/restart isolation
+  ---
+  duration_ms: 13325.0532
+  type: 'test'
+  ...
+# Subtest: root both native exports reject collection layers before projection through owner and HTTP/stdio SDK without effects
+ok 142 - root both native exports reject collection layers before projection through owner and HTTP/stdio SDK without effects
+  ---
+  duration_ms: 1697.7133
+  type: 'test'
+  ...
+# Subtest: root collection admitted journal uncertainty survives later abort without false receipt, retry or replay
+ok 143 - root collection admitted journal uncertainty survives later abort without false receipt, retry or replay
+  ---
+  duration_ms: 2285.7999
+  type: 'test'
+  ...
+# Subtest: root repeat collection retirement guards enabled and disabled references while historical occurrences survive backup restart and SDK reads
+ok 144 - root repeat collection retirement guards enabled and disabled references while historical occurrences survive backup restart and SDK reads
+  ---
+  duration_ms: 2560.4335
+  type: 'test'
+  ...
+# Subtest: structured Postman GraphQL import freezes explicitly saved redirect policy; 307/308 retain exact bytes and restore does not replay
+ok 145 - structured Postman GraphQL import freezes explicitly saved redirect policy; 307/308 retain exact bytes and restore does not replay
+  ---
+  duration_ms: 591.4226
+  type: 'test'
+  ...
+# Subtest: GraphQL ordinary JSON HTTP semantics roundtrip through Apipost json-case, persistence and restore
+ok 146 - GraphQL ordinary JSON HTTP semantics roundtrip through Apipost json-case, persistence and restore
+  ---
+  duration_ms: 458.4748
+  type: 'test'
+  ...
+# Subtest: GraphQL ordinary JSON HTTP semantics roundtrip through Apipost directory-flow, persistence and restore
+ok 147 - GraphQL ordinary JSON HTTP semantics roundtrip through Apipost directory-flow, persistence and restore
+  ---
+  duration_ms: 422.6023
+  type: 'test'
+  ...
+# Subtest: imported OAuth1 official SDK IF/repeat revoke, omitted continue: signed effects survive and noauth stays isolated
+ok 148 - imported OAuth1 official SDK IF/repeat revoke, omitted continue: signed effects survive and noauth stays isolated
+  ---
+  duration_ms: 1563.3961
+  type: 'test'
+  ...
+# Subtest: imported OAuth1 official SDK IF/repeat revoke, stop: signed effects survive and noauth stays isolated
+ok 149 - imported OAuth1 official SDK IF/repeat revoke, stop: signed effects survive and noauth stays isolated
+  ---
+  duration_ms: 1144.1413
+  type: 'test'
+  ...
+# Subtest: imported OAuth1 official SDK IF/repeat disable-execute, omitted continue: signed effects survive and noauth stays isolated
+ok 150 - imported OAuth1 official SDK IF/repeat disable-execute, omitted continue: signed effects survive and noauth stays isolated
+  ---
+  duration_ms: 1111.7108
+  type: 'test'
+  ...
+# Subtest: imported OAuth1 official SDK IF/repeat rotate, stop: signed effects survive and noauth stays isolated
+ok 151 - imported OAuth1 official SDK IF/repeat rotate, stop: signed effects survive and noauth stays isolated
+  ---
+  duration_ms: 1157.4483
+  type: 'test'
+  ...
+# Subtest: imported OAuth1 official SDK IF/repeat sdk-cancel, stop: signed effects survive and noauth stays isolated
+ok 152 - imported OAuth1 official SDK IF/repeat sdk-cancel, stop: signed effects survive and noauth stays isolated
+  ---
+  duration_ms: 1042.8915
+  type: 'test'
+  ...
+# Subtest: root XML-to-form-to-raw transitions clear the old language through owner execution, frozen live edits and backup reopen
+ok 153 - root XML-to-form-to-raw transitions clear the old language through owner execution, frozen live edits and backup reopen
+  ---
+  duration_ms: 4941.9815
+  type: 'test'
+  ...
+# Subtest: root IF and repeat resolve marked raw emptiness after environment, extraction and before-script variables without freezing generated media
+ok 154 - root IF and repeat resolve marked raw emptiness after environment, extraction and before-script variables without freezing generated media
+  ---
+  duration_ms: 2792.1816
+  type: 'test'
+  ...
+# Subtest: root raw static exporters respect actual project, exact-folder and recursive-folder before scripts and frozen opt-outs
+ok 155 - root raw static exporters respect actual project, exact-folder and recursive-folder before scripts and frozen opt-outs
+  ---
+  duration_ms: 4790.3367
+  type: 'test'
+  ...
+# Subtest: root native before tasks cannot silently export marked XML as static while no-active-before and unmarked definitions retain compatibility
+ok 156 - root native before tasks cannot silently export marked XML as static while no-active-before and unmarked definitions retain compatibility
+  ---
+  duration_ms: 1985.84
+  type: 'test'
+  ...
+# Subtest: root shared Content-Type templates refuse static raw export before an unrelated dynamic provider can execute
+ok 157 - root shared Content-Type templates refuse static raw export before an unrelated dynamic provider can execute
+  ---
+  duration_ms: 1106.1495
+  type: 'test'
+  ...
+# Subtest: owner history routes validate exact paths/query/body and return bounded target data
+ok 158 - owner history routes validate exact paths/query/body and return bounded target data
+  ---
+  duration_ms: 1463.8528
+  type: 'test'
+  ...
+# Subtest: MCP history tools enforce project/write grants, exact arguments, cancellation and bounded results
+ok 159 - MCP history tools enforce project/write grants, exact arguments, cancellation and bounded results
+  ---
+  duration_ms: 1494.3644
+  type: 'test'
+  ...
+# Subtest: official HTTP SDK cancellation and grant revocation stop history mutations before Store commit
+ok 160 - official HTTP SDK cancellation and grant revocation stop history mutations before Store commit
+  ---
+  duration_ms: 749.8279
+  type: 'test'
+  ...
+# Subtest: owner disconnect and stateless HTTP MCP revocation abort queued definition writes
+ok 161 - owner disconnect and stateless HTTP MCP revocation abort queued definition writes
+  ---
+  duration_ms: 502.0301
+  type: 'test'
+  ...
+# Subtest: official stdio SDK reads/tags/restores/clears and restarts with restored identity and exact grants without network effects
+ok 162 - official stdio SDK reads/tags/restores/clears and restarts with restored identity and exact grants without network effects
+  ---
+  duration_ms: 4472.5285
+  type: 'test'
+  ...
+# Subtest: oversized legacy current definition returns explicit MCP size error and leaves official stdio usable
+ok 163 - oversized legacy current definition returns explicit MCP size error and leaves official stdio usable
+  ---
+  duration_ms: 1275.3838
+  type: 'test'
+  ...
+# Subtest: owner backup restore accepts dense quote/backslash object envelope below 12 MiB
+ok 164 - owner backup restore accepts dense quote/backslash object envelope below 12 MiB
+  ---
+  duration_ms: 820.6535
+  type: 'test'
+  ...
+# Subtest: owner backup restore accepts legacy string envelopes above 12 MiB under its dedicated 64 MiB bound
+ok 165 - owner backup restore accepts legacy string envelopes above 12 MiB under its dedicated 64 MiB bound
+  ---
+  duration_ms: 985.1343
+  type: 'test'
+  ...
+# Subtest: owner editable responses omit history without losing client edits, while explicit backup remains complete
+ok 166 - owner editable responses omit history without losing client edits, while explicit backup remains complete
+  ---
+  duration_ms: 387.734
+  type: 'test'
+  ...
+# Subtest: ordinary owner input stays 12 MiB and backups above 64 MiB fail without a new identity
+ok 167 - ordinary owner input stays 12 MiB and backups above 64 MiB fail without a new identity
+  ---
+  duration_ms: 783.247
+  type: 'test'
+  ...
+1..167
+# tests 248
+# suites 0
+# pass 248
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88727.0192

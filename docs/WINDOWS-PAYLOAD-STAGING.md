@@ -60,5 +60,5 @@ Windows 步骤仅在 CLI 成功且 JSON 身份及非安装/非签名字段符合
 工作流接线不等于已经运行通过；需核对该精确提交的真实 Windows job 日志。
 
 这些重启旅程使用 `LOCAL_API_DESKTOP_DATA` 隔离测试数据，仍不是安装生命周期验收。
-后续干净 Windows 安装验收须在无此 override 时验证默认 Electron `userData/projects`，
+后续干净 Windows 安装验收须在无此 override 时验证默认桌面宿主的数据目录（Electron 时期为 `userData/projects`；当前 NSH 为 `%APPDATA%\local-api-desktop-nsh\projects`），
 不得隐式迁移自定义试用目录。

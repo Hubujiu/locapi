@@ -287,7 +287,7 @@ export function RequestSchema(p: {
                     language="json"
                     style={{ height: 112, }}
                   />
-                  <View style={{ ...row, gap: 6 }}>
+                  <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
                     <If
                       when={invalid()}
                       else={

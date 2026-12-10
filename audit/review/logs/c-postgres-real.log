@@ -1,0 +1,7 @@
+waiting for server to start.... done
+server started
+PASS lock timeout rollback confirmed by service readback
+PASS pinned SSH PostgreSQL17 actual UPDATE committed and independent SELECT through SSH recovered exact stored data
+PASS dedicated PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) owner authorization, parameterized DML, 1000 cap/1001 rollback, direct and owner readback
+waiting for server to shut down.... done
+server stopped

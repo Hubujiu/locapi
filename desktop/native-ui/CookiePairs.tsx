@@ -103,6 +103,8 @@ export function CookiePairs(p: { w: Workspace }) {
             overflow: "hidden",
           }}
         >
+          <Scroll horizontal>
+            <View style={{ width: Math.max(460, width() - 2) }}>
           <View
             style={{
               ...row,
@@ -294,6 +296,8 @@ export function CookiePairs(p: { w: Workspace }) {
               );
             }}
           </Each>
+            </View>
+          </Scroll>
         </View>
         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
           <Button
@@ -317,6 +321,8 @@ export function CookiePairs(p: { w: Workspace }) {
             style={{
               height: 36,
               minWidth: 178,
+              maxWidth: "100%",
+              flexShrink: 1,
               borderWidth: 1,
               borderRadius: cornerRadius,
               borderColor: colors().edge,

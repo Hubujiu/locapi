@@ -1,0 +1,17 @@
+
+> local-api-workbench@0.1.1 format:check
+> prettier --end-of-line auto --check "src/**/*.mjs" "scripts/**/*.mjs" "tests/**/*.mjs" "src/shared/*.js" "src/share-reader/*" "desktop/*.{mjs,cjs,json}" "*.json" ".github/workflows/*.yml"
+
+Checking formatting...
+[warn] tests/apipost-attribute-import.test.mjs
+[warn] tests/apipost-code-import.test.mjs
+[warn] tests/cookie-jar.test.mjs
+[warn] tests/dameng-native-protocol.test.mjs
+[warn] tests/grpc-bounds.test.mjs
+[warn] tests/imported-script-tasks.test.mjs
+[warn] tests/native-grpc-test-output.test.mjs
+[warn] tests/request-cookie-encoding.test.mjs
+[warn] desktop/native-cli.mjs
+[warn] desktop/native-live.test.mjs
+[warn] desktop/native-test-output.mjs
+[warn] Code style issues found in 11 files. Run Prettier with --write to fix.

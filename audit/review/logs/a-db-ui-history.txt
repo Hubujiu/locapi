@@ -1,0 +1,10 @@
+https://github.com/Hubujiu/local-api-workbench/actions/runs/39638980888 496568ba61ce64115ed01e9616730cca1248c4d6 failure
+119357218177 failure [('Run node tests/ui-smoke.mjs', 'failure')]
+original console available True
+2026-10-21T16:55:59.1721808Z AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+2026-10-21T16:55:59.1722534Z '{}' !== '[]'
+2026-10-21T16:55:59.1723309Z     at file:///home/runner/work/local-api-workbench/local-api-workbench/tests/ui-smoke.mjs:2327:10 {
+2026-10-21T16:55:59.1725206Z   actual: '{}',
+2026-10-21T16:55:59.1725580Z   expected: '[]',
+2026-10-21T16:55:59.1725951Z   operator: 'strictEqual',
+retained trace/screenshot bundles 0

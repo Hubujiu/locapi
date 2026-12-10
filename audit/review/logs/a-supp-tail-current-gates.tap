@@ -1,0 +1,15 @@
+✔ private summary assertion detects escaped script and raw-body strings (1.479ms)
+✔ manual Postman preview/apply composes raw signing, frozen cases/plans, overwrite history and fresh-identity backup without replay (2032.8093ms)
+✔ manual canonical native OAuth2 acquisition/refresh metadata survives import, freeze and restore without token traffic (533.8831ms)
+✔ manual imported raw definitions remain explicit live and frozen native export refusals (532.9755ms)
+✔ manual import rejects malformed canonical/raw Postman metadata before any persistence, even when the invalid row is unselected (1683.979ms)
+✔ semantic boundary matrix is synthetic, distinct and nonempty for every refusal (3.7247ms)
+✔ synthetic complete native automation is atomically rejected by direct, owner and official MCP import entrypoints (5560.7601ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12124.1913

@@ -1,0 +1,30 @@
+Root, feature, corrected delta base and actual two-parent composition object.
+c7fbe040adba48830fca4c704a5a0ecd99fa07c7 53f7292c87ac9774481aeeb51c3d1ee4edf0a282 0d02130dc9a788fe855fd6c68046505a80d3681b
+2327c52956852ffc7cde4e88ecb0f0687bb0a659 077aaa50fdcd62e048e07556c5538fcbbb506761 c756d15ae44655c551d467494453ee822db08b0a 991e6158d70f94a0fdc255486de4d1837ad2bb43
+991e6158d70f94a0fdc255486de4d1837ad2bb43 dd9bae6b68b7372ad0ed4c151ca160f04e0f764b c35ec409aa2886d813cb8d19ada07cecff79685e
+6e193775b5a84aed34b82bc47b777f37d1602c68 44bb25d25e3d0e794ab6c3fb461697ed16735a71 c7fbe040adba48830fca4c704a5a0ecd99fa07c7 2327c52956852ffc7cde4e88ecb0f0687bb0a659
+Composed production and fixture paths relative to the root.
+A	docs/ADR-MANUAL-RESOURCE-IMPORT-PLAN.md
+A	docs/MANUAL-IMPORT-ROOT-INTEGRATION.md
+A	src/manual-import-input.mjs
+A	src/manual-import-planner.mjs
+A	src/manual-import-source.mjs
+A	src/manual-import-token.mjs
+A	src/manual-import.mjs
+M	src/mcp-stdio.mjs
+M	src/mcp.mjs
+M	src/project-files.mjs
+M	src/runtime.mjs
+M	src/server.mjs
+A	tests/fixtures/manual-import-source.mjs
+A	tests/fixtures/manual-import-store-worker.mjs
+A	tests/manual-import-input.test.mjs
+A	tests/manual-import-mcp.test.mjs
+A	tests/manual-import-planner.test.mjs
+A	tests/manual-import-root-integration.test.mjs
+A	tests/manual-import-source.test.mjs
+A	tests/manual-import-stdio.test.mjs
+A	tests/manual-import-store.test.mjs
+A	tests/manual-import-token.test.mjs
+A	tests/manual-import-workflows.test.mjs
+M	tests/mcp-expanded.test.mjs

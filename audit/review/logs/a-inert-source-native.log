@@ -1,0 +1,3 @@
+✓ bundled tests\workbench-fixture.tsx (2316406 B in 340.8 ms)
+✓ tests\workbench.test.tsx › native design shows inert original task text and the stored import note (1.5s)
+✓ 1 test: 1 passed, 0 failed (1.6s)

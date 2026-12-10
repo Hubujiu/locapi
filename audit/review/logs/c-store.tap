@@ -1,0 +1,358 @@
+TAP version 13
+# Subtest: invalid layout cannot poison a recoverable journal or overwrite existing state
+ok 1 - invalid layout cannot poison a recoverable journal or overwrite existing state
+  ---
+  duration_ms: 226.6148
+  type: 'test'
+  ...
+# Subtest: failure before journal rename is not reported as a possibly committed write
+ok 2 - failure before journal rename is not reported as a possibly committed write
+  ---
+  duration_ms: 4.5832
+  type: 'test'
+  ...
+# Subtest: real disk layout failure after journaling returns unknown outcome and recovery applies exactly once
+ok 3 - real disk layout failure after journaling returns unknown outcome and recovery applies exactly once
+  ---
+  duration_ms: 247.5897
+  type: 'test'
+  ...
+# Subtest: HTTP failed creation exposes recoverable project ID without claiming rollback or replaying create
+ok 4 - HTTP failed creation exposes recoverable project ID without claiming rollback or replaying create
+  ---
+  duration_ms: 229.9293
+  type: 'test'
+  ...
+# Subtest: MCP reports uncertain update as machine-readable error and retains original project scope
+ok 5 - MCP reports uncertain update as machine-readable error and retains original project scope
+  ---
+  duration_ms: 221.1616
+  type: 'test'
+  ...
+# Subtest: post-commit lock cleanup failure still returns project identity and never replays the save
+ok 6 - post-commit lock cleanup failure still returns project identity and never replays the save
+  ---
+  duration_ms: 151.6878
+  type: 'test'
+  ...
+# Subtest: partial resource apply recovers the same transaction without incrementing revision again
+ok 7 - partial resource apply recovers the same transaction without incrementing revision again
+  ---
+  duration_ms: 254.8088
+  type: 'test'
+  ...
+# Subtest: recovery outcome survives a secondary lock cleanup failure in both get and save
+ok 8 - recovery outcome survives a secondary lock cleanup failure in both get and save
+  ---
+  duration_ms: 213.7333
+  type: 'test'
+  ...
+# Subtest: MCP recovery guard never enumerates damaged project IDs outside its grant
+ok 9 - MCP recovery guard never enumerates damaged project IDs outside its grant
+  ---
+  duration_ms: 121.8263
+  type: 'test'
+  ...
+# Subtest: owner POST unwritable custom base fails before registration and does not poison restart or next creation
+ok 10 - owner POST unwritable custom base fails before registration and does not poison restart or next creation # SKIP
+  ---
+  duration_ms: 1.1662
+  type: 'test'
+  ...
+# Subtest: definite pre-journal failure retires only its intent, preserving user directory data
+ok 11 - definite pre-journal failure retires only its intent, preserving user directory data # SKIP
+  ---
+  duration_ms: 0.1212
+  type: 'test'
+  ...
+# Subtest: custom, explicit-root and ordinary creation persist independently and absent registry clears stale locations
+ok 12 - custom, explicit-root and ordinary creation persist independently and absent registry clears stale locations
+  ---
+  duration_ms: 352.6484
+  type: 'test'
+  ...
+# Subtest: a second Store cannot observe an incomplete registration during a fixed create interleaving
+ok 13 - a second Store cannot observe an incomplete registration during a fixed create interleaving
+  ---
+  duration_ms: 251.4976
+  type: 'test'
+  ...
+# Subtest: uncertain custom creation remains registered, blocks concurrent creation and recovers exactly once
+ok 14 - uncertain custom creation remains registered, blocks concurrent creation and recovers exactly once
+  ---
+  duration_ms: 171.1498
+  type: 'test'
+  ...
+# Subtest: post-commit registry publication failure preserves durable intent and uncertain identity
+ok 15 - post-commit registry publication failure preserves durable intent and uncertain identity
+  ---
+  duration_ms: 134.0705
+  type: 'test'
+  ...
+# Subtest: post-commit registry lock cleanup failure retains typed uncertainty and the completed project
+ok 16 - post-commit registry lock cleanup failure retains typed uncertainty and the completed project
+  ---
+  duration_ms: 97.9243
+  type: 'test'
+  ...
+# Subtest: pending intent never erases a published registration when committed data becomes unavailable
+ok 17 - pending intent never erases a published registration when committed data becomes unavailable
+  ---
+  duration_ms: 63.3427
+  type: 'test'
+  ...
+# Subtest: malformed or conflicting creation intent is retained rather than treated as an absent project
+ok 18 - malformed or conflicting creation intent is retained rather than treated as an absent project
+  ---
+  duration_ms: 40.5516
+  type: 'test'
+  ...
+# Subtest: generated ID collision cannot overwrite an unregistered custom project or user directory
+ok 19 - generated ID collision cannot overwrite an unregistered custom project or user directory
+  ---
+  duration_ms: 76.8626
+  type: 'test'
+  ...
+# Subtest: process interruption at before-journal reconciles intent without removing user data
+ok 20 - process interruption at before-journal reconciles intent without removing user data
+  ---
+  duration_ms: 1107.0449
+  type: 'test'
+  ...
+# Subtest: process interruption at journal reconciles intent without removing user data
+ok 21 - process interruption at journal reconciles intent without removing user data
+  ---
+  duration_ms: 1190.6302
+  type: 'test'
+  ...
+# Subtest: process interruption at applied reconciles intent without removing user data
+ok 22 - process interruption at applied reconciles intent without removing user data
+  ---
+  duration_ms: 1273.5032
+  type: 'test'
+  ...
+# Subtest: an interrupted custom creation with unknown lock does not prevent server restart or healthy project reads
+ok 23 - an interrupted custom creation with unknown lock does not prevent server restart or healthy project reads
+  ---
+  duration_ms: 8271.2033
+  type: 'test'
+  ...
+# Subtest: unreadable pending custom directory is retained while unrelated healthy projects remain usable
+ok 24 - unreadable pending custom directory is retained while unrelated healthy projects remain usable # SKIP
+  ---
+  duration_ms: 0.3027
+  type: 'test'
+  ...
+# Subtest: complete custom commit followed by failed readback retains identity and does not replay
+ok 25 - complete custom commit followed by failed readback retains identity and does not replay
+  ---
+  duration_ms: 141.1896
+  type: 'test'
+  ...
+# Subtest: owner create preserves optional project description and rejects invalid values before registration
+ok 26 - owner create preserves optional project description and rejects invalid values before registration
+  ---
+  duration_ms: 314.4012
+  type: 'test'
+  ...
+# Subtest: owner additive import fails closed when a required API disappears after a newer commit
+ok 27 - owner additive import fails closed when a required API disappears after a newer commit
+  ---
+  duration_ms: 743.3722
+  type: 'test'
+  ...
+# Subtest: MCP additive sync fails closed on the same real missing-child interleaving
+ok 28 - MCP additive sync fails closed on the same real missing-child interleaving
+  ---
+  duration_ms: 580.7933
+  type: 'test'
+  ...
+# Subtest: owner export restores a new healthy identity while its original required API is missing
+ok 29 - owner export restores a new healthy identity while its original required API is missing
+  ---
+  duration_ms: 384.8591
+  type: 'test'
+  ...
+# Subtest: official SDK http: missing required API after a newer commit refuses stale sync, preserves peer and restores without replay
+ok 30 - official SDK http: missing required API after a newer commit refuses stale sync, preserves peer and restores without replay
+  ---
+  duration_ms: 1369.6941
+  type: 'test'
+  ...
+# Subtest: official SDK http: missing required settings/documents after a newer commit refuses stale sync, preserves peer and restores without replay
+ok 31 - official SDK http: missing required settings/documents after a newer commit refuses stale sync, preserves peer and restores without replay
+  ---
+  duration_ms: 1281.1953
+  type: 'test'
+  ...
+# Subtest: official SDK stdio: missing required API after a newer commit refuses stale sync, preserves peer and restores without replay
+ok 32 - official SDK stdio: missing required API after a newer commit refuses stale sync, preserves peer and restores without replay
+  ---
+  duration_ms: 4881.4364
+  type: 'test'
+  ...
+# Subtest: official SDK stdio: missing required settings/documents after a newer commit refuses stale sync, preserves peer and restores without replay
+ok 33 - official SDK stdio: missing required settings/documents after a newer commit refuses stale sync, preserves peer and restores without replay
+  ---
+  duration_ms: 4395.1956
+  type: 'test'
+  ...
+# Subtest: missing required API refuses stale configuration and activity saves without rewriting any project bytes
+ok 34 - missing required API refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 641.5901
+  type: 'test'
+  ...
+# Subtest: missing required environment refuses stale configuration and activity saves without rewriting any project bytes
+ok 35 - missing required environment refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 611.7637
+  type: 'test'
+  ...
+# Subtest: missing required plan refuses stale configuration and activity saves without rewriting any project bytes
+ok 36 - missing required plan refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 618.1779
+  type: 'test'
+  ...
+# Subtest: missing required case refuses stale configuration and activity saves without rewriting any project bytes
+ok 37 - missing required case refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 617.7163
+  type: 'test'
+  ...
+# Subtest: missing required protocol refuses stale configuration and activity saves without rewriting any project bytes
+ok 38 - missing required protocol refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 657.1359
+  type: 'test'
+  ...
+# Subtest: missing required settings refuses stale configuration and activity saves without rewriting any project bytes
+ok 39 - missing required settings refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 586.527
+  type: 'test'
+  ...
+# Subtest: missing required globals refuses stale configuration and activity saves without rewriting any project bytes
+ok 40 - missing required globals refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 529.9998
+  type: 'test'
+  ...
+# Subtest: missing required servers refuses stale configuration and activity saves without rewriting any project bytes
+ok 41 - missing required servers refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 559.9412
+  type: 'test'
+  ...
+# Subtest: missing required documents refuses stale configuration and activity saves without rewriting any project bytes
+ok 42 - missing required documents refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 593.5073
+  type: 'test'
+  ...
+# Subtest: missing required dictionary refuses stale configuration and activity saves without rewriting any project bytes
+ok 43 - missing required dictionary refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 586.9071
+  type: 'test'
+  ...
+# Subtest: missing required folders refuses stale configuration and activity saves without rewriting any project bytes
+ok 44 - missing required folders refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 568.5772
+  type: 'test'
+  ...
+# Subtest: missing required manifest refuses stale configuration and activity saves without rewriting any project bytes
+ok 45 - missing required manifest refuses stale configuration and activity saves without rewriting any project bytes
+  ---
+  duration_ms: 641.9143
+  type: 'test'
+  ...
+# Subtest: missing whole default project cannot resurrect an old identity
+ok 46 - missing whole default project cannot resurrect an old identity
+  ---
+  duration_ms: 269.1641
+  type: 'test'
+  ...
+# Subtest: missing whole custom project cannot resurrect an old identity
+ok 47 - missing whole custom project cannot resurrect an old identity
+  ---
+  duration_ms: 287.67
+  type: 'test'
+  ...
+# Subtest: save has no implicit fresh-identity upsert even when revision fields are absent
+ok 48 - save has no implicit fresh-identity upsert even when revision fields are absent
+  ---
+  duration_ms: 121.6791
+  type: 'test'
+  ...
+# Subtest: missing split manifest never falls back to the retained legacy backup
+ok 49 - missing split manifest never falls back to the retained legacy backup
+  ---
+  duration_ms: 217.6257
+  type: 'test'
+  ...
+# Subtest: legacy migration retries a bare precommit directory
+ok 50 - legacy migration retries a bare precommit directory
+  ---
+  duration_ms: 123.8576
+  type: 'test'
+  ...
+# Subtest: legacy migration retries a temporary-journal-only precommit directory
+ok 51 - legacy migration retries a temporary-journal-only precommit directory
+  ---
+  duration_ms: 116.9992
+  type: 'test'
+  ...
+# Subtest: real pre-journal legacy migration permission failure leaves a retryable source
+ok 52 - real pre-journal legacy migration permission failure leaves a retryable source # SKIP
+  ---
+  duration_ms: 0.288
+  type: 'test'
+  ...
+# Subtest: optional files retain defaults and a published journal still recovers missing required children
+ok 53 - optional files retain defaults and a published journal still recovers missing required children
+  ---
+  duration_ms: 332.6972
+  type: 'test'
+  ...
+# Subtest: explicit restore preserves damaged source and unrelated unresolved creation intent across restart
+ok 54 - explicit restore preserves damaged source and unrelated unresolved creation intent across restart
+  ---
+  duration_ms: 417.1511
+  type: 'test'
+  ...
+# Subtest: restore rejects ambiguous execution IDs before any project mutation
+ok 55 - restore rejects ambiguous execution IDs before any project mutation
+  ---
+  duration_ms: 907.6909
+  type: 'test'
+  ...
+# Subtest: actual API and plan evidence survives restore, restart and both SDK transports without replay
+ok 56 - actual API and plan evidence survives restore, restart and both SDK transports without replay
+  ---
+  duration_ms: 1936.3915
+  type: 'test'
+  ...
+# Subtest: restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces
+ok 57 - restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces
+  ---
+  duration_ms: 3718.7758
+  type: 'test'
+  ...
+# Subtest: restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely
+ok 58 - restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely
+  ---
+  duration_ms: 929.7186
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 54
+# fail 0
+# cancelled 0
+# skipped 4
+# todo 0
+# duration_ms 54206.158

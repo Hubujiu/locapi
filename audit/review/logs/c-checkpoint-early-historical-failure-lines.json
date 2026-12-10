@@ -1,0 +1,28 @@
+{
+  "122425618783": {
+    "id": "122425618783",
+    "head": "9e65bcc5280297d28477187a31cc4e2ed1ea785f",
+    "job": "desktop (macos-latest)",
+    "conclusion": "failure",
+    "observedLogHash": "e50758e9ba7ed71d9a8957e222607eefdfe7fad91a1e18f9f6f9332495d9f55d",
+    "lines": {
+      "293": "2026-10-27T19:41:21.4580870Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS",
+      "313": "2026-10-27T19:41:33.0411100Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+    }
+  },
+  "122469368142": {
+    "id": "122469368142",
+    "head": "0534974e0c4cd9db14cfa62cd6097101eb10fcfc",
+    "job": "core (macos-latest, shard 2/4)",
+    "conclusion": "failure",
+    "observedLogHash": "6f9cf8e266a4a000d8738aa72d046f550a00c464510d8966e82c87dea43e9082",
+    "lines": {
+      "726": "2026-10-27T21:10:01.8788850Z test at tests/native-xml-assertion-boundaries.test.mjs:112:1",
+      "728": "2026-10-27T21:10:01.8810300Z   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /自有字符串/. Input:",
+      "730": "2026-10-27T21:10:01.8811140Z   'Error: interrupted'",
+      "733": "2026-10-27T21:10:01.8813480Z       at async TestContext.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/native-xml-assertion-boundaries.test.mjs:128:3)",
+      "738": "2026-10-27T21:10:01.8816130Z     actual: Error: interrupted",
+      "744": "2026-10-27T21:10:01.8819090Z     expected: /自有字符串/,"
+    }
+  }
+}

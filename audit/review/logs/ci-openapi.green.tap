@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: every validation job feeds the check required by the main ruleset
+ok 1 - every validation job feeds the check required by the main ruleset
+  ---
+  duration_ms: 294.9389
+  type: 'test'
+  ...
+# Subtest: desktop dependency audits remain mandatory before building despite bounded network waits
+ok 2 - desktop dependency audits remain mandatory before building despite bounded network waits
+  ---
+  duration_ms: 9.4597
+  type: 'test'
+  ...
+# Subtest: main ruleset requires a current Actions check and resolved PR discussions
+ok 3 - main ruleset requires a current Actions check and resolved PR discussions
+  ---
+  duration_ms: 0.4917
+  type: 'test'
+  ...
+# Subtest: OpenAPI rejects colliding path/method definitions instead of overwriting requests
+ok 4 - OpenAPI rejects colliding path/method definitions instead of overwriting requests
+  ---
+  duration_ms: 8.14
+  type: 'test'
+  ...
+# Subtest: OpenAPI retains distinct methods and excludes deleted collisions
+ok 5 - OpenAPI retains distinct methods and excludes deleted collisions
+  ---
+  duration_ms: 0.9439
+  type: 'test'
+  ...
+# Subtest: HTTP export reports collisions without partial data and native backup keeps both requests
+ok 6 - HTTP export reports collisions without partial data and native backup keeps both requests
+  ---
+  duration_ms: 479.8977
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1008.2484

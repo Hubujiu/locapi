@@ -51,5 +51,6 @@ Tests exercise real child processes, crashed owners, persistent updates after
 restart, a positive SQLITE_BUSY observation during the former recovery interleaving,
 parent aliases, independent lock paths and cancellation. Fault injection is limited
 to exact error/cancellation boundaries; it does not replace successful filesystem or
-SQLite operations. Linux runs are local evidence; Windows/macOS and Electron runtime
-coverage remain the responsibility of their CI jobs.
+SQLite operations. Linux runs are local evidence; Windows/macOS and packaged
+desktop-host runtime coverage (currently NSH) remain the responsibility of their
+CI jobs.

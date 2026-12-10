@@ -1,0 +1,176 @@
+{
+  "head": "556a04a206f77cd20a0f371baf411d69dc5c1668",
+  "tree": "cad30129c8fb0bf2b1805cbc17b5a79b118c2cd7",
+  "claims": {
+    "517:514:540": {
+      "project-switch-*-ui.mjs": {
+        "tests/helpers/project-switch-confirmation-ui.mjs": {
+          "blob": "4cb5d259b3e0122d9472753cbead7a5450242b16",
+          "lines": 14
+        },
+        "tests/project-switch-aftermath-ui.mjs": {
+          "blob": "346c39213387857a0804520c02c5eb2ff164bdf0",
+          "lines": 296
+        },
+        "tests/project-switch-confirmation-ui.mjs": {
+          "blob": "6a5f4ebc53c35cb88ba6c5599acf0f70cefbaa10",
+          "lines": 216
+        },
+        "tests/project-switch-target-read-ui.mjs": {
+          "blob": "bbdb81790196c683728f1be985816d5169d2b7f4",
+          "lines": 326
+        }
+      }
+    },
+    "517:713:771": {
+      "directory-clipboard-ui.mjs": {
+        "tests/directory-clipboard-ui.mjs": {
+          "blob": "94e7db6f42ac8f4d76139f607fe2f26aac653e8f",
+          "lines": 558
+        }
+      },
+      "directory-workspace-ui.mjs": {
+        "tests/directory-workspace-ui.mjs": {
+          "blob": "1f3451b261971fc62d72ad116edb798160343a76",
+          "lines": 561
+        }
+      }
+    },
+    "517:971:1026": {
+      "recent-history-ui.mjs": {
+        "tests/recent-history-ui.mjs": {
+          "blob": "d9d911439bd71433518ff8338dd753318ac36014",
+          "lines": 220
+        }
+      },
+      "recent-saved-versions-ui.mjs": {
+        "tests/recent-saved-versions-ui.mjs": {
+          "blob": "5a2882ba15a33620459646b172f762938e0fa627",
+          "lines": 259
+        }
+      }
+    },
+    "517:1175:1260": {
+      "empty-trash-ui.mjs": {
+        "tests/empty-trash-ui.mjs": {
+          "blob": "5e07dc8f0f438c4db4656b409ee1ec9e56a61c6a",
+          "lines": 316
+        }
+      },
+      "request-trash-confirmation-ui.mjs": {
+        "tests/request-trash-confirmation-ui.mjs": {
+          "blob": "c769749d34c7ec2997c582c2c84b7be5233e9896",
+          "lines": 201
+        }
+      },
+      "recent-saved-trash-ui.mjs": {
+        "tests/recent-saved-trash-ui.mjs": {
+          "blob": "db73fc1dd9281f2c646cc93adc454bf75468b5bf",
+          "lines": 254
+        }
+      }
+    },
+    "517:1458:1551": {
+      "openapi-file-selection-ui.mjs": {
+        "tests/openapi-file-selection-ui.mjs": {
+          "blob": "73a48bfc8af163951be45e0130f5ffc5ee1802ee",
+          "lines": 254
+        }
+      },
+      "scoped-export-surface-ui.mjs": {
+        "tests/scoped-export-surface-ui.mjs": {
+          "blob": "13c96c1105454247930cb96aece7111407ee1c83",
+          "lines": 163
+        }
+      },
+      "desktop-restart-journey.mjs": {
+        "tests/desktop-restart-journey.mjs": {
+          "blob": "d08b4b32ee4217b11c8c665fc21e7d6ffec94c8a",
+          "lines": 281
+        }
+      }
+    },
+    "517:1845:1923": {
+      "workspace-document-ui.mjs": {
+        "tests/workspace-document-ui.mjs": {
+          "blob": "7b924dbaaa94cca003531f1ab8f68cd24b66738f",
+          "lines": 389
+        }
+      },
+      "document-share-ui.mjs": {
+        "tests/document-share-ui.mjs": {
+          "blob": "76363b051bda2a4c60821e5aee756ff2bc167a9c",
+          "lines": 281
+        }
+      },
+      "dictionary-entry-ui.mjs": {
+        "tests/dictionary-entry-ui.mjs": {
+          "blob": "34e6fefe47d1efe15854473978391f1b5c758d86",
+          "lines": 226
+        }
+      }
+    },
+    "517:2050:2125": {
+      "plan-structure-ui.mjs": {
+        "tests/helpers/plan-structure-ui.mjs": {
+          "blob": "c3ced38d9b2efe4ec0c07bd05604504ba603073b",
+          "lines": 94
+        },
+        "tests/plan-structure-ui.mjs": {
+          "blob": "bd3d129a1c4264f10dd5f0f7ea2674c205fcd7e8",
+          "lines": 31
+        }
+      },
+      "plan-step-picker-ui.mjs": {
+        "tests/plan-step-picker-ui.mjs": {
+          "blob": "27f9706e437cc1c45903ea980b37aefbf215b03e",
+          "lines": 374
+        }
+      },
+      "plan-inspection-ui.mjs": {
+        "tests/plan-inspection-ui.mjs": {
+          "blob": "c736cc94e87fec109011d5f0c3ce7757eed50df8",
+          "lines": 350
+        }
+      }
+    },
+    "517:2242:2297": {
+      "load-workspace-ui.mjs": {
+        "tests/load-workspace-ui.mjs": {
+          "blob": "9c6c66956ae8ace5f13416b30542ada335977e16",
+          "lines": 167
+        }
+      },
+      "load-result-ownership-ui.mjs": {
+        "tests/load-result-ownership-ui.mjs": {
+          "blob": "a8cc7b9bccb4a2a492d15161d1126455c3e4c2c4",
+          "lines": 279
+        }
+      }
+    },
+    "517:2391:2418": {
+      "sse-capture-owner-ui.mjs": {
+        "tests/sse-capture-owner-ui.mjs": {
+          "blob": "008c88c79dd71bce4c9dc98a348407979179ab65",
+          "lines": 328
+        }
+      }
+    },
+    "517:2635:2650": {
+      "ui-smoke.mjs": {
+        "tests/ui-smoke.mjs": {
+          "blob": "1dac547b7da7c346cdd3d51a80a0d3b59dbe2a88",
+          "lines": 7663
+        }
+      }
+    },
+    "517:2739:2754": {
+      "ui-smoke.mjs": {
+        "tests/ui-smoke.mjs": {
+          "blob": "1dac547b7da7c346cdd3d51a80a0d3b59dbe2a88",
+          "lines": 7663
+        }
+      }
+    }
+  }
+}

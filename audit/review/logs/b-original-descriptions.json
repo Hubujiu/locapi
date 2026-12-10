@@ -1,0 +1,17 @@
+[
+  {
+    "path": "native-echo-original.json",
+    "sha256": "CDA3ECC9EADB98E9698D3EAF7CD1C79C73523AB2223E087D4B31A9C86FE58F46",
+    "descriptions": 0
+  },
+  {
+    "path": "native-echo-reexport.json",
+    "sha256": "B8C3311C5C667873BC78969323BDCF4ABD76AED8C355F217713DC7E750C59514",
+    "descriptions": 0
+  },
+  {
+    "path": "native-echo-scripts.json",
+    "sha256": "5D8C777987167EB8435857CF076290DE853673CFC27743B37654B3E44AAF8C92",
+    "descriptions": 0
+  }
+]

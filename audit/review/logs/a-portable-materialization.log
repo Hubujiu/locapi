@@ -1,0 +1,17 @@
+test_archive_change_between_validation_and_copy_fails_closed (test_portable_materialize.MaterializeTests.test_archive_change_between_validation_and_copy_fails_closed) ... skipped 'Unix archive mode preservation runs on Linux/macOS'
+test_destination_ancestor_link_rejected (test_portable_materialize.MaterializeTests.test_destination_ancestor_link_rejected) ... skipped 'Symlink creation requires Windows privileges'
+test_existing_destination_never_overwritten (test_portable_materialize.MaterializeTests.test_existing_destination_never_overwritten) ... ok
+test_mac_layout (test_portable_materialize.MaterializeTests.test_mac_layout) ... skipped 'Unix archive mode preservation runs on Linux/macOS'
+test_malicious_members_rejected_before_output (test_portable_materialize.MaterializeTests.test_malicious_members_rejected_before_output) ... ok
+test_materialized_identity_checked_after_copy (test_portable_materialize.MaterializeTests.test_materialized_identity_checked_after_copy) ... ok
+test_no_special_permissions_restored (test_portable_materialize.MaterializeTests.test_no_special_permissions_restored) ... skipped 'Unix archive mode preservation runs on Linux/macOS'
+test_safe_symlink_created_only_after_files (test_portable_materialize.MaterializeTests.test_safe_symlink_created_only_after_files) ... skipped 'Symlink creation requires Windows privileges'
+test_unix_materialization_rechecks_exact_manifest_and_modes (test_portable_materialize.MaterializeTests.test_unix_materialization_rechecks_exact_manifest_and_modes) ... skipped 'Unix archive mode preservation runs on Linux/macOS'
+test_windows_copy_has_no_source_mutation (test_portable_materialize.MaterializeTests.test_windows_copy_has_no_source_mutation) ... ok
+test_windows_source_growth_is_bounded (test_portable_materialize.MaterializeTests.test_windows_source_growth_is_bounded) ... ok
+test_wrong_head_no_output (test_portable_materialize.MaterializeTests.test_wrong_head_no_output) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.339s
+
+OK (skipped=6)

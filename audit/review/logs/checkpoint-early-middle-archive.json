@@ -1,0 +1,4333 @@
+{
+  "40610995334": {
+    "head": "a6b924ff8953cb6359dc6306990217d537c3b19a",
+    "status": "success",
+    "currentArtifacts": 0,
+    "raw": {
+      "0_desktop (ubuntu-22.04).txt": {
+        "sha": "56af3b6ea91a367e5b7d3074c31bee1e1a0699c4b71675e314e9a15bf752afcc",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            332,
+            "2026-10-28T00:48:03.1258038Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "1_database-integration.txt": {
+        "sha": "c4acb768d81041e5f2d57432e83e6d65a2fcbc146cf9ea6f48c838a9883273d9",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "2_browser.txt": {
+        "sha": "6844f9a5c3c813ce174b32efe503ee0d36cf8ace3e199e11f694fdb6631c7cde",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "3_core (macos-latest).txt": {
+        "sha": "9712df9a593e2e4df2f2c0c9483a81eda0e2d1904a90c519273859e86c17c591",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [
+          [
+            454,
+            "2026-10-28T00:48:16.2663730Z ✔ Digest MD5 matches the published challenge/response vector (2.044291ms)"
+          ],
+          [
+            455,
+            "2026-10-28T00:48:16.2765710Z ✔ unknown digest algorithms fail explicitly (0.468041ms)"
+          ],
+          [
+            788,
+            "2026-10-28T00:48:45.8884910Z ✔ owner Postman shorthand import persists, restarts, executes and restores frozen HTTP plans (631.737458ms)"
+          ],
+          [
+            843,
+            "2026-10-28T00:48:48.0893290Z ✔ Digest performs one challenge round trip and returns authenticated evidence (3.043459ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1026,
+          "pass": 1026,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "4_desktop (windows-latest).txt": {
+        "sha": "5f5b6464040a01c08fe671d17a66e93aef227daecf06cd20d290c3b1ebfa496d",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            319,
+            "2026-10-28T00:48:16.1643050Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "5_desktop (macos-latest).txt": {
+        "sha": "e08cfb02289689ef8baa4837ea8c646fd45ac799cb5df1c6126060834f534f6d",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            317,
+            "2026-10-28T00:48:18.9302600Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "6_core (ubuntu-latest).txt": {
+        "sha": "3d3fe7541efe94885850ed64f805094b71d0ba3d5b4b6b1a507d053feee47baf",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [
+          [
+            470,
+            "2026-10-28T00:48:26.8084819Z ✔ Digest MD5 matches the published challenge/response vector (1.290655ms)"
+          ],
+          [
+            471,
+            "2026-10-28T00:48:26.8085609Z ✔ unknown digest algorithms fail explicitly (0.50172ms)"
+          ],
+          [
+            804,
+            "2026-10-28T00:48:56.7685789Z ✔ owner Postman shorthand import persists, restarts, executes and restores frozen HTTP plans (620.319242ms)"
+          ],
+          [
+            859,
+            "2026-10-28T00:48:59.1736082Z ✔ Digest performs one challenge round trip and returns authenticated evidence (3.874156ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1026,
+          "pass": 1026,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "7_source-format.txt": {
+        "sha": "54f60711d1da6be411ea011ae58fd7a1ad0f6ac9f015df9b87e0ff9b31e16d8f",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "8_core (windows-latest).txt": {
+        "sha": "90f4fe460285553116c779abad66a38501e5706ebb2a5bdf0158874e1d1d61ef",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [
+          [
+            457,
+            "2026-10-28T00:48:53.1753372Z ✔ Digest MD5 matches the published challenge/response vector (1.8618ms)"
+          ],
+          [
+            458,
+            "2026-10-28T00:48:53.1754552Z ✔ unknown digest algorithms fail explicitly (0.6873ms)"
+          ],
+          [
+            791,
+            "2026-10-28T00:49:38.2086486Z ✔ owner Postman shorthand import persists, restarts, executes and restores frozen HTTP plans (1325.8361ms)"
+          ],
+          [
+            846,
+            "2026-10-28T00:49:42.7073784Z ✔ Digest performs one challenge round trip and returns authenticated evidence (6.9264ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1026,
+          "pass": 1026,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "9_quickjs-reproducible.txt": {
+        "sha": "d4b91576d304f6aa8de8e0a5fa4a6a7ae0b87973e815ee4d43be17a793260105",
+        "checkout": [
+          "bda81bd9ce60cd99e67a475787bb02a6be954163"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      }
+    },
+    "archiveSha256": "95aba7daf3053d0d0ca8d396cc89648f7b05444b755a4d35a0782380177b138d"
+  },
+  "40611209544": {
+    "head": "f6ea4ac965476a2f44f18846c4c68c4b9af17099",
+    "status": "success",
+    "currentArtifacts": 0,
+    "raw": {
+      "0_core (windows-latest).txt": {
+        "sha": "a25e8f8fe452ee8c1ee5e43e327fef640caae632fffe1acb86576b97568e32a3",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [
+          [
+            458,
+            "2026-10-28T00:52:32.7596981Z ✔ Digest MD5 matches the published challenge/response vector (2.958ms)"
+          ],
+          [
+            459,
+            "2026-10-28T00:52:32.7598208Z ✔ unknown digest algorithms fail explicitly (0.8682ms)"
+          ],
+          [
+            620,
+            "2026-10-28T00:53:04.2060553Z ✔ stdio api preserves 200 response after genuine progress journal failure and never replays (2423.8904ms)"
+          ],
+          [
+            621,
+            "2026-10-28T00:53:06.4815753Z ✔ stdio api preserves 503 response after genuine progress journal failure and never replays (2275.7254ms)"
+          ],
+          [
+            622,
+            "2026-10-28T00:53:08.8058513Z ✔ stdio flow preserves 200 response after genuine progress journal failure and never replays (2324.0654ms)"
+          ],
+          [
+            623,
+            "2026-10-28T00:53:11.0614254Z ✔ stdio flow preserves 503 response after genuine progress journal failure and never replays (2254.871ms)"
+          ],
+          [
+            624,
+            "2026-10-28T00:53:11.0830486Z ✔ external cancellation wins over a real post-response progress filesystem failure (22.2141ms)"
+          ],
+          [
+            875,
+            "2026-10-28T00:53:32.6643778Z ✔ Digest performs one challenge round trip and returns authenticated evidence (8.9ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1070,
+          "pass": 1070,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "1_database-integration.txt": {
+        "sha": "39144ed6e3ce5b0cf48bc9165ab2f4a6deb075dc8d5101a9819a3f9e8d544881",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "2_core (ubuntu-latest).txt": {
+        "sha": "3dd9674abaf8796eff0bccb65df42e5100ab4a344016e713c36ed10b40d66b13",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [
+          [
+            471,
+            "2026-10-28T00:52:05.0758546Z ✔ Digest MD5 matches the published challenge/response vector (1.891951ms)"
+          ],
+          [
+            472,
+            "2026-10-28T00:52:05.0759884Z ✔ unknown digest algorithms fail explicitly (0.724348ms)"
+          ],
+          [
+            633,
+            "2026-10-28T00:52:28.7350299Z ✔ stdio api preserves 200 response after genuine progress journal failure and never replays (1806.684767ms)"
+          ],
+          [
+            634,
+            "2026-10-28T00:52:30.4097178Z ✔ stdio api preserves 503 response after genuine progress journal failure and never replays (1674.218049ms)"
+          ],
+          [
+            635,
+            "2026-10-28T00:52:32.1683003Z ✔ stdio flow preserves 200 response after genuine progress journal failure and never replays (1756.13663ms)"
+          ],
+          [
+            636,
+            "2026-10-28T00:52:33.8546777Z ✔ stdio flow preserves 503 response after genuine progress journal failure and never replays (1688.054244ms)"
+          ],
+          [
+            637,
+            "2026-10-28T00:52:33.8760044Z ✔ external cancellation wins over a real post-response progress filesystem failure (21.887967ms)"
+          ],
+          [
+            888,
+            "2026-10-28T00:52:50.8729843Z ✔ Digest performs one challenge round trip and returns authenticated evidence (7.061332ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1070,
+          "pass": 1070,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "3_desktop (ubuntu-22.04).txt": {
+        "sha": "c91e42e912af803a7c19bcb72b0c18820dcc80ac1e0b309fb0e5bb8c061d354a",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            307,
+            "2026-10-28T00:51:29.0019671Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            342,
+            "2026-10-28T00:51:40.8136777Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "4_quickjs-reproducible.txt": {
+        "sha": "6fa9eb9b3c268610bea706bb9ec0a5e729dd77ba38f672ea1367d98762d7d4c5",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "5_source-format.txt": {
+        "sha": "7d9aa961b78d97724f0ff17d7d47201e67d5b7b8d47fde6c94723206ee570e6d",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "6_core (macos-latest).txt": {
+        "sha": "be569ef426b729b9f96e192718e466dec79f87d49ade1a8800b28f1fec7c14e6",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [
+          [
+            455,
+            "2026-10-28T00:52:09.2535130Z ✔ Digest MD5 matches the published challenge/response vector (1.255417ms)"
+          ],
+          [
+            456,
+            "2026-10-28T00:52:09.2536530Z ✔ unknown digest algorithms fail explicitly (0.699583ms)"
+          ],
+          [
+            617,
+            "2026-10-28T00:52:32.4895560Z ✔ stdio api preserves 200 response after genuine progress journal failure and never replays (1011.114458ms)"
+          ],
+          [
+            618,
+            "2026-10-28T00:52:33.4233260Z ✔ stdio api preserves 503 response after genuine progress journal failure and never replays (931.23ms)"
+          ],
+          [
+            619,
+            "2026-10-28T00:52:34.3840650Z ✔ stdio flow preserves 200 response after genuine progress journal failure and never replays (964.117708ms)"
+          ],
+          [
+            620,
+            "2026-10-28T00:52:35.3890060Z ✔ stdio flow preserves 503 response after genuine progress journal failure and never replays (995.135125ms)"
+          ],
+          [
+            621,
+            "2026-10-28T00:52:35.3993320Z ✔ external cancellation wins over a real post-response progress filesystem failure (10.91725ms)"
+          ],
+          [
+            872,
+            "2026-10-28T00:52:47.2689840Z ✔ Digest performs one challenge round trip and returns authenticated evidence (6.414792ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1070,
+          "pass": 1070,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "7_desktop (windows-latest).txt": {
+        "sha": "cec9c70c723995b089b5cb81c1c43c67359247e26aabd9b9f0eb27c0959e4e23",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            294,
+            "2026-10-28T00:52:16.7767058Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            329,
+            "2026-10-28T00:52:32.3704700Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "8_desktop (macos-latest).txt": {
+        "sha": "8d55f94095f2be0b439459c565e290cde3fdffca79590a10e81790dd6c026042",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            292,
+            "2026-10-28T00:51:56.3105320Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            327,
+            "2026-10-28T00:52:22.1120020Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "9_browser.txt": {
+        "sha": "142e0239fd37e48a7c2a7971650b6f63b941752f55035e8ebce9716483be179b",
+        "checkout": [
+          "c645444587ab09069abd2d84db200aa95f5a90a6"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      }
+    },
+    "archiveSha256": "6bc1588ac6e451789225221a7b0ec0427bb600121239e5ad6d068143a60d4bc0"
+  },
+  "40600032562": {
+    "head": "1ffdb16149dd96c2c01055c167289f550e55a526",
+    "status": "success",
+    "currentArtifacts": 0,
+    "raw": {
+      "0_core (ubuntu-latest, shard 1_4).txt": {
+        "sha": "ba6727c7dbc524a05881df99bf9cea02b47c606049306c989aa819ca2cc6b7fa",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            325,
+            "2026-10-27T23:09:46.8392656Z ✔ Digest MD5 matches the published challenge/response vector (2.245161ms)"
+          ],
+          [
+            326,
+            "2026-10-27T23:09:46.8399563Z ✔ unknown digest algorithms fail explicitly (0.723728ms)"
+          ],
+          [
+            520,
+            "2026-10-27T23:12:28.6152737Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (264.535747ms)"
+          ],
+          [
+            645,
+            "2026-10-27T23:13:41.4323730Z ✔ concurrent projects keep independent service contexts and extracted values for identical service IDs (174.097583ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 572,
+          "pass": 572,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "1_core (windows-latest, shard 1_4).txt": {
+        "sha": "0916de8ac3bcf2cae709cc2f447aec408567732e787cc03d2a5ab16501595ddf",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            312,
+            "2026-10-27T23:10:19.5126661Z ✔ Digest MD5 matches the published challenge/response vector (1.8798ms)"
+          ],
+          [
+            313,
+            "2026-10-27T23:10:19.5132794Z ✔ unknown digest algorithms fail explicitly (0.6075ms)"
+          ],
+          [
+            507,
+            "2026-10-27T23:13:07.9557937Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (230.4835ms)"
+          ],
+          [
+            632,
+            "2026-10-27T23:14:27.3085213Z ✔ concurrent projects keep independent service contexts and extracted values for identical service IDs (303.9056ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 572,
+          "pass": 568,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 4
+        },
+        "markers": []
+      },
+      "2_source-format.txt": {
+        "sha": "a10e82589fd2d5ad83cdc478107985a04c616d1d697edfdf5eb0171ee511495a",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "3_core (ubuntu-latest, shard 4_4).txt": {
+        "sha": "16e7901ca600ccb9a4bd133fa2ee2639d62fef38f6a56aea95a7d74baa2138e1",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            262,
+            "2026-10-27T23:09:25.2174544Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (57.56506ms)"
+          ],
+          [
+            263,
+            "2026-10-27T23:09:25.2257553Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (8.948817ms)"
+          ],
+          [
+            264,
+            "2026-10-27T23:09:25.3649091Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (138.509139ms)"
+          ],
+          [
+            265,
+            "2026-10-27T23:09:25.3767433Z ✔ Digest proxy retry carries the authenticated header and the original entity (8.407872ms)"
+          ],
+          [
+            266,
+            "2026-10-27T23:09:26.5240840Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (1151.700295ms)"
+          ],
+          [
+            267,
+            "2026-10-27T23:09:27.6010838Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (1076.512667ms)"
+          ],
+          [
+            268,
+            "2026-10-27T23:09:27.8014581Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (201.17265ms)"
+          ],
+          [
+            508,
+            "2026-10-27T23:12:41.5664446Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (3015.813697ms)"
+          ],
+          [
+            518,
+            "2026-10-27T23:12:45.9609043Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (4394.484536ms)"
+          ],
+          [
+            519,
+            "2026-10-27T23:12:46.6629782Z ✔ native XML assertions and picks read each current body in one real response phase (700.525326ms)"
+          ],
+          [
+            520,
+            "2026-10-27T23:12:47.1172029Z ✔ native XML assertion cancellation discards post writes after a completed comparison (455.976653ms)"
+          ],
+          [
+            592,
+            "2026-10-27T23:13:35.0962059Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (4.292318ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 518,
+          "pass": 518,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "4_core (macos-latest, shard 4_4).txt": {
+        "sha": "31b41a174fe180849eade548ec63b8fa66ffe4e05f18a852f77ed5a68d180697",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            263,
+            "2026-10-27T23:09:23.0303250Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (46.195583ms)"
+          ],
+          [
+            264,
+            "2026-10-27T23:09:23.0403070Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (9.320209ms)"
+          ],
+          [
+            265,
+            "2026-10-27T23:09:23.1764800Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (138.26375ms)"
+          ],
+          [
+            266,
+            "2026-10-27T23:09:23.1865740Z ✔ Digest proxy retry carries the authenticated header and the original entity (5.023792ms)"
+          ],
+          [
+            267,
+            "2026-10-27T23:09:24.1655320Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (984.125084ms)"
+          ],
+          [
+            268,
+            "2026-10-27T23:09:25.1517470Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (985.053541ms)"
+          ],
+          [
+            269,
+            "2026-10-27T23:09:25.3559870Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (204.148375ms)"
+          ],
+          [
+            509,
+            "2026-10-27T23:12:17.5604040Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (2713.057583ms)"
+          ],
+          [
+            519,
+            "2026-10-27T23:12:21.8217540Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (4259.252875ms)"
+          ],
+          [
+            520,
+            "2026-10-27T23:12:22.3673060Z ✔ native XML assertions and picks read each current body in one real response phase (544.971083ms)"
+          ],
+          [
+            521,
+            "2026-10-27T23:12:22.7110010Z ✔ native XML assertion cancellation discards post writes after a completed comparison (343.644083ms)"
+          ],
+          [
+            593,
+            "2026-10-27T23:13:04.0453850Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (3.048584ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 518,
+          "pass": 518,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "5_core (windows-latest, shard 3_4).txt": {
+        "sha": "fff1162b348f219417d0d3a8a2c292d1025fe45b37ab3c4f97aa9d78be6aa89d",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            272,
+            "2026-10-27T23:09:54.4150685Z ✔ Digest challenge selection: Basic before Digest on separate header lines (45.9716ms)"
+          ],
+          [
+            273,
+            "2026-10-27T23:09:54.4201685Z ✔ Digest challenge selection: Basic after Digest on separate header lines (6.8117ms)"
+          ],
+          [
+            274,
+            "2026-10-27T23:09:54.4249174Z ✔ Digest challenge selection: combined header and token68 distractors (4.8098ms)"
+          ],
+          [
+            275,
+            "2026-10-27T23:09:54.4294617Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (4.1241ms)"
+          ],
+          [
+            276,
+            "2026-10-27T23:09:54.4338786Z ✔ Digest challenge selection: first supported algorithm follows server preference (4.6774ms)"
+          ],
+          [
+            277,
+            "2026-10-27T23:09:54.4378890Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (4.05ms)"
+          ],
+          [
+            278,
+            "2026-10-27T23:09:54.4418036Z ✔ Digest challenge selection: unsupported algorithm before supported (3.8512ms)"
+          ],
+          [
+            279,
+            "2026-10-27T23:09:54.4457268Z ✔ Digest challenge selection: unsupported qop before supported (3.8021ms)"
+          ],
+          [
+            280,
+            "2026-10-27T23:09:54.4495217Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (3.7985ms)"
+          ],
+          [
+            281,
+            "2026-10-27T23:09:54.4529514Z ✔ Digest challenge selection: empty realm and opaque are retained (3.5546ms)"
+          ],
+          [
+            282,
+            "2026-10-27T23:09:54.4564091Z ✔ Digest challenge selection: escaped backslash before quoted comma (3.3821ms)"
+          ],
+          [
+            283,
+            "2026-10-27T23:09:54.4597787Z ✔ Digest challenge selection: BWS and token-valued parameters (3.4118ms)"
+          ],
+          [
+            284,
+            "2026-10-27T23:09:54.4632336Z ✔ Digest challenge selection: legacy omitted algorithm and qop (3.2407ms)"
+          ],
+          [
+            285,
+            "2026-10-27T23:09:54.4667102Z ✔ Digest challenge selection: session algorithm without qop (3.5817ms)"
+          ],
+          [
+            286,
+            "2026-10-27T23:09:54.4697848Z ✔ Digest challenge selection: MD5 auth-int (3.1212ms)"
+          ],
+          [
+            287,
+            "2026-10-27T23:09:54.4729242Z ✔ Digest challenge selection: SHA-256 auth-int (3.1447ms)"
+          ],
+          [
+            288,
+            "2026-10-27T23:09:54.4763671Z ✔ Digest challenge selection: SHA-512-256 auth-int (3.2926ms)"
+          ],
+          [
+            289,
+            "2026-10-27T23:09:54.4794156Z ✔ Digest challenge selection: MD5-sess auth-int (3.142ms)"
+          ],
+          [
+            290,
+            "2026-10-27T23:09:54.4829993Z ✔ Digest challenge selection: SHA-256-sess auth-int (3.3256ms)"
+          ],
+          [
+            291,
+            "2026-10-27T23:09:54.4864632Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (3.348ms)"
+          ],
+          [
+            292,
+            "2026-10-27T23:09:54.4890264Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (2.8111ms)"
+          ],
+          [
+            293,
+            "2026-10-27T23:09:54.4916848Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (2.2317ms)"
+          ],
+          [
+            294,
+            "2026-10-27T23:09:54.4943342Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (2.8934ms)"
+          ],
+          [
+            295,
+            "2026-10-27T23:09:54.4966757Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (2.2663ms)"
+          ],
+          [
+            296,
+            "2026-10-27T23:09:54.4989249Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (2.3445ms)"
+          ],
+          [
+            297,
+            "2026-10-27T23:09:54.5010512Z ✔ Digest rejects malformed challenge before replay: duplicate extension (2.136ms)"
+          ],
+          [
+            298,
+            "2026-10-27T23:09:54.5032376Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (2.1432ms)"
+          ],
+          [
+            299,
+            "2026-10-27T23:09:54.5054353Z ✔ Digest rejects malformed challenge before replay: missing parameter value (2.1443ms)"
+          ],
+          [
+            300,
+            "2026-10-27T23:09:54.5078020Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (2.1209ms)"
+          ],
+          [
+            301,
+            "2026-10-27T23:09:54.5101475Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (2.5293ms)"
+          ],
+          [
+            302,
+            "2026-10-27T23:09:54.5127501Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (2.4356ms)"
+          ],
+          [
+            303,
+            "2026-10-27T23:09:54.5149652Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (2.4123ms)"
+          ],
+          [
+            304,
+            "2026-10-27T23:09:54.5174116Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (2.1086ms)"
+          ],
+          [
+            305,
+            "2026-10-27T23:09:54.5199686Z ✔ no Digest means no replay and no Basic fallback (2.3133ms)"
+          ],
+          [
+            307,
+            "2026-10-27T23:09:54.5259401Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (0.9735ms)"
+          ],
+          [
+            308,
+            "2026-10-27T23:09:54.8931529Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (367.8399ms)"
+          ],
+          [
+            309,
+            "2026-10-27T23:09:55.2140561Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (320.687ms)"
+          ],
+          [
+            310,
+            "2026-10-27T23:09:56.1972754Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (982.9269ms)"
+          ],
+          [
+            311,
+            "2026-10-27T23:09:56.3451078Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (149.368ms)"
+          ],
+          [
+            342,
+            "2026-10-27T23:10:16.4620101Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (5013.8033ms)"
+          ],
+          [
+            418,
+            "2026-10-27T23:11:36.1073739Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (1593.7794ms)"
+          ],
+          [
+            453,
+            "2026-10-27T23:12:09.2817145Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (2.6091ms)"
+          ],
+          [
+            454,
+            "2026-10-27T23:12:09.2894108Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (101.1661ms)"
+          ],
+          [
+            455,
+            "2026-10-27T23:12:09.2895261Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (1.1878ms)"
+          ],
+          [
+            456,
+            "2026-10-27T23:12:09.8235700Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (537.7293ms)"
+          ],
+          [
+            457,
+            "2026-10-27T23:12:12.3556243Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (2532.208ms)"
+          ],
+          [
+            458,
+            "2026-10-27T23:12:15.2838053Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (2927.9561ms)"
+          ],
+          [
+            459,
+            "2026-10-27T23:12:18.8411377Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (3556.9512ms)"
+          ],
+          [
+            461,
+            "2026-10-27T23:12:19.4590867Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (432.2526ms)"
+          ],
+          [
+            462,
+            "2026-10-27T23:12:20.3503863Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (889.8525ms)"
+          ],
+          [
+            463,
+            "2026-10-27T23:12:20.6230580Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (274.9466ms)"
+          ],
+          [
+            567,
+            "2026-10-27T23:13:35.7108782Z ✔ restore rejects ambiguous execution IDs before any project mutation (414.3416ms)"
+          ],
+          [
+            568,
+            "2026-10-27T23:13:36.6817483Z ✔ actual API and plan evidence survives restore, restart and both SDK transports without replay (970.638ms)"
+          ],
+          [
+            569,
+            "2026-10-27T23:13:38.3681719Z ✔ restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces (1686.2841ms)"
+          ],
+          [
+            570,
+            "2026-10-27T23:13:38.6445798Z ✔ restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely (276.6838ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 503,
+          "pass": 500,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 3
+        },
+        "markers": []
+      },
+      "6_core (macos-latest, shard 3_4).txt": {
+        "sha": "d3848e17828cd58e661f1ef77607473b5a168b5ab2e1e3820211a6d2ef49053f",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            286,
+            "2026-10-27T23:10:10.6806960Z ✔ Digest challenge selection: Basic before Digest on separate header lines (44.193209ms)"
+          ],
+          [
+            287,
+            "2026-10-27T23:10:10.6877750Z ✔ Digest challenge selection: Basic after Digest on separate header lines (6.618292ms)"
+          ],
+          [
+            288,
+            "2026-10-27T23:10:10.6893370Z ✔ Digest challenge selection: combined header and token68 distractors (4.345333ms)"
+          ],
+          [
+            289,
+            "2026-10-27T23:10:10.6913200Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (3.335375ms)"
+          ],
+          [
+            290,
+            "2026-10-27T23:10:10.6933640Z ✔ Digest challenge selection: first supported algorithm follows server preference (2.800208ms)"
+          ],
+          [
+            291,
+            "2026-10-27T23:10:10.6954680Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (2.219334ms)"
+          ],
+          [
+            292,
+            "2026-10-27T23:10:10.6997730Z ✔ Digest challenge selection: unsupported algorithm before supported (3.382333ms)"
+          ],
+          [
+            293,
+            "2026-10-27T23:10:10.7040080Z ✔ Digest challenge selection: unsupported qop before supported (3.871083ms)"
+          ],
+          [
+            294,
+            "2026-10-27T23:10:10.7083220Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (4.866875ms)"
+          ],
+          [
+            295,
+            "2026-10-27T23:10:10.7166960Z ✔ Digest challenge selection: empty realm and opaque are retained (3.076875ms)"
+          ],
+          [
+            296,
+            "2026-10-27T23:10:10.7169920Z ✔ Digest challenge selection: escaped backslash before quoted comma (2.225709ms)"
+          ],
+          [
+            297,
+            "2026-10-27T23:10:10.7327570Z ✔ Digest challenge selection: BWS and token-valued parameters (15.12725ms)"
+          ],
+          [
+            298,
+            "2026-10-27T23:10:10.7335420Z ✔ Digest challenge selection: legacy omitted algorithm and qop (1.811666ms)"
+          ],
+          [
+            299,
+            "2026-10-27T23:10:10.7469980Z ✔ Digest challenge selection: session algorithm without qop (10.167666ms)"
+          ],
+          [
+            300,
+            "2026-10-27T23:10:10.7523590Z ✔ Digest challenge selection: MD5 auth-int (6.123208ms)"
+          ],
+          [
+            301,
+            "2026-10-27T23:10:10.7524380Z ✔ Digest challenge selection: SHA-256 auth-int (2.968458ms)"
+          ],
+          [
+            302,
+            "2026-10-27T23:10:10.7553110Z ✔ Digest challenge selection: SHA-512-256 auth-int (3.988459ms)"
+          ],
+          [
+            303,
+            "2026-10-27T23:10:10.7570570Z ✔ Digest challenge selection: MD5-sess auth-int (2.471208ms)"
+          ],
+          [
+            304,
+            "2026-10-27T23:10:10.7592680Z ✔ Digest challenge selection: SHA-256-sess auth-int (2.097834ms)"
+          ],
+          [
+            305,
+            "2026-10-27T23:10:10.7613990Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (2.022584ms)"
+          ],
+          [
+            306,
+            "2026-10-27T23:10:10.7632700Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (1.784291ms)"
+          ],
+          [
+            307,
+            "2026-10-27T23:10:10.7673240Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (2.564833ms)"
+          ],
+          [
+            308,
+            "2026-10-27T23:10:10.7689530Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (3.145291ms)"
+          ],
+          [
+            309,
+            "2026-10-27T23:10:10.7715200Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (2.313583ms)"
+          ],
+          [
+            310,
+            "2026-10-27T23:10:10.7729010Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (1.674959ms)"
+          ],
+          [
+            311,
+            "2026-10-27T23:10:10.7738320Z ✔ Digest rejects malformed challenge before replay: duplicate extension (0.998833ms)"
+          ],
+          [
+            312,
+            "2026-10-27T23:10:10.7749010Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (0.965084ms)"
+          ],
+          [
+            313,
+            "2026-10-27T23:10:10.7761060Z ✔ Digest rejects malformed challenge before replay: missing parameter value (1.191667ms)"
+          ],
+          [
+            314,
+            "2026-10-27T23:10:10.7775010Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (1.018125ms)"
+          ],
+          [
+            315,
+            "2026-10-27T23:10:10.7791580Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (1.671625ms)"
+          ],
+          [
+            316,
+            "2026-10-27T23:10:10.7803520Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (1.458584ms)"
+          ],
+          [
+            317,
+            "2026-10-27T23:10:10.7820020Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (1.296583ms)"
+          ],
+          [
+            318,
+            "2026-10-27T23:10:10.7840840Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (1.721625ms)"
+          ],
+          [
+            319,
+            "2026-10-27T23:10:10.7855860Z ✔ no Digest means no replay and no Basic fallback (1.785792ms)"
+          ],
+          [
+            321,
+            "2026-10-27T23:10:10.7917510Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (0.902292ms)"
+          ],
+          [
+            322,
+            "2026-10-27T23:10:11.0902750Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (299.826333ms)"
+          ],
+          [
+            323,
+            "2026-10-27T23:10:11.3770450Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (285.491667ms)"
+          ],
+          [
+            324,
+            "2026-10-27T23:10:12.5472500Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (1170.116042ms)"
+          ],
+          [
+            325,
+            "2026-10-27T23:10:12.6957090Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (148.947041ms)"
+          ],
+          [
+            356,
+            "2026-10-27T23:10:35.9545460Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (4987.247292ms)"
+          ],
+          [
+            432,
+            "2026-10-27T23:12:04.3521480Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (1611.417792ms)"
+          ],
+          [
+            467,
+            "2026-10-27T23:12:46.5546510Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (3.711083ms)"
+          ],
+          [
+            468,
+            "2026-10-27T23:12:46.5619040Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (237.667458ms)"
+          ],
+          [
+            469,
+            "2026-10-27T23:12:46.5623700Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (0.882084ms)"
+          ],
+          [
+            470,
+            "2026-10-27T23:12:47.2583230Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (694.345791ms)"
+          ],
+          [
+            471,
+            "2026-10-27T23:12:51.4450320Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (4178.576834ms)"
+          ],
+          [
+            472,
+            "2026-10-27T23:12:56.4387940Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (4979.6575ms)"
+          ],
+          [
+            473,
+            "2026-10-27T23:13:02.7569230Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (6336.134042ms)"
+          ],
+          [
+            475,
+            "2026-10-27T23:13:03.6604440Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (530.92075ms)"
+          ],
+          [
+            476,
+            "2026-10-27T23:13:05.1586960Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (1490.798833ms)"
+          ],
+          [
+            477,
+            "2026-10-27T23:13:05.5673910Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (414.900417ms)"
+          ],
+          [
+            581,
+            "2026-10-27T23:14:36.4277400Z ✔ restore rejects ambiguous execution IDs before any project mutation (382.250417ms)"
+          ],
+          [
+            582,
+            "2026-10-27T23:14:37.2756980Z ✔ actual API and plan evidence survives restore, restart and both SDK transports without replay (847.285917ms)"
+          ],
+          [
+            583,
+            "2026-10-27T23:14:38.8679740Z ✔ restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces (1593.618208ms)"
+          ],
+          [
+            584,
+            "2026-10-27T23:14:39.1450260Z ✔ restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely (276.631125ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 503,
+          "pass": 503,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "7_core (ubuntu-latest, shard 3_4).txt": {
+        "sha": "b01fa4d94b1f97ef99386cc7b8e0ccf5f71dae2737490e7d2a0f3a8656d22c7e",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            285,
+            "2026-10-27T23:09:25.3042635Z ✔ Digest challenge selection: Basic before Digest on separate header lines (34.396845ms)"
+          ],
+          [
+            286,
+            "2026-10-27T23:09:25.3091952Z ✔ Digest challenge selection: Basic after Digest on separate header lines (7.204273ms)"
+          ],
+          [
+            287,
+            "2026-10-27T23:09:25.3159654Z ✔ Digest challenge selection: combined header and token68 distractors (6.57215ms)"
+          ],
+          [
+            288,
+            "2026-10-27T23:09:25.3213920Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (5.291153ms)"
+          ],
+          [
+            289,
+            "2026-10-27T23:09:25.3264436Z ✔ Digest challenge selection: first supported algorithm follows server preference (5.281044ms)"
+          ],
+          [
+            290,
+            "2026-10-27T23:09:25.3325408Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (4.223324ms)"
+          ],
+          [
+            291,
+            "2026-10-27T23:09:25.3357676Z ✔ Digest challenge selection: unsupported algorithm before supported (4.707991ms)"
+          ],
+          [
+            292,
+            "2026-10-27T23:09:25.3409941Z ✔ Digest challenge selection: unsupported qop before supported (4.724262ms)"
+          ],
+          [
+            293,
+            "2026-10-27T23:09:25.3449890Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (4.230577ms)"
+          ],
+          [
+            294,
+            "2026-10-27T23:09:25.3483880Z ✔ Digest challenge selection: empty realm and opaque are retained (3.832532ms)"
+          ],
+          [
+            295,
+            "2026-10-27T23:09:25.3519911Z ✔ Digest challenge selection: escaped backslash before quoted comma (3.546758ms)"
+          ],
+          [
+            296,
+            "2026-10-27T23:09:25.3625330Z ✔ Digest challenge selection: BWS and token-valued parameters (10.543483ms)"
+          ],
+          [
+            297,
+            "2026-10-27T23:09:25.3652209Z ✔ Digest challenge selection: legacy omitted algorithm and qop (2.833854ms)"
+          ],
+          [
+            298,
+            "2026-10-27T23:09:25.3682298Z ✔ Digest challenge selection: session algorithm without qop (2.881573ms)"
+          ],
+          [
+            299,
+            "2026-10-27T23:09:25.3709176Z ✔ Digest challenge selection: MD5 auth-int (2.629732ms)"
+          ],
+          [
+            300,
+            "2026-10-27T23:09:25.3735837Z ✔ Digest challenge selection: SHA-256 auth-int (2.723046ms)"
+          ],
+          [
+            301,
+            "2026-10-27T23:09:25.3762758Z ✔ Digest challenge selection: SHA-512-256 auth-int (2.519105ms)"
+          ],
+          [
+            302,
+            "2026-10-27T23:09:25.3791610Z ✔ Digest challenge selection: MD5-sess auth-int (2.978094ms)"
+          ],
+          [
+            303,
+            "2026-10-27T23:09:25.3819460Z ✔ Digest challenge selection: SHA-256-sess auth-int (2.749126ms)"
+          ],
+          [
+            304,
+            "2026-10-27T23:09:25.3847112Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (2.540825ms)"
+          ],
+          [
+            305,
+            "2026-10-27T23:09:25.3868083Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (2.207752ms)"
+          ],
+          [
+            306,
+            "2026-10-27T23:09:25.3895123Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (1.727123ms)"
+          ],
+          [
+            307,
+            "2026-10-27T23:09:25.3912867Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (2.026152ms)"
+          ],
+          [
+            308,
+            "2026-10-27T23:09:25.3927682Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (1.937766ms)"
+          ],
+          [
+            309,
+            "2026-10-27T23:09:25.3943916Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (1.709559ms)"
+          ],
+          [
+            310,
+            "2026-10-27T23:09:25.3959080Z ✔ Digest rejects malformed challenge before replay: duplicate extension (1.606697ms)"
+          ],
+          [
+            311,
+            "2026-10-27T23:09:25.3974991Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (1.510538ms)"
+          ],
+          [
+            312,
+            "2026-10-27T23:09:25.3993238Z ✔ Digest rejects malformed challenge before replay: missing parameter value (1.782827ms)"
+          ],
+          [
+            313,
+            "2026-10-27T23:09:25.4010566Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (1.536145ms)"
+          ],
+          [
+            314,
+            "2026-10-27T23:09:25.4027478Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (1.665237ms)"
+          ],
+          [
+            315,
+            "2026-10-27T23:09:25.4044836Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (1.835956ms)"
+          ],
+          [
+            316,
+            "2026-10-27T23:09:25.4061160Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (1.588933ms)"
+          ],
+          [
+            317,
+            "2026-10-27T23:09:25.4079300Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (1.536977ms)"
+          ],
+          [
+            318,
+            "2026-10-27T23:09:25.4104353Z ✔ no Digest means no replay and no Basic fallback (1.988863ms)"
+          ],
+          [
+            320,
+            "2026-10-27T23:09:25.4148921Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (1.141757ms)"
+          ],
+          [
+            321,
+            "2026-10-27T23:09:25.6401254Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (225.436923ms)"
+          ],
+          [
+            322,
+            "2026-10-27T23:09:25.8440627Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (204.057938ms)"
+          ],
+          [
+            323,
+            "2026-10-27T23:09:26.5218554Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (676.981986ms)"
+          ],
+          [
+            324,
+            "2026-10-27T23:09:26.6684304Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (147.322249ms)"
+          ],
+          [
+            355,
+            "2026-10-27T23:09:43.5340017Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (2836.257086ms)"
+          ],
+          [
+            431,
+            "2026-10-27T23:10:54.6127384Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (1221.480595ms)"
+          ],
+          [
+            466,
+            "2026-10-27T23:11:27.1337993Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (3.285655ms)"
+          ],
+          [
+            467,
+            "2026-10-27T23:11:27.1435236Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (88.002065ms)"
+          ],
+          [
+            468,
+            "2026-10-27T23:11:27.1436189Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (1.528342ms)"
+          ],
+          [
+            469,
+            "2026-10-27T23:11:27.7791155Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (640.072738ms)"
+          ],
+          [
+            470,
+            "2026-10-27T23:11:30.6705640Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (2891.687615ms)"
+          ],
+          [
+            471,
+            "2026-10-27T23:11:33.9654134Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (3294.024113ms)"
+          ],
+          [
+            472,
+            "2026-10-27T23:11:37.9779117Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (4012.812018ms)"
+          ],
+          [
+            474,
+            "2026-10-27T23:11:38.6431642Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (451.935973ms)"
+          ],
+          [
+            475,
+            "2026-10-27T23:11:39.6696747Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (1027.208106ms)"
+          ],
+          [
+            476,
+            "2026-10-27T23:11:39.9946558Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (327.079285ms)"
+          ],
+          [
+            580,
+            "2026-10-27T23:12:51.8552305Z ✔ restore rejects ambiguous execution IDs before any project mutation (330.908668ms)"
+          ],
+          [
+            581,
+            "2026-10-27T23:12:52.5556361Z ✔ actual API and plan evidence survives restore, restart and both SDK transports without replay (700.250279ms)"
+          ],
+          [
+            582,
+            "2026-10-27T23:12:53.8137036Z ✔ restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces (1257.909024ms)"
+          ],
+          [
+            583,
+            "2026-10-27T23:12:53.9919867Z ✔ restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely (178.471324ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 503,
+          "pass": 503,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "8_desktop (windows-latest).txt": {
+        "sha": "0d08fd1e9156267281f4f42f9ffed0394542816faf665f9ac1b1b90e8f5ea183",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            278,
+            "2026-10-27T23:10:10.0954727Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            298,
+            "2026-10-27T23:10:21.5934505Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            324,
+            "2026-10-27T23:10:33.1007398Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "9_desktop (macos-latest).txt": {
+        "sha": "89776ade1e0aba26c51c12299b66c1e8107e682ae9323dd272966137c0a40d86",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            336,
+            "2026-10-27T23:09:44.1503870Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            356,
+            "2026-10-27T23:09:56.5851750Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            382,
+            "2026-10-27T23:10:17.3908110Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "10_core (macos-latest, shard 2_4).txt": {
+        "sha": "587ddfc11348ead5ec93ed2dfe29e138224c2283ecc2022137d5a7aef192c78b",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            509,
+            "2026-10-27T23:11:31.2889450Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (6.581542ms)"
+          ],
+          [
+            510,
+            "2026-10-27T23:11:31.6832840Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (402.204083ms)"
+          ],
+          [
+            511,
+            "2026-10-27T23:11:32.2313780Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (550.537ms)"
+          ],
+          [
+            512,
+            "2026-10-27T23:11:32.5236520Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (281.470292ms)"
+          ],
+          [
+            513,
+            "2026-10-27T23:11:36.2994950Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (3783.108666ms)"
+          ],
+          [
+            514,
+            "2026-10-27T23:11:39.4296300Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (3126.73025ms)"
+          ],
+          [
+            515,
+            "2026-10-27T23:11:40.1646230Z ✔ native XML assertions retain shared test and output budgets (740.327125ms)"
+          ],
+          [
+            634,
+            "2026-10-27T23:12:30.5230110Z ✔ Digest performs one challenge round trip and returns authenticated evidence (3.6815ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 547,
+          "pass": 547,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "11_core (windows-latest, shard 2_4).txt": {
+        "sha": "c17c427329d3073cc42d52f8b44b4abf1eaa59075610fb861634b928d239b3d3",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            494,
+            "2026-10-27T23:12:34.2622321Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (3.8855ms)"
+          ],
+          [
+            495,
+            "2026-10-27T23:12:34.6691532Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (413.1431ms)"
+          ],
+          [
+            496,
+            "2026-10-27T23:12:35.2553126Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (587.8632ms)"
+          ],
+          [
+            497,
+            "2026-10-27T23:12:35.5770611Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (318.6735ms)"
+          ],
+          [
+            498,
+            "2026-10-27T23:12:39.6305716Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (4054.8023ms)"
+          ],
+          [
+            499,
+            "2026-10-27T23:12:42.3544269Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (2724.1489ms)"
+          ],
+          [
+            500,
+            "2026-10-27T23:12:42.9575668Z ✔ native XML assertions retain shared test and output budgets (604.1455ms)"
+          ],
+          [
+            619,
+            "2026-10-27T23:13:42.7837469Z ✔ Digest performs one challenge round trip and returns authenticated evidence (6.6438ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 547,
+          "pass": 547,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "12_core (ubuntu-latest, shard 2_4).txt": {
+        "sha": "4a84e8dc69e1b3a23380f2713585d71cffc6fbd5191c47adacbd5f0bda4a6653",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            508,
+            "2026-10-27T23:11:01.6291609Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (2.583105ms)"
+          ],
+          [
+            509,
+            "2026-10-27T23:11:01.9314684Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (306.750709ms)"
+          ],
+          [
+            510,
+            "2026-10-27T23:11:02.3327384Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (402.111058ms)"
+          ],
+          [
+            511,
+            "2026-10-27T23:11:02.5505101Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (216.97394ms)"
+          ],
+          [
+            512,
+            "2026-10-27T23:11:05.2710556Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (2720.235306ms)"
+          ],
+          [
+            513,
+            "2026-10-27T23:11:07.2029233Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (1932.088993ms)"
+          ],
+          [
+            514,
+            "2026-10-27T23:11:07.6299034Z ✔ native XML assertions retain shared test and output budgets (427.603512ms)"
+          ],
+          [
+            633,
+            "2026-10-27T23:11:46.1963973Z ✔ Digest performs one challenge round trip and returns authenticated evidence (3.974936ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 547,
+          "pass": 547,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "13_core (windows-latest, shard 4_4).txt": {
+        "sha": "7012a9616fe862f62d4638597a8b79cc048e2b0634745ba52d8bb928187bb648",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            249,
+            "2026-10-27T23:09:56.3384470Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (50.9418ms)"
+          ],
+          [
+            250,
+            "2026-10-27T23:09:56.3504074Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (13.1337ms)"
+          ],
+          [
+            251,
+            "2026-10-27T23:09:56.4935637Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (141.9279ms)"
+          ],
+          [
+            252,
+            "2026-10-27T23:09:56.5021374Z ✔ Digest proxy retry carries the authenticated header and the original entity (9.5279ms)"
+          ],
+          [
+            253,
+            "2026-10-27T23:09:57.9573245Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (1455.5056ms)"
+          ],
+          [
+            254,
+            "2026-10-27T23:09:59.3315017Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (1373.0618ms)"
+          ],
+          [
+            255,
+            "2026-10-27T23:09:59.5376556Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (208.0788ms)"
+          ],
+          [
+            495,
+            "2026-10-27T23:13:45.8910939Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (2961.8194ms)"
+          ],
+          [
+            505,
+            "2026-10-27T23:13:50.5820617Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (4690.8913ms)"
+          ],
+          [
+            506,
+            "2026-10-27T23:13:51.2854171Z ✔ native XML assertions and picks read each current body in one real response phase (702.259ms)"
+          ],
+          [
+            507,
+            "2026-10-27T23:13:51.6835454Z ✔ native XML assertion cancellation discards post writes after a completed comparison (399.897ms)"
+          ],
+          [
+            579,
+            "2026-10-27T23:14:37.7758799Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (3.8885ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 518,
+          "pass": 518,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "14_core (macos-latest, shard 1_4).txt": {
+        "sha": "2720bc08e55b9349097df87047e68e1865208cfb9f58e53e1acb7373756bc730",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [
+          [
+            326,
+            "2026-10-27T23:09:35.2594700Z ✔ Digest MD5 matches the published challenge/response vector (1.271791ms)"
+          ],
+          [
+            327,
+            "2026-10-27T23:09:35.2597220Z ✔ unknown digest algorithms fail explicitly (0.493ms)"
+          ],
+          [
+            521,
+            "2026-10-27T23:11:35.7360170Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (189.698292ms)"
+          ],
+          [
+            646,
+            "2026-10-27T23:12:26.9614450Z ✔ concurrent projects keep independent service contexts and extracted values for identical service IDs (166.375916ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 572,
+          "pass": 572,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "15_browser.txt": {
+        "sha": "8fbb4ac9d1232b6bc0ca8996b452c220e05a4ad58807d678916885c4ae35eeec",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "16_database-integration.txt": {
+        "sha": "26e023156227c54f24b68b765dac2189974174ac5e57c7554f4908185297decd",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "17_quickjs-reproducible.txt": {
+        "sha": "61ed7a3813f43f4a25deeae78d5abc54eff9c2d1c62f02dd3f39ba6881b4fdff",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "18_desktop (ubuntu-22.04).txt": {
+        "sha": "ff460481ae3bc2fd7e2307d789888bbb99094f4a67bcae8a6b065c403c8e0bba",
+        "checkout": [
+          "1ffdb16149dd96c2c01055c167289f550e55a526"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            291,
+            "2026-10-27T23:09:08.6226918Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            311,
+            "2026-10-27T23:09:17.8244011Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            337,
+            "2026-10-27T23:09:28.4059844Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      }
+    },
+    "archiveSha256": "035161905c502e4db62a584c9744528f08c951e538cf0a4503cda5876e6a0b98"
+  },
+  "40597961268": {
+    "head": "ba3b2c38832f01709afa2d8604ff1b63cc96199e",
+    "status": "success",
+    "currentArtifacts": 0,
+    "raw": {
+      "0_core (macos-latest, shard 1_4).txt": {
+        "sha": "ab5a2cd1335e0932aa3e94ff840b7f6f71d5e9ecd319695003b2909834bacb29",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            326,
+            "2026-10-27T22:52:39.8521570Z ✔ Digest MD5 matches the published challenge/response vector (1.394167ms)"
+          ],
+          [
+            327,
+            "2026-10-27T22:52:39.8525430Z ✔ unknown digest algorithms fail explicitly (0.921708ms)"
+          ],
+          [
+            521,
+            "2026-10-27T22:54:31.2035440Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (178.662375ms)"
+          ],
+          [
+            646,
+            "2026-10-27T22:55:14.7762310Z ✔ Digest performs one challenge round trip and returns authenticated evidence (3.758459ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 556,
+          "pass": 556,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "1_core (ubuntu-latest, shard 3_4).txt": {
+        "sha": "825b21983d41c6a1c4dea92fe1d3ef51f7efd07af201a219becc2ff11f82b90a",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            285,
+            "2026-10-27T22:52:24.6531083Z ✔ Digest challenge selection: Basic before Digest on separate header lines (35.121183ms)"
+          ],
+          [
+            286,
+            "2026-10-27T22:52:24.6585260Z ✔ Digest challenge selection: Basic after Digest on separate header lines (6.453225ms)"
+          ],
+          [
+            287,
+            "2026-10-27T22:52:24.6653997Z ✔ Digest challenge selection: combined header and token68 distractors (5.579226ms)"
+          ],
+          [
+            288,
+            "2026-10-27T22:52:24.6710355Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (6.44428ms)"
+          ],
+          [
+            289,
+            "2026-10-27T22:52:24.6765655Z ✔ Digest challenge selection: first supported algorithm follows server preference (5.35699ms)"
+          ],
+          [
+            290,
+            "2026-10-27T22:52:24.6807927Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (4.658059ms)"
+          ],
+          [
+            291,
+            "2026-10-27T22:52:24.6865806Z ✔ Digest challenge selection: unsupported algorithm before supported (4.5567ms)"
+          ],
+          [
+            292,
+            "2026-10-27T22:52:24.6908931Z ✔ Digest challenge selection: unsupported qop before supported (4.975656ms)"
+          ],
+          [
+            293,
+            "2026-10-27T22:52:24.6952420Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (4.267358ms)"
+          ],
+          [
+            294,
+            "2026-10-27T22:52:24.6986339Z ✔ Digest challenge selection: empty realm and opaque are retained (3.871636ms)"
+          ],
+          [
+            295,
+            "2026-10-27T22:52:24.7020946Z ✔ Digest challenge selection: escaped backslash before quoted comma (3.270008ms)"
+          ],
+          [
+            296,
+            "2026-10-27T22:52:24.7122235Z ✔ Digest challenge selection: BWS and token-valued parameters (10.237186ms)"
+          ],
+          [
+            297,
+            "2026-10-27T22:52:24.7149499Z ✔ Digest challenge selection: legacy omitted algorithm and qop (2.832859ms)"
+          ],
+          [
+            298,
+            "2026-10-27T22:52:24.7180446Z ✔ Digest challenge selection: session algorithm without qop (2.991587ms)"
+          ],
+          [
+            299,
+            "2026-10-27T22:52:24.7205849Z ✔ Digest challenge selection: MD5 auth-int (2.610182ms)"
+          ],
+          [
+            300,
+            "2026-10-27T22:52:24.7238938Z ✔ Digest challenge selection: SHA-256 auth-int (2.793175ms)"
+          ],
+          [
+            301,
+            "2026-10-27T22:52:24.7268808Z ✔ Digest challenge selection: SHA-512-256 auth-int (3.083379ms)"
+          ],
+          [
+            302,
+            "2026-10-27T22:52:24.7300483Z ✔ Digest challenge selection: MD5-sess auth-int (3.48384ms)"
+          ],
+          [
+            303,
+            "2026-10-27T22:52:24.7328777Z ✔ Digest challenge selection: SHA-256-sess auth-int (2.776103ms)"
+          ],
+          [
+            304,
+            "2026-10-27T22:52:24.7356510Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (2.514583ms)"
+          ],
+          [
+            305,
+            "2026-10-27T22:52:24.7376335Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (2.143818ms)"
+          ],
+          [
+            306,
+            "2026-10-27T22:52:24.7399470Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (1.67549ms)"
+          ],
+          [
+            307,
+            "2026-10-27T22:52:24.7416319Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (2.137005ms)"
+          ],
+          [
+            308,
+            "2026-10-27T22:52:24.7433019Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (1.635726ms)"
+          ],
+          [
+            309,
+            "2026-10-27T22:52:24.7448775Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (1.701038ms)"
+          ],
+          [
+            310,
+            "2026-10-27T22:52:24.7465224Z ✔ Digest rejects malformed challenge before replay: duplicate extension (1.606221ms)"
+          ],
+          [
+            311,
+            "2026-10-27T22:52:24.7480102Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (1.496835ms)"
+          ],
+          [
+            312,
+            "2026-10-27T22:52:24.7498856Z ✔ Digest rejects malformed challenge before replay: missing parameter value (1.738157ms)"
+          ],
+          [
+            313,
+            "2026-10-27T22:52:24.7515387Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (1.569031ms)"
+          ],
+          [
+            314,
+            "2026-10-27T22:52:24.7533117Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (1.747887ms)"
+          ],
+          [
+            315,
+            "2026-10-27T22:52:24.7549810Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (1.709985ms)"
+          ],
+          [
+            316,
+            "2026-10-27T22:52:24.7566337Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (1.60625ms)"
+          ],
+          [
+            317,
+            "2026-10-27T22:52:24.7584863Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (1.498579ms)"
+          ],
+          [
+            318,
+            "2026-10-27T22:52:24.7606440Z ✔ no Digest means no replay and no Basic fallback (1.882498ms)"
+          ],
+          [
+            320,
+            "2026-10-27T22:52:24.7649738Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (1.101364ms)"
+          ],
+          [
+            321,
+            "2026-10-27T22:52:24.9859770Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (221.29107ms)"
+          ],
+          [
+            322,
+            "2026-10-27T22:52:25.1806372Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (194.666041ms)"
+          ],
+          [
+            323,
+            "2026-10-27T22:52:25.8508055Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (669.498528ms)"
+          ],
+          [
+            324,
+            "2026-10-27T22:52:25.9959074Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (145.93086ms)"
+          ],
+          [
+            355,
+            "2026-10-27T22:52:42.3870805Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (2713.647796ms)"
+          ],
+          [
+            431,
+            "2026-10-27T22:53:52.1324702Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (1164.958409ms)"
+          ],
+          [
+            466,
+            "2026-10-27T22:54:23.9226263Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (3.305826ms)"
+          ],
+          [
+            467,
+            "2026-10-27T22:54:23.9326420Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (85.052476ms)"
+          ],
+          [
+            468,
+            "2026-10-27T22:54:23.9329692Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (1.619515ms)"
+          ],
+          [
+            469,
+            "2026-10-27T22:54:24.5505543Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (622.932265ms)"
+          ],
+          [
+            470,
+            "2026-10-27T22:54:27.3783729Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (2827.778117ms)"
+          ],
+          [
+            471,
+            "2026-10-27T22:54:30.5840840Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (3206.057072ms)"
+          ],
+          [
+            472,
+            "2026-10-27T22:54:34.5023956Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (3917.954519ms)"
+          ],
+          [
+            474,
+            "2026-10-27T22:54:35.1537597Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (448.062885ms)"
+          ],
+          [
+            475,
+            "2026-10-27T22:54:36.1515034Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (995.852753ms)"
+          ],
+          [
+            476,
+            "2026-10-27T22:54:36.4718137Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (322.754217ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 491,
+          "pass": 491,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "2_core (ubuntu-latest, shard 4_4).txt": {
+        "sha": "c8cc67ea36e37594da66e66f79e62467d09df8199f76e13492bcfff86266a21b",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            262,
+            "2026-10-27T22:52:12.7499304Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (38.564083ms)"
+          ],
+          [
+            263,
+            "2026-10-27T22:52:12.7566677Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (7.833765ms)"
+          ],
+          [
+            264,
+            "2026-10-27T22:52:12.8936591Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (136.358404ms)"
+          ],
+          [
+            265,
+            "2026-10-27T22:52:12.8981635Z ✔ Digest proxy retry carries the authenticated header and the original entity (5.582713ms)"
+          ],
+          [
+            266,
+            "2026-10-27T22:52:13.6459487Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (747.654286ms)"
+          ],
+          [
+            267,
+            "2026-10-27T22:52:14.3920180Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (745.329199ms)"
+          ],
+          [
+            268,
+            "2026-10-27T22:52:14.5921069Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (200.895021ms)"
+          ],
+          [
+            508,
+            "2026-10-27T22:54:34.6737451Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (1993.598699ms)"
+          ],
+          [
+            518,
+            "2026-10-27T22:54:37.5840475Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (2910.309661ms)"
+          ],
+          [
+            519,
+            "2026-10-27T22:54:38.0275265Z ✔ native XML assertions and picks read each current body in one real response phase (442.615445ms)"
+          ],
+          [
+            520,
+            "2026-10-27T22:54:38.3723793Z ✔ native XML assertion cancellation discards post writes after a completed comparison (345.685451ms)"
+          ],
+          [
+            592,
+            "2026-10-27T22:55:22.8324140Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (2.361659ms)"
+          ],
+          [
+            613,
+            "2026-10-27T22:55:27.5159886Z ✔ concurrent projects keep independent service contexts and extracted values for identical service IDs (94.140159ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 551,
+          "pass": 551,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "3_core (ubuntu-latest, shard 1_4).txt": {
+        "sha": "8bec5d9c9f0a5e9abbe60dc903d5e5a5bdec569c420b70c362beebb6ef18798b",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            325,
+            "2026-10-27T22:52:42.3095811Z ✔ Digest MD5 matches the published challenge/response vector (2.159485ms)"
+          ],
+          [
+            326,
+            "2026-10-27T22:52:42.3102891Z ✔ unknown digest algorithms fail explicitly (0.693643ms)"
+          ],
+          [
+            520,
+            "2026-10-27T22:55:14.3919535Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (251.125444ms)"
+          ],
+          [
+            645,
+            "2026-10-27T22:56:18.0957890Z ✔ Digest performs one challenge round trip and returns authenticated evidence (4.864322ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 556,
+          "pass": 556,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "4_core (windows-latest, shard 1_4).txt": {
+        "sha": "6c965c89a20cf89caeca22e1d7af8f5ce4b00c5750d2265b63fcc83e94a8c10a",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            312,
+            "2026-10-27T22:52:57.6313897Z ✔ Digest MD5 matches the published challenge/response vector (1.508ms)"
+          ],
+          [
+            313,
+            "2026-10-27T22:52:57.6314664Z ✔ unknown digest algorithms fail explicitly (0.5323ms)"
+          ],
+          [
+            507,
+            "2026-10-27T22:55:04.1659100Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (192.625ms)"
+          ],
+          [
+            632,
+            "2026-10-27T22:56:00.9986582Z ✔ Digest performs one challenge round trip and returns authenticated evidence (5.2912ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 556,
+          "pass": 552,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 4
+        },
+        "markers": []
+      },
+      "5_desktop (ubuntu-22.04).txt": {
+        "sha": "e5339596fda4b75026d4ca3d41b59d004e056660a5517d9defe8470723f31168",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            291,
+            "2026-10-27T22:52:18.8794587Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            311,
+            "2026-10-27T22:52:24.8637792Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            337,
+            "2026-10-27T22:52:35.5284980Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "6_core (macos-latest, shard 3_4).txt": {
+        "sha": "ce5d785290af3f844bf7b6b4befe11a67750f82285b9fdcf6be552cac9b5951a",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            286,
+            "2026-10-27T22:52:30.8749880Z ✔ Digest challenge selection: Basic before Digest on separate header lines (21.696167ms)"
+          ],
+          [
+            287,
+            "2026-10-27T22:52:30.8782180Z ✔ Digest challenge selection: Basic after Digest on separate header lines (5.098584ms)"
+          ],
+          [
+            288,
+            "2026-10-27T22:52:30.8816430Z ✔ Digest challenge selection: combined header and token68 distractors (3.409208ms)"
+          ],
+          [
+            289,
+            "2026-10-27T22:52:30.8848900Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (2.781375ms)"
+          ],
+          [
+            290,
+            "2026-10-27T22:52:30.8874900Z ✔ Digest challenge selection: first supported algorithm follows server preference (3.024125ms)"
+          ],
+          [
+            291,
+            "2026-10-27T22:52:30.8898860Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (2.426667ms)"
+          ],
+          [
+            292,
+            "2026-10-27T22:52:30.8923100Z ✔ Digest challenge selection: unsupported algorithm before supported (2.252583ms)"
+          ],
+          [
+            293,
+            "2026-10-27T22:52:30.8947850Z ✔ Digest challenge selection: unsupported qop before supported (2.285ms)"
+          ],
+          [
+            294,
+            "2026-10-27T22:52:30.8985360Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (3.043667ms)"
+          ],
+          [
+            295,
+            "2026-10-27T22:52:30.9006220Z ✔ Digest challenge selection: empty realm and opaque are retained (2.914042ms)"
+          ],
+          [
+            296,
+            "2026-10-27T22:52:30.9026700Z ✔ Digest challenge selection: escaped backslash before quoted comma (2.072333ms)"
+          ],
+          [
+            297,
+            "2026-10-27T22:52:30.9050020Z ✔ Digest challenge selection: BWS and token-valued parameters (2.033417ms)"
+          ],
+          [
+            298,
+            "2026-10-27T22:52:30.9120370Z ✔ Digest challenge selection: legacy omitted algorithm and qop (7.050291ms)"
+          ],
+          [
+            299,
+            "2026-10-27T22:52:30.9140130Z ✔ Digest challenge selection: session algorithm without qop (2.07075ms)"
+          ],
+          [
+            300,
+            "2026-10-27T22:52:30.9157090Z ✔ Digest challenge selection: MD5 auth-int (1.755625ms)"
+          ],
+          [
+            301,
+            "2026-10-27T22:52:30.9178550Z ✔ Digest challenge selection: SHA-256 auth-int (1.727375ms)"
+          ],
+          [
+            302,
+            "2026-10-27T22:52:30.9192430Z ✔ Digest challenge selection: SHA-512-256 auth-int (1.812625ms)"
+          ],
+          [
+            303,
+            "2026-10-27T22:52:30.9213280Z ✔ Digest challenge selection: MD5-sess auth-int (1.949959ms)"
+          ],
+          [
+            304,
+            "2026-10-27T22:52:30.9231340Z ✔ Digest challenge selection: SHA-256-sess auth-int (1.9135ms)"
+          ],
+          [
+            305,
+            "2026-10-27T22:52:30.9253130Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (1.867125ms)"
+          ],
+          [
+            306,
+            "2026-10-27T22:52:30.9267810Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (1.608916ms)"
+          ],
+          [
+            307,
+            "2026-10-27T22:52:30.9283150Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (1.273666ms)"
+          ],
+          [
+            308,
+            "2026-10-27T22:52:30.9299680Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (1.786333ms)"
+          ],
+          [
+            309,
+            "2026-10-27T22:52:30.9313860Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (1.371875ms)"
+          ],
+          [
+            310,
+            "2026-10-27T22:52:30.9326910Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (1.350917ms)"
+          ],
+          [
+            311,
+            "2026-10-27T22:52:30.9340240Z ✔ Digest rejects malformed challenge before replay: duplicate extension (1.285666ms)"
+          ],
+          [
+            312,
+            "2026-10-27T22:52:30.9353340Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (1.278584ms)"
+          ],
+          [
+            313,
+            "2026-10-27T22:52:30.9365900Z ✔ Digest rejects malformed challenge before replay: missing parameter value (1.236084ms)"
+          ],
+          [
+            314,
+            "2026-10-27T22:52:30.9379680Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (1.368708ms)"
+          ],
+          [
+            315,
+            "2026-10-27T22:52:30.9395130Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (1.413209ms)"
+          ],
+          [
+            316,
+            "2026-10-27T22:52:30.9407300Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (1.268958ms)"
+          ],
+          [
+            317,
+            "2026-10-27T22:52:30.9419660Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (1.253375ms)"
+          ],
+          [
+            318,
+            "2026-10-27T22:52:30.9435430Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (1.262417ms)"
+          ],
+          [
+            319,
+            "2026-10-27T22:52:30.9452680Z ✔ no Digest means no replay and no Basic fallback (1.671916ms)"
+          ],
+          [
+            321,
+            "2026-10-27T22:52:30.9487740Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (0.838ms)"
+          ],
+          [
+            322,
+            "2026-10-27T22:52:31.1947170Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (245.949917ms)"
+          ],
+          [
+            323,
+            "2026-10-27T22:52:31.4319560Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (236.8685ms)"
+          ],
+          [
+            324,
+            "2026-10-27T22:52:32.1005890Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (666.634375ms)"
+          ],
+          [
+            325,
+            "2026-10-27T22:52:32.2480010Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (149.223ms)"
+          ],
+          [
+            356,
+            "2026-10-27T22:52:48.6790650Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (3835.065542ms)"
+          ],
+          [
+            432,
+            "2026-10-27T22:53:57.1182510Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (1196.166042ms)"
+          ],
+          [
+            467,
+            "2026-10-27T22:54:29.5026660Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (2.203875ms)"
+          ],
+          [
+            468,
+            "2026-10-27T22:54:29.5122320Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (213.78675ms)"
+          ],
+          [
+            469,
+            "2026-10-27T22:54:29.5124970Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (1.08575ms)"
+          ],
+          [
+            470,
+            "2026-10-27T22:54:30.0915560Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (583.667916ms)"
+          ],
+          [
+            471,
+            "2026-10-27T22:54:32.8968420Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (2803.819542ms)"
+          ],
+          [
+            472,
+            "2026-10-27T22:54:36.1569480Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (3257.403083ms)"
+          ],
+          [
+            473,
+            "2026-10-27T22:54:39.5976180Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (3439.661667ms)"
+          ],
+          [
+            475,
+            "2026-10-27T22:54:40.2816910Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (441.557625ms)"
+          ],
+          [
+            476,
+            "2026-10-27T22:54:41.2556300Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (972.409709ms)"
+          ],
+          [
+            477,
+            "2026-10-27T22:54:41.5403940Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (286.096542ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 491,
+          "pass": 491,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "7_core (macos-latest, shard 2_4).txt": {
+        "sha": "9a5c085da641803b33edb79e23dc01758a1a8eca9ad00a7b046ace7e29660b75",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            509,
+            "2026-10-27T22:55:07.8526120Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (3.047791ms)"
+          ],
+          [
+            510,
+            "2026-10-27T22:55:08.1905300Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (343.663875ms)"
+          ],
+          [
+            511,
+            "2026-10-27T22:55:08.7374920Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (547.776459ms)"
+          ],
+          [
+            512,
+            "2026-10-27T22:55:09.1332820Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (394.491375ms)"
+          ],
+          [
+            513,
+            "2026-10-27T22:55:12.5338310Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (3398.887792ms)"
+          ],
+          [
+            514,
+            "2026-10-27T22:55:14.4589560Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (1927.182125ms)"
+          ],
+          [
+            515,
+            "2026-10-27T22:55:14.8654300Z ✔ native XML assertions retain shared test and output budgets (407.516291ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 538,
+          "pass": 538,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "8_core (ubuntu-latest, shard 2_4).txt": {
+        "sha": "b9051425da4cde1d405b967bbefa32b969261f951630cd7e52fd45be13efe1f3",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            508,
+            "2026-10-27T22:54:37.5172781Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (3.802688ms)"
+          ],
+          [
+            509,
+            "2026-10-27T22:54:37.9159975Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (405.004162ms)"
+          ],
+          [
+            510,
+            "2026-10-27T22:54:38.4344652Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (519.999965ms)"
+          ],
+          [
+            511,
+            "2026-10-27T22:54:38.7091256Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (273.456476ms)"
+          ],
+          [
+            512,
+            "2026-10-27T22:54:42.1976241Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (3488.33686ms)"
+          ],
+          [
+            513,
+            "2026-10-27T22:54:44.6934498Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (2495.820726ms)"
+          ],
+          [
+            514,
+            "2026-10-27T22:54:45.2448502Z ✔ native XML assertions retain shared test and output budgets (552.220318ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 538,
+          "pass": 538,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "9_core (windows-latest, shard 4_4).txt": {
+        "sha": "17ef23eb008d232b9afd2fc2ce1fb390e895d1f3d0c1a2ef73d20088da0dc44b",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            249,
+            "2026-10-27T22:52:52.1134742Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (65.919ms)"
+          ],
+          [
+            250,
+            "2026-10-27T22:52:52.1237978Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (12.0936ms)"
+          ],
+          [
+            251,
+            "2026-10-27T22:52:52.2701050Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (144.8476ms)"
+          ],
+          [
+            252,
+            "2026-10-27T22:52:52.2800087Z ✔ Digest proxy retry carries the authenticated header and the original entity (11.1379ms)"
+          ],
+          [
+            253,
+            "2026-10-27T22:52:54.1188236Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (1839.1787ms)"
+          ],
+          [
+            254,
+            "2026-10-27T22:52:55.8840625Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (1764.4903ms)"
+          ],
+          [
+            255,
+            "2026-10-27T22:52:56.0860022Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (203.3033ms)"
+          ],
+          [
+            495,
+            "2026-10-27T22:57:20.3644634Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (3928.1919ms)"
+          ],
+          [
+            505,
+            "2026-10-27T22:57:26.3179162Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (5953.2993ms)"
+          ],
+          [
+            506,
+            "2026-10-27T22:57:27.2451489Z ✔ native XML assertions and picks read each current body in one real response phase (926.0859ms)"
+          ],
+          [
+            507,
+            "2026-10-27T22:57:27.7536347Z ✔ native XML assertion cancellation discards post writes after a completed comparison (510.6007ms)"
+          ],
+          [
+            579,
+            "2026-10-27T22:58:16.2399312Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (5.3904ms)"
+          ],
+          [
+            600,
+            "2026-10-27T22:58:28.0181318Z ✔ concurrent projects keep independent service contexts and extracted values for identical service IDs (390.4303ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 551,
+          "pass": 551,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "10_core (windows-latest, shard 2_4).txt": {
+        "sha": "ab2df679ef6d8013a302e62eb3e350fd2bff513449cb5a85a75eea0e35dd0453",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            494,
+            "2026-10-27T22:55:43.3838653Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (4.2446ms)"
+          ],
+          [
+            495,
+            "2026-10-27T22:55:43.7943415Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (420.2848ms)"
+          ],
+          [
+            496,
+            "2026-10-27T22:55:44.3768314Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (583.7237ms)"
+          ],
+          [
+            497,
+            "2026-10-27T22:55:44.6942296Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (315.516ms)"
+          ],
+          [
+            498,
+            "2026-10-27T22:55:48.7583478Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (4064.2719ms)"
+          ],
+          [
+            499,
+            "2026-10-27T22:55:51.6493706Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (2891.1136ms)"
+          ],
+          [
+            500,
+            "2026-10-27T22:55:52.2743975Z ✔ native XML assertions retain shared test and output budgets (626.1181ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 538,
+          "pass": 538,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "11_core (macos-latest, shard 4_4).txt": {
+        "sha": "96099fc5f5b5f706280e7a8f88c7fdebf254326438562d3b5059837b11aa8ab6",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            263,
+            "2026-10-27T22:52:17.7335640Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (28.584292ms)"
+          ],
+          [
+            264,
+            "2026-10-27T22:52:17.7378190Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (5.753958ms)"
+          ],
+          [
+            265,
+            "2026-10-27T22:52:17.8773490Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (139.120541ms)"
+          ],
+          [
+            266,
+            "2026-10-27T22:52:17.8809280Z ✔ Digest proxy retry carries the authenticated header and the original entity (4.259ms)"
+          ],
+          [
+            267,
+            "2026-10-27T22:52:18.8222990Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (940.625625ms)"
+          ],
+          [
+            268,
+            "2026-10-27T22:52:19.6492050Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (826.384166ms)"
+          ],
+          [
+            269,
+            "2026-10-27T22:52:19.8511750Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (202.659042ms)"
+          ],
+          [
+            509,
+            "2026-10-27T22:55:13.6004240Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (2290.799666ms)"
+          ],
+          [
+            519,
+            "2026-10-27T22:55:16.9296970Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (3329.3215ms)"
+          ],
+          [
+            520,
+            "2026-10-27T22:55:17.4544330Z ✔ native XML assertions and picks read each current body in one real response phase (523.896708ms)"
+          ],
+          [
+            521,
+            "2026-10-27T22:55:17.8158010Z ✔ native XML assertion cancellation discards post writes after a completed comparison (361.49ms)"
+          ],
+          [
+            593,
+            "2026-10-27T22:55:58.4913710Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (3.438708ms)"
+          ],
+          [
+            614,
+            "2026-10-27T22:56:04.8871560Z ✔ concurrent projects keep independent service contexts and extracted values for identical service IDs (168.112084ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 551,
+          "pass": 551,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "12_quickjs-reproducible.txt": {
+        "sha": "612410efdbacae21d63e5f5314d1b0c5a25af5811aed5707da0c977489f242e5",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "13_desktop (macos-latest).txt": {
+        "sha": "2427031eeeaaaca1d261e7bb99896a8f0aabd96fb908a358f4ce409d81ccfb1b",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            293,
+            "2026-10-27T22:52:43.6871560Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            313,
+            "2026-10-27T22:52:57.1829140Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            339,
+            "2026-10-27T22:53:15.3761450Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "14_core (windows-latest, shard 3_4).txt": {
+        "sha": "dcd2cef30341276dccb5d3cf72013a214f1ea4e24119bd7ed4093141d70c482e",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [
+          [
+            272,
+            "2026-10-27T22:53:02.1194065Z ✔ Digest challenge selection: Basic before Digest on separate header lines (50.5975ms)"
+          ],
+          [
+            273,
+            "2026-10-27T22:53:02.1261242Z ✔ Digest challenge selection: Basic after Digest on separate header lines (8.2761ms)"
+          ],
+          [
+            274,
+            "2026-10-27T22:53:02.1323410Z ✔ Digest challenge selection: combined header and token68 distractors (6.2864ms)"
+          ],
+          [
+            275,
+            "2026-10-27T22:53:02.1386484Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (5.4314ms)"
+          ],
+          [
+            276,
+            "2026-10-27T22:53:02.1446103Z ✔ Digest challenge selection: first supported algorithm follows server preference (6.6053ms)"
+          ],
+          [
+            277,
+            "2026-10-27T22:53:02.1540717Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (9.1889ms)"
+          ],
+          [
+            278,
+            "2026-10-27T22:53:02.1593107Z ✔ Digest challenge selection: unsupported algorithm before supported (5.3324ms)"
+          ],
+          [
+            279,
+            "2026-10-27T22:53:02.1651032Z ✔ Digest challenge selection: unsupported qop before supported (5.6086ms)"
+          ],
+          [
+            280,
+            "2026-10-27T22:53:02.1698839Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (4.9409ms)"
+          ],
+          [
+            281,
+            "2026-10-27T22:53:02.1741086Z ✔ Digest challenge selection: empty realm and opaque are retained (4.3538ms)"
+          ],
+          [
+            282,
+            "2026-10-27T22:53:02.1785852Z ✔ Digest challenge selection: escaped backslash before quoted comma (4.2567ms)"
+          ],
+          [
+            283,
+            "2026-10-27T22:53:02.1831066Z ✔ Digest challenge selection: BWS and token-valued parameters (4.4775ms)"
+          ],
+          [
+            284,
+            "2026-10-27T22:53:02.1877140Z ✔ Digest challenge selection: legacy omitted algorithm and qop (4.4767ms)"
+          ],
+          [
+            285,
+            "2026-10-27T22:53:02.1917351Z ✔ Digest challenge selection: session algorithm without qop (4.2133ms)"
+          ],
+          [
+            286,
+            "2026-10-27T22:53:02.1956996Z ✔ Digest challenge selection: MD5 auth-int (3.9701ms)"
+          ],
+          [
+            287,
+            "2026-10-27T22:53:02.1997615Z ✔ Digest challenge selection: SHA-256 auth-int (4.0204ms)"
+          ],
+          [
+            288,
+            "2026-10-27T22:53:02.2041043Z ✔ Digest challenge selection: SHA-512-256 auth-int (4.0049ms)"
+          ],
+          [
+            289,
+            "2026-10-27T22:53:02.2086047Z ✔ Digest challenge selection: MD5-sess auth-int (4.5575ms)"
+          ],
+          [
+            290,
+            "2026-10-27T22:53:02.2138497Z ✔ Digest challenge selection: SHA-256-sess auth-int (5.1893ms)"
+          ],
+          [
+            291,
+            "2026-10-27T22:53:02.2182611Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (4.1146ms)"
+          ],
+          [
+            292,
+            "2026-10-27T22:53:02.2218551Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (3.8521ms)"
+          ],
+          [
+            293,
+            "2026-10-27T22:53:02.2256458Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (3.0301ms)"
+          ],
+          [
+            294,
+            "2026-10-27T22:53:02.2288738Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (3.8356ms)"
+          ],
+          [
+            295,
+            "2026-10-27T22:53:02.2317092Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (2.8576ms)"
+          ],
+          [
+            296,
+            "2026-10-27T22:53:02.2347470Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (3.0352ms)"
+          ],
+          [
+            297,
+            "2026-10-27T22:53:02.2374180Z ✔ Digest rejects malformed challenge before replay: duplicate extension (2.7149ms)"
+          ],
+          [
+            298,
+            "2026-10-27T22:53:02.2402337Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (2.7078ms)"
+          ],
+          [
+            299,
+            "2026-10-27T22:53:02.2432718Z ✔ Digest rejects malformed challenge before replay: missing parameter value (3.0482ms)"
+          ],
+          [
+            300,
+            "2026-10-27T22:53:02.2465784Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (2.8227ms)"
+          ],
+          [
+            301,
+            "2026-10-27T22:53:02.2498411Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (3.4892ms)"
+          ],
+          [
+            302,
+            "2026-10-27T22:53:02.2529454Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (3.1867ms)"
+          ],
+          [
+            303,
+            "2026-10-27T22:53:02.2558227Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (2.83ms)"
+          ],
+          [
+            304,
+            "2026-10-27T22:53:02.2592916Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (3.1538ms)"
+          ],
+          [
+            305,
+            "2026-10-27T22:53:02.2625760Z ✔ no Digest means no replay and no Basic fallback (3.0056ms)"
+          ],
+          [
+            307,
+            "2026-10-27T22:53:02.2706277Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (1.2933ms)"
+          ],
+          [
+            308,
+            "2026-10-27T22:53:02.6972754Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (428.1844ms)"
+          ],
+          [
+            309,
+            "2026-10-27T22:53:03.1784890Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (480.8451ms)"
+          ],
+          [
+            310,
+            "2026-10-27T22:53:04.2294771Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (1050.7126ms)"
+          ],
+          [
+            311,
+            "2026-10-27T22:53:04.3844740Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (156.6046ms)"
+          ],
+          [
+            342,
+            "2026-10-27T22:53:30.6731021Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (6286.9217ms)"
+          ],
+          [
+            418,
+            "2026-10-27T22:55:11.0586340Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (1938.7949ms)"
+          ],
+          [
+            453,
+            "2026-10-27T22:55:55.9690390Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (3.8864ms)"
+          ],
+          [
+            454,
+            "2026-10-27T22:55:55.9792021Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (135.9342ms)"
+          ],
+          [
+            455,
+            "2026-10-27T22:55:55.9793657Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (1.5217ms)"
+          ],
+          [
+            456,
+            "2026-10-27T22:55:56.6769857Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (701.9249ms)"
+          ],
+          [
+            457,
+            "2026-10-27T22:55:59.9730059Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (3296.6061ms)"
+          ],
+          [
+            458,
+            "2026-10-27T22:56:03.8228046Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (3849.6051ms)"
+          ],
+          [
+            459,
+            "2026-10-27T22:56:08.5319078Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (4708.2315ms)"
+          ],
+          [
+            461,
+            "2026-10-27T22:56:09.2688759Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (489.9807ms)"
+          ],
+          [
+            462,
+            "2026-10-27T22:56:10.4398194Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (1168.8972ms)"
+          ],
+          [
+            463,
+            "2026-10-27T22:56:10.8198464Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (382.9862ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 491,
+          "pass": 488,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 3
+        },
+        "markers": []
+      },
+      "15_source-format.txt": {
+        "sha": "630f53d892568761e74c1742c7436896ad6a1ed482e06f80db335b87d869f788",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "16_database-integration.txt": {
+        "sha": "ec45905b69907275828c118d9e0e4b8050a994f8d778e967964186e387a6ef00",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "17_desktop (windows-latest).txt": {
+        "sha": "e01ceb1e882dc2f7a46628c9a148d5a039ff27070831bf23d12d7fea7aba356e",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            278,
+            "2026-10-27T22:53:01.9975892Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            298,
+            "2026-10-27T22:53:13.9295118Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            324,
+            "2026-10-27T22:53:26.9528243Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "18_browser.txt": {
+        "sha": "706a63d57b6564ac3acdba63c53f6f39a1acd254d0d1cfb210a173658109e019",
+        "checkout": [
+          "ba3b2c38832f01709afa2d8604ff1b63cc96199e"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      }
+    },
+    "archiveSha256": "0ba2bdbc7d258e97a8f5041d98f31948702f9f84fa1b10101dae8e7f8a669793"
+  },
+  "40587849423": {
+    "head": "245d3d1f52703f73d579f0779a07a0e38e8cb07f",
+    "status": "success",
+    "currentArtifacts": 0,
+    "raw": {
+      "0_core (ubuntu-latest, shard 1_4).txt": {
+        "sha": "6f75e23eb1272d0bfacfef54503ca16d4e417141cf6ebf75088f02551a37d933",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            325,
+            "2026-10-27T21:35:02.8884507Z ✔ Digest MD5 matches the published challenge/response vector (1.703756ms)"
+          ],
+          [
+            326,
+            "2026-10-27T21:35:02.8897265Z ✔ unknown digest algorithms fail explicitly (0.566697ms)"
+          ],
+          [
+            520,
+            "2026-10-27T21:37:06.7819860Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (211.031361ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 542,
+          "pass": 542,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "1_core (windows-latest, shard 4_4).txt": {
+        "sha": "bddcf1f74212dd6b22aa46d0f86e5783abcdd6fc773111b0030b5e9e6339ddb7",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            249,
+            "2026-10-27T21:35:31.1950591Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (64.4425ms)"
+          ],
+          [
+            250,
+            "2026-10-27T21:35:31.2074370Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (14.8628ms)"
+          ],
+          [
+            251,
+            "2026-10-27T21:35:31.3508967Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (141.6717ms)"
+          ],
+          [
+            252,
+            "2026-10-27T21:35:31.3605930Z ✔ Digest proxy retry carries the authenticated header and the original entity (11.4815ms)"
+          ],
+          [
+            253,
+            "2026-10-27T21:35:33.2044509Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (1844.0962ms)"
+          ],
+          [
+            254,
+            "2026-10-27T21:35:34.9567614Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (1751.6407ms)"
+          ],
+          [
+            255,
+            "2026-10-27T21:35:35.1573622Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (202.2303ms)"
+          ],
+          [
+            495,
+            "2026-10-27T21:39:55.2283697Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (3990.346ms)"
+          ],
+          [
+            505,
+            "2026-10-27T21:40:02.0701066Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (6840.7184ms)"
+          ],
+          [
+            506,
+            "2026-10-27T21:40:03.2460286Z ✔ native XML assertions and picks read each current body in one real response phase (1174.3985ms)"
+          ],
+          [
+            507,
+            "2026-10-27T21:40:03.8337131Z ✔ native XML assertion cancellation discards post writes after a completed comparison (590.4041ms)"
+          ],
+          [
+            579,
+            "2026-10-27T21:40:53.3633698Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (5.864ms)"
+          ],
+          [
+            600,
+            "2026-10-27T21:40:57.3191752Z ✔ Digest performs one challenge round trip and returns authenticated evidence (7.023ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 542,
+          "pass": 542,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "2_core (macos-latest, shard 3_4).txt": {
+        "sha": "c56ff07c88941df0e4c71c354200ecbbc06243bd6f98a4ded34d71d7d86245a2",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            286,
+            "2026-10-27T21:34:50.9002920Z ✔ Digest challenge selection: Basic before Digest on separate header lines (20.359834ms)"
+          ],
+          [
+            287,
+            "2026-10-27T21:34:50.9033020Z ✔ Digest challenge selection: Basic after Digest on separate header lines (4.761375ms)"
+          ],
+          [
+            288,
+            "2026-10-27T21:34:50.9064090Z ✔ Digest challenge selection: combined header and token68 distractors (2.772083ms)"
+          ],
+          [
+            289,
+            "2026-10-27T21:34:50.9092940Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (2.831208ms)"
+          ],
+          [
+            290,
+            "2026-10-27T21:34:50.9116620Z ✔ Digest challenge selection: first supported algorithm follows server preference (2.47925ms)"
+          ],
+          [
+            291,
+            "2026-10-27T21:34:50.9137160Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (2.329584ms)"
+          ],
+          [
+            292,
+            "2026-10-27T21:34:50.9156580Z ✔ Digest challenge selection: unsupported algorithm before supported (1.97925ms)"
+          ],
+          [
+            293,
+            "2026-10-27T21:34:50.9177230Z ✔ Digest challenge selection: unsupported qop before supported (1.881417ms)"
+          ],
+          [
+            294,
+            "2026-10-27T21:34:50.9196040Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (1.930708ms)"
+          ],
+          [
+            295,
+            "2026-10-27T21:34:50.9212990Z ✔ Digest challenge selection: empty realm and opaque are retained (1.766ms)"
+          ],
+          [
+            296,
+            "2026-10-27T21:34:50.9231400Z ✔ Digest challenge selection: escaped backslash before quoted comma (1.671667ms)"
+          ],
+          [
+            297,
+            "2026-10-27T21:34:50.9252360Z ✔ Digest challenge selection: BWS and token-valued parameters (2.010459ms)"
+          ],
+          [
+            298,
+            "2026-10-27T21:34:50.9315370Z ✔ Digest challenge selection: legacy omitted algorithm and qop (6.216834ms)"
+          ],
+          [
+            299,
+            "2026-10-27T21:34:50.9330400Z ✔ Digest challenge selection: session algorithm without qop (1.814625ms)"
+          ],
+          [
+            300,
+            "2026-10-27T21:34:50.9344100Z ✔ Digest challenge selection: MD5 auth-int (1.296833ms)"
+          ],
+          [
+            301,
+            "2026-10-27T21:34:50.9358910Z ✔ Digest challenge selection: SHA-256 auth-int (1.482542ms)"
+          ],
+          [
+            302,
+            "2026-10-27T21:34:50.9377860Z ✔ Digest challenge selection: SHA-512-256 auth-int (1.487375ms)"
+          ],
+          [
+            303,
+            "2026-10-27T21:34:50.9389350Z ✔ Digest challenge selection: MD5-sess auth-int (1.498958ms)"
+          ],
+          [
+            304,
+            "2026-10-27T21:34:50.9406990Z ✔ Digest challenge selection: SHA-256-sess auth-int (1.734375ms)"
+          ],
+          [
+            305,
+            "2026-10-27T21:34:50.9424560Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (1.492375ms)"
+          ],
+          [
+            306,
+            "2026-10-27T21:34:50.9440590Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (1.57325ms)"
+          ],
+          [
+            307,
+            "2026-10-27T21:34:50.9461280Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (1.597417ms)"
+          ],
+          [
+            308,
+            "2026-10-27T21:34:50.9477670Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (2.114ms)"
+          ],
+          [
+            309,
+            "2026-10-27T21:34:50.9491040Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (1.344958ms)"
+          ],
+          [
+            310,
+            "2026-10-27T21:34:50.9501590Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (1.206792ms)"
+          ],
+          [
+            311,
+            "2026-10-27T21:34:50.9511780Z ✔ Digest rejects malformed challenge before replay: duplicate extension (0.943833ms)"
+          ],
+          [
+            312,
+            "2026-10-27T21:34:50.9521580Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (0.95ms)"
+          ],
+          [
+            313,
+            "2026-10-27T21:34:50.9532840Z ✔ Digest rejects malformed challenge before replay: missing parameter value (1.05575ms)"
+          ],
+          [
+            314,
+            "2026-10-27T21:34:50.9543540Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (1.0545ms)"
+          ],
+          [
+            315,
+            "2026-10-27T21:34:50.9554490Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (1.087709ms)"
+          ],
+          [
+            316,
+            "2026-10-27T21:34:50.9568470Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (1.259208ms)"
+          ],
+          [
+            317,
+            "2026-10-27T21:34:50.9585740Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (1.348584ms)"
+          ],
+          [
+            318,
+            "2026-10-27T21:34:50.9598800Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (1.417333ms)"
+          ],
+          [
+            319,
+            "2026-10-27T21:34:50.9616080Z ✔ no Digest means no replay and no Basic fallback (1.397166ms)"
+          ],
+          [
+            321,
+            "2026-10-27T21:34:50.9666420Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (1.0045ms)"
+          ],
+          [
+            322,
+            "2026-10-27T21:34:51.1583150Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (192.273708ms)"
+          ],
+          [
+            323,
+            "2026-10-27T21:34:51.3293560Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (170.987125ms)"
+          ],
+          [
+            324,
+            "2026-10-27T21:34:51.8458740Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (515.552959ms)"
+          ],
+          [
+            325,
+            "2026-10-27T21:34:51.9894150Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (144.132291ms)"
+          ],
+          [
+            356,
+            "2026-10-27T21:35:05.8470170Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (2899.51325ms)"
+          ],
+          [
+            432,
+            "2026-10-27T21:36:06.9737200Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (886.711291ms)"
+          ],
+          [
+            467,
+            "2026-10-27T21:36:34.9561150Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (2.094583ms)"
+          ],
+          [
+            468,
+            "2026-10-27T21:36:34.9618520Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (138.830834ms)"
+          ],
+          [
+            469,
+            "2026-10-27T21:36:34.9620550Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (0.840875ms)"
+          ],
+          [
+            470,
+            "2026-10-27T21:36:35.5403740Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (580.624625ms)"
+          ],
+          [
+            471,
+            "2026-10-27T21:36:38.2737190Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (2731.897917ms)"
+          ],
+          [
+            472,
+            "2026-10-27T21:36:40.6940150Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (2419.254792ms)"
+          ],
+          [
+            473,
+            "2026-10-27T21:36:43.9655840Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (3269.714167ms)"
+          ],
+          [
+            475,
+            "2026-10-27T21:36:44.5267750Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (405.945208ms)"
+          ],
+          [
+            476,
+            "2026-10-27T21:36:45.5535320Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (1020.47925ms)"
+          ],
+          [
+            477,
+            "2026-10-27T21:36:45.8922890Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (344.964584ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 499,
+          "pass": 499,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "3_core (macos-latest, shard 1_4).txt": {
+        "sha": "37a692a7edeea7cd68de6a26c29cf5ce77e07167151da327c58fe37997daa26a",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            326,
+            "2026-10-27T21:35:25.5119060Z ✔ Digest MD5 matches the published challenge/response vector (1.446959ms)"
+          ],
+          [
+            327,
+            "2026-10-27T21:35:25.5128660Z ✔ unknown digest algorithms fail explicitly (0.472875ms)"
+          ],
+          [
+            521,
+            "2026-10-27T21:38:13.3922330Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (438.215916ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 542,
+          "pass": 542,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "4_core (macos-latest, shard 4_4).txt": {
+        "sha": "2cbfd8f586104661d7e6bfbb20912626d4a6bff3c90ce377b010edb29716e39b",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            263,
+            "2026-10-27T21:34:39.0812870Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (26.196833ms)"
+          ],
+          [
+            264,
+            "2026-10-27T21:34:39.0848280Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (5.28925ms)"
+          ],
+          [
+            265,
+            "2026-10-27T21:34:39.2302350Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (144.489084ms)"
+          ],
+          [
+            266,
+            "2026-10-27T21:34:39.2336670Z ✔ Digest proxy retry carries the authenticated header and the original entity (4.218791ms)"
+          ],
+          [
+            267,
+            "2026-10-27T21:34:39.9997210Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (766.065583ms)"
+          ],
+          [
+            268,
+            "2026-10-27T21:34:40.7420060Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (741.833708ms)"
+          ],
+          [
+            269,
+            "2026-10-27T21:34:40.9439770Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (202.379417ms)"
+          ],
+          [
+            509,
+            "2026-10-27T21:36:52.2813060Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (1794.02725ms)"
+          ],
+          [
+            519,
+            "2026-10-27T21:36:55.0523540Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (2770.963958ms)"
+          ],
+          [
+            520,
+            "2026-10-27T21:36:55.5097510Z ✔ native XML assertions and picks read each current body in one real response phase (456.734791ms)"
+          ],
+          [
+            521,
+            "2026-10-27T21:36:55.7853400Z ✔ native XML assertion cancellation discards post writes after a completed comparison (276.420958ms)"
+          ],
+          [
+            593,
+            "2026-10-27T21:37:35.1132510Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (2.259375ms)"
+          ],
+          [
+            614,
+            "2026-10-27T21:37:37.4800910Z ✔ Digest performs one challenge round trip and returns authenticated evidence (3.814625ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 542,
+          "pass": 542,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "5_core (windows-latest, shard 2_4).txt": {
+        "sha": "b60a3b20916dd41b208b1810c768e2e48698e86c082e439914e63c1ee641b34c",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            494,
+            "2026-10-27T21:37:59.4111127Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (3.6291ms)"
+          ],
+          [
+            495,
+            "2026-10-27T21:37:59.7994383Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (394.138ms)"
+          ],
+          [
+            496,
+            "2026-10-27T21:38:00.3464910Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (548.5572ms)"
+          ],
+          [
+            497,
+            "2026-10-27T21:38:00.6311801Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (282.7366ms)"
+          ],
+          [
+            498,
+            "2026-10-27T21:38:04.2612377Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (3630.3542ms)"
+          ],
+          [
+            499,
+            "2026-10-27T21:38:06.7627934Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (2501.7703ms)"
+          ],
+          [
+            500,
+            "2026-10-27T21:38:07.3182611Z ✔ native XML assertions retain shared test and output budgets (556.6613ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 533,
+          "pass": 533,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "6_core (ubuntu-latest, shard 2_4).txt": {
+        "sha": "81b8e0d5ff5994a79b46f01df2985b3bd47d7db8ffc8edd028465416a74b72d6",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            508,
+            "2026-10-27T21:37:11.2832734Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (3.651955ms)"
+          ],
+          [
+            509,
+            "2026-10-27T21:37:11.6851955Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (408.142987ms)"
+          ],
+          [
+            510,
+            "2026-10-27T21:37:12.2155494Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (531.561351ms)"
+          ],
+          [
+            511,
+            "2026-10-27T21:37:12.5039822Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (287.14655ms)"
+          ],
+          [
+            512,
+            "2026-10-27T21:37:16.0572730Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (3553.204299ms)"
+          ],
+          [
+            513,
+            "2026-10-27T21:37:18.6092997Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (2552.280468ms)"
+          ],
+          [
+            514,
+            "2026-10-27T21:37:19.1640848Z ✔ native XML assertions retain shared test and output budgets (555.513544ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 533,
+          "pass": 533,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "7_desktop (macos-latest).txt": {
+        "sha": "528cb427c3f6dff875a370c7501c00b49ec11be82ae4bc1486eceb117702eeee",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            293,
+            "2026-10-27T21:35:00.0963700Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            313,
+            "2026-10-27T21:35:14.9549820Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            339,
+            "2026-10-27T21:35:33.4013680Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "8_core (windows-latest, shard 1_4).txt": {
+        "sha": "e8f8e4f428be9ae8ec1713c10f463e753b597681ebb9a49ac7ad2a737571e8b3",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            312,
+            "2026-10-27T21:35:58.8006144Z ✔ Digest MD5 matches the published challenge/response vector (2.3236ms)"
+          ],
+          [
+            313,
+            "2026-10-27T21:35:58.8021307Z ✔ unknown digest algorithms fail explicitly (0.747ms)"
+          ],
+          [
+            507,
+            "2026-10-27T21:39:15.0656842Z ✔ native XML, header and JSON pickVars coexist in one VM and follow the current processed body without changing wire evidence (286.2957ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 542,
+          "pass": 538,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 4
+        },
+        "markers": []
+      },
+      "9_database-integration.txt": {
+        "sha": "fcdf4764b4cb33bf72acbbd313e4d5816036971440485696ed2c265eb87c7515",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "10_core (windows-latest, shard 3_4).txt": {
+        "sha": "ded63f7f24029e208e9725afdf3bd929c629f637c125d6207c859660394d7204",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            272,
+            "2026-10-27T21:35:34.0580104Z ✔ Digest challenge selection: Basic before Digest on separate header lines (48.4533ms)"
+          ],
+          [
+            273,
+            "2026-10-27T21:35:34.0644606Z ✔ Digest challenge selection: Basic after Digest on separate header lines (7.6988ms)"
+          ],
+          [
+            274,
+            "2026-10-27T21:35:34.0707772Z ✔ Digest challenge selection: combined header and token68 distractors (6.4244ms)"
+          ],
+          [
+            275,
+            "2026-10-27T21:35:34.0768936Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (5.6303ms)"
+          ],
+          [
+            276,
+            "2026-10-27T21:35:34.0822606Z ✔ Digest challenge selection: first supported algorithm follows server preference (5.929ms)"
+          ],
+          [
+            277,
+            "2026-10-27T21:35:34.0909232Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (4.8665ms)"
+          ],
+          [
+            278,
+            "2026-10-27T21:35:34.0960055Z ✔ Digest challenge selection: unsupported algorithm before supported (8.7588ms)"
+          ],
+          [
+            279,
+            "2026-10-27T21:35:34.1014707Z ✔ Digest challenge selection: unsupported qop before supported (5.041ms)"
+          ],
+          [
+            280,
+            "2026-10-27T21:35:34.1063166Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (5.1637ms)"
+          ],
+          [
+            281,
+            "2026-10-27T21:35:34.1104313Z ✔ Digest challenge selection: empty realm and opaque are retained (4.3483ms)"
+          ],
+          [
+            282,
+            "2026-10-27T21:35:34.1146664Z ✔ Digest challenge selection: escaped backslash before quoted comma (3.9953ms)"
+          ],
+          [
+            283,
+            "2026-10-27T21:35:34.1190289Z ✔ Digest challenge selection: BWS and token-valued parameters (4.1496ms)"
+          ],
+          [
+            284,
+            "2026-10-27T21:35:34.1232363Z ✔ Digest challenge selection: legacy omitted algorithm and qop (4.2629ms)"
+          ],
+          [
+            285,
+            "2026-10-27T21:35:34.1275616Z ✔ Digest challenge selection: session algorithm without qop (4.389ms)"
+          ],
+          [
+            286,
+            "2026-10-27T21:35:34.1317474Z ✔ Digest challenge selection: MD5 auth-int (4.1742ms)"
+          ],
+          [
+            287,
+            "2026-10-27T21:35:34.1364015Z ✔ Digest challenge selection: SHA-256 auth-int (4.4271ms)"
+          ],
+          [
+            288,
+            "2026-10-27T21:35:34.1405596Z ✔ Digest challenge selection: SHA-512-256 auth-int (4.2718ms)"
+          ],
+          [
+            289,
+            "2026-10-27T21:35:34.1444208Z ✔ Digest challenge selection: MD5-sess auth-int (3.887ms)"
+          ],
+          [
+            290,
+            "2026-10-27T21:35:34.1485914Z ✔ Digest challenge selection: SHA-256-sess auth-int (4.1506ms)"
+          ],
+          [
+            291,
+            "2026-10-27T21:35:34.1528321Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (3.9159ms)"
+          ],
+          [
+            292,
+            "2026-10-27T21:35:34.1559970Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (3.3917ms)"
+          ],
+          [
+            293,
+            "2026-10-27T21:35:34.1595310Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (2.8393ms)"
+          ],
+          [
+            294,
+            "2026-10-27T21:35:34.1628902Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (3.4963ms)"
+          ],
+          [
+            295,
+            "2026-10-27T21:35:34.1662697Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (3.3141ms)"
+          ],
+          [
+            296,
+            "2026-10-27T21:35:34.1693491Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (3.4962ms)"
+          ],
+          [
+            297,
+            "2026-10-27T21:35:34.1720565Z ✔ Digest rejects malformed challenge before replay: duplicate extension (2.6681ms)"
+          ],
+          [
+            298,
+            "2026-10-27T21:35:34.1746631Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (2.6594ms)"
+          ],
+          [
+            299,
+            "2026-10-27T21:35:34.1774904Z ✔ Digest rejects malformed challenge before replay: missing parameter value (2.6956ms)"
+          ],
+          [
+            300,
+            "2026-10-27T21:35:34.1812435Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (2.9917ms)"
+          ],
+          [
+            301,
+            "2026-10-27T21:35:34.1844768Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (3.7144ms)"
+          ],
+          [
+            302,
+            "2026-10-27T21:35:34.1872717Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (2.9848ms)"
+          ],
+          [
+            303,
+            "2026-10-27T21:35:34.1901305Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (2.6818ms)"
+          ],
+          [
+            304,
+            "2026-10-27T21:35:34.1930479Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (2.7508ms)"
+          ],
+          [
+            305,
+            "2026-10-27T21:35:34.1963636Z ✔ no Digest means no replay and no Basic fallback (2.9713ms)"
+          ],
+          [
+            307,
+            "2026-10-27T21:35:34.2047504Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (1.2971ms)"
+          ],
+          [
+            308,
+            "2026-10-27T21:35:34.6614530Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (457.8485ms)"
+          ],
+          [
+            309,
+            "2026-10-27T21:35:35.2099753Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (548.9357ms)"
+          ],
+          [
+            310,
+            "2026-10-27T21:35:36.2505690Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (1040.2411ms)"
+          ],
+          [
+            311,
+            "2026-10-27T21:35:36.4027190Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (153.6141ms)"
+          ],
+          [
+            342,
+            "2026-10-27T21:36:02.6438079Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (6527.8602ms)"
+          ],
+          [
+            418,
+            "2026-10-27T21:37:40.9452881Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (1918.3126ms)"
+          ],
+          [
+            453,
+            "2026-10-27T21:38:24.3269014Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (3.6954ms)"
+          ],
+          [
+            454,
+            "2026-10-27T21:38:24.3363737Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (129.5188ms)"
+          ],
+          [
+            455,
+            "2026-10-27T21:38:24.3365433Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (1.4671ms)"
+          ],
+          [
+            456,
+            "2026-10-27T21:38:25.0379144Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (705.6947ms)"
+          ],
+          [
+            457,
+            "2026-10-27T21:38:28.3443946Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (3306.6407ms)"
+          ],
+          [
+            458,
+            "2026-10-27T21:38:32.0837376Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (3739.3635ms)"
+          ],
+          [
+            459,
+            "2026-10-27T21:38:36.8954829Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (4810.2873ms)"
+          ],
+          [
+            461,
+            "2026-10-27T21:38:37.7586732Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (601.9837ms)"
+          ],
+          [
+            462,
+            "2026-10-27T21:38:39.4302971Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (1668.335ms)"
+          ],
+          [
+            463,
+            "2026-10-27T21:38:39.9319765Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (505.8897ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 499,
+          "pass": 496,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 3
+        },
+        "markers": []
+      },
+      "11_core (ubuntu-latest, shard 3_4).txt": {
+        "sha": "46448016efb62fa588298de21443518465ebc26038444a655a9e2fc760e74ecc",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            285,
+            "2026-10-27T21:34:36.4071293Z ✔ Digest challenge selection: Basic before Digest on separate header lines (22.695418ms)"
+          ],
+          [
+            286,
+            "2026-10-27T21:34:36.4108985Z ✔ Digest challenge selection: Basic after Digest on separate header lines (4.663424ms)"
+          ],
+          [
+            287,
+            "2026-10-27T21:34:36.4146496Z ✔ Digest challenge selection: combined header and token68 distractors (3.692058ms)"
+          ],
+          [
+            288,
+            "2026-10-27T21:34:36.4183158Z ✔ Digest challenge selection: empty list members and mixed-case scheme/parameter names (3.223101ms)"
+          ],
+          [
+            289,
+            "2026-10-27T21:34:36.4210245Z ✔ Digest challenge selection: first supported algorithm follows server preference (3.244213ms)"
+          ],
+          [
+            290,
+            "2026-10-27T21:34:36.4252172Z ✔ Digest challenge selection: server can prefer MD5 without field contamination (2.375673ms)"
+          ],
+          [
+            291,
+            "2026-10-27T21:34:36.4262301Z ✔ Digest challenge selection: unsupported algorithm before supported (2.405688ms)"
+          ],
+          [
+            292,
+            "2026-10-27T21:34:36.4287060Z ✔ Digest challenge selection: unsupported qop before supported (2.743318ms)"
+          ],
+          [
+            293,
+            "2026-10-27T21:34:36.4333777Z ✔ Digest challenge selection: quoted commas escapes and qop list stay in one challenge (2.465238ms)"
+          ],
+          [
+            294,
+            "2026-10-27T21:34:36.4348769Z ✔ Digest challenge selection: empty realm and opaque are retained (3.562985ms)"
+          ],
+          [
+            295,
+            "2026-10-27T21:34:36.4372508Z ✔ Digest challenge selection: escaped backslash before quoted comma (2.339278ms)"
+          ],
+          [
+            296,
+            "2026-10-27T21:34:36.4399958Z ✔ Digest challenge selection: BWS and token-valued parameters (2.69208ms)"
+          ],
+          [
+            297,
+            "2026-10-27T21:34:36.4497710Z ✔ Digest challenge selection: legacy omitted algorithm and qop (9.757475ms)"
+          ],
+          [
+            298,
+            "2026-10-27T21:34:36.4517419Z ✔ Digest challenge selection: session algorithm without qop (2.115641ms)"
+          ],
+          [
+            299,
+            "2026-10-27T21:34:36.4534974Z ✔ Digest challenge selection: MD5 auth-int (1.744371ms)"
+          ],
+          [
+            300,
+            "2026-10-27T21:34:36.4555080Z ✔ Digest challenge selection: SHA-256 auth-int (1.963652ms)"
+          ],
+          [
+            301,
+            "2026-10-27T21:34:36.4572233Z ✔ Digest challenge selection: SHA-512-256 auth-int (1.748117ms)"
+          ],
+          [
+            302,
+            "2026-10-27T21:34:36.4592127Z ✔ Digest challenge selection: MD5-sess auth-int (1.914388ms)"
+          ],
+          [
+            303,
+            "2026-10-27T21:34:36.4610975Z ✔ Digest challenge selection: SHA-256-sess auth-int (1.909119ms)"
+          ],
+          [
+            304,
+            "2026-10-27T21:34:36.4630302Z ✔ Digest challenge selection: SHA-512-256-sess auth-int (1.706073ms)"
+          ],
+          [
+            305,
+            "2026-10-27T21:34:36.4644432Z ✔ Digest rejects malformed challenge before replay: empty algorithm is not omitted MD5 (1.530909ms)"
+          ],
+          [
+            306,
+            "2026-10-27T21:34:36.4674265Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \"\" (1.186189ms)"
+          ],
+          [
+            307,
+            "2026-10-27T21:34:36.4675266Z ✔ Digest rejects malformed challenge before replay: empty qop cannot downgrade: \" , , \" (1.169564ms)"
+          ],
+          [
+            308,
+            "2026-10-27T21:34:36.4679680Z ✔ Digest rejects malformed challenge before replay: case-insensitive duplicate realm (0.951735ms)"
+          ],
+          [
+            309,
+            "2026-10-27T21:34:36.4690280Z ✔ Digest rejects malformed challenge before replay: duplicate nonce (1.148793ms)"
+          ],
+          [
+            310,
+            "2026-10-27T21:34:36.4701357Z ✔ Digest rejects malformed challenge before replay: duplicate extension (1.082863ms)"
+          ],
+          [
+            311,
+            "2026-10-27T21:34:36.4713017Z ✔ Digest rejects malformed challenge before replay: unterminated quoted string (1.130455ms)"
+          ],
+          [
+            312,
+            "2026-10-27T21:34:36.4724784Z ✔ Digest rejects malformed challenge before replay: missing parameter value (1.119939ms)"
+          ],
+          [
+            313,
+            "2026-10-27T21:34:36.4736236Z ✔ Digest rejects malformed challenge before replay: garbage after quoted value (1.106219ms)"
+          ],
+          [
+            314,
+            "2026-10-27T21:34:36.4748046Z ✔ Digest rejects malformed challenge before replay: missing nonce cannot borrow from Basic (1.152639ms)"
+          ],
+          [
+            315,
+            "2026-10-27T21:34:36.4759384Z ✔ Digest rejects malformed challenge before replay: missing realm cannot borrow from Basic (1.134421ms)"
+          ],
+          [
+            316,
+            "2026-10-27T21:34:36.4770295Z ✔ Digest rejects malformed challenge before replay: token68 is not a Digest challenge (1.124225ms)"
+          ],
+          [
+            317,
+            "2026-10-27T21:34:36.4782963Z ✔ Digest rejects malformed challenge before replay: malformed preferred challenge does not downgrade (1.065587ms)"
+          ],
+          [
+            318,
+            "2026-10-27T21:34:36.4795841Z ✔ no Digest means no replay and no Basic fallback (1.183775ms)"
+          ],
+          [
+            320,
+            "2026-10-27T21:34:36.4830129Z ✔ Digest direct parser bounds, full tokens, header arrays and literal quoted-pairs (0.67668ms)"
+          ],
+          [
+            321,
+            "2026-10-27T21:34:36.6136520Z ✔ Digest combined challenges authenticate through owner with isolated persisted requests (130.87404ms)"
+          ],
+          [
+            322,
+            "2026-10-27T21:34:36.7230009Z ✔ Digest combined challenges authenticate through mcp-http with isolated persisted requests (109.270347ms)"
+          ],
+          [
+            323,
+            "2026-10-27T21:34:37.1027408Z ✔ Digest combined challenges authenticate through mcp-stdio with isolated persisted requests (379.016098ms)"
+          ],
+          [
+            324,
+            "2026-10-27T21:34:37.2455153Z ✔ combined Digest challenge cannot replay after cancellation or shared deadline exhaustion (143.683097ms)"
+          ],
+          [
+            355,
+            "2026-10-27T21:34:47.0159071Z ✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (1470.262344ms)"
+          ],
+          [
+            431,
+            "2026-10-27T21:35:30.7226541Z ✔ explicit imported noauth http/postman stays isolated through real frozen MCP CLI and restore (663.159612ms)"
+          ],
+          [
+            466,
+            "2026-10-27T21:35:49.3565882Z ✔ native XML compiles only bounded string(P) and never compiles disabled retained declarations (1.713624ms)"
+          ],
+          [
+            467,
+            "2026-10-27T21:35:49.3616541Z ✔ native XML private bundle and MIT notices reproduce byte-for-byte from pinned reviewed inputs (72.924762ms)"
+          ],
+          [
+            468,
+            "2026-10-27T21:35:49.3620730Z ✔ native XML attribute rules accept LF and CRLF without weakening exact line checks (0.817212ms)"
+          ],
+          [
+            469,
+            "2026-10-27T21:35:49.7374541Z ✔ native XML reads only own body data, does not expose DOM/require, and preserves exact scalar text (377.32748ms)"
+          ],
+          [
+            470,
+            "2026-10-27T21:35:51.3746401Z ✔ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (1637.808407ms)"
+          ],
+          [
+            471,
+            "2026-10-27T21:35:53.2692897Z ✔ native XML rejects malformed, XML control characters and namespace-bearing documents (1894.475832ms)"
+          ],
+          [
+            472,
+            "2026-10-27T21:35:55.6113055Z ✔ native XML checks the complete intrinsic graph before each task without invoking injected getters (2338.806407ms)"
+          ],
+          [
+            474,
+            "2026-10-27T21:35:56.1032746Z ✔ native XML repeated tasks share the original phase activity budget without a per-parser reset (369.485219ms)"
+          ],
+          [
+            475,
+            "2026-10-27T21:35:56.6916960Z ✔ native XML preserves literal numeric-reference text in CDATA comments and processing instructions (588.065979ms)"
+          ],
+          [
+            476,
+            "2026-10-27T21:35:56.8838297Z ✔ native XML seven current-body tasks retain concurrent phase budget headroom (193.128536ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 499,
+          "pass": 499,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "12_core (ubuntu-latest, shard 4_4).txt": {
+        "sha": "7b8febac92fa15e68af03404a2f5b66f207a86ef78867f4668e0aa3511b150a5",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            262,
+            "2026-10-27T21:34:56.9323933Z ✔ Digest auth-int replays exact multipart, binary, JSON and encoded entities across a closed challenge connection (62.975249ms)"
+          ],
+          [
+            263,
+            "2026-10-27T21:34:56.9419975Z ✔ concurrent Digest bodies and identities stay isolated and failed credentials do not loop (10.613528ms)"
+          ],
+          [
+            264,
+            "2026-10-27T21:34:57.0819184Z ✔ Digest refreshes challenge cookies but does not send a second request after cancellation or exhausted deadline (139.214419ms)"
+          ],
+          [
+            265,
+            "2026-10-27T21:34:57.0890378Z ✔ Digest proxy retry carries the authenticated header and the original entity (8.193842ms)"
+          ],
+          [
+            266,
+            "2026-10-27T21:34:58.3537515Z ✔ Digest single-challenge plan and real CLI freeze auth across save restore and restart (1264.965977ms)"
+          ],
+          [
+            267,
+            "2026-10-27T21:34:59.5256977Z ✔ Digest multi-challenge plan and real CLI freeze auth across save restore and restart (1171.311289ms)"
+          ],
+          [
+            268,
+            "2026-10-27T21:34:59.7259775Z ✔ Digest authenticated retry keeps the original deadline even below normalized minimum timeout (201.100443ms)"
+          ],
+          [
+            508,
+            "2026-10-27T21:38:23.2779947Z ✔ native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart (3052.961455ms)"
+          ],
+          [
+            518,
+            "2026-10-27T21:38:27.6604024Z ✔ native XML assertion lookup errors remain stage errors and only active pick adds strict rollback (4382.522544ms)"
+          ],
+          [
+            519,
+            "2026-10-27T21:38:28.3325885Z ✔ native XML assertions and picks read each current body in one real response phase (671.255433ms)"
+          ],
+          [
+            520,
+            "2026-10-27T21:38:28.7780160Z ✔ native XML assertion cancellation discards post writes after a completed comparison (446.556721ms)"
+          ],
+          [
+            592,
+            "2026-10-27T21:39:16.9640672Z ✔ reviewed regexp patch identity and manifest source digest fields are consistent (4.861944ms)"
+          ],
+          [
+            613,
+            "2026-10-27T21:39:20.0863809Z ✔ Digest performs one challenge round trip and returns authenticated evidence (4.648444ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 542,
+          "pass": 542,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "13_core (macos-latest, shard 2_4).txt": {
+        "sha": "d12549383ade8165fc18121104855e0fc8baad0cb23ed5d98eb63658b324410d",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [
+          [
+            509,
+            "2026-10-27T21:37:11.7952120Z ✔ native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace (2.410708ms)"
+          ],
+          [
+            510,
+            "2026-10-27T21:37:12.1228880Z ✔ native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings (331.007458ms)"
+          ],
+          [
+            511,
+            "2026-10-27T21:37:12.6537390Z ✔ native XML assertions read current body without reading code or demanding Header transport evidence (532.158875ms)"
+          ],
+          [
+            512,
+            "2026-10-27T21:37:12.8590960Z ✔ mixed native XML assertions and pick use one private factory and observe body changes at each task (204.576ms)"
+          ],
+          [
+            513,
+            "2026-10-27T21:37:16.3737310Z ✔ native XML selection and parse errors remain stage errors rather than null/empty comparisons (3510.613125ms)"
+          ],
+          [
+            514,
+            "2026-10-27T21:37:18.8263240Z ✔ native XML assertion input, node/attribute and depth budgets match the shared extraction parser (2451.133083ms)"
+          ],
+          [
+            515,
+            "2026-10-27T21:37:19.3731840Z ✔ native XML assertions retain shared test and output budgets (541.388667ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 533,
+          "pass": 533,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "14_desktop (ubuntu-22.04).txt": {
+        "sha": "eb962542e954a8f3eac5bf0dfb856ed12b40ecb9cf577530aaab5941decce64e",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            291,
+            "2026-10-27T21:34:37.5244535Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            311,
+            "2026-10-27T21:34:46.2894682Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            339,
+            "2026-10-27T21:34:58.1749872Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "15_quickjs-reproducible.txt": {
+        "sha": "da6f1e5718aea568235a65b6fb19bf4f7d510f9172ca37d8a747b92b0e225078",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "16_source-format.txt": {
+        "sha": "3182129b20c1dbafb874c974116db66c67bc8e43166ced4da698df55de7d78ff",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "17_browser.txt": {
+        "sha": "bd4236576c59a06962f842687e68891069013de6b6d353ac61fd388655da5320",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "18_desktop (windows-latest).txt": {
+        "sha": "d959ed2146ada83bdf911f943989abc8d2c8546514f3e73481449f9b2fb19e73",
+        "checkout": [
+          "245d3d1f52703f73d579f0779a07a0e38e8cb07f"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            278,
+            "2026-10-27T21:35:32.1299527Z PRODUCTION_ONLY_STDIO_SDK_FRAMING_SMOKE_PASS"
+          ],
+          [
+            298,
+            "2026-10-27T21:35:43.8059965Z PACKAGED_DESKTOP_SHUTDOWN_PASS"
+          ],
+          [
+            324,
+            "2026-10-27T21:35:57.1580125Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      }
+    },
+    "archiveSha256": "e141a5a1ba73d8aec82460f76f6ae5781abd297708e4cc5476074a77dbb9f965"
+  },
+  "40599797851": {
+    "head": "82336c421e9702b258228c2cdfd95197c1eb8125",
+    "status": "success",
+    "currentArtifacts": 0,
+    "raw": {
+      "0_source-format.txt": {
+        "sha": "cdd1c6d326696c01fa07e383c5b156c54d2a48469c7dd6bfc0a0886ec63a34cb",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "1_desktop (windows-latest).txt": {
+        "sha": "0d642046efc7eebfc9114fa4c8d3383ac5bd355f68ed19d6157e7d3abc574f25",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            319,
+            "2026-10-27T23:07:36.3110060Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "2_browser.txt": {
+        "sha": "9beb89c79d9233644ed64a31d5e8702b9375317e80567e0676bee31b3c033196",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "3_core (ubuntu-latest).txt": {
+        "sha": "d519fddac9c42a6f3de4e1444e7acb1e071618100d91c4d0146126d363ceb2fb",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [
+          [
+            470,
+            "2026-10-27T23:07:45.7954808Z ✔ Digest MD5 matches the published challenge/response vector (1.632678ms)"
+          ],
+          [
+            471,
+            "2026-10-27T23:07:45.7956019Z ✔ unknown digest algorithms fail explicitly (0.618076ms)"
+          ],
+          [
+            873,
+            "2026-10-27T23:08:28.1716876Z ✔ restore rejects ambiguous execution IDs before any project mutation (306.095005ms)"
+          ],
+          [
+            874,
+            "2026-10-27T23:08:28.1717724Z ✔ actual API and plan evidence survives restore, restart and both SDK transports without replay (517.791058ms)"
+          ],
+          [
+            875,
+            "2026-10-27T23:08:28.1718656Z ✔ restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces (921.010591ms)"
+          ],
+          [
+            876,
+            "2026-10-27T23:08:28.1719649Z ✔ restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely (156.580033ms)"
+          ],
+          [
+            888,
+            "2026-10-27T23:08:28.1729731Z ✔ Digest performs one challenge round trip and returns authenticated evidence (4.38142ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1055,
+          "pass": 1055,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "4_desktop (ubuntu-22.04).txt": {
+        "sha": "d86b13ff87acec7bb067db576b886ae9a796c3aef25258a47769e46e06da5275",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            332,
+            "2026-10-27T23:07:18.7537666Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "5_database-integration.txt": {
+        "sha": "fcd42f4c99d90ada8e2d21281cffc5b3586fd38e591a7a2b247e402cd10327d6",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      },
+      "6_desktop (macos-latest).txt": {
+        "sha": "bc4b400f300aaa100dec225bc4fd62fa125d7c577b82c5fac8585b39611eb16b",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": [
+          [
+            317,
+            "2026-10-27T23:07:52.5176570Z PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      },
+      "7_core (macos-latest).txt": {
+        "sha": "f1925e2f27a4a59b75bce86c0c461704327322dada5ca5dbcf5be4067ae9b4b3",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [
+          [
+            454,
+            "2026-10-27T23:07:31.5483110Z ✔ Digest MD5 matches the published challenge/response vector (1.20425ms)"
+          ],
+          [
+            455,
+            "2026-10-27T23:07:31.5485580Z ✔ unknown digest algorithms fail explicitly (0.581459ms)"
+          ],
+          [
+            857,
+            "2026-10-27T23:08:10.0550120Z ✔ restore rejects ambiguous execution IDs before any project mutation (262.41225ms)"
+          ],
+          [
+            858,
+            "2026-10-27T23:08:10.0551110Z ✔ actual API and plan evidence survives restore, restart and both SDK transports without replay (414.349458ms)"
+          ],
+          [
+            859,
+            "2026-10-27T23:08:10.0552210Z ✔ restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces (694.501625ms)"
+          ],
+          [
+            860,
+            "2026-10-27T23:08:10.0553390Z ✔ restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely (137.200292ms)"
+          ],
+          [
+            872,
+            "2026-10-27T23:08:10.0830320Z ✔ Digest performs one challenge round trip and returns authenticated evidence (2.581833ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1055,
+          "pass": 1055,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "markers": []
+      },
+      "8_core (windows-latest).txt": {
+        "sha": "dcfafaa4b023b7c0f6e031b33a8683c11d44c4527e498df34ea1167b58dcdc82",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [
+          [
+            457,
+            "2026-10-27T23:08:03.9967373Z ✔ Digest MD5 matches the published challenge/response vector (1.3467ms)"
+          ],
+          [
+            458,
+            "2026-10-27T23:08:03.9968181Z ✔ unknown digest algorithms fail explicitly (0.5206ms)"
+          ],
+          [
+            860,
+            "2026-10-27T23:08:55.7324196Z ✔ restore rejects ambiguous execution IDs before any project mutation (616.9786ms)"
+          ],
+          [
+            861,
+            "2026-10-27T23:08:55.7326331Z ✔ actual API and plan evidence survives restore, restart and both SDK transports without replay (642.6319ms)"
+          ],
+          [
+            862,
+            "2026-10-27T23:08:55.7328273Z ✔ restore keeps legacy optional fields, shared correlation IDs, project and protocol namespaces (1389.3715ms)"
+          ],
+          [
+            863,
+            "2026-10-27T23:08:55.7330396Z ✔ restore preserves first-50 retention while old ambiguous disk remains readable and fails detail safely (770.3531ms)"
+          ],
+          [
+            875,
+            "2026-10-27T23:08:58.2184068Z ✔ Digest performs one challenge round trip and returns authenticated evidence (5.8005ms)"
+          ]
+        ],
+        "totals": {
+          "tests": 1055,
+          "pass": 1052,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 3
+        },
+        "markers": []
+      },
+      "9_quickjs-reproducible.txt": {
+        "sha": "4551ad1a0a0318518328b06d271d79d6d1384e3ca5c3f10eecb2b9ee2cc9331d",
+        "checkout": [
+          "73d727f93a6902ee655577c2fb616505df45b67b"
+        ],
+        "cases": [],
+        "totals": {},
+        "markers": []
+      }
+    },
+    "archiveSha256": "42934f31e9dfd06f3461bf6557dc555ff4999a66220e88ed1d28b0752d404f60"
+  },
+  "request.js": {
+    "url": "https://raw.githubusercontent.com/postmanlabs/postman-collection/4ae76c15974011ea67b13c1895c4a02f4cbd3746/lib/collection/request.js",
+    "gitBlob": "da423449cc2cbb6de0e89a3d151021025bd62159",
+    "sha256": "6fe2b2b60a3883ccbf11c4accaa99eab164bb3325221ff53a8477ef28d68396a",
+    "defaultGetLine": 21,
+    "stringDefinitionLine": 102,
+    "defaultMethodLine": 125
+  },
+  "f6ea4ac965476a2f44f18846c4c68c4b9af17099": {
+    "tree": "db6a00b8100aed6651500c708fcc81a2246fc47e",
+    "parents": [
+      "55c3c8e227289394fe014f7457b129741234123f"
+    ]
+  },
+  "c645444587ab09069abd2d84db200aa95f5a90a6": {
+    "tree": "1540f03345e607134c5a6205adae2536235e82e0",
+    "parents": [
+      "1cb557d4bd1cf56c0878cd305f2ef13f569956f2",
+      "f6ea4ac965476a2f44f18846c4c68c4b9af17099"
+    ]
+  },
+  "PR19-tree-delta": [
+    {
+      "filename": "docs/ADR-SCRIPT-SEQUENCE-BUDGETS.md",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 0
+    },
+    {
+      "filename": "src/script-worker.mjs",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/script-final-budget.test.mjs",
+      "status": "added",
+      "additions": 87,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/script-sequence-budgets.test.mjs",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 3
+    }
+  ]
+}

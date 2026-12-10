@@ -1,0 +1,460 @@
+TAP version 13
+# Subtest: case selection closes through live API, ancestors and recursive/schema-only models
+ok 1 - case selection closes through live API, ancestors and recursive/schema-only models
+  ---
+  duration_ms: 5.6885
+  type: 'test'
+  ...
+# Subtest: explicit empty resources never silently exports everything
+ok 2 - explicit empty resources never silently exports everything
+  ---
+  duration_ms: 0.4473
+  type: 'test'
+  ...
+# Subtest: folder subtree selects active API/document leaves, never sibling paths or tombstones
+ok 3 - folder subtree selects active API/document leaves, never sibling paths or tombstones
+  ---
+  duration_ms: 1.0892
+  type: 'test'
+  ...
+# Subtest: API dependency ancestors do not select unrelated sibling leaves
+ok 4 - API dependency ancestors do not select unrelated sibling leaves
+  ---
+  duration_ms: 0.5397
+  type: 'test'
+  ...
+# Subtest: model/case folder subtree closure is explicit and ancestor dependency is narrow
+ok 5 - model/case folder subtree closure is explicit and ancestor dependency is narrow
+  ---
+  duration_ms: 1.703
+  type: 'test'
+  ...
+# Subtest: literal schema data permits deceptive refs, discriminator, prototype keys and annotations
+ok 6 - literal schema data permits deceptive refs, discriminator, prototype keys and annotations
+  ---
+  duration_ms: 0.5226
+  type: 'test'
+  ...
+# Subtest: all true schema positions close references, including nativeMock and snapshots
+ok 7 - all true schema positions close references, including nativeMock and snapshots
+  ---
+  duration_ms: 1.9696
+  type: 'test'
+  ...
+# Subtest: model cycles are retained without expanding references; missing targets fail closed
+ok 8 - model cycles are retained without expanding references; missing targets fail closed
+  ---
+  duration_ms: 0.6419
+  type: 'test'
+  ...
+# Subtest: external, dynamic, discriminator and Link references reject only at declaration positions
+ok 9 - external, dynamic, discriminator and Link references reject only at declaration positions
+  ---
+  duration_ms: 1.527
+  type: 'test'
+  ...
+# Subtest: non-schema components use atomic globals and preserve typed nested pointers
+ok 10 - non-schema components use atomic globals and preserve typed nested pointers
+  ---
+  duration_ms: 0.6937
+  type: 'test'
+  ...
+# Subtest: references into literals reject, schema nested pointers remain exact
+ok 11 - references into literals reject, schema nested pointers remain exact
+  ---
+  duration_ms: 0.4986
+  type: 'test'
+  ...
+# Subtest: required globals and dynamic environment exclusions conflict explicitly
+ok 12 - required globals and dynamic environment exclusions conflict explicitly
+  ---
+  duration_ms: 0.7087
+  type: 'test'
+  ...
+# Subtest: scripts and dynamic global config conservatively require all environments
+ok 13 - scripts and dynamic global config conservatively require all environments
+  ---
+  duration_ms: 0.9144
+  type: 'test'
+  ...
+# Subtest: typed globals refs validate service/status/attribute and collection IDs
+ok 14 - typed globals refs validate service/status/attribute and collection IDs
+  ---
+  duration_ms: 1.3719
+  type: 'test'
+  ...
+# Subtest: a selected definition can reference the project's implicit interface statuses
+ok 15 - a selected definition can reference the project's implicit interface statuses
+  ---
+  duration_ms: 0.7969
+  type: 'test'
+  ...
+# Subtest: folder-scoped globals retain their folder owners and server references
+ok 16 - folder-scoped globals retain their folder owners and server references
+  ---
+  duration_ms: 0.6848
+  type: 'test'
+  ...
+# Subtest: duplicate or malformed/unknown selection and unsupported plan kind reject
+ok 17 - duplicate or malformed/unknown selection and unsupported plan kind reject
+  ---
+  duration_ms: 0.4866
+  type: 'test'
+  ...
+# Subtest: selected values and selection reject getters, proxies, toJSON, hidden fields without invocation
+ok 18 - selected values and selection reject getters, proxies, toJSON, hidden fields without invocation
+  ---
+  duration_ms: 0.5837
+  type: 'test'
+  ...
+# Subtest: unselected huge/unsupported resources and activity data are not deep scanned or size limited
+ok 19 - unselected huge/unsupported resources and activity data are not deep scanned or size limited
+  ---
+  duration_ms: 0.3718
+  type: 'test'
+  ...
+# Subtest: selected projection byte/depth/node budgets reject rather than truncate
+ok 20 - selected projection byte/depth/node budgets reject rather than truncate
+  ---
+  duration_ms: 68.2395
+  type: 'test'
+  ...
+# Subtest: digest binds definitions/selection but ignores activity, config revision and root update time
+ok 21 - digest binds definitions/selection but ignores activity, config revision and root update time
+  ---
+  duration_ms: 1.3174
+  type: 'test'
+  ...
+# Subtest: selection order and object property order do not alter stable digest
+ok 22 - selection order and object property order do not alter stable digest
+  ---
+  duration_ms: 0.6158
+  type: 'test'
+  ...
+# Subtest: native inheritance is indivisible and never erased to make an export pass
+ok 23 - native inheritance is indivisible and never erased to make an export pass
+  ---
+  duration_ms: 0.799
+  type: 'test'
+  ...
+# Subtest: all retains unsupported settings and definitions but omits histories, plans, trash, archives
+ok 24 - all retains unsupported settings and definitions but omits histories, plans, trash, archives
+  ---
+  duration_ms: 0.5974
+  type: 'test'
+  ...
+# Subtest: protocol definitions and source-backed message groups are atomic
+ok 25 - protocol definitions and source-backed message groups are atomic
+  ---
+  duration_ms: 0.3951
+  type: 'test'
+  ...
+# Subtest: case ownership and folder ancestry fail on missing/cross-owner/cyclic references
+ok 26 - case ownership and folder ancestry fail on missing/cross-owner/cyclic references
+  ---
+  duration_ms: 0.7622
+  type: 'test'
+  ...
+# Subtest: malformed truthy deletion markers never become selectable live resources
+ok 27 - malformed truthy deletion markers never become selectable live resources
+  ---
+  duration_ms: 0.5387
+  type: 'test'
+  ...
+# Subtest: unselected identity additions do not change the exported-definition digest
+ok 28 - unselected identity additions do not change the exported-definition digest
+  ---
+  duration_ms: 0.5359
+  type: 'test'
+  ...
+# Subtest: scoped native JSON and directory adapters roundtrip only the selected HTTP definitions
+ok 29 - scoped native JSON and directory adapters roundtrip only the selected HTTP definitions
+  ---
+  duration_ms: 481.0246
+  type: 'test'
+  ...
+# Subtest: scoped sample fixture retains frozen request identity and passes existing exporters
+ok 30 - scoped sample fixture retains frozen request identity and passes existing exporters
+  ---
+  duration_ms: 14.997
+  type: 'test'
+  ...
+# Subtest: scoped WS bundle keeps all source-backed messages and passes existing exporters
+ok 31 - scoped WS bundle keeps all source-backed messages and passes existing exporters
+  ---
+  duration_ms: 6.5423
+  type: 'test'
+  ...
+# Subtest: selected unsupported settings reach existing exporters without being dropped
+ok 32 - selected unsupported settings reach existing exporters without being dropped
+  ---
+  duration_ms: 0.9059
+  type: 'test'
+  ...
+# Subtest: native empty folder auth cannot disappear by omitting its inheritance graph
+ok 33 - native empty folder auth cannot disappear by omitting its inheritance graph
+  ---
+  duration_ms: 6.3784
+  type: 'test'
+  ...
+# Subtest: ordinary empty API folders retain global auth and Mock policy for fail-closed export
+ok 34 - ordinary empty API folders retain global auth and Mock policy for fail-closed export
+  ---
+  duration_ms: 0.7078
+  type: 'test'
+  ...
+# Subtest: pointer segments are bounded before allocation or target traversal
+ok 35 - pointer segments are bounded before allocation or target traversal
+  ---
+  duration_ms: 0.4733
+  type: 'test'
+  ...
+# Subtest: reference byte limit is UTF-8 and never applies to literal example data
+ok 36 - reference byte limit is UTF-8 and never applies to literal example data
+  ---
+  duration_ms: 0.5811
+  type: 'test'
+  ...
+# Subtest: owner apipost: native binary scoped/manual two generations, history, backup and frozen byte wire
+ok 37 - owner apipost: native binary scoped/manual two generations, history, backup and frozen byte wire
+  ---
+  duration_ms: 2786.2547
+  type: 'test'
+  ...
+# Subtest: owner apipost-directory: native binary scoped/manual two generations, history, backup and frozen byte wire
+ok 38 - owner apipost-directory: native binary scoped/manual two generations, history, backup and frozen byte wire
+  ---
+  duration_ms: 2889.747
+  type: 'test'
+  ...
+# Subtest: official HTTP SDK: binary import/export grants, session rejection, frozen explicit execution
+ok 39 - official HTTP SDK: binary import/export grants, session rejection, frozen explicit execution
+  ---
+  duration_ms: 1910.0155
+  type: 'test'
+  ...
+# Subtest: official stdio SDK: binary import/export grants, session rejection, frozen explicit execution
+ok 40 - official stdio SDK: binary import/export grants, session rejection, frozen explicit execution
+  ---
+  duration_ms: 5390.6523
+  type: 'test'
+  ...
+# Subtest: Swagger export stays browser-only and preserves the explicit HTTP scope
+ok 41 - Swagger export stays browser-only and preserves the explicit HTTP scope
+  ---
+  duration_ms: 9.6678
+  type: 'test'
+  ...
+# Subtest: preview digest binds actual directory timestamp and conversion options; output is detached
+ok 42 - preview digest binds actual directory timestamp and conversion options; output is detached
+  ---
+  duration_ms: 18.6961
+  type: 'test'
+  ...
+# Subtest: complete encoded MCP frame boundary includes outer JSON escaping and request ID
+ok 43 - complete encoded MCP frame boundary includes outer JSON escaping and request ID
+  ---
+  duration_ms: 86.387
+  type: 'test'
+  ...
+# Subtest: read-only scoped tools are closed and structured or overlong request IDs are not reflected
+ok 44 - read-only scoped tools are closed and structured or overlong request IDs are not reflected
+  ---
+  duration_ms: 37.1839
+  type: 'test'
+  ...
+# Subtest: owner scoped apipost preview/export preserves selected ancestry and remains read-only
+ok 45 - owner scoped apipost preview/export preserves selected ancestry and remains read-only
+  ---
+  duration_ms: 309.8177
+  type: 'test'
+  ...
+# Subtest: owner scoped apipost-directory preview/export preserves selected ancestry and remains read-only
+ok 46 - owner scoped apipost-directory preview/export preserves selected ancestry and remains read-only
+  ---
+  duration_ms: 283.876
+  type: 'test'
+  ...
+# Subtest: owner explicit empty selection refuses rather than exporting a complete secret-bearing project
+ok 47 - owner explicit empty selection refuses rather than exporting a complete secret-bearing project
+  ---
+  duration_ms: 184.9073
+  type: 'test'
+  ...
+# Subtest: owner requires exact preview dependencies, output digest and current config; failures preserve complete storage
+ok 48 - owner requires exact preview dependencies, output digest and current config; failures preserve complete storage
+  ---
+  duration_ms: 503.9441
+  type: 'test'
+  ...
+# Subtest: owner route and argument boundaries fail closed while existing complete backup remains unchanged
+ok 49 - owner route and argument boundaries fail closed while existing complete backup remains unchanged
+  ---
+  duration_ms: 517.3861
+  type: 'test'
+  ...
+# Subtest: unselected unsupported raw definition does not poison export; selected raw remains explicit failure
+ok 50 - unselected unsupported raw definition does not poison export; selected raw remains explicit failure
+  ---
+  duration_ms: 293.2979
+  type: 'test'
+  ...
+# Subtest: owner selected sample closes live owner and groups, persists a new target and reopens without replay
+ok 51 - owner selected sample closes live owner and groups, persists a new target and reopens without replay
+  ---
+  duration_ms: 468.1097
+  type: 'test'
+  ...
+# Subtest: owner body arriving after configuration change previews a fresh locked Store snapshot
+ok 52 - owner body arriving after configuration change previews a fresh locked Store snapshot
+  ---
+  duration_ms: 303.1399
+  type: 'test'
+  ...
+# Subtest: owner API selection closes recursive models and preserves literal ref data through both native imports
+ok 53 - owner API selection closes recursive models and preserves literal ref data through both native imports
+  ---
+  duration_ms: 741.4102
+  type: 'test'
+  ...
+# Subtest: owner native selection requires explicit database rebind and exports only inert connection placeholders
+ok 54 - owner native selection requires explicit database rebind and exports only inert connection placeholders
+  ---
+  duration_ms: 323.5911
+  type: 'test'
+  ...
+# Subtest: official HTTP read-only SDK exports both native selections and persists public-importer roundtrips without effects
+ok 55 - official HTTP read-only SDK exports both native selections and persists public-importer roundtrips without effects
+  ---
+  duration_ms: 980.789
+  type: 'test'
+  ...
+# Subtest: official stdio read-only SDK exports both native selections and persists public-importer roundtrips without effects
+ok 56 - official stdio read-only SDK exports both native selections and persists public-importer roundtrips without effects
+  ---
+  duration_ms: 2447.6628
+  type: 'test'
+  ...
+# Subtest: official HTTP SDK requires exact dependencies, digest, revision and project authority
+ok 57 - official HTTP SDK requires exact dependencies, digest, revision and project authority
+  ---
+  duration_ms: 671.5867
+  type: 'test'
+  ...
+# Subtest: official stdio SDK requires exact dependencies, digest, revision and project authority
+ok 58 - official stdio SDK requires exact dependencies, digest, revision and project authority
+  ---
+  duration_ms: 1419.8608
+  type: 'test'
+  ...
+# Subtest: official HTTP SDK cancellation and owner grant revocation suppress queued Store.get preview/export artifacts
+ok 59 - official HTTP SDK cancellation and owner grant revocation suppress queued Store.get preview/export artifacts
+  ---
+  duration_ms: 551.5448
+  type: 'test'
+  ...
+# Subtest: official HTTP scoped database rebind roundtrips definitions without runtime credentials or execution
+ok 60 - official HTTP scoped database rebind roundtrips definitions without runtime credentials or execution
+  ---
+  duration_ms: 613.8573
+  type: 'test'
+  ...
+# Subtest: official stdio scoped database rebind roundtrips definitions without runtime credentials or execution
+ok 61 - official stdio scoped database rebind roundtrips definitions without runtime credentials or execution
+  ---
+  duration_ms: 1426.7345
+  type: 'test'
+  ...
+# Subtest: official stdio SDK cancellation suppresses the real entrypoint's queued preview/export artifacts
+ok 62 - official stdio SDK cancellation suppresses the real entrypoint's queued preview/export artifacts
+  ---
+  duration_ms: 2005.8137
+  type: 'test'
+  ...
+# Subtest: official HTTP and stdio SDK previews reject an artifact below 4 MiB whose complete encoded frame exceeds 8 MiB
+ok 63 - official HTTP and stdio SDK previews reject an artifact below 4 MiB whose complete encoded frame exceeds 8 MiB
+  ---
+  duration_ms: 2433.763
+  type: 'test'
+  ...
+# Subtest: owner apipost scoped sample/model export composes two-step URL overwrite, reopen and selected re-export without loss
+ok 64 - owner apipost scoped sample/model export composes two-step URL overwrite, reopen and selected re-export without loss
+  ---
+  duration_ms: 1361.85
+  type: 'test'
+  ...
+# Subtest: owner apipost-directory scoped sample/model export composes two-step URL overwrite, reopen and selected re-export without loss
+ok 65 - owner apipost-directory scoped sample/model export composes two-step URL overwrite, reopen and selected re-export without loss
+  ---
+  duration_ms: 1683.332
+  type: 'test'
+  ...
+# Subtest: official HTTP SDK manual preview, scoped export and apply retain session/grant boundaries
+ok 66 - official HTTP SDK manual preview, scoped export and apply retain session/grant boundaries
+  ---
+  duration_ms: 1099.2669
+  type: 'test'
+  ...
+# Subtest: official stdio SDK manual preview, scoped export and apply retain session/grant boundaries
+ok 67 - official stdio SDK manual preview, scoped export and apply retain session/grant boundaries
+  ---
+  duration_ms: 3528.1261
+  type: 'test'
+  ...
+# Subtest: official HTTP scoped export cannot carry a manual-import grant past real journal-publication revocation
+ok 68 - official HTTP scoped export cannot carry a manual-import grant past real journal-publication revocation
+  ---
+  duration_ms: 664.5705
+  type: 'test'
+  ...
+# Subtest: resource inventory has inferred ancestor folders, live models and indivisible bundles, never credential values
+ok 69 - resource inventory has inferred ancestor folders, live models and indivisible bundles, never credential values
+  ---
+  duration_ms: 1.0032
+  type: 'test'
+  ...
+# Subtest: malformed preview / changed document or warnings fail closed
+ok 70 - malformed preview / changed document or warnings fail closed
+  ---
+  duration_ms: 1.353
+  type: 'test'
+  ...
+# Subtest: Postman omissions stay explicit and invalid format options reject
+ok 71 - Postman omissions stay explicit and invalid format options reject
+  ---
+  duration_ms: 0.2513
+  type: 'test'
+  ...
+# Subtest: deleted model is not resurrected in choices by its backing schema
+ok 72 - deleted model is not resurrected in choices by its backing schema
+  ---
+  duration_ms: 0.1476
+  type: 'test'
+  ...
+# Subtest: Selection receipt contract and roundtrip through real owner HTTP: apipost
+ok 73 - Selection receipt contract and roundtrip through real owner HTTP: apipost
+  ---
+  duration_ms: 380.86
+  type: 'test'
+  ...
+# Subtest: Selection receipt contract and roundtrip through real owner HTTP: apipost-directory
+ok 74 - Selection receipt contract and roundtrip through real owner HTTP: apipost-directory
+  ---
+  duration_ms: 350.7203
+  type: 'test'
+  ...
+# Subtest: Selection receipt contract and roundtrip through real owner HTTP: postman-collection-v2.1
+ok 75 - Selection receipt contract and roundtrip through real owner HTTP: postman-collection-v2.1
+  ---
+  duration_ms: 262.269
+  type: 'test'
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 75
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 45134.742

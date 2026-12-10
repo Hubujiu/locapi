@@ -1,0 +1,54 @@
+TAP version 13
+# Subtest: official MCP SDK negotiates HTTP, discovers tools, respects grants and rejects revoked tokens
+not ok 1 - official MCP SDK negotiates HTTP, discovers tools, respects grants and rejects revoked tokens
+  ---
+  duration_ms: 3900.7488
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\mcp-sdk-interop.test.mjs:23:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+    +     '/default/probe',
+    -     '/alternate/probe',
+          'selection=alternate'
+        ],
+        [
+          '/default/probe',
+          'selection=default'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: '/alternate/probe'
+      1: 'selection=alternate'
+    1:
+      0: '/default/probe'
+      1: 'selection=default'
+  actual:
+    0:
+      0: '/default/probe'
+      1: 'selection=alternate'
+    1:
+      0: '/default/probe'
+      1: 'selection=default'
+  operator: 'deepStrictEqual'
+  stack: |-
+    assertEnvironmentServiceAndCookie (file:///D:/Workspace/local-api-workbench/tests/mcp-sdk-interop.test.mjs:603:10)
+    async TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/mcp-sdk-interop.test.mjs:432:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4773.2891

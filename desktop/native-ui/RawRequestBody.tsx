@@ -39,6 +39,7 @@ export function RawRequestBody(p: {
   header?: (actions: JSX.Element) => JSX.Element;
   helperOpen?: boolean;
   onHelperChange?: (open: boolean) => void;
+  dense?: boolean;
 }) {
   const w = p.w;
   const request = () => w.current() || {};
@@ -58,12 +59,13 @@ export function RawRequestBody(p: {
   const focusTool = signal("");
   const width = signal(0);
   const editorWidth = signal(0);
+  const editorHeight = signal(0);
   const findOpen = signal(false);
   const descriptions = signal(false);
   const visual = signal<{ source: RecordData; schema: any } | null>(null);
   const generating = signal(false);
   const triggers = new Map<string, ViewRef>();
-  const compact = () => width() > 0 && width() < points(p.header ? 622 : 475);
+  const compact = () => !!p.dense || (width() > 0 && width() < points(p.header ? 622 : 475));
   const showTools = () => hovered() || menu() || !!focusTool();
   let mounted = true;
   let control:
@@ -199,7 +201,7 @@ export function RawRequestBody(p: {
       id="generate-raw-body"
       title={caption("从设计请求参数生成")}
       label={
-        p.header && width() > 0 && width() < points(385)
+        width() > 0 && width() < points(360)
           ? caption("生成")
           : caption("从设计请求参数生成")
       }
@@ -325,8 +327,10 @@ export function RawRequestBody(p: {
         <View
           style={{
             ...row,
-            height: 41,
+            minHeight: p.dense ? 35 : 41,
+            flexWrap: "wrap",
             paddingHorizontal: 6,
+            paddingVertical: p.dense ? 3 : 5,
             gap: 4,
             flexShrink: 0,
             borderBottomWidth: 1,
@@ -340,7 +344,10 @@ export function RawRequestBody(p: {
       )}
       <View style={{ ...row, flex: 1, minHeight: 0, alignItems: "stretch" }}>
         <View
-          onLayout={(e) => editorWidth.set(e.bounds.size.width)}
+          onLayout={(e) => {
+            editorWidth.set(e.bounds.size.width);
+            editorHeight.set(e.bounds.size.height);
+          }}
           style={{ flex: 1, minWidth: 0, minHeight: 0 }}
         >
           <BodyEditor
@@ -428,6 +435,8 @@ export function RawRequestBody(p: {
           split={!!p.split}
           open={helperOpen()}
           toggle={toggleHelper}
+          containerWidth={width()}
+          compactRail={windowSize().height <= 560 || (editorHeight() > 0 && editorHeight() < 64)}
           designWidth={
             p.design && request().bodyType === "json" ? width() : undefined
           }

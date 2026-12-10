@@ -1,0 +1,149 @@
+{
+  "id": 40541684337,
+  "head_sha": "10780bff5719a5213ae59ffb6033e2949da3ec6a",
+  "conclusion": "failure",
+  "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337",
+  "event": "pull_request",
+  "jobs": [
+    {
+      "id": 122321429813,
+      "name": "quickjs-reproducible",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321429813"
+    },
+    {
+      "id": 122321430272,
+      "name": "core (windows-latest, shard 1/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430272"
+    },
+    {
+      "id": 122321430291,
+      "name": "desktop (macos-latest)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430291"
+    },
+    {
+      "id": 122321430297,
+      "name": "source-format",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430297"
+    },
+    {
+      "id": 122321430363,
+      "name": "database-integration",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430363"
+    },
+    {
+      "id": 122321430545,
+      "name": "desktop (windows-latest)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430545"
+    },
+    {
+      "id": 122321430555,
+      "name": "browser",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430555"
+    },
+    {
+      "id": 122321430654,
+      "name": "core (windows-latest, shard 3/4)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430654",
+      "witnesses": [
+        "2026-10-27T16:31:07.8258090Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)",
+        "2026-10-27T16:31:48.2945227Z ✖ native extended protocol graph and exact derived messages roundtrip both formats twice (23.7125ms)",
+        "2026-10-27T16:33:49.6409924Z ℹ fail 1",
+        "2026-10-27T16:33:49.6421684Z test at tests\\apipost-extended-protocol-export.test.mjs:39:1",
+        "2026-10-27T16:33:49.6422466Z ✖ native extended protocol graph and exact derived messages roundtrip both formats twice (23.7125ms)",
+        "2026-10-27T16:33:49.6425693Z       at TestContext.<anonymous> (file:///D:/a/local-api-workbench/local-api-workbench/tests/apipost-extended-protocol-export.test.mjs:46:20)"
+      ]
+    },
+    {
+      "id": 122321430660,
+      "name": "desktop (ubuntu-22.04)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430660"
+    },
+    {
+      "id": 122321430690,
+      "name": "core (macos-latest, shard 1/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430690"
+    },
+    {
+      "id": 122321430713,
+      "name": "core (ubuntu-latest, shard 1/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430713"
+    },
+    {
+      "id": 122321430763,
+      "name": "core (ubuntu-latest, shard 4/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430763"
+    },
+    {
+      "id": 122321430790,
+      "name": "core (ubuntu-latest, shard 2/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430790"
+    },
+    {
+      "id": 122321430824,
+      "name": "core (ubuntu-latest, shard 3/4)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430824",
+      "witnesses": [
+        "2026-10-27T16:31:09.4888199Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)",
+        "2026-10-27T16:31:11.8049122Z [command]/usr/bin/git log -1 --format=%H",
+        "2026-10-27T16:31:24.4536832Z ✖ native extended protocol graph and exact derived messages roundtrip both formats twice (23.865602ms)",
+        "2026-10-27T16:32:57.9666756Z ℹ fail 1",
+        "2026-10-27T16:32:57.9677541Z test at tests/apipost-extended-protocol-export.test.mjs:39:1",
+        "2026-10-27T16:32:57.9679059Z ✖ native extended protocol graph and exact derived messages roundtrip both formats twice (23.865602ms)",
+        "2026-10-27T16:32:57.9686932Z       at TestContext.<anonymous> (file:///home/runner/work/local-api-workbench/local-api-workbench/tests/apipost-extended-protocol-export.test.mjs:46:20)"
+      ]
+    },
+    {
+      "id": 122321430926,
+      "name": "core (macos-latest, shard 4/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430926"
+    },
+    {
+      "id": 122321430927,
+      "name": "core (macos-latest, shard 2/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430927"
+    },
+    {
+      "id": 122321430931,
+      "name": "core (windows-latest, shard 2/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430931"
+    },
+    {
+      "id": 122321430963,
+      "name": "core (windows-latest, shard 4/4)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321430963"
+    },
+    {
+      "id": 122321431298,
+      "name": "core (macos-latest, shard 3/4)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/40541684337/job/122321431298",
+      "witnesses": [
+        "2026-10-27T16:31:19.2093480Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)",
+        "2026-10-27T16:31:21.4081920Z [command]/opt/homebrew/bin/git log -1 --format=%H",
+        "2026-10-27T16:31:31.4684300Z ✖ native extended protocol graph and exact derived messages roundtrip both formats twice (13.52525ms)",
+        "2026-10-27T16:32:39.5731630Z ℹ fail 1",
+        "2026-10-27T16:32:39.5735940Z test at tests/apipost-extended-protocol-export.test.mjs:39:1",
+        "2026-10-27T16:32:39.5737700Z ✖ native extended protocol graph and exact derived messages roundtrip both formats twice (13.52525ms)",
+        "2026-10-27T16:32:39.5781530Z       at TestContext.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/apipost-extended-protocol-export.test.mjs:46:20)"
+      ]
+    }
+  ]
+}

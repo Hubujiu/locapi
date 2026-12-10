@@ -1,0 +1,118 @@
+39739009350: sha256 53c58a8d0f4511980f5c6af8ea3fd8d87bf75d6d24854abf3969ed8c31bdc668
+441: browser	UNKNOWN STEP	2026-10-22T07:16:20.6336463Z UI_SMOKE_PASS
+936: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:14:02.7404460Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (0.514209ms)
+937: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:14:02.7405340Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (0.478ms)
+1008: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:14:05.6668970Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (267.26375ms)
+1119: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:14:21.8557410Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (34.030541ms)
+1120: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:14:21.8558680Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (1.500041ms)
+1174: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:14:21.8602270Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (10.767125ms)
+1322: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:14:36.2175140Z ℹ tests 394
+1561: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:14:00.6797443Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (0.3819ms)
+1562: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:14:00.6798407Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (0.6462ms)
+1633: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:14:06.2949514Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (557.2812ms)
+1744: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:14:24.5225788Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (187.6779ms)
+1745: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:14:24.5226793Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (1.7942ms)
+1799: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:14:24.5288248Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (17.6185ms)
+1947: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:14:55.8057776Z ℹ tests 394
+2198: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:13:43.8116127Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (0.351337ms)
+2199: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:13:43.8117348Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (0.685578ms)
+2270: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:13:48.5890016Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (501.574465ms)
+2381: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:14:05.6044227Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (131.862706ms)
+2382: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:14:05.6045638Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (2.240515ms)
+2436: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:14:05.6104779Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (13.499415ms)
+2584: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:14:30.2469404Z ℹ tests 394
+3059: quickjs-reproducible	UNKNOWN STEP	2026-10-22T07:14:23.2998225Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+3414: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T07:14:34.6190786Z PACKAGED_DESKTOP_SMOKE_PASS
+3849: desktop (macos-latest)	UNKNOWN STEP	2026-10-22T07:14:33.8793540Z PACKAGED_DESKTOP_SMOKE_PASS
+4276: desktop (windows-latest)	UNKNOWN STEP	2026-10-22T07:14:35.1065274Z PACKAGED_DESKTOP_SMOKE_PASS
+4888: database-integration	UNKNOWN STEP	2026-10-22T07:14:30.8979286Z REAL_DATABASE_FIXTURES_PASS
+4912: database-integration	UNKNOWN STEP	2026-10-22T07:14:31.1714953Z REAL_REDIS_FIXTURES_PASS
+4939: database-integration	UNKNOWN STEP	2026-10-22T07:14:32.3820464Z REAL_MONGODB_FIXTURES_PASS
+4949: database-integration	UNKNOWN STEP	2026-10-22T07:14:32.5724691Z REAL_CLICKHOUSE_FIXTURE_PASS
+39640729111: sha256 7e04d691acd448d204f5e77adf3b20999ddd9ebedbb242c41e959e446ab65efd
+411: browser	UNKNOWN STEP	2026-10-21T17:07:48.6167218Z UI_SMOKE_PASS
+666: desktop (windows-latest)	UNKNOWN STEP	2026-10-21T17:07:13.0049151Z PACKAGED_DESKTOP_SMOKE_PASS
+986: core (macos-latest)	UNKNOWN STEP	2026-10-21T17:06:11.6938680Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (444.159209ms)
+1088: core (macos-latest)	UNKNOWN STEP	2026-10-21T17:06:28.1418710Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (1.7525ms)
+1137: core (macos-latest)	UNKNOWN STEP	2026-10-21T17:06:28.1472000Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (11.79625ms)
+1275: core (macos-latest)	UNKNOWN STEP	2026-10-21T17:06:51.4631090Z ℹ tests 363
+1550: core (windows-latest)	UNKNOWN STEP	2026-10-21T17:06:54.6378684Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (1030.5162ms)
+1652: core (windows-latest)	UNKNOWN STEP	2026-10-21T17:07:14.2379792Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (2.3129ms)
+1701: core (windows-latest)	UNKNOWN STEP	2026-10-21T17:07:14.2461924Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (23.6544ms)
+1839: core (windows-latest)	UNKNOWN STEP	2026-10-21T17:08:01.4032062Z ℹ tests 363
+2285: quickjs-reproducible	UNKNOWN STEP	2026-10-21T17:06:52.4522373Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+2506: desktop (macos-latest)	UNKNOWN STEP	2026-10-21T17:06:23.5874190Z PACKAGED_DESKTOP_SMOKE_PASS
+2843: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T17:06:13.3960050Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (742.920808ms)
+2945: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T17:06:31.1995997Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (3.14414ms)
+2994: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T17:06:31.2120407Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (16.949028ms)
+3132: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T17:07:10.5563313Z ℹ tests 363
+3399: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-21T17:06:26.8151791Z PACKAGED_DESKTOP_SMOKE_PASS
+3979: database-integration	UNKNOWN STEP	2026-10-21T17:06:57.4310411Z REAL_DATABASE_FIXTURES_PASS
+3993: database-integration	UNKNOWN STEP	2026-10-21T17:06:57.7240796Z REAL_REDIS_FIXTURES_PASS
+4010: database-integration	UNKNOWN STEP	2026-10-21T17:06:58.9800175Z REAL_MONGODB_FIXTURES_PASS
+4015: database-integration	UNKNOWN STEP	2026-10-21T17:06:59.1245369Z REAL_CLICKHOUSE_FIXTURE_PASS
+39740023841: sha256 a216fc20fb73a96c5c2fb5a442efcd63e94f9f9219052e7516d23c4fc31c2591
+446: browser	UNKNOWN STEP	2026-10-22T07:24:14.9131202Z UI_SMOKE_PASS
+686: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:22:48.5353536Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (0.6527ms)
+687: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:22:48.5356798Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (0.9088ms)
+758: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:22:55.1536995Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (659.0722ms)
+871: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:23:14.1899041Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (89.326ms)
+872: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:23:14.1899781Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (3.0785ms)
+926: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:23:14.3998726Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (26.5897ms)
+1714: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T07:22:47.8911521Z PACKAGED_DESKTOP_SMOKE_PASS
+2140: desktop (windows-latest)	UNKNOWN STEP	2026-10-22T07:23:18.2942611Z PACKAGED_DESKTOP_SMOKE_PASS
+2748: database-integration	UNKNOWN STEP	2026-10-22T07:23:33.8733184Z REAL_DATABASE_FIXTURES_PASS
+2772: database-integration	UNKNOWN STEP	2026-10-22T07:23:34.1866110Z REAL_REDIS_FIXTURES_PASS
+2799: database-integration	UNKNOWN STEP	2026-10-22T07:23:35.3371720Z REAL_MONGODB_FIXTURES_PASS
+2809: database-integration	UNKNOWN STEP	2026-10-22T07:23:35.4803140Z REAL_CLICKHOUSE_FIXTURE_PASS
+3460: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:22:31.3145628Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (0.407021ms)
+3461: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:22:31.3147519Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (0.832055ms)
+3532: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:22:37.8259215Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (570.174858ms)
+3645: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:22:56.0400932Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (48.348983ms)
+3646: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:22:56.0402778Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (3.198033ms)
+3700: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:22:56.0544150Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (17.80034ms)
+4213: desktop (macos-latest)	UNKNOWN STEP	2026-10-22T07:23:10.0775430Z PACKAGED_DESKTOP_SMOKE_PASS
+4748: quickjs-reproducible	UNKNOWN STEP	2026-10-22T07:23:12.9368638Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+4945: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:23:01.1558410Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (3.651291ms)
+4946: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:23:01.1648600Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (1.015125ms)
+5017: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:23:06.4792600Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (574.055667ms)
+5130: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:23:23.9926470Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (68.217917ms)
+5131: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:23:23.9927890Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (2.121917ms)
+5185: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:23:24.0068500Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (12.382959ms)
+39743195242: sha256 618c8a8bf2739252c93d285e201e7c121bbb66b8c04ab67894ddae8c363108d8
+446: browser	UNKNOWN STEP	2026-10-22T07:51:00.9942024Z UI_SMOKE_PASS
+816: desktop (macos-latest)	UNKNOWN STEP	2026-10-22T07:51:29.2030520Z PACKAGED_DESKTOP_SMOKE_PASS
+1256: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T07:49:46.4320684Z PACKAGED_DESKTOP_SMOKE_PASS
+1872: database-integration	UNKNOWN STEP	2026-10-22T07:50:16.4119467Z REAL_DATABASE_FIXTURES_PASS
+1896: database-integration	UNKNOWN STEP	2026-10-22T07:50:16.7183188Z REAL_REDIS_FIXTURES_PASS
+1923: database-integration	UNKNOWN STEP	2026-10-22T07:50:18.0135417Z REAL_MONGODB_FIXTURES_PASS
+1933: database-integration	UNKNOWN STEP	2026-10-22T07:50:18.1589502Z REAL_CLICKHOUSE_FIXTURE_PASS
+2783: quickjs-reproducible	UNKNOWN STEP	2026-10-22T07:50:09.8665616Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+2998: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:28.9476294Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (0.434888ms)
+2999: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:28.9493059Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (0.818932ms)
+3070: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:35.5546892Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (598.211392ms)
+3183: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1296757Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (42.911843ms)
+3184: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1298406Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (3.320325ms)
+3221: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1361103Z ✔ PostgreSQL writes require explicit target and grant before connection (2.691315ms)
+3226: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1370099Z ✔ PostgreSQL read-only path also forbids multi-command protocol and ignores write flags (0.616661ms)
+3244: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:49:53.1463325Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (17.834034ms)
+3392: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T07:50:25.7721847Z ℹ tests 402
+3759: desktop (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:03.1943066Z PACKAGED_DESKTOP_SMOKE_PASS
+4311: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:49:50.4974674Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (0.6972ms)
+4312: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:49:50.4982459Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (1.4071ms)
+4383: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:49:57.3545203Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (720.523ms)
+4496: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.5192914Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (101.1345ms)
+4497: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.5194264Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (3.2272ms)
+4534: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.6883720Z ✔ PostgreSQL writes require explicit target and grant before connection (3.1184ms)
+4539: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:16.6892149Z ✔ PostgreSQL read-only path also forbids multi-command protocol and ignores write flags (0.9569ms)
+4557: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:17.4232177Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (27.0354ms)
+4705: core (windows-latest)	UNKNOWN STEP	2026-10-22T07:50:58.5131247Z ℹ tests 402
+4940: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:49:37.1227640Z ✔ model folders preserve hierarchy, empty groups and schema reference identity (0.278375ms)
+4941: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:49:37.1228850Z ✔ model folders reject missing parents, cycles, model parents and unexpected schema loss (0.436083ms)
+5012: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:49:44.7322740Z ✔ database operations feed pre-request parameters and post-request assertions only with an explicit resolver (625.902042ms)
+5125: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6202570Z ✔ modern model folders survive save/reload and backup while conflicting imports remain atomic (102.451125ms)
+5126: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6218300Z ✔ MongoDB accepts only bounded find/filter/projection/sort specifications (2.347708ms)
+5163: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6373240Z ✔ PostgreSQL writes require explicit target and grant before connection (2.09ms)
+5168: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6384350Z ✔ PostgreSQL read-only path also forbids multi-command protocol and ignores write flags (0.41ms)
+5186: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:03.6403400Z ✔ Redis TLS requires a trusted certificate and oversized replies fail before payload allocation (24.367542ms)
+5334: core (macos-latest)	UNKNOWN STEP	2026-10-22T07:50:32.3820790Z ℹ tests 402

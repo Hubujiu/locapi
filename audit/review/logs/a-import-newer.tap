@@ -1,0 +1,27 @@
+✔ native PostgreSQL definition imports without connection configuration; explicit ephemeral rebinding completes HTTP and roundtrip (4000.6962ms)
+✔ native database import failures are atomic and unknown/unsafe configuration is not silently dropped (3.8426ms)
+✔ native mixed tasks retain inherited script order and stable rebinding identity without double translation (2.2262ms)
+✔ native result scope names map explicitly and survive inherited task flattening (3.9564ms)
+✔ native MySQL catalog strips credentials and retains scoped engine identity (1.9168ms)
+✔ native MySQL resultset wrapper survives inheritance and cannot be injected by source (1.465ms)
+✔ exact source function pipelines pass typed output forward and retain synchronous failure input (2682.5936ms)
+✔ source pipelines stay bounded and reject unsupported expressions before running (1.7222ms)
+✔ pipeline stages cannot hide oversized or asynchronous intermediates behind later shrinking functions (3851.078ms)
+✔ modern custom pipelines import passively, preserve definitions and reach real HTTP (1365.9451ms)
+✔ empty parentheses in source pipeline stages preserve no-argument semantics (2663.8032ms)
+✔ multiple fields preserve original ordered matches, including duplicate occurrences (7278.0512ms)
+✔ each original occurrence replaces the first match in accumulated text, not its original position (2919.2686ms)
+✔ multiple fields use native JS dollar, whole-match, prefix and suffix replacement semantics (7997.72ms)
+✔ multiple fields reject Query and all custom-function stages before evaluating variable getters (1.3637ms)
+✔ multiple fields share request stage budgets and reject oversized accumulated output (1184.9927ms)
+✔ synchronous builtin failure retains its prior value and later original expressions still run (3059.1052ms)
+✔ multiple expressions honor an already exhausted shared deadline before reading variables (0.6027ms)
+✔ dynamic editor accepts multiple Header expressions but rejects Query and custom mixtures without changing prior metadata (2.468ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23308.6303

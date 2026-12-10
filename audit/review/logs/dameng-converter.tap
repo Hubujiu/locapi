@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: imports an actual official swagger2apipost0.1.89 conversion fixture
+ok 1 - imports an actual official swagger2apipost0.1.89 conversion fixture
+  ---
+  duration_ms: 9.4939
+  type: 'test'
+  ...
+# Subtest: legacy import preserves flags and basic auth, requires file reselection and resolves flat folders
+ok 2 - legacy import preserves flags and basic auth, requires file reselection and resolves flat folders
+  ---
+  duration_ms: 0.9205
+  type: 'test'
+  ...
+# Subtest: unsupported legacy dependencies and cycles fail instead of silently dropping data
+ok 3 - unsupported legacy dependencies and cycles fail instead of silently dropping data
+  ---
+  duration_ms: 0.9714
+  type: 'test'
+  ...
+# Subtest: legacy metadata import preserves empty folders and rejects dependencies before mutating project
+ok 4 - legacy metadata import preserves empty folders and rejects dependencies before mutating project
+  ---
+  duration_ms: 2.1748
+  type: 'test'
+  ...
+# Subtest: Offline2 export markers cannot silently enter the legacy importer
+ok 5 - Offline2 export markers cannot silently enter the legacy importer
+  ---
+  duration_ms: 2.6623
+  type: 'test'
+  ...
+# Subtest: legacy empty response sections retain their existing definition-only interpretation
+ok 6 - legacy empty response sections retain their existing definition-only interpretation
+  ---
+  duration_ms: 0.7239
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback reads and rolls back with verified server TLS
+ok 7 - native DM8 loopback reads and rolls back with verified server TLS
+  ---
+  duration_ms: 179.342
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback rejects a mismatched CA before LOGIN
+ok 8 - native DM8 loopback rejects a mismatched CA before LOGIN
+  ---
+  duration_ms: 47.8211
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback requires a client identity for mutual TLS before LOGIN
+ok 9 - native DM8 loopback requires a client identity for mutual TLS before LOGIN
+  ---
+  duration_ms: 48.1527
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback rejects an unused client identity before LOGIN
+ok 10 - native DM8 loopback rejects an unused client identity before LOGIN
+  ---
+  duration_ms: 45.5522
+  type: 'test'
+  ...
+# Subtest: native DM8 loopback reads and rolls back with verified mutual TLS
+ok 11 - native DM8 loopback reads and rolls back with verified mutual TLS
+  ---
+  duration_ms: 55.1927
+  type: 'test'
+  ...
+# Subtest: fixed production child remains closed without a verified Dameng driver
+ok 12 - fixed production child remains closed without a verified Dameng driver
+  ---
+  duration_ms: 3.3468
+  type: 'test'
+  ...
+# Subtest: supervisor accepts a clean exact decimal result only after child closure
+ok 13 - supervisor accepts a clean exact decimal result only after child closure
+  ---
+  duration_ms: 97.3031
+  type: 'test'
+  ...
+# Subtest: supervisor discards wrong, duplicate and unclean-exit receipts
+ok 14 - supervisor discards wrong, duplicate and unclean-exit receipts
+  ---
+  duration_ms: 310.2165
+  type: 'test'
+  ...
+# Subtest: supervisor kills a real child that sent a result but never closes
+ok 15 - supervisor kills a real child that sent a result but never closes
+  ---
+  duration_ms: 2011.6458
+  type: 'test'
+  ...
+# Subtest: supervisor cancels despite a child blocking its entire event loop
+ok 16 - supervisor cancels despite a child blocking its entire event loop
+  ---
+  duration_ms: 154.6284
+  type: 'test'
+  ...
+# Subtest: request cannot provide an executable option
+ok 17 - request cannot provide an executable option
+  ---
+  duration_ms: 0.4371
+  type: 'test'
+  ...
+# Subtest: bounded DM dialect is regenerated, parameters never interpolated
+ok 18 - bounded DM dialect is regenerated, parameters never interpolated
+  ---
+  duration_ms: 1.8543
+  type: 'test'
+  ...
+# Subtest: DM8 mutual TLS accepts a matching certificate and key only as a pair
+ok 19 - DM8 mutual TLS accepts a matching certificate and key only as a pair
+  ---
+  duration_ms: 7.8867
+  type: 'test'
+  ...
+# Subtest: no implicit package, external module or request-provided factory can enable transport
+ok 20 - no implicit package, external module or request-provided factory can enable transport
+  ---
+  duration_ms: 1.524
+  type: 'test'
+  ...
+# Subtest: rejects wrong target, unverified certificate, old TLS and no read-only transaction before SQL
+ok 21 - rejects wrong target, unverified certificate, old TLS and no read-only transaction before SQL
+  ---
+  duration_ms: 1.4681
+  type: 'test'
+  ...
+# Subtest: synthetic typed exchange preserves exact numeric strings and waits for closure receipt
+ok 22 - synthetic typed exchange preserves exact numeric strings and waits for closure receipt
+  ---
+  duration_ms: 10.2848
+  type: 'test'
+  ...
+# Subtest: lossy values, unsupported types, overflow and cleanup failure discard all results
+ok 23 - lossy values, unsupported types, overflow and cleanup failure discard all results
+  ---
+  duration_ms: 3.398
+  type: 'test'
+  ...
+# Subtest: revocation is not a closure receipt and late rows cannot publish
+ok 24 - revocation is not a closure receipt and late rows cannot publish
+  ---
+  duration_ms: 21.5794
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4275.1287

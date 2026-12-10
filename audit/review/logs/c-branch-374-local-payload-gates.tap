@@ -1,0 +1,21 @@
+✔ concurrent dead-owner recovery preserves mutual exclusion and both persisted updates (324.0217ms)
+✔ private summary assertion detects escaped script and raw-body strings (1.6213ms)
+✔ manual Postman preview/apply composes raw signing, frozen cases/plans, overwrite history and fresh-identity backup without replay (3183.7847ms)
+✔ manual canonical native OAuth2 acquisition/refresh metadata survives import, freeze and restore without token traffic (790.1965ms)
+✔ manual imported raw definitions remain explicit live and frozen native export refusals (874.8872ms)
+✔ manual import rejects malformed canonical/raw Postman metadata before any persistence, even when the invalid row is unselected (2505.4893ms)
+✔ an admitted auxiliary filesystem write precedes disable, rotation and forgetting (51.3634ms)
+✔ old auxiliary queued behind owner is skipped; current same-policy creates are preserved (13.5835ms)
+✔ failed real rename leaves memory unchanged, cleans temporary file and queue recovers (16.1465ms)
+✔ pre-write failure preserves prior durable bytes and FIFO owner publication recovers (21.7806ms)
+✔ synthetic native archives cross the real stdio writer boundary, then raw SDK chunks survive owner import, isolated restore and restart without execution (12167.5794ms)
+ℹ synthetic raw 2011237 bytes; legacy full frame 8813486 bytes; stdio 9 chunks; HTTP 8 chunks; archive network calls 0
+✔ synthetic complete native automation is atomically rejected by direct, owner and official MCP import entrypoints (6368.5376ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16054.1902

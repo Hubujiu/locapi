@@ -1,0 +1,121 @@
+baseline source f8cbbd2cc258a448395ebbbff1a163fb39a031aa; test blob eb30174e:tests/document-body-export.test.mjs
+✖ HTML and Markdown documentation include form fields, parameter state and schemas without uploaded file contents (2.0343ms)
+✖ literal request and response bodies cannot terminate Markdown code fences or become active markup (9.3563ms)
+✖ empty forms are explicit and urlencoded examples preserve zero false empty and multiline values (0.5962ms)
+✖ managed documentation uses current examples without resurrecting source bodies and keeps external metadata and descriptions (0.7076ms)
+✖ documentation preserves empty body versus a single newline and preview uses the same form rendering (2.3281ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 228.4403
+
+✖ failing tests:
+
+test at tests\document-body-export.test.mjs:58:1
+✖ HTML and Markdown documentation include form fields, parameter state and schemas without uploaded file contents (2.0343ms)
+  AssertionError [ERR_ASSERTION]: html
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-body-doc-tot7312m/base/tests/document-body-export.test.mjs:65:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\document-body-export.test.mjs:85:1
+✖ literal request and response bodies cannot terminate Markdown code fences or become active markup (9.3563ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(!rendered.includes("<img "))
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-body-doc-tot7312m/base/tests/document-body-export.test.mjs:103:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\document-body-export.test.mjs:113:1
+✖ empty forms are explicit and urlencoded examples preserve zero false empty and multiline values (0.5962ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(exportDocumentation(source, format).includes("无表单项"))
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-body-doc-tot7312m/base/tests/document-body-export.test.mjs:119:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\document-body-export.test.mjs:136:1
+✖ managed documentation uses current examples without resurrecting source bodies and keeps external metadata and descriptions (0.7076ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(!output.includes("old-value"))
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-body-doc-tot7312m/base/tests/document-body-export.test.mjs:174:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\document-body-export.test.mjs:184:1
+✖ documentation preserves empty body versus a single newline and preview uses the same form rendering (2.3281ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  -   '',
+      '\n',
+  +   '\n\n'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/Hubujiu/AppData/Local/Temp/workbench-semantic-review-20261204/a-history-body-doc-tot7312m/base/tests/document-body-export.test.mjs:195:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '\n', '\n\n' ],
+    expected: [ '', '\n' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

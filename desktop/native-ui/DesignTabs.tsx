@@ -181,7 +181,8 @@ export function DesignTabs(p: {
             popupMinWidth={Math.min(290, windowSize().width - 32)}
             popupAlign="end"
             style={{
-              width: 30,
+              width: 34,
+              paddingHorizontal: 6,
               height: 28,
               borderWidth: 1,
               borderColor: colors().line,

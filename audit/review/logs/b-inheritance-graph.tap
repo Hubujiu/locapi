@@ -1,0 +1,209 @@
+TAP version 13
+# Subtest: native create-only preview/apply retains existing definitions and concurrent activity
+ok 1 - native create-only preview/apply retains existing definitions and concurrent activity
+  ---
+  duration_ms: 273.8856
+  type: 'test'
+  ...
+# Subtest: native append rejects semantic conflicts and unsupported policies without writes
+ok 2 - native append rejects semantic conflicts and unsupported policies without writes
+  ---
+  duration_ms: 395.3122
+  type: 'test'
+  ...
+# Subtest: directory append supports a new nested folder and retains frozen snapshots across restart
+ok 3 - directory append supports a new nested folder and retains frozen snapshots across restart
+  ---
+  duration_ms: 279.9986
+  type: 'test'
+  ...
+# Subtest: generic saves and imports cannot forge native append authority
+ok 4 - generic saves and imports cannot forge native append authority
+  ---
+  duration_ms: 141.8316
+  type: 'test'
+  ...
+# Subtest: native append cancellation and uncertain publication retain atomic recovery
+ok 5 - native append cancellation and uncertain publication retain atomic recovery
+  ---
+  duration_ms: 343.1348
+  type: 'test'
+  ...
+# Subtest: native append rejects recycled identities, inactive ancestors and cross-kind collisions
+ok 6 - native append rejects recycled identities, inactive ancestors and cross-kind collisions
+  ---
+  duration_ms: 679.1103
+  type: 'test'
+  ...
+# Subtest: changed configuration, source, options and session invalidate the signed native plan
+ok 7 - changed configuration, source, options and session invalidate the signed native plan
+  ---
+  duration_ms: 226.7917
+  type: 'test'
+  ...
+# Subtest: owner preview/apply sends no traffic and appended live API retains ancestor inheritance
+ok 8 - owner preview/apply sends no traffic and appended live API retains ancestor inheritance
+  ---
+  duration_ms: 388.8909
+  type: 'test'
+  ...
+# Subtest: preserved graph and independent HTTP flow survive two native directory generations without source mutation
+ok 9 - preserved graph and independent HTTP flow survive two native directory generations without source mutation
+  ---
+  duration_ms: 60.9422
+  type: 'test'
+  ...
+# Subtest: directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart
+ok 10 - directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart
+  ---
+  duration_ms: 3431.6241
+  type: 'test'
+  ...
+# Subtest: directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart
+ok 11 - directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart
+  ---
+  duration_ms: 3901.4421
+  type: 'test'
+  ...
+# Subtest: graph flow unsupported sources and semantic drift reject atomically
+ok 12 - graph flow unsupported sources and semantic drift reject atomically
+  ---
+  duration_ms: 15.6716
+  type: 'test'
+  ...
+# Subtest: preserved urlencoded JSON form graph roundtrip executes live/frozen and restores
+ok 13 - preserved urlencoded JSON form graph roundtrip executes live/frozen and restores
+  ---
+  duration_ms: 2638.5348
+  type: 'test'
+  ...
+# Subtest: preserved urlencoded directory form graph roundtrip executes live/frozen and restores
+ok 14 - preserved urlencoded directory form graph roundtrip executes live/frozen and restores
+  ---
+  duration_ms: 2643.707
+  type: 'test'
+  ...
+# Subtest: preserved form-data JSON form graph roundtrip executes live/frozen and restores
+ok 15 - preserved form-data JSON form graph roundtrip executes live/frozen and restores
+  ---
+  duration_ms: 2842.4005
+  type: 'test'
+  ...
+# Subtest: preserved form-data directory form graph roundtrip executes live/frozen and restores
+ok 16 - preserved form-data directory form graph roundtrip executes live/frozen and restores
+  ---
+  duration_ms: 3548.8768
+  type: 'test'
+  ...
+# Subtest: form graph rejects unsupported source and edited modes atomically while old v1 graphs survive
+ok 17 - form graph rejects unsupported source and edited modes atomically while old v1 graphs survive
+  ---
+  duration_ms: 2740.1463
+  type: 'test'
+  ...
+# Subtest: owner atomically renames a preserved folder without changing its source identity
+ok 18 - owner atomically renames a preserved folder without changing its source identity
+  ---
+  duration_ms: 272.0303
+  type: 'test'
+  ...
+# Subtest: owner graph subtree/API moves preserve frozen cases, repeat plans and history; live parent changes, two-format two-generation export and real restart remain isolated
+ok 19 - owner graph subtree/API moves preserve frozen cases, repeat plans and history; live parent changes, two-format two-generation export and real restart remain isolated
+  ---
+  duration_ms: 3008.1048
+  type: 'test'
+  ...
+# Stored repeat, case and history survived all structural edits; restored live and frozen consumers executed after real restart with confirmed disk receipts.
+# Subtest: graph edits reject stale/ambiguous/cyclic/cross-project and inherited-form changes atomically; ordinary saves cannot bypass identity
+ok 20 - graph edits reject stale/ambiguous/cyclic/cross-project and inherited-form changes atomically; ordinary saves cannot bypass identity
+  ---
+  duration_ms: 1076.1648
+  type: 'test'
+  ...
+# Subtest: official SDK respects moved live graph and unchanged saved plan without gaining structural or cross-project authority
+ok 21 - official SDK respects moved live graph and unchanged saved plan without gaining structural or cross-project authority
+  ---
+  duration_ms: 795.4435
+  type: 'test'
+  ...
+# Subtest: owner recycles and restores a bound API without deleting graph identity or frozen evidence
+ok 22 - owner recycles and restores a bound API without deleting graph identity or frozen evidence
+  ---
+  duration_ms: 307.753
+  type: 'test'
+  ...
+# Subtest: owner bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+ok 23 - owner bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+  ---
+  duration_ms: 5114.4589
+  type: 'test'
+  ...
+# Subtest: canonical bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+ok 24 - canonical bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+  ---
+  duration_ms: 5550.0942
+  type: 'test'
+  ...
+# Subtest: native bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+ok 25 - native bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history
+  ---
+  duration_ms: 4611.3879
+  type: 'test'
+  ...
+# Subtest: native graph Store save retains queued cancellation, unchanged disk and subsequent restore
+ok 26 - native graph Store save retains queued cancellation, unchanged disk and subsequent restore
+  ---
+  duration_ms: 365.7808
+  type: 'test'
+  ...
+# Subtest: owner native import → live/curl/MCP → frozen plan → backup/restart preserves graph isolation and runtime environment semantics
+ok 27 - owner native import → live/curl/MCP → frozen plan → backup/restart preserves graph isolation and runtime environment semantics
+  ---
+  duration_ms: 1801.143
+  type: 'test'
+  ...
+# Subtest: invalid graph mutations and missing/forged bindings fail before storage or network; explicit noauth stays unauthenticated
+ok 28 - invalid graph mutations and missing/forged bindings fail before storage or network; explicit noauth stays unauthenticated
+  ---
+  duration_ms: 584.0492
+  type: 'test'
+  ...
+# Subtest: absolute URL graph executes through official SDK HTTP and CLI frozen plans after owner server restart without reopening inheritance
+ok 29 - absolute URL graph executes through official SDK HTTP and CLI frozen plans after owner server restart without reopening inheritance
+  ---
+  duration_ms: 2514.5416
+  type: 'test'
+  ...
+# Subtest: preserve imports own definitions and resolves the active graph without changing default flatten
+ok 30 - preserve imports own definitions and resolves the active graph without changing default flatten
+  ---
+  duration_ms: 15.0561
+  type: 'test'
+  ...
+# Subtest: preserve refuses nonempty targets and unknown modes without partial import
+ok 31 - preserve refuses nonempty targets and unknown modes without partial import
+  ---
+  duration_ms: 7.0486
+  type: 'test'
+  ...
+# Subtest: both native formats preserve layered intent over two generations
+ok 32 - both native formats preserve layered intent over two generations
+  ---
+  duration_ms: 55.6616
+  type: 'test'
+  ...
+# Subtest: nested graph keeps absent/inherit/noauth/own and disabled child intentions, rejecting unsupported source graphs atomically
+ok 33 - nested graph keeps absent/inherit/noauth/own and disabled child intentions, rejecting unsupported source graphs atomically
+  ---
+  duration_ms: 50.9363
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30217.9631

@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: CSV data supports BOM, quoted commas, doubled quotes and multiline strings
+ok 1 - CSV data supports BOM, quoted commas, doubled quotes and multiline strings
+  ---
+  duration_ms: 1.6349
+  type: 'test'
+  ...
+# Subtest: CSV rejects invalid shape, ambiguous syntax, dangerous keys and oversized input
+ok 2 - CSV rejects invalid shape, ambiguous syntax, dangerous keys and oversized input
+  ---
+  duration_ms: 0.4457
+  type: 'test'
+  ...
+# Subtest: load data cycles by iteration, stays isolated, and invalid data sends no HTTP
+ok 3 - load data cycles by iteration, stays isolated, and invalid data sends no HTTP
+  ---
+  duration_ms: 1283.4357
+  type: 'test'
+  ...
+# Subtest: duration load aborts in-flight primary HTTP and reports deadline rather than cancellation
+ok 4 - duration load aborts in-flight primary HTTP and reports deadline rather than cancellation
+  ---
+  duration_ms: 1012.623
+  type: 'test'
+  ...
+# Subtest: duration load preserves cap, completed failures and CSV evidence instead of claiming full duration
+ok 5 - duration load preserves cap, completed failures and CSV evidence instead of claiming full duration
+  ---
+  duration_ms: 798.2314
+  type: 'test'
+  ...
+# Subtest: manual cancellation wins over a future duration deadline and cancels script child HTTP
+ok 6 - manual cancellation wins over a future duration deadline and cancels script child HTTP
+  ---
+  duration_ms: 382.4694
+  type: 'test'
+  ...
+# Subtest: invalid duration settings reject before network, count mode remains default
+ok 7 - invalid duration settings reject before network, count mode remains default
+  ---
+  duration_ms: 4.5285
+  type: 'test'
+  ...
+# Subtest: duration expiration interrupts a pending script subrequest without sending primary HTTP
+ok 8 - duration expiration interrupts a pending script subrequest without sending primary HTTP
+  ---
+  duration_ms: 1003.2067
+  type: 'test'
+  ...
+# Subtest: already cancelled duration run starts no request
+ok 9 - already cancelled duration run starts no request
+  ---
+  duration_ms: 1.814
+  type: 'test'
+  ...
+# Subtest: one-shot load receipts are opt-in, bounded private summaries, queryable after restart
+ok 10 - one-shot load receipts are opt-in, bounded private summaries, queryable after restart
+  ---
+  duration_ms: 328.1035
+  type: 'test'
+  ...
+# Subtest: one-shot explicit cancel finalizes the pending receipt without exposing payloads
+ok 11 - one-shot explicit cancel finalizes the pending receipt without exposing payloads
+  ---
+  duration_ms: 205.1943
+  type: 'test'
+  ...
+# Subtest: one-shot disconnect finalizes the pending receipt without exposing payloads
+ok 12 - one-shot disconnect finalizes the pending receipt without exposing payloads
+  ---
+  duration_ms: 184.1286
+  type: 'test'
+  ...
+# Subtest: staged load receipts are opt-in, bounded private summaries, queryable after restart
+ok 13 - staged load receipts are opt-in, bounded private summaries, queryable after restart
+  ---
+  duration_ms: 328.8674
+  type: 'test'
+  ...
+# Subtest: staged explicit cancel finalizes the pending receipt without exposing payloads
+ok 14 - staged explicit cancel finalizes the pending receipt without exposing payloads
+  ---
+  duration_ms: 234.617
+  type: 'test'
+  ...
+# Subtest: staged disconnect finalizes the pending receipt without exposing payloads
+ok 15 - staged disconnect finalizes the pending receipt without exposing payloads
+  ---
+  duration_ms: 219.4991
+  type: 'test'
+  ...
+# Subtest: one-shot preflight failure settles its receipt without storing diagnostic strings
+ok 16 - one-shot preflight failure settles its receipt without storing diagnostic strings
+  ---
+  duration_ms: 137.0693
+  type: 'test'
+  ...
+# Subtest: staged preflight failure settles its receipt without storing diagnostic strings
+ok 17 - staged preflight failure settles its receipt without storing diagnostic strings
+  ---
+  duration_ms: 207.7093
+  type: 'test'
+  ...
+# Subtest: one-shot pending save failure returns 503 without executing or replaying
+ok 18 - one-shot pending save failure returns 503 without executing or replaying
+  ---
+  duration_ms: 84.9824
+  type: 'test'
+  ...
+# Subtest: one-shot pending commit uncertainty returns 503 without executing or replaying
+ok 19 - one-shot pending commit uncertainty returns 503 without executing or replaying
+  ---
+  duration_ms: 137.8984
+  type: 'test'
+  ...
+# Subtest: one-shot terminal commit uncertainty preserves the execution result and queryable evidence without replay
+ok 20 - one-shot terminal commit uncertainty preserves the execution result and queryable evidence without replay
+  ---
+  duration_ms: 213.8781
+  type: 'test'
+  ...
+# Subtest: one-shot cancellation during pending save produces one zero-work cancelled receipt
+ok 21 - one-shot cancellation during pending save produces one zero-work cancelled receipt
+  ---
+  duration_ms: 195.8011
+  type: 'test'
+  ...
+# Subtest: staged pending save failure returns 503 without executing or replaying
+ok 22 - staged pending save failure returns 503 without executing or replaying
+  ---
+  duration_ms: 133.2509
+  type: 'test'
+  ...
+# Subtest: staged pending commit uncertainty returns 503 without executing or replaying
+ok 23 - staged pending commit uncertainty returns 503 without executing or replaying
+  ---
+  duration_ms: 199.0718
+  type: 'test'
+  ...
+# Subtest: staged terminal commit uncertainty preserves the execution result and queryable evidence without replay
+ok 24 - staged terminal commit uncertainty preserves the execution result and queryable evidence without replay
+  ---
+  duration_ms: 312.0525
+  type: 'test'
+  ...
+# Subtest: staged cancellation during pending save produces one zero-work cancelled receipt
+ok 25 - staged cancellation during pending save produces one zero-work cancelled receipt
+  ---
+  duration_ms: 264.1255
+  type: 'test'
+  ...
+# Subtest: owner report reads require token and stay within project identity
+ok 26 - owner report reads require token and stay within project identity
+  ---
+  duration_ms: 251.7003
+  type: 'test'
+  ...
+# Subtest: one-shot ten concurrent owner loads retain ten unique terminal receipts across restart
+ok 27 - one-shot ten concurrent owner loads retain ten unique terminal receipts across restart
+  ---
+  duration_ms: 1096.392
+  type: 'test'
+  ...
+# Subtest: staged ten concurrent owner loads retain ten unique terminal receipts across restart
+ok 28 - staged ten concurrent owner loads retain ten unique terminal receipts across restart
+  ---
+  duration_ms: 1416.3342
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12681.8486

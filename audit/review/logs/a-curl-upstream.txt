@@ -1,0 +1,6 @@
+
+  
+> Since 8.10.0 if this option is set for an HTTPS request then the application
+  layer protocol version (ALPN) offered to the server is only HTTP/2. Prior to
+  that both HTTP/1.1 and HTTP/2 were offered.
+

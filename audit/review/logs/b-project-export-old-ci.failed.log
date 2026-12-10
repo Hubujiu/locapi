@@ -1,0 +1,4 @@
+core (windows-latest)	UNKNOWN STEP	2026-10-25T22:24:36.9584227Z ✖ SQLite writes preserve quoted delimiters, return values, and reject replacement/multiple statements (3766.7676ms)
+core (windows-latest)	UNKNOWN STEP	2026-10-25T22:26:27.6184933Z ✖ failing tests:
+core (windows-latest)	UNKNOWN STEP	2026-10-25T22:26:27.6186212Z ✖ SQLite writes preserve quoted delimiters, return values, and reject replacement/multiple statements (3766.7676ms)
+core (windows-latest)	UNKNOWN STEP	2026-10-25T22:26:27.6190739Z     code: 'SQLITE_WRITE_OUTCOME_UNKNOWN',

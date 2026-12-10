@@ -1,0 +1,10 @@
+✔ exact 8 MiB raw owner import, full first archive and dedicated backup restore remain compatible (3808.7597ms)
+✔ exact 32MiB short-owner history restores to a new UUID without losing quota or retained versions (7453.9796ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8079.3509

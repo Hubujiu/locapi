@@ -1,8 +1,9 @@
 """Bundle independently pinned, trusted-build MSI inputs for opt-in native testing.
 
 This is not an MSI signature verifier. Pins must come from the trusted build process,
-not a received bundle's self-reported JSON. PE structure does not establish Electron
-provenance or execution safety; the native journey must still prove runtime identity.
+not a received bundle's self-reported JSON. PE structure does not establish
+desktop-host provenance or execution safety; the native journey must still prove
+runtime identity.
 """
 import argparse
 import hashlib

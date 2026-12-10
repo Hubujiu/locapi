@@ -1,0 +1,1070 @@
+{
+  "40574144922-1": {
+    "conclusion": "failure",
+    "head": "5ad68c19d155b7ccbda0adac7b5682418c00a288",
+    "jobOutcomes": {
+      "success": 6,
+      "failure": 4
+    },
+    "selectedJobs": [
+      {
+        "name": "source-format",
+        "job": 122436534514,
+        "result": "failure",
+        "rawSHA256": "b7997c1ad0ea2ee7fb22f4165a3fe97217d2fe8e4573e4f7f62b193363da0391",
+        "lines": [
+          [
+            186,
+            "\"@azure/identity\": {"
+          ],
+          [
+            187,
+            "\"name\": \"@azure/identity\","
+          ],
+          [
+            191,
+            "\"@azure/msal-node\""
+          ],
+          [
+            196,
+            "\"node_modules/@azure/identity\""
+          ],
+          [
+            200,
+            "\"@azure/msal-node\": {"
+          ],
+          [
+            201,
+            "\"name\": \"@azure/msal-node\","
+          ],
+          [
+            207,
+            "\"name\": \"@azure/msal-node\","
+          ],
+          [
+            208,
+            "\"dependency\": \"@azure/msal-node\","
+          ],
+          [
+            223,
+            "\"@azure/identity\""
+          ],
+          [
+            227,
+            "\"node_modules/@azure/msal-node\""
+          ]
+        ]
+      },
+      {
+        "name": "desktop (ubuntu-22.04)",
+        "job": 122436534669,
+        "result": "failure",
+        "rawSHA256": "2e4ab910da32bbe92c991e6d3240cdf548f37e2e6a1f7367c3adf238c1afa0d7",
+        "lines": [
+          [
+            194,
+            "\"@azure/identity\": {"
+          ],
+          [
+            195,
+            "\"name\": \"@azure/identity\","
+          ],
+          [
+            199,
+            "\"@azure/msal-node\""
+          ],
+          [
+            204,
+            "\"node_modules/@azure/identity\""
+          ],
+          [
+            208,
+            "\"@azure/msal-node\": {"
+          ],
+          [
+            209,
+            "\"name\": \"@azure/msal-node\","
+          ],
+          [
+            215,
+            "\"name\": \"@azure/msal-node\","
+          ],
+          [
+            216,
+            "\"dependency\": \"@azure/msal-node\","
+          ],
+          [
+            231,
+            "\"@azure/identity\""
+          ],
+          [
+            235,
+            "\"node_modules/@azure/msal-node\""
+          ]
+        ]
+      },
+      {
+        "name": "desktop (macos-latest)",
+        "job": 122436534778,
+        "result": "failure",
+        "rawSHA256": "404e0b8b640cca4f386aac71c603405308b76b7fa1ea22e217dacb5434ae0102",
+        "lines": [
+          [
+            178,
+            "\"@azure/identity\": {"
+          ],
+          [
+            179,
+            "\"name\": \"@azure/identity\","
+          ],
+          [
+            183,
+            "\"@azure/msal-node\""
+          ],
+          [
+            188,
+            "\"node_modules/@azure/identity\""
+          ],
+          [
+            192,
+            "\"@azure/msal-node\": {"
+          ],
+          [
+            193,
+            "\"name\": \"@azure/msal-node\","
+          ],
+          [
+            199,
+            "\"name\": \"@azure/msal-node\","
+          ],
+          [
+            200,
+            "\"dependency\": \"@azure/msal-node\","
+          ],
+          [
+            215,
+            "\"@azure/identity\""
+          ],
+          [
+            219,
+            "\"node_modules/@azure/msal-node\""
+          ]
+        ]
+      },
+      {
+        "name": "desktop (windows-latest)",
+        "job": 122436534806,
+        "result": "failure",
+        "rawSHA256": "788536ec6afd3d0bb79c8b391800518a0b70c53dfb719c1b1e041e4d78a75a57",
+        "lines": [
+          [
+            181,
+            "\"@azure/identity\": {"
+          ],
+          [
+            182,
+            "\"name\": \"@azure/identity\","
+          ],
+          [
+            186,
+            "\"@azure/msal-node\""
+          ],
+          [
+            191,
+            "\"node_modules/@azure/identity\""
+          ],
+          [
+            195,
+            "\"@azure/msal-node\": {"
+          ],
+          [
+            196,
+            "\"name\": \"@azure/msal-node\","
+          ],
+          [
+            202,
+            "\"name\": \"@azure/msal-node\","
+          ],
+          [
+            203,
+            "\"dependency\": \"@azure/msal-node\","
+          ],
+          [
+            218,
+            "\"@azure/identity\""
+          ],
+          [
+            222,
+            "\"node_modules/@azure/msal-node\""
+          ],
+          [
+            278,
+            "Artifact desktop-build-metadata-Windows.zip successfully finalized. Artifact ID 12767411672"
+          ],
+          [
+            279,
+            "Artifact desktop-build-metadata-Windows has been successfully uploaded! Final size is 2040 bytes. Artifact ID is 12767411672"
+          ]
+        ]
+      }
+    ],
+    "allJobs": {
+      "122436534382": [
+        "browser",
+        "success",
+        "2026-10-27T20:01:32Z"
+      ],
+      "122436534461": [
+        "core (macos-latest)",
+        "success",
+        "2026-10-27T20:01:31Z"
+      ],
+      "122436534485": [
+        "quickjs-reproducible",
+        "success",
+        "2026-10-27T20:01:31Z"
+      ],
+      "122436534514": [
+        "source-format",
+        "failure",
+        "2026-10-27T20:01:32Z"
+      ],
+      "122436534669": [
+        "desktop (ubuntu-22.04)",
+        "failure",
+        "2026-10-27T20:01:32Z"
+      ],
+      "122436534679": [
+        "core (ubuntu-latest)",
+        "success",
+        "2026-10-27T20:01:32Z"
+      ],
+      "122436534685": [
+        "database-integration",
+        "success",
+        "2026-10-27T20:01:32Z"
+      ],
+      "122436534756": [
+        "core (windows-latest)",
+        "success",
+        "2026-10-27T20:01:32Z"
+      ],
+      "122436534778": [
+        "desktop (macos-latest)",
+        "failure",
+        "2026-10-27T20:01:33Z"
+      ],
+      "122436534806": [
+        "desktop (windows-latest)",
+        "failure",
+        "2026-10-27T20:01:32Z"
+      ]
+    }
+  },
+  "40570778466-1": {
+    "conclusion": "failure",
+    "head": "6492409935c3833d862fe6dc57d03b5f1ce1a2f3",
+    "jobOutcomes": {
+      "success": 9,
+      "failure": 1
+    },
+    "selectedJobs": [
+      {
+        "name": "core (macos-latest)",
+        "job": 122424751928,
+        "result": "failure",
+        "rawSHA256": "c356bafb56cf40e1c9f708cf4cfcf66a62082e91572f88c7105aea08e1c6d1cb",
+        "lines": [
+          [
+            1246,
+            "AssertionError [ERR_ASSERTION]: Missing expected rejection."
+          ]
+        ]
+      }
+    ],
+    "allJobs": {
+      "122424750924": [
+        "quickjs-reproducible",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424751485": [
+        "desktop (ubuntu-22.04)",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424751577": [
+        "browser",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424751674": [
+        "core (windows-latest)",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424751698": [
+        "database-integration",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424751725": [
+        "desktop (macos-latest)",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424751772": [
+        "source-format",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424751928": [
+        "core (macos-latest)",
+        "failure",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424751943": [
+        "core (ubuntu-latest)",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ],
+      "122424752044": [
+        "desktop (windows-latest)",
+        "success",
+        "2026-10-27T19:38:47Z"
+      ]
+    }
+  },
+  "40571911488-1": {
+    "conclusion": "failure",
+    "head": "f3e30234315085e46d13d52e6c88c63f945d486e",
+    "jobOutcomes": {
+      "success": 9,
+      "failure": 1
+    },
+    "selectedJobs": [
+      {
+        "name": "core (windows-latest)",
+        "job": 122428058913,
+        "result": "failure",
+        "rawSHA256": "80b4f4b5d3b1a59c9a314a1830f07955f6b861abd41fbab2e2c29ca2df869d84",
+        "lines": [
+          [
+            1285,
+            "Artifact core-test-diagnostics-windows-latest.zip successfully finalized. Artifact ID 12764284974"
+          ],
+          [
+            1286,
+            "Artifact core-test-diagnostics-windows-latest has been successfully uploaded! Final size is 48118 bytes. Artifact ID is 12764284974"
+          ]
+        ]
+      }
+    ],
+    "allJobs": {
+      "122428058262": [
+        "database-integration",
+        "success",
+        "2026-10-27T19:45:15Z"
+      ],
+      "122428058627": [
+        "desktop (windows-latest)",
+        "success",
+        "2026-10-27T19:45:11Z"
+      ],
+      "122428058628": [
+        "browser",
+        "success",
+        "2026-10-27T19:45:10Z"
+      ],
+      "122428058677": [
+        "core (macos-latest)",
+        "success",
+        "2026-10-27T19:45:10Z"
+      ],
+      "122428058735": [
+        "desktop (ubuntu-22.04)",
+        "success",
+        "2026-10-27T19:45:10Z"
+      ],
+      "122428058848": [
+        "core (ubuntu-latest)",
+        "success",
+        "2026-10-27T19:45:10Z"
+      ],
+      "122428058891": [
+        "quickjs-reproducible",
+        "success",
+        "2026-10-27T19:45:10Z"
+      ],
+      "122428058913": [
+        "core (windows-latest)",
+        "failure",
+        "2026-10-27T19:45:10Z"
+      ],
+      "122428058995": [
+        "desktop (macos-latest)",
+        "success",
+        "2026-10-27T19:45:11Z"
+      ],
+      "122428059191": [
+        "source-format",
+        "success",
+        "2026-10-27T19:45:10Z"
+      ]
+    }
+  },
+  "40571220917-1": {
+    "conclusion": "cancelled",
+    "head": "9e65bcc5280297d28477187a31cc4e2ed1ea785f",
+    "jobOutcomes": {
+      "success": 14,
+      "failure": 2,
+      "cancelled": 3
+    },
+    "selectedJobs": [
+      {
+        "name": "desktop (macos-latest)",
+        "job": 122425618783,
+        "result": "failure",
+        "rawSHA256": "e50758e9ba7ed71d9a8957e222607eefdfe7fad91a1e18f9f6f9332495d9f55d",
+        "lines": []
+      },
+      {
+        "name": "core (macos-latest, shard 2/4)",
+        "job": 122425619283,
+        "result": "failure",
+        "rawSHA256": "44f7cd042efec4e905586c058cdf5d91c2e6592e4cba0e909fc465432322d909",
+        "lines": [
+          [
+            657,
+            "AssertionError [ERR_ASSERTION]: Missing expected rejection."
+          ]
+        ]
+      }
+    ],
+    "allJobs": {
+      "122425618372": [
+        "source-format",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425618564": [
+        "core (ubuntu-latest, shard 1/4)",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425618742": [
+        "desktop (ubuntu-22.04)",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425618783": [
+        "desktop (macos-latest)",
+        "failure",
+        "2026-10-27T19:40:29Z"
+      ],
+      "122425618880": [
+        "database-integration",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425618936": [
+        "quickjs-reproducible",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425618958": [
+        "browser",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425619074": [
+        "core (ubuntu-latest, shard 3/4)",
+        "success",
+        "2026-10-27T19:40:28Z"
+      ],
+      "122425619129": [
+        "core (windows-latest, shard 1/4)",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425619146": [
+        "core (ubuntu-latest, shard 4/4)",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425619209": [
+        "core (windows-latest, shard 3/4)",
+        "cancelled",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425619214": [
+        "core (windows-latest, shard 4/4)",
+        "cancelled",
+        "2026-10-27T19:40:28Z"
+      ],
+      "122425619233": [
+        "core (macos-latest, shard 4/4)",
+        "cancelled",
+        "2026-10-27T19:41:49Z"
+      ],
+      "122425619254": [
+        "core (macos-latest, shard 1/4)",
+        "success",
+        "2026-10-27T19:40:29Z"
+      ],
+      "122425619258": [
+        "desktop (windows-latest)",
+        "success",
+        "2026-10-27T19:40:28Z"
+      ],
+      "122425619283": [
+        "core (macos-latest, shard 2/4)",
+        "failure",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425619294": [
+        "core (ubuntu-latest, shard 2/4)",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ],
+      "122425619300": [
+        "core (macos-latest, shard 3/4)",
+        "success",
+        "2026-10-27T19:40:29Z"
+      ],
+      "122425619336": [
+        "core (windows-latest, shard 2/4)",
+        "success",
+        "2026-10-27T19:40:27Z"
+      ]
+    }
+  },
+  "40551216982-1": {
+    "conclusion": "failure",
+    "head": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+    "jobOutcomes": {
+      "success": 18,
+      "failure": 1
+    },
+    "selectedJobs": [
+      {
+        "name": "core (macos-latest, shard 4/4)",
+        "job": 122355165512,
+        "result": "failure",
+        "rawSHA256": "d320e40b66da681772e9343eee7ab2ced62a11e61f1c3d8947792936ec27e5a9",
+        "lines": [
+          [
+            692,
+            "test at tests/script-sequence-budgets.test.mjs:83:1"
+          ],
+          [
+            700,
+            "at Object.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/script-sequence-budgets.test.mjs:103:16)"
+          ],
+          [
+            705,
+            "at async TestContext.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/script-sequence-budgets.test.mjs:93:5)"
+          ]
+        ]
+      }
+    ],
+    "allJobs": {
+      "122355164421": [
+        "source-format",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355164868": [
+        "core (macos-latest, shard 2/4)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355164891": [
+        "desktop (ubuntu-22.04)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165006": [
+        "database-integration",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165010": [
+        "desktop (windows-latest)",
+        "success",
+        "2026-10-27T17:30:26Z"
+      ],
+      "122355165073": [
+        "browser",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165084": [
+        "desktop (macos-latest)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165201": [
+        "quickjs-reproducible",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165290": [
+        "core (macos-latest, shard 1/4)",
+        "success",
+        "2026-10-27T17:30:26Z"
+      ],
+      "122355165320": [
+        "core (windows-latest, shard 1/4)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165357": [
+        "core (ubuntu-latest, shard 2/4)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165474": [
+        "core (ubuntu-latest, shard 1/4)",
+        "success",
+        "2026-10-27T17:30:26Z"
+      ],
+      "122355165478": [
+        "core (windows-latest, shard 2/4)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165507": [
+        "core (ubuntu-latest, shard 3/4)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355165512": [
+        "core (macos-latest, shard 4/4)",
+        "failure",
+        "2026-10-27T17:30:26Z"
+      ],
+      "122355165548": [
+        "core (windows-latest, shard 4/4)",
+        "success",
+        "2026-10-27T17:30:26Z"
+      ],
+      "122355165565": [
+        "core (ubuntu-latest, shard 4/4)",
+        "success",
+        "2026-10-27T17:30:26Z"
+      ],
+      "122355165667": [
+        "core (macos-latest, shard 3/4)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ],
+      "122355166107": [
+        "core (windows-latest, shard 3/4)",
+        "success",
+        "2026-10-27T17:30:25Z"
+      ]
+    }
+  },
+  "40541684337-1": {
+    "conclusion": "failure",
+    "head": "10780bff5719a5213ae59ffb6033e2949da3ec6a",
+    "jobOutcomes": {
+      "success": 16,
+      "failure": 3
+    },
+    "selectedJobs": [
+      {
+        "name": "core (windows-latest, shard 3/4)",
+        "job": 122321430654,
+        "result": "failure",
+        "rawSHA256": "063c4eddaba4a0b79d12c7d5bf98a6c0c72e68ba509e1f019a98d4d471ec2c1d",
+        "lines": [
+          [
+            526,
+            "test at tests\\apipost-extended-protocol-export.test.mjs:39:1"
+          ],
+          [
+            531,
+            "at TestContext.<anonymous> (file:///D:/a/local-api-workbench/local-api-workbench/tests/apipost-extended-protocol-export.test.mjs:46:20)"
+          ],
+          [
+            567,
+            "Artifact core-test-diagnostics-windows-latest-shard-3-of-4.zip successfully finalized. Artifact ID 12751585331"
+          ],
+          [
+            568,
+            "Artifact core-test-diagnostics-windows-latest-shard-3-of-4 has been successfully uploaded! Final size is 19889 bytes. Artifact ID is 12751585331"
+          ]
+        ]
+      },
+      {
+        "name": "core (ubuntu-latest, shard 3/4)",
+        "job": 122321430824,
+        "result": "failure",
+        "rawSHA256": "806b1093765c6cc8c0a6d29de8d44750336f80e2f1afb1f0ef6901fa7c13a392",
+        "lines": [
+          [
+            540,
+            "test at tests/apipost-extended-protocol-export.test.mjs:39:1"
+          ],
+          [
+            545,
+            "at TestContext.<anonymous> (file:///home/runner/work/local-api-workbench/local-api-workbench/tests/apipost-extended-protocol-export.test.mjs:46:20)"
+          ]
+        ]
+      },
+      {
+        "name": "core (macos-latest, shard 3/4)",
+        "job": 122321431298,
+        "result": "failure",
+        "rawSHA256": "a88a7129e0511e2c95a658b1d03a32b5f8aad13a6b7865281dc81014516ac4a4",
+        "lines": [
+          [
+            524,
+            "test at tests/apipost-extended-protocol-export.test.mjs:39:1"
+          ],
+          [
+            529,
+            "at TestContext.<anonymous> (file:///Users/runner/work/local-api-workbench/local-api-workbench/tests/apipost-extended-protocol-export.test.mjs:46:20)"
+          ]
+        ]
+      }
+    ],
+    "allJobs": {
+      "122321429813": [
+        "quickjs-reproducible",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321430272": [
+        "core (windows-latest, shard 1/4)",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321430291": [
+        "desktop (macos-latest)",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321430297": [
+        "source-format",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321430363": [
+        "database-integration",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321430545": [
+        "desktop (windows-latest)",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321430555": [
+        "browser",
+        "success",
+        "2026-10-27T16:31:08Z"
+      ],
+      "122321430654": [
+        "core (windows-latest, shard 3/4)",
+        "failure",
+        "2026-10-27T16:31:06Z"
+      ],
+      "122321430660": [
+        "desktop (ubuntu-22.04)",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321430690": [
+        "core (macos-latest, shard 1/4)",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321430713": [
+        "core (ubuntu-latest, shard 1/4)",
+        "success",
+        "2026-10-27T16:31:06Z"
+      ],
+      "122321430763": [
+        "core (ubuntu-latest, shard 4/4)",
+        "success",
+        "2026-10-27T16:31:08Z"
+      ],
+      "122321430790": [
+        "core (ubuntu-latest, shard 2/4)",
+        "success",
+        "2026-10-27T16:31:11Z"
+      ],
+      "122321430824": [
+        "core (ubuntu-latest, shard 3/4)",
+        "failure",
+        "2026-10-27T16:31:08Z"
+      ],
+      "122321430926": [
+        "core (macos-latest, shard 4/4)",
+        "success",
+        "2026-10-27T16:31:08Z"
+      ],
+      "122321430927": [
+        "core (macos-latest, shard 2/4)",
+        "success",
+        "2026-10-27T16:31:09Z"
+      ],
+      "122321430931": [
+        "core (windows-latest, shard 2/4)",
+        "success",
+        "2026-10-27T16:31:06Z"
+      ],
+      "122321430963": [
+        "core (windows-latest, shard 4/4)",
+        "success",
+        "2026-10-27T16:31:07Z"
+      ],
+      "122321431298": [
+        "core (macos-latest, shard 3/4)",
+        "failure",
+        "2026-10-27T16:31:18Z"
+      ]
+    }
+  },
+  "40530114999-1": {
+    "conclusion": "failure",
+    "head": "856c0e61575b1ee5887a23207bf63e0708b9ae3c",
+    "jobOutcomes": {
+      "success": 18,
+      "failure": 1
+    },
+    "selectedJobs": [
+      {
+        "name": "desktop (macos-latest)",
+        "job": 122280290888,
+        "result": "failure",
+        "rawSHA256": "73b57d9c1e1861f15f9885121e47fa35419258d54bc3305324a2612b8c6bd77f",
+        "lines": [
+          [
+            317,
+            "PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      }
+    ],
+    "allJobs": {
+      "122280290579": [
+        "desktop (ubuntu-22.04)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280290737": [
+        "source-format",
+        "success",
+        "2026-10-27T15:21:17Z"
+      ],
+      "122280290777": [
+        "desktop (windows-latest)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280290862": [
+        "core (windows-latest, shard 1/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280290865": [
+        "core (macos-latest, shard 2/4)",
+        "success",
+        "2026-10-27T15:21:17Z"
+      ],
+      "122280290888": [
+        "desktop (macos-latest)",
+        "failure",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280290893": [
+        "core (ubuntu-latest, shard 3/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280290915": [
+        "database-integration",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280290957": [
+        "browser",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280290969": [
+        "quickjs-reproducible",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280291029": [
+        "core (ubuntu-latest, shard 1/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280291057": [
+        "core (ubuntu-latest, shard 2/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280291060": [
+        "core (windows-latest, shard 2/4)",
+        "success",
+        "2026-10-27T15:21:26Z"
+      ],
+      "122280291084": [
+        "core (windows-latest, shard 3/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280291180": [
+        "core (macos-latest, shard 3/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280291209": [
+        "core (windows-latest, shard 4/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280291250": [
+        "core (ubuntu-latest, shard 4/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280291308": [
+        "core (macos-latest, shard 1/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122280291336": [
+        "core (macos-latest, shard 4/4)",
+        "success",
+        "2026-10-27T15:21:17Z"
+      ]
+    }
+  },
+  "40530114999-2": {
+    "conclusion": "success",
+    "head": "856c0e61575b1ee5887a23207bf63e0708b9ae3c",
+    "jobOutcomes": {
+      "success": 19
+    },
+    "selectedJobs": [
+      {
+        "name": "desktop (macos-latest)",
+        "job": 122282844648,
+        "result": "success",
+        "rawSHA256": "6a41c537e01604904168499605b91fe27083414a6f781794353e9ef57c7a0825",
+        "lines": [
+          [
+            317,
+            "PACKAGED_DESKTOP_SMOKE_PASS"
+          ]
+        ]
+      }
+    ],
+    "allJobs": {
+      "122282844648": [
+        "desktop (macos-latest)",
+        "success",
+        "2026-10-27T15:25:35Z"
+      ],
+      "122282846722": [
+        "database-integration",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282847163": [
+        "core (ubuntu-latest, shard 2/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282847948": [
+        "core (windows-latest, shard 3/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282848035": [
+        "core (ubuntu-latest, shard 3/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282848348": [
+        "core (ubuntu-latest, shard 4/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282848371": [
+        "core (ubuntu-latest, shard 1/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282848813": [
+        "core (windows-latest, shard 4/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282848955": [
+        "desktop (ubuntu-22.04)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282849001": [
+        "core (macos-latest, shard 1/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282849432": [
+        "core (macos-latest, shard 3/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282849771": [
+        "core (macos-latest, shard 4/4)",
+        "success",
+        "2026-10-27T15:21:17Z"
+      ],
+      "122282850112": [
+        "core (macos-latest, shard 2/4)",
+        "success",
+        "2026-10-27T15:21:17Z"
+      ],
+      "122282897584": [
+        "core (windows-latest, shard 2/4)",
+        "success",
+        "2026-10-27T15:21:26Z"
+      ],
+      "122282898814": [
+        "browser",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282910538": [
+        "source-format",
+        "success",
+        "2026-10-27T15:21:17Z"
+      ],
+      "122282917531": [
+        "quickjs-reproducible",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282928993": [
+        "desktop (windows-latest)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ],
+      "122282941872": [
+        "core (windows-latest, shard 1/4)",
+        "success",
+        "2026-10-27T15:21:16Z"
+      ]
+    }
+  }
+}

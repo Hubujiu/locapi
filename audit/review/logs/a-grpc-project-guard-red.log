@@ -1,0 +1,6 @@
+✓ bundled tests\workbench-fixture.tsx (2338129 B in 303.0 ms)
+✗ tests\workbench.test.tsx › native gRPC stream shares the uncertain-project gate until the owner reloads (7.2s)
+    gRPC fixture diagnostics withheld
+error 1 test: 0 passed, 1 failed (7.3s)
+
+An import receipt was lost, then the gRPC creation-intent handler was reached before reloading the project.

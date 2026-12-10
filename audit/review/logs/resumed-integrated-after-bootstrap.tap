@@ -1,0 +1,358 @@
+TAP version 13
+# Subtest: source definitions are explicit bounded data and unsupported policies fail closed
+ok 1 - source definitions are explicit bounded data and unsupported policies fail closed
+  ---
+  duration_ms: 1.9715
+  type: 'test'
+  ...
+# Subtest: real fetch sync persists stable IDs; restart and inactive projects cannot run
+ok 2 - real fetch sync persists stable IDs; restart and inactive projects cannot run
+  ---
+  duration_ms: 600.3195
+  type: 'test'
+  ...
+# Subtest: scheduled imports use current project only and reopening resets the interval
+ok 3 - scheduled imports use current project only and reopening resets the interval
+  ---
+  duration_ms: 660.4552
+  type: 'test'
+  ...
+# Subtest: invalid remote documents and missing folders preserve existing project data
+ok 4 - invalid remote documents and missing folders preserve existing project data
+  ---
+  duration_ms: 743.4353
+  type: 'test'
+  ...
+# Subtest: switching aborts an in-flight request and stale responses cannot import
+ok 5 - switching aborts an in-flight request and stale responses cannot import
+  ---
+  duration_ms: 322.7323
+  type: 'test'
+  ...
+# Subtest: disabled or edited definitions reject a response already in flight
+ok 6 - disabled or edited definitions reject a response already in flight
+  ---
+  duration_ms: 409.3307
+  type: 'test'
+  ...
+# Subtest: cancellation while waiting for the save queue prevents a new disk commit
+ok 7 - cancellation while waiting for the save queue prevents a new disk commit
+  ---
+  duration_ms: 346.6309
+  type: 'test'
+  ...
+# Subtest: public HTTP API completes YAML import, backup roundtrip, explicit reactivation and isolation
+ok 8 - public HTTP API completes YAML import, backup roundtrip, explicit reactivation and isolation
+  ---
+  duration_ms: 1297.5319
+  type: 'test'
+  ...
+# Subtest: uncertain save acknowledgement stops scheduling without retrying or claiming rollback
+ok 9 - uncertain save acknowledgement stops scheduling without retrying or claiming rollback
+  ---
+  duration_ms: 372.4969
+  type: 'test'
+  ...
+# Subtest: stale scheduler read failure cannot deactivate a newer project session
+ok 10 - stale scheduler read failure cannot deactivate a newer project session
+  ---
+  duration_ms: 473.1497
+  type: 'test'
+  ...
+# Subtest: scheduler failures stop only their own activation, including same-project reactivation
+ok 11 - scheduler failures stop only their own activation, including same-project reactivation
+  ---
+  duration_ms: 235.9899
+  type: 'test'
+  ...
+# Subtest: source authentication is activation-scoped, validated before network, and never saved
+ok 12 - source authentication is activation-scoped, validated before network, and never saved
+  ---
+  duration_ms: 640.1999
+  type: 'test'
+  ...
+# Subtest: authenticated source API uses real Basic/Bearer/API-key HTTP and forgets credentials on config edits and restore
+ok 13 - authenticated source API uses real Basic/Bearer/API-key HTTP and forgets credentials on config edits and restore
+  ---
+  duration_ms: 1230.8875
+  type: 'test'
+  ...
+# Subtest: ten sources and a 24-hour interval are accepted and only the latest twenty runs survive reload
+ok 14 - ten sources and a 24-hour interval are accepted and only the latest twenty runs survive reload
+  ---
+  duration_ms: 1996.6258
+  type: 'test'
+  ...
+# Subtest: successful shutdown preserves an existing unsuccessful host exit status
+ok 15 - successful shutdown preserves an existing unsuccessful host exit status
+  ---
+  duration_ms: 2.6506
+  type: 'test'
+  ...
+# Subtest: a failed diagnostic write makes an acknowledged shutdown unsuccessful
+ok 16 - a failed diagnostic write makes an acknowledged shutdown unsuccessful
+  ---
+  duration_ms: 0.243
+  type: 'test'
+  ...
+# Subtest: signals during startup and repeated signals join one persistence drain
+ok 17 - signals during startup and repeated signals join one persistence drain
+  ---
+  duration_ms: 1.2239
+  type: 'test'
+  ...
+# Subtest: unsaved, unknown, startup rejection and close rejection are fixed redacted failures
+ok 18 - unsaved, unknown, startup rejection and close rejection are fixed redacted failures
+  ---
+  duration_ms: 0.5186
+  type: 'test'
+  ...
+# Subtest: literal rows preserve occurrences and exact fragment, including all off then restore
+ok 19 - literal rows preserve occurrences and exact fragment, including all off then restore
+  ---
+  duration_ms: 4.5898
+  type: 'test'
+  ...
+# Subtest: malformed, ambiguous, foreign and inadmissible state never validates
+ok 20 - malformed, ambiguous, foreign and inadmissible state never validates
+  ---
+  duration_ms: 8.8372
+  type: 'test'
+  ...
+# Subtest: restart and complete backup restore private state through the transactional ignored file
+ok 21 - restart and complete backup restore private state through the transactional ignored file
+  ---
+  duration_ms: 486.533
+  type: 'test'
+  ...
+# Subtest: normal writer omission preserves unchanged URL, but URL change then ABA never restores dormant data
+ok 22 - normal writer omission preserves unchanged URL, but URL change then ABA never restores dormant data
+  ---
+  duration_ms: 506.4733
+  type: 'test'
+  ...
+# Subtest: out-of-process request file change and ABA cannot revive its stale witness
+ok 23 - out-of-process request file change and ABA cannot revive its stale witness
+  ---
+  duration_ms: 198.1466
+  type: 'test'
+  ...
+# Subtest: interrupted journal reconciles both active URL and its matching private rows
+ok 24 - interrupted journal reconciles both active URL and its matching private rows
+  ---
+  duration_ms: 227.6768
+  type: 'test'
+  ...
+# Subtest: runtime, cURL, definitions, history and MCP disclose only canonical active request
+ok 25 - runtime, cURL, definitions, history and MCP disclose only canonical active request
+  ---
+  duration_ms: 299.7483
+  type: 'test'
+  ...
+# Subtest: an intentional bad sidecar or activity write cannot alter committed owner state
+ok 26 - an intentional bad sidecar or activity write cannot alter committed owner state
+  ---
+  duration_ms: 286.0609
+  type: 'test'
+  ...
+# Subtest: explicit owner backup route retains exact state; physical state metadata cannot live in tracked manifest
+ok 27 - explicit owner backup route retains exact state; physical state metadata cannot live in tracked manifest
+  ---
+  duration_ms: 318.6383
+  type: 'test'
+  ...
+# Subtest: normal identical request regeneration and same-byte journal recovery preserve the sidecar
+ok 28 - normal identical request regeneration and same-byte journal recovery preserve the sidecar
+  ---
+  duration_ms: 237.4492
+  type: 'test'
+  ...
+# Subtest: Store rejects a proxy before inspecting the added editor properties
+ok 29 - Store rejects a proxy before inspecting the added editor properties
+  ---
+  duration_ms: 164.8521
+  type: 'test'
+  ...
+# Subtest: missing or malformed private sidecar leaves canonical reads, config and activity available without erasure
+ok 30 - missing or malformed private sidecar leaves canonical reads, config and activity available without erasure
+  ---
+  duration_ms: 645.9156
+  type: 'test'
+  ...
+# Subtest: a committed canonical journal rolls forward while preserving an invalid private file and marker
+ok 31 - a committed canonical journal rolls forward while preserving an invalid private file and marker
+  ---
+  duration_ms: 235.6067
+  type: 'test'
+  ...
+# Subtest: degraded owner reads diagnose without disclosing private bytes; incomplete backups are refused
+ok 32 - degraded owner reads diagnose without disclosing private bytes; incomplete backups are refused
+  ---
+  duration_ms: 394.0517
+  type: 'test'
+  ...
+# Subtest: Git clone keeps the effective URL while prior active values stay in local history
+ok 33 - Git clone keeps the effective URL while prior active values stay in local history
+  ---
+  duration_ms: 701.1613
+  type: 'test'
+  ...
+# Subtest: owner POST unwritable custom base fails before registration and does not poison restart or next creation
+ok 34 - owner POST unwritable custom base fails before registration and does not poison restart or next creation # SKIP
+  ---
+  duration_ms: 0.8058
+  type: 'test'
+  ...
+# Subtest: definite pre-journal failure retires only its intent, preserving user directory data
+ok 35 - definite pre-journal failure retires only its intent, preserving user directory data # SKIP
+  ---
+  duration_ms: 0.0956
+  type: 'test'
+  ...
+# Subtest: custom, explicit-root and ordinary creation persist independently and absent registry clears stale locations
+ok 36 - custom, explicit-root and ordinary creation persist independently and absent registry clears stale locations
+  ---
+  duration_ms: 328.6413
+  type: 'test'
+  ...
+# Subtest: a second Store cannot observe an incomplete registration during a fixed create interleaving
+ok 37 - a second Store cannot observe an incomplete registration during a fixed create interleaving
+  ---
+  duration_ms: 246.8628
+  type: 'test'
+  ...
+# Subtest: uncertain custom creation remains registered, blocks concurrent creation and recovers exactly once
+ok 38 - uncertain custom creation remains registered, blocks concurrent creation and recovers exactly once
+  ---
+  duration_ms: 142.8403
+  type: 'test'
+  ...
+# Subtest: post-commit registry publication failure preserves durable intent and uncertain identity
+ok 39 - post-commit registry publication failure preserves durable intent and uncertain identity
+  ---
+  duration_ms: 106.2217
+  type: 'test'
+  ...
+# Subtest: post-commit registry lock cleanup failure retains typed uncertainty and the completed project
+ok 40 - post-commit registry lock cleanup failure retains typed uncertainty and the completed project
+  ---
+  duration_ms: 82.6869
+  type: 'test'
+  ...
+# Subtest: pending intent never erases a published registration when committed data becomes unavailable
+ok 41 - pending intent never erases a published registration when committed data becomes unavailable
+  ---
+  duration_ms: 48.4423
+  type: 'test'
+  ...
+# Subtest: malformed or conflicting creation intent is retained rather than treated as an absent project
+ok 42 - malformed or conflicting creation intent is retained rather than treated as an absent project
+  ---
+  duration_ms: 25.6545
+  type: 'test'
+  ...
+# Subtest: generated ID collision cannot overwrite an unregistered custom project or user directory
+ok 43 - generated ID collision cannot overwrite an unregistered custom project or user directory
+  ---
+  duration_ms: 44.8984
+  type: 'test'
+  ...
+# Subtest: process interruption at before-journal reconciles intent without removing user data
+ok 44 - process interruption at before-journal reconciles intent without removing user data
+  ---
+  duration_ms: 791.391
+  type: 'test'
+  ...
+# Subtest: process interruption at journal reconciles intent without removing user data
+ok 45 - process interruption at journal reconciles intent without removing user data
+  ---
+  duration_ms: 826.504
+  type: 'test'
+  ...
+# Subtest: process interruption at applied reconciles intent without removing user data
+ok 46 - process interruption at applied reconciles intent without removing user data
+  ---
+  duration_ms: 798.5109
+  type: 'test'
+  ...
+# Subtest: an interrupted custom creation with unknown lock does not prevent server restart or healthy project reads
+ok 47 - an interrupted custom creation with unknown lock does not prevent server restart or healthy project reads
+  ---
+  duration_ms: 8240.5092
+  type: 'test'
+  ...
+# Subtest: unreadable pending custom directory is retained while unrelated healthy projects remain usable
+ok 48 - unreadable pending custom directory is retained while unrelated healthy projects remain usable # SKIP
+  ---
+  duration_ms: 0.1105
+  type: 'test'
+  ...
+# Subtest: complete custom commit followed by failed readback retains identity and does not replay
+ok 49 - complete custom commit followed by failed readback retains identity and does not replay
+  ---
+  duration_ms: 99.3504
+  type: 'test'
+  ...
+# Subtest: owner create preserves optional project description and rejects invalid values before registration
+ok 50 - owner create preserves optional project description and rejects invalid values before registration
+  ---
+  duration_ms: 194.704
+  type: 'test'
+  ...
+# Subtest: concurrent native startup requests share one atomically seeded project
+ok 51 - concurrent native startup requests share one atomically seeded project
+  ---
+  duration_ms: 246.4906
+  type: 'test'
+  ...
+# Subtest: native bootstrap recovers after the owner loses a committed response
+ok 52 - native bootstrap recovers after the owner loses a committed response
+  ---
+  duration_ms: 170.3121
+  type: 'test'
+  ...
+# Subtest: native bootstrap does not mask an unresolved project with a new default
+ok 53 - native bootstrap does not mask an unresolved project with a new default
+  ---
+  duration_ms: 46.9101
+  type: 'test'
+  ...
+# Subtest: session, project persistence, permission boundary, mock and snapshot plan
+ok 54 - session, project persistence, permission boundary, mock and snapshot plan
+  ---
+  duration_ms: 512.9434
+  type: 'test'
+  ...
+# Subtest: HTTP MCP is disabled by default and enforces token, project and write grants
+ok 55 - HTTP MCP is disabled by default and enforces token, project and write grants
+  ---
+  duration_ms: 115.4652
+  type: 'test'
+  ...
+# Subtest: UI bootstrap token is not available to unauthenticated loopback clients
+ok 56 - UI bootstrap token is not available to unauthenticated loopback clients
+  ---
+  duration_ms: 15.4918
+  type: 'test'
+  ...
+# Subtest: manual debug variables remain project scoped and can be cleared
+ok 57 - manual debug variables remain project scoped and can be cleared
+  ---
+  duration_ms: 569.8613
+  type: 'test'
+  ...
+# Subtest: bounded load execution reports actual requests and assertion failures
+ok 58 - bounded load execution reports actual requests and assertion failures
+  ---
+  duration_ms: 12651.0965
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 55
+# fail 0
+# cancelled 0
+# skipped 3
+# todo 0
+# duration_ms 24749.4768

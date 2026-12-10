@@ -1,0 +1,332 @@
+{
+  "runs": {
+    "44104118453": {
+      "head": "f0f4bed9df5028fcee20c6cc94360678bf7bb560",
+      "checkout": "2fa863e20b9d35b85efd7eff0fc44d8ee172babd",
+      "archiveTree": "fd2b571f2b8cb28fb20c4376e1b02d401aed8827",
+      "archive": "integration-ci-initial.json",
+      "jobs": 47,
+      "required": "134120710576"
+    },
+    "44107589801": {
+      "head": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+      "checkout": "0330ffafa961fb17b1016c5019c0e1b5427f0bff",
+      "archiveTree": "b74d1a855235f659977fbadd49a3ae77faf96f2e",
+      "archive": "integration-ci-second.json",
+      "jobs": 47,
+      "required": "134133630556"
+    },
+    "44116790576": {
+      "head": "84cf3d0a72df590ab1762e4eae7f71a54bdd7a52",
+      "checkout": "16ac8bd2ad0bad757dbc2852d2f5d9e7df56995f",
+      "archiveTree": "eeac2be2009a3b310c8fdded99250d49f8d6536e",
+      "archive": "integration-ci-third.json",
+      "jobs": 47,
+      "required": "134166688718"
+    },
+    "44121828186": {
+      "head": "74665c6c56d7683ef6c664f5842b9e1c8d032c07",
+      "checkout": "92fdefeb90928b27c62789d4c154ede381263c2a",
+      "archiveTree": "5bb62d13cda68454fc801e2902e46abc5e800e8b",
+      "archive": "integration-ci-fourth.json",
+      "jobs": 47,
+      "required": "134186641835"
+    }
+  },
+  "trees": {
+    "f0f4bed9df5028fcee20c6cc94360678bf7bb560": "fd2b571f2b8cb28fb20c4376e1b02d401aed8827",
+    "2fa863e20b9d35b85efd7eff0fc44d8ee172babd": "fd2b571f2b8cb28fb20c4376e1b02d401aed8827",
+    "87d673ec8889fbdeb912a2150346bbca40eba5e5": "b74d1a855235f659977fbadd49a3ae77faf96f2e",
+    "0330ffafa961fb17b1016c5019c0e1b5427f0bff": "b74d1a855235f659977fbadd49a3ae77faf96f2e",
+    "84cf3d0a72df590ab1762e4eae7f71a54bdd7a52": "eeac2be2009a3b310c8fdded99250d49f8d6536e",
+    "16ac8bd2ad0bad757dbc2852d2f5d9e7df56995f": "eeac2be2009a3b310c8fdded99250d49f8d6536e",
+    "74665c6c56d7683ef6c664f5842b9e1c8d032c07": "5bb62d13cda68454fc801e2902e46abc5e800e8b",
+    "92fdefeb90928b27c62789d4c154ede381263c2a": "5bb62d13cda68454fc801e2902e46abc5e800e8b",
+    "9fd6913b4bbeafda02b1e3acac574276c0346ca0": "a46b06ae47a828ad533d641f0bf951f641bef1b7",
+    "2532d67136fbc89000ecaf079f826ed229600e86": "a46b06ae47a828ad533d641f0bf951f641bef1b7"
+  },
+  "consoles": {
+    "134111717662": {
+      "bytes": 110845,
+      "sha256": "a42ecb7e05a320f61a38494caaf2830c508da47b40cad886d6f2d8b3d3f6f732",
+      "observations": [
+        "total deadline",
+        "✖ native XML keeps exact UTF8, depth and combined node/attribute bounds within existing VM budgets (3067.4141ms)",
+        "elapsedMs\":663",
+        "activityBudgetMs\":250",
+        "promise-state",
+        "activity budget",
+        "elapsedMs\":415",
+        "elapsedMs\":503",
+        "activityBudgetMs\":230.64109999999982",
+        "elapsedMs\":257",
+        "elapsedMs\":245",
+        "elapsedMs\":601",
+        "activityBudgetMs\":199.66219999999976",
+        "elapsedMs\":293",
+        "elapsedMs\":307",
+        "elapsedMs\":597",
+        "activityBudgetMs\":201.83739999999943",
+        "elapsedMs\":296",
+        "elapsedMs\":301",
+        "elapsedMs\":596",
+        "activityBudgetMs\":200.72630000000117",
+        "elapsedMs\":297",
+        "elapsedMs\":298",
+        "elapsedMs\":602",
+        "activityBudgetMs\":199.10049999999683",
+        "elapsedMs\":302",
+        "elapsedMs\":582",
+        "activityBudgetMs\":200.87549999999828",
+        "elapsedMs\":284",
+        "elapsedMs\":607",
+        "activityBudgetMs\":198.43339999999807",
+        "elapsedMs\":303",
+        "elapsedMs\":554",
+        "activityBudgetMs\":228.24549999999908",
+        "elapsedMs\":272",
+        "elapsedMs\":280",
+        "activityBudgetMs: 250",
+        "elapsedMs: 663"
+      ],
+      "measurements": [
+        "elapsedMs\":663",
+        "compatibilityMs\":96",
+        "functionLibraryMs\":0",
+        "userScriptMs\":154",
+        "promiseStateMs\":1",
+        "compatibilityUs\":94000",
+        "functionLibraryUs\":0",
+        "userScriptUs\":125000",
+        "promiseStateUs\":0",
+        "compatibilityDiagnostics\":{\"version\":1",
+        "compatibilityMs\":400",
+        "elapsedMs\":415",
+        "compatibilityMs\":68",
+        "userScriptMs\":7",
+        "promiseStateMs\":0",
+        "compatibilityUs\":63000",
+        "userScriptUs\":15000",
+        "compatibilityMs\":331",
+        "ElapsedMs\":503",
+        "compatibilityMs\":233",
+        "elapsedMs\":503",
+        "compatibilityCPUUs\":16000",
+        "functionLibraryCPUUs\":0",
+        "userScriptCPUUs\":0",
+        "promiseStateCPUUs\":0",
+        "compatibilityMs\":11",
+        "userScriptMs\":1",
+        "elapsedMs\":257",
+        "compatibilityCPUUs\":0",
+        "compatibilityMs\":13",
+        "elapsedMs\":245",
+        "ElapsedMs\":601",
+        "compatibilityMs\":243",
+        "elapsedMs\":601",
+        "userScriptCPUUs\":31000",
+        "userScriptMs\":30",
+        "elapsedMs\":293",
+        "userScriptMs\":35",
+        "promiseStateMs\":2",
+        "elapsedMs\":307",
+        "ElapsedMs\":597",
+        "compatibilityMs\":245",
+        "elapsedMs\":597",
+        "compatibilityCPUUs\":15000",
+        "userScriptCPUUs\":32000",
+        "userScriptMs\":28",
+        "elapsedMs\":296",
+        "compatibilityMs\":12",
+        "elapsedMs\":301",
+        "ElapsedMs\":596",
+        "compatibilityMs\":247",
+        "elapsedMs\":596",
+        "elapsedMs\":297",
+        "userScriptMs\":36",
+        "elapsedMs\":298",
+        "ElapsedMs\":602",
+        "compatibilityMs\":251",
+        "elapsedMs\":602",
+        "userScriptCPUUs\":47000",
+        "userScriptMs\":32",
+        "elapsedMs\":302",
+        "userScriptMs\":34",
+        "ElapsedMs\":582",
+        "compatibilityMs\":238",
+        "elapsedMs\":582",
+        "elapsedMs\":284",
+        "ElapsedMs\":607",
+        "compatibilityMs\":255",
+        "elapsedMs\":607",
+        "userScriptMs\":29",
+        "elapsedMs\":303",
+        "userScriptMs\":38",
+        "ElapsedMs\":554",
+        "compatibilityMs\":249",
+        "elapsedMs\":554",
+        "elapsedMs\":272",
+        "userScriptCPUUs\":16000",
+        "userScriptMs\":2",
+        "elapsedMs\":280",
+        "compatibilityDiagnostics: { version: 1",
+        "compatibilityMs: 96",
+        "functionLibraryMs: 0",
+        "userScriptMs: 154",
+        "promiseStateMs: 1",
+        "compatibilityUs: 94000",
+        "functionLibraryUs: 0",
+        "userScriptUs: 125000",
+        "promiseStateUs: 0",
+        "compatibilityMs: 400"
+      ]
+    },
+    "134111717717": {
+      "bytes": 105340,
+      "sha256": "55dae040d0b53072edad91ca2fda0bba948ada545980d279a01f2c2d60c9c96a",
+      "observations": [
+        "✖ SQLite read timeout stops native execution and leaves no child keeping its caller alive (6836.8665ms)",
+        "elapsedMs\":2334",
+        "receivedResult\":false",
+        "workerReadyMs\":85",
+        "SQLITE_WRITE_OUTCOME_UNKNOWN",
+        "SIGKILL",
+        "elapsedMs: 2334",
+        "receivedResult: false",
+        "workerReadyMs: 85"
+      ],
+      "measurements": [
+        "elapsedMs\":2334",
+        "workerReadyMs\":85",
+        "ElapsedMs\":98",
+        "elapsedMs: 2334",
+        "workerReadyMs: 85",
+        "ElapsedMs: 98"
+      ]
+    },
+    "134120710576": {
+      "bytes": 4079,
+      "sha256": "68d2c69497e4342345b654c6f9a2e625f90a609fe70f835059a865f0cfc71b81",
+      "observations": [
+        "Required validation failed: {\"core\": \"failure\"}"
+      ]
+    },
+    "134124057422": {
+      "bytes": 98064,
+      "sha256": "e672a7aa222ca84c6863f86abd26b9cd258c6ed49456e69e887f9402a7bf60b2",
+      "observations": [
+        "total deadline",
+        "activity budget",
+        "elapsedMs\":333",
+        "activityBudgetMs\":250",
+        "promise-state",
+        "✖ stage boundaries cannot reset network, timer, Faker, assertion or log quotas (1742.92ms)",
+        "elapsedMs\":1007",
+        "activityBudgetMs\":221.00099699999828",
+        "elapsedMs\":731",
+        "elapsedMs\":275",
+        "script-sequence"
+      ]
+    },
+    "134133630556": {
+      "bytes": 4079,
+      "sha256": "5a59e0dc8734fb41a5b755f79044fe007d8f74044b09d52ccd18252fa822f99c",
+      "observations": [
+        "Required validation failed: {\"core\": \"failure\"}"
+      ]
+    },
+    "134156942591": {
+      "bytes": 117265,
+      "sha256": "c8356758e4f96ca667149f4792e3d9acc4c9750a3fb1a92e48500bf3c01eff62",
+      "observations": [
+        "✖ all fourteen native comparators close five-source HTTP soft failure, frozen plans, unary absence, receipts and restart (3132.651584ms)",
+        "× authorization-code/PKCE explicitly saves tokens without rewriting frozen definitions (3507.5745ms)",
+        "activityBudgetMs\":250",
+        "elapsedMs\":571",
+        "promise-state"
+      ],
+      "measurements": [
+        "compatibilityMs\":297",
+        "compatibilityCPUUs\":48259",
+        "functionLibraryCPUUs\":104",
+        "userScriptCPUUs\":60980",
+        "promiseStateCPUUs\":30",
+        "compatibilityMs\":85",
+        "functionLibraryMs\":0",
+        "userScriptMs\":171",
+        "promiseStateMs\":0",
+        "elapsedMs\":571"
+      ]
+    },
+    "134156941440": {
+      "bytes": 131551,
+      "sha256": "cfd3212fc27e1d73a4cb1a5764f9a4985b5ab6c6c24ceea1c12f2a35d081c495",
+      "observations": [
+        "✖ nested A gRPC B A scopes survive frozen definitions, SDK transports, CLI and backup restart without replay (16821.175958ms)",
+        "total deadline",
+        "activityBudgetMs\":250",
+        "elapsedMs\":565"
+      ],
+      "measurements": [
+        "compatibilityMs\":257",
+        "compatibilityCPUUs\":15125",
+        "functionLibraryCPUUs\":5054",
+        "userScriptCPUUs\":80",
+        "compatibilityMs\":28",
+        "functionLibraryMs\":246",
+        "userScriptMs\":0",
+        "promiseStateMs\":0",
+        "elapsedMs\":565"
+      ]
+    },
+    "134166688718": {
+      "bytes": 4081,
+      "sha256": "dd00968ab6bcc22c9ebf177ff588b67e47aec9f5d95cd4c5460543ed94bcf57f",
+      "observations": [
+        "Required validation failed: {\"core\": \"failure\"}"
+      ]
+    },
+    "134174963471": {
+      "bytes": 102713,
+      "sha256": "c86ff9b5690085dc90f8a68e1b7082ce702097f6b68d0ff3a2b62ed7ae47f715",
+      "observations": [
+        "✖ ordinary HTTP extraction http SDK and CLI retain atomic lists without suppressing failed-status extraction (4829.8465ms)",
+        "total deadline",
+        "Expected values to be strictly equal"
+      ]
+    },
+    "134186641835": {
+      "bytes": 4086,
+      "sha256": "b474242a521fbb18b4432d21130e8a3b8296a2ffb4b5c637042c6397f925ac42",
+      "observations": [
+        "Required validation failed: {\"core\": \"failure\"}"
+      ]
+    }
+  },
+  "guardWallMedians": {
+    "original": 27.3,
+    "specialized": 11.99
+  },
+  "guardShapeCases": 60,
+  "guardWallMediansAfterWarmup": {
+    "original": 27.2,
+    "specialized": 11.76
+  },
+  "xmlBaselineSamples": [
+    {
+      "guardFraction": 0.7686610920322939,
+      "parseMs": 2.4784290000000624,
+      "parseCount": 7
+    },
+    {
+      "guardFraction": 0.7894662208921344,
+      "parseMs": 2.095425999999975,
+      "parseCount": 7
+    },
+    {
+      "guardFraction": 0.7805553486155995,
+      "parseMs": 1.9020070000000828,
+      "parseCount": 7
+    }
+  ]
+}

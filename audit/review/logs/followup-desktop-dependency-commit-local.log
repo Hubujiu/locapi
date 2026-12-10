@@ -1,0 +1,108 @@
+npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
+
+added 342 packages in 27s
+
+> local-api-workbench@0.1.1 audit:ci
+> node scripts/audit-dependencies.mjs
+
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 305,
+      "dev": 59,
+      "optional": 31,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 367
+    }
+  }
+}
+
+> local-api-workbench@0.1.1 audit:ci
+> node scripts/audit-dependencies.mjs --prefix desktop
+
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 3,
+      "dev": 0,
+      "optional": 0,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 2
+    }
+  }
+}
+✖ postgres: SDK HTTP cancellation closes native driver sockets, isolates projects and survives restart without grants (5705.0549ms)
+✔ postgres: actual SDK stdio child cancels a native API and does not inherit grants on restart (4277.7849ms)
+✔ postgres: stdio EOF closes native driver socket and saves cancelled flow before process exit (3746.5767ms)
+✔ mysql: SDK HTTP cancellation closes native driver sockets, isolates projects and survives restart without grants (5348.9456ms)
+✔ mysql: actual SDK stdio child cancels a native API and does not inherit grants on restart (3666.0453ms)
+✔ mysql: stdio EOF closes native driver socket and saves cancelled flow before process exit (3013.1453ms)
+✔ official stdio SDK keeps one challenge socket, deduplicates and EOF persists terminal history (1593.8541ms)
+✔ stdio exposes WebSocket only with both startup grants (5637.7266ms)
+✔ two stdio processes have separate five-slot pools and cannot read each other's operations (3373.3507ms)
+✔ HTTP token rotation and permission reduction do not revoke independent stdio startup grants (2214.5377ms)
+✔ real Socket.IO lost incoming ack HTTP response recovers by exact local receipt without retransmission (581.3432ms)
+✔ bounded official Socket.IO polling supports namespace auth, binary ack and clean shutdown (70.1977ms)
+✔ bounded polling upgrades once through official Engine.IO and keeps TLS verification (164.0579ms)
+✔ polling refuses redirects without forwarding credentials or connecting the redirected destination (13.9435ms)
+✔ polling stops oversized chunked responses while reading instead of buffering their full body (52.955ms)
+✔ polling saved definitions execute through fixed plans and restore without transport secrets (1228.4367ms)
+✔ polling cancels pending handshake requests and refuses protocol-control query/header overrides (23.3926ms)
+✔ polling rejects oversized declarations, invalid UTF-8, unsolicited compression and HTTP denial without fallback (52.3364ms)
+✔ polling acquisition pool is bounded and cancelling transports releases every pending request (15.7686ms)
+✔ malformed Engine.IO handshake cannot hang or crash the client process (205.9594ms)
+✔ WebSocket transport applies the same malformed-handshake guard before upstream processing (196.4813ms)
+✔ Engine.IO handshake guards validate metadata and clamp only the client payload budget (0.9056ms)
+✔ Socket.IO real namespace auth, bounded WebSocket transport, event and binary acknowledgments close without shared state (52.2805ms)
+✔ Socket.IO timeout retains uncertain outcome and never retries; server-requested ack is explicit and one-use (154.4746ms)
+✔ Socket.IO rejects insecure overrides, reserved events, oversized data and failed authentication truthfully (27.9013ms)
+✔ Socket.IO HTTP project APIs persist definitions and final evidence, isolate projects and retry storage only (1657.7219ms)
+✔ Socket.IO enforces active limits, explicit watch filters and bounded retained history (110.6965ms)
+✔ Socket.IO preserves TLS verification and mTLS, drops closed transports and bounds received frames (44.498ms)
+✔ Socket.IO cumulative budget closes the transport and preserves explicit bounded truncation (159.8828ms)
+✔ throwing incoming ack callback records unknown and consumes ID without replay (14.6612ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 29
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30445.1352
+
+✖ failing tests:
+
+test at tests\mcp-sql-cancellation.test.mjs:442:3
+✖ postgres: SDK HTTP cancellation closes native driver sockets, isolates projects and survives restart without grants (5705.0549ms)
+  Error: postgres driver did not contact its stalled TCP peer
+      at waitFor (file:///D:/Data/.codex/worktrees/desktop-audit-repair/local-api-workbench/tests/mcp-sql-cancellation.test.mjs:31:9)
+      at runNextTicks (node:internal/process/task_queues:65:5)
+      at listOnTimeout (node:internal/timers:644:9)
+      at process.processTimers (node:internal/timers:618:7)
+      at async connected (file:///D:/Data/.codex/worktrees/desktop-audit-repair/local-api-workbench/tests/mcp-sql-cancellation.test.mjs:377:3)
+      at async Promise.all (index 0)
+      at async TestContext.<anonymous> (file:///D:/Data/.codex/worktrees/desktop-audit-repair/local-api-workbench/tests/mcp-sql-cancellation.test.mjs:454:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

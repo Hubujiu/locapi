@@ -50,6 +50,7 @@ const credentials = {
 export function SocketIOEditor(p: {
   w: Workspace;
   tab: Wire;
+  width: number;
   register: (a: { save: () => void; connect: () => void }) => void;
   save: () => Promise<void>;
 }) {
@@ -349,6 +350,7 @@ export function SocketIOEditor(p: {
           <If when={section() === "发送消息"}>
             {() => (
               <SocketIOMessages
+                width={p.width}
                 tab={tab}
                 w={w}
                 locked={locked()}
@@ -361,6 +363,7 @@ export function SocketIOEditor(p: {
           <If when={section() === "事件"}>
             {() => (
               <SocketIOListeners
+                width={p.width}
                 rows={s().listenerRows}
                 all={s().eventsText === "null"}
                 live={

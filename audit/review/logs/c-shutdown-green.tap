@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: successful shutdown preserves an existing unsuccessful host exit status
+ok 1 - successful shutdown preserves an existing unsuccessful host exit status
+  ---
+  duration_ms: 2.4249
+  type: 'test'
+  ...
+# Subtest: a failed diagnostic write makes an acknowledged shutdown unsuccessful
+ok 2 - a failed diagnostic write makes an acknowledged shutdown unsuccessful
+  ---
+  duration_ms: 0.2335
+  type: 'test'
+  ...
+# Subtest: signals during startup and repeated signals join one persistence drain
+ok 3 - signals during startup and repeated signals join one persistence drain
+  ---
+  duration_ms: 1.1741
+  type: 'test'
+  ...
+# Subtest: unsaved, unknown, startup rejection and close rejection are fixed redacted failures
+ok 4 - unsaved, unknown, startup rejection and close rejection are fixed redacted failures
+  ---
+  duration_ms: 0.49
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 64.3964

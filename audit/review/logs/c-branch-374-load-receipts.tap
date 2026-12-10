@@ -1,0 +1,23 @@
+✔ read-only MCP advertises closed load receipt schemas and returns list metadata versus exact detail (4.3845ms)
+✔ load receipt reads deny ungranted projects before Store access and never fall back across projects (0.8107ms)
+✔ archived projects and Store failures expose only the fixed failure text (1.1062ms)
+✔ cancellation is checked before Store access and again after asynchronous reads (0.5828ms)
+✔ list returns all 50 terminal and 10 pending receipts without synthesizing summaries or paging (3.883ms)
+✔ legacy absence means an empty list, not reconstructed old execution evidence (0.3025ms)
+✔ malformed stored receipts and unknown sensitive fields fail closed rather than getting projected away (1.308ms)
+✔ invalid and additional arguments fail before Store reads with no sensitive error reflection (0.5304ms)
+✔ unsafe JSON-RPC IDs are never reflected and cannot trigger Store reads (0.7125ms)
+✔ RPC and project identifier byte limits enforce UTF-8 boundaries before reads (0.5737ms)
+✔ argument and evidence projection rejects accessors, hidden fields and hooks without invoking them (1.0561ms)
+✔ fixed Store error handling does not inspect hostile exception properties (0.3636ms)
+✔ official SDK http reads only owner opt-in load evidence across restart without executing or mutating (1069.2034ms)
+✔ official SDK stdio reads only owner opt-in load evidence across restart without executing or mutating (2653.2267ms)
+✔ dispatch cancellation after a real receipt read suppresses result with fixed failure and no mutation (464.3846ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5098.1661

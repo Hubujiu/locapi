@@ -1,0 +1,11 @@
+43710553530	448691ebd035e1f5126e493fe78a67d28fea455d	1	failure
+132801830085	downloaded portable (windows-latest)	success
+219:2026-11-15T11:50:44.5364155Z - LocalAPI-Windows-portable (ID: 14160133422, Size: 211301498, Expected Digest: sha256:a9c039fb91dabf0bc3782f14fa5aca4c98326c9b201965373e3a5dcfe75358ef)
+223:2026-11-15T11:51:01.0362440Z SHA256 digest of downloaded artifact is a9c039fb91dabf0bc3782f14fa5aca4c98326c9b201965373e3a5dcfe75358ef
+241:2026-11-15T11:51:16.8833925Z DOWNLOADED_PORTABLE_INTEGRITY_PASS {"arch": "x64", "bytes": 608487567, "files": 18140, "head": "448691ebd035e1f5126e493fe78a67d28fea455d", "links": 0, "platform": "win32"}
+262:2026-11-15T11:52:59.8915796Z DOWNLOADED_PORTABLE_MATERIALIZED_PASS {"head": "448691ebd035e1f5126e493fe78a67d28fea455d", "platform": "win32", "arch": "x64", "files": 18140, "links": 0, "bytes": 608487567, "root": "D:\\a\\_temp\\localapi-launch-package", "applicationName": "local-api-workbench", "version": "0.1.0", "entrypoint": "desktop/main.mjs", "kind": "windows-payload-staging", "installationPerformed": false, "signatureVerified": false}
+263:2026-11-15T11:52:59.8920249Z WINDOWS_PAYLOAD_STAGED_PASS {"head": "448691ebd035e1f5126e493fe78a67d28fea455d", "platform": "win32", "arch": "x64", "files": 18140, "links": 0, "bytes": 608487567, "root": "D:\\a\\_temp\\localapi-launch-package", "applicationName": "local-api-workbench", "version": "0.1.0", "entrypoint": "desktop/main.mjs", "kind": "windows-payload-staging", "installationPerformed": false, "signatureVerified": false}
+367:2026-11-15T11:53:54.0416697Z DOWNLOADED_DESKTOP_RESTART_JOURNEY_PASS
+368:2026-11-15T11:53:54.0417303Z PACKAGED_DESKTOP_RESTART_JOURNEY_PASS
+401:2026-11-15T11:54:14.4794960Z DOWNLOADED_DESKTOP_CRASH_JOURNEY_PASS
+402:2026-11-15T11:54:14.4796206Z PACKAGED_DESKTOP_CRASH_JOURNEY_PASS

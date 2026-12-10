@@ -1,0 +1,155 @@
+{
+  "pairs": {
+    "242/243": {
+      "firstHead": "93853092713e6b8ba2af67c61f6b03b3b497acdb",
+      "integratedHead": "e8138dad4ac902e4fa04479a00564b5907eb90fa",
+      "firstBase": "c1048acd527cd94a3f7543b6977ca03f5a8a2c1e",
+      "integratedBase": "85a0b717ab522707f28af872762290d4416464a7",
+      "firstPatchId": "915e6983ed3dc0f6613141c2dabb06e44b96db83",
+      "integratedPatchId": "915e6983ed3dc0f6613141c2dabb06e44b96db83",
+      "files": [
+        {
+          "path": "docs/agent-register-login-acceptance.md",
+          "old": "a8c401db2729c9bdd614f2754b1dfc997864a714",
+          "integrated": "a8c401db2729c9bdd614f2754b1dfc997864a714",
+          "candidate": "a8c401db2729c9bdd614f2754b1dfc997864a714"
+        },
+        {
+          "path": "tests/agent-register-login.test.mjs",
+          "old": "6736277335c45885fbc7baec5e2d97dbf1c7e4f6",
+          "integrated": "6736277335c45885fbc7baec5e2d97dbf1c7e4f6",
+          "candidate": "b0e2758dd4ffc0f274bb355fb4163df5a35969f3"
+        },
+        {
+          "path": "tests/helpers/agent-register-login-fixture.mjs",
+          "old": "175a6f44a676da52a2fffef91fd9c9923cf8329b",
+          "integrated": "175a6f44a676da52a2fffef91fd9c9923cf8329b",
+          "candidate": "7c5ed05068f69e407e0b6ed1504de1ba7b0097fe"
+        },
+        {
+          "path": "tests/helpers/agent-register-login-ui.mjs",
+          "old": "dd06843c93d3fc4b34139752e8187e6ba91fed83",
+          "integrated": "dd06843c93d3fc4b34139752e8187e6ba91fed83",
+          "candidate": "dd06843c93d3fc4b34139752e8187e6ba91fed83"
+        },
+        {
+          "path": "tests/ui-smoke.mjs",
+          "old": "e5ee5aa161fff9ced8d60549fe31b6eecf666e0d",
+          "integrated": "e5ee5aa161fff9ced8d60549fe31b6eecf666e0d",
+          "candidate": "81508f6acc73549a9576be02f32bb4ef240a9ff0"
+        }
+      ]
+    },
+    "237/239": {
+      "firstHead": "6f977444c899bb4e51569f20dda156d5ebe046d3",
+      "integratedHead": "3a8d9ee8e66b1744e11256396635663621f32b35",
+      "firstBase": "74762c5c4a282f147ce4efec35de87922a5348e0",
+      "integratedBase": "1382554d7d2a8452717be4f18610c954846f4015",
+      "firstPatchId": "02409587b82e9fe6c3f100efefe2cb1ac7376268",
+      "integratedPatchId": "aec25e9c54fc9d9ea31deb615da03dcd39f429e1",
+      "files": [
+        {
+          "path": "tests/first-use-import-recovery.test.mjs",
+          "old": "5038b7b642d5fc637ad2b3a580bf3f299780a95f",
+          "integrated": "5038b7b642d5fc637ad2b3a580bf3f299780a95f",
+          "candidate": "5038b7b642d5fc637ad2b3a580bf3f299780a95f"
+        },
+        {
+          "path": "tests/helpers/restart-journey-ui.mjs",
+          "old": "328a79628319cfc2769b006305018cb2ad76a516",
+          "integrated": "328a79628319cfc2769b006305018cb2ad76a516",
+          "candidate": "328a79628319cfc2769b006305018cb2ad76a516"
+        },
+        {
+          "path": "tests/project-import-ownership-ui.test.mjs",
+          "old": "3a0ef84ffd378aa7d4c483a09a1d53cf3bf7c36d",
+          "integrated": "3a0ef84ffd378aa7d4c483a09a1d53cf3bf7c36d",
+          "candidate": "3a0ef84ffd378aa7d4c483a09a1d53cf3bf7c36d"
+        }
+      ]
+    },
+    "222/224": {
+      "firstHead": "7097bb74ad30c4707e0c19ace32c514b9d25f4d3",
+      "integratedHead": "192c6985934d9e17b7e923733d56e10acd34c607",
+      "firstBase": "ae093e5a9770b4b442d0aec9655742aaae952814",
+      "integratedBase": "c9606aefa6a997532df6c6c9b7bb56bd854a47a1",
+      "firstPatchId": "f450084b19dfd2e3b6ebe00599a956f404e4b92e",
+      "integratedPatchId": "f450084b19dfd2e3b6ebe00599a956f404e4b92e",
+      "files": [
+        {
+          "path": "tests/helpers/heap-workflow-diagnostics.mjs",
+          "old": "3c19877d212fcfee3fac28294f05b3154e7e880a",
+          "integrated": "3c19877d212fcfee3fac28294f05b3154e7e880a",
+          "candidate": "3c19877d212fcfee3fac28294f05b3154e7e880a"
+        },
+        {
+          "path": "tests/quickjs-heap-workflow.test.mjs",
+          "old": "31bdcd6ab23f092bfffd4d778e0e8cac8e79afaa",
+          "integrated": "31bdcd6ab23f092bfffd4d778e0e8cac8e79afaa",
+          "candidate": "31bdcd6ab23f092bfffd4d778e0e8cac8e79afaa"
+        },
+        {
+          "path": "tests/worker-rejection-diagnostics.test.mjs",
+          "old": "5f48c1074f5fc1b93c1a9b29c3a24daf78816eeb",
+          "integrated": "5f48c1074f5fc1b93c1a9b29c3a24daf78816eeb",
+          "candidate": "5f48c1074f5fc1b93c1a9b29c3a24daf78816eeb"
+        }
+      ]
+    }
+  },
+  "planHistoryExactCI": {
+    "run": 43686244023,
+    "head": "cfbacf067163e94367f84bed86b73c0ef31bc66a",
+    "allJobIds": [
+      132727214384,
+      132727214518,
+      132727214534,
+      132727214547,
+      132727214553,
+      132727214557,
+      132727214570,
+      132727214572,
+      132727214577,
+      132727214579,
+      132727214584,
+      132727214596,
+      132727214601,
+      132727214603,
+      132727214606,
+      132727214607,
+      132727214629,
+      132727214638,
+      132727214641,
+      132727214644,
+      132727214673,
+      132727214676,
+      132727214679,
+      132727214680,
+      132727214683,
+      132727214691,
+      132727214694,
+      132727214695,
+      132727214698,
+      132727214701,
+      132727214710,
+      132727214713,
+      132727214716,
+      132727214721,
+      132727214722,
+      132727214726,
+      132727214731,
+      132727214736,
+      132727214759,
+      132727214766,
+      132727214774,
+      132727214839,
+      132727214869,
+      132728060006,
+      132728060007,
+      132728060065
+    ],
+    "allSuccess": 46,
+    "originalMainToReviewChangedPaths": 1498,
+    "includedInPR263": true
+  }
+}

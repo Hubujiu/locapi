@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: temporary input clones saved rows and preserves request configuration
+ok 1 - temporary input clones saved rows and preserves request configuration
+  ---
+  duration_ms: 2.4744
+  type: 'test'
+  ...
+# Subtest: unknown overrides and auth type changes fail without mutating saved data
+ok 2 - unknown overrides and auth type changes fail without mutating saved data
+  ---
+  duration_ms: 0.71
+  type: 'test'
+  ...
+# Subtest: form overrides cannot introduce file data and raw bodies require strings
+ok 3 - form overrides cannot introduce file data and raw bodies require strings
+  ---
+  duration_ms: 0.3519
+  type: 'test'
+  ...
+# Subtest: temporary inputs enforce JSON size and safety boundaries
+ok 4 - temporary inputs enforce JSON size and safety boundaries
+  ---
+  duration_ms: 1.9793
+  type: 'test'
+  ...
+# Subtest: explicit inputs override cached SDK URL state without rewriting raw query or retaining dynamic providers
+ok 5 - explicit inputs override cached SDK URL state without rewriting raw query or retaining dynamic providers
+  ---
+  duration_ms: 523.5327
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 636.3789

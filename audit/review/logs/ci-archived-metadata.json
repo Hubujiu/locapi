@@ -1,0 +1,74 @@
+{
+  "first": {
+    "id": 134111717905,
+    "name": "core (macos-latest, shard 1/12)",
+    "run_id": 44104118453,
+    "head_sha": "f0f4bed9df5028fcee20c6cc94360678bf7bb560",
+    "conclusion": "success",
+    "excerpts": [
+      "2026-11-17T14:36:42.6415100Z Version: 20261103.629",
+      "2026-11-17T14:36:42.6422940Z Version: 20261112.0504.1",
+      "2026-11-17T14:36:46.5081110Z Found in cache @ /Users/runner/hostedtoolcache/node/24.22.3/arm64",
+      "2026-11-17T14:36:47.3679420Z node: v24.22.3",
+      "2026-11-17T14:37:11.0408650Z ✔ real Base64 pipelines retain the encoder, intermediate/final JSON cap and exact rejection messages (2369.463666ms)"
+    ],
+    "fullLogSHA256": "551b773d32560fb6afcf9a4a6629773797bd5f29eb4428250238a52cf6f952c8",
+    "quotaTests": [
+      "2026-11-17T14:40:48.5098420Z ✔ stage boundaries cannot reset network, timer, Faker, assertion or log quotas (5929.235ms)"
+    ]
+  },
+  "second": {
+    "id": 134124057422,
+    "name": "core (macos-latest, shard 1/12)",
+    "run_id": 44107589801,
+    "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+    "conclusion": "failure",
+    "excerpts": [
+      "2026-11-17T14:55:57.7096830Z Version: 20261028.624",
+      "2026-11-17T14:55:57.7103770Z Version: 20261102.0473.1",
+      "2026-11-17T14:56:01.7064230Z Found in cache @ /Users/runner/hostedtoolcache/node/24.22.2/arm64",
+      "2026-11-17T14:56:02.4945610Z node: v24.22.2",
+      "2026-11-17T14:56:25.2945460Z ✔ real Base64 pipelines retain the encoder, intermediate/final JSON cap and exact rejection messages (2773.082125ms)"
+    ],
+    "fullLogSHA256": "e672a7aa222ca84c6863f86abd26b9cd258c6ed49456e69e887f9402a7bf60b2",
+    "quotaTests": [
+      "2026-11-17T14:59:56.7973010Z ✖ stage boundaries cannot reset network, timer, Faker, assertion or log quotas (1742.92ms)"
+    ],
+    "reportedSample": {
+      "compatEvaluationMs": 162,
+      "compatEvaluationCPUUs": 7914,
+      "activityOperation": "function-library",
+      "compatibilityOperation": "compatibility-eval",
+      "timerCount": 0
+    }
+  },
+  "base64": {
+    "id": 124704152258,
+    "name": "core (windows-latest, shard 4/6)",
+    "run_id": 41257656020,
+    "head_sha": "9d988c32fc5672ceceaa7d807180f5891d79b866",
+    "conclusion": "failure",
+    "excerpts": [
+      "2026-11-01T00:38:56.9057942Z Version: 20261021.618",
+      "2026-11-01T00:38:56.9063140Z Version: 20261021.278.1",
+      "2026-11-01T00:39:02.3249221Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64",
+      "2026-11-01T00:39:06.6033055Z node: v24.22.1",
+      "2026-11-01T00:39:18.1365827Z ✖ source Base64 text stages match independent Unicode and URL-safe vectors (2075.8684ms)",
+      "2026-11-01T00:43:39.4090205Z ✖ source Base64 text stages match independent Unicode and URL-safe vectors (2075.8684ms)"
+    ],
+    "fullLogSHA256": "e6fd3a5e9624a851fcf866b1edf50225291a9da2109aa4e890ea34daa629e799",
+    "failureConsole": [
+      "2026-11-01T00:43:39.4089608Z test at tests\\apipost-base64-pipeline.test.mjs:6:1",
+      "2026-11-01T00:43:39.4090205Z ✖ source Base64 text stages match independent Unicode and URL-safe vectors (2075.8684ms)",
+      "2026-11-01T00:43:39.4090785Z   Error: 脚本执行超时",
+      "2026-11-01T00:43:39.4091458Z       at Timeout.<anonymous> (file:///D:/a/local-api-workbench/local-api-workbench/src/scripts.mjs:300:25)",
+      "2026-11-01T00:43:39.4091974Z       at listOnTimeout (node:internal/timers:685:17)",
+      "2026-11-01T00:43:39.4092630Z       at process.processTimers (node:internal/timers:618:7) {",
+      "2026-11-01T00:43:39.4092970Z     scriptStage: 'total-deadline',",
+      "2026-11-01T00:43:39.4093236Z     lastWorkerStage: 'loading-engine',",
+      "2026-11-01T00:43:39.4093758Z     elapsedMs: 2003,",
+      "2026-11-01T00:43:39.4094308Z     databaseQueries: [],",
+      "2026-11-01T00:43:39.4094589Z     networkRequests: []"
+    ]
+  }
+}

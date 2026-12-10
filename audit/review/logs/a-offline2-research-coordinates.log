@@ -1,0 +1,6 @@
+Pinned 2.0.0 Debian byte length and SHA256 matched
+Current official manifest version 2.0.1 declares SHA256 for Linux x64: [('linux-x64-deb', False), ('linux-x64-xz', False)]
+1071.070e1ac6a263.js 2778 0f18bd0b090b1eacdaffed87f8d404655831677e73b3aa46cdb54a17a69958f3 {'import': 8, 'openapi': 0, 'postman': 1}
+3011.0b79d308758f.js 7333 a6c8cc1f379cfdf465ef282d6c1e124e270efc1fc5a3fe26f5bb9ad94962ecc4 {'openapi': 1, 'postman': 2, 'JSON.stringify': 3}
+index-0d1d8198fa5a.js 3816947 20bb6e21fd678ead16bd91807dc9623b8cd3e7019d44ac874a167c31a37f39fb {'258928': 8, 'apis': 394, 'models': 82, 'samples': 32, 'automated_testings': 9, 'project.json': 2, 'global_vars.json': 2, 'global_params.json': 3}
+Read package metadata and archived text coordinates only; no original executable, installer hook or source ran.

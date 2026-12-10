@@ -1,0 +1,56 @@
+✔ fixture launcher reports safe build/execute failures and never treats timeout as success (541.8955ms)
+✔ fixture launcher timeout stops child and grandchild heartbeats (5230.2457ms)
+✔ fixture launcher abort stops child and grandchild heartbeats (539.3018ms)
+✔ Go build planner writes every original source and invokes one bounded multi-package build without retries (100.7794ms)
+✔ wire observations never consume a late old request for the next fixture (10.5312ms)
+✔ build timeout remains a build failure with the original bounded budget (187.702ms)
+✔ fixture owner cleans live descendants after the direct parent exits successfully (405.1608ms)
+✔ bounded version probe timeout is failure rather than unavailable-tool skip (455.074ms)
+✔ Windows hosted Go fixtures require pinned x64 toolchain setup; local discovery is unchanged (38.7151ms)
+✔ fixture receipt diagnostics retain only bounded allowlisted status fields (0.2515ms)
+✔ actual Windows cleanup function waits for both fake WinAPI receipts without expanding its deadline (141.2314ms)
+✔ Go probe and build share local offline toolchain settings (0.5865ms)
+✔ empty JSON fallback belongs only to the ephemeral literal export copy (11.2495ms)
+▶ ordinary JSON and empty-body controls match runtime bytes on loopback
+  ﹣ POST json "" curl (0.4081ms) # POSIX /bin/sh unavailable; cURL wire execution requires it
+  ✔ POST json "" node (275.3615ms)
+  ✔ POST json "" python (235.4224ms)
+  ✔ POST json "" go (377.7804ms)
+  ﹣ PUT json undefined curl (0.2074ms) # POSIX /bin/sh unavailable; cURL wire execution requires it
+  ✔ PUT json undefined node (204.3648ms)
+  ✔ PUT json undefined python (228.7133ms)
+  ✔ PUT json undefined go (354.7087ms)
+  ﹣ PATCH json "" curl (0.239ms) # POSIX /bin/sh unavailable; cURL wire execution requires it
+  ✔ PATCH json "" node (221.5478ms)
+  ✔ PATCH json "" python (251.3007ms)
+  ✔ PATCH json "" go (345.7199ms)
+  ﹣ DELETE json "" curl (0.1221ms) # POSIX /bin/sh unavailable; cURL wire execution requires it
+  ✔ DELETE json "" node (209.3457ms)
+  ✔ DELETE json "" python (227.6807ms)
+  ✔ DELETE json "" go (355.774ms)
+  ﹣ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" curl (0.1275ms) # POSIX /bin/sh unavailable; cURL wire execution requires it
+  ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" node (202.2174ms)
+  ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" python (233.5602ms)
+  ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" go (384.2835ms)
+  ﹣ POST raw "" curl (0.1196ms) # POSIX /bin/sh unavailable; cURL wire execution requires it
+  ✔ POST raw "" node (204.6195ms)
+  ✔ POST raw "" python (621.15ms)
+  ✔ POST raw "" go (358.8841ms)
+  ﹣ POST none "" curl (0.1292ms) # POSIX /bin/sh unavailable; cURL wire execution requires it
+  ✔ POST none "" node (206.3966ms)
+  ✔ POST none "" python (235.0122ms)
+  ✔ POST none "" go (389.6562ms)
+  ﹣ POST urlencoded "" curl (0.1514ms) # POSIX /bin/sh unavailable; cURL wire execution requires it
+  ✔ POST urlencoded "" node (184.8134ms)
+  ✔ POST urlencoded "" python (201.2004ms)
+  ✔ POST urlencoded "" go (346.3977ms)
+✔ ordinary JSON and empty-body controls match runtime bytes on loopback (8719.2303ms)
+✔ HTTP export resolves inherited headers and empty environment text without side effects (1269.8405ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 8
+ℹ todo 0
+ℹ duration_ms 18652.2585

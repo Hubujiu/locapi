@@ -6,6 +6,8 @@ import {
   directoryListFixture,
 } from "../../../tests/directory-list-fixture.js";
 import { workspaceTreeFixture } from "../../../tests/workspace-tree-fixture.js";
+import { sidebarRowGap } from "../../../src/shared/workbench-geometry.js";
+import config from "../nsh.json";
 const origin = "http://127.0.0.1:4318";
 const formCodeRoute = origin + "/api/desktop/form-code";
 const formCodeStub = (entry: StubRequest) => {
@@ -178,6 +180,38 @@ const launch = (width = 1188, height = 848) =>
     platform: "linux",
     network: server(),
   });
+
+test("environment manager opens in place and saves system Header defaults", async () => {
+  const app = await launch();
+  await app.waitFor("id:url");
+  await app.press("id:open-environment-manager");
+  await app.waitFor("id:environment-manager");
+  await app.waitFor("label:默认服务 前置 URL");
+  await app.type("label:默认服务 前置 URL", "https://api.example.test/v1");
+  await app.press("id:environment-manager >> label:新增变量");
+  await app.type("id:environment-manager >> label:变量名", "region");
+  await app.type("id:environment-manager >> label:变量值", "local");
+  await app.press("label:全局请求参数");
+  await app.press("id:environment-manager >> label:Accept-Encoding");
+  await app.press("label:保存并关闭");
+  await app.waitFor("id:environment-manager", { state: "gone" });
+  await app.waitFor("id:url");
+  const saved = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
+  expect(saved.settings.systemHeaders).toEqual({ "Accept-Encoding": false });
+  expect(saved.environments[0].serverUrls[saved.settings.defaultServerId]).toBe("https://api.example.test/v1");
+  expect(saved.environments[0].variables.region).toBe("local");
+  expect(saved.requests[0].headers).toEqual([]);
+});
+
+async function openManualImport(app: Awaited<ReturnType<typeof open>>) {
+  await app.press("id:add-request");
+  await app.press("label:其他文件导入");
+}
+
+async function openProjectExport(app: Awaited<ReturnType<typeof open>>) {
+  await app.press("id:page-settings");
+  await app.press("id:settings-nav-export");
+}
 test("HTTP sends the untouched draft including quotes, entities and Unicode after changing tabs", async () => {
   const app = await launch();
   await app.waitFor("id:url");
@@ -1571,6 +1605,9 @@ test("the project switcher identifies same-name projects and filters by descript
   const southRow = "id:project-picker-row-" + south.id;
   await app.type(search, name);
   await app.waitFor(`${northRow} >> text:North workspace`);
+  const northBox = app.layout(northRow)!;
+  const southBox = app.layout(southRow)!;
+  expect(southBox.y - (northBox.y + northBox.height)).toBe(sidebarRowGap);
   expect(app.accessibility(northRow)?.description).toBe(`North workspace · ID ${north.id}`);
   expect(app.shows(`${southRow} >> text:ID ${south.id}`)).toBe(true);
 
@@ -1680,7 +1717,9 @@ test("request split buttons open their options below the control", async () => {
     expect(divider.y).toBeGreaterThan(main.y);
     expect(divider.y + divider.height).toBeLessThan(main.y + main.height);
     expect(main.y + main.height).toBeLessThan(option.y);
-    expect(arrow.x + arrow.width - main.x - option.width).toBe(12);
+    expect(arrow.x + arrow.width - option.x - option.width).toBe(6);
+    expect(option.width).toBeGreaterThanOrEqual(140);
+    expect(option.clipped).toBe(false);
     expect(app.accessibility(trigger)?.expanded).toBe(true);
     await app.hover(item);
     await app.waitFor("id:dropdown-highlight");
@@ -1828,6 +1867,99 @@ test("switching themes and opening settings at compact width keeps the workspace
   await app.press("id:page-apis");
   await app.waitFor("id:url");
   expect(app.layout("id:send")!.clipped).toBe(false);
+});
+
+test("the minimum desktop viewport keeps sidebar controls and primary actions in bounds", async () => {
+  const minimum = config.window.minSize;
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1440,
+    height: 960,
+    platform: "windows",
+    reducedMotion: true,
+    storage: {
+      "native.preferences": JSON.stringify({
+        "api-sidebar-width": "370",
+        "appearance-font-scale": "120",
+        "workbench-language": "en",
+      }),
+    },
+    network: server(),
+  });
+  const bounds = (id: string) => app.layout("id:" + id)!;
+  const fits = (id: string) => {
+    const box = bounds(id);
+    return !!box && !box.clipped && box.width > 0 && box.height > 0 &&
+      box.x >= 0 && box.y >= 0 && box.x + box.width <= minimum.width &&
+      box.y + box.height <= minimum.height;
+  };
+  await app.waitFor("id:send");
+  await app.waitUntil(() => bounds("workspace-tree-sidebar").width === 370);
+  await app.press("id:add-request");
+  await app.waitFor("id:api-create-menu");
+  await app.setViewport(minimum.width, minimum.height);
+  await app.waitUntil(() => fits("api-create-menu"));
+  await app.keyboard.press("Escape");
+  for (const id of ["page-trash", "tree-search", "tree-type", "add-request",
+    "open-all-interfaces", "sidebar-refresh", "locate-request", "sidebar-expand",
+    "url", "send", "save", "response-layout"]) {
+    expect(fits(id)).toBe(true);
+  }
+  const sidebar = bounds("workspace-tree-sidebar");
+  expect(bounds("tree-search").width).toBeGreaterThan(50);
+  expect(bounds("sidebar-expand").x + bounds("sidebar-expand").width)
+    .toBeLessThanOrEqual(sidebar.x + sidebar.width);
+  expect(sidebar.width).toBeLessThan(370);
+  await app.press("id:param-body");
+  await app.waitUntil(() => fits("body-code") && bounds("body-code").height >= 34);
+  expect(fits("compact-body-family")).toBe(true);
+  expect(fits("raw-helper-toggle")).toBe(true);
+  expect(fits("response-实时响应")).toBe(true);
+  await app.press("id:raw-helper-toggle");
+  await app.waitUntil(() => fits("raw-helper-panel") && bounds("raw-helper-panel").height >= 120);
+  await app.keyboard.press("Escape");
+  await app.waitFor("id:raw-helper-panel", { state: "gone" });
+  await app.press("id:send");
+  await app.waitUntil(() => fits("response-code") && bounds("response-code").height >= 30);
+  expect(fits("response-capture")).toBe(true);
+  expect(fits("response-inspection")).toBe(true);
+  expect(bounds("response-inspection").y).toBe(bounds("response-capture").y);
+  await app.press("id:request-response-divider");
+  await app.keyboard.press("Home");
+  expect(bounds("body-code").height).toBeGreaterThanOrEqual(24);
+  await app.keyboard.press("End");
+  expect(bounds("response-code").height).toBeGreaterThanOrEqual(24);
+
+  await app.press("id:page-settings");
+  await app.waitFor("id:settings-navigation");
+  expect(fits("project-basic-heading")).toBe(true);
+  await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
+  await app.waitFor("id:dictionary-add");
+  expect(fits("dictionary-add")).toBe(true);
+  await app.press("id:top-plans");
+  await app.waitFor("id:plan-new");
+  expect(fits("plan-new")).toBe(true);
+  await app.press("id:appearance-settings");
+  await app.waitFor("id:appearance-close");
+  expect(fits("appearance-close")).toBe(true);
+  await app.press("id:appearance-close");
+  await app.waitFor("id:appearance-dialog", { state: "gone" });
+  await app.press("id:page-apis");
+  for (const [protocol, action] of [
+    ["Event Stream Request", "sse-save"],
+    ["WebSocket", "ws-save"],
+    ["Socket.IO", "socketio-save"],
+    ["gRPC", "protocol-save"],
+    ["TCP客户端", "wire-new-method"],
+  ]) {
+    await app.press("id:add-request");
+    await app.press("id:api-create-menu >> label:" + protocol);
+    await app.waitFor("id:" + action);
+    expect(fits(action)).toBe(true);
+    expect(fits("protocol-url")).toBe(true);
+  }
+  await app.setViewport(1440, 960);
+  await app.waitUntil(() => bounds("workspace-tree-sidebar").width === 370);
 });
 
 test("global animation effects show the system status and restore the default", async () => {
@@ -2128,9 +2260,10 @@ test("the wide body editor expands from its corner, closes on Escape and retains
   const app = await launch();
   await app.waitFor("id:expand-body");
   const button = app.layout("id:expand-body")!;
-  const collapsedHeight = app.layout("id:body-code")!.height;
+  const editor = app.layout("id:body-code")!;
+  const collapsedHeight = editor.height;
   expect([button.x, button.y, button.width, button.height]).toEqual([
-    1084, 319, 26, 24,
+    editor.x + editor.width - 34, editor.y + 1, 26, 24,
   ]);
   await app.press("id:theme");
   await app.press("id:expand-body");
@@ -3551,7 +3684,7 @@ test("the selected protocol tab stays in view when the window narrows and the si
     () =>
       JSON.parse(app.storage()["native.preferences"] || "{}")[
         "api-sidebar-width"
-      ] === "124",
+      ] === "220",
   );
   await app.press("id:add-request");
   await app.press("text:Socket.IO");
@@ -6506,12 +6639,12 @@ test("native response layout follows window width and restores the saved split p
   await app.waitFor("id:response-code");
   expect(app.layout("id:response-code")!.y).toBeLessThan(524);
   const stackedBefore = gripBounds();
-  await app.drag(grip, { x: -60, y: -48 });
-  await app.waitUntil(() => Math.abs(gripBounds().y - stackedBefore.y + 48) < 2);
+  await app.drag(grip, { x: -60, y: -24 });
+  await app.waitUntil(() => Math.abs(gripBounds().y - stackedBefore.y + 24) < 2);
   expect(gripBounds().x).toBe(stackedBefore.x);
   await app.press(grip);
   await app.keyboard.press("ArrowDown");
-  await app.waitUntil(() => Math.abs(gripBounds().y - stackedBefore.y + 32) < 2);
+  await app.waitUntil(() => Math.abs(gripBounds().y - stackedBefore.y + 8) < 2);
   expect(
     app.requests().filter((request) => request.url.endsWith("/execute")),
   ).toHaveLength(1);
@@ -7226,9 +7359,9 @@ test("native body family keyboard controls keep the raw subtype and follow the r
   await app.waitFor("label:URLencoded 参数");
   expect(app.value("id:debug-form-key-0")).toBe("via-keyboard");
   await app.setViewport(430, 740);
-  await app.waitFor("label:urlencoded");
+  await app.waitFor("id:compact-body-family >> text:urlencoded");
   expect(app.shows("id:split-body-family")).toBe(false);
-  expect(app.accessibility("label:urlencoded")?.checked).toBe("true");
+  expect(app.value("id:debug-form-key-0")).toBe("via-keyboard");
   await app.setViewport(1188, 848);
   await app.waitFor("id:split-body-family");
   expect(app.shows("id:split-body-family >> text:urlencoded")).toBe(true);
@@ -8037,8 +8170,7 @@ test("workspace welcome lays out its four real setup steps at desktop and phone 
 
 test("manual import exposes three keyboard sources, the original dialog bounds and a read-only opening", async () => {
   const app = await launch(1363, 1023);
-  await app.waitFor("id:sidebar-import");
-  await app.press("id:sidebar-import");
+  await openManualImport(app);
   await app.waitFor("id:manual-import-dialog");
   const rect = app.layout("id:manual-import-header")!;
   const footer = app.layout("id:manual-import-footer")!;
@@ -8094,8 +8226,7 @@ test("manual import preserves the pasted source after rejection and opens the co
       },
     },
   });
-  await app.waitFor("id:sidebar-import");
-  await app.press("id:sidebar-import");
+  await openManualImport(app);
   await app.press("id:manual-import-submit");
   await app.waitFor("text:请选择本地文件或粘贴内容");
   await app.type("id:manual-import-text", "invalid");
@@ -8136,8 +8267,7 @@ test("manual import keeps the chosen file across source changes and never previe
       },
     },
   });
-  await app.waitFor("id:sidebar-import");
-  await app.press("id:sidebar-import");
+  await openManualImport(app);
   await app.waitFor("id:manual-import-dialog");
   await app.type("id:manual-import-text", "ignored paste");
   app.onPick(() => [
@@ -8173,9 +8303,8 @@ test("manual import blocks an uncertain duplicate until an explicit project relo
       ["POST " + path]: { status: 503, body: { error: "收据丢失" } },
     },
   });
-  await app.waitFor("id:sidebar-import");
   const openAndType = async () => {
-    await app.press("id:sidebar-import");
+    await openManualImport(app);
     await app.type("id:manual-import-text", "{}");
     await app.press("id:manual-import-submit");
   };
@@ -8228,8 +8357,7 @@ test("manual import validates backup JSON before posting and adopts only the fre
       ["GET " + origin + "/api/projects/copy"]: { body: copy },
     },
   });
-  await app.waitFor("id:sidebar-import");
-  await app.press("id:sidebar-import");
+  await openManualImport(app);
   await app.press("id:import-source-restore");
   await app.type("id:manual-import-text", "[");
   await app.press("id:manual-import-submit");
@@ -8262,7 +8390,6 @@ test("manual import discards a delayed file preview when the user replaces its s
       },
     },
   });
-  await app.waitFor("id:sidebar-import");
   let filename = "旧文件.json";
   app.onPick(() => [
     {
@@ -8271,7 +8398,7 @@ test("manual import discards a delayed file preview when the user replaces its s
       data: new TextEncoder().encode("{}"),
     },
   ]);
-  await app.press("id:sidebar-import");
+  await openManualImport(app);
   await app.press("id:manual-import-file");
   await app.waitFor("id:manual-preview-openapi");
   await app.press("id:manual-preview-openapi");
@@ -8631,6 +8758,150 @@ test("a native creation receipt arriving after Escape cannot open a project in a
   );
 });
 
+test("the native resource tree swaps row actions on hover and expands or refreshes the sidebar", async () => {
+  const lane = origin + "/api/projects/demo";
+  const folder = "示例接口";
+  const child = "子目录";
+  const data = fixtureProject({ folders: [folder + "/" + child] });
+  let disk = data;
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: { ...server(), ["GET " + lane]: () => ({ body: disk }) },
+  });
+  const row = "id:tree-request-first",
+    status = "id:tree-status-http/first",
+    more = "id:tree-more-http/first",
+    folderAdd = "id:tree-add-" + folder,
+    folderMore = "id:tree-more-folder/" + folder,
+    refresh = "id:sidebar-refresh",
+    locate = "id:locate-request",
+    expand = "id:sidebar-expand";
+  await app.waitFor(row);
+  expect(app.layout("id:open-all-interfaces")!.x).toBe(app.layout(row)!.x);
+  expect(app.layout(refresh)!.x).toBeLessThan(app.layout(locate)!.x);
+  expect(app.layout(locate)!.x).toBeLessThan(app.layout(expand)!.x);
+  await app.press(locate);
+  await app.hover(locate);
+  expect(app.shows(more)).toBe(false);
+  expect(app.shows(folderAdd)).toBe(false);
+  expect(app.shows(folderMore)).toBe(false);
+  const dot = app.layout(status)!;
+  await app.keyboard.press("Tab");
+  expect(app.shows(status)).toBe(true);
+  expect(app.shows(more)).toBe(false);
+  await app.keyboard.press("Enter");
+  await app.waitFor("id:tree-action-clone");
+  await app.keyboard.press("Escape");
+  await app.waitFor("id:tree-action-clone", { state: "gone" });
+  await app.hover(row);
+  await app.waitFor(more);
+  expect(app.shows(status)).toBe(false);
+  const actions = app.layout(more)!;
+  expect(actions.x + actions.width / 2).toBe(dot.x + dot.width / 2);
+  expect(actions.y + actions.height / 2).toBe(dot.y + dot.height / 2);
+  await app.hover("id:tree-folder-" + folder);
+  await app.waitFor(folderMore);
+  expect(app.shows(folderAdd)).toBe(true);
+  await app.hover(folderAdd);
+  expect(app.shows(folderMore)).toBe(true);
+  const folderRow = "id:tree-row-folder/" + folder;
+  const hoverFill = app.viewStyle(folderRow)?.backgroundColor;
+  expect(hoverFill).toBeTruthy();
+  await app.hover("id:tree-toggle-" + folder);
+  expect(app.viewStyle(folderRow)?.backgroundColor).toBe(hoverFill);
+  expect(app.shows(status)).toBe(true);
+  expect(app.shows(more)).toBe(false);
+  await app.hover(locate);
+  expect(app.shows(folderAdd)).toBe(false);
+  expect(app.shows(folderMore)).toBe(false);
+
+  await app.press("id:tree-toggle-" + folder + "/" + child);
+  await app.press("id:tree-toggle-" + folder);
+  expect(app.shows(row)).toBe(false);
+  await app.press(expand);
+  await app.waitFor(row);
+  expect(app.accessibility(expand)?.expanded).toBe(true);
+  expect(app.accessibility("id:tree-toggle-" + folder + "/" + child)?.expanded).toBe(true);
+  await app.press(expand);
+  expect(app.accessibility(expand)?.expanded).toBe(false);
+  expect(app.shows(row)).toBe(false);
+  await app.press(expand);
+
+  disk = { ...data, requests: [...data.requests, { ...request, id: "refreshed", name: "新保存的接口" }] };
+  await app.press(refresh);
+  await app.waitFor("id:tree-request-refreshed");
+  const reads = app.requests().filter((entry) => entry.url === lane).length;
+  await app.clear("id:request-name");
+  await app.type("id:request-name", "未保存的名字");
+  await app.press(refresh);
+  await app.waitFor("text:请先保存当前项目草稿，再刷新接口列表");
+  expect(app.value("id:request-name")).toBe("未保存的名字");
+  expect(app.requests().filter((entry) => entry.url === lane).length).toBe(reads);
+});
+
+test("the native resource tree mouse drag reorders siblings and moves folders and APIs without a timed hold", async () => {
+  const first = "id:tree-request-first", second = "id:tree-request-second";
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1363,
+    height: 900,
+    platform: "linux",
+    reducedMotion: true,
+    network: server({
+      folders: ["来源", "目标"],
+      requests: [
+        { ...request, folder: "来源" },
+        { ...request, id: "second", name: "第二个接口", folder: "来源" },
+      ],
+    }),
+  });
+  await app.waitFor(first);
+  const y = (selector: string) => app.layout(selector)!.y;
+  const move = (from: string, to: string, dy = 0) => ({ x: 0, y: y(to) - y(from) + dy });
+  await app.press(second);
+  expect(app.value("id:request-name")).toBe("第二个接口");
+  await app.dragAndHold(first, { x: 0, y: 0 });
+  try {
+    await app.wait(500);
+    expect(app.shows("id:tree-drag-preview")).toBe(false);
+  } finally {
+    await app.drop();
+  }
+  await app.dragAndHold(first, { x: 8, y: 0 });
+  try {
+    await app.waitFor("id:tree-drag-preview", { timeout: 1200 });
+  } finally {
+    await app.drop();
+  }
+  expect(y(first)).toBeLessThan(y(second));
+  await app.drag(first, move(first, second, 10));
+  await app.waitUntil(() => y(first) > y(second));
+
+  const source = "id:tree-folder-来源", target = "id:tree-folder-目标";
+  await app.drag(source, move(source, target, 11));
+  await app.waitUntil(() => y(source) > y(target));
+  await app.press("id:tree-toggle-目标");
+  await app.drag(source, move(source, target));
+  const nested = "id:tree-folder-目标/来源";
+  await app.waitFor(nested);
+  expect(y(second)).toBeLessThan(y(first));
+
+  await app.drag(target, move(target, nested));
+  expect(app.shows(target)).toBe(true);
+  expect(app.shows(nested)).toBe(true);
+  await app.drag(first, move(first, target));
+  await app.waitUntil(() => y(first) < y(nested));
+  await app.drag(first, move(first, "id:sidebar-new"));
+  await app.waitFor("text:已移动，请保存项目");
+  await app.press("id:save-project");
+  await app.waitFor("text:已保存到本地");
+  const saved = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
+  expect(saved.folders).toContain("目标/来源");
+  expect(saved.requests.map(({ folder }: { folder: string }) => folder)).toEqual(["", "目标/来源"]);
+  expect(saved.settings.workspaceTreeOrder).toEqual(["http/second", "http/first", "folder/目标", "folder/目标/来源"]);
+});
+
 test("the native resource tree preserves blue layout, collapsed folders and a located HTTP draft across types and sizes", async () => {
   const fixture = workspaceTreeFixture(origin);
   const app = await open("./workbench-fixture.tsx", {
@@ -8946,7 +9217,6 @@ test("native folder edits follow the owning folder tab and are staged until Save
   await app.waitFor("id:tree-folder-action-create", { state: "gone" });
   await app.keyboard.press("Shift+Tab");
   expect(app.shows("id:tree-folder-action-create")).toBe(false);
-  await app.keyboard.press("Shift+Tab");
   await app.keyboard.press("Shift+F10");
   await app.waitFor("id:tree-folder-action-create");
   await app.press("id:tree-folder-action-edit");
@@ -9063,8 +9333,7 @@ test("native scoped export previews every dependency before handing only selecte
     },
   });
   const writes = () => app.requests().filter((r) => r.method !== "GET");
-  await app.waitFor("id:sidebar-export");
-  await app.press("id:sidebar-export");
+  await openProjectExport(app);
   await app.waitFor("id:scoped-export-selection");
   expect(app.layout("id:project-form-frame")?.width).toBe(970);
   await app.press("id:project-form-submit");
@@ -9131,9 +9400,8 @@ test("native scoped export refuses older or dirty data without requesting the sa
       },
     },
   });
-  await app.waitFor("id:sidebar-export");
   const submitPreview = async () => {
-    await app.press("id:sidebar-export");
+    await openProjectExport(app);
     await app.press("id:scoped-export-resource-api/verification");
     await app.press("id:project-form-submit");
   };
@@ -9141,6 +9409,7 @@ test("native scoped export refuses older or dirty data without requesting the sa
   await app.waitFor("text:/预览回执不完整或项目版本不匹配/");
   await app.keyboard.press("Escape");
   await app.waitFor("id:scoped-export-selection", { state: "gone" });
+  await app.press("id:page-apis");
   await app.type("id:request-name", "未保存位置");
   await submitPreview();
   await app.waitFor("text:/项目已变化或有未保存修改/");
@@ -9256,8 +9525,7 @@ test("native scoped export cancels a pending preview and drops its late receipt"
       },
     },
   });
-  await app.waitFor("id:sidebar-export");
-  await app.press("id:sidebar-export");
+  await openProjectExport(app);
   await app.press("id:scoped-export-resource-api/verification");
   await app.press("id:project-form-submit");
   await app.waitFor("text:保存中…");
@@ -9829,8 +10097,18 @@ test("native directory settings preserve the blue editor and save the selected f
   await app.press("id:directory-settings-service");
   await app.press("id:directory-settings-service-orders");
   await app.press("id:directory-settings-parent");
+  const rootOption = "id:directory-settings-parent-";
+  const archiveOption = "id:directory-settings-parent-归档";
+  await app.waitFor(rootOption);
+  const rootRow = app.layout(rootOption)!;
+  expect(app.layout(archiveOption)!.y - rootRow.y - rootRow.height).toBe(3);
+  await app.hover(archiveOption);
+  await app.waitFor("id:dropdown-highlight");
+  await app.keyboard.press("ArrowUp");
+  await app.waitUntil(() => app.viewStyle("id:dropdown-highlight")?.opacity === 1);
+  expect(app.count("id:dropdown-highlight")).toBe(1);
   expect(app.shows("id:directory-settings-parent-业务/订单")).toBe(false);
-  await app.press("id:directory-settings-parent-归档");
+  await app.press(archiveOption);
   await app.type("id:directory-description-text", "发布说明");
   await app.press("id:directory-markdown-bold");
   expect(app.value("id:directory-description-text")).toBe("发布说明**文字**");
@@ -11318,7 +11596,11 @@ test("case batch cancellation replaces only selected evidence and a restored cop
     },
   });
   await app.waitFor("id:url");
-  await app.press("label:接口用例");
+  async function openCases() {
+    if (app.shows("id:compact-request-mode")) await app.press("id:compact-request-mode");
+    await app.press("label:接口用例");
+  }
+  await openCases();
   await app.press("id:run-all-cases");
   await app.waitFor("text:/已完成 3/");
   await app.press("label:选择用例 A");
@@ -11342,12 +11624,12 @@ test("case batch cancellation replaces only selected evidence and a restored cop
   await app.waitFor("text:/本批次已取消，未发送此用例/");
   await app.press("id:case-result-B");
   await app.waitFor("text:/evidence-B/");
-  await app.press("id:sidebar-import");
+  await openManualImport(app);
   await app.press("id:import-source-restore");
   await app.type("id:manual-import-text", JSON.stringify(copy));
   await app.press("id:manual-import-submit");
   await app.waitFor("id:manual-import-dialog", { state: "gone" });
-  if (!app.shows("id:run-all-cases")) await app.press("label:接口用例");
+  if (!app.shows("id:run-all-cases")) await openCases();
   await app.waitFor("id:run-all-cases");
   for (const id of ["A", "B", "C"])
     expect(app.shows("id:case-result-" + id)).toBe(false);
@@ -11660,8 +11942,7 @@ test("native gRPC stream shares the uncertain-project gate until the owner reloa
     ["POST " + origin + "/api/projects/demo/import"]: { status: 503, body: { error: "收据丢失" } },
     ["POST " + grpcRoute + "creation-intents"]: { status: 400, body: { error: "测试已收到创建意图" } },
   }, { ...unaryFixture, method: "Watch" });
-  await app.waitFor("id:sidebar-import");
-  await app.press("id:sidebar-import");
+  await openManualImport(app);
   await app.type("id:manual-import-text", "{}");
   await app.press("id:manual-import-submit");
   await app.waitFor("text:/收据丢失.*重新加载/");
@@ -12506,8 +12787,7 @@ for (const outcome of ["withdraw","close","changed receipt"]) {
       },
     });
     const finals = () => app.requests().filter(r=>r.url===endpoint);
-    await app.waitFor("id:sidebar-export");
-    await app.press("id:sidebar-export");
+    await openProjectExport(app);
     await app.waitFor("id:scoped-export-selection");
     await app.press("id:scoped-export-resource-api/verification");
     await app.press("id:project-form-submit");

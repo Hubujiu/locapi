@@ -23,11 +23,11 @@ import { NetworkSettings } from "./NetworkSettings";
 import { RequestOptions } from "./RequestOptions";
 import {
   motionPreference,
-  OriginSpringSurface,
   reduceAppMotion,
   SpringStage,
   SPRING_SNAPPY,
 } from "./Motion";
+import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
 import {
   preferences as extensionSettings,
   settingsKey,
@@ -140,36 +140,61 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
     }
   }
   const selected = () => tabs.find(([id]) => id === tab())!;
+  const dialogWidth = () => Math.min(880, windowSize().width - 24);
+  const dialogHeight = () => Math.min(600, windowSize().height - 24);
+  const dialogLeft = () => Math.max(12, (windowSize().width - 880) / 2);
+  const dialogTop = () => Math.max(12, (windowSize().height - 600) / 2);
+  const genie = createDialogGenie({
+    frame: () => ({
+      left: dialogLeft(),
+      top: dialogTop(),
+      width: dialogWidth(),
+      height: dialogHeight(),
+    }),
+  });
+  const close = () => {
+    if (!confirmDialogOpen()) genie.dismiss(p.close);
+  };
   return (
     <Dialog
       testID="appearance-dialog"
       accessibilityLabel={caption("全局应用设置")}
-      animation={reduceAppMotion() ? "none" : "fade"}
-      closeOnBackdropPress
-      closeOnEscape
-      onOpen={() => closeButton?.focus()}
-      onOpenChange={(e) => {
-        if (!e.open && !confirmDialogOpen()) p.close();
+      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
+      closeOnBackdropPress={!genie.active()}
+      closeOnEscape={!genie.active()}
+      onCancel={() => {
+        if (genie.active()) close();
       }}
-      backdropStyle={dialogBackdrop()}
+      onOpen={() => {
+        if (!genie.closing()) closeButton?.focus();
+      }}
+      onOpenChange={(e) => {
+        if (!e.open && !confirmDialogOpen()) close();
+      }}
+      backdropStyle={{
+        ...dialogBackdrop(),
+        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
+      }}
       style={{
         position: "absolute",
-        left: Math.max(12, (windowSize().width - 880) / 2),
-        top: Math.max(12, (windowSize().height - 600) / 2),
-        width: Math.min(880, windowSize().width - 24),
-        height: Math.min(600, windowSize().height - 24),
-        ...dialogSurfaceStyle(),
+        left: dialogLeft(),
+        top: dialogTop(),
+        width: dialogWidth(),
+        height: dialogHeight(),
+        ...(!genie.active() ? dialogSurfaceStyle() : {}),
       }}
     >
-      <OriginSpringSurface
+      <GenieDialogSurface
+        genie={genie}
         testID="appearance-frame"
-        origin="top right"
-        fromScale={0.92}
-        offsetY={-10}
+        fallbackOrigin="top right"
+        fallbackScale={0.92}
+        fallbackOffsetY={-10}
         style={{
           flex: 1,
           minHeight: 0,
           flexDirection: compact() ? "column" : "row",
+          ...(genie.active() ? dialogSurfaceStyle() : {}),
         }}
       >
         <If
@@ -658,9 +683,9 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
             closeButton = v;
           }}
           style={{ position: "absolute", top: 9, right: 9, width: 30 }}
-          onPress={p.close}
+          onPress={close}
         />
-      </OriginSpringSurface>
+      </GenieDialogSurface>
     </Dialog>
   );
 }

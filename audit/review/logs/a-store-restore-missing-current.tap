@@ -1,0 +1,29 @@
+✔ missing required API refuses stale configuration and activity saves without rewriting any project bytes (556.3374ms)
+✔ missing required environment refuses stale configuration and activity saves without rewriting any project bytes (542.9792ms)
+✔ missing required plan refuses stale configuration and activity saves without rewriting any project bytes (611.5005ms)
+✔ missing required case refuses stale configuration and activity saves without rewriting any project bytes (627.5332ms)
+✔ missing required protocol refuses stale configuration and activity saves without rewriting any project bytes (596.3743ms)
+✔ missing required settings refuses stale configuration and activity saves without rewriting any project bytes (679.161ms)
+✔ missing required globals refuses stale configuration and activity saves without rewriting any project bytes (578.4431ms)
+✔ missing required servers refuses stale configuration and activity saves without rewriting any project bytes (608.9354ms)
+✔ missing required documents refuses stale configuration and activity saves without rewriting any project bytes (524.5685ms)
+✔ missing required dictionary refuses stale configuration and activity saves without rewriting any project bytes (533.9301ms)
+✔ missing required folders refuses stale configuration and activity saves without rewriting any project bytes (496.8583ms)
+✔ missing required manifest refuses stale configuration and activity saves without rewriting any project bytes (599.6313ms)
+✔ missing whole default project cannot resurrect an old identity (210.678ms)
+✔ missing whole custom project cannot resurrect an old identity (202.5701ms)
+✔ save has no implicit fresh-identity upsert even when revision fields are absent (107.1557ms)
+✔ missing split manifest never falls back to the retained legacy backup (195.997ms)
+✔ legacy migration retries a bare precommit directory (114.7169ms)
+✔ legacy migration retries a temporary-journal-only precommit directory (110.1666ms)
+﹣ real pre-journal legacy migration permission failure leaves a retryable source (0.2042ms) # SKIP
+✔ optional files retain defaults and a published journal still recovers missing required children (368.6934ms)
+✔ explicit restore preserves damaged source and unrelated unresolved creation intent across restart (415.3884ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 9296.9381

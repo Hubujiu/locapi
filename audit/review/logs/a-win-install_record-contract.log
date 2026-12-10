@@ -1,0 +1,11 @@
+test_deterministic_record_in_build_receipt_and_last_extraction (test_portable_install_record.InstallRecordTests.test_deterministic_record_in_build_receipt_and_last_extraction) ... ok
+test_old_receipt_compatible_but_new_record_requires_explicit_pin (test_portable_install_record.InstallRecordTests.test_old_receipt_compatible_but_new_record_requires_explicit_pin) ... ok
+test_record_does_not_hide_pending_or_empty_foreign_directory (test_portable_install_record.InstallRecordTests.test_record_does_not_hide_pending_or_empty_foreign_directory) ... ok
+test_record_identity_changes_are_bound (test_portable_install_record.InstallRecordTests.test_record_identity_changes_are_bound) ... ok
+test_record_namespace_file_directory_and_case_alias_rejected_before_write (test_portable_install_record.InstallRecordTests.test_record_namespace_file_directory_and_case_alias_rejected_before_write) ... ok
+test_wrong_record_tamper_and_additional_files_never_accepted (test_portable_install_record.InstallRecordTests.test_wrong_record_tamper_and_additional_files_never_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.246s
+
+OK

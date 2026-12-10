@@ -1,0 +1,8 @@
+stale successful response
+✗ tests\workbench.test.tsx › editing a dynamic draft discards an earlier preview receipt (200) (818ms)
+    expected false to be true
+error 1 test: 0 passed, 1 failed (989ms)
+stale failed response
+✗ tests\workbench.test.tsx › editing a dynamic draft discards an earlier preview receipt (400) (668ms)
+    expected true to be false
+error 1 test: 0 passed, 1 failed (774ms)

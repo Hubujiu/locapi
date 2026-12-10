@@ -1,0 +1,64 @@
+✔ late-open-empty (15.3713ms)
+ℹ {"scenario":"late-open-empty","begins":1,"mkdirs":1,"reads":1,"removals":1,"waits":0,"elapsedRealMs":10}
+✔ late-begin-empty (11.0246ms)
+ℹ {"scenario":"late-begin-empty","begins":1,"mkdirs":1,"reads":1,"removals":1,"waits":0,"elapsedRealMs":9}
+✔ late-open-guard-busy (5.1084ms)
+ℹ {"scenario":"late-open-guard-busy","error":"项目正在由其他进程写入，请稍后重试","begins":1,"mkdirs":0,"reads":0,"removals":0,"waits":0,"elapsedRealMs":2}
+✔ late-begin-dead-legacy (7.9514ms)
+ℹ {"scenario":"late-begin-dead-legacy","error":"项目正在由其他进程写入，请稍后重试","begins":1,"mkdirs":1,"reads":0,"removals":0,"waits":0,"elapsedRealMs":5}
+✔ late-begin-live-legacy (8.9141ms)
+ℹ {"scenario":"late-begin-live-legacy","error":"项目正在由其他进程写入，请稍后重试","begins":1,"mkdirs":1,"reads":0,"removals":0,"waits":0,"elapsedRealMs":6}
+✔ late-begin-unrecognized-legacy (6.6932ms)
+ℹ {"scenario":"late-begin-unrecognized-legacy","error":"项目正在由其他进程写入，请稍后重试","begins":1,"mkdirs":1,"reads":0,"removals":0,"waits":0,"elapsedRealMs":4}
+✔ late-begin-eperm (4.1047ms)
+ℹ {"scenario":"late-begin-eperm","error":"EPERM","begins":1,"mkdirs":1,"reads":0,"removals":0,"waits":0,"elapsedRealMs":2}
+✔ hard-open (3.1907ms)
+ℹ {"scenario":"hard-open","error":"项目正在由其他进程写入，请稍后重试","begins":0,"mkdirs":0,"reads":0,"removals":0,"waits":0,"elapsedRealMs":1}
+✔ hard-begin (3.0221ms)
+ℹ {"scenario":"hard-begin","error":"项目正在由其他进程写入，请稍后重试","begins":1,"mkdirs":0,"reads":0,"removals":0,"waits":0,"elapsedRealMs":1}
+✔ abort-after-open (2.7173ms)
+ℹ {"scenario":"abort-after-open","error":"ABORT_ERR","begins":0,"mkdirs":0,"reads":0,"removals":0,"waits":0,"elapsedRealMs":1}
+✔ abort-after-begin (3.0995ms)
+ℹ {"scenario":"abort-after-begin","error":"ABORT_ERR","begins":1,"mkdirs":0,"reads":0,"removals":0,"waits":0,"elapsedRealMs":1}
+✔ deadline-after-open (4.3082ms)
+ℹ {"scenario":"deadline-after-open","error":"REQUEST_TIMEOUT","begins":0,"mkdirs":0,"reads":0,"removals":0,"waits":0,"elapsedRealMs":2}
+✔ deadline-after-begin (3.4322ms)
+ℹ {"scenario":"deadline-after-begin","error":"REQUEST_TIMEOUT","begins":1,"mkdirs":0,"reads":0,"removals":0,"waits":0,"elapsedRealMs":2}
+✔ abort-after-mkdir (11.171ms)
+ℹ {"scenario":"abort-after-mkdir","error":"ABORT_ERR","begins":1,"mkdirs":1,"reads":1,"removals":1,"waits":0,"elapsedRealMs":9}
+✔ guard survives owner crash, recovers receipt and persists updates across fresh processes (662.8172ms)
+✔ real guard contention aborts promptly without releasing the owner, then succeeds (528.4872ms)
+✔ different projects and cookie paths remain independent while a lock is held (15.2133ms)
+✔ corrupt guard fails closed without deleting the legacy receipt or guard (6.5545ms)
+✔ parent symlink aliases share the same local queue and persistent OS identity (44.497ms)
+✔ abort-after-begin releases the real SQLite transaction and permits a fresh acquisition (68.9682ms)
+✔ receipt-write releases the real SQLite transaction and permits a fresh acquisition (71.6182ms)
+✔ release-remove releases the real SQLite transaction and permits a fresh acquisition (101.1384ms)
+✔ guard waiting and legacy owner waiting share one idle budget (2046.7962ms)
+✔ opening and closing a contender never revokes another SQLite connection OS lock (93.5872ms)
+✔ unrecognized dead-owner receipt stays intact (undefined:9) (85.2076ms)
+✔ unrecognized dead-owner receipt stays intact (string:0) (84.9751ms)
+✔ unrecognized dead-owner receipt stays intact (number:3) (85.8869ms)
+✔ unrecognized dead-owner receipt stays intact (string:257) (84.1517ms)
+✔ canonicalization preserves FIFO even when asynchronous path lookup would complete out of order (77.5807ms)
+ℹ {"finished":true,"stages":[{"stage":"started","elapsed":0.015900000000002024},{"stage":"first-held","elapsed":9.944200000000002},{"stage":"contenders-queued","elapsed":10.393300000000004},{"stage":"third-path-completed","elapsed":10.417000000000002},{"stage":"first-released","elapsed":16.1169},{"stage":"both-completed","elapsed":29.417900000000003}],"pid":34592,"exitCode":0,"signalCode":null}
+✔ concurrent dead-owner recovery preserves mutual exclusion and both persisted updates (304.7074ms)
+✔ orphaned writer lock recovers without deleting project data (45.004ms)
+✔ concurrent lock handoffs keep exactly one owner across repeated acquisitions (746.0392ms)
+✔ failed acquisition unblocks its local queue and duplicate release cannot remove a later owner (16.8039ms)
+✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.3168ms)
+✔ independent processes serialize read-modify-write through the disk lock (362.5556ms)
+✔ lock turnover extends only the idle wait, while an unchanged live owner remains protected (4441.612ms)
+✔ continuous live lock turnover still reaches the independent hard deadline (10102.149ms)
+✔ cancelled queue slots retain predecessor ordering and do not poison healthy successors (116.2264ms)
+✔ cross-process disk wait abort leaves the live owner untouched and a healthy successor works (101.526ms)
+✔ cross-process disk wait deadline leaves the live owner untouched and a healthy successor works (131.344ms)
+✔ cancelled middle waiter never lets a new contender start disk acquisition ahead of its predecessor (144.979ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16300.2818

@@ -1,0 +1,4 @@
+✗ tests\workbench.test.tsx › offline document image insertion accepts decoded PNG bytes and refuses a truncated image with a valid header (202ms)
+    building tests\workbench-fixture.tsx failed
+    D:/Workspace/local-api-workbench/desktop/native-ui/document-image-decode.js: nsh has no module `node:buffer`
+error 1 test: 0 passed, 1 failed (283ms)

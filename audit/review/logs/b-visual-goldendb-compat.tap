@@ -1,0 +1,16 @@
+✔ MySQL read port rejects invalid inputs instead of coercing to another target (1.0275ms)
+✔ MySQL direct read preserves existing explicit default sentinels and decimal strings only (0.1991ms)
+✔ invalid MySQL read ports reject before direct or SSH transport construction (1.5541ms)
+✔ normal read decimal strings select exactly that port and zero defaults remain direct-only (61.1058ms)
+✔ session write and PostgreSQL input contracts are not widened by read compatibility (1.2959ms)
+✔ UI Number conversion cannot turn an invalid port into a default connection (0.2608ms)
+✔ accepted decimal ports retain exact SSH target while old zero defaults remain rejected there (74.5401ms)
+✔ GoldenDB reads keep the MySQL port and text checks, and never admit writes (0.6062ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 297.2675

@@ -1,0 +1,3 @@
+✓ tests\protocol-tools.test.tsx › native protocol session persists start and send markers before network and restores by GET (0ms)
+✓ tests\protocol-tools.test.tsx › native protocol capture refuses replay and accepts only the matching owned record (0ms)
+✓ 2 tests: 2 passed, 0 failed (26ms)

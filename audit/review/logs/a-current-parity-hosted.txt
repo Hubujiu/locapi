@@ -1,0 +1,201 @@
+f00558d2 sha f00558d21b62f8fa25eccfd55aca4ecc83a6f225 [{"conclusion": "cancelled", "databaseId": 39711776664, "event": "pull_request", "headSha": "f00558d21b62f8fa25eccfd55aca4ecc83a6f225", "status": "completed"}]
+jobs 10 by state {"success": 9, "failure": 0, "cancelled": 1, "skipped": 0}
+39711776664 raw sha256 ee3bec0f5a5113c4bb04d00b7fb30b0df92b6cb1eec5d30683cfc21dfa36781c bytes 1196654
+457: core (macos-latest)	UNKNOWN STEP	2026-10-22T02:31:13.8449050Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.701417ms)
+715: core (macos-latest)	UNKNOWN STEP	2026-10-22T02:31:55.6775420Z ℹ tests 374
+1163: quickjs-reproducible	UNKNOWN STEP	2026-10-22T02:31:35.4391731Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+3704: desktop (macos-latest)	UNKNOWN STEP	2026-10-22T02:42:04.9865030Z PACKAGED_DESKTOP_SMOKE_PASS
+4017: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T02:44:25.0874989Z PACKAGED_DESKTOP_SMOKE_PASS
+4380: core (windows-latest)	UNKNOWN STEP	2026-10-22T02:36:12.1946693Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.2809ms)
+4638: core (windows-latest)	UNKNOWN STEP	2026-10-22T02:36:44.6747214Z ℹ tests 374
+4967: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T02:31:06.5736545Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.371549ms)
+5225: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T02:31:49.5919252Z ℹ tests 374
+5690: browser	UNKNOWN STEP	2026-10-22T02:37:22.1120586Z UI_SMOKE_PASS
+
+673acb3 sha 673acb373cac9c5e4a5f8d1b87697673b7de71e5 []
+
+3eabe40 sha 3eabe402ecb0d3a923c23cecfed614b9bfebae39 [{"conclusion": "failure", "databaseId": 39113570716, "event": "pull_request", "headSha": "3eabe402ecb0d3a923c23cecfed614b9bfebae39", "status": "completed"}]
+jobs 9 by state {"success": 8, "failure": 1, "cancelled": 0, "skipped": 0}
+39113570716 raw sha256 d09807a9291b92cf603b3fd1f5d7695b65550e0e296073bb2889451a15403a8a bytes 370871
+839: desktop (macos-latest)	UNKNOWN STEP	2026-10-18T09:00:03.6999830Z PACKAGED_DESKTOP_SMOKE_PASS
+1666: core (windows-latest)	UNKNOWN STEP	2026-10-18T09:00:16.0128597Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.6809ms)
+1771: core (windows-latest)	UNKNOWN STEP	2026-10-18T09:00:51.9475075Z ℹ tests 175
+2033: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T08:59:54.3603869Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.399848ms)
+2138: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T09:00:16.2727602Z ℹ tests 175
+2384: core (macos-latest)	UNKNOWN STEP	2026-10-18T08:59:51.6256700Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.254708ms)
+2489: core (macos-latest)	UNKNOWN STEP	2026-10-18T08:59:57.8993770Z ℹ tests 175
+2719: desktop (windows-latest)	UNKNOWN STEP	2026-10-18T09:00:34.4100936Z PACKAGED_DESKTOP_SMOKE_PASS
+3034: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-18T08:59:56.5463457Z PACKAGED_DESKTOP_SMOKE_PASS
+
+1f40c0d sha 1f40c0d7b17ae64a5d43489bcf603bac72158179 [{"conclusion": "failure", "databaseId": 39094540615, "event": "pull_request", "headSha": "1f40c0d7b17ae64a5d43489bcf603bac72158179", "status": "completed"}]
+jobs 7 by state {"success": 6, "failure": 1, "cancelled": 0, "skipped": 0}
+39094540615 raw sha256 07c9d0f8a48d3737be18ac69a1fa228f07e9abcef762c6293dcc1a67617502dd bytes 271057
+655: desktop	UNKNOWN STEP	2026-10-18T03:43:05.6775667Z PACKAGED_DESKTOP_SMOKE_PASS
+948: core (macos-latest)	UNKNOWN STEP	2026-10-18T03:42:17.0521030Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.258167ms)
+1031: core (macos-latest)	UNKNOWN STEP	2026-10-18T03:42:21.5714650Z ℹ tests 133
+1429: browser	UNKNOWN STEP	2026-10-18T03:42:45.6264351Z UI_SMOKE_PASS
+1873: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T03:42:17.2939409Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.391505ms)
+1956: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T03:42:29.0563681Z ℹ tests 133
+2180: core (windows-latest)	UNKNOWN STEP	2026-10-18T03:42:47.7961585Z ✖ regex extraction is awaited before subsequent plan variable interpolation (549.1027ms)
+2184: core (windows-latest)	UNKNOWN STEP	2026-10-18T03:42:49.1982085Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (1.0062ms)
+2267: core (windows-latest)	UNKNOWN STEP	2026-10-18T03:43:16.1911030Z ℹ tests 133
+2279: core (windows-latest)	UNKNOWN STEP	2026-10-18T03:43:16.2034567Z ✖ regex extraction is awaited before subsequent plan variable interpolation (549.1027ms)
+
+75da820 sha 75da8201104a48122f66a62b6fda44e015888b43 [{"conclusion": "success", "databaseId": 39094783439, "event": "pull_request", "headSha": "75da8201104a48122f66a62b6fda44e015888b43", "status": "completed"}]
+jobs 7 by state {"success": 7, "failure": 0, "cancelled": 0, "skipped": 0}
+39094783439 raw sha256 4a894cdf78fd310010f636f2b123db871384aaff50863e599351b005fccbf1e5 bytes 270378
+211: desktop	UNKNOWN STEP	2026-10-18T03:47:01.7659378Z PACKAGED_DESKTOP_SMOKE_PASS
+1133: core (windows-latest)	UNKNOWN STEP	2026-10-18T03:46:50.2382465Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.8133ms)
+1216: core (windows-latest)	UNKNOWN STEP	2026-10-18T03:47:20.6742243Z ℹ tests 136
+1444: core (macos-latest)	UNKNOWN STEP	2026-10-18T03:46:27.9549530Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.290666ms)
+1527: core (macos-latest)	UNKNOWN STEP	2026-10-18T03:46:32.8497350Z ℹ tests 136
+1925: browser	UNKNOWN STEP	2026-10-18T03:46:58.5216022Z UI_SMOKE_PASS
+2190: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T03:46:28.6858478Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.444042ms)
+2273: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T03:46:43.0341944Z ℹ tests 136
+
+fbff3ae sha fbff3ae9b869b10550c7659775c40c59a60ea3fc [{"conclusion": "success", "databaseId": 39362220865, "event": "pull_request", "headSha": "fbff3ae9b869b10550c7659775c40c59a60ea3fc", "status": "completed"}]
+jobs 10 by state {"success": 10, "failure": 0, "cancelled": 0, "skipped": 0}
+39362220865 raw sha256 a2a6ad302fd3cb93e74d815ddb35a81ec07faae7eceb2c1eda60e1341d50b3df bytes 630726
+387: browser	UNKNOWN STEP	2026-10-20T03:04:13.4915632Z UI_SMOKE_PASS
+832: desktop (macos-latest)	UNKNOWN STEP	2026-10-20T03:03:47.7950820Z PACKAGED_DESKTOP_SMOKE_PASS
+2215: quickjs-reproducible	UNKNOWN STEP	2026-10-20T03:03:46.9813793Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+2437: desktop (windows-latest)	UNKNOWN STEP	2026-10-20T03:03:57.1306567Z PACKAGED_DESKTOP_SMOKE_PASS
+2786: core (windows-latest)	UNKNOWN STEP	2026-10-20T03:03:56.1627444Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.3488ms)
+2970: core (windows-latest)	UNKNOWN STEP	2026-10-20T03:04:26.9540664Z ℹ tests 284
+3283: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T03:03:23.9386701Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.366596ms)
+3467: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T03:03:56.4137612Z ℹ tests 284
+3764: core (macos-latest)	UNKNOWN STEP	2026-10-20T03:03:24.1938140Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.158167ms)
+3948: core (macos-latest)	UNKNOWN STEP	2026-10-20T03:03:44.8801640Z ℹ tests 284
+4215: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-20T03:03:44.7415021Z PACKAGED_DESKTOP_SMOKE_PASS
+
+af4db05e sha af4db05e4d4d569878eef87a7f2968764fbf0346 [{"conclusion": "success", "databaseId": 39366682437, "event": "pull_request", "headSha": "af4db05e4d4d569878eef87a7f2968764fbf0346", "status": "completed"}]
+jobs 10 by state {"success": 10, "failure": 0, "cancelled": 0, "skipped": 0}
+39366682437 raw sha256 d3667903f115645eed78e57aa6c4fa57013d5901f1dddad142298f3a7db8acef bytes 638421
+592: quickjs-reproducible	UNKNOWN STEP	2026-10-20T03:54:45.2924334Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+814: desktop (windows-latest)	UNKNOWN STEP	2026-10-20T03:54:41.3443343Z PACKAGED_DESKTOP_SMOKE_PASS
+2016: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-20T03:54:12.3766168Z PACKAGED_DESKTOP_SMOKE_PASS
+2361: core (macos-latest)	UNKNOWN STEP	2026-10-20T03:54:25.5330170Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.567292ms)
+2560: core (macos-latest)	UNKNOWN STEP	2026-10-20T03:55:08.0841620Z ℹ tests 299
+2812: desktop (macos-latest)	UNKNOWN STEP	2026-10-20T03:54:44.1496090Z PACKAGED_DESKTOP_SMOKE_PASS
+3300: browser	UNKNOWN STEP	2026-10-20T03:55:17.1167495Z UI_SMOKE_PASS
+3600: core (windows-latest)	UNKNOWN STEP	2026-10-20T03:54:23.4621272Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.2804ms)
+3799: core (windows-latest)	UNKNOWN STEP	2026-10-20T03:54:53.1269777Z ℹ tests 299
+4112: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T03:54:11.0778103Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.359483ms)
+4311: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T03:54:45.8430541Z ℹ tests 299
+
+c348097b sha c348097b1889f160b458754fee19f6cffa5a3777 [{"conclusion": "success", "databaseId": 39370313980, "event": "pull_request", "headSha": "c348097b1889f160b458754fee19f6cffa5a3777", "status": "completed"}]
+jobs 10 by state {"success": 10, "failure": 0, "cancelled": 0, "skipped": 0}
+39370313980 raw sha256 8298a172ad122ac3c9ec486da4d82e017ddd8bb931b717ca1f94465f483466a6 bytes 631811
+1256: quickjs-reproducible	UNKNOWN STEP	2026-10-20T04:35:32.4289285Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+1724: core (windows-latest)	UNKNOWN STEP	2026-10-20T04:35:28.9682259Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.4757ms)
+1931: core (windows-latest)	UNKNOWN STEP	2026-10-20T04:36:16.6166800Z ℹ tests 311
+2182: desktop (macos-latest)	UNKNOWN STEP	2026-10-20T04:35:24.7867700Z PACKAGED_DESKTOP_SMOKE_PASS
+2498: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-20T04:35:13.4798202Z PACKAGED_DESKTOP_SMOKE_PASS
+2799: desktop (windows-latest)	UNKNOWN STEP	2026-10-20T04:35:41.2873411Z PACKAGED_DESKTOP_SMOKE_PASS
+3165: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T04:35:00.9481223Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.40999ms)
+3372: core (ubuntu-latest)	UNKNOWN STEP	2026-10-20T04:35:31.4619365Z ℹ tests 311
+3809: browser	UNKNOWN STEP	2026-10-20T04:36:10.8147858Z UI_SMOKE_PASS
+4110: core (macos-latest)	UNKNOWN STEP	2026-10-20T04:35:07.1203580Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.189375ms)
+4317: core (macos-latest)	UNKNOWN STEP	2026-10-20T04:35:37.8102950Z ℹ tests 311
+
+bcfb9fe9 sha bcfb9fe974d23f3db270dd9d955ab7d35a2402c6 [{"conclusion": "success", "databaseId": 39620081405, "event": "pull_request", "headSha": "bcfb9fe974d23f3db270dd9d955ab7d35a2402c6", "status": "completed"}]
+jobs 10 by state {"success": 10, "failure": 0, "cancelled": 0, "skipped": 0}
+39620081405 raw sha256 c9546a0e96d7ed38f1e3f69b86c5255040548a4c388aa69a53c3cadcc96b1528 bytes 646512
+398: desktop (windows-latest)	UNKNOWN STEP	2026-10-21T14:49:02.8671036Z PACKAGED_DESKTOP_SMOKE_PASS
+1579: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-21T14:48:45.6851453Z PACKAGED_DESKTOP_SMOKE_PASS
+1928: core (macos-latest)	UNKNOWN STEP	2026-10-21T14:48:49.2444190Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.237ms)
+2153: core (macos-latest)	UNKNOWN STEP	2026-10-21T14:49:32.5051000Z ℹ tests 329
+2601: quickjs-reproducible	UNKNOWN STEP	2026-10-21T14:49:17.2315680Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+2821: desktop (macos-latest)	UNKNOWN STEP	2026-10-21T14:48:57.7630240Z PACKAGED_DESKTOP_SMOKE_PASS
+3175: core (windows-latest)	UNKNOWN STEP	2026-10-21T14:49:02.5307276Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.3011ms)
+3400: core (windows-latest)	UNKNOWN STEP	2026-10-21T14:49:35.8591485Z ℹ tests 329
+3877: browser	UNKNOWN STEP	2026-10-21T14:49:53.6241796Z UI_SMOKE_PASS
+4194: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T14:48:49.3441296Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.393354ms)
+4419: core (ubuntu-latest)	UNKNOWN STEP	2026-10-21T14:49:33.1467197Z ℹ tests 329
+
+e2b81352 sha e2b81352592a4847f48cb7abdce30893ed36aed5 [{"conclusion": "success", "databaseId": 39707152176, "event": "pull_request", "headSha": "e2b81352592a4847f48cb7abdce30893ed36aed5", "status": "completed"}]
+jobs 10 by state {"success": 10, "failure": 0, "cancelled": 0, "skipped": 0}
+39707152176 raw sha256 24ab4f0f0c7d3f9e36db737d203bc8514ac1cd347ac86202b72ff2afbac55510 bytes 674068
+1345: quickjs-reproducible	UNKNOWN STEP	2026-10-22T01:42:25.2482491Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+1643: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T01:41:57.4228601Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.279638ms)
+1894: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T01:42:31.7397657Z ℹ tests 367
+2355: browser	UNKNOWN STEP	2026-10-22T01:43:24.1107073Z UI_SMOKE_PASS
+2818: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T01:42:07.1357586Z PACKAGED_DESKTOP_SMOKE_PASS
+3121: desktop (windows-latest)	UNKNOWN STEP	2026-10-22T01:42:30.0669396Z PACKAGED_DESKTOP_SMOKE_PASS
+3483: core (macos-latest)	UNKNOWN STEP	2026-10-22T01:42:01.9757260Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.216209ms)
+3734: core (macos-latest)	UNKNOWN STEP	2026-10-22T01:42:51.8636560Z ℹ tests 367
+3987: desktop (macos-latest)	UNKNOWN STEP	2026-10-22T01:42:19.4010990Z PACKAGED_DESKTOP_SMOKE_PASS
+4353: core (windows-latest)	UNKNOWN STEP	2026-10-22T01:42:18.5999157Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.7081ms)
+4604: core (windows-latest)	UNKNOWN STEP	2026-10-22T01:43:24.4410030Z ℹ tests 367
+
+ade522f8 sha ade522f8cc4ba6e1d92718406a6ac778d627552c [{"conclusion": "success", "databaseId": 39710363952, "event": "pull_request", "headSha": "ade522f8cc4ba6e1d92718406a6ac778d627552c", "status": "completed"}]
+jobs 10 by state {"success": 10, "failure": 0, "cancelled": 0, "skipped": 0}
+39710363952 raw sha256 f42d7d504b115e1aef2df6a7e571d23262d8df3232c8d051f82419d8f6dca74f bytes 674821
+411: browser	UNKNOWN STEP	2026-10-22T02:16:55.1811948Z UI_SMOKE_PASS
+920: core (macos-latest)	UNKNOWN STEP	2026-10-22T02:15:44.8965470Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.169459ms)
+1174: core (macos-latest)	UNKNOWN STEP	2026-10-22T02:16:36.8990930Z ℹ tests 370
+1491: core (windows-latest)	UNKNOWN STEP	2026-10-22T02:16:04.7223310Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.4159ms)
+1745: core (windows-latest)	UNKNOWN STEP	2026-10-22T02:17:00.0506005Z ℹ tests 370
+2191: quickjs-reproducible	UNKNOWN STEP	2026-10-22T02:16:12.3866129Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+2414: desktop (windows-latest)	UNKNOWN STEP	2026-10-22T02:16:14.2547328Z PACKAGED_DESKTOP_SMOKE_PASS
+3657: desktop (macos-latest)	UNKNOWN STEP	2026-10-22T02:26:11.6661850Z PACKAGED_DESKTOP_SMOKE_PASS
+4036: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T02:15:46.0562141Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.402022ms)
+4290: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T02:16:39.1580199Z ℹ tests 370
+4557: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T02:15:44.4209877Z PACKAGED_DESKTOP_SMOKE_PASS
+
+1b91d0ce sha 1b91d0cedfe14533f428f237f12a3116f4ee169c [{"conclusion": "cancelled", "databaseId": 39734718440, "event": "pull_request", "headSha": "1b91d0cedfe14533f428f237f12a3116f4ee169c", "status": "completed"}]
+jobs 10 by state {"success": 8, "failure": 1, "cancelled": 1, "skipped": 0}
+39734718440 raw sha256 2e5b7a8a64e9b5700a9b6744f70951b778beb9dd0f988180de3dfa8f48ddb75c bytes 691887
+475: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T06:34:14.0344737Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.326151ms)
+740: core (ubuntu-latest)	UNKNOWN STEP	2026-10-22T06:34:58.1323305Z ℹ tests 382
+1054: core (macos-latest)	UNKNOWN STEP	2026-10-22T06:34:11.4461150Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.225417ms)
+1319: core (macos-latest)	UNKNOWN STEP	2026-10-22T06:34:44.8904640Z ℹ tests 382
+2204: core (windows-latest)	UNKNOWN STEP	2026-10-22T06:37:21.2453487Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.3691ms)
+2682: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-22T06:34:23.4940751Z PACKAGED_DESKTOP_SMOKE_PASS
+4138: quickjs-reproducible	UNKNOWN STEP	2026-10-22T06:34:31.5885128Z QUICKJS_REPRODUCIBLE_BUILD_PASS e12c1e8b0ad1c137564ca8a8a3979208c86b9e9f3a10fb08c704e1fd3053375f
+4417: desktop (macos-latest)	UNKNOWN STEP	2026-10-22T06:34:45.8445740Z PACKAGED_DESKTOP_SMOKE_PASS
+4792: desktop (windows-latest)	UNKNOWN STEP	2026-10-22T06:34:59.8647395Z PACKAGED_DESKTOP_SMOKE_PASS
+
+edb6ba67 sha edb6ba674e0658e75f6b2cc48d2bce47092c9b93 [{"conclusion": "failure", "databaseId": 39089285510, "event": "pull_request", "headSha": "edb6ba674e0658e75f6b2cc48d2bce47092c9b93", "status": "completed"}]
+jobs 7 by state {"success": 6, "failure": 1, "cancelled": 0, "skipped": 0}
+39089285510 raw sha256 2222d55403ad45fd0e9a032f37dbd265453848de41d3d244efc4c314f50f4eb2 bytes 257288
+210: desktop	UNKNOWN STEP	2026-10-18T02:13:33.5818220Z PACKAGED_DESKTOP_SMOKE_PASS
+556: core (windows-latest)	UNKNOWN STEP	2026-10-18T02:13:39.8237792Z ✖ bounded load execution reports actual requests and assertion failures (8447.9539ms)
+562: core (windows-latest)	UNKNOWN STEP	2026-10-18T02:13:40.6980318Z ℹ tests 106
+574: core (windows-latest)	UNKNOWN STEP	2026-10-18T02:13:40.6991996Z ✖ bounded load execution reports actual requests and assertion failures (8447.9539ms)
+1321: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T02:13:18.0363252Z ℹ tests 106
+1784: core (macos-latest)	UNKNOWN STEP	2026-10-18T02:13:20.8415820Z ℹ tests 106
+2182: browser	UNKNOWN STEP	2026-10-18T02:13:44.4746728Z UI_SMOKE_PASS
+
+4cee3fea sha 4cee3fea21eef1039f540ca7708691f34ebc255d [{"conclusion": "success", "databaseId": 39118153802, "event": "pull_request", "headSha": "4cee3fea21eef1039f540ca7708691f34ebc255d", "status": "completed"}]
+jobs 9 by state {"success": 9, "failure": 0, "cancelled": 0, "skipped": 0}
+39118153802 raw sha256 556e6c45ebebffd2107c21a5a1b93c3a8c8f1757d91af9f2be0e386563481a69 bytes 371460
+372: browser	UNKNOWN STEP	2026-10-18T10:10:49.5851764Z UI_SMOKE_PASS
+852: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T10:10:00.1950862Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.306078ms)
+968: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T10:10:15.3513838Z ℹ tests 186
+1655: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-18T10:10:10.5995249Z PACKAGED_DESKTOP_SMOKE_PASS
+1954: desktop (macos-latest)	UNKNOWN STEP	2026-10-18T10:10:34.3265340Z PACKAGED_DESKTOP_SMOKE_PASS
+2280: core (windows-latest)	UNKNOWN STEP	2026-10-18T10:10:34.2770062Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.5053ms)
+2396: core (windows-latest)	UNKNOWN STEP	2026-10-18T10:11:09.9070840Z ℹ tests 186
+2625: desktop (windows-latest)	UNKNOWN STEP	2026-10-18T10:10:29.7984120Z PACKAGED_DESKTOP_SMOKE_PASS
+2944: core (macos-latest)	UNKNOWN STEP	2026-10-18T10:10:01.2037950Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.395875ms)
+3060: core (macos-latest)	UNKNOWN STEP	2026-10-18T10:10:16.8247610Z ℹ tests 186
+
+bab5c170 sha bab5c1702aa4bd757680d047eae7c2c282537b0b [{"conclusion": "success", "databaseId": 39114347822, "event": "pull_request", "headSha": "bab5c1702aa4bd757680d047eae7c2c282537b0b", "status": "completed"}]
+jobs 9 by state {"success": 9, "failure": 0, "cancelled": 0, "skipped": 0}
+39114347822 raw sha256 3fc79cb31725affa7b957dd7fe123a75a708d0a455b1950da17cbe1ee9dd3bd2 bytes 365691
+236: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T09:11:37.7580503Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.409723ms)
+342: core (ubuntu-latest)	UNKNOWN STEP	2026-10-18T09:11:51.7514246Z ℹ tests 176
+588: core (macos-latest)	UNKNOWN STEP	2026-10-18T09:11:37.4709730Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.25025ms)
+694: core (macos-latest)	UNKNOWN STEP	2026-10-18T09:11:44.4752970Z ℹ tests 176
+937: desktop (ubuntu-22.04)	UNKNOWN STEP	2026-10-18T09:11:52.5007790Z PACKAGED_DESKTOP_SMOKE_PASS
+1258: core (windows-latest)	UNKNOWN STEP	2026-10-18T09:12:01.1419967Z ✔ Windows delete-pending retry is restricted to mkdir EPERM, not general permission errors (0.6092ms)
+1364: core (windows-latest)	UNKNOWN STEP	2026-10-18T09:12:31.1749902Z ℹ tests 176
+1591: desktop (macos-latest)	UNKNOWN STEP	2026-10-18T09:11:51.1454360Z PACKAGED_DESKTOP_SMOKE_PASS
+2336: desktop (windows-latest)	UNKNOWN STEP	2026-10-18T09:12:21.0233977Z PACKAGED_DESKTOP_SMOKE_PASS
+2807: browser	UNKNOWN STEP	2026-10-18T09:12:29.1970577Z UI_SMOKE_PASS
+
+["closed","2026-10-18T08:59:24Z",null]
+["reopened","2026-10-18T08:59:31Z",null]
+["merged","2026-11-17T16:52:37Z","33846d200080ad7e65809e6efaef0edb99b54f6c"]
+["closed","2026-11-17T16:52:37Z",null]

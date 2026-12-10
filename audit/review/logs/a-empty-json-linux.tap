@@ -1,0 +1,76 @@
+✔ fixture launcher reports safe build/execute failures and never treats timeout as success (54.290797ms)
+✔ fixture launcher timeout stops child and grandchild heartbeats (5163.196244ms)
+✔ fixture launcher abort stops child and grandchild heartbeats (220.407143ms)
+✔ Go build planner writes every original source and invokes one bounded multi-package build without retries (20.750447ms)
+✔ wire observations never consume a late old request for the next fixture (11.08896ms)
+✔ build timeout remains a build failure with the original bounded budget (104.829581ms)
+✔ fixture owner cleans live descendants after the direct parent exits successfully (223.659978ms)
+✔ bounded version probe timeout is failure rather than unavailable-tool skip (407.010155ms)
+✔ Windows hosted Go fixtures require pinned x64 toolchain setup; local discovery is unchanged (4.830727ms)
+✔ fixture receipt diagnostics retain only bounded allowlisted status fields (0.334601ms)
+✔ actual Windows cleanup function waits for both fake WinAPI receipts without expanding its deadline (49.41109ms)
+✔ Go probe and build share local offline toolchain settings (0.339243ms)
+✔ empty JSON fallback belongs only to the ephemeral literal export copy (11.316925ms)
+▶ ordinary JSON and empty-body controls match runtime bytes on loopback
+  ✔ POST json "" curl (11.064492ms)
+  ✔ POST json "" node (66.934151ms)
+  ✔ POST json "" python (77.169563ms)
+  ﹣ POST json "" go (0.403651ms) # go unavailable (version probe did not identify the tool)
+  ✔ PUT json undefined curl (12.459706ms)
+  ✔ PUT json undefined node (59.584035ms)
+  ✔ PUT json undefined python (42.280331ms)
+  ﹣ PUT json undefined go (0.261892ms) # go unavailable (version probe did not identify the tool)
+  ✔ PATCH json "" curl (10.923055ms)
+  ✔ PATCH json "" node (59.920726ms)
+  ✔ PATCH json "" python (42.898895ms)
+  ﹣ PATCH json "" go (0.179267ms) # go unavailable (version probe did not identify the tool)
+  ✔ DELETE json "" curl (9.592135ms)
+  ✔ DELETE json "" node (61.169721ms)
+  ✔ DELETE json "" python (40.172856ms)
+  ﹣ DELETE json "" go (0.162658ms) # go unavailable (version probe did not identify the tool)
+  ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" curl (8.208209ms)
+  ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" node (54.13849ms)
+  ✔ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" python (40.621453ms)
+  ﹣ POST json " {\"中文\":\"😀\", \"n\":9007199254740993,\"n\":2} \n" go (0.265962ms) # go unavailable (version probe did not identify the tool)
+  ✔ POST raw "" curl (7.539864ms)
+  ✔ POST raw "" node (56.957442ms)
+  ✔ POST raw "" python (37.631839ms)
+  ﹣ POST raw "" go (0.154554ms) # go unavailable (version probe did not identify the tool)
+  ✔ POST none "" curl (7.343774ms)
+  ✔ POST none "" node (54.115687ms)
+  ✔ POST none "" python (48.096767ms)
+  ﹣ POST none "" go (0.183631ms) # go unavailable (version probe did not identify the tool)
+  ✔ POST urlencoded "" curl (10.352621ms)
+  ✔ POST urlencoded "" node (69.154041ms)
+  ✔ POST urlencoded "" python (44.392166ms)
+  ﹣ POST urlencoded "" go (0.170553ms) # go unavailable (version probe did not identify the tool)
+✔ ordinary JSON and empty-body controls match runtime bytes on loopback (1018.176866ms)
+✖ HTTP export resolves inherited headers and empty environment text without side effects (3247.829188ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 38
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 8
+ℹ todo 0
+ℹ duration_ms 17118.44335
+
+✖ failing tests:
+
+test at tests/empty-json-export.test.mjs:285:1
+✖ HTTP export resolves inherited headers and empty environment text without side effects (3247.829188ms)
+  AssertionError [ERR_ASSERTION]: [{"stepId":"7bfc3533-7ae2-4d13-b183-8ebbcc1d310b","name":"步骤","startedAt":"2026-12-04T12:47:59.520Z","status":"failed","logs":[],"assertions":[],"subrequests":[],"extracted":{},"error":"脚本执行超时","scriptStage":"total-deadline","scriptDiagnostics":{"hostLifecycle":{"version":1,"spawnMs":1,"timerArmMs":1,"timerTargetMs":2001,"onlineMs":22,"timerFireMs":2001,"finishMs":2001,"terminateMs":2002,"exitMs":2097,"settleMs":2097,"exitCode":1,"finishReason":"total-deadline"},"lastWorkerStage":"starting","elapsedMs":2000},"request":{"id":"d0293932-01d4-471d-87e3-2f0723129a8c","name":"未命名接口","sourceOperationId":"","serviceId":"","serviceSnapshot":true,"parametersSnapshot":true,"authSnapshot":true,"sharedScriptsSnapshot":true,"inheritSharedScripts":true,"sharedBeforeScripts":[],"sharedAfterScripts":[],"inheritAuth":true,"inheritGlobalParameters":true,"httpVersion":"1.1","folder":"","description":"","importNotes":[],"statusId":"","attributes":{},"method":"POST","url":"http://127.0.0.1:43355/main","query":[],"queryAddEqual":true,"headers":[],"path":[],"cookies":[],"cookieEncoding":"raw","auth":{"type":"none"},"bodyType":"json","body":"{{empty}}","bodyDynamic":{},"form":[],"assertions":[],"extract":[],"before":[],"scriptDialect":"legacy","beforeScript":"pm.sendRequest(\"http://127.0.0.1:43355\" + \"/MUST_NOT_RUN-\" + \"before\", (error) => { if (error) throw error; });","afterScript":"pm.sendRequest(\"http://127.0.0.1:43355\" + \"/MUST_NOT_RUN-\" + \"after\", (error) => { if (error) throw error; });","after":[],"examples":[],"mockRules":[],"schema":{},"responses":[],"openapiOperation":{},"proxy":"","tls":{},"timeout":15000},"requestUnresolved":true}]
+  
+  'failed' !== 'passed'
+  
+      at TestContext.<anonymous> (file:///mnt/d/Workspace/local-api-workbench/tests/empty-json-export.test.mjs:362:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'passed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

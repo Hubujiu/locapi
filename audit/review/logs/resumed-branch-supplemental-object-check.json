@@ -1,0 +1,51 @@
+{
+  "oldPatch": "63246a3552cb414aff81df72645537725109881c",
+  "integratedPatch": "63246a3552cb414aff81df72645537725109881c",
+  "sameBlobs": {
+    "public/plan-control-editor.js": true,
+    "public/plan-view.js": false,
+    "public/step-editor.js": true,
+    "public/style.css": true,
+    "tests/helpers/plan-control-ui.mjs": true,
+    "tests/helpers/plan-structure-ui.mjs": false,
+    "tests/plan-control-editor.test.mjs": true
+  },
+  "blobs": {
+    "public/plan-control-editor.js": {
+      "f5826814bca47d62b4b7035a6f9ffeb94e5f1980": "0d4cb12cdbbb764b3e01ef14b2af307b5767bc65",
+      "90683f02c8ebfae7135ef35df75b359bbae29404": "0d4cb12cdbbb764b3e01ef14b2af307b5767bc65",
+      "2532d67136fbc89000ecaf079f826ed229600e86": "0d4cb12cdbbb764b3e01ef14b2af307b5767bc65"
+    },
+    "public/plan-view.js": {
+      "f5826814bca47d62b4b7035a6f9ffeb94e5f1980": "a348eff0945c077d7f4fe3896318f8b450665ffc",
+      "90683f02c8ebfae7135ef35df75b359bbae29404": "a348eff0945c077d7f4fe3896318f8b450665ffc",
+      "2532d67136fbc89000ecaf079f826ed229600e86": "f517f324015463f3d064e9d2a018d2992cb1735a"
+    },
+    "public/step-editor.js": {
+      "f5826814bca47d62b4b7035a6f9ffeb94e5f1980": "f0c44852a91b21c836adbb1b6c906bcba0565546",
+      "90683f02c8ebfae7135ef35df75b359bbae29404": "f0c44852a91b21c836adbb1b6c906bcba0565546",
+      "2532d67136fbc89000ecaf079f826ed229600e86": "f0c44852a91b21c836adbb1b6c906bcba0565546"
+    },
+    "public/style.css": {
+      "f5826814bca47d62b4b7035a6f9ffeb94e5f1980": "ab0170b757a1be5727e42c2553596b02dd83b071",
+      "90683f02c8ebfae7135ef35df75b359bbae29404": "ab0170b757a1be5727e42c2553596b02dd83b071",
+      "2532d67136fbc89000ecaf079f826ed229600e86": "ab0170b757a1be5727e42c2553596b02dd83b071"
+    },
+    "tests/helpers/plan-control-ui.mjs": {
+      "f5826814bca47d62b4b7035a6f9ffeb94e5f1980": "833925acdb93a7f657a569a5447b658403a7a986",
+      "90683f02c8ebfae7135ef35df75b359bbae29404": "833925acdb93a7f657a569a5447b658403a7a986",
+      "2532d67136fbc89000ecaf079f826ed229600e86": "833925acdb93a7f657a569a5447b658403a7a986"
+    },
+    "tests/helpers/plan-structure-ui.mjs": {
+      "f5826814bca47d62b4b7035a6f9ffeb94e5f1980": "5bf0e71b4618ca07a49938b7758c87d467cae050",
+      "90683f02c8ebfae7135ef35df75b359bbae29404": "5bf0e71b4618ca07a49938b7758c87d467cae050",
+      "2532d67136fbc89000ecaf079f826ed229600e86": "e2ad6537e40977e5906f72df803da9a79a18bd4f"
+    },
+    "tests/plan-control-editor.test.mjs": {
+      "f5826814bca47d62b4b7035a6f9ffeb94e5f1980": "ddb10d30ad1caa59fc67ef6f19835d2b27504af6",
+      "90683f02c8ebfae7135ef35df75b359bbae29404": "ddb10d30ad1caa59fc67ef6f19835d2b27504af6",
+      "2532d67136fbc89000ecaf079f826ed229600e86": "ddb10d30ad1caa59fc67ef6f19835d2b27504af6"
+    }
+  },
+  "242FixtureDiff": "diff --git a/tests/helpers/agent-register-login-fixture.mjs b/tests/helpers/agent-register-login-fixture.mjs\nindex 175a6f44..7c5ed050 100644\n--- a/tests/helpers/agent-register-login-fixture.mjs\n+++ b/tests/helpers/agent-register-login-fixture.mjs\n@@ -9,7 +9,7 @@ import { createApp } from \"../../src/server.mjs\";\n \n // Synthetic accounts only. Explicit stop prevents login after failed registration;\n // it cannot undo registration, or promise exactly-once remote business effects.\n-export async function registerLoginScenario(t, failRegistration) {\n+export async function registerLoginScenario(t, failRegistration, beforeRun) {\n   const root = await mkdtemp(path.join(tmpdir(), \"register-login-\"));\n   const app = await createApp({ root, port: 0 });\n   const seen = [];\n@@ -121,6 +121,7 @@ export async function registerLoginScenario(t, failRegistration) {\n       ],\n     },\n   });\n+  await beforeRun?.({ app, project, plan, seen });\n   const run = await call(\"localapi_run_plan\", {\n     projectId: project.id,\n     planId: plan.id,"
+}

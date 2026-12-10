@@ -1,0 +1,778 @@
+TAP version 13
+# Subtest: gRPC operation admission reserves IDs, rejects concurrent writes and half-close, waits callback AND drain
+ok 1 - gRPC operation admission reserves IDs, rejects concurrent writes and half-close, waits callback AND drain
+  ---
+  duration_ms: 28.6215
+  type: 'test'
+  ...
+# Subtest: pending store start is deduplicated and revoked before any client construction
+ok 2 - pending store start is deduplicated and revoked before any client construction
+  ---
+  duration_ms: 1.9422
+  type: 'test'
+  ...
+# Subtest: pending send project lookup cannot submit after owner revocation
+ok 3 - pending send project lookup cannot submit after owner revocation
+  ---
+  duration_ms: 4.0254
+  type: 'test'
+  ...
+# Subtest: gRPC pages are bounded and non-renewing; ledger never evicts and cancel works at capacity
+ok 4 - gRPC pages are bounded and non-renewing; ledger never evicts and cancel works at capacity
+  ---
+  duration_ms: 16.4175
+  type: 'test'
+  ...
+# Subtest: gRPC total deadline cannot be extended by reads or late sends
+ok 5 - gRPC total deadline cannot be extended by reads or late sends
+  ---
+  duration_ms: 2.0864
+  type: 'test'
+  ...
+# Subtest: gRPC definite quota refusal remains failed-before-submit with no client creation or replay
+ok 6 - gRPC definite quota refusal remains failed-before-submit with no client creation or replay
+  ---
+  duration_ms: 7.2512
+  type: 'test'
+  ...
+# Subtest: HTTP gRPC bidi reads a real challenge, sends once and deduplicates half-close without reconnect
+ok 7 - HTTP gRPC bidi reads a real challenge, sends once and deduplicates half-close without reconnect
+  ---
+  duration_ms: 789.9816
+  type: 'test'
+  ...
+# Subtest: HTTP gRPC DELETE revokes owner and drains terminal evidence before returning
+ok 8 - HTTP gRPC DELETE revokes owner and drains terminal evidence before returning
+  ---
+  duration_ms: 502.264
+  type: 'test'
+  ...
+# Subtest: HTTP gRPC authorization reduction cancels the live call without sending or restarting
+ok 9 - HTTP gRPC authorization reduction cancels the live call without sending or restarting
+  ---
+  duration_ms: 525.7568
+  type: 'test'
+  ...
+# Subtest: HTTP gRPC archive cancels only the revoked project and preserves another bidi stream
+ok 10 - HTTP gRPC archive cancels only the revoked project and preserves another bidi stream
+  ---
+  duration_ms: 782.2372
+  type: 'test'
+  ...
+# Subtest: HTTP MCP gRPC uses the existing five-slot owner pool and refuses non-bidi definitions
+ok 11 - HTTP MCP gRPC uses the existing five-slot owner pool and refuses non-bidi definitions
+  ---
+  duration_ms: 1332.7425
+  type: 'test'
+  ...
+# Subtest: HTTP gRPC uncertain persistence stays unknown and repeated cancel never retries storage or network
+ok 12 - HTTP gRPC uncertain persistence stays unknown and repeated cancel never retries storage or network
+  ---
+  duration_ms: 371.9869
+  type: 'test'
+  ...
+# Subtest: official stdio SDK without execute grant does not expose or execute interactive gRPC tools
+ok 13 - official stdio SDK without execute grant does not expose or execute interactive gRPC tools
+  ---
+  duration_ms: 1550.7969
+  type: 'test'
+  ...
+# Subtest: HTTP gRPC host shutdown cancels its stream and waits for the original save without replay
+ok 14 - HTTP gRPC host shutdown cancels its stream and waits for the original save without replay
+  ---
+  duration_ms: 520.6675
+  type: 'test'
+  ...
+# Subtest: stdio gRPC initialize gates trusted owner and startup project allowlist stays frozen
+ok 15 - stdio gRPC initialize gates trusted owner and startup project allowlist stays frozen
+  ---
+  duration_ms: 122.9578
+  type: 'test'
+  ...
+# Subtest: stdio gRPC eof cancels real call and waits for held evidence
+ok 16 - stdio gRPC eof cancels real call and waits for held evidence
+  ---
+  duration_ms: 48.1831
+  type: 'test'
+  ...
+# Subtest: stdio gRPC incomplete-eof cancels real call and waits for held evidence
+ok 17 - stdio gRPC incomplete-eof cancels real call and waits for held evidence
+  ---
+  duration_ms: 50.1396
+  type: 'test'
+  ...
+# Subtest: stdio gRPC stdin-error cancels real call and waits for held evidence
+ok 18 - stdio gRPC stdin-error cancels real call and waits for held evidence
+  ---
+  duration_ms: 62.92
+  type: 'test'
+  ...
+# Subtest: stdio gRPC stdin-close cancels real call and waits for held evidence
+ok 19 - stdio gRPC stdin-close cancels real call and waits for held evidence
+  ---
+  duration_ms: 46.875
+  type: 'test'
+  ...
+# Subtest: stdio gRPC stdout-error cancels real call and waits for held evidence
+ok 20 - stdio gRPC stdout-error cancels real call and waits for held evidence
+  ---
+  duration_ms: 47.9186
+  type: 'test'
+  ...
+# Subtest: stdio gRPC stdout-close cancels real call and waits for held evidence
+ok 21 - stdio gRPC stdout-close cancels real call and waits for held evidence
+  ---
+  duration_ms: 53.4641
+  type: 'test'
+  ...
+# Subtest: stdio gRPC stdout-write cancels real call and waits for held evidence
+ok 22 - stdio gRPC stdout-write cancels real call and waits for held evidence
+  ---
+  duration_ms: 56.0799
+  type: 'test'
+  ...
+# Subtest: stdio gRPC stdout-timeout cancels real call and waits for held evidence
+ok 23 - stdio gRPC stdout-timeout cancels real call and waits for held evidence
+  ---
+  duration_ms: 93.5123
+  type: 'test'
+  ...
+# Subtest: stdio gRPC input-budget cancels real call and waits for held evidence
+ok 24 - stdio gRPC input-budget cancels real call and waits for held evidence
+  ---
+  duration_ms: 56.9015
+  type: 'test'
+  ...
+# Subtest: stdio gRPC handler-budget cancels real call and waits for held evidence
+ok 25 - stdio gRPC handler-budget cancels real call and waits for held evidence
+  ---
+  duration_ms: 53.2269
+  type: 'test'
+  ...
+# Subtest: stdio gRPC output-budget cancels real call and waits for held evidence
+ok 26 - stdio gRPC output-budget cancels real call and waits for held evidence
+  ---
+  duration_ms: 46.4813
+  type: 'test'
+  ...
+# Subtest: stdio gRPC pending store start cannot construct transport after EOF
+ok 27 - stdio gRPC pending store start cannot construct transport after EOF
+  ---
+  duration_ms: 28.2513
+  type: 'test'
+  ...
+# Subtest: stdio gRPC reads cannot renew fixed deadline or admit a late send
+ok 28 - stdio gRPC reads cannot renew fixed deadline or admit a late send
+  ---
+  duration_ms: 60.7127
+  type: 'test'
+  ...
+# Subtest: stdio finite and bidi share five gRPC slots in both directions; close aborts finite and denies new work
+ok 29 - stdio finite and bidi share five gRPC slots in both directions; close aborts finite and denies new work
+  ---
+  duration_ms: 94.9467
+  type: 'test'
+  ...
+# Subtest: stdio gRPC shutdown freezes unknown send and late callbacks cannot rewrite evidence
+ok 30 - stdio gRPC shutdown freezes unknown send and late callbacks cannot rewrite evidence
+  ---
+  duration_ms: 37.2659
+  type: 'test'
+  ...
+# Subtest: stdio gRPC ledger is bounded at 200 and keeps duplicates queryable and cancellation available
+ok 31 - stdio gRPC ledger is bounded at 200 and keeps duplicates queryable and cancellation available
+  ---
+  duration_ms: 56.9365
+  type: 'test'
+  ...
+# Subtest: stdio gRPC request admission respects 100-message and exact one-MiB JSON limits
+ok 32 - stdio gRPC request admission respects 100-message and exact one-MiB JSON limits
+  ---
+  duration_ms: 152.4375
+  type: 'test'
+  ...
+# Subtest: stdio gRPC retains fifty failed evidence slots and shutdown cannot retry persistence
+ok 33 - stdio gRPC retains fifty failed evidence slots and shutdown cannot retry persistence
+  ---
+  duration_ms: 652.8311
+  type: 'test'
+  ...
+# Subtest: stdio finite executor close before transport microtask opens no call, including before serve
+ok 34 - stdio finite executor close before transport microtask opens no call, including before serve
+  ---
+  duration_ms: 21.3425
+  type: 'test'
+  ...
+# Subtest: stdio finite executor releases exactly its slot on malformed input, completion and abort
+ok 35 - stdio finite executor releases exactly its slot on malformed input, completion and abort
+  ---
+  duration_ms: 176.3129
+  type: 'test'
+  ...
+# Subtest: stdio pending gRPC send lookup cannot submit after EOF revocation
+ok 36 - stdio pending gRPC send lookup cannot submit after EOF revocation
+  ---
+  duration_ms: 30.3626
+  type: 'test'
+  ...
+# Subtest: stdio gRPC owner is withheld until successful initialization response write completes
+ok 37 - stdio gRPC owner is withheld until successful initialization response write completes
+  ---
+  duration_ms: 12.6585
+  type: 'test'
+  ...
+# Subtest: stdio EOF simultaneously closes real WebSocket, bidi and finite RPC and drains both held records
+ok 38 - stdio EOF simultaneously closes real WebSocket, bidi and finite RPC and drains both held records
+  ---
+  duration_ms: 85.963
+  type: 'test'
+  ...
+# Subtest: official stdio SDK bidi challenge sends once and half-closes once with persisted terminal evidence
+ok 39 - official stdio SDK bidi challenge sends once and half-closes once with persisted terminal evidence
+  ---
+  duration_ms: 3346.6701
+  type: 'test'
+  ...
+# Subtest: stdio gRPC EOF cancels peer and persists before child exits
+ok 40 - stdio gRPC EOF cancels peer and persists before child exits
+  ---
+  duration_ms: 1892.7738
+  type: 'test'
+  ...
+# Subtest: stdio gRPC advertisement requires both startup grants
+ok 41 - stdio gRPC advertisement requires both startup grants
+  ---
+  duration_ms: 3387.7477
+  type: 'test'
+  ...
+# Subtest: two stdio processes keep separate five-slot gRPC pools and operation identities
+ok 42 - two stdio processes keep separate five-slot gRPC pools and operation identities
+  ---
+  duration_ms: 3320.8013
+  type: 'test'
+  ...
+# Subtest: canonical stdio finite gRPC plan shares all five interactive slots through entrypoint
+ok 43 - canonical stdio finite gRPC plan shares all five interactive slots through entrypoint
+  ---
+  duration_ms: 1993.4348
+  type: 'test'
+  ...
+# Subtest: official stdio SDK keeps one challenge socket, deduplicates and EOF persists terminal history
+ok 44 - official stdio SDK keeps one challenge socket, deduplicates and EOF persists terminal history
+  ---
+  duration_ms: 3474.7423
+  type: 'test'
+  ...
+# Subtest: stdio exposes TCP only with both startup grants
+ok 45 - stdio exposes TCP only with both startup grants
+  ---
+  duration_ms: 4738.0334
+  type: 'test'
+  ...
+# Subtest: two stdio processes have separate five-slot pools and cannot read each other's operations
+ok 46 - two stdio processes have separate five-slot pools and cannot read each other's operations
+  ---
+  duration_ms: 3222.9689
+  type: 'test'
+  ...
+# Subtest: HTTP token rotation and permission reduction do not revoke independent stdio startup grants
+ok 47 - HTTP token rotation and permission reduction do not revoke independent stdio startup grants
+  ---
+  duration_ms: 1520.713
+  type: 'test'
+  ...
+# Subtest: stdio WebSocket owner requires completed initialize; startup allowlist cannot expand or be forged
+ok 48 - stdio WebSocket owner requires completed initialize; startup allowlist cannot expand or be forged
+  ---
+  duration_ms: 76.8773
+  type: 'test'
+  ...
+# Subtest: stdio eof synchronously revokes and waits for socket persistence
+ok 49 - stdio eof synchronously revokes and waits for socket persistence
+  ---
+  duration_ms: 34.5507
+  type: 'test'
+  ...
+# Subtest: stdio incomplete-eof synchronously revokes and waits for socket persistence
+ok 50 - stdio incomplete-eof synchronously revokes and waits for socket persistence
+  ---
+  duration_ms: 32.6927
+  type: 'test'
+  ...
+# Subtest: stdio stdin-error synchronously revokes and waits for socket persistence
+ok 51 - stdio stdin-error synchronously revokes and waits for socket persistence
+  ---
+  duration_ms: 32.4967
+  type: 'test'
+  ...
+# Subtest: stdio stdin-close synchronously revokes and waits for socket persistence
+ok 52 - stdio stdin-close synchronously revokes and waits for socket persistence
+  ---
+  duration_ms: 31.8532
+  type: 'test'
+  ...
+# Subtest: stdio stdout-error synchronously revokes and waits for socket persistence
+ok 53 - stdio stdout-error synchronously revokes and waits for socket persistence
+  ---
+  duration_ms: 33.1183
+  type: 'test'
+  ...
+# Subtest: stdio stdout-close synchronously revokes and waits for socket persistence
+ok 54 - stdio stdout-close synchronously revokes and waits for socket persistence
+  ---
+  duration_ms: 32.888
+  type: 'test'
+  ...
+# Subtest: stdio stdout-write-error synchronously revokes and waits for socket persistence
+ok 55 - stdio stdout-write-error synchronously revokes and waits for socket persistence
+  ---
+  duration_ms: 30.4457
+  type: 'test'
+  ...
+# Subtest: stdio stdout-timeout synchronously revokes and waits for socket persistence
+ok 56 - stdio stdout-timeout synchronously revokes and waits for socket persistence
+  ---
+  duration_ms: 61.6662
+  type: 'test'
+  ...
+# Subtest: stdio EOF while project lookup is pending prevents late start admission
+ok 57 - stdio EOF while project lookup is pending prevents late start admission
+  ---
+  duration_ms: 19.8453
+  type: 'test'
+  ...
+# Subtest: stdio EOF freezes submitted send as unknown and ignores late success callback
+ok 58 - stdio EOF freezes submitted send as unknown and ignores late success callback
+  ---
+  duration_ms: 23.4479
+  type: 'test'
+  ...
+# Subtest: stdio send validates one-MiB bound before submission and pages remain bounded
+ok 59 - stdio send validates one-MiB bound before submission and pages remain bounded
+  ---
+  duration_ms: 55.5779
+  type: 'test'
+  ...
+# Subtest: stdio initialized owner is not exposed until initialization response write completes
+ok 60 - stdio initialized owner is not exposed until initialization response write completes
+  ---
+  duration_ms: 12.031
+  type: 'test'
+  ...
+# Subtest: stdio cumulative eight-MiB budget rejects before a ninth write
+ok 61 - stdio cumulative eight-MiB budget rejects before a ninth write
+  ---
+  duration_ms: 180.9791
+  type: 'test'
+  ...
+# Subtest: stdio operation ledger caps at 200 without evicting replay protection or blocking stop
+ok 62 - stdio operation ledger caps at 200 without evicting replay protection or blocking stop
+  ---
+  duration_ms: 1307.0483
+  type: 'test'
+  ...
+# Subtest: stdio input-budget fatally revokes existing socket and drains evidence
+ok 63 - stdio input-budget fatally revokes existing socket and drains evidence
+  ---
+  duration_ms: 40.6533
+  type: 'test'
+  ...
+# Subtest: stdio handler-budget fatally revokes existing socket and drains evidence
+ok 64 - stdio handler-budget fatally revokes existing socket and drains evidence
+  ---
+  duration_ms: 40.577
+  type: 'test'
+  ...
+# Subtest: stdio output-queue-budget fatally revokes existing socket and drains evidence
+ok 65 - stdio output-queue-budget fatally revokes existing socket and drains evidence
+  ---
+  duration_ms: 40.9855
+  type: 'test'
+  ...
+# Subtest: stdio EOF drains a failed persistence attempt without claiming recordSaved
+ok 66 - stdio EOF drains a failed persistence attempt without claiming recordSaved
+  ---
+  duration_ms: 14.8424
+  type: 'test'
+  ...
+# Subtest: official stdio SDK keeps one challenge socket, deduplicates and EOF persists terminal history
+ok 67 - official stdio SDK keeps one challenge socket, deduplicates and EOF persists terminal history
+  ---
+  duration_ms: 1883.9543
+  type: 'test'
+  ...
+# Subtest: stdio exposes WebSocket only with both startup grants
+ok 68 - stdio exposes WebSocket only with both startup grants
+  ---
+  duration_ms: 5256.3042
+  type: 'test'
+  ...
+# Subtest: two stdio processes have separate five-slot pools and cannot read each other's operations
+ok 69 - two stdio processes have separate five-slot pools and cannot read each other's operations
+  ---
+  duration_ms: 3039.2771
+  type: 'test'
+  ...
+# Subtest: HTTP token rotation and permission reduction do not revoke independent stdio startup grants
+ok 70 - HTTP token rotation and permission reduction do not revoke independent stdio startup grants
+  ---
+  duration_ms: 1742.9231
+  type: 'test'
+  ...
+# Subtest: TCP utf8 evidence is stream data, not message frames
+ok 71 - TCP utf8 evidence is stream data, not message frames
+  ---
+  duration_ms: 85.3435
+  type: 'test'
+  ...
+# Subtest: TCP hex evidence is stream data, not message frames
+ok 72 - TCP hex evidence is stream data, not message frames
+  ---
+  duration_ms: 68.9349
+  type: 'test'
+  ...
+# Subtest: TCP base64 evidence is stream data, not message frames
+ok 73 - TCP base64 evidence is stream data, not message frames
+  ---
+  duration_ms: 67.3059
+  type: 'test'
+  ...
+# Subtest: TCP adapter isolates session and operation types while sharing owner identity and idempotency
+ok 74 - TCP adapter isolates session and operation types while sharing owner identity and idempotency
+  ---
+  duration_ms: 18.8526
+  type: 'test'
+  ...
+# Subtest: TCP and WebSocket cannot split the shared 200-operation ledger or evict old deduplication
+ok 75 - TCP and WebSocket cannot split the shared 200-operation ledger or evict old deduplication
+  ---
+  duration_ms: 17.3353
+  type: 'test'
+  ...
+# Subtest: TCP delayed project read cannot admit a socket after ownership revocation
+ok 76 - TCP delayed project read cannot admit a socket after ownership revocation
+  ---
+  duration_ms: 3.1242
+  type: 'test'
+  ...
+# Subtest: TCP keeps frozen definitions and freezes unknown send evidence against late callbacks
+ok 77 - TCP keeps frozen definitions and freezes unknown send evidence against late callbacks
+  ---
+  duration_ms: 11.71
+  type: 'test'
+  ...
+# Subtest: TCP retains one-MiB sends, eight-MiB cumulative data and bounded pages
+ok 78 - TCP retains one-MiB sends, eight-MiB cumulative data and bounded pages
+  ---
+  duration_ms: 66.3485
+  type: 'test'
+  ...
+# Subtest: TCP rejects saved unsupported fields and mismatched definition protocol before connection
+ok 79 - TCP rejects saved unsupported fields and mismatched definition protocol before connection
+  ---
+  duration_ms: 3.9973
+  type: 'test'
+  ...
+# Subtest: TCP delayed send rechecks revoked owner before socket write
+ok 80 - TCP delayed send rechecks revoked owner before socket write
+  ---
+  duration_ms: 11.3698
+  type: 'test'
+  ...
+# Subtest: TCP adapter cannot consume WebSocket-owned session or operation identities
+ok 81 - TCP adapter cannot consume WebSocket-owned session or operation identities
+  ---
+  duration_ms: 20.5638
+  type: 'test'
+  ...
+# Subtest: TCP saved initial message remains frozen metadata and is not automatically transmitted
+ok 82 - TCP saved initial message remains frozen metadata and is not automatically transmitted
+  ---
+  duration_ms: 29.6493
+  type: 'test'
+  ...
+# Subtest: TCP and WebSocket share fifty retained slots and cannot discard unsaved terminal evidence
+ok 83 - TCP and WebSocket share fifty retained slots and cannot discard unsaved terminal evidence
+  ---
+  duration_ms: 327.917
+  type: 'test'
+  ...
+# Subtest: TCP event history retains two hundred entries and reports dropped and truncated pages
+ok 84 - TCP event history retains two hundred entries and reports dropped and truncated pages
+  ---
+  duration_ms: 13.3392
+  type: 'test'
+  ...
+# Subtest: HTTP tcp adapters advertise only with service and both grants
+ok 85 - HTTP tcp adapters advertise only with service and both grants
+  ---
+  duration_ms: 5.8167
+  type: 'test'
+  ...
+# Subtest: HTTP tcp adapters pass only host ownership and validated exact arguments
+ok 86 - HTTP tcp adapters pass only host ownership and validated exact arguments
+  ---
+  duration_ms: 1.4961
+  type: 'test'
+  ...
+# Subtest: HTTP tcp adapters reject stateless, foreign project, missing and forged arguments without service calls
+ok 87 - HTTP tcp adapters reject stateless, foreign project, missing and forged arguments without service calls
+  ---
+  duration_ms: 3.3654
+  type: 'test'
+  ...
+# Subtest: HTTP tcp read pagination is explicitly bounded and never substituted for renew
+ok 88 - HTTP tcp read pagination is explicitly bounded and never substituted for renew
+  ---
+  duration_ms: 0.9289
+  type: 'test'
+  ...
+# Subtest: TCP start/send failed or unknown receipts remain visible as MCP errors, while operation queries are successful reads
+ok 89 - TCP start/send failed or unknown receipts remain visible as MCP errors, while operation queries are successful reads
+  ---
+  duration_ms: 1.356
+  type: 'test'
+  ...
+# Subtest: official HTTP SDK preserves same-socket challenge, deduplicates operations and DELETE drains owned evidence
+ok 90 - official HTTP SDK preserves same-socket challenge, deduplicates operations and DELETE drains owned evidence
+  ---
+  duration_ms: 711.3888
+  type: 'test'
+  ...
+# Subtest: HTTP MCP authorization reduction closes real TCP and persists terminal evidence without resend
+ok 91 - HTTP MCP authorization reduction closes real TCP and persists terminal evidence without resend
+  ---
+  duration_ms: 533.773
+  type: 'test'
+  ...
+# Subtest: HTTP MCP TCP and owner interactive WebSockets share the existing five-connection quota
+ok 92 - HTTP MCP TCP and owner interactive WebSockets share the existing five-connection quota
+  ---
+  duration_ms: 1203.923
+  type: 'test'
+  ...
+# Subtest: archiving one project drains only its MCP sockets and preserves another project's live session
+ok 93 - archiving one project drains only its MCP sockets and preserves another project's live session
+  ---
+  duration_ms: 778.3879
+  type: 'test'
+  ...
+# Subtest: closing physical HTTP connections preserves logical MCP socket ownership and operation deduplication
+ok 94 - closing physical HTTP connections preserves logical MCP socket ownership and operation deduplication
+  ---
+  duration_ms: 464.1305
+  type: 'test'
+  ...
+# Subtest: host server close terminates a real MCP TCP and drains evidence before its callback
+ok 95 - host server close terminates a real MCP TCP and drains evidence before its callback
+  ---
+  duration_ms: 452.7948
+  type: 'test'
+  ...
+# Subtest: unarchive needs a fresh grant; the same logical HTTP session gets a new owner without reviving old sockets
+ok 96 - unarchive needs a fresh grant; the same logical HTTP session gets a new owner without reviving old sockets
+  ---
+  duration_ms: 807.7574
+  type: 'test'
+  ...
+# Subtest: TCP freezes session variables and terminal evidence survives backup/restart without reconnect
+ok 97 - TCP freezes session variables and terminal evidence survives backup/restart without reconnect
+  ---
+  duration_ms: 860.499
+  type: 'test'
+  ...
+# Subtest: TCP rejects unsupported saved definition fields before creating any socket
+ok 98 - TCP rejects unsupported saved definition fields before creating any socket
+  ---
+  duration_ms: 637.2383
+  type: 'test'
+  ...
+# Subtest: HTTP owner identities survive request completion, revoke synchronously and drain
+ok 99 - HTTP owner identities survive request completion, revoke synchronously and drain
+  ---
+  duration_ms: 3.5713
+  type: 'test'
+  ...
+# Subtest: idle HTTP owners actively expire without another request; close disposes only once
+ok 100 - idle HTTP owners actively expire without another request; close disposes only once
+  ---
+  duration_ms: 60.7008
+  type: 'test'
+  ...
+# Subtest: send observers distinguish pre-submit rejection, local write and unknown terminal outcome
+ok 101 - send observers distinguish pre-submit rejection, local write and unknown terminal outcome
+  ---
+  duration_ms: 2.4625
+  type: 'test'
+  ...
+# Subtest: synchronous transport throw is unknown, closes and never retries
+ok 102 - synchronous transport throw is unknown, closes and never retries
+  ---
+  duration_ms: 0.6811
+  type: 'test'
+  ...
+# Subtest: transport callback error is unknown once and late success cannot mutate final evidence
+ok 103 - transport callback error is unknown once and late success cannot mutate final evidence
+  ---
+  duration_ms: 0.6147
+  type: 'test'
+  ...
+# Subtest: send observers preserve exact one-MiB payload and eight-MiB cumulative budgets
+ok 104 - send observers preserve exact one-MiB payload and eight-MiB cumulative budgets
+  ---
+  duration_ms: 32.906
+  type: 'test'
+  ...
+# Subtest: HTTP WebSocket service binds owner/project/epoch and deduplicates real challenge-response
+ok 105 - HTTP WebSocket service binds owner/project/epoch and deduplicates real challenge-response
+  ---
+  duration_ms: 59.6845
+  type: 'test'
+  ...
+# Subtest: pending start reserves operation before store read and disposal prevents late network admission
+ok 106 - pending start reserves operation before store read and disposal prevents late network admission
+  ---
+  duration_ms: 5.2703
+  type: 'test'
+  ...
+# Subtest: unconfirmed send rejects concurrency; terminal unknown and late callback never replay
+ok 107 - unconfirmed send rejects concurrency; terminal unknown and late callback never replay
+  ---
+  duration_ms: 12.0989
+  type: 'test'
+  ...
+# Subtest: explicit lease renewal is bounded; reads do not renew and expired sockets cannot revive
+ok 108 - explicit lease renewal is bounded; reads do not renew and expired sockets cannot revive
+  ---
+  duration_ms: 16.4347
+  type: 'test'
+  ...
+# Subtest: renew cannot extend the fifteen-minute absolute bound and event pages stay bounded
+ok 109 - renew cannot extend the fifteen-minute absolute bound and event pages stay bounded
+  ---
+  duration_ms: 20.0354
+  type: 'test'
+  ...
+# Subtest: short lease physically closes without polling or another tool call
+ok 110 - short lease physically closes without polling or another tool call
+  ---
+  duration_ms: 88.3392
+  type: 'test'
+  ...
+# Subtest: MCP and owner connections consume the same five-slot pool; full ledger never evicts replay protection
+ok 111 - MCP and owner connections consume the same five-slot pool; full ledger never evicts replay protection
+  ---
+  duration_ms: 29.5714
+  type: 'test'
+  ...
+# Subtest: stop and ownership disposal drain pending evidence without claiming storage success or resending
+ok 112 - stop and ownership disposal drain pending evidence without claiming storage success or resending
+  ---
+  duration_ms: 29.6854
+  type: 'test'
+  ...
+# Subtest: project revocation drains matching evidence and pending start without closing another project
+ok 113 - project revocation drains matching evidence and pending start without closing another project
+  ---
+  duration_ms: 38.7103
+  type: 'test'
+  ...
+# Subtest: unknown definitions, script behavior, gRPC and temporary targets make no connections
+ok 114 - unknown definitions, script behavior, gRPC and temporary targets make no connections
+  ---
+  duration_ms: 2.6387
+  type: 'test'
+  ...
+# Subtest: malformed, oversized and non-text messages are rejected before ledger or network submission
+ok 115 - malformed, oversized and non-text messages are rejected before ledger or network submission
+  ---
+  duration_ms: 28.2127
+  type: 'test'
+  ...
+# Subtest: project revocation skips discarded saved history and still closes and drains live connections
+ok 116 - project revocation skips discarded saved history and still closes and drains live connections
+  ---
+  duration_ms: 20.655
+  type: 'test'
+  ...
+# Subtest: HTTP websocket adapters advertise only with service and both grants
+ok 117 - HTTP websocket adapters advertise only with service and both grants
+  ---
+  duration_ms: 6.5524
+  type: 'test'
+  ...
+# Subtest: HTTP websocket adapters pass only host ownership and validated exact arguments
+ok 118 - HTTP websocket adapters pass only host ownership and validated exact arguments
+  ---
+  duration_ms: 1.5053
+  type: 'test'
+  ...
+# Subtest: HTTP websocket adapters reject stateless, foreign project, missing and forged arguments without service calls
+ok 119 - HTTP websocket adapters reject stateless, foreign project, missing and forged arguments without service calls
+  ---
+  duration_ms: 3.0829
+  type: 'test'
+  ...
+# Subtest: HTTP websocket read pagination is explicitly bounded and never substituted for renew
+ok 120 - HTTP websocket read pagination is explicitly bounded and never substituted for renew
+  ---
+  duration_ms: 0.9062
+  type: 'test'
+  ...
+# Subtest: WebSocket start/send failed or unknown receipts remain visible as MCP errors, while operation queries are successful reads
+ok 121 - WebSocket start/send failed or unknown receipts remain visible as MCP errors, while operation queries are successful reads
+  ---
+  duration_ms: 1.2832
+  type: 'test'
+  ...
+# Subtest: official HTTP SDK preserves same-socket challenge, deduplicates operations and DELETE drains owned evidence
+ok 122 - official HTTP SDK preserves same-socket challenge, deduplicates operations and DELETE drains owned evidence
+  ---
+  duration_ms: 678.3445
+  type: 'test'
+  ...
+# Subtest: HTTP MCP authorization reduction closes real WebSocket and persists terminal evidence without resend
+ok 123 - HTTP MCP authorization reduction closes real WebSocket and persists terminal evidence without resend
+  ---
+  duration_ms: 559.3622
+  type: 'test'
+  ...
+# Subtest: HTTP MCP and owner interactive WebSockets share the existing five-connection quota
+ok 124 - HTTP MCP and owner interactive WebSockets share the existing five-connection quota
+  ---
+  duration_ms: 1191.5993
+  type: 'test'
+  ...
+# Subtest: archiving one project drains only its MCP sockets and preserves another project's live session
+ok 125 - archiving one project drains only its MCP sockets and preserves another project's live session
+  ---
+  duration_ms: 804.8551
+  type: 'test'
+  ...
+# Subtest: closing physical HTTP connections preserves logical MCP socket ownership and operation deduplication
+ok 126 - closing physical HTTP connections preserves logical MCP socket ownership and operation deduplication
+  ---
+  duration_ms: 447.8322
+  type: 'test'
+  ...
+# Subtest: host server close terminates a real MCP WebSocket and drains evidence before its callback
+ok 127 - host server close terminates a real MCP WebSocket and drains evidence before its callback
+  ---
+  duration_ms: 487.6715
+  type: 'test'
+  ...
+# Subtest: unarchive needs a fresh grant; the same logical HTTP session gets a new owner without reviving old sockets
+ok 128 - unarchive needs a fresh grant; the same logical HTTP session gets a new owner without reviving old sockets
+  ---
+  duration_ms: 827.2458
+  type: 'test'
+  ...
+1..128
+# tests 128
+# suites 0
+# pass 128
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15665.4132

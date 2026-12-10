@@ -1,0 +1,1450 @@
+{
+  "pull264": {
+    "number": 264,
+    "state": "closed",
+    "merged": true,
+    "merged_at": "2026-11-17T16:52:35Z",
+    "merge_commit_sha": "f59b11ac3dc96c567db155dd871ef08ba445937c"
+  },
+  "base": "main",
+  "headRef": "review/consolidate-main-20261117",
+  "originalMainFiles": [
+    "README.md"
+  ],
+  "integration": "59463aa2dea720f1b817cf69720d4a0e76992002 88b283f35cc45641ad89c0c04cece0f99ffcc748 2532d67136fbc89000ecaf079f826ed229600e86 40aa7dd26fc3f124370464efcdb4d2d4ec2950d0 ccea109c6225a1ebf2dcc72f2bd76670ebd982e1 75c88ae0d345b64837abb6637efac7e775adb472",
+  "reportCommit": "f0f4bed9df5028fcee20c6cc94360678bf7bb560 59463aa2dea720f1b817cf69720d4a0e76992002",
+  "reportChanges": [
+    "README.md",
+    "docs/CURL-EMPTY-MULTIPART.md",
+    "docs/branch-audit-2026-11-17.md",
+    "docs/branch-audit-2026-11-17/branches.json",
+    "docs/branch-audit-2026-11-17/evidence/acceptance-boundaries.txt",
+    "docs/branch-audit-2026-11-17/evidence/consolidation-targeted.txt",
+    "docs/branch-audit-2026-11-17/evidence/empty-json-green.txt",
+    "docs/branch-audit-2026-11-17/evidence/empty-json-red.txt",
+    "docs/branch-audit-2026-11-17/evidence/empty-multipart-green.txt",
+    "docs/branch-audit-2026-11-17/evidence/empty-multipart-red.txt",
+    "docs/branch-audit-2026-11-17/evidence/integrated-check.txt",
+    "docs/branch-audit-2026-11-17/evidence/integrated-format.txt",
+    "docs/branch-audit-2026-11-17/evidence/live-plan-green.txt",
+    "docs/branch-audit-2026-11-17/evidence/native-protocol-targeted.tap",
+    "docs/branch-audit-2026-11-17/evidence/portable-scan-green.txt",
+    "docs/branch-audit-2026-11-17/evidence/portable-scan-red.txt",
+    "docs/branch-audit-2026-11-17/evidence/storage-sdk-regression-final.tap",
+    "src/core.mjs"
+  ],
+  "snapshotDate": "2026-11-17T13:57:22.679Z",
+  "branches": 336,
+  "alreadyAncestors": 236,
+  "decisions": {
+    "提交历史已纳入": 236,
+    "补丁等价已纳入": 13,
+    "语义已整合或由后续实现替代": 76,
+    "隔离保留，不并入主线": 5,
+    "旧文档已被替代": 1,
+    "本轮补回遗漏回归和历史": 1,
+    "旧实现已被准备层替代": 1,
+    "本轮补回遗漏功能和历史": 2,
+    "业务已整合，本轮补回SDK回归": 1
+  },
+  "selectedBranches": {
+    "128": [
+      {
+        "name": "fix/empty-multipart-curl-20261105",
+        "head": "40aa7dd26fc3f124370464efcdb4d2d4ec2950d0",
+        "inIntegration": true
+      }
+    ],
+    "129": [
+      {
+        "name": "fix/empty-json-export-20261105",
+        "head": "ccea109c6225a1ebf2dcc72f2bd76670ebd982e1",
+        "inIntegration": true
+      }
+    ],
+    "106": [
+      {
+        "name": "feat/live-plan-references",
+        "head": "75c88ae0d345b64837abb6637efac7e775adb472",
+        "inIntegration": true
+      }
+    ]
+  },
+  "runs": {
+    "44092428921": {
+      "head": "2532d67136fbc89000ecaf079f826ed229600e86",
+      "attempt": 1,
+      "status": "success",
+      "counts": {
+        "success": 46
+      },
+      "jobs": {
+        "134070945587": [
+          "desktop (ubuntu-22.04)",
+          "success"
+        ],
+        "134070946023": [
+          "desktop (windows-latest)",
+          "success"
+        ],
+        "134070946201": [
+          "core (windows-latest, shard 12/12)",
+          "success"
+        ],
+        "134070946209": [
+          "core (windows-latest, shard 9/12)",
+          "success"
+        ],
+        "134070946227": [
+          "quickjs-reproducible",
+          "success"
+        ],
+        "134070946249": [
+          "database-integration",
+          "success"
+        ],
+        "134070946254": [
+          "desktop (macos-latest)",
+          "success"
+        ],
+        "134070946270": [
+          "core (windows-latest, shard 11/12)",
+          "success"
+        ],
+        "134070946277": [
+          "core (macos-latest, shard 12/12)",
+          "success"
+        ],
+        "134070946282": [
+          "source-format",
+          "success"
+        ],
+        "134070946294": [
+          "core (macos-latest, shard 8/12)",
+          "success"
+        ],
+        "134070946295": [
+          "core (macos-latest, shard 4/12)",
+          "success"
+        ],
+        "134070946317": [
+          "core (windows-latest, shard 4/12)",
+          "success"
+        ],
+        "134070946326": [
+          "core (macos-latest, shard 3/12)",
+          "success"
+        ],
+        "134070946336": [
+          "core (windows-latest, shard 10/12)",
+          "success"
+        ],
+        "134070946358": [
+          "core (windows-latest, shard 3/12)",
+          "success"
+        ],
+        "134070946361": [
+          "core (windows-latest, shard 7/12)",
+          "success"
+        ],
+        "134070946370": [
+          "core (macos-latest, shard 6/12)",
+          "success"
+        ],
+        "134070946381": [
+          "core (macos-latest, shard 2/12)",
+          "success"
+        ],
+        "134070946384": [
+          "core (macos-latest, shard 7/12)",
+          "success"
+        ],
+        "134070946402": [
+          "core (windows-latest, shard 8/12)",
+          "success"
+        ],
+        "134070946421": [
+          "core (macos-latest, shard 1/12)",
+          "success"
+        ],
+        "134070946424": [
+          "core (macos-latest, shard 11/12)",
+          "success"
+        ],
+        "134070946425": [
+          "browser",
+          "success"
+        ],
+        "134070946444": [
+          "core (windows-latest, shard 6/12)",
+          "success"
+        ],
+        "134070946485": [
+          "core (windows-latest, shard 5/12)",
+          "success"
+        ],
+        "134070946492": [
+          "core (macos-latest, shard 9/12)",
+          "success"
+        ],
+        "134070946554": [
+          "core (ubuntu-latest, shard 3/12)",
+          "success"
+        ],
+        "134070946577": [
+          "core (macos-latest, shard 10/12)",
+          "success"
+        ],
+        "134070946587": [
+          "core (macos-latest, shard 5/12)",
+          "success"
+        ],
+        "134070946626": [
+          "core (windows-latest, shard 2/12)",
+          "success"
+        ],
+        "134070946664": [
+          "core (ubuntu-latest, shard 10/12)",
+          "success"
+        ],
+        "134070946666": [
+          "core (ubuntu-latest, shard 5/12)",
+          "success"
+        ],
+        "134070946686": [
+          "core (ubuntu-latest, shard 4/12)",
+          "success"
+        ],
+        "134070946687": [
+          "core (ubuntu-latest, shard 7/12)",
+          "success"
+        ],
+        "134070946706": [
+          "core (ubuntu-latest, shard 1/12)",
+          "success"
+        ],
+        "134070946740": [
+          "core (ubuntu-latest, shard 8/12)",
+          "success"
+        ],
+        "134070946756": [
+          "core (ubuntu-latest, shard 2/12)",
+          "success"
+        ],
+        "134070946823": [
+          "core (ubuntu-latest, shard 12/12)",
+          "success"
+        ],
+        "134070946830": [
+          "core (ubuntu-latest, shard 6/12)",
+          "success"
+        ],
+        "134070946836": [
+          "core (windows-latest, shard 1/12)",
+          "success"
+        ],
+        "134070946937": [
+          "core (ubuntu-latest, shard 11/12)",
+          "success"
+        ],
+        "134070946981": [
+          "core (ubuntu-latest, shard 9/12)",
+          "success"
+        ],
+        "134084826739": [
+          "downloaded portable (windows-latest)",
+          "success"
+        ],
+        "134084826827": [
+          "downloaded portable (ubuntu-22.04)",
+          "success"
+        ],
+        "134084826878": [
+          "downloaded portable (macos-latest)",
+          "success"
+        ]
+      }
+    },
+    "44104118453": {
+      "head": "f0f4bed9df5028fcee20c6cc94360678bf7bb560",
+      "attempt": 1,
+      "status": "failure",
+      "counts": {
+        "success": 44,
+        "failure": 3
+      },
+      "jobs": {
+        "134111716466": [
+          "source-format",
+          "success"
+        ],
+        "134111717038": [
+          "database-integration",
+          "success"
+        ],
+        "134111717043": [
+          "desktop (windows-latest)",
+          "success"
+        ],
+        "134111717064": [
+          "quickjs-reproducible",
+          "success"
+        ],
+        "134111717093": [
+          "desktop (macos-latest)",
+          "success"
+        ],
+        "134111717116": [
+          "browser",
+          "success"
+        ],
+        "134111717158": [
+          "desktop (ubuntu-22.04)",
+          "success"
+        ],
+        "134111717474": [
+          "core (ubuntu-latest, shard 9/12)",
+          "success"
+        ],
+        "134111717531": [
+          "core (ubuntu-latest, shard 11/12)",
+          "success"
+        ],
+        "134111717560": [
+          "core (ubuntu-latest, shard 3/12)",
+          "success"
+        ],
+        "134111717577": [
+          "core (ubuntu-latest, shard 2/12)",
+          "success"
+        ],
+        "134111717588": [
+          "core (ubuntu-latest, shard 5/12)",
+          "success"
+        ],
+        "134111717614": [
+          "core (ubuntu-latest, shard 10/12)",
+          "success"
+        ],
+        "134111717616": [
+          "core (ubuntu-latest, shard 1/12)",
+          "success"
+        ],
+        "134111717617": [
+          "core (ubuntu-latest, shard 8/12)",
+          "success"
+        ],
+        "134111717641": [
+          "core (windows-latest, shard 3/12)",
+          "success"
+        ],
+        "134111717649": [
+          "core (windows-latest, shard 12/12)",
+          "success"
+        ],
+        "134111717662": [
+          "core (windows-latest, shard 1/12)",
+          "failure"
+        ],
+        "134111717670": [
+          "core (windows-latest, shard 8/12)",
+          "success"
+        ],
+        "134111717688": [
+          "core (windows-latest, shard 7/12)",
+          "success"
+        ],
+        "134111717705": [
+          "core (ubuntu-latest, shard 4/12)",
+          "success"
+        ],
+        "134111717708": [
+          "core (windows-latest, shard 9/12)",
+          "success"
+        ],
+        "134111717717": [
+          "core (windows-latest, shard 4/12)",
+          "failure"
+        ],
+        "134111717724": [
+          "core (ubuntu-latest, shard 12/12)",
+          "success"
+        ],
+        "134111717752": [
+          "core (windows-latest, shard 2/12)",
+          "success"
+        ],
+        "134111717754": [
+          "core (ubuntu-latest, shard 7/12)",
+          "success"
+        ],
+        "134111717771": [
+          "core (windows-latest, shard 11/12)",
+          "success"
+        ],
+        "134111717774": [
+          "core (macos-latest, shard 5/12)",
+          "success"
+        ],
+        "134111717778": [
+          "core (macos-latest, shard 7/12)",
+          "success"
+        ],
+        "134111717779": [
+          "core (windows-latest, shard 6/12)",
+          "success"
+        ],
+        "134111717788": [
+          "core (windows-latest, shard 10/12)",
+          "success"
+        ],
+        "134111717808": [
+          "core (ubuntu-latest, shard 6/12)",
+          "success"
+        ],
+        "134111717814": [
+          "core (macos-latest, shard 9/12)",
+          "success"
+        ],
+        "134111717831": [
+          "core (macos-latest, shard 3/12)",
+          "success"
+        ],
+        "134111717843": [
+          "core (macos-latest, shard 8/12)",
+          "success"
+        ],
+        "134111717871": [
+          "core (macos-latest, shard 2/12)",
+          "success"
+        ],
+        "134111717897": [
+          "core (macos-latest, shard 10/12)",
+          "success"
+        ],
+        "134111717905": [
+          "core (macos-latest, shard 1/12)",
+          "success"
+        ],
+        "134111717914": [
+          "core (macos-latest, shard 11/12)",
+          "success"
+        ],
+        "134111717934": [
+          "core (macos-latest, shard 12/12)",
+          "success"
+        ],
+        "134111717951": [
+          "core (macos-latest, shard 6/12)",
+          "success"
+        ],
+        "134111718038": [
+          "core (windows-latest, shard 5/12)",
+          "success"
+        ],
+        "134111719219": [
+          "core (macos-latest, shard 4/12)",
+          "success"
+        ],
+        "134114279890": [
+          "downloaded portable (macos-latest)",
+          "success"
+        ],
+        "134114279951": [
+          "downloaded portable (windows-latest)",
+          "success"
+        ],
+        "134114280110": [
+          "downloaded portable (ubuntu-22.04)",
+          "success"
+        ],
+        "134120710576": [
+          "required",
+          "failure"
+        ]
+      }
+    },
+    "44107589801": {
+      "head": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+      "attempt": 1,
+      "status": "failure",
+      "counts": {
+        "success": 45,
+        "failure": 2
+      },
+      "jobs": {
+        "134124055710": [
+          "desktop (windows-latest)",
+          "success"
+        ],
+        "134124056282": [
+          "desktop (macos-latest)",
+          "success"
+        ],
+        "134124056357": [
+          "desktop (ubuntu-22.04)",
+          "success"
+        ],
+        "134124056415": [
+          "database-integration",
+          "success"
+        ],
+        "134124056434": [
+          "quickjs-reproducible",
+          "success"
+        ],
+        "134124056472": [
+          "browser",
+          "success"
+        ],
+        "134124056612": [
+          "source-format",
+          "success"
+        ],
+        "134124057004": [
+          "core (windows-latest, shard 10/12)",
+          "success"
+        ],
+        "134124057025": [
+          "core (macos-latest, shard 5/12)",
+          "success"
+        ],
+        "134124057030": [
+          "core (ubuntu-latest, shard 2/12)",
+          "success"
+        ],
+        "134124057083": [
+          "core (ubuntu-latest, shard 4/12)",
+          "success"
+        ],
+        "134124057086": [
+          "core (macos-latest, shard 6/12)",
+          "success"
+        ],
+        "134124057118": [
+          "core (macos-latest, shard 4/12)",
+          "success"
+        ],
+        "134124057144": [
+          "core (windows-latest, shard 4/12)",
+          "success"
+        ],
+        "134124057173": [
+          "core (ubuntu-latest, shard 6/12)",
+          "success"
+        ],
+        "134124057198": [
+          "core (ubuntu-latest, shard 10/12)",
+          "success"
+        ],
+        "134124057204": [
+          "core (windows-latest, shard 11/12)",
+          "success"
+        ],
+        "134124057221": [
+          "core (ubuntu-latest, shard 12/12)",
+          "success"
+        ],
+        "134124057242": [
+          "core (ubuntu-latest, shard 5/12)",
+          "success"
+        ],
+        "134124057246": [
+          "core (macos-latest, shard 10/12)",
+          "success"
+        ],
+        "134124057247": [
+          "core (macos-latest, shard 11/12)",
+          "success"
+        ],
+        "134124057248": [
+          "core (windows-latest, shard 3/12)",
+          "success"
+        ],
+        "134124057259": [
+          "core (windows-latest, shard 9/12)",
+          "success"
+        ],
+        "134124057266": [
+          "core (windows-latest, shard 7/12)",
+          "success"
+        ],
+        "134124057281": [
+          "core (ubuntu-latest, shard 8/12)",
+          "success"
+        ],
+        "134124057282": [
+          "core (ubuntu-latest, shard 3/12)",
+          "success"
+        ],
+        "134124057287": [
+          "core (windows-latest, shard 2/12)",
+          "success"
+        ],
+        "134124057307": [
+          "core (ubuntu-latest, shard 1/12)",
+          "success"
+        ],
+        "134124057308": [
+          "core (macos-latest, shard 2/12)",
+          "success"
+        ],
+        "134124057317": [
+          "core (macos-latest, shard 9/12)",
+          "success"
+        ],
+        "134124057347": [
+          "core (ubuntu-latest, shard 7/12)",
+          "success"
+        ],
+        "134124057390": [
+          "core (windows-latest, shard 12/12)",
+          "success"
+        ],
+        "134124057412": [
+          "core (macos-latest, shard 12/12)",
+          "success"
+        ],
+        "134124057415": [
+          "core (ubuntu-latest, shard 9/12)",
+          "success"
+        ],
+        "134124057422": [
+          "core (macos-latest, shard 1/12)",
+          "failure"
+        ],
+        "134124057447": [
+          "core (windows-latest, shard 6/12)",
+          "success"
+        ],
+        "134124057475": [
+          "core (macos-latest, shard 8/12)",
+          "success"
+        ],
+        "134124057501": [
+          "core (ubuntu-latest, shard 11/12)",
+          "success"
+        ],
+        "134124057516": [
+          "core (macos-latest, shard 3/12)",
+          "success"
+        ],
+        "134124057556": [
+          "core (windows-latest, shard 8/12)",
+          "success"
+        ],
+        "134124057593": [
+          "core (windows-latest, shard 5/12)",
+          "success"
+        ],
+        "134124057633": [
+          "core (windows-latest, shard 1/12)",
+          "success"
+        ],
+        "134124057707": [
+          "core (macos-latest, shard 7/12)",
+          "success"
+        ],
+        "134127175141": [
+          "downloaded portable (windows-latest)",
+          "success"
+        ],
+        "134127175524": [
+          "downloaded portable (ubuntu-22.04)",
+          "success"
+        ],
+        "134127175588": [
+          "downloaded portable (macos-latest)",
+          "success"
+        ],
+        "134133630556": [
+          "required",
+          "failure"
+        ]
+      }
+    },
+    "44116790576": {
+      "head": "84cf3d0a72df590ab1762e4eae7f71a54bdd7a52",
+      "attempt": 1,
+      "status": "failure",
+      "counts": {
+        "success": 44,
+        "failure": 3
+      },
+      "jobs": {
+        "134156940163": [
+          "desktop (ubuntu-22.04)",
+          "success"
+        ],
+        "134156940643": [
+          "desktop (macos-latest)",
+          "success"
+        ],
+        "134156940841": [
+          "browser",
+          "success"
+        ],
+        "134156940863": [
+          "core (ubuntu-latest, shard 4/12)",
+          "success"
+        ],
+        "134156940892": [
+          "source-format",
+          "success"
+        ],
+        "134156940897": [
+          "quickjs-reproducible",
+          "success"
+        ],
+        "134156940926": [
+          "core (ubuntu-latest, shard 5/12)",
+          "success"
+        ],
+        "134156940951": [
+          "database-integration",
+          "success"
+        ],
+        "134156940953": [
+          "core (ubuntu-latest, shard 7/12)",
+          "success"
+        ],
+        "134156940959": [
+          "core (ubuntu-latest, shard 6/12)",
+          "success"
+        ],
+        "134156941005": [
+          "core (macos-latest, shard 9/12)",
+          "success"
+        ],
+        "134156941019": [
+          "core (ubuntu-latest, shard 2/12)",
+          "success"
+        ],
+        "134156941028": [
+          "core (windows-latest, shard 5/12)",
+          "success"
+        ],
+        "134156941038": [
+          "core (ubuntu-latest, shard 9/12)",
+          "success"
+        ],
+        "134156941055": [
+          "core (ubuntu-latest, shard 11/12)",
+          "success"
+        ],
+        "134156941093": [
+          "core (windows-latest, shard 1/12)",
+          "success"
+        ],
+        "134156941103": [
+          "core (macos-latest, shard 4/12)",
+          "success"
+        ],
+        "134156941104": [
+          "core (windows-latest, shard 6/12)",
+          "success"
+        ],
+        "134156941122": [
+          "core (windows-latest, shard 4/12)",
+          "success"
+        ],
+        "134156941139": [
+          "core (ubuntu-latest, shard 10/12)",
+          "success"
+        ],
+        "134156941146": [
+          "core (windows-latest, shard 11/12)",
+          "success"
+        ],
+        "134156941162": [
+          "core (ubuntu-latest, shard 1/12)",
+          "success"
+        ],
+        "134156941167": [
+          "core (windows-latest, shard 8/12)",
+          "success"
+        ],
+        "134156941175": [
+          "core (windows-latest, shard 7/12)",
+          "success"
+        ],
+        "134156941177": [
+          "core (windows-latest, shard 12/12)",
+          "success"
+        ],
+        "134156941188": [
+          "core (macos-latest, shard 1/12)",
+          "success"
+        ],
+        "134156941196": [
+          "core (ubuntu-latest, shard 8/12)",
+          "success"
+        ],
+        "134156941218": [
+          "core (ubuntu-latest, shard 12/12)",
+          "success"
+        ],
+        "134156941228": [
+          "core (windows-latest, shard 10/12)",
+          "success"
+        ],
+        "134156941235": [
+          "core (windows-latest, shard 2/12)",
+          "success"
+        ],
+        "134156941280": [
+          "core (macos-latest, shard 3/12)",
+          "success"
+        ],
+        "134156941309": [
+          "core (macos-latest, shard 8/12)",
+          "success"
+        ],
+        "134156941440": [
+          "core (macos-latest, shard 7/12)",
+          "failure"
+        ],
+        "134156941483": [
+          "core (macos-latest, shard 11/12)",
+          "success"
+        ],
+        "134156941487": [
+          "core (macos-latest, shard 12/12)",
+          "success"
+        ],
+        "134156941488": [
+          "core (macos-latest, shard 10/12)",
+          "success"
+        ],
+        "134156941491": [
+          "core (macos-latest, shard 2/12)",
+          "success"
+        ],
+        "134156941529": [
+          "core (ubuntu-latest, shard 3/12)",
+          "success"
+        ],
+        "134156941541": [
+          "core (windows-latest, shard 9/12)",
+          "success"
+        ],
+        "134156941544": [
+          "core (macos-latest, shard 6/12)",
+          "success"
+        ],
+        "134156941699": [
+          "core (windows-latest, shard 3/12)",
+          "success"
+        ],
+        "134156942591": [
+          "core (macos-latest, shard 5/12)",
+          "failure"
+        ],
+        "134156942951": [
+          "desktop (windows-latest)",
+          "success"
+        ],
+        "134159538793": [
+          "downloaded portable (macos-latest)",
+          "success"
+        ],
+        "134159538808": [
+          "downloaded portable (ubuntu-22.04)",
+          "success"
+        ],
+        "134159538856": [
+          "downloaded portable (windows-latest)",
+          "success"
+        ],
+        "134166688718": [
+          "required",
+          "failure"
+        ]
+      }
+    },
+    "44121828186": {
+      "head": "74665c6c56d7683ef6c664f5842b9e1c8d032c07",
+      "attempt": 1,
+      "status": "failure",
+      "counts": {
+        "success": 45,
+        "failure": 2
+      },
+      "jobs": {
+        "134174962638": [
+          "desktop (macos-latest)",
+          "success"
+        ],
+        "134174963109": [
+          "source-format",
+          "success"
+        ],
+        "134174963116": [
+          "core (ubuntu-latest, shard 10/12)",
+          "success"
+        ],
+        "134174963118": [
+          "core (ubuntu-latest, shard 8/12)",
+          "success"
+        ],
+        "134174963146": [
+          "core (windows-latest, shard 5/12)",
+          "success"
+        ],
+        "134174963192": [
+          "core (windows-latest, shard 1/12)",
+          "success"
+        ],
+        "134174963198": [
+          "core (ubuntu-latest, shard 1/12)",
+          "success"
+        ],
+        "134174963204": [
+          "browser",
+          "success"
+        ],
+        "134174963207": [
+          "core (ubuntu-latest, shard 3/12)",
+          "success"
+        ],
+        "134174963209": [
+          "core (ubuntu-latest, shard 4/12)",
+          "success"
+        ],
+        "134174963212": [
+          "core (ubuntu-latest, shard 7/12)",
+          "success"
+        ],
+        "134174963261": [
+          "core (windows-latest, shard 7/12)",
+          "success"
+        ],
+        "134174963285": [
+          "core (windows-latest, shard 8/12)",
+          "success"
+        ],
+        "134174963287": [
+          "core (macos-latest, shard 8/12)",
+          "success"
+        ],
+        "134174963288": [
+          "database-integration",
+          "success"
+        ],
+        "134174963294": [
+          "core (ubuntu-latest, shard 11/12)",
+          "success"
+        ],
+        "134174963299": [
+          "core (macos-latest, shard 12/12)",
+          "success"
+        ],
+        "134174963302": [
+          "core (windows-latest, shard 6/12)",
+          "success"
+        ],
+        "134174963307": [
+          "core (ubuntu-latest, shard 2/12)",
+          "success"
+        ],
+        "134174963309": [
+          "core (windows-latest, shard 12/12)",
+          "success"
+        ],
+        "134174963312": [
+          "core (macos-latest, shard 5/12)",
+          "success"
+        ],
+        "134174963314": [
+          "core (macos-latest, shard 4/12)",
+          "success"
+        ],
+        "134174963317": [
+          "desktop (ubuntu-22.04)",
+          "success"
+        ],
+        "134174963323": [
+          "core (macos-latest, shard 1/12)",
+          "success"
+        ],
+        "134174963343": [
+          "core (ubuntu-latest, shard 6/12)",
+          "success"
+        ],
+        "134174963350": [
+          "core (windows-latest, shard 10/12)",
+          "success"
+        ],
+        "134174963352": [
+          "core (ubuntu-latest, shard 5/12)",
+          "success"
+        ],
+        "134174963398": [
+          "core (windows-latest, shard 4/12)",
+          "success"
+        ],
+        "134174963471": [
+          "core (macos-latest, shard 10/12)",
+          "failure"
+        ],
+        "134174963487": [
+          "core (macos-latest, shard 3/12)",
+          "success"
+        ],
+        "134174963521": [
+          "core (windows-latest, shard 9/12)",
+          "success"
+        ],
+        "134174963540": [
+          "core (windows-latest, shard 11/12)",
+          "success"
+        ],
+        "134174963548": [
+          "core (macos-latest, shard 2/12)",
+          "success"
+        ],
+        "134174963552": [
+          "core (macos-latest, shard 7/12)",
+          "success"
+        ],
+        "134174963571": [
+          "core (ubuntu-latest, shard 12/12)",
+          "success"
+        ],
+        "134174963572": [
+          "quickjs-reproducible",
+          "success"
+        ],
+        "134174963632": [
+          "core (windows-latest, shard 2/12)",
+          "success"
+        ],
+        "134174963645": [
+          "core (ubuntu-latest, shard 9/12)",
+          "success"
+        ],
+        "134174963708": [
+          "desktop (windows-latest)",
+          "success"
+        ],
+        "134174963712": [
+          "core (windows-latest, shard 3/12)",
+          "success"
+        ],
+        "134174963795": [
+          "core (macos-latest, shard 6/12)",
+          "success"
+        ],
+        "134174964046": [
+          "core (macos-latest, shard 11/12)",
+          "success"
+        ],
+        "134174964801": [
+          "core (macos-latest, shard 9/12)",
+          "success"
+        ],
+        "134177919458": [
+          "downloaded portable (windows-latest)",
+          "success"
+        ],
+        "134177919764": [
+          "downloaded portable (macos-latest)",
+          "success"
+        ],
+        "134177919838": [
+          "downloaded portable (ubuntu-22.04)",
+          "success"
+        ],
+        "134186641835": [
+          "required",
+          "failure"
+        ]
+      }
+    }
+  },
+  "sourceEvidence": {
+    "acceptance-boundaries.txt": {
+      "blob": "fcdfa3022db5d03a324d3981abe650f904fb7ab1",
+      "totals": [
+        "ℹ tests 24",
+        "ℹ pass 23",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 1",
+        "ℹ duration_ms 13764.12492"
+      ]
+    },
+    "consolidation-targeted.txt": {
+      "blob": "1433cff6dc3a6c36ef940beee953d1696a7f71a3",
+      "totals": [
+        "ℹ tests 41",
+        "ℹ pass 40",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 1",
+        "ℹ duration_ms 9401.960896"
+      ]
+    },
+    "empty-json-green.txt": {
+      "blob": "dc8397aa198f0047ce8b97416d915a509d328b0a",
+      "totals": [
+        "ℹ tests 46",
+        "ℹ pass 38",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 8",
+        "ℹ duration_ms 8821.47363"
+      ]
+    },
+    "empty-json-red.txt": {
+      "blob": "714fc74ce6483f629e20bfede06fe6fa51175a2d",
+      "totals": []
+    },
+    "empty-multipart-green.txt": {
+      "blob": "3b6a6ca1a8bf7ddb7aef79385e1e6c8871f6363f",
+      "totals": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 696.703574"
+      ]
+    },
+    "empty-multipart-red.txt": {
+      "blob": "e9e4326d489bd555ace3d4c5df7991d09165f26e",
+      "totals": [
+        "ℹ tests 2",
+        "ℹ pass 0",
+        "ℹ fail 2",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 587.342603"
+      ]
+    },
+    "http-extraction-diagnostic-green.tap": {
+      "blob": "af8f9ecc165e2ffef31c7fc1463e28d851f6ab39",
+      "totals": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 6446.196783"
+      ]
+    },
+    "http-extraction-diagnostic-proof.json": {
+      "blob": "8ab9a47cd1303ecf2f1071855edb0c6f31dc1487",
+      "keys": [
+        "sourceFile",
+        "scope",
+        "cases"
+      ]
+    },
+    "integrated-check.txt": {
+      "blob": "37db7a2e1046306a8a8e71f3a88a506ecdfd3157",
+      "totals": []
+    },
+    "integrated-format.txt": {
+      "blob": "70b41796efb95c553416f70d15ed26a23966a508",
+      "totals": []
+    },
+    "integration-ci-fourth-required.txt": {
+      "blob": "44127ad46849a53fcc11aaee12c49586df046bf0",
+      "totals": []
+    },
+    "integration-ci-fourth.json": {
+      "blob": "5ba0b797a09cf04939c0f423730b5a79af078d97",
+      "keys": [
+        "captured_at",
+        "repository",
+        "pull_request",
+        "head_sha",
+        "head_tree",
+        "expected_checkout_commit",
+        "checkout_tree",
+        "checkout_parents",
+        "run",
+        "jobs_response",
+        "polls",
+        "historical_limits",
+        "expected_jobs",
+        "checkout_commit",
+        "checkout_log_evidence",
+        "final_captured_at",
+        "counts",
+        "group_summary",
+        "required_job_id",
+        "required_needs",
+        "required_failure_output",
+        "failure_classification",
+        "prior_failures_and_new_guard_outcomes",
+        "log_files",
+        "git_commit_evidence",
+        "decision",
+        "separate_historical_record"
+      ]
+    },
+    "integration-ci-initial-required.txt": {
+      "blob": "355a9473a18ad6024ceab97a59114ec2bd49827b",
+      "totals": []
+    },
+    "integration-ci-initial.json": {
+      "blob": "09830b6aee0a442e836e9af7e8869f1901b5ecf9",
+      "keys": [
+        "captured_at",
+        "repository",
+        "pull_request",
+        "head_sha",
+        "head_tree",
+        "checkout_commit",
+        "checkout_tree",
+        "checkout_parents",
+        "checkout_log_evidence",
+        "run",
+        "counts",
+        "group_summary",
+        "required_job_id",
+        "required_needs",
+        "required_failure_output",
+        "failure_classification",
+        "new_windows_regressions",
+        "jobs_response",
+        "baseline_runner_comparison"
+      ]
+    },
+    "integration-ci-second-required.txt": {
+      "blob": "7ea56999b9b3f60452859e3041cc62221b3943d3",
+      "totals": []
+    },
+    "integration-ci-second.json": {
+      "blob": "a42d8db0c45c740fb645418be9e86b50e0a75b2a",
+      "keys": [
+        "captured_at",
+        "repository",
+        "pull_request",
+        "head_sha",
+        "head_tree",
+        "checkout_commit",
+        "checkout_tree",
+        "checkout_parents",
+        "checkout_log_evidence",
+        "run",
+        "counts",
+        "group_summary",
+        "required_job_id",
+        "required_needs",
+        "required_failure_output",
+        "failure_classification",
+        "first_round_failed_tests_in_second_round",
+        "sdk_missing_file_evidence",
+        "decision",
+        "separate_historical_record",
+        "jobs_response"
+      ]
+    },
+    "integration-ci-third-required.txt": {
+      "blob": "fd43b85fc66f09e09cfbc8f4a5d3c2bb4cc8beca",
+      "totals": []
+    },
+    "integration-ci-third.json": {
+      "blob": "00edac152101ae907741d05e42d1d71b1859fed9",
+      "keys": [
+        "timestamp",
+        "run_id",
+        "head_sha",
+        "expected_tree",
+        "pr_merge_commit_sha",
+        "head",
+        "base",
+        "run",
+        "jobs_response",
+        "polls",
+        "checkout_commit",
+        "checkout_tree",
+        "checkout_parents",
+        "checkout_log_evidence",
+        "artifacts_response",
+        "final_captured_at",
+        "head_tree",
+        "counts",
+        "group_summary",
+        "required_job_id",
+        "required_needs",
+        "required_failure_output",
+        "failure_classification",
+        "decision",
+        "separate_historical_record",
+        "log_files",
+        "git_commit_evidence"
+      ]
+    },
+    "intrinsic-guard-profile.json": {
+      "blob": "77a9c204582879e108e3a2464cc97d1c8edbe976",
+      "keys": [
+        "node",
+        "platform",
+        "checks",
+        "rows"
+      ]
+    },
+    "intrinsic-guard-semantics-ab.json": {
+      "blob": "309c994cbd7352aa85d8a1d77f9cbc46b28c3d5e",
+      "keys": [
+        "engine",
+        "node",
+        "platform",
+        "baselineCommit",
+        "casesPerVariant",
+        "sourceSHA256",
+        "passed",
+        "failed",
+        "rows"
+      ]
+    },
+    "intrinsic-guard-semantics-production.tap": {
+      "blob": "1031b217c7326bbaf7c843c29a7b7760fa5425ed",
+      "totals": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 537.9845"
+      ]
+    },
+    "intrinsic-guard-targeted-green.tap": {
+      "blob": "5739a5226b05cc2d5fecf2cc726fc9a51032564e",
+      "totals": [
+        "ℹ tests 94",
+        "ℹ pass 94",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 102696.277014"
+      ]
+    },
+    "live-plan-green.txt": {
+      "blob": "0ca26afae7131b6c1d85fe681a0ec80804672548",
+      "totals": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 3196.962599"
+      ]
+    },
+    "native-protocol-targeted.tap": {
+      "blob": "7664b1d13c7715ca3ba599702232167bdabcbd07",
+      "totals": [
+        "ℹ tests 165",
+        "ℹ pass 165",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 25373.521046"
+      ]
+    },
+    "portable-scan-green.txt": {
+      "blob": "24e4f716f30aa02bb3cb311d2b9aca579554f719",
+      "totals": [
+        "Ran 71 tests in 0.956s",
+        "OK"
+      ]
+    },
+    "portable-scan-red.txt": {
+      "blob": "67a91917f3ab6ea0c530e26aab322b33d6ba383a",
+      "totals": [
+        "Ran 1 test in 0.003s"
+      ]
+    },
+    "pr264-third-grpc-workflow-failure.json": {
+      "blob": "918c627e2822fc2da8d0ddd585425755ab6f62ad",
+      "keys": [
+        "run_id",
+        "job_id",
+        "test",
+        "runtime",
+        "results_count",
+        "results"
+      ]
+    },
+    "pr264-third-native-comparator-failure.json": {
+      "blob": "e7c6ff873552e62194c856f2f90d055a24fee11c",
+      "keys": [
+        "run_id",
+        "job_id",
+        "head_sha",
+        "test",
+        "test_line",
+        "assertion_line",
+        "runtime",
+        "failed_steps"
+      ]
+    },
+    "script-accounting-green.tap": {
+      "blob": "f4da49c2a972b060b80f3aabf07a08a6dddc36c3",
+      "totals": [
+        "ℹ tests 72",
+        "ℹ pass 72",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 50346.654364"
+      ]
+    },
+    "script-accounting-portable-green.tap": {
+      "blob": "09703239c6750e79d81dac765272f785277966bc",
+      "totals": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 6383.50544"
+      ]
+    },
+    "script-accounting-red.tap": {
+      "blob": "7a5b74fcf2305e14f7756951e4c843f61d5f321d",
+      "totals": [
+        "ℹ tests 2",
+        "ℹ pass 0",
+        "ℹ fail 2",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 2131.098823"
+      ]
+    },
+    "script-evidence-accounting-red.tap": {
+      "blob": "392ab91710b2905933d76d6f751e13d7696906ff",
+      "totals": [
+        "ℹ tests 1",
+        "ℹ pass 0",
+        "ℹ fail 1",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 946.714493"
+      ]
+    },
+    "storage-sdk-regression-final.tap": {
+      "blob": "c5f82be50b5188bebfa345723f61857e3cb274ba",
+      "totals": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ duration_ms 5674.970127"
+      ]
+    },
+    "xml-profile-baseline.jsonl": {
+      "blob": "256b58b0633132e9df6ae1f0ef0c1dfe4b49df10",
+      "totals": []
+    },
+    "xml-profile-optimized.jsonl": {
+      "blob": "aa3de4782533f527aa541965a9d435c8cc4f4a6f",
+      "totals": []
+    }
+  }
+}

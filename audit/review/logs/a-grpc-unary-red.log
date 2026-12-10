@@ -1,0 +1,10 @@
+✓ bundled tests\workbench-fixture.tsx (2329903 B in 318.2 ms)
+✗ tests\workbench.test.tsx › native unary reflection uses two explicit requests and saves only its own definition (2.3s)
+    gRPC fixture diagnostics withheld
+✗ tests\workbench.test.tsx › native unary cancellation waits for original status and never replays a lost receipt (6.8s)
+    gRPC fixture diagnostics withheld
+✗ tests\workbench.test.tsx › native unary refuses a streaming method when the user skips parsing (6.7s)
+    gRPC fixture diagnostics withheld
+error 3 tests: 0 passed, 3 failed (15.9s)
+
+Three missing controls or outcomes were observed in the baseline: no temporary CA field, no cancellable unary operation and a stream method sent from the unary panel.

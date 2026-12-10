@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: directory export preserves independent frozen HTTP steps, inert sources and responses through real execution, restore and restart
+ok 1 - directory export preserves independent frozen HTTP steps, inert sources and responses through real execution, restore and restart
+  ---
+  duration_ms: 7603.6544
+  type: 'test'
+  ...
+# Subtest: native directory export rejects unrepresentable execution semantics and response ambiguity without changing input
+ok 2 - native directory export rejects unrepresentable execution semantics and response ambiguity without changing input
+  ---
+  duration_ms: 11.9813
+  type: 'test'
+  ...
+# Subtest: native JSON response interchange retains empty bodies, delay, headers and inline schema without enabling assertions
+ok 3 - native JSON response interchange retains empty bodies, delay, headers and inline schema without enabling assertions
+  ---
+  duration_ms: 1.2124
+  type: 'test'
+  ...
+# Subtest: response-only examples with duplicate status/media or reference aliases reject before emitting a partial document
+ok 4 - response-only examples with duplicate status/media or reference aliases reject before emitting a partial document
+  ---
+  duration_ms: 1.5517
+  type: 'test'
+  ...
+# Subtest: response media whitelist cannot be satisfied by inherited object properties
+ok 5 - response media whitelist cannot be satisfied by inherited object properties
+  ---
+  duration_ms: 1.5794
+  type: 'test'
+  ...
+# Subtest: native parameter schemas retain supported basic types and reject dropped constraints
+ok 6 - native parameter schemas retain supported basic types and reject dropped constraints
+  ---
+  duration_ms: 6.8412
+  type: 'test'
+  ...
+# Subtest: raw text uses the original plain body mode and retains explicit media
+ok 7 - raw text uses the original plain body mode and retains explicit media
+  ---
+  duration_ms: 0.9267
+  type: 'test'
+  ...
+# Subtest: frozen plan folders cannot resurrect removed active directories on native export roundtrip
+ok 8 - frozen plan folders cannot resurrect removed active directories on native export roundtrip
+  ---
+  duration_ms: 6.5333
+  type: 'test'
+  ...
+# Subtest: native definition exports reject resource trash instead of dropping recoverable state
+ok 9 - native definition exports reject resource trash instead of dropping recoverable state
+  ---
+  duration_ms: 0.8275
+  type: 'test'
+  ...
+# Subtest: HTTP native export rejects stale frozen folders without changing disk, while full backup preserves the plan
+ok 10 - HTTP native export rejects stale frozen folders without changing disk, while full backup preserves the plan
+  ---
+  duration_ms: 244.0516
+  type: 'test'
+  ...
+# Subtest: native JSON directory assembly preserves supported records without source mutation
+ok 11 - native JSON directory assembly preserves supported records without source mutation
+  ---
+  duration_ms: 2.5494
+  type: 'test'
+  ...
+# Subtest: native directory rejects traversal, duplicate paths, missing or stale indexes and unknown data
+ok 12 - native directory rejects traversal, duplicate paths, missing or stale indexes and unknown data
+  ---
+  duration_ms: 2.5079
+  type: 'test'
+  ...
+# Subtest: directory selection rejects unknown files and aggregate size before reading bytes
+ok 13 - directory selection rejects unknown files and aggregate size before reading bytes
+  ---
+  duration_ms: 1.4729
+  type: 'test'
+  ...
+# Subtest: native JSON subset imports atomically and preserves environment resolution on real HTTP
+ok 14 - native JSON subset imports atomically and preserves environment resolution on real HTTP
+  ---
+  duration_ms: 567.3033
+  type: 'test'
+  ...
+# Subtest: native subset retains model and sample group links through existing atomic import
+ok 15 - native subset retains model and sample group links through existing atomic import
+  ---
+  duration_ms: 2.3682
+  type: 'test'
+  ...
+# Subtest: cancelled directory selection stops before reading remaining files
+ok 16 - cancelled directory selection stops before reading remaining files
+  ---
+  duration_ms: 0.4533
+  type: 'test'
+  ...
+# Subtest: synthetic native directory templates retain shared functions and scope scripts through real HTTP
+ok 17 - synthetic native directory templates retain shared functions and scope scripts through real HTTP
+  ---
+  duration_ms: 1695.4452
+  type: 'test'
+  ...
+# Subtest: original directory selection imports genuine user records and preserves built-in catalog as inert backup data
+ok 18 - original directory selection imports genuine user records and preserves built-in catalog as inert backup data
+  ---
+  duration_ms: 251.1321
+  type: 'test'
+  ...
+# Subtest: directory artifact validation preserves existing project atomically and rejects arbitrary paths and oversized retained data
+ok 19 - directory artifact validation preserves existing project atomically and rejects arbitrary paths and oversized retained data
+  ---
+  duration_ms: 70.7336
+  type: 'test'
+  ...
+# Subtest: directory selection and retained catalogs use inclusive byte, file and project limits
+ok 20 - directory selection and retained catalogs use inclusive byte, file and project limits
+  ---
+  duration_ms: 25.3493
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8708.1337

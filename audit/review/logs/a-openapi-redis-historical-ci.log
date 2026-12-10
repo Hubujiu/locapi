@@ -1,0 +1,14 @@
+Exact historical runs, attempt and artifact availability
+42857224635	b3267a9b644f377ab6a3e1046828bb1099cb4bf3	1	completed	failure
+43	39	4
+129973446414	database-integration	success
+129973447402	core (ubuntu-latest, shard 1/12)	failure
+129973447439	core (windows-latest, shard 1/12)	failure
+129973447442	core (windows-latest, shard 9/12)	failure
+129973447557	core (macos-latest, shard 1/12)	failure
+currently listed: 0
+42836799244	f5267ac82ef6afba792dc5c1d6b9ee84da5830b3	1	completed	failure
+43	42	1
+129901049915	database-integration	success
+129901053724	core (macos-latest, shard 4/12)	failure
+currently listed: 0

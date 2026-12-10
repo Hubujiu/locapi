@@ -1,0 +1,966 @@
+TAP version 13
+# Subtest: four unary comparators alone preserve omitted expected fields; active and disabled schemas remain closed
+ok 1 - four unary comparators alone preserve omitted expected fields; active and disabled schemas remain closed
+  ---
+  duration_ms: 2.9557
+  type: 'test'
+  ...
+# Subtest: omitted unary values never read inherited getters; own literal/accessor restrictions persist
+ok 2 - omitted unary values never read inherited getters; own literal/accessor restrictions persist
+  ---
+  duration_ms: 0.4145
+  type: 'test'
+  ...
+# Subtest: native numeric relationships match locked Lodash/Chai across raw primitives and literal conversions
+ok 3 - native numeric relationships match locked Lodash/Chai across raw primitives and literal conversions
+  ---
+  duration_ms: 10891.2788
+  type: 'test'
+  ...
+# Subtest: native unary raw-empty and existence distinctions match locked Chai including completed type failures
+ok 4 - native unary raw-empty and existence distinctions match locked Chai including completed type failures
+  ---
+  duration_ms: 2547.8792
+  type: 'test'
+  ...
+# Subtest: native collection membership matches exact split-token OSS oracle without CSV or normalization
+ok 5 - native collection membership matches exact split-token OSS oracle without CSV or normalization
+  ---
+  duration_ms: 13961.3693
+  type: 'test'
+  ...
+# Subtest: new comparators keep selected-source errors outside callbacks, including notexist
+ok 6 - new comparators keep selected-source errors outside callbacks, including notexist
+  ---
+  duration_ms: 9617.0624
+  type: 'test'
+  ...
+# Subtest: captured Number/String/indexOf and omitted unary expected resist public mutation and preserve private failures
+ok 7 - captured Number/String/indexOf and omitted unary expected resist public mutation and preserve private failures
+  ---
+  duration_ms: 2390.0921
+  type: 'test'
+  ...
+# Subtest: collection scanning and every new comparator retain source, shared test and phase quotas
+ok 8 - collection scanning and every new comparator retain source, shared test and phase quotas
+  ---
+  duration_ms: 932.0572
+  type: 'test'
+  ...
+# Subtest: all fourteen native comparators close five-source HTTP soft failure, frozen plans, unary absence, receipts and restart
+ok 9 - all fourteen native comparators close five-source HTTP soft failure, frozen plans, unary absence, receipts and restart
+  ---
+  duration_ms: 6508.2134
+  type: 'test'
+  ...
+# Subtest: native numeric NaN is a completed soft failure and active pick alone adds strict rollback
+    # Subtest: assert-only NaN
+    ok 1 - assert-only NaN
+      ---
+      duration_ms: 1326.9807
+      type: 'test'
+      ...
+    # Subtest: disabled pick NaN
+    ok 2 - disabled pick NaN
+      ---
+      duration_ms: 1286.9497
+      type: 'test'
+      ...
+    # Subtest: active pick NaN
+    ok 3 - active pick NaN
+      ---
+      duration_ms: 3738.1627
+      type: 'test'
+      ...
+    # Subtest: nonnumeric expected is NaN
+    ok 4 - nonnumeric expected is NaN
+      ---
+      duration_ms: 1981.5107
+      type: 'test'
+      ...
+    1..4
+ok 10 - native numeric NaN is a completed soft failure and active pick alone adds strict rollback
+  ---
+  duration_ms: 8361.3046
+  type: 'test'
+  ...
+# Subtest: native comparator HTTP phases keep raw null, infinity and literal collection semantics distinct
+ok 11 - native comparator HTTP phases keep raw null, infinity and literal collection semantics distinct
+  ---
+  duration_ms: 1580.6911
+  type: 'test'
+  ...
+# Subtest: native comparator malformed imports and API plan creation reject atomically
+ok 12 - native comparator malformed imports and API plan creation reject atomically
+  ---
+  duration_ms: 364.5693
+  type: 'test'
+  ...
+# Subtest: Cookie ordinary-name contract is literal, bounded and post-only
+ok 13 - Cookie ordinary-name contract is literal, bounded and post-only
+  ---
+  duration_ms: 1.865
+  type: 'test'
+  ...
+# Subtest: Cookie real HTTP1 and HTTP2 preserve multiple unique names, equals, Unicode and invalid percent values
+ok 14 - Cookie real HTTP1 and HTTP2 preserve multiple unique names, equals, Unicode and invalid percent values
+  ---
+  duration_ms: 1030.34
+  type: 'test'
+  ...
+# Subtest: Cookie current captured map observes edits/deletion without public getter or replacement forgery
+ok 15 - Cookie current captured map observes edits/deletion without public getter or replacement forgery
+  ---
+  duration_ms: 2791.5319
+  type: 'test'
+  ...
+# Subtest: Cookie closed-world refusal does not downgrade Header evidence
+ok 16 - Cookie closed-world refusal does not downgrade Header evidence
+  ---
+  duration_ms: 7619.486
+  type: 'test'
+  ...
+# Subtest: Cookie requires transport identity and an exact initial projection, including trustworthy zero-cookie absence
+ok 17 - Cookie requires transport identity and an exact initial projection, including trustworthy zero-cookie absence
+  ---
+  duration_ms: 3537.789
+  type: 'test'
+  ...
+# Subtest: Cookie getters never execute and incomplete source cannot pass notexist
+ok 18 - Cookie getters never execute and incomplete source cannot pass notexist
+  ---
+  duration_ms: 2.1866
+  type: 'test'
+  ...
+# Subtest: Cookie imported HTTP workflow persists soft failure, scopes and frozen declarations across restore/restart
+ok 19 - Cookie imported HTTP workflow persists soft failure, scopes and frozen declarations across restore/restart
+  ---
+  duration_ms: 2011.8827
+  type: 'test'
+  ...
+# Subtest: native Header assertion literal paths are raw casefold, not pick normalization or JSON paths
+ok 20 - native Header assertion literal paths are raw casefold, not pick normalization or JSON paths
+  ---
+  duration_ms: 3.1622
+  type: 'test'
+  ...
+# Subtest: native Header assertion required fields never invoke inherited getters
+ok 21 - native Header assertion required fields never invoke inherited getters
+  ---
+  duration_ms: 0.4319
+  type: 'test'
+  ...
+# Subtest: native Header assertion HTTP/1.1 distinguishes trusted missing, empty, undefined, comma and deletion without changing pick
+ok 22 - native Header assertion HTTP/1.1 distinguishes trusted missing, empty, undefined, comma and deletion without changing pick
+  ---
+  duration_ms: 1665.333
+  type: 'test'
+  ...
+# Subtest: native Header assertion HTTP/2 distinguishes trusted missing, empty, undefined, comma and deletion without changing pick
+ok 23 - native Header assertion HTTP/2 distinguishes trusted missing, empty, undefined, comma and deletion without changing pick
+  ---
+  duration_ms: 2024.3723
+  type: 'test'
+  ...
+# Subtest: native Header installer lookup failures are outside callback and never read getters/body/code
+ok 24 - native Header installer lookup failures are outside callback and never read getters/body/code
+  ---
+  duration_ms: 1.6507
+  type: 'test'
+  ...
+# Subtest: native Header assertion bypasses live throwing body/code getters and replaced facade/get/intrinsics
+ok 25 - native Header assertion bypasses live throwing body/code getters and replaced facade/get/intrinsics
+  ---
+  duration_ms: 398.5539
+  type: 'test'
+  ...
+# Subtest: native Header assertion rejects absent/cloned/serialized proof and user-added map fields
+ok 26 - native Header assertion rejects absent/cloned/serialized proof and user-added map fields
+  ---
+  duration_ms: 2402.233
+  type: 'test'
+  ...
+# Subtest: native Header assertion rejects current accessors, nonstrings, malformed Unicode and overlarge UTF8 values
+ok 27 - native Header assertion rejects current accessors, nonstrings, malformed Unicode and overlarge UTF8 values
+  ---
+  duration_ms: 4676.9704
+  type: 'test'
+  ...
+# Subtest: native Header assertion HTTP/1.1 rejects duplicate, array, overflow and projection loss rather than proving absence
+    # Subtest: duplicate
+    ok 1 - duplicate
+      ---
+      duration_ms: 418.4115
+      type: 'test'
+      ...
+    # Subtest: rewrite duplicate
+    ok 2 - rewrite duplicate
+      ---
+      duration_ms: 449.6004
+      type: 'test'
+      ...
+    # Subtest: single cookie
+    ok 3 - single cookie
+      ---
+      duration_ms: 414.8649
+      type: 'test'
+      ...
+    # Subtest: overflow
+    ok 4 - overflow
+      ---
+      duration_ms: 432.0384
+      type: 'test'
+      ...
+    # Subtest: saturated parser
+    ok 5 - saturated parser
+      ---
+      duration_ms: 436.9699
+      type: 'test'
+      ...
+    # Subtest: lost projection
+    ok 6 - lost projection
+      ---
+      duration_ms: 450.331
+      type: 'test'
+      ...
+    1..6
+ok 28 - native Header assertion HTTP/1.1 rejects duplicate, array, overflow and projection loss rather than proving absence
+  ---
+  duration_ms: 2604.6012
+  type: 'test'
+  ...
+# Subtest: native Header assertion HTTP/2 rejects duplicate, array, overflow and projection loss rather than proving absence
+    # Subtest: duplicate
+    ok 1 - duplicate
+      ---
+      duration_ms: 686.5741
+      type: 'test'
+      ...
+    # Subtest: rewrite duplicate
+    ok 2 - rewrite duplicate
+      ---
+      duration_ms: 677.2083
+      type: 'test'
+      ...
+    # Subtest: single cookie
+    ok 3 - single cookie
+      ---
+      duration_ms: 607.0987
+      type: 'test'
+      ...
+    # Subtest: overflow
+    ok 4 - overflow
+      ---
+      duration_ms: 9.5147
+      type: 'test'
+      ...
+    1..4
+ok 29 - native Header assertion HTTP/2 rejects duplicate, array, overflow and projection loss rather than proving absence
+  ---
+  duration_ms: 1981.6393
+  type: 'test'
+  ...
+# Subtest: native Header assertion trusted completion, soft failure evidence, claimed indices and shared quotas resist tampering
+ok 30 - native Header assertion trusted completion, soft failure evidence, claimed indices and shared quotas resist tampering
+  ---
+  duration_ms: 3499.7931
+  type: 'test'
+  ...
+# Subtest: native Header evidence errors occur at task execution, not bootstrap
+ok 31 - native Header evidence errors occur at task execution, not bootstrap
+  ---
+  duration_ms: 1.7455
+  type: 'test'
+  ...
+# Subtest: native Header assertion cannot bypass existing 1MiB output bound
+ok 32 - native Header assertion cannot bypass existing 1MiB output bound
+  ---
+  duration_ms: 430.4839
+  type: 'test'
+  ...
+# Subtest: Header eq/uneq HTTP/1.1 native roundtrip reaches http SDK and CLI with durable private failures
+ok 33 - Header eq/uneq HTTP/1.1 native roundtrip reaches http SDK and CLI with durable private failures
+  ---
+  duration_ms: 5227.7539
+  type: 'test'
+  ...
+# Subtest: Header eq/uneq HTTP/2 native roundtrip reaches stdio SDK and CLI with durable private failures
+ok 34 - Header eq/uneq HTTP/2 native roundtrip reaches stdio SDK and CLI with durable private failures
+  ---
+  duration_ms: 7969.2013
+  type: 'test'
+  ...
+# Subtest: SDK Header false comparison with disabled pick has the exact commit/continuation policy
+ok 35 - SDK Header false comparison with disabled pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1480.6804
+  type: 'test'
+  ...
+# Subtest: SDK Header false comparison with active pick has the exact commit/continuation policy
+ok 36 - SDK Header false comparison with active pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1659.2623
+  type: 'test'
+  ...
+# Subtest: SDK Header wire lookup error with disabled pick has the exact commit/continuation policy
+ok 37 - SDK Header wire lookup error with disabled pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1615.7781
+  type: 'test'
+  ...
+# Subtest: SDK Header wire lookup error with active pick has the exact commit/continuation policy
+ok 38 - SDK Header wire lookup error with active pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1631.2306
+  type: 'test'
+  ...
+# Subtest: SDK soft Header failures survive real final journal uncertainty and recover the same record without replay
+ok 39 - SDK soft Header failures survive real final journal uncertainty and recover the same record without replay
+  ---
+  duration_ms: 1970.6589
+  type: 'test'
+  ...
+# Subtest: raw Header assertion grammar rejects atomically while native flow source stays inert through CLI and restore
+ok 40 - raw Header assertion grammar rejects atomically while native flow source stays inert through CLI and restore
+  ---
+  duration_ms: 1262.6446
+  type: 'test'
+  ...
+# Subtest: native header assertions HTTP/1.1 close HTML import, soft failure, frozen plan, scope receipt, backup and restart
+ok 41 - native header assertions HTTP/1.1 close HTML import, soft failure, frozen plan, scope receipt, backup and restart
+  ---
+  duration_ms: 5359.0254
+  type: 'test'
+  ...
+# Subtest: native header assertions HTTP/2 close HTML import, soft failure, frozen plan, scope receipt, backup and restart
+ok 42 - native header assertions HTTP/2 close HTML import, soft failure, frozen plan, scope receipt, backup and restart
+  ---
+  duration_ms: 5751.2439
+  type: 'test'
+  ...
+# Subtest: native header assertions HTTP/1.1 retain ordinary continuation and only active pick enforces strict rollback
+    # Subtest: soft false
+    ok 1 - soft false
+      ---
+      duration_ms: 1290.6645
+      type: 'test'
+      ...
+    # Subtest: disabled pick stays soft
+    ok 2 - disabled pick stays soft
+      ---
+      duration_ms: 1289.1621
+      type: 'test'
+      ...
+    # Subtest: active pick plus soft false is strict
+    ok 3 - active pick plus soft false is strict
+      ---
+      duration_ms: 1167.7612
+      type: 'test'
+      ...
+    # Subtest: duplicate lookup is ordinary stage error
+    ok 4 - duplicate lookup is ordinary stage error
+      ---
+      duration_ms: 1163.5645
+      type: 'test'
+      ...
+    # Subtest: active pick plus duplicate stage error is strict
+    ok 5 - active pick plus duplicate stage error is strict
+      ---
+      duration_ms: 1486.7961
+      type: 'test'
+      ...
+    1..5
+ok 43 - native header assertions HTTP/1.1 retain ordinary continuation and only active pick enforces strict rollback
+  ---
+  duration_ms: 6427.9125
+  type: 'test'
+  ...
+# Subtest: native header assertions HTTP/2 retain ordinary continuation and only active pick enforces strict rollback
+    # Subtest: soft false
+    ok 1 - soft false
+      ---
+      duration_ms: 1261.4356
+      type: 'test'
+      ...
+    # Subtest: disabled pick stays soft
+    ok 2 - disabled pick stays soft
+      ---
+      duration_ms: 1249.2359
+      type: 'test'
+      ...
+    # Subtest: active pick plus soft false is strict
+    ok 3 - active pick plus soft false is strict
+      ---
+      duration_ms: 1241.5728
+      type: 'test'
+      ...
+    # Subtest: duplicate lookup is ordinary stage error
+    ok 4 - duplicate lookup is ordinary stage error
+      ---
+      duration_ms: 1380.458
+      type: 'test'
+      ...
+    # Subtest: active pick plus duplicate stage error is strict
+    ok 5 - active pick plus duplicate stage error is strict
+      ---
+      duration_ms: 1378.8234
+      type: 'test'
+      ...
+    1..5
+ok 44 - native header assertions HTTP/2 retain ordinary continuation and only active pick enforces strict rollback
+  ---
+  duration_ms: 6540.4424
+  type: 'test'
+  ...
+# Subtest: native header assertion cancellation discards post writes after a completed comparison and never starts the later request
+ok 45 - native header assertion cancellation discards post writes after a completed comparison and never starts the later request
+  ---
+  duration_ms: 892.0575
+  type: 'test'
+  ...
+# Subtest: metric paths are optional inert diagnostics; only declared bounded comparisons are accepted
+ok 46 - metric paths are optional inert diagnostics; only declared bounded comparisons are accepted
+  ---
+  duration_ms: 1.5213
+  type: 'test'
+  ...
+# Subtest: both metric sources preserve all fourteen comparisons, current values, and absence
+ok 47 - both metric sources preserve all fourteen comparisons, current values, and absence
+  ---
+  duration_ms: 1607.4654
+  type: 'test'
+  ...
+# Subtest: metric assertions avoid unrelated body access and do not recompute size after setBody
+ok 48 - metric assertions avoid unrelated body access and do not recompute size after setBody
+  ---
+  duration_ms: 384.2079
+  type: 'test'
+  ...
+# Subtest: metric invalid source data cannot become a passing absence assertion and runtimes remain isolated
+ok 49 - metric invalid source data cannot become a passing absence assertion and runtimes remain isolated
+  ---
+  duration_ms: 2701.4684
+  type: 'test'
+  ...
+# Subtest: metric HTTP import, decoded byte count, plan soft failure, persistence and backup restore close end to end
+ok 50 - metric HTTP import, decoded byte count, plan soft failure, persistence and backup restore close end to end
+  ---
+  duration_ms: 1296.0044
+  type: 'test'
+  ...
+# Subtest: native protocol extraction batches stay atomic through http SDK, CLI, frozen plans and restore
+ok 51 - native protocol extraction batches stay atomic through http SDK, CLI, frozen plans and restore
+  ---
+  duration_ms: 2765.1246
+  type: 'test'
+  ...
+# Subtest: native protocol extraction batches stay atomic through stdio SDK, CLI, frozen plans and restore
+ok 52 - native protocol extraction batches stay atomic through stdio SDK, CLI, frozen plans and restore
+  ---
+  duration_ms: 3296.7987
+  type: 'test'
+  ...
+# Subtest: regularmatch literal bounds preserve syntax lazily without host compilation
+ok 53 - regularmatch literal bounds preserve syntax lazily without host compilation
+  ---
+  duration_ms: 1.9378
+  type: 'test'
+  ...
+# Subtest: regularmatch covers all eleven sources with current values and before variables
+ok 54 - regularmatch covers all eleven sources with current values and before variables
+  ---
+  duration_ms: 906.6113
+  type: 'test'
+  ...
+# Subtest: regularmatch strips only outer slash characters, has no flags, and converts safe primitives
+ok 55 - regularmatch strips only outer slash characters, has no flags, and converts safe primitives
+  ---
+  duration_ms: 3866.0732
+  type: 'test'
+  ...
+# Subtest: regularmatch reads safe source before runtime syntax and retains current getter refusal
+ok 56 - regularmatch reads safe source before runtime syntax and retains current getter refusal
+  ---
+  duration_ms: 3615.9614
+  type: 'test'
+  ...
+# Subtest: regularmatch captures constructor and direct exec and preserves private soft-failure evidence
+ok 57 - regularmatch captures constructor and direct exec and preserves private soft-failure evidence
+  ---
+  duration_ms: 424.7391
+  type: 'test'
+  ...
+# Subtest: regularmatch syntax errors and interrupted matching cannot complete or leak scopes
+ok 58 - regularmatch syntax errors and interrupted matching cannot complete or leak scopes
+  ---
+  duration_ms: 1527.3688
+  type: 'test'
+  ...
+# Subtest: regularmatch rejects bounded-phase OOM and fresh invocation remains usable
+ok 59 - regularmatch rejects bounded-phase OOM and fresh invocation remains usable
+  ---
+  duration_ms: 850.8688
+  type: 'test'
+  ...
+# Subtest: regularmatch imported HTTP lifecycle preserves before failure, post soft/strict policies and restored frozen evidence
+ok 60 - regularmatch imported HTTP lifecycle preserves before failure, post soft/strict policies and restored frozen evidence
+  ---
+  duration_ms: 5234.9617
+  type: 'test'
+  ...
+# Subtest: native assert data keeps disabled defaults inert and rejects active unsafe semantics without coercion
+ok 61 - native assert data keeps disabled defaults inert and rejects active unsafe semantics without coercion
+  ---
+  duration_ms: 1.7641
+  type: 'test'
+  ...
+# Subtest: native assertions compare primitive strings and remain soft, ordered and immune to public test mutation
+ok 62 - native assertions compare primitive strings and remain soft, ordered and immune to public test mutation
+  ---
+  duration_ms: 415.3173
+  type: 'test'
+  ...
+# Subtest: real HTTP business assertion soft failure continues tasks and plan, persists, freezes and restores
+ok 63 - real HTTP business assertion soft failure continues tasks and plan, persists, freezes and restores
+  ---
+  duration_ms: 2119.5632
+  type: 'test'
+  ...
+# Subtest: native evidence survives duplicate public references, erased arrays and forged serialization
+ok 64 - native evidence survives duplicate public references, erased arrays and forged serialization
+  ---
+  duration_ms: 1923.5863
+  type: 'test'
+  ...
+# Subtest: assert completion, errors, shared quota and cancellation remain distinct from comparison false
+ok 65 - assert completion, errors, shared quota and cancellation remain distinct from comparison false
+  ---
+  duration_ms: 7135.8763
+  type: 'test'
+  ...
+# Subtest: real HTTP assertion stage errors keep ordinary continuation but coexisting pick retains strict fail-stop
+    # Subtest: soft failed then user tests erased
+    ok 1 - soft failed then user tests erased
+      ---
+      duration_ms: 789.1825
+      type: 'test'
+      ...
+    # Subtest: invalid JSON is stage error, not a test
+    ok 2 - invalid JSON is stage error, not a test
+      ---
+      duration_ms: 680.594
+      type: 'test'
+      ...
+    # Subtest: object result is unsupported
+    ok 3 - object result is unsupported
+      ---
+      duration_ms: 745.4661
+      type: 'test'
+      ...
+    # Subtest: early return fails declared task
+    ok 4 - early return fails declared task
+      ---
+      duration_ms: 752.9594
+      type: 'test'
+      ...
+    # Subtest: active pick stops on soft assertion false
+    ok 5 - active pick stops on soft assertion false
+      ---
+      duration_ms: 719.6779
+      type: 'test'
+      ...
+    # Subtest: active pick stops before later pick when assertion parse fails
+    ok 6 - active pick stops before later pick when assertion parse fails
+      ---
+      duration_ms: 726.6115
+      type: 'test'
+      ...
+    # Subtest: disabled pick leaves assertion soft
+    ok 7 - disabled pick leaves assertion soft
+      ---
+      duration_ms: 1034.7903
+      type: 'test'
+      ...
+    # Subtest: disabled default and invalid path remain inert
+    ok 8 - disabled default and invalid path remain inert
+      ---
+      duration_ms: 1093.5934
+      type: 'test'
+      ...
+    # Subtest: current body view is authoritative for native comparison
+    ok 9 - current body view is authoritative for native comparison
+      ---
+      duration_ms: 909.2167
+      type: 'test'
+      ...
+    1..9
+ok 66 - real HTTP assertion stage errors keep ordinary continuation but coexisting pick retains strict fail-stop
+  ---
+  duration_ms: 7484.5267
+  type: 'test'
+  ...
+# Subtest: native assertion closed data and aggregate limits reject atomically without invoking user coercion
+ok 67 - native assertion closed data and aggregate limits reject atomically without invoking user coercion
+  ---
+  duration_ms: 86.5107
+  type: 'test'
+  ...
+# Subtest: request wire interpolation never rewrites active or inert native task sources
+ok 68 - request wire interpolation never rewrites active or inert native task sources
+  ---
+  duration_ms: 0.7823
+  type: 'test'
+  ...
+# Subtest: native Text assertion keeps optional inert diagnostic paths and closes active expected/comparator semantics
+ok 69 - native Text assertion keeps optional inert diagnostic paths and closes active expected/comparator semantics
+  ---
+  duration_ms: 2.3704
+  type: 'test'
+  ...
+# Subtest: native Text optional path ignores inherited getters but own accessor is rejected without invocation
+ok 70 - native Text optional path ignores inherited getters but own accessor is rejected without invocation
+  ---
+  duration_ms: 0.2677
+  type: 'test'
+  ...
+# Subtest: native includes/unincludes are case-sensitive exact String containment including empty and Unicode
+ok 71 - native includes/unincludes are case-sensitive exact String containment including empty and Unicode
+  ---
+  duration_ms: 825.6448
+  type: 'test'
+  ...
+# Subtest: native Text reads current own string body, not code/Header proof/public text or an XML parser
+ok 72 - native Text reads current own string body, not code/Header proof/public text or an XML parser
+  ---
+  duration_ms: 3481.3031
+  type: 'test'
+  ...
+# Subtest: native generic containment works across Code JSON Header XML and Text without widening selected source values
+ok 73 - native generic containment works across Code JSON Header XML and Text without widening selected source values
+  ---
+  duration_ms: 2418.5936
+  type: 'test'
+  ...
+# Subtest: native containment captures indexOf and preserves authoritative soft failure despite public methods/results
+ok 74 - native containment captures indexOf and preserves authoritative soft failure despite public methods/results
+  ---
+  duration_ms: 1177.8389
+  type: 'test'
+  ...
+# Subtest: native Text assertion retains UTF8 64KiB, shared tests and output budgets
+ok 75 - native Text assertion retains UTF8 64KiB, shared tests and output budgets
+  ---
+  duration_ms: 3131.3093
+  type: 'test'
+  ...
+# Subtest: native Text diagnostics remain literal and Text does not inherit XML control-character restrictions
+ok 76 - native Text diagnostics remain literal and Text does not inherit XML control-character restrictions
+  ---
+  duration_ms: 490.5227
+  type: 'test'
+  ...
+# Subtest: native Text assertions close current-body HTTP import, soft failure, frozen plan, receipt, restore, restart and isolation
+ok 77 - native Text assertions close current-body HTTP import, soft failure, frozen plan, receipt, restore, restart and isolation
+  ---
+  duration_ms: 4833.1526
+  type: 'test'
+  ...
+# Subtest: native Text assertion false stays soft while active Text pick enforces strict rollback
+    # Subtest: assert-only false
+    ok 1 - assert-only false
+      ---
+      duration_ms: 1098.5043
+      type: 'test'
+      ...
+    # Subtest: disabled Text pick
+    ok 2 - disabled Text pick
+      ---
+      duration_ms: 1064.0627
+      type: 'test'
+      ...
+    # Subtest: active Text pick plus false
+    ok 3 - active Text pick plus false
+      ---
+      duration_ms: 1123.134
+      type: 'test'
+      ...
+    # Subtest: non-string current body is stage error
+    ok 4 - non-string current body is stage error
+      ---
+      duration_ms: 1201.5933
+      type: 'test'
+      ...
+    # Subtest: later Text pick makes body error strict
+    ok 5 - later Text pick makes body error strict
+      ---
+      duration_ms: 1375.6127
+      type: 'test'
+      ...
+    1..5
+ok 78 - native Text assertion false stays soft while active Text pick enforces strict rollback
+  ---
+  duration_ms: 5886.9208
+  type: 'test'
+  ...
+# Subtest: native includes and unincludes compare Code, Header, JSON, XML and Text as literal case-sensitive strings
+ok 79 - native includes and unincludes compare Code, Header, JSON, XML and Text as literal case-sensitive strings
+  ---
+  duration_ms: 823.8015
+  type: 'test'
+  ...
+# Subtest: native Text assertions and picks preserve an empty wire body and observe each later body edit
+ok 80 - native Text assertions and picks preserve an empty wire body and observe each later body edit
+  ---
+  duration_ms: 788.0897
+  type: 'test'
+  ...
+# Subtest: native Text assertion cancellation discards post writes after a completed comparison
+ok 81 - native Text assertion cancellation discards post writes after a completed comparison
+  ---
+  duration_ms: 803.5638
+  type: 'test'
+  ...
+# Subtest: variable source paths strip only edge brace characters and preserve originals without templates
+ok 82 - variable source paths strip only edge brace characters and preserve originals without templates
+  ---
+  duration_ms: 446.5124
+  type: 'test'
+  ...
+# Subtest: three variable sources run before or after and preserve all fourteen comparisons
+ok 83 - three variable sources run before or after and preserve all fourteen comparisons
+  ---
+  duration_ms: 2342.85
+  type: 'test'
+  ...
+# Subtest: effective temporary lookup tracks current maps, own undefined, clear/unset and facade changes
+ok 84 - effective temporary lookup tracks current maps, own undefined, clear/unset and facade changes
+  ---
+  duration_ms: 399.5386
+  type: 'test'
+  ...
+# Subtest: before response/unknown mixed inputs reject atomically while variable sources retain direct runScript support
+ok 85 - before response/unknown mixed inputs reject atomically while variable sources retain direct runScript support
+  ---
+  duration_ms: 405.9403
+  type: 'test'
+  ...
+# Subtest: variable source invalid values remain stage errors, not absence success, without invoking getters
+ok 86 - variable source invalid values remain stage errors, not absence success, without invoking getters
+  ---
+  duration_ms: 2885.8033
+  type: 'test'
+  ...
+# Subtest: variable assertions share lexical state and observe assignments after a real database wait
+ok 87 - variable assertions share lexical state and observe assignments after a real database wait
+  ---
+  duration_ms: 516.3882
+  type: 'test'
+  ...
+# Subtest: variable assertions import before/after tasks, block failed prerequisites, persist post soft failure and roundtrip isolated projects
+ok 88 - variable assertions import before/after tasks, block failed prerequisites, persist post soft failure and roundtrip isolated projects
+  ---
+  duration_ms: 3214.292
+  type: 'test'
+  ...
+# Subtest: variable assertions retain private failure evidence and shared assertion quota
+ok 89 - variable assertions retain private failure evidence and shared assertion quota
+  ---
+  duration_ms: 838.8093
+  type: 'test'
+  ...
+# Subtest: native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace
+ok 90 - native XML assertions preserve stored path but compile only bounded string(P) with outer whitespace
+  ---
+  duration_ms: 2.5717
+  type: 'test'
+  ...
+# Subtest: native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings
+ok 91 - native XML assertions compare exact leaf, attribute, empty and CDATA/entity scalar strings
+  ---
+  duration_ms: 468.7071
+  type: 'test'
+  ...
+# Subtest: native XML assertions read current body without reading code or demanding Header transport evidence
+ok 92 - native XML assertions read current body without reading code or demanding Header transport evidence
+  ---
+  duration_ms: 882.8431
+  type: 'test'
+  ...
+# Subtest: mixed native XML assertions and pick use one private factory and observe body changes at each task
+ok 93 - mixed native XML assertions and pick use one private factory and observe body changes at each task
+  ---
+  duration_ms: 448.0259
+  type: 'test'
+  ...
+# Subtest: native XML selection and parse errors remain stage errors rather than null/empty comparisons
+ok 94 - native XML selection and parse errors remain stage errors rather than null/empty comparisons
+  ---
+  duration_ms: 6205.0733
+  type: 'test'
+  ...
+# Subtest: native XML assertion input, node/attribute and depth budgets match the shared extraction parser
+ok 95 - native XML assertion input, node/attribute and depth budgets match the shared extraction parser
+  ---
+  duration_ms: 4479.6438
+  type: 'test'
+  ...
+# Subtest: native XML assertions retain shared test and output budgets
+ok 96 - native XML assertions retain shared test and output budgets
+  ---
+  duration_ms: 1065.259
+  type: 'test'
+  ...
+# Subtest: XML eq/uneq HTTP/1.1 native roundtrip reaches http SDK and CLI with durable private failures
+ok 97 - XML eq/uneq HTTP/1.1 native roundtrip reaches http SDK and CLI with durable private failures
+  ---
+  duration_ms: 5679.2944
+  type: 'test'
+  ...
+# Subtest: XML eq/uneq HTTP/2 native roundtrip reaches stdio SDK and CLI with durable private failures
+ok 98 - XML eq/uneq HTTP/2 native roundtrip reaches stdio SDK and CLI with durable private failures
+  ---
+  duration_ms: 8234.5486
+  type: 'test'
+  ...
+# Subtest: SDK XML false comparison with disabled pick has the exact commit/continuation policy
+ok 99 - SDK XML false comparison with disabled pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1954.7605
+  type: 'test'
+  ...
+# Subtest: SDK XML false comparison with active pick has the exact commit/continuation policy
+ok 100 - SDK XML false comparison with active pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1643.9235
+  type: 'test'
+  ...
+# Subtest: SDK XML missing stage error with disabled pick has the exact commit/continuation policy
+ok 101 - SDK XML missing stage error with disabled pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1786.7962
+  type: 'test'
+  ...
+# Subtest: SDK XML missing stage error with active pick has the exact commit/continuation policy
+ok 102 - SDK XML missing stage error with active pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1652.4802
+  type: 'test'
+  ...
+# Subtest: SDK XML multiple stage error with disabled pick has the exact commit/continuation policy
+ok 103 - SDK XML multiple stage error with disabled pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1832.6045
+  type: 'test'
+  ...
+# Subtest: SDK XML multiple stage error with active pick has the exact commit/continuation policy
+ok 104 - SDK XML multiple stage error with active pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1700.5598
+  type: 'test'
+  ...
+# Subtest: SDK XML malformed stage error with disabled pick has the exact commit/continuation policy
+ok 105 - SDK XML malformed stage error with disabled pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1655.8703
+  type: 'test'
+  ...
+# Subtest: SDK XML malformed stage error with active pick has the exact commit/continuation policy
+ok 106 - SDK XML malformed stage error with active pick has the exact commit/continuation policy
+  ---
+  duration_ms: 1597.7485
+  type: 'test'
+  ...
+# Subtest: SDK soft XML failures survive real final journal uncertainty and recover the same record without replay
+ok 107 - SDK soft XML failures survive real final journal uncertainty and recover the same record without replay
+  ---
+  duration_ms: 1875.2399
+  type: 'test'
+  ...
+# Subtest: raw XML assertion grammar rejects atomically while native flow source stays inert through CLI and restore
+ok 108 - raw XML assertion grammar rejects atomically while native flow source stays inert through CLI and restore
+  ---
+  duration_ms: 1290.9713
+  type: 'test'
+  ...
+# Subtest: native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart
+ok 109 - native XML assertions close real import, current body, soft failure, frozen plan, scope receipt, restore and restart
+  ---
+  duration_ms: 5746.6128
+  type: 'test'
+  ...
+# Subtest: native XML assertion lookup errors remain stage errors and only active pick adds strict rollback
+    # Subtest: false remains soft
+    ok 1 - false remains soft
+      ---
+      duration_ms: 1256.6733
+      type: 'test'
+      ...
+    # Subtest: disabled pick remains soft
+    ok 2 - disabled pick remains soft
+      ---
+      duration_ms: 1540.1935
+      type: 'test'
+      ...
+    # Subtest: active pick plus false is strict
+    ok 3 - active pick plus false is strict
+      ---
+      duration_ms: 1479.3908
+      type: 'test'
+      ...
+    # Subtest: missing selection is stage error
+    ok 4 - missing selection is stage error
+      ---
+      duration_ms: 1483.5499
+      type: 'test'
+      ...
+    # Subtest: multiple selections are stage error
+    ok 5 - multiple selections are stage error
+      ---
+      duration_ms: 1582.1397
+      type: 'test'
+      ...
+    # Subtest: non-leaf selection is stage error
+    ok 6 - non-leaf selection is stage error
+      ---
+      duration_ms: 1660.0991
+      type: 'test'
+      ...
+    # Subtest: malformed XML is stage error
+    ok 7 - malformed XML is stage error
+      ---
+      duration_ms: 1508.627
+      type: 'test'
+      ...
+    # Subtest: later active pick makes earlier XML error strict
+    ok 8 - later active pick makes earlier XML error strict
+      ---
+      duration_ms: 1441.5816
+      type: 'test'
+      ...
+    1..8
+ok 110 - native XML assertion lookup errors remain stage errors and only active pick adds strict rollback
+  ---
+  duration_ms: 11987.4909
+  type: 'test'
+  ...
+# Subtest: native XML assertions and picks read each current body in one real response phase
+ok 111 - native XML assertions and picks read each current body in one real response phase
+  ---
+  duration_ms: 1480.7787
+  type: 'test'
+  ...
+# Subtest: native XML assertion cancellation discards post writes after a completed comparison
+ok 112 - native XML assertion cancellation discards post writes after a completed comparison
+  ---
+  duration_ms: 937.58
+  type: 'test'
+  ...
+1..112
+# tests 158
+# suites 0
+# pass 158
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 152000.8246

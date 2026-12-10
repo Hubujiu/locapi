@@ -1,0 +1,1680 @@
+{
+  "39360846438": {
+    "jobs": [
+      {
+        "id": 118427750234,
+        "name": "core (windows-latest)",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "failure"
+      },
+      {
+        "id": 118427750842,
+        "name": "core (ubuntu-latest)",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      },
+      {
+        "id": 118427751386,
+        "name": "source-format",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      },
+      {
+        "id": 118427751581,
+        "name": "database-integration",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      },
+      {
+        "id": 118427775513,
+        "name": "core (macos-latest)",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      },
+      {
+        "id": 118427776117,
+        "name": "quickjs-reproducible",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      },
+      {
+        "id": 118427776971,
+        "name": "browser",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      },
+      {
+        "id": 118427796453,
+        "name": "desktop (macos-latest)",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      },
+      {
+        "id": 118427797919,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      },
+      {
+        "id": 118427798539,
+        "name": "desktop (windows-latest)",
+        "head_sha": "c32b768c737645d3680252465f0cf03dac5e4758",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 118427750234,
+        "sha256": "37d6ac3448ffc9f693458fdfd4b34f2796ddda805afd12e09724f3af60975b7b",
+        "selectedLines": [
+          "2026-10-20T02:52:33.0032356Z ##[group]Runner Image Provisioner",
+          "2026-10-20T02:52:33.0040004Z ##[group]Runner Image"
+        ]
+      }
+    ]
+  },
+  "39710363952": {
+    "jobs": [
+      {
+        "id": 119599983362,
+        "name": "browser",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983539,
+        "name": "source-format",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983556,
+        "name": "core (macos-latest)",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983557,
+        "name": "core (windows-latest)",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983614,
+        "name": "quickjs-reproducible",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983626,
+        "name": "desktop (windows-latest)",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983641,
+        "name": "database-integration",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983662,
+        "name": "desktop (macos-latest)",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983681,
+        "name": "core (ubuntu-latest)",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      },
+      {
+        "id": 119599983760,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "ade522f8cc4ba6e1d92718406a6ac778d627552c",
+        "conclusion": "success"
+      }
+    ],
+    "console": []
+  },
+  "40211041861": {
+    "jobs": [
+      {
+        "id": 121224289532,
+        "name": "core (macos-latest)",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224290162,
+        "name": "desktop (windows-latest)",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224290699,
+        "name": "quickjs-reproducible",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224291108,
+        "name": "desktop (macos-latest)",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224314044,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224318920,
+        "name": "core (ubuntu-latest)",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224320045,
+        "name": "source-format",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224320529,
+        "name": "core (windows-latest)",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224323719,
+        "name": "browser",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      },
+      {
+        "id": 121224326091,
+        "name": "database-integration",
+        "head_sha": "78a96753ba39e97bff6a93dcda2795dcff816353",
+        "conclusion": "success"
+      }
+    ],
+    "console": []
+  },
+  "40239943970": {
+    "jobs": [
+      {
+        "id": 121309387012,
+        "name": "quickjs-reproducible",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      },
+      {
+        "id": 121309387113,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      },
+      {
+        "id": 121309387174,
+        "name": "core (ubuntu-latest)",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      },
+      {
+        "id": 121309387190,
+        "name": "core (windows-latest)",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "failure"
+      },
+      {
+        "id": 121309387196,
+        "name": "source-format",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      },
+      {
+        "id": 121309387200,
+        "name": "browser",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      },
+      {
+        "id": 121309387201,
+        "name": "database-integration",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      },
+      {
+        "id": 121309387202,
+        "name": "desktop (windows-latest)",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      },
+      {
+        "id": 121309387262,
+        "name": "core (macos-latest)",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      },
+      {
+        "id": 121309387345,
+        "name": "desktop (macos-latest)",
+        "head_sha": "4788331a3d8e9017d3a42bd15fa0c170a9a7ad62",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 121309387190,
+        "sha256": "6319a0b4b98f6236594d39534b59badea17cdfbf33f41e5c43168da68c61ed87",
+        "selectedLines": [
+          "2026-10-25T22:23:14.2492186Z ##[group]Runner Image Provisioner",
+          "2026-10-25T22:23:14.2499620Z ##[group]Runner Image",
+          "2026-10-25T22:23:22.7905673Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64",
+          "2026-10-25T22:26:27.6190739Z     code: 'SQLITE_WRITE_OUTCOME_UNKNOWN',"
+        ]
+      }
+    ]
+  },
+  "40243242788": {
+    "jobs": [
+      {
+        "id": 121319338827,
+        "name": "quickjs-reproducible",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      },
+      {
+        "id": 121319338985,
+        "name": "core (ubuntu-latest)",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      },
+      {
+        "id": 121319339055,
+        "name": "browser",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      },
+      {
+        "id": 121319339077,
+        "name": "desktop (macos-latest)",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      },
+      {
+        "id": 121319339103,
+        "name": "desktop (windows-latest)",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "failure"
+      },
+      {
+        "id": 121319339108,
+        "name": "core (windows-latest)",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      },
+      {
+        "id": 121319339133,
+        "name": "database-integration",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      },
+      {
+        "id": 121319339135,
+        "name": "core (macos-latest)",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      },
+      {
+        "id": 121319339144,
+        "name": "source-format",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      },
+      {
+        "id": 121319339151,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "3afacda859d97de9a26c118c5c806cd9945797ee",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 121319339103,
+        "sha256": "deef99788b06e85d1c9e491598323306e180b6bdf7ab381b1b0f4b5190a1043f",
+        "selectedLines": [
+          "2026-10-25T23:06:29.4334764Z ##[group]Runner Image Provisioner",
+          "2026-10-25T23:06:29.4343784Z ##[group]Runner Image",
+          "2026-10-25T23:06:36.1498849Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64"
+        ]
+      }
+    ]
+  },
+  "40356149275": {
+    "jobs": [
+      {
+        "id": 121689038234,
+        "name": "browser",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      },
+      {
+        "id": 121689038721,
+        "name": "core (ubuntu-latest)",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      },
+      {
+        "id": 121689038734,
+        "name": "desktop (macos-latest)",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      },
+      {
+        "id": 121689038749,
+        "name": "core (windows-latest)",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "failure"
+      },
+      {
+        "id": 121689038837,
+        "name": "source-format",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      },
+      {
+        "id": 121689038864,
+        "name": "quickjs-reproducible",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      },
+      {
+        "id": 121689038895,
+        "name": "desktop (windows-latest)",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      },
+      {
+        "id": 121689039084,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      },
+      {
+        "id": 121689039138,
+        "name": "core (macos-latest)",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      },
+      {
+        "id": 121689039189,
+        "name": "database-integration",
+        "head_sha": "a1c46e7434b4f71972f5ca54ba8c32d529a08a61",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 121689038749,
+        "sha256": "0f099e380c2a346af93691296e035409af0395736e601ffebc1da19b76aaa8c6",
+        "selectedLines": [
+          "2026-10-26T16:08:10.4527791Z ##[group]Runner Image Provisioner",
+          "2026-10-26T16:08:10.4535532Z ##[group]Runner Image",
+          "2026-10-26T16:08:16.5170452Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64",
+          "2026-10-26T16:12:53.6104789Z   'Error: 脚本执行超时'",
+          "2026-10-26T16:12:53.6110613Z     actual: Error: 脚本执行超时"
+        ]
+      }
+    ]
+  },
+  "40551216982": {
+    "jobs": [
+      {
+        "id": 122355164421,
+        "name": "source-format",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355164868,
+        "name": "core (macos-latest, shard 2/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355164891,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165006,
+        "name": "database-integration",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165010,
+        "name": "desktop (windows-latest)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165073,
+        "name": "browser",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165084,
+        "name": "desktop (macos-latest)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165201,
+        "name": "quickjs-reproducible",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165290,
+        "name": "core (macos-latest, shard 1/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165320,
+        "name": "core (windows-latest, shard 1/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165357,
+        "name": "core (ubuntu-latest, shard 2/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165474,
+        "name": "core (ubuntu-latest, shard 1/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165478,
+        "name": "core (windows-latest, shard 2/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165507,
+        "name": "core (ubuntu-latest, shard 3/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165512,
+        "name": "core (macos-latest, shard 4/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "failure"
+      },
+      {
+        "id": 122355165548,
+        "name": "core (windows-latest, shard 4/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165565,
+        "name": "core (ubuntu-latest, shard 4/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355165667,
+        "name": "core (macos-latest, shard 3/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      },
+      {
+        "id": 122355166107,
+        "name": "core (windows-latest, shard 3/4)",
+        "head_sha": "6c238a4181dc898ddaebded7c5dd7b4881b702f0",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 122355165512,
+        "sha256": "d320e40b66da681772e9343eee7ab2ced62a11e61f1c3d8947792936ec27e5a9",
+        "selectedLines": [
+          "2026-10-27T17:30:28.0574900Z ##[group]Runner Image Provisioner",
+          "2026-10-27T17:30:28.0581780Z ##[group]Runner Image",
+          "2026-10-27T17:30:33.4007540Z Found in cache @ /Users/runner/hostedtoolcache/node/24.22.1/arm64"
+        ]
+      }
+    ]
+  },
+  "40650351379": {
+    "jobs": [
+      {
+        "id": 122688729704,
+        "name": "source-format",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688729975,
+        "name": "quickjs-reproducible",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730016,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730051,
+        "name": "desktop (macos-latest)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730068,
+        "name": "database-integration",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730070,
+        "name": "browser",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730074,
+        "name": "desktop (windows-latest)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730089,
+        "name": "core (macos-latest, shard 2/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730110,
+        "name": "core (windows-latest, shard 3/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730112,
+        "name": "core (macos-latest, shard 3/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730122,
+        "name": "core (windows-latest, shard 2/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "failure"
+      },
+      {
+        "id": 122688730126,
+        "name": "core (windows-latest, shard 4/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730167,
+        "name": "core (ubuntu-latest, shard 1/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730176,
+        "name": "core (macos-latest, shard 4/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730228,
+        "name": "core (macos-latest, shard 1/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730229,
+        "name": "core (ubuntu-latest, shard 3/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730251,
+        "name": "core (ubuntu-latest, shard 2/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      },
+      {
+        "id": 122688730280,
+        "name": "core (windows-latest, shard 1/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "failure"
+      },
+      {
+        "id": 122688730336,
+        "name": "core (ubuntu-latest, shard 4/4)",
+        "head_sha": "3873013719208504cccfa17d61319a8823e1e7ed",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 122688730122,
+        "sha256": "bf549c527dc703532a40ea3ebe30116b78f2755e17e9294c891de4ac66d25306",
+        "selectedLines": [
+          "2026-10-28T07:29:00.5735264Z ##[group]Runner Image Provisioner",
+          "2026-10-28T07:29:00.5746475Z ##[group]Runner Image",
+          "2026-10-28T07:29:11.9817481Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64"
+        ]
+      },
+      {
+        "id": 122688730280,
+        "sha256": "96387487d577aae4050e9ddc1e99827a78e8471e4a7a960e53e7f67ae049fd4a",
+        "selectedLines": [
+          "2026-10-28T07:28:59.7497976Z ##[group]Runner Image Provisioner",
+          "2026-10-28T07:28:59.7505812Z ##[group]Runner Image",
+          "2026-10-28T07:29:06.3124067Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64",
+          "2026-10-28T07:36:37.2060610Z     code: 'SQLITE_WRITE_OUTCOME_UNKNOWN',"
+        ]
+      }
+    ]
+  },
+  "40699181604": {
+    "jobs": [
+      {
+        "id": 122854022292,
+        "name": "core (windows-latest)",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "failure"
+      },
+      {
+        "id": 122854022624,
+        "name": "core (macos-latest)",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "failure"
+      },
+      {
+        "id": 122854022647,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "success"
+      },
+      {
+        "id": 122854022668,
+        "name": "desktop (windows-latest)",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "success"
+      },
+      {
+        "id": 122854022834,
+        "name": "browser",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "success"
+      },
+      {
+        "id": 122854022873,
+        "name": "core (ubuntu-latest)",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "failure"
+      },
+      {
+        "id": 122854022877,
+        "name": "database-integration",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "success"
+      },
+      {
+        "id": 122854022914,
+        "name": "desktop (macos-latest)",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "success"
+      },
+      {
+        "id": 122854022979,
+        "name": "quickjs-reproducible",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "success"
+      },
+      {
+        "id": 122854023015,
+        "name": "source-format",
+        "head_sha": "436c50f49515548ee0084531304129ce9e2e0cca",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 122854022292,
+        "sha256": "e6c1ba480b45a443ac62e711cf87468c4eebe04f2d9f99901f8155170994020b",
+        "selectedLines": [
+          "2026-10-28T13:44:20.6725055Z ##[group]Runner Image Provisioner",
+          "2026-10-28T13:44:20.6741759Z ##[group]Runner Image",
+          "2026-10-28T13:44:27.6233920Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64"
+        ]
+      },
+      {
+        "id": 122854022624,
+        "sha256": "138015bfbfc1e6b14d4c9de8a492cc1c837683b078585962ac1c7170d19fe67d",
+        "selectedLines": [
+          "2026-10-28T13:44:23.1383150Z ##[group]Runner Image Provisioner",
+          "2026-10-28T13:44:23.1391630Z ##[group]Runner Image",
+          "2026-10-28T13:46:47.9140640Z ✔ legacy TLS verifies server identity and client certificate while rejecting missing trust (43.317375ms)"
+        ]
+      },
+      {
+        "id": 122854022873,
+        "sha256": "265af3dcb396cf66a8833e84dd8edec8ead5a382a5076d829fb2efb84a90c7ba",
+        "selectedLines": [
+          "2026-10-28T13:44:21.4924586Z ##[group]Runner Image Provisioner",
+          "2026-10-28T13:44:21.4934145Z ##[group]Runner Image",
+          "2026-10-28T13:44:24.9721229Z Found in cache @ /opt/hostedtoolcache/node/24.22.1/x64"
+        ]
+      }
+    ]
+  },
+  "41261066003": {
+    "jobs": [
+      {
+        "id": 124714254498,
+        "name": "database-integration",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254556,
+        "name": "source-format",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254566,
+        "name": "core (macos-latest, shard 4/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254583,
+        "name": "browser",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254611,
+        "name": "desktop (windows-latest)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "failure"
+      },
+      {
+        "id": 124714254614,
+        "name": "quickjs-reproducible",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254642,
+        "name": "desktop (macos-latest)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254669,
+        "name": "core (windows-latest, shard 2/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254703,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254777,
+        "name": "core (ubuntu-latest, shard 5/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254804,
+        "name": "core (windows-latest, shard 3/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "failure"
+      },
+      {
+        "id": 124714254809,
+        "name": "core (windows-latest, shard 6/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254824,
+        "name": "core (ubuntu-latest, shard 1/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254833,
+        "name": "core (windows-latest, shard 5/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254835,
+        "name": "core (ubuntu-latest, shard 6/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254846,
+        "name": "core (ubuntu-latest, shard 3/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "failure"
+      },
+      {
+        "id": 124714254866,
+        "name": "core (ubuntu-latest, shard 4/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254872,
+        "name": "core (windows-latest, shard 4/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254878,
+        "name": "core (ubuntu-latest, shard 2/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254890,
+        "name": "core (windows-latest, shard 1/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254897,
+        "name": "core (macos-latest, shard 6/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254969,
+        "name": "core (macos-latest, shard 1/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254974,
+        "name": "core (macos-latest, shard 2/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254975,
+        "name": "core (macos-latest, shard 5/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "success"
+      },
+      {
+        "id": 124714254994,
+        "name": "core (macos-latest, shard 3/6)",
+        "head_sha": "eb63e640e49e99186a4024cd6ce9d54b8f90c6e0",
+        "conclusion": "failure"
+      }
+    ],
+    "console": [
+      {
+        "id": 124714254611,
+        "sha256": "077a8e4a35bfe6aa35d1eb5f915a221cfee28a94c59df7cdccfac0caef7687c0",
+        "selectedLines": [
+          "2026-11-01T01:26:03.9013478Z ##[group]Runner Image Provisioner",
+          "2026-11-01T01:26:03.9020862Z ##[group]Runner Image",
+          "2026-11-01T01:26:10.8910676Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64",
+          "2026-11-01T01:27:48.0328986Z DESKTOP_SQLITE_PROCESS_FAILURE {\"code\":\"SQLITE_WRITE_OUTCOME_UNKNOWN\",\"diagnostics\":{\"phase\":\"worker-ready\",\"elapsedMs\":2086,\"timeout\":true,\"exitCode\":null,\"signal\":\"SIGKILL\",\"receivedResult\":false,\"spawnErrorCode\":null,\"processErrorCode\":null,\"sendErrorCode\":null,\"workerErrorCode\":null,\"workerExitCode\":null,\"supervisorReadyMs\":4"
+        ]
+      },
+      {
+        "id": 124714254804,
+        "sha256": "73d4f73dabd7e37d1c24d011a53866248eeb255a67a1fa8dbf5d2dd5a0350fe3",
+        "selectedLines": [
+          "2026-11-01T01:26:04.0463919Z ##[group]Runner Image Provisioner",
+          "2026-11-01T01:26:04.0475315Z ##[group]Runner Image",
+          "2026-11-01T01:26:12.0372757Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64"
+        ]
+      },
+      {
+        "id": 124714254846,
+        "sha256": "4f07a5e7c248ba17c3087a38ad9127568f59cfa836fc1b2b6d4605a9d0f5570e",
+        "selectedLines": [
+          "2026-11-01T01:26:03.7952371Z ##[group]Runner Image Provisioner",
+          "2026-11-01T01:26:03.7963246Z ##[group]Runner Image",
+          "2026-11-01T01:26:06.0930252Z Found in cache @ /opt/hostedtoolcache/node/24.22.1/x64"
+        ]
+      },
+      {
+        "id": 124714254994,
+        "sha256": "0d74937a30774a82bedf126dbb045e79981dc50975e3aa26e6b58c03d4ca5acf",
+        "selectedLines": [
+          "2026-11-01T01:26:49.9383070Z ##[group]Runner Image Provisioner",
+          "2026-11-01T01:26:49.9388570Z ##[group]Runner Image",
+          "2026-11-01T01:26:53.1386060Z Found in cache @ /Users/runner/hostedtoolcache/node/24.22.1/arm64"
+        ]
+      }
+    ]
+  },
+  "41424728494": {
+    "jobs": [
+      {
+        "id": 125208463112,
+        "name": "desktop (macos-latest)",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "success"
+      },
+      {
+        "id": 125208463328,
+        "name": "core (macos-latest)",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "failure"
+      },
+      {
+        "id": 125208463409,
+        "name": "core (ubuntu-latest)",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "failure"
+      },
+      {
+        "id": 125208463433,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "success"
+      },
+      {
+        "id": 125208463436,
+        "name": "quickjs-reproducible",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "success"
+      },
+      {
+        "id": 125208463483,
+        "name": "database-integration",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "success"
+      },
+      {
+        "id": 125208463485,
+        "name": "browser",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "success"
+      },
+      {
+        "id": 125208463490,
+        "name": "core (windows-latest)",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "failure"
+      },
+      {
+        "id": 125208463495,
+        "name": "desktop (windows-latest)",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "success"
+      },
+      {
+        "id": 125208463583,
+        "name": "source-format",
+        "head_sha": "9438514e01ad677c963a2fd3dd6e6a6d9a2f5a9e",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 125208463328,
+        "sha256": "55407a897e5cf068155943e86bd92fc2f212f92f692a73f323f1e09bedd31cb2",
+        "selectedLines": [
+          "2026-11-02T09:56:36.7058860Z ##[group]Runner Image Provisioner",
+          "2026-11-02T09:56:36.7066860Z ##[group]Runner Image",
+          "2026-11-02T09:56:41.7840280Z Found in cache @ /Users/runner/hostedtoolcache/node/24.22.1/arm64",
+          "2026-11-02T09:59:29.2918540Z   Error: 脚本执行超时",
+          "2026-11-02T09:59:29.2936320Z   Error: 脚本执行超时",
+          "2026-11-02T09:59:29.2954210Z   Error: 脚本执行超时",
+          "2026-11-02T09:59:29.3019460Z   Error: 脚本执行超时"
+        ]
+      },
+      {
+        "id": 125208463409,
+        "sha256": "cacfefdc66af514c5c0a2df1bf4d515ce4ff348abc8399506af4dbc2f274562f",
+        "selectedLines": [
+          "2026-11-02T09:56:37.5778927Z ##[group]Runner Image Provisioner",
+          "2026-11-02T09:56:37.5789834Z ##[group]Runner Image",
+          "2026-11-02T09:56:59.5619071Z Found in cache @ /opt/hostedtoolcache/node/24.22.1/x64",
+          "2026-11-02T10:00:29.5293560Z   Error: 脚本执行超时",
+          "2026-11-02T10:00:29.5304439Z   Error: 脚本执行超时",
+          "2026-11-02T10:00:29.5314413Z   Error: 脚本执行超时",
+          "2026-11-02T10:00:29.5335510Z   Error: 脚本执行超时",
+          "2026-11-02T10:00:29.5345435Z   + '脚本执行超时'",
+          "2026-11-02T10:00:29.5354468Z     actual: '脚本执行超时',",
+          "2026-11-02T10:00:29.5361598Z   + '脚本执行超时'",
+          "2026-11-02T10:00:29.5370314Z     actual: '脚本执行超时',",
+          "2026-11-02T10:00:29.5383660Z   Error: 脚本执行超时",
+          "2026-11-02T10:00:29.5420755Z   AssertionError [ERR_ASSERTION]: {\"id\":\"cc0911c2-9c60-40db-b78a-07b53ac4a909\",\"planId\":\"7faf2930-d86c-462e-838f-8797471a2b88\",\"planName\":\"新执行计划\",\"durationMs\":972.5630490000001,\"planHash\":\"26815dd35dd022b51a55653bdf3f2b8d9dcff7a17723eac9b43c6053cb29a076\",\"snapshot\":{\"id\":\"7faf2930-d86c-462e-838f-8797471a2b88\",\"name\":\"新执行计划\",\"desc"
+        ]
+      },
+      {
+        "id": 125208463490,
+        "sha256": "4a4bf8ae426499050e4ade0049914ebdce5cc836dc0f9740f74cd4837c66e3d7",
+        "selectedLines": [
+          "2026-11-02T09:56:37.2523460Z ##[group]Runner Image Provisioner",
+          "2026-11-02T09:56:37.2531037Z ##[group]Runner Image",
+          "2026-11-02T09:56:43.0001628Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.1\\x64",
+          "2026-11-02T10:00:06.3329030Z   Error: 脚本执行超时",
+          "2026-11-02T10:00:06.3338454Z   Error: 脚本执行超时",
+          "2026-11-02T10:00:06.3349507Z   + '脚本执行超时'",
+          "2026-11-02T10:00:06.3355937Z     actual: '脚本执行超时',"
+        ]
+      }
+    ]
+  },
+  "42123430996": {
+    "jobs": [
+      {
+        "id": 127581398671,
+        "name": "source-format",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399030,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399117,
+        "name": "desktop (macos-latest)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399133,
+        "name": "desktop (windows-latest)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399217,
+        "name": "database-integration",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399241,
+        "name": "browser",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399252,
+        "name": "quickjs-reproducible",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399555,
+        "name": "core (ubuntu-latest, shard 3/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399556,
+        "name": "core (macos-latest, shard 8/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399588,
+        "name": "core (ubuntu-latest, shard 11/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399604,
+        "name": "core (macos-latest, shard 7/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399613,
+        "name": "core (ubuntu-latest, shard 4/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399628,
+        "name": "core (ubuntu-latest, shard 8/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399648,
+        "name": "core (ubuntu-latest, shard 12/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399668,
+        "name": "core (macos-latest, shard 6/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399686,
+        "name": "core (macos-latest, shard 11/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399702,
+        "name": "core (ubuntu-latest, shard 9/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399710,
+        "name": "core (windows-latest, shard 2/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399743,
+        "name": "core (macos-latest, shard 1/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399749,
+        "name": "core (ubuntu-latest, shard 7/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399768,
+        "name": "core (windows-latest, shard 11/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399777,
+        "name": "core (ubuntu-latest, shard 6/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399790,
+        "name": "core (ubuntu-latest, shard 5/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399795,
+        "name": "core (windows-latest, shard 8/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399805,
+        "name": "core (macos-latest, shard 5/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399817,
+        "name": "core (windows-latest, shard 4/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399824,
+        "name": "core (ubuntu-latest, shard 1/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399836,
+        "name": "core (windows-latest, shard 9/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "failure"
+      },
+      {
+        "id": 127581399845,
+        "name": "core (macos-latest, shard 4/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399855,
+        "name": "core (ubuntu-latest, shard 10/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399867,
+        "name": "core (macos-latest, shard 10/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399882,
+        "name": "core (windows-latest, shard 7/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399904,
+        "name": "core (windows-latest, shard 12/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399918,
+        "name": "core (macos-latest, shard 3/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399938,
+        "name": "core (windows-latest, shard 5/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399946,
+        "name": "core (windows-latest, shard 10/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399963,
+        "name": "core (macos-latest, shard 12/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399981,
+        "name": "core (macos-latest, shard 2/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581399984,
+        "name": "core (windows-latest, shard 3/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581400075,
+        "name": "core (windows-latest, shard 6/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581400077,
+        "name": "core (windows-latest, shard 1/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581400102,
+        "name": "core (ubuntu-latest, shard 2/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      },
+      {
+        "id": 127581400154,
+        "name": "core (macos-latest, shard 9/12)",
+        "head_sha": "9cc387488a17e7f20c457f2d512b4db782b92624",
+        "conclusion": "success"
+      }
+    ],
+    "console": [
+      {
+        "id": 127581399836,
+        "sha256": "98fad1b55027c43259bbfb14fe85048e06d2717cd8ae73e0f62a49359e8a992a",
+        "selectedLines": [
+          "2026-11-05T22:40:16.6203964Z ##[group]Runner Image Provisioner",
+          "2026-11-05T22:40:16.6221197Z ##[group]Runner Image",
+          "2026-11-05T22:40:26.9432919Z Found in cache @ C:\\hostedtoolcache\\windows\\node\\24.22.2\\x64",
+          "2026-11-05T22:45:56.4841889Z   AssertionError [ERR_ASSERTION]: {\"error\":\"数据库写入结果未确认，请先查询数据，不要直接重试\",\"code\":\"SQLITE_WRITE_OUTCOME_UNKNOWN\",\"diagnostics\":{\"phase\":\"worker-ready\",\"elapsedMs\":2014,\"timeout\":true,\"exitCode\":null,\"signal\":\"SIGKILL\",\"receivedResult\":false,\"spawnErrorCode\":null,\"processErrorCode\":null,\"sendErrorCode\":null,\"workerErrorCode\":null,\"work"
+        ]
+      }
+    ]
+  },
+  "44107589801": {
+    "jobs": [
+      {
+        "id": 134124055710,
+        "name": "desktop (windows-latest)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124056282,
+        "name": "desktop (macos-latest)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124056357,
+        "name": "desktop (ubuntu-22.04)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124056415,
+        "name": "database-integration",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124056434,
+        "name": "quickjs-reproducible",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124056472,
+        "name": "browser",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124056612,
+        "name": "source-format",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057004,
+        "name": "core (windows-latest, shard 10/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057025,
+        "name": "core (macos-latest, shard 5/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057030,
+        "name": "core (ubuntu-latest, shard 2/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057083,
+        "name": "core (ubuntu-latest, shard 4/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057086,
+        "name": "core (macos-latest, shard 6/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057118,
+        "name": "core (macos-latest, shard 4/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057144,
+        "name": "core (windows-latest, shard 4/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057173,
+        "name": "core (ubuntu-latest, shard 6/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057198,
+        "name": "core (ubuntu-latest, shard 10/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057204,
+        "name": "core (windows-latest, shard 11/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057221,
+        "name": "core (ubuntu-latest, shard 12/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057242,
+        "name": "core (ubuntu-latest, shard 5/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057246,
+        "name": "core (macos-latest, shard 10/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057247,
+        "name": "core (macos-latest, shard 11/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057248,
+        "name": "core (windows-latest, shard 3/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057259,
+        "name": "core (windows-latest, shard 9/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057266,
+        "name": "core (windows-latest, shard 7/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057281,
+        "name": "core (ubuntu-latest, shard 8/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057282,
+        "name": "core (ubuntu-latest, shard 3/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057287,
+        "name": "core (windows-latest, shard 2/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057307,
+        "name": "core (ubuntu-latest, shard 1/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057308,
+        "name": "core (macos-latest, shard 2/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057317,
+        "name": "core (macos-latest, shard 9/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057347,
+        "name": "core (ubuntu-latest, shard 7/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057390,
+        "name": "core (windows-latest, shard 12/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057412,
+        "name": "core (macos-latest, shard 12/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057415,
+        "name": "core (ubuntu-latest, shard 9/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057422,
+        "name": "core (macos-latest, shard 1/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "failure"
+      },
+      {
+        "id": 134124057447,
+        "name": "core (windows-latest, shard 6/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057475,
+        "name": "core (macos-latest, shard 8/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057501,
+        "name": "core (ubuntu-latest, shard 11/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057516,
+        "name": "core (macos-latest, shard 3/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057556,
+        "name": "core (windows-latest, shard 8/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057593,
+        "name": "core (windows-latest, shard 5/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057633,
+        "name": "core (windows-latest, shard 1/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134124057707,
+        "name": "core (macos-latest, shard 7/12)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134127175141,
+        "name": "downloaded portable (windows-latest)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134127175524,
+        "name": "downloaded portable (ubuntu-22.04)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134127175588,
+        "name": "downloaded portable (macos-latest)",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "success"
+      },
+      {
+        "id": 134133630556,
+        "name": "required",
+        "head_sha": "87d673ec8889fbdeb912a2150346bbca40eba5e5",
+        "conclusion": "failure"
+      }
+    ],
+    "console": [
+      {
+        "id": 134124057422,
+        "sha256": "e672a7aa222ca84c6863f86abd26b9cd258c6ed49456e69e887f9402a7bf60b2",
+        "selectedLines": [
+          "2026-11-17T14:55:57.7095690Z ##[group]Runner Image Provisioner",
+          "2026-11-17T14:55:57.7102850Z ##[group]Runner Image",
+          "2026-11-17T14:56:01.7064230Z Found in cache @ /Users/runner/hostedtoolcache/node/24.22.2/arm64",
+          "2026-11-17T15:00:08.8470700Z   'Error: 脚本执行超时'",
+          "2026-11-17T15:00:08.8475150Z     actual: Error: 脚本执行超时"
+        ]
+      },
+      {
+        "id": 134133630556,
+        "sha256": "5a59e0dc8734fb41a5b755f79044fe007d8f74044b09d52ccd18252fa822f99c",
+        "selectedLines": [
+          "2026-11-17T15:05:14.7348331Z ##[group]Runner Image Provisioner",
+          "2026-11-17T15:05:14.7361014Z ##[group]Runner Image"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+✔ native signing definitions export without changing explicit or default behavior and reject unmapped data (1.9361ms)
+✔ owner signed HTTP import dual export/reimport frozen execution live edits restore restart and isolation (6296.7617ms)
+✔ native auth import saves, restores and sends actual header/query signatures with scope and source isolation (938.1414ms)
+✔ extended native auth refuses lossy or malformed conversion before changing destination (2.6269ms)
+✔ native Query API-key preserves the observed original plus/space wire spelling (4.1195ms)
+✔ native Query replacement and cURL roundtrip preserve raw fields while generic encoding is unchanged (6.3773ms)
+✔ native Hawk POST import authenticates final payload and Content-Type after save and backup restore (278.6378ms)
+✔ native explicit noauth and none opt out without changing generic or absent legacy inheritance (4.4146ms)
+✔ native json source auth isolation on actual owner HTTP, frozen plans, restore and restart (6512.6345ms)
+✔ native directory source auth isolation on actual owner HTTP, frozen plans, restore and restart (4778.5611ms)
+✔ independent verifier and production signer match the published AWS S3 query signature (4.354ms)
+✔ Postman query auth reaches a real query-only HTTP verifier instead of silently falling back to headers (20.0535ms)
+✔ S3 GET/HEAD query signatures verify over real HTTP1 and HTTP2 with duplicate query, Unicode, escaped paths and clean headers (18.5132ms)
+✔ query-mode unsupported methods/services/body, ambiguous controls and header/query collisions reject before any network (9.1479ms)
+✔ real verifier rejects wrong signatures, changed query/token and expiration without silent retries (7.5134ms)
+✔ query URLs are freshly generated per execution while legacy Header mode retains its Date and signature behavior (6.6926ms)
+✔ Postman query auth survives frozen plans, real Store backup/restart and concurrent project execution without mutating definitions (1235.7848ms)
+✔ native S3 Query import preserves inherited mode through HTTP frozen execution, backup and restart without crossing identities (2522.3719ms)
+✔ AWS signature matches the official Smithy fixed-date header vector (2.852ms)
+✔ AWS wrapper rejects implicit credentials and signs actual binary payload, duplicate query and percent paths (1.0253ms)
+✔ real HTTP AWS signed request contains computed headers and no secret key (19.7228ms)
+✔ Postman AWS import retains explicit credentials and cURL does not silently drop signing (2.7418ms)
+✔ AWS duplicate ordinary headers use ordered normalized values verified independently over HTTP1 and HTTP2 (14.9494ms)
+✔ AWS repeated signing-control headers remain rejected before network (0.967ms)
+✔ EdgeGrid matches Akamai official Python JSON request golden signature (1.4678ms)
+✔ EdgeGrid hashes bounded bytes only for POST and preserves ordered normalized signed headers (1.0565ms)
+✔ real HTTP EdgeGrid wire signature and Postman import preserve explicit parameters (521.2704ms)
+✔ Hawk matches Mozilla documented request and payload MAC vectors (1.5883ms)
+✔ Hawk rejects invalid configuration and supports explicit payload-hash opt out (0.4218ms)
+✔ real outgoing Hawk request passes server MAC and payload validation (20.1569ms)
+✔ Hawk Postman import translates official field names and preserves payload-hash choice (2.2147ms)
+✔ explicit Postman and OpenAPI opt-outs preserve owner wire isolation, frozen execution and restore (9331.2399ms)
+✔ native frozen auth overrides survive directory round trips, restore and restart without granting or sending on import (2685.5112ms)
+✔ malformed native auth overrides reject atomically instead of falling back to saved credentials (90.6972ms)
+✔ Digest bootstrap overrides preserve retry policy without importing cached challenges (343.5913ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23376.4443

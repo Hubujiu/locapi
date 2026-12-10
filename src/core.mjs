@@ -48,6 +48,7 @@ import { analyzePlanRequirements } from "./plan-requirements.mjs";
 import { liveRequestId } from "./live-plan-reference.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";
 import { applySharedScripts } from "./shared-scripts.mjs";
+import { projectWaitType, validateProjectWaits } from "./shared/project-operations.js";
 import {
   importPostmanRawBody,
   postmanRawBodyPolicy,
@@ -1296,7 +1297,12 @@ export async function runPlan(
         }
       } else {
         validateApipostTemplateRequest(step.request);
-        const beforeControls = hasEnabledHTTPPreWait(step.request)
+        validateProjectWaits(step.request.before);
+        validateProjectWaits(step.request.after);
+        const isBeforeWait = (operation) =>
+          operation.type === "wait" || operation.type === projectWaitType;
+        const beforeControls = (hasEnabledHTTPPreWait(step.request) ||
+          step.request.before?.some((operation) => isBeforeWait(operation) && operation.enabled))
           ? {
               signal,
               deadline:
@@ -1351,7 +1357,7 @@ export async function runPlan(
         };
         for (const operation of step.request.before || []) {
           checkBefore();
-          if (operation.type === "wait") {
+          if (isBeforeWait(operation)) {
             if (!operation.enabled) continue;
             if (operation.milliseconds > 0) {
               const waitingSince = performance.now();
@@ -1381,12 +1387,10 @@ export async function runPlan(
           finalizedBody;
         // Wait is a host operation, not data or authority for a sandbox script.
         if (
-          configuredRequest.before?.some(
-            (operation) => operation.type === "wait",
-          )
+          configuredRequest.before?.some(isBeforeWait)
         )
           configuredRequest.before = configuredRequest.before.filter(
-            (operation) => operation.type !== "wait",
+            (operation) => !isBeforeWait(operation),
           );
         const beforeStages = scriptStages(configuredRequest, "before");
         if (
@@ -1569,7 +1573,21 @@ export async function runPlan(
           count: 0,
           deadline: performance.now() + 10000,
         };
-        for (const operation of record.request.after || []) {
+        const approvedAfter = (step.request.after || []).some(
+          (operation) => operation.type === projectWaitType,
+        ) ? step.request.after : record.request.after;
+        for (const operation of approvedAfter || []) {
+          if (operation.type === projectWaitType) {
+            if (approvedAfter === step.request.after && operation.enabled) {
+              const waitingSince = performance.now();
+              await delayForControl(operation.milliseconds, { signal });
+              afterDatabaseBudget.deadline += performance.now() - waitingSince;
+              record.logs.push({
+                phase: "after", type: "wait", milliseconds: operation.milliseconds,
+              });
+            }
+            continue;
+          }
           await executeOperation(operation, afterDatabaseBudget);
           record.logs.push({
             phase: "after",

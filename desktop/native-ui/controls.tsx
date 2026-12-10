@@ -21,6 +21,11 @@ import {
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
+  recordGenieFocusAnchor,
+  recordGenieTrigger,
+  refreshGenieTrigger,
+} from "./DialogGenie";
+import {
   codeFontFamily,
   codeFontFeatures,
   resolveCodeFontFamily,
@@ -64,6 +69,7 @@ import {
   SelectHighlightSlice,
   createSelectHighlight,
   dropdownHighlight,
+  dropdownRowGap,
 } from "./DropdownHighlight";
 
 export const textScale = signal(100);
@@ -747,7 +753,9 @@ const dropdownOrigin = {
   right: "center left",
 };
 
-const dropdownSelectMark = context<(() => void) | undefined>(undefined);
+const dropdownSelectMark = context<
+  { markSelected: () => void; keepTrigger: () => void } | undefined
+>(undefined);
 
 function useDropdownMenu(p: {
   open?: boolean | null;
@@ -759,9 +767,16 @@ function useDropdownMenu(p: {
   const placement = signal<NonNullable<MenuProps["placement"]>>(p.placement || "bottom"),
     localOpen = signal(Boolean(p.defaultOpen)),
     skipExit = signal(false);
+  let popupAnchor: { x: number; y: number } | null = null;
   const controlled = () => p.open !== undefined && p.open !== null;
   const open = () => (controlled() ? p.open : localOpen());
-  const markSelected = () => skipExit.set(true);
+  const keepTrigger = () => {
+    refreshGenieTrigger(popupAnchor);
+  };
+  const markSelected = () => {
+    skipExit.set(true);
+    keepTrigger();
+  };
   effect(() => {
     if (open()) skipExit.set(false);
   });
@@ -770,6 +785,7 @@ function useDropdownMenu(p: {
     open,
     skipExit,
     markSelected,
+    keepTrigger,
     onOpenChange: (e: any) => {
       if (e.open) skipExit.set(false);
       else if (e.reason === "select") skipExit.set(true);
@@ -778,6 +794,12 @@ function useDropdownMenu(p: {
     },
     onPosition: (e: any) => {
       placement.set(e.placement);
+      if (e?.bounds) {
+        popupAnchor = {
+          x: e.bounds.origin.x + e.bounds.size.width / 2,
+          y: e.bounds.origin.y + Math.min(24, e.bounds.size.height / 2),
+        };
+      }
       p.onPosition?.(e);
     },
     popupStyle: (extra: MenuProps["popupStyle"]) => [
@@ -799,11 +821,23 @@ export function DropdownMenu(p: MenuProps) {
       offset={Math.max(dropdownGap, p.offset ?? 0)}
       onOpenChange={m.onOpenChange}
       onPosition={m.onPosition}
+      onMouseUp={(e) => {
+        if (e?.pagePosition)
+          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
+        p.onMouseUp?.(e);
+      }}
+      onContextMenu={(e) => {
+        if (e?.pagePosition)
+          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
+        p.onContextMenu?.(e);
+      }}
       popupStyle={m.popupStyle(p.popupStyle)}
       popupStartingStyle={dropdownStartingStyle(m.placement())}
       popupEndingStyle={m.skipExit() ? undefined : dropdownEndingStyle(m.placement())}
     >
-      <dropdownSelectMark.Provider value={m.markSelected}>
+      <dropdownSelectMark.Provider
+        value={{ markSelected: m.markSelected, keepTrigger: m.keepTrigger }}
+      >
         <DropdownHighlightList color={colors().hover}>{p.children}</DropdownHighlightList>
       </dropdownSelectMark.Provider>
     </Menu>
@@ -819,11 +853,23 @@ export function DropdownContextMenu(p: ContextMenuProps) {
       offset={Math.max(4, p.offset ?? 0)}
       onOpenChange={m.onOpenChange}
       onPosition={m.onPosition}
+      onMouseUp={(e) => {
+        if (e?.pagePosition)
+          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
+        p.onMouseUp?.(e);
+      }}
+      onContextMenu={(e) => {
+        if (e?.pagePosition)
+          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
+        p.onContextMenu?.(e);
+      }}
       popupStyle={m.popupStyle(p.popupStyle)}
       popupStartingStyle={dropdownStartingStyle(m.placement())}
       popupEndingStyle={m.skipExit() ? undefined : dropdownEndingStyle(m.placement())}
     >
-      <dropdownSelectMark.Provider value={m.markSelected}>
+      <dropdownSelectMark.Provider
+        value={{ markSelected: m.markSelected, keepTrigger: m.keepTrigger }}
+      >
         <DropdownHighlightList color={colors().hover}>{p.children}</DropdownHighlightList>
       </dropdownSelectMark.Provider>
     </ContextMenu>
@@ -842,6 +888,16 @@ export function DropdownPopover(
         placement.set(e.placement);
         p.onPosition?.(e);
       }}
+      onMouseUp={(e) => {
+        if (e?.pagePosition)
+          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
+        p.onMouseUp?.(e);
+      }}
+      onContextMenu={(e) => {
+        if (e?.pagePosition)
+          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
+        p.onContextMenu?.(e);
+      }}
       popupStyle={[
         p.popupStyle,
         dropdownSurface(),
@@ -858,13 +914,14 @@ export function DropdownPopover(
 
 export function DropdownItem(p: MenuItemProps) {
   const highlight = dropdownHighlight();
-  const markSelected = dropdownSelectMark();
+  const menuCtx = dropdownSelectMark();
   const transparent = { backgroundColor: "transparent" };
   return (
     <MenuItem
       {...p}
       onSelect={() => {
-        if (p.closeOnSelect !== false) markSelected?.();
+        if (p.closeOnSelect !== false) menuCtx?.markSelected();
+        else menuCtx?.keepTrigger();
         p.onSelect?.();
       }}
       class={["group", p.class].filter(Boolean).join(" ")}
@@ -1165,10 +1222,23 @@ export function Button(p: {
       {p.children}
     </>
   );
+  let buttonNode: any;
+  const rememberFocusedBounds = () => {
+    void buttonNode?.measure?.()?.then((m: any) => {
+      if (!m) return;
+      recordGenieFocusAnchor(
+        m.pagePosition.x + m.bounds.size.width / 2,
+        m.pagePosition.y + m.bounds.size.height / 2,
+      );
+    });
+  };
   if (!needsHostView) {
     return (
       <BaseButton
-        ref={(v) => p.bind?.(v)}
+        ref={(v) => {
+          buttonNode = v;
+          p.bind?.(v);
+        }}
         onLayout={p.onLayout}
         testID={p.id}
         accessibilityLabel={p.title || p.label}
@@ -1180,10 +1250,16 @@ export function Button(p: {
         hasPopup={p.hasPopup}
         hitSlop={resolvedHitSlop()}
         disabled={p.disabled}
+        onPressDown={rememberFocusedBounds}
+        onMouseUp={(e) => {
+          if (e?.pagePosition)
+            recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
+        }}
         onPress={
           p.onPress
             ? () => {
                 hintDismissed.set(true);
+                rememberFocusedBounds();
                 (p.onPress as () => void)();
               }
             : undefined
@@ -1200,7 +1276,10 @@ export function Button(p: {
   }
   return (
     <View
-      ref={(v) => p.bind?.(v)}
+      ref={(v) => {
+        buttonNode = v;
+        p.bind?.(v);
+      }}
       onLayout={p.onLayout}
       testID={p.id}
       desktop={p.desktop}
@@ -1233,12 +1312,16 @@ export function Button(p: {
         p.onPress &&
         ((event) => {
           hintDismissed.set(true);
+          if (event?.pagePosition) {
+            recordGenieTrigger(event.pagePosition.x, event.pagePosition.y);
+          }
           p.onPress?.(event);
         })
       }
       onMouseEnter={() => hintDismissed.set(false)}
       onFocus={() => {
         hintDismissed.set(false);
+        rememberFocusedBounds();
         p.onFocusChange?.(true);
       }}
       onBlur={p.onFocusChange ? () => p.onFocusChange!(false) : undefined}
@@ -1584,10 +1667,26 @@ export function Choice(p: ChoiceProps) {
               borderRadius: dropdownItemRadius,
               justifyContent: "space-between",
               overflow: "hidden",
-              backgroundColor: isSelected() ? choiceSelectedBg() : "transparent",
               opacity: item.disabled ? 0.45 : 1,
             }}
           >
+            <If when={isSelected()}>
+              {() => (
+                <View
+                  accessibilityElementsHidden
+                  style={{
+                    position: "absolute",
+                    top: dropdownRowGap / 2,
+                    bottom: dropdownRowGap / 2,
+                    left: 0,
+                    right: 0,
+                    pointerEvents: "none",
+                    borderRadius: dropdownItemRadius,
+                    backgroundColor: choiceSelectedBg(),
+                  }}
+                />
+              )}
+            </If>
             <SelectHighlightSlice
               highlight={highlight}
               index={item.index}
@@ -1784,64 +1883,66 @@ export function MenuChoice(
         padding: 5,
       }}
     >
-      <Each of={p.options} key={(option) => option.value}>
-        {(option) => {
-          const key = option().value;
-          const isSelected = () => p.value === key;
-          return (
-            <DropdownItem
-              ref={(v) => {
-                if (v) entries.set(key, v);
-                else entries.delete(key);
-              }}
-              testID={p.id ? p.id + "-" + key : undefined}
-              accessibilityLabel={option().label}
-              role="menuitemradio"
-              disabled={option().disabled}
-              checked={isSelected()}
-              indicatorStyle={{ display: "none" }}
-              onSelect={() => {
-                p.change(key);
-                requestAnimationFrame(() => trigger?.focus());
-              }}
-              style={{
-                ...row,
-                minHeight: 30,
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                gap: 8,
-                backgroundColor: isSelected() ? choiceSelectedBg() : "transparent",
-                opacity: option().disabled ? 0.45 : 1,
-              }}
-            >
-              <Label
-                wrap
-                size={13}
-                color={
-                  p.valueColor?.(key) ??
-                  (isSelected() ? colors().blue : colors().text)
-                }
+      <View style={{ gap: dropdownRowGap }}>
+        <Each of={p.options} key={(option) => option.value}>
+          {(option) => {
+            const key = option().value;
+            const isSelected = () => p.value === key;
+            return (
+              <DropdownItem
+                ref={(v) => {
+                  if (v) entries.set(key, v);
+                  else entries.delete(key);
+                }}
+                testID={p.id ? p.id + "-" + key : undefined}
+                accessibilityLabel={option().label}
+                role="menuitemradio"
+                disabled={option().disabled}
+                checked={isSelected()}
+                indicatorStyle={{ display: "none" }}
+                onSelect={() => {
+                  p.change(key);
+                  requestAnimationFrame(() => trigger?.focus());
+                }}
                 style={{
-                  flex: 1,
-                  minWidth: 0,
-                  fontWeight: isSelected() ? "600" : "400",
+                  ...row,
+                  minHeight: 30,
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  gap: 8,
+                  backgroundColor: isSelected() ? choiceSelectedBg() : "transparent",
+                  opacity: option().disabled ? 0.45 : 1,
                 }}
               >
-                {option().label}
-              </Label>
-              <If when={isSelected()}>
-                {() => (
-                  <Glyph
-                    name="check"
-                    size={12}
-                    color={p.valueColor?.(key) ?? colors().blue}
-                  />
-                )}
-              </If>
-            </DropdownItem>
-          );
-        }}
-      </Each>
+                <Label
+                  wrap
+                  size={13}
+                  color={
+                    p.valueColor?.(key) ??
+                    (isSelected() ? colors().blue : colors().text)
+                  }
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    fontWeight: isSelected() ? "600" : "400",
+                  }}
+                >
+                  {option().label}
+                </Label>
+                <If when={isSelected()}>
+                  {() => (
+                    <Glyph
+                      name="check"
+                      size={12}
+                      color={p.valueColor?.(key) ?? colors().blue}
+                    />
+                  )}
+                </If>
+              </DropdownItem>
+            );
+          }}
+        </Each>
+      </View>
     </DropdownMenu>
   );
 }

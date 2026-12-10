@@ -1,0 +1,17 @@
+npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
+
+added 342 packages in 20s
+
+added 2 packages in 1s
+RECENT_HTTP_HISTORY_BOUNDS {"heading":[66,60,188,32],"query":[1037,60,310,32],"day":[66,108,1281,36],"row":[66,155,1281,60]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForResponse: Timeout 30000ms exceeded while waiting for event "response"
+    at D:\Data\.codex\worktrees\desktop-audit-repair\local-api-workbench\tests\recent-history-ui.mjs:190:25 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3

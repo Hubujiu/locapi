@@ -156,6 +156,7 @@ export type RequestPanel = "statuses" | "description" | "versions" | "code";
 export function RequestToolbar(p: {
   w: Workspace;
   compact: boolean;
+  inline: boolean;
   open: (panel: RequestPanel, ref?: any) => void;
   share: () => void;
 }) {
@@ -166,7 +167,7 @@ export function RequestToolbar(p: {
   const status = () => <RequestStatus w={w} manage={(ref) => p.open("statuses", ref)} />;
   const requestName = () => <View
         style={{
-          flex: p.compact ? undefined : 1,
+          flex: !p.compact || p.inline ? 1 : undefined,
           minWidth: p.compact ? 0 : 94,
           borderBottomWidth: 1,
           borderBottomColor: nameFocused() ? colors().text : colors().edge,
@@ -249,9 +250,10 @@ export function RequestToolbar(p: {
     </>}>
       {() => (
         <View testID="compact-request-toolbar" style={{ flex: 1, minWidth: 0, gap: 5 }}>
-          <View style={{ ...row, gap: 5 }}>
+          <View style={{ ...row, gap: p.inline ? 8 : 5 }}>
+            <If when={p.inline}>{requestName}</If>
             {status()}
-            <View style={{ flex: 1, minWidth: 0 }} />
+            <If when={!p.inline}>{() => <View style={{ flex: 1, minWidth: 0 }} />}</If>
             <Choice id="compact-request-mode" label={caption("接口工作模式")}
               value={w.mode()} change={(mode) => w.mode.set(mode as ReturnType<typeof w.mode>)}
               options={modes.map(({ key, label }) => ({ value: key, label: caption(label) }))}
@@ -272,7 +274,7 @@ export function RequestToolbar(p: {
               </Each>
             </DropdownMenu>
           </View>
-          {requestName()}
+          <If when={!p.inline}>{requestName}</If>
         </View>
       )}
     </If>

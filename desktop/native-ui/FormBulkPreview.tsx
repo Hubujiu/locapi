@@ -1,6 +1,6 @@
 import { Scroll, View, signal, windowSize, type ScrollRef } from "nsh";
 import { Scrollbar } from "nsh/base";
-import { Label, colors, row } from "./controls";
+import { Label, colors, points, row } from "./controls";
 import { bulkValue } from "./form-bulk-model";
 import { formTypeColor } from "./form-presentation";
 import { formFileRepresentation } from "../../src/shared/form-field-types.js";
@@ -10,9 +10,9 @@ import type { RecordData } from "./workspace";
 const valueWidth = 168;
 const descriptionWidth = 238;
 const headerHeight = 34;
-const rowHeight = 42;
 
 export function FormBulkPreview(p: { rows: RecordData[]; valid: boolean }) {
+  const rowHeight = () => Math.max(42, points(12) * 2 + 18);
   const hovered = signal(-1);
   const offset = signal(0);
   const viewport = signal(0);
@@ -24,8 +24,9 @@ export function FormBulkPreview(p: { rows: RecordData[]; valid: boolean }) {
   const pinnedWidth = () => (windowSize().width < 520 ? 118 : 150);
   const cellStyle = (header: boolean, active = false) => ({
     ...row,
-    height: header ? headerHeight : rowHeight,
+    height: header ? headerHeight : rowHeight(),
     paddingHorizontal: 9,
+    overflow: "hidden" as const,
     borderBottomWidth: 1,
     borderColor: colors().line,
     backgroundColor: header
@@ -138,7 +139,7 @@ export function FormBulkPreview(p: { rows: RecordData[]; valid: boolean }) {
                 captureKeys={["ArrowLeft", "ArrowRight", "Home", "End"]}
                 onKeyDown={(e) => scrollKey(e.key)}
                 onScroll={(e) => offset.set(e.offset.x)}
-                style={{ height: headerHeight + p.rows.length * rowHeight }}
+                style={{ height: headerHeight + p.rows.length * rowHeight() }}
               >
                 <View style={{ width: contentWidth() }}>
                   <View role="row" style={row}>
@@ -174,7 +175,7 @@ export function FormBulkPreview(p: { rows: RecordData[]; valid: boolean }) {
                             width: valueWidth,
                           }}
                         >
-                          <Label size={12} style={{ numberOfLines: 2 }}>
+                          <Label size={12} style={{ flex: 1, minWidth: 0, numberOfLines: 2 }}>
                             {bulkValue(p.rows[index()] ?? {})}
                           </Label>
                         </View>
@@ -183,9 +184,10 @@ export function FormBulkPreview(p: { rows: RecordData[]; valid: boolean }) {
                           style={{
                             ...cellStyle(false, hovered() === index()),
                             flex: 1,
+                            minWidth: 0,
                           }}
                         >
-                          <Label size={12} style={{ numberOfLines: 2 }}>
+                          <Label size={12} style={{ flex: 1, minWidth: 0, numberOfLines: 2 }}>
                             {p.rows[index()]?.description ?? ""}
                           </Label>
                         </View>

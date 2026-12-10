@@ -1,0 +1,268 @@
+{
+  "41875058919": {
+    "head": "2118b96814b79718b47c66aa42b004e1f78d0498",
+    "conclusion": "failure",
+    "archiveSHA256": "f9c6c55333897f240938901d25cb3981bc321cef222eceb82571386a9893ae22",
+    "jobs-summary": {
+      "success": 40,
+      "failure": 3
+    },
+    "checkoutTrees": {
+      "55d2f95b3b88721b4a9315533d01ea1387998aa2": "8470fceb1ff5c300954b03b226134ccd35dd22b7"
+    },
+    "relevant": {
+      "13_core (windows-latest, shard 12_12).txt": [
+        {
+          "line": 179,
+          "text": "2026-11-04T17:12:31.5545958Z ✖ source Base64 text stages match independent Unicode and URL-safe vectors (2023.4515ms)"
+        },
+        {
+          "line": 614,
+          "text": "2026-11-04T17:17:17.4309235Z ✖ failing tests:"
+        },
+        {
+          "line": 617,
+          "text": "2026-11-04T17:17:17.4311067Z ✖ source Base64 text stages match independent Unicode and URL-safe vectors (2023.4515ms)"
+        }
+      ],
+      "33_core (windows-latest, shard 4_12).txt": [
+        {
+          "line": 596,
+          "text": "2026-11-04T17:16:09.8987400Z ✖ script stages settle callback work before propagating request and variable state (2020.3026ms)"
+        },
+        {
+          "line": 653,
+          "text": "2026-11-04T17:16:47.5598192Z ✖ failing tests:"
+        },
+        {
+          "line": 656,
+          "text": "2026-11-04T17:16:47.5600216Z ✖ script stages settle callback work before propagating request and variable state (2020.3026ms)"
+        }
+      ],
+      "34_core (windows-latest, shard 2_12).txt": [
+        {
+          "line": 179,
+          "text": "2026-11-04T17:12:29.9905090Z ✖ owner whole-batch restore closes native deletion, real scoped HTTP, history and backup/restart isolation (4384.8137ms)"
+        },
+        {
+          "line": 609,
+          "text": "2026-11-04T17:17:16.9805432Z ✖ failing tests:"
+        },
+        {
+          "line": 612,
+          "text": "2026-11-04T17:17:16.9807904Z ✖ owner whole-batch restore closes native deletion, real scoped HTTP, history and backup/restart isolation (4384.8137ms)"
+        }
+      ]
+    }
+  },
+  "43174780392": {
+    "head": "aadb49896579084e91c628e17be21f9c98c85e8e",
+    "conclusion": "success",
+    "archiveSHA256": "f0152d2e1a0a34e97419be7f9c46a25546f6b2800d7600fa1b259b072d773198",
+    "jobs-summary": {
+      "success": 46
+    },
+    "checkoutTrees": {
+      "7ef6a0b0105a212a24116ff17d534d13d3573092": "e6f3151dec899713871b8b59ae4bf2f399aef0a5"
+    },
+    "relevant": {
+      "0_downloaded portable (windows-latest).txt": [
+        {
+          "line": 34,
+          "text": "2026-11-12T07:26:52.3893566Z Complete job name: downloaded portable (windows-latest)"
+        },
+        {
+          "line": 155,
+          "text": "2026-11-12T07:27:02.7104343Z test_manifest_duplicate_or_unsorted_files_rejected (test_portable_download.DownloadGateTests.test_manifest_duplicate_or_unsorted_files_rejected) ... ok"
+        },
+        {
+          "line": 202,
+          "text": "2026-11-12T07:27:24.1813019Z ##[group]Run python scripts/verify_portable_download.py \"D:\\a\\_temp/localapi-downloaded-portable\" --platform win32 --head aadb49896579084e91c628e17be21f9c98c85e8e"
+        },
+        {
+          "line": 203,
+          "text": "2026-11-12T07:27:24.1815111Z \u001b[36;1mpython scripts/verify_portable_download.py \"D:\\a\\_temp/localapi-downloaded-portable\" --platform win32 --head aadb49896579084e91c628e17be21f9c98c85e8e\u001b[0m"
+        },
+        {
+          "line": 216,
+          "text": "2026-11-12T07:27:38.0850109Z DOWNLOADED_PORTABLE_INTEGRITY_PASS {\"arch\": \"x64\", \"bytes\": 608284049, \"files\": 18124, \"head\": \"aadb49896579084e91c628e17be21f9c98c85e8e\", \"links\": 0, \"platform\": \"win32\"}"
+        }
+      ],
+      "1_downloaded portable (ubuntu-22.04).txt": [
+        {
+          "line": 34,
+          "text": "2026-11-12T07:26:49.3694470Z Complete job name: downloaded portable (ubuntu-22.04)"
+        },
+        {
+          "line": 169,
+          "text": "2026-11-12T07:26:51.2076306Z test_manifest_duplicate_or_unsorted_files_rejected (test_portable_download.DownloadGateTests.test_manifest_duplicate_or_unsorted_files_rejected) ... ok"
+        },
+        {
+          "line": 217,
+          "text": "2026-11-12T07:26:53.8373596Z ##[group]Run python scripts/verify_portable_download.py \"/home/runner/work/_temp/localapi-downloaded-portable\" --platform linux --head aadb49896579084e91c628e17be21f9c98c85e8e"
+        },
+        {
+          "line": 218,
+          "text": "2026-11-12T07:26:53.8374910Z \u001b[36;1mpython scripts/verify_portable_download.py \"/home/runner/work/_temp/localapi-downloaded-portable\" --platform linux --head aadb49896579084e91c628e17be21f9c98c85e8e\u001b[0m"
+        },
+        {
+          "line": 232,
+          "text": "2026-11-12T07:26:58.1211802Z DOWNLOADED_PORTABLE_INTEGRITY_PASS {\"arch\": \"x64\", \"bytes\": 518947176, \"files\": 18105, \"head\": \"aadb49896579084e91c628e17be21f9c98c85e8e\", \"links\": 9, \"platform\": \"linux\"}"
+        }
+      ],
+      "2_downloaded portable (macos-latest).txt": [
+        {
+          "line": 34,
+          "text": "2026-11-12T07:31:51.3446560Z Complete job name: downloaded portable (macos-latest)"
+        },
+        {
+          "line": 233,
+          "text": "2026-11-12T07:31:59.7142470Z test_manifest_duplicate_or_unsorted_files_rejected (test_portable_download.DownloadGateTests.test_manifest_duplicate_or_unsorted_files_rejected) ... ok"
+        },
+        {
+          "line": 280,
+          "text": "2026-11-12T07:32:13.3015470Z ##[group]Run python scripts/verify_portable_download.py \"/Users/runner/work/_temp/localapi-downloaded-portable\" --platform darwin --head aadb49896579084e91c628e17be21f9c98c85e8e"
+        },
+        {
+          "line": 281,
+          "text": "2026-11-12T07:32:13.3016690Z \u001b[36;1mpython scripts/verify_portable_download.py \"/Users/runner/work/_temp/localapi-downloaded-portable\" --platform darwin --head aadb49896579084e91c628e17be21f9c98c85e8e\u001b[0m"
+        },
+        {
+          "line": 294,
+          "text": "2026-11-12T07:32:16.6338860Z DOWNLOADED_PORTABLE_INTEGRITY_PASS {\"arch\": \"arm64\", \"bytes\": 549910627, \"files\": 18306, \"head\": \"aadb49896579084e91c628e17be21f9c98c85e8e\", \"links\": 23, \"platform\": \"darwin\"}"
+        }
+      ]
+    }
+  },
+  "44092428921": {
+    "head": "2532d67136fbc89000ecaf079f826ed229600e86",
+    "conclusion": "success",
+    "archiveSHA256": "56a28dc6ebbc542c5d02aa1838fa36a3ab6d2ba84ded33b725784702058d1e10",
+    "jobs-summary": {
+      "success": 46
+    },
+    "checkoutTrees": {
+      "9fd6913b4bbeafda02b1e3acac574276c0346ca0": "a46b06ae47a828ad533d641f0bf951f641bef1b7"
+    },
+    "relevant": {
+      "0_downloaded portable (windows-latest).txt": [
+        {
+          "line": 36,
+          "text": "2026-11-17T13:48:55.4230150Z Complete job name: downloaded portable (windows-latest)"
+        },
+        {
+          "line": 157,
+          "text": "2026-11-17T13:49:03.5684306Z test_manifest_duplicate_or_unsorted_files_rejected (test_portable_download.DownloadGateTests.test_manifest_duplicate_or_unsorted_files_rejected) ... ok"
+        },
+        {
+          "line": 180,
+          "text": "2026-11-17T13:49:03.9587022Z test_archive_change_between_validation_and_copy_fails_closed (test_portable_materialize.MaterializeTests.test_archive_change_between_validation_and_copy_fails_closed) ... skipped 'Unix archive mode preservation runs on Linux/macOS'"
+        },
+        {
+          "line": 202,
+          "text": "2026-11-17T13:49:04.7264186Z test_invalid_baseline_and_entry_limits (test_portable_windows_lifecycle.WindowsLifecycleTests.test_invalid_baseline_and_entry_limits) ... ok"
+        },
+        {
+          "line": 216,
+          "text": "2026-11-17T13:49:09.3097076Z test_valid_large_manifest_keeps_existing_verifier_limit (test_portable_windows_stage.WindowsPayloadStageTests.test_valid_large_manifest_keeps_existing_verifier_limit) ... ok"
+        },
+        {
+          "line": 256,
+          "text": "2026-11-17T13:49:25.1988180Z ##[group]Run python scripts/verify_portable_download.py \"D:\\a\\_temp/localapi-downloaded-portable\" --platform win32 --head 2532d67136fbc89000ecaf079f826ed229600e86"
+        },
+        {
+          "line": 257,
+          "text": "2026-11-17T13:49:25.1989161Z \u001b[36;1mpython scripts/verify_portable_download.py \"D:\\a\\_temp/localapi-downloaded-portable\" --platform win32 --head 2532d67136fbc89000ecaf079f826ed229600e86\u001b[0m"
+        },
+        {
+          "line": 270,
+          "text": "2026-11-17T13:49:36.3385954Z DOWNLOADED_PORTABLE_INTEGRITY_PASS {\"arch\": \"x64\", \"bytes\": 608514319, \"files\": 18144, \"head\": \"2532d67136fbc89000ecaf079f826ed229600e86\", \"links\": 0, \"platform\": \"win32\"}"
+        },
+        {
+          "line": 291,
+          "text": "2026-11-17T13:50:49.9059041Z DOWNLOADED_PORTABLE_MATERIALIZED_PASS {\"head\": \"2532d67136fbc89000ecaf079f826ed229600e86\", \"platform\": \"win32\", \"arch\": \"x64\", \"files\": 18144, \"links\": 0, \"bytes\": 608514319, \"root\": \"D:\\\\a\\\\_temp\\\\localapi-launch-package\", \"applicationName\": \"local-api-workbench\", \"version\": \"0.1.0\", \"entrypoint\": \"desktop/main.mjs\", \"kind\": \"windows-payload-staging\", \"installationPerformed\": false, \"signatureVerified\": false}"
+        },
+        {
+          "line": 292,
+          "text": "2026-11-17T13:50:49.9061907Z WINDOWS_PAYLOAD_STAGED_PASS {\"head\": \"2532d67136fbc89000ecaf079f826ed229600e86\", \"platform\": \"win32\", \"arch\": \"x64\", \"files\": 18144, \"links\": 0, \"bytes\": 608514319, \"root\": \"D:\\\\a\\\\_temp\\\\localapi-launch-package\", \"applicationName\": \"local-api-workbench\", \"version\": \"0.1.0\", \"entrypoint\": \"desktop/main.mjs\", \"kind\": \"windows-payload-staging\", \"installationPerformed\": false, \"signatureVerified\": false}"
+        }
+      ],
+      "1_downloaded portable (ubuntu-22.04).txt": [
+        {
+          "line": 36,
+          "text": "2026-11-17T13:48:56.0461301Z Complete job name: downloaded portable (ubuntu-22.04)"
+        },
+        {
+          "line": 171,
+          "text": "2026-11-17T13:48:59.5432647Z test_manifest_duplicate_or_unsorted_files_rejected (test_portable_download.DownloadGateTests.test_manifest_duplicate_or_unsorted_files_rejected) ... ok"
+        },
+        {
+          "line": 194,
+          "text": "2026-11-17T13:48:59.6229098Z test_archive_change_between_validation_and_copy_fails_closed (test_portable_materialize.MaterializeTests.test_archive_change_between_validation_and_copy_fails_closed) ... ok"
+        },
+        {
+          "line": 216,
+          "text": "2026-11-17T13:48:59.9736166Z test_invalid_baseline_and_entry_limits (test_portable_windows_lifecycle.WindowsLifecycleTests.test_invalid_baseline_and_entry_limits) ... ok"
+        },
+        {
+          "line": 230,
+          "text": "2026-11-17T13:49:00.6599975Z test_valid_large_manifest_keeps_existing_verifier_limit (test_portable_windows_stage.WindowsPayloadStageTests.test_valid_large_manifest_keeps_existing_verifier_limit) ... ok"
+        },
+        {
+          "line": 271,
+          "text": "2026-11-17T13:49:06.3435502Z ##[group]Run python scripts/verify_portable_download.py \"/home/runner/work/_temp/localapi-downloaded-portable\" --platform linux --head 2532d67136fbc89000ecaf079f826ed229600e86"
+        },
+        {
+          "line": 272,
+          "text": "2026-11-17T13:49:06.3436474Z \u001b[36;1mpython scripts/verify_portable_download.py \"/home/runner/work/_temp/localapi-downloaded-portable\" --platform linux --head 2532d67136fbc89000ecaf079f826ed229600e86\u001b[0m"
+        },
+        {
+          "line": 286,
+          "text": "2026-11-17T13:49:09.6215047Z DOWNLOADED_PORTABLE_INTEGRITY_PASS {\"arch\": \"x64\", \"bytes\": 519171806, \"files\": 18125, \"head\": \"2532d67136fbc89000ecaf079f826ed229600e86\", \"links\": 9, \"platform\": \"linux\"}"
+        },
+        {
+          "line": 302,
+          "text": "2026-11-17T13:49:22.9029477Z DOWNLOADED_PORTABLE_MATERIALIZED_PASS {\"arch\": \"x64\", \"bytes\": 519171806, \"files\": 18125, \"head\": \"2532d67136fbc89000ecaf079f826ed229600e86\", \"links\": 9, \"platform\": \"linux\", \"root\": \"/home/runner/work/_temp/localapi-launch-package\"}"
+        }
+      ],
+      "2_downloaded portable (macos-latest).txt": [
+        {
+          "line": 36,
+          "text": "2026-11-17T13:48:58.0197350Z Complete job name: downloaded portable (macos-latest)"
+        },
+        {
+          "line": 154,
+          "text": "2026-11-17T13:49:02.4808640Z test_manifest_duplicate_or_unsorted_files_rejected (test_portable_download.DownloadGateTests.test_manifest_duplicate_or_unsorted_files_rejected) ... ok"
+        },
+        {
+          "line": 177,
+          "text": "2026-11-17T13:49:02.6202910Z test_archive_change_between_validation_and_copy_fails_closed (test_portable_materialize.MaterializeTests.test_archive_change_between_validation_and_copy_fails_closed) ... ok"
+        },
+        {
+          "line": 199,
+          "text": "2026-11-17T13:49:03.3758500Z test_invalid_baseline_and_entry_limits (test_portable_windows_lifecycle.WindowsLifecycleTests.test_invalid_baseline_and_entry_limits) ... ok"
+        },
+        {
+          "line": 213,
+          "text": "2026-11-17T13:49:05.1770020Z test_valid_large_manifest_keeps_existing_verifier_limit (test_portable_windows_stage.WindowsPayloadStageTests.test_valid_large_manifest_keeps_existing_verifier_limit) ... ok"
+        },
+        {
+          "line": 253,
+          "text": "2026-11-17T13:49:13.7745810Z ##[group]Run python scripts/verify_portable_download.py \"/Users/runner/work/_temp/localapi-downloaded-portable\" --platform darwin --head 2532d67136fbc89000ecaf079f826ed229600e86"
+        },
+        {
+          "line": 254,
+          "text": "2026-11-17T13:49:13.7747180Z \u001b[36;1mpython scripts/verify_portable_download.py \"/Users/runner/work/_temp/localapi-downloaded-portable\" --platform darwin --head 2532d67136fbc89000ecaf079f826ed229600e86\u001b[0m"
+        },
+        {
+          "line": 267,
+          "text": "2026-11-17T13:49:17.6586290Z DOWNLOADED_PORTABLE_INTEGRITY_PASS {\"arch\": \"arm64\", \"bytes\": 550141261, \"files\": 18326, \"head\": \"2532d67136fbc89000ecaf079f826ed229600e86\", \"links\": 23, \"platform\": \"darwin\"}"
+        },
+        {
+          "line": 282,
+          "text": "2026-11-17T13:49:39.1558280Z DOWNLOADED_PORTABLE_MATERIALIZED_PASS {\"arch\": \"arm64\", \"bytes\": 550141261, \"files\": 18326, \"head\": \"2532d67136fbc89000ecaf079f826ed229600e86\", \"links\": 23, \"platform\": \"darwin\", \"root\": \"/Users/runner/work/_temp/localapi-launch-package\"}"
+        }
+      ]
+    }
+  }
+}

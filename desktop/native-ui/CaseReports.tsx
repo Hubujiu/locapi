@@ -84,7 +84,7 @@ export function CaseReports(p: {
     index === 0
       ? { width: 72 }
       : index === 4
-        ? { width: 66 }
+        ? { width: 74, flexShrink: 0 }
         : { flex: 1, minWidth: 0 };
   const control = () => ({
     height: 32,
@@ -394,7 +394,7 @@ export function CaseReports(p: {
                   page.set(0);
                   pageSize.set(Number(value));
                 }}
-                style={{ ...control(), width: 92 }}
+                style={{ ...control(), minWidth: 104 }}
               />
             </View>
           )}

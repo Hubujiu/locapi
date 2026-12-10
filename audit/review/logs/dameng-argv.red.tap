@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: native DM8 loopback reads and rolls back with verified server TLS
+not ok 1 - native DM8 loopback reads and rolls back with verified server TLS
+  ---
+  duration_ms: 48.3501
+  type: 'test'
+  location: 'D:\\Workspace\\local-api-workbench\\tests\\dameng-native-protocol.test.mjs:76:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'D:\\Workspace\\local-api-workbench\\src\\vendor\\dameng-native\\workbench-dameng-read.exe',
+    +   'synthetic-password'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'D:\\Workspace\\local-api-workbench\\src\\vendor\\dameng-native\\workbench-dameng-read.exe'
+  actual:
+    0: 'D:\\Workspace\\local-api-workbench\\src\\vendor\\dameng-native\\workbench-dameng-read.exe'
+    1: 'synthetic-password'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/dameng-native-protocol.test.mjs:216:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 122.2268

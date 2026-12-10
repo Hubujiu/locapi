@@ -15,6 +15,20 @@ function httpURL(value) {
     throw Error("Cookie仅支持无内联凭据的HTTP/HTTPS URL");
   return u.href;
 }
+function cookieDomain(value) {
+  if (
+    typeof value !== "string" ||
+    !value ||
+    value.length > 253 ||
+    /[\s/@?#\\]/.test(value)
+  )
+    throw Error("Cookie 域名无效");
+  const source =
+    value.includes(":") && !value.startsWith("[") ? "[" + value + "]" : value;
+  const parsed = URL.parse("https://" + source);
+  if (!parsed || parsed.port) throw Error("Cookie 域名无效");
+  return parsed.hostname.replace(/^\[|\]$/g, "");
+}
 function freshJar() {
   const { CookieJar } = loadToughCookie();
   return new CookieJar(undefined, {
@@ -132,6 +146,10 @@ export class ProjectCookieJar {
         !Number.isSafeInteger(state.revision) ||
         state.revision < 0 ||
         typeof state.enabled !== "boolean" ||
+        (state.domains !== undefined &&
+          (!Array.isArray(state.domains) ||
+            state.domains.length > maximum ||
+            state.domains.some((domain) => cookieDomain(domain) !== domain))) ||
         (state.captureEnabled !== undefined &&
           typeof state.captureEnabled !== "boolean")
       )
@@ -174,6 +192,7 @@ export class ProjectCookieJar {
       enabled: state.enabled,
       captureEnabled: effectiveCaptureEnabled(state),
       revision: state.revision,
+      ...(state.domains?.length ? { domains: state.domains } : {}),
       cookies: entries(jar),
     }));
   }
@@ -250,6 +269,27 @@ export class ProjectCookieJar {
             error ? reject(error) : resolve(),
           ),
         ),
+      { write: true, expectedRevision },
+    );
+  }
+  async setDomain({ domain, expectedRevision }, remove = false) {
+    if (!Number.isSafeInteger(expectedRevision))
+      throw Error("Cookie 域名操作需要版本");
+    domain = cookieDomain(domain);
+    return this.transact(
+      async (state, jar) => {
+        const domains = new Set(state.domains || []);
+        if (remove) {
+          domains.delete(domain);
+          await new Promise((resolve, reject) =>
+            jar.store.removeCookies(domain, undefined, (error) =>
+              error ? reject(error) : resolve(),
+            ),
+          );
+        } else domains.add(domain);
+        if (domains.size > maximum) throw Error("Cookie 域名最多 500 项");
+        state.domains = [...domains];
+      },
       { write: true, expectedRevision },
     );
   }

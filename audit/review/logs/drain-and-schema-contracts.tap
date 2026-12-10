@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: close drains a successful locked poll read without late state or requests
+ok 1 - close drains a successful locked poll read without late state or requests
+  ---
+  duration_ms: 240.9487
+  type: 'test'
+  ...
+# Subtest: close drains a failing locked poll read without late state or requests
+ok 2 - close drains a failing locked poll read without late state or requests
+  ---
+  duration_ms: 234.3147
+  type: 'test'
+  ...
+# Subtest: close drains a successful locked activate read without late state or requests
+ok 3 - close drains a successful locked activate read without late state or requests
+  ---
+  duration_ms: 222.2246
+  type: 'test'
+  ...
+# Subtest: close drains a failing locked activate read without late state or requests
+ok 4 - close drains a failing locked activate read without late state or requests
+  ---
+  duration_ms: 211.2765
+  type: 'test'
+  ...
+# Subtest: close drains a successful locked reactivate read without late state or requests
+ok 5 - close drains a successful locked reactivate read without late state or requests
+  ---
+  duration_ms: 689.6049
+  type: 'test'
+  ...
+# Subtest: close drains a failing locked reactivate read without late state or requests
+ok 6 - close drains a failing locked reactivate read without late state or requests
+  ---
+  duration_ms: 193.8833
+  type: 'test'
+  ...
+# Subtest: actual interval poll remains owned by shutdown until its Store guard is released
+ok 7 - actual interval poll remains owned by shutdown until its Store guard is released
+  ---
+  duration_ms: 1156.4909
+  type: 'test'
+  ...
+# Subtest: boolean request schemas survive normalization, import and workbench JSON persistence
+ok 8 - boolean request schemas survive normalization, import and workbench JSON persistence
+  ---
+  duration_ms: 6.4522
+  type: 'test'
+  ...
+# Subtest: local boolean schema references retain their constraints and compatible siblings
+ok 9 - local boolean schema references retain their constraints and compatible siblings
+  ---
+  duration_ms: 0.7474
+  type: 'test'
+  ...
+# Subtest: OpenAPI 3.0 export uses object equivalents instead of weakening boolean request schemas
+ok 10 - OpenAPI 3.0 export uses object equivalents instead of weakening boolean request schemas
+  ---
+  duration_ms: 3.7225
+  type: 'test'
+  ...
+# Subtest: schema conversion follows schema positions, preserving boolean data and permitted additionalProperties
+ok 11 - schema conversion follows schema positions, preserving boolean data and permitted additionalProperties
+  ---
+  duration_ms: 0.9533
+  type: 'test'
+  ...
+# Subtest: OpenAPI parameter, response, component and named callback schemas are converted without touching examples
+ok 12 - OpenAPI parameter, response, component and named callback schemas are converted without touching examples
+  ---
+  duration_ms: 2.2338
+  type: 'test'
+  ...
+# Subtest: form schemas retain forbidden properties and explicit boolean root constraints
+ok 13 - form schemas retain forbidden properties and explicit boolean root constraints
+  ---
+  duration_ms: 1.853
+  type: 'test'
+  ...
+# Subtest: OpenAPI 3.0 export rejects unsupported schema dialect constructs instead of silently weakening them
+ok 14 - OpenAPI 3.0 export rejects unsupported schema dialect constructs instead of silently weakening them
+  ---
+  duration_ms: 1.7672
+  type: 'test'
+  ...
+# Subtest: schema conversion rejects cyclic/deep inputs with a bounded error and invalid local reference targets
+ok 15 - schema conversion rejects cyclic/deep inputs with a bounded error and invalid local reference targets
+  ---
+  duration_ms: 0.7313
+  type: 'test'
+  ...
+# Subtest: real project save, server restart and export retain a forbidden schema without broadening it
+ok 16 - real project save, server restart and export retain a forbidden schema without broadening it
+  ---
+  duration_ms: 558.0949
+  type: 'test'
+  ...
+# Subtest: owner imports 3.1 schemas, exports 3.0, restarts and executes reimported definitions without changing the source
+ok 17 - owner imports 3.1 schemas, exports 3.0, restarts and executes reimported definitions without changing the source
+  ---
+  duration_ms: 827.8151
+  type: 'test'
+  ...
+# Subtest: official SDK HTTP imports 3.1 schemas, exports 3.0, restarts and executes reimported definitions without changing the source
+ok 18 - official SDK HTTP imports 3.1 schemas, exports 3.0, restarts and executes reimported definitions without changing the source
+  ---
+  duration_ms: 798.4571
+  type: 'test'
+  ...
+# Subtest: non-null JSON constants export as equivalent singleton enums
+ok 19 - non-null JSON constants export as equivalent singleton enums
+  ---
+  duration_ms: 115.6232
+  type: 'test'
+  ...
+# Subtest: constant and existing enum/allOf remain an intersection, including impossible schemas
+ok 20 - constant and existing enum/allOf remain an intersection, including impossible schemas
+  ---
+  duration_ms: 43.6018
+  type: 'test'
+  ...
+# Subtest: numeric exclusive bounds preserve the stricter inclusive or exclusive constraint
+ok 21 - numeric exclusive bounds preserve the stricter inclusive or exclusive constraint
+  ---
+  duration_ms: 88.2237
+  type: 'test'
+  ...
+# Subtest: bound intersections agree at negative, fractional, zero, and extreme finite boundaries
+ok 22 - bound intersections agree at negative, fractional, zero, and extreme finite boundaries
+  ---
+  duration_ms: 520.5203
+  type: 'test'
+  ...
+# Subtest: nested const/bounds support positive/negative composition, items and additional properties
+ok 23 - nested const/bounds support positive/negative composition, items and additional properties
+  ---
+  duration_ms: 43.3486
+  type: 'test'
+  ...
+# Subtest: reference siblings keep constant and bounds constraints as Schema Object conjunctions
+ok 24 - reference siblings keep constant and bounds constraints as Schema Object conjunctions
+  ---
+  duration_ms: 10.8058
+  type: 'test'
+  ...
+# Subtest: all OpenAPI Schema positions convert while schema-looking data stays opaque
+ok 25 - all OpenAPI Schema positions convert while schema-looking data stays opaque
+  ---
+  duration_ms: 0.7
+  type: 'test'
+  ...
+# Subtest: imported OpenAPI 3.1 request schemas can export and reimport without value-set changes
+ok 26 - imported OpenAPI 3.1 request schemas can export and reimport without value-set changes
+  ---
+  duration_ms: 15.696
+  type: 'test'
+  ...
+# Subtest: workflow fixture preserves referenced components, parameter and response constraints through pure project roundtrip
+ok 27 - workflow fixture preserves referenced components, parameter and response constraints through pure project roundtrip
+  ---
+  duration_ms: 5.2243
+  type: 'test'
+  ...
+# Subtest: existing OpenAPI 3.0 boolean exclusivity stays unchanged
+ok 28 - existing OpenAPI 3.0 boolean exclusivity stays unchanged
+  ---
+  duration_ms: 0.3406
+  type: 'test'
+  ...
+# Subtest: null constants and unrelated unsupported dialect constructs still reject
+ok 29 - null constants and unrelated unsupported dialect constructs still reject
+  ---
+  duration_ms: 0.4577
+  type: 'test'
+  ...
+# Subtest: new conversions reject nonfinite numbers and malformed companion bounds
+ok 30 - new conversions reject nonfinite numbers and malformed companion bounds
+  ---
+  duration_ms: 0.891
+  type: 'test'
+  ...
+# Subtest: constant literal traversal retains existing depth/node bounds
+ok 31 - constant literal traversal retains existing depth/node bounds
+  ---
+  duration_ms: 29.0548
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8888.2346

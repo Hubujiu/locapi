@@ -1,4 +1,5 @@
 import { folderScopePaths } from "./shared/folder-scopes.js";
+import { inheritProjectOperations } from "./shared/project-operations.js";
 import {
   validateSharedScriptSettings,
   scriptStages,
@@ -25,18 +26,21 @@ export function applySharedScripts(project, request) {
         Object.hasOwn(folders, scope) ? folders[scope] : undefined,
       ]),
     ];
-    for (const [source, target] of [
-      ["beforeScript", "sharedBeforeScripts"],
-      ["afterScript", "sharedAfterScripts"],
+    for (const [source, target, enabled] of [
+      ["beforeScript", "sharedBeforeScripts", "beforeEnabled"],
+      ["afterScript", "sharedAfterScripts", "afterEnabled"],
     ])
       result[target] = configs
         .filter(
           ([, config]) =>
-            config && config.enabled !== false && config[source]?.trim(),
+            config &&
+            config.enabled !== false &&
+            config[enabled] !== false &&
+            config[source]?.trim(),
         )
         .map(([name, config]) => ({ name, code: config[source] }));
   }
   scriptStages(result, "before");
   scriptStages(result, "after");
-  return result;
+  return inheritProjectOperations(project.settings, result);
 }

@@ -1,0 +1,17 @@
+{
+  "run": 39945456104,
+  "attempt": 1,
+  "head": "4d53340891afa7d2b9e1e7051205581ab33fa947",
+  "url": "https://github.com/Hubujiu/local-api-workbench/actions/runs/39945456104/job/120386900016",
+  "conclusion": "failure",
+  "sha256": "f8ab434c8aa881a6c3305e541837446dcd428ec073139256ad280cfa3da1012b",
+  "member": "5_desktop (macos-latest).txt",
+  "diagnostics": {
+    "activityBudgetMs": 250,
+    "timerCount": 0,
+    "requestCount": 0,
+    "compatibilityMs": 8,
+    "functionLibraryMs": 1,
+    "userScriptMs": 250
+  }
+}

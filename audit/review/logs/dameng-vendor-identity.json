@@ -1,0 +1,76 @@
+{
+  "upstream": {
+    "url": "https://static.crates.io/crates/dm-rust/dm-rust-0.1.1.crate",
+    "sha256": "5923be780c4a983beb4034ef9facf620236d532ed862aa923b97f58add5b5448",
+    "identicalFiles": [
+      "LICENSE",
+      "README.md",
+      "src/conn/error.rs",
+      "src/conn/mod.rs",
+      "src/conn/param.rs",
+      "src/conn/row.rs",
+      "src/lib.rs",
+      "src/pool.rs",
+      "src/proto/codec.rs",
+      "src/proto/compress.rs",
+      "src/proto/crypto.rs",
+      "src/proto/error.rs",
+      "src/proto/mod.rs",
+      "src/proto/types.rs",
+      "src/sqlx/arguments.rs",
+      "src/sqlx/column.rs",
+      "src/sqlx/connection.rs",
+      "src/sqlx/database.rs",
+      "src/sqlx/error.rs",
+      "src/sqlx/executor.rs",
+      "src/sqlx/mod.rs",
+      "src/sqlx/options.rs",
+      "src/sqlx/query_result.rs",
+      "src/sqlx/row.rs",
+      "src/sqlx/statement.rs",
+      "src/sqlx/transaction.rs",
+      "src/sqlx/type_info.rs",
+      "src/sqlx/types.rs",
+      "src/sqlx/value.rs"
+    ],
+    "modifiedFiles": [
+      {
+        "file": "Cargo.toml",
+        "marker": "# Modified for Local API Workbench: embedded library targets and explicit CA trust only."
+      },
+      {
+        "file": "src/conn/conn.rs",
+        "marker": "// Modified for Local API Workbench: bounded, certificate-verified DM8 read transport."
+      },
+      {
+        "file": "src/conn/options.rs",
+        "marker": "// Modified for Local API Workbench: bounded, certificate-verified DM8 read transport."
+      },
+      {
+        "file": "src/conn/stream.rs",
+        "marker": "// Modified for Local API Workbench: use only the explicit in-memory trust roots."
+      },
+      {
+        "file": "src/proto/msg.rs",
+        "marker": "// Modified for Local API Workbench: bounded, certificate-verified DM8 read transport."
+      },
+      {
+        "file": "src/proto/value.rs",
+        "marker": "// Modified for Local API Workbench: strict decoding of projected text."
+      },
+      {
+        "file": "src/proto/wire.rs",
+        "marker": "// Modified for Local API Workbench: reject invalid result text."
+      }
+    ],
+    "license": "Apache-2.0"
+  },
+  "localFixture": {
+    "tarBytes": 824758272,
+    "sha256": "d11acaca7097631675f63875d3438c7c7c28647c64329998c80eaabbd0952b37",
+    "record": "test-results/enterprise-vendor-mx65ip2a/dm8-version-and-native-query.txt",
+    "disqlOutput": "\nLINEID     BANNER                           \n---------- ---------------------------------\n1          DM Database Server 64 V8\n2          DB Version: 0x7000d\n3          03134284336-20250117-257733-20132\n4          Msg Version: 32\n5          Gsu level(5) cnt: 0\n\nused time: 0.427(ms). Execute id is 66601.\n\nLINEID     PARA_NAME       PARA_VALUE\n---------- --------------- ----------\n1          LISTEN_IP       127.0.0.1\n2          ENABLE_ENCRYPT  1\n3          MIN_SSL_VERSION 771\n\nused time: 2.989(ms). Execute id is 66602.\n\nexecuted successfully\nused time: 0.122(ms). Execute id is 66901.\n\nLINEID     ID                   AMOUNT                   HEX_BYTES\n---------- -------------------- ------------------------ ---------\n1          1                    12345678901234567890.125 0001FF\n\nused time: 0.796(ms). Execute id is 66902.\nexecuted successfully\nused time: 0.098(ms). Execute id is 66903.\n",
+    "platform": "linux/amd64"
+  },
+  "bundledNoticeSHA256": "c951f48596192f375ae942706da8ff1a831d81630dfc17213f8f0223261fb6cb"
+}

@@ -1,0 +1,38 @@
+✔ owner folder lifecycle: real HTTP live/frozen isolation, backup restart regrant and full-batch restore (4072.7101ms)
+✔ native folder lifecycle: real HTTP live/frozen isolation, backup restart regrant and full-batch restore (3729.9924ms)
+✔ native SDK folder selection requires confirm/write/scope and empty folders retain history (1701.2559ms)
+✔ owner PUT preserves sparse inactive HTTP exactly and rejects raw changes before normalization (1344.228ms)
+✔ preserved graph and independent HTTP flow survive two native directory generations without source mutation (108.5129ms)
+✔ directory graph flow http SDK/owner/CLI runs frozen parents across two generations and restart (6379.8181ms)
+✔ directory graph flow stdio SDK/owner/CLI runs frozen parents across two generations and restart (7265.389ms)
+✔ graph flow unsupported sources and semantic drift reject atomically (15.1094ms)
+✔ preserved urlencoded JSON form graph roundtrip executes live/frozen and restores (5138.2749ms)
+✔ preserved urlencoded directory form graph roundtrip executes live/frozen and restores (4763.4341ms)
+✔ preserved form-data JSON form graph roundtrip executes live/frozen and restores (4647.7176ms)
+✔ preserved form-data directory form graph roundtrip executes live/frozen and restores (4406.246ms)
+✔ form graph rejects unsupported source and edited modes atomically while old v1 graphs survive (4050.2345ms)
+✔ owner atomically renames a preserved folder without changing its source identity (448.7291ms)
+✔ owner graph subtree/API moves preserve frozen cases, repeat plans and history; live parent changes, two-format two-generation export and real restart remain isolated (5518.4495ms)
+ℹ Stored repeat, case and history survived all structural edits; restored live and frozen consumers executed after real restart with confirmed disk receipts.
+✔ graph edits reject stale/ambiguous/cyclic/cross-project and inherited-form changes atomically; ordinary saves cannot bypass identity (1863.5772ms)
+✔ official SDK respects moved live graph and unchanged saved plan without gaining structural or cross-project authority (1533.0118ms)
+✔ owner recycles and restores a bound API without deleting graph identity or frozen evidence (559.9254ms)
+✔ owner bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history (7719.8088ms)
+✔ canonical bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history (7789.4236ms)
+✔ native bound HTTP recycle batch → live refusal / frozen execution → backup restart → restore current parent, retaining native trash history (6299.0872ms)
+✔ owner native import → live/curl/MCP → frozen plan → backup/restart preserves graph isolation and runtime environment semantics (4205.3431ms)
+✔ invalid graph mutations and missing/forged bindings fail before storage or network; explicit noauth stays unauthenticated (1153.5175ms)
+✔ absolute URL graph executes through official SDK HTTP and CLI frozen plans after owner server restart without reopening inheritance (3831.8789ms)
+✔ conditional Mock object/scalar/raw http SDK apipost roundtrip reaches real CLI and isolated durable results (3714.8947ms)
+✔ conditional Mock object/scalar/raw stdio SDK apipost-directory roundtrip reaches real CLI and isolated durable results (5372.6024ms)
+✔ native scalar/array/raw XML responses survive real HTTP, matching, restore, restart and concurrent project isolation (5007.9538ms)
+✔ unsupported native response roots and XML generation reject imports atomically (7.7713ms)
+✔ persisted media policy cannot bypass response, header or scalar type guards (4.8215ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58156.5939

@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: owner previews without persistence, atomically applies all supported metadata, then reopens and restores a backup
+ok 1 - owner previews without persistence, atomically applies all supported metadata, then reopens and restores a backup
+  ---
+  duration_ms: 386.2366
+  type: 'test'
+  ...
+# Subtest: explicit empty selection is a genuine no-op and clear cannot turn empty selection into deletion
+ok 2 - explicit empty selection is a genuine no-op and clear cannot turn empty selection into deletion
+  ---
+  duration_ms: 239.0463
+  type: 'test'
+  ...
+# Subtest: owner cannot apply a changed source, selection, token or stale configuration, and neither route bypasses authorization
+ok 3 - owner cannot apply a changed source, selection, token or stale configuration, and neither route bypasses authorization
+  ---
+  duration_ms: 388.8612
+  type: 'test'
+  ...
+# Subtest: clear is a recoverable scoped leaf replacement, not a destructive folder or sibling operation
+ok 4 - clear is a recoverable scoped leaf replacement, not a destructive folder or sibling operation
+  ---
+  duration_ms: 297.3436
+  type: 'test'
+  ...
+# Subtest: owner malformed input never reflects secret text and close cancels before journal publication
+ok 5 - owner malformed input never reflects secret text and close cancels before journal publication
+  ---
+  duration_ms: 3204.0825
+  type: 'test'
+  ...
+# Subtest: owner applies complete modern and native directory resource closures, reopens, and backs up without effects
+ok 6 - owner applies complete modern and native directory resource closures, reopens, and backs up without effects
+  ---
+  duration_ms: 609.5578
+  type: 'test'
+  ...
+# Subtest: owner Postman registry survives final mapped IDs and explicit sample-only selection closes references
+ok 7 - owner Postman registry survives final mapped IDs and explicit sample-only selection closes references
+  ---
+  duration_ms: 711.3989
+  type: 'test'
+  ...
+# Subtest: owner OpenAPI schema cycles resolve after final IDs, while unsupported discriminators refuse without persistence
+ok 8 - owner OpenAPI schema cycles resolve after final IDs, while unsupported discriminators refuse without persistence
+  ---
+  duration_ms: 250.5829
+  type: 'test'
+  ...
+# Subtest: owner import refuses a missing or unreadable project without creating a replacement
+ok 9 - owner import refuses a missing or unreadable project without creating a replacement
+  ---
+  duration_ms: 207.9587
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7077.5362

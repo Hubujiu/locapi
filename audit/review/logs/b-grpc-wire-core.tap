@@ -1,0 +1,238 @@
+TAP version 13
+# Subtest: gRPC plan uses per-run mTLS and metadata without saving credentials, then forgets them
+ok 1 - gRPC plan uses per-run mTLS and metadata without saving credentials, then forgets them
+  ---
+  duration_ms: 5199.7318
+  type: 'test'
+  ...
+# Subtest: gRPC plan credential binding rejects unknown steps, endpoint overrides and TLS bypass before any request
+ok 2 - gRPC plan credential binding rejects unknown steps, endpoint overrides and TLS bypass before any request
+  ---
+  duration_ms: 9.242
+  type: 'test'
+  ...
+# Subtest: gRPC send observer waits for callback and drain: callback-first
+ok 3 - gRPC send observer waits for callback and drain: callback-first
+  ---
+  duration_ms: 13.0528
+  type: 'test'
+  ...
+# Subtest: gRPC send observer waits for callback and drain: drain-first
+ok 4 - gRPC send observer waits for callback and drain: drain-first
+  ---
+  duration_ms: 1.0067
+  type: 'test'
+  ...
+# Subtest: gRPC submitted send becomes unknown once at cancel, late callback cannot revise evidence
+ok 5 - gRPC submitted send becomes unknown once at cancel, late callback cannot revise evidence
+  ---
+  duration_ms: 0.9845
+  type: 'test'
+  ...
+# Subtest: gRPC pre-submit observer failures make no writes or half-close and preserve writable state
+ok 6 - gRPC pre-submit observer failures make no writes or half-close and preserve writable state
+  ---
+  duration_ms: 0.842
+  type: 'test'
+  ...
+# Subtest: gRPC half-close observer completes once and only closes request direction
+ok 7 - gRPC half-close observer completes once and only closes request direction
+  ---
+  duration_ms: 0.8242
+  type: 'test'
+  ...
+# Subtest: gRPC pending half-close becomes unknown, late success and observer throws cannot interrupt cleanup
+ok 8 - gRPC pending half-close becomes unknown, late success and observer throws cannot interrupt cleanup
+  ---
+  duration_ms: 0.7858
+  type: 'test'
+  ...
+# Subtest: gRPC transport throw or callback failure reports unknown exactly once
+ok 9 - gRPC transport throw or callback failure reports unknown exactly once
+  ---
+  duration_ms: 1.3619
+  type: 'test'
+  ...
+# Subtest: gRPC cancel no-retry preserves failed save; default owner cancel retains explicit recovery behavior
+ok 10 - gRPC cancel no-retry preserves failed save; default owner cancel retains explicit recovery behavior
+  ---
+  duration_ms: 0.9316
+  type: 'test'
+  ...
+# Subtest: gRPC synchronous half-close callback is not confirmed before end returns
+ok 11 - gRPC synchronous half-close callback is not confirmed before end returns
+  ---
+  duration_ms: 1.0334
+  type: 'test'
+  ...
+# Subtest: gRPC local completion observer exceptions do not break the next write
+ok 12 - gRPC local completion observer exceptions do not break the next write
+  ---
+  duration_ms: 1.3483
+  type: 'test'
+  ...
+# Subtest: gRPC synchronous callback and drain cannot complete before write returns
+ok 13 - gRPC synchronous callback and drain cannot complete before write returns
+  ---
+  duration_ms: 1.0152
+  type: 'test'
+  ...
+# Subtest: gRPC start submission marker follows atomic admission; observer failure releases resources without creating a client
+ok 14 - gRPC start submission marker follows atomic admission; observer failure releases resources without creating a client
+  ---
+  duration_ms: 1.4791
+  type: 'test'
+  ...
+# Subtest: client callback failure with remote OK remains failed, regardless of ordering
+ok 15 - client callback failure with remote OK remains failed, regardless of ordering
+  ---
+  duration_ms: 12.7547
+  type: 'test'
+  ...
+# Subtest: readable end alone is not success; terminal evidence ignores every late event
+ok 16 - readable end alone is not success; terminal evidence ignores every late event
+  ---
+  duration_ms: 1.6646
+  type: 'test'
+  ...
+# Subtest: single outstanding write waits for callback AND drain, then half-close only closes requests
+ok 17 - single outstanding write waits for callback AND drain, then half-close only closes requests
+  ---
+  duration_ms: 2.392
+  type: 'test'
+  ...
+# Subtest: cancel during pending write freezes unknown local send and never retries lost acknowledgement
+ok 18 - cancel during pending write freezes unknown local send and never retries lost acknowledgement
+  ---
+  duration_ms: 1.0869
+  type: 'test'
+  ...
+# Subtest: deadline guards prevent send/half-close/data/status after total budget even before timer dispatch
+ok 19 - deadline guards prevent send/half-close/data/status after total budget even before timer dispatch
+  ---
+  duration_ms: 2.6849
+  type: 'test'
+  ...
+# Subtest: received invalid JSON evidence is rejected before retention; Unicode status remains saveable
+ok 20 - received invalid JSON evidence is rejected before retention; Unicode status remains saveable
+  ---
+  duration_ms: 2.9247
+  type: 'test'
+  ...
+# Subtest: preflight and synchronous constructor failure cannot leak shared slots
+ok 21 - preflight and synchronous constructor failure cannot leak shared slots
+  ---
+  duration_ms: 1.8525
+  type: 'test'
+  ...
+# Subtest: unknown and generic saves are singleflight, GET is inert, explicit reconciliation is storage only
+ok 22 - unknown and generic saves are singleflight, GET is inert, explicit reconciliation is storage only
+  ---
+  duration_ms: 1.5283
+  type: 'test'
+  ...
+# Subtest: another project's uncertain commit is neither leaked nor attributed to this session
+ok 23 - another project's uncertain commit is neither leaked nor attributed to this session
+  ---
+  duration_ms: 1.1519
+  type: 'test'
+  ...
+# Subtest: an unknown commit stays unknown through failed readback until evidence is confirmed
+ok 24 - an unknown commit stays unknown through failed readback until evidence is confirmed
+  ---
+  duration_ms: 0.8714
+  type: 'test'
+  ...
+# Subtest: fifty unresolved retained receipts block admission; a confirmed record can be reclaimed
+ok 25 - fifty unresolved retained receipts block admission; a confirmed record can be reclaimed
+  ---
+  duration_ms: 12.1397
+  type: 'test'
+  ...
+# Subtest: terminal sessions release shared active slots even while fifty saves remain pending
+ok 26 - terminal sessions release shared active slots even while fifty saves remain pending
+  ---
+  duration_ms: 8.7822
+  type: 'test'
+  ...
+# Subtest: shutdown waits for pending persistence without retrying failed receipts or admitting late opens
+ok 27 - shutdown waits for pending persistence without retrying failed receipts or admitting late opens
+  ---
+  duration_ms: 0.5896
+  type: 'test'
+  ...
+# Subtest: session codec rejects forged metrics, added credentials and conflicting same-ID storage
+ok 28 - session codec rejects forged metrics, added credentials and conflicting same-ID storage
+  ---
+  duration_ms: 1.4732
+  type: 'test'
+  ...
+# Subtest: MCP HTTP sessions isolate typed request IDs, late notifications and policy epochs
+ok 29 - MCP HTTP sessions isolate typed request IDs, late notifications and policy epochs
+  ---
+  duration_ms: 1.9226
+  type: 'test'
+  ...
+# Subtest: MCP HTTP routing is bounded without expiring handlers still saving evidence
+ok 30 - MCP HTTP routing is bounded without expiring handlers still saving evidence
+  ---
+  duration_ms: 1.088
+  type: 'test'
+  ...
+# Subtest: MCP request IDs are bounded and invalid IDs consume no execution lease
+ok 31 - MCP request IDs are bounded and invalid IDs consume no execution lease
+  ---
+  duration_ms: 0.2556
+  type: 'test'
+  ...
+# Subtest: invalid initialize IDs cannot exhaust session slots
+ok 32 - invalid initialize IDs cannot exhaust session slots
+  ---
+  duration_ms: 0.1642
+  type: 'test'
+  ...
+# Subtest: transient executions are bounded, independent and retain ownership until finish
+ok 33 - transient executions are bounded, independent and retain ownership until finish
+  ---
+  duration_ms: 0.4234
+  type: 'test'
+  ...
+# Subtest: close aborts stateful and transient work before rejecting new admission
+ok 34 - close aborts stateful and transient work before rejecting new admission
+  ---
+  duration_ms: 0.2156
+  type: 'test'
+  ...
+# Subtest: interactive TCP retains multiple sends and closes deterministically
+ok 35 - interactive TCP retains multiple sends and closes deterministically
+  ---
+  duration_ms: 25.7972
+  type: 'test'
+  ...
+# Subtest: invalid connection attempts do not retain an unbounded session registry
+ok 36 - invalid connection attempts do not retain an unbounded session registry
+  ---
+  duration_ms: 3.1481
+  type: 'test'
+  ...
+# Subtest: terminal lifecycle retains failed receipts within fifty states, binds synchronous failures and expires only saved evidence
+ok 37 - terminal lifecycle retains failed receipts within fifty states, binds synchronous failures and expires only saved evidence
+  ---
+  duration_ms: 2.6612
+  type: 'test'
+  ...
+# Subtest: deadline and expiry callbacks close real TCP once, and observer failure cannot skip cleanup
+ok 38 - deadline and expiry callbacks close real TCP once, and observer failure cannot skip cleanup
+  ---
+  duration_ms: 17.6922
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5983.8543
