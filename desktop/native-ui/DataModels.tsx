@@ -45,6 +45,7 @@ import {
 } from "../../src/shared/schema-inference.js";
 import { copyProjectData } from "../../src/shared/project-data-copy.js";
 import {
+  Check,
   Button,
   Choice,
   DropdownItem,
@@ -59,7 +60,6 @@ import {
   options,
 } from "./controls";
 import { BodyEditor } from "./BodyEditor";
-import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
 import { ResponseSchemaToolDialog } from "./ResponseSchemaTools";
 import type { ModelCodePreferences } from "./FormCodeDialog";
@@ -564,10 +564,11 @@ export function DataModels(p: {
               }}
             />
             <View style={{ ...row, gap: 8 }}>
-              <ShareCheck
+              <Check
+                layout="cell"
                 label={caption("将列注释写入字段描述")}
-                on={includeComments()}
-                change={() => {
+                checked={includeComments()}
+                onChange={() => {
                   includeComments.set(!includeComments());
                   resetImportPreview();
                 }}
@@ -1383,10 +1384,11 @@ export function DataModels(p: {
               <Each of={matchingDirectoryOptions()} key={(item) => item.value}>
                 {(item) => (
                   <View style={{ ...row, gap: 8, minHeight: 28 }}>
-                    <ShareCheck
+                    <Check
+                      layout="cell"
                       label={item().label}
-                      on={pendingFolders().includes(item().value)}
-                      change={() => {
+                      checked={pendingFolders().includes(item().value)}
+                      onChange={() => {
                         const id = item().value;
                         pendingFolders.set(pendingFolders().includes(id)
                           ? pendingFolders().filter((entry) => entry !== id)

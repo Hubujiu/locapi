@@ -6,6 +6,7 @@ import { Button, Label, caption, colors, row } from "./controls";
 import { httpMethodColor } from "./http-method-colors";
 import { SentRequestEvidence } from "./RecentPreview";
 import { AssertionResults, EmptyData, ResultLiteral } from "./ResponseEvidence";
+import { Badge } from "./primitives";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { SidePanel } from "./SidePanel";
 import { UnderlineTabs } from "./UnderlineTabs";
@@ -62,26 +63,14 @@ const percentage = (count: number, total: number) =>
 const percent = (value: number) => `${Math.round(value * 10) / 10}%`;
 
 export function ReportOutcome(p: { status: string }) {
-  const color = () =>
-    p.status === "passed"
-      ? colors().green
-      : failed(p.status)
-        ? colors().red
-        : colors().muted;
   return (
-    <Label
-      size={12}
-      color={color()}
-      style={{
-        alignSelf: "flex-start",
-        paddingHorizontal: 6,
-        paddingVertical: 3,
-        borderRadius: cornerRadius,
-        backgroundColor: color() + "19",
-      }}
-    >
-      {caption(outcomeLabels[p.status] ?? p.status)}
-    </Label>
+    <Badge
+      dot
+      size="md"
+      tone={p.status === "passed" ? "success" : failed(p.status) ? "danger" : "neutral"}
+      style={{ alignSelf: "flex-start" }}
+      label={outcomeLabels[p.status] ?? p.status}
+    />
   );
 }
 
@@ -153,6 +142,7 @@ function RateBar(p: {
             height: 7,
             borderRadius: 4,
             backgroundColor: p.color,
+            backgroundImage: "linear-gradient(100deg,rgba(255,255,255,0.22),rgba(255,255,255,0))",
           }}
         />
       </View>

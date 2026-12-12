@@ -1,39 +1,20 @@
 import { codeFontFamily } from "./typography";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Scroll, View, signal } from "nsh";
+import { View } from "nsh";
 import {
   parameterTabs,
   readAuth,
   readParameters,
   readScripts,
 } from "../../src/shared/directory-parameter-model.js";
-import { directoryParameterTypes } from "../../src/shared/global-parameters.js";
-import {
-  Button,
-  Field,
-  Label,
-  MenuChoice,
-  caption,
-  colors,
-  options,
-  row,
-} from "./controls";
-import { AuthScope } from "./ProjectParameters";
-import { DirectoryCheckbox } from "./DirectoryListMenus";
+import { Check, Field, Label, caption, colors } from "./controls";
+import { AuthScope } from "./AuthScope";
 import { UnderlineTabs } from "./UnderlineTabs";
+import { ScopedParameterGrid } from "./ScopedParameterGrid";
 import type { RecordData, Workspace } from "./workspace";
 
-const blank: RecordData = { key: "", value: "", enabled: true };
 const titles = new Map<string, string>(
   parameterTabs.map(([key, label]) => [key, label]),
 );
-const tabKeys = parameterTabs.map(([key]) => key);
-const columns = [
-  ["key", "参数名", 0.3],
-  ["type", "类型", 0.11],
-  ["value", "参数值", 0.3],
-  ["description", "说明", 0.29],
-] as const;
 export function DirectoryParameters(p: {
   w: Workspace;
   path: string;
@@ -41,8 +22,7 @@ export function DirectoryParameters(p: {
   choose: (value: string) => void;
 }) {
   const w = p.w;
-  const areaWidth = signal(0),
-    tabRefs = new Map<string, any>();
+  const tabRefs = new Map<string, any>();
   const scope = () => ({
     path: p.path,
     directoryChanges: w.directoryScopeDrafts()[p.path],
@@ -61,11 +41,6 @@ export function DirectoryParameters(p: {
         [p.active]: values,
       },
     });
-  const update = (index: number, patch: RecordData) => {
-    const next = records().slice();
-    next[index] = { ...(next[index] || blank), ...patch };
-    updateRows(next);
-  };
   function tab(key: string) {
     p.choose(key);
     requestAnimationFrame(() => {
@@ -78,20 +53,6 @@ export function DirectoryParameters(p: {
       });
     });
   }
-  const gridWidth = () => Math.max(660, areaWidth() - 2);
-  const cellWidth = (fraction: number) =>
-    Math.round((gridWidth() - 76) * fraction);
-  const rowIndexes = () =>
-    Array.from({ length: Math.min(100, records().length + 1) }, (_, i) => i);
-  const full = () =>
-    records().length > 0 && records().every((entry) => entry.enabled !== false);
-  const inputStyle = (width: number) => ({
-    width: width - 2,
-    height: 34,
-    borderWidth: 0,
-    borderRadius: cornerRadius,
-    backgroundColor: "transparent",
-  });
   return (
     <View
       testID="directory-parameters"
@@ -116,19 +77,20 @@ export function DirectoryParameters(p: {
       <If when={p.active === "auth"}>
         {() => (
           <View style={{ gap: 13 }}>
-            <DirectoryCheckbox
+            <Check
+              layout="row"
               id="directory-auth-enabled"
-              name={caption("覆盖上级认证")}
-              selected={!!auth()}
+              label={caption("覆盖上级认证")}
+              checked={!!auth()}
               disabled={disabled()}
-              change={(on) =>
+              onChange={(on) =>
                 w.editDirectoryScope(p.path, {
                   auth: on ? { type: "none" } : null,
                 })
               }
             >
               <Label>{caption("覆盖上级认证")}</Label>
-            </DirectoryCheckbox>
+            </Check>
             <If when={auth()}>
               {() => (
                 <AuthScope
@@ -146,19 +108,20 @@ export function DirectoryParameters(p: {
       <If when={p.active === "beforeScript" || p.active === "afterScript"}>
         {() => (
           <View style={{ gap: 10 }}>
-            <DirectoryCheckbox
+            <Check
+              layout="row"
               id="directory-scripts-enabled"
-              name={caption("启用目录脚本")}
-              selected={scripts().enabled !== false}
+              label={caption("启用目录脚本")}
+              checked={scripts().enabled !== false}
               disabled={disabled()}
-              change={(enabled) =>
+              onChange={(enabled) =>
                 w.editDirectoryScope(p.path, {
                   scripts: { ...scripts(), enabled },
                 })
               }
             >
               <Label>{caption("启用目录脚本")}</Label>
-            </DirectoryCheckbox>
+            </Check>
             <Field
               id={"directory-" + p.active}
               label={heading()}
@@ -181,158 +144,12 @@ export function DirectoryParameters(p: {
             <Label color={colors().muted} style={{ marginTop: 4 }}>
               {caption("公共参数")}（{heading()}）
             </Label>
-            <View
-              testID="directory-parameter-grid"
-              onLayout={(event) => areaWidth.set(event.bounds.size.width)}
-              style={{
-                borderWidth: 1,
-                borderColor: colors().line,
-                borderRadius: cornerRadius,
-                overflow: "hidden",
-                minWidth: 0,
-              }}
-            >
-              <Scroll
-                horizontal
-                role="group"
-                accessibilityLabel={caption("目录公共参数")}
-                style={{ height: 34 + rowIndexes().length * 54 }}
-              >
-                <View style={{ width: gridWidth() }}>
-                  <View
-                    style={{
-                      ...row,
-                      height: 34,
-                      backgroundColor: colors().subtle,
-                      borderBottomWidth: 1,
-                      borderColor: colors().line,
-                    }}
-                  >
-                    <View style={{ width: 38, alignItems: "center" }}>
-                      <DirectoryCheckbox
-                        id="directory-parameter-check-all"
-                        name={caption("启用全部参数")}
-                        selected={full()}
-                        mixed={
-                          !full() &&
-                          records().some((entry) => entry.enabled !== false)
-                        }
-                        disabled={disabled() || !records().length}
-                        change={(enabled) =>
-                          updateRows(
-                            records().map((entry) => ({ ...entry, enabled })),
-                          )
-                        }
-                      />
-                    </View>
-                    <Each of={columns} key={(col) => col[0]}>
-                      {(col) => (
-                        <Label
-                          size={12}
-                          bold
-                          color={colors().secondary}
-                          style={{
-                            width: cellWidth(col()[2]),
-                            paddingLeft: 10,
-                          }}
-                        >
-                          {caption(col()[1])}
-                        </Label>
-                      )}
-                    </Each>
-                  </View>
-                  <Each of={rowIndexes()} key={(index) => index}>
-                    {(index) => {
-                      const record = () => records()[index()] || blank;
-                      const label = (value: string) =>
-                        heading() + " " + caption(value) + " " + (index() + 1);
-                      return (
-                        <View
-                          style={{
-                            ...row,
-                            height: 54,
-                            borderBottomWidth:
-                              index() + 1 === rowIndexes().length ? 0 : 1,
-                            borderColor: colors().line,
-                          }}
-                        >
-                          <View style={{ width: 38, alignItems: "center" }}>
-                            <DirectoryCheckbox
-                              id={"directory-param-enable-" + index()}
-                              name={caption("启用参数") + " " + (index() + 1)}
-                              selected={record().enabled !== false}
-                              disabled={disabled()}
-                              change={(enabled) => update(index(), { enabled })}
-                            />
-                          </View>
-                          <Field
-                            id={"directory-param-key-" + index()}
-                            label={label("参数名")}
-                            value={record().key}
-                            disabled={disabled()}
-                            maxLength={200}
-                            change={(key) => update(index(), { key })}
-                            style={inputStyle(cellWidth(0.3))}
-                          />
-                          <MenuChoice
-                            id={"directory-param-type-" + index()}
-                            label={label("参数类型")}
-                            value={record().schema?.type || "string"}
-                            options={options(directoryParameterTypes)}
-                            disabled={disabled()}
-                            change={(type) =>
-                              update(index(), {
-                                schema:
-                                  type === "string" ? undefined : { type },
-                              })
-                            }
-                            style={{
-                              width: cellWidth(0.11),
-                              height: 34,
-                            }}
-                          />
-                          <Field
-                            id={"directory-param-value-" + index()}
-                            label={label("参数值")}
-                            value={record().value}
-                            disabled={disabled()}
-                            change={(value) => update(index(), { value })}
-                            style={inputStyle(cellWidth(0.3))}
-                          />
-                          <Field
-                            id={"directory-param-description-" + index()}
-                            label={label("参数说明")}
-                            value={record().description || ""}
-                            disabled={disabled()}
-                            maxLength={2000}
-                            change={(description) =>
-                              update(index(), { description })
-                            }
-                            style={inputStyle(cellWidth(0.29))}
-                          />
-                          <If when={!!records()[index()]}>
-                            {() => (
-                              <Button
-                                title={
-                                  caption("移除参数") + " " + (index() + 1)
-                                }
-                                icon="close"
-                                disabled={disabled()}
-                                onPress={() =>
-                                  updateRows(
-                                    records().filter((_, i) => i !== index()),
-                                  )
-                                }
-                              />
-                            )}
-                          </If>
-                        </View>
-                      );
-                    }}
-                  </Each>
-                </View>
-              </Scroll>
-            </View>
+            <ScopedParameterGrid
+              heading={heading()}
+              rows={records()}
+              disabled={disabled()}
+              change={updateRows}
+            />
           </View>
         )}
       </If>

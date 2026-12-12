@@ -16,9 +16,8 @@ import {
   schemaTypes,
 } from "../../src/shared/schema-edit-model.js";
 import { copyProjectData } from "../../src/shared/project-data-copy.js";
-import { Button, Choice, Field, Label, caption, colors, options, row } from "./controls";
+import { Check, Button, Choice, Field, Label, caption, colors, options, row } from "./controls";
 import { ResponseSchemaToolDialog, type SchemaToolKind } from "./ResponseSchemaTools";
-import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -627,11 +626,12 @@ export function VisualSchema(p: {
                           change={(type) => update({ type })}
                         />
                         <View style={row}>
-                          <ShareCheck
+                          <Check
+                            layout="cell"
                             label="必填"
-                            on={form()!.required}
+                            checked={form()!.required}
                             disabled={form()!.row.path.at(-2) !== "properties"}
-                            change={() =>
+                            onChange={() =>
                               update({ required: !form()!.required })
                             }
                           />

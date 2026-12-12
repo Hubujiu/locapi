@@ -10,9 +10,9 @@ import { PlanInspection, PlanPicker } from "./PlanSources";
 import { PlanStepEditor, PlanStructure } from "./PlanStepEditor";
 import { ShareWindow } from "./ShareWindow";
 import { SegmentedTabs } from "./SegmentedTabs";
-import { ShareCheck } from "./SharePicker";
 import { Badge, MethodBadge } from "./primitives";
 import {
+  Check,
   Button,
   Choice,
   DragHandle,
@@ -255,11 +255,12 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                 >
                   <DragHandle color={colors().muted} />
                 </View>
-                <ShareCheck
+                <Check
+                  layout="cell"
                   label={"启用步骤 " + (i() + 1)}
-                  on={step().enabled !== false}
+                  checked={step().enabled !== false}
                   disabled={locked()}
-                  change={() =>
+                  onChange={() =>
                     s.act(() =>
                       change({
                         steps: plan.steps.map((v: RecordData) =>

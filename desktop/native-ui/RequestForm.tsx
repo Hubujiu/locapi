@@ -28,8 +28,11 @@ import { builtinParameterDescription } from "../../src/shared/dictionary-paramet
 import { designResponseHeaderRows } from "../../src/shared/design-response-model.js";
 import { boundDesignPathNames, usesDesignPathDraft } from "../../src/shared/design-path-model.js";
 import { requestParameterInheritance } from "../../src/shared/parameter-inheritance.js";
+import { directoryParameterTypes } from "../../src/shared/global-parameters.js";
+import { apipostFunctionSourceGroups } from "../../src/shared/apipost-function-template.js";
 import { formFileRepresentation } from "../../src/shared/form-field-types.js";
 import {
+  Check,
   Button,
   Choice,
   DragHandle,
@@ -46,6 +49,7 @@ import {
   row,
 } from "./controls";
 import {
+  DictionaryLibraryMenu,
   FormConvertDialog,
   FormDescriptionDialog,
   FormMediaDialog,
@@ -70,7 +74,6 @@ import { PairDialog } from "./PairCommands";
 import { LiteralQuery } from "./LiteralQuery";
 import { PublicParameterTable } from "./PublicParameterTable";
 import { FormCell } from "./FormCell";
-import { ShareCheck } from "./SharePicker";
 import type { RecordData, Workspace } from "./workspace";
 
 const fieldStyle = {
@@ -89,7 +92,7 @@ const actionStyle = {
 const dragSlotWidth = 22;
 const checkSlotWidth = 26;
 const selectionColumnWidth = dragSlotWidth + checkSlotWidth + 4;
-type Group = "form" | "headers" | "query" | "path";
+type Group = "form" | "headers" | "query" | "path" | "cookies";
 type ResponseHeaderSource = {
   rows: RecordData[];
   draft: RecordData;
@@ -99,6 +102,18 @@ type ResponseHeaderSource = {
   plain?: boolean;
   readonly?: boolean;
 };
+type ScopedParameterSource = {
+  kind: string;
+  rows: RecordData[];
+  write: (rows: RecordData[]) => void;
+  focusAdd?: boolean;
+  folder?: boolean;
+  queryEqual?: { checked: boolean; change: (checked: boolean) => void };
+  systemHeaders?: {
+    rows: RecordData[];
+    toggle: (row: RecordData) => void;
+  };
+};
 const formColumns = [
   ["type", "参数类型/必填"],
   ["description", "参数描述"],
@@ -107,7 +122,7 @@ const formColumns = [
 type FormCommand =
   | { mode: "convert" | "import" | "dictionary" | "bulk" }
   | {
-      mode: "choose" | "define" | "description" | "media" | "dynamic";
+      mode: "choose" | "define" | "description" | "media";
       index: number;
       entry: RecordData;
     };
@@ -135,7 +150,7 @@ function FormActions(p: { visible: boolean; children: JSX.Element }) {
   );
 }
 
-export function RequestForm(p: { w: Workspace; group?: Group; embedded?: boolean }) {
+export function RequestForm(p: { w: Workspace; group?: Group; embedded?: boolean; footer?: JSX.Element }) {
   const w = p.w;
   const group = () => p.group ?? "form";
   return (
@@ -151,13 +166,23 @@ export function RequestForm(p: { w: Workspace; group?: Group; embedded?: boolean
       ]}
       key={(key) => key}
     >
-      {() => <FormTable w={w} group={group()} embedded={p.embedded} />}
+      {() => <FormTable w={w} group={group()} embedded={p.embedded} footer={p.footer} />}
     </Each>
   );
 }
 
 export function ResponseHeaderForm(p: { w: Workspace; source: ResponseHeaderSource }) {
   return <FormTable w={p.w} group="headers" response={p.source} />;
+}
+
+export function ScopedRequestForm(p: { w: Workspace; source: ScopedParameterSource }) {
+  return (
+    <FormTable
+      w={p.w}
+      group={p.source.kind === "query" || p.source.kind === "form" || p.source.kind === "cookies" ? p.source.kind : "headers"}
+      scoped={p.source}
+    />
+  );
 }
 
 export function MockHeaderForm(p: {
@@ -195,15 +220,18 @@ export function MockHeaderForm(p: {
   }} />;
 }
 
-function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSource; embedded?: boolean }) {
+function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSource; scoped?: ScopedParameterSource; embedded?: boolean; footer?: JSX.Element }) {
   const w = p.w,
     owner = w.project()!.id,
     id = w.selected(),
-    bodyType = w.current()!.bodyType,
+    bodyType = w.current()?.bodyType,
     mode = w.mode();
   const design = mode === "设计" || !!p.response;
   const group = p.group;
+  const scoped = () => p.scoped;
+  const requestForm = () => !scoped() && !p.response;
   const body = group === "form";
+  const bodyDraftUsesAdd = body && !scoped();
   const query = group === "query";
   const header = group === "headers";
   const path = group === "path";
@@ -213,17 +241,22 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   const fixedPathNames = computed(() => path ? boundDesignPathNames(w.project(), w.current()) : new Set<string>());
   const withoutDraft = () => path && (design || urlPath());
   const parameter = body ? "body" : group;
-  const label = body ? "表单" : query ? "Query" : path ? "Path" : "Header";
-  const prefix = response() ? "response-header" : path ? "design-path" : (design && !body ? "design-" : "debug-") + group;
+  const label = group === "cookies" ? "Cookie" : body ? "表单" : query ? "Query" : path ? "Path" : "Header";
+  const prefix = scoped() ? "global-param" : response() ? "response-header" : path ? "design-path" : (design && !body ? "design-" : "debug-") + group;
   const emptyRows: RecordData[] = [];
-  const multipart = body && bodyType === "form-data";
-  const rows = (): RecordData[] => response()?.rows ?? w.current()?.[group] ?? emptyRows;
+  const multipart = body && !scoped() && bodyType === "form-data";
+  const rows = (): RecordData[] => scoped()?.rows ?? response()?.rows ?? w.current()?.[group] ?? emptyRows;
   const newRow = (): RecordData =>
-    body
+    body && !scoped()
       ? { key: "", value: "", enabled: true, type: "text" }
       : { key: "", value: "", enabled: true };
-  const createRow = body ? newMultipartTextRow : debugPairFromKey;
-  const provisional = () => design && query && !rows().length;
+  const createRow = (key: string) =>
+    scoped()
+      ? (key.trim() ? { ...newRow(), key } : null)
+      : (body ? newMultipartTextRow : debugPairFromKey)(key);
+  const provisional = () => !scoped() && design && query && !rows().length;
+  const addsQueryEqual = () =>
+    scoped()?.queryEqual?.checked ?? (w.current()?.queryAddEqual !== false);
   const viewport = signal(842),
     blank = signal<RecordData>(newRow()),
     draftShown = signal(true),
@@ -238,7 +271,9 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
     return { ...blank(), ...options, schema: { type } };
   });
   const inherited = computed(() => {
-    if (path || response() || !w.project() || !w.current()) return [];
+    if (scoped()?.systemHeaders)
+      return scoped()!.systemHeaders!.rows.map((row) => ({ row, scope: "" }));
+    if (path || !requestForm() || !w.project() || !w.current()) return [];
     try {
       return requestParameterInheritance(w.project(), w.current())(group);
     } catch {
@@ -272,13 +307,15 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   });
   const owns = () =>
     mounted &&
+    w.project()?.id === owner &&
+    (!!scoped() || (
     w.pane() === "apis" &&
     w.mode() === mode &&
-    w.project()?.id === owner &&
     w.selected() === id &&
     (response() || (design ? w.designParameter() : w.parameter()) === parameter) &&
-    (!body || w.current()?.bodyType === bodyType);
-  const showDraft = () => draftShown() && !withoutDraft() && !readOnly();
+    (!body || w.current()?.bodyType === bodyType)));
+  const canAppend = () => !scoped() || rows().length < 100;
+  const showDraft = () => canAppend() && draftShown() && !withoutDraft() && !readOnly();
   const emptyPath = () => path && rows().length === 0 && !showDraft();
   const emptyPathHeight = () => Math.max(82, points(58) + 24);
   const showSelection = () => !readOnly() && (!path || rows().length > 0 || showDraft());
@@ -289,8 +326,17 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   const columnKey = (key: string) => "request-form-column-" + key;
   const columnVisible = (key: string) =>
     w.preferences()[columnKey(key)] !== "hidden";
+  const fieldTypes = (): readonly string[] =>
+    scoped()?.folder ? directoryParameterTypes : query ? designQueryTypes : formSchemaTypes;
+  // The runtime accepts an Apipost function template only in the group it was written for.
+  const rowTemplate = () =>
+    !body && scoped()
+      ? undefined
+      : Object.entries(apipostFunctionSourceGroups).find(
+          ([, takes]) => takes === group,
+        )?.[0];
   const showMedia = () => multipart && columnVisible("media");
-  const tableWidth = () => Math.max(showMedia() ? 820 : 660, viewport() - 2);
+  const tableWidth = () => Math.max(showMedia() ? 820 : scoped() ? 560 : 660, viewport() - 2);
   const keyWidth = () =>
     Math.max(points(216), Math.round(tableWidth() * (multipart ? 0.265 : 0.33)));
   const mediaWidth = () => (showMedia() ? Math.round(tableWidth() * 0.215) : 0);
@@ -305,7 +351,11 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   const all = () => multipartSelection(rows());
   function write(form: RecordData[]) {
     if (!owns() || readOnly()) return;
-    if (response()) response()!.write(form);
+    if (scoped()) {
+      if (form.length > 100) throw Error("每类全局参数最多 100 条");
+      scoped()!.write(form);
+    }
+    else if (response()) response()!.write(form);
     else w.edit({ [group]: form });
   }
   const entryAt = (index: number) => rows()[index] ?? pendingEntry();
@@ -324,6 +374,8 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
           enabled: next.enabled !== false,
         });
       blank.set(next);
+    } else if (scoped()) {
+      write(rows().map((entry, rowIndex) => rowIndex === index ? next : entry));
     } else w.replacePair(group, index, next);
   }
   function name(index: number, key: string) {
@@ -336,6 +388,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
       replace(index, next);
       return;
     }
+    if (!canAppend()) return;
     const entry = createRow(key);
     if (!entry) {
       blank.set({ ...blank(), key });
@@ -363,7 +416,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
     } else write(rows().filter((_, rowIndex) => rowIndex !== index));
   }
   function open(
-    mode: "choose" | "define" | "description" | "media" | "dynamic",
+    mode: "choose" | "define" | "description" | "media",
     index: number,
   ) {
     command.set({ mode, index, entry: entryAt(index) });
@@ -372,6 +425,19 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
     if (!owns() || entryAt(index) !== initial)
       throw Error("参数草稿已经变化，请重新打开");
     replace(index, next);
+  }
+  function applyPairCommand(active: { index: number; entry: RecordData; mode: string }, next: RecordData) {
+    const { index, entry } = active;
+    if (!owns() || entryAt(index) !== entry)
+      throw Error("参数草稿已经变化，请重新打开");
+    if (scoped()?.folder && next.schema)
+      next = { ...next, schema: { type: next.schema.type } };
+    if (active.mode !== "choose" || index < rows().length || !next.key.trim()) {
+      replace(index, next);
+    } else {
+      write([...rows(), next]);
+      blank.set(newRow());
+    }
   }
   function moveRow(index: number, target: number) {
     const next = rows().slice();
@@ -416,7 +482,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
               write([
                 ...rows(),
                 ...converted.map((row: RecordData) => {
-                  if (body) return row;
+                  if (body && !scoped()) return row;
                   const { type: _type, ...pair } = row;
                   return pair;
                 }),
@@ -426,9 +492,9 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
           />
         );
       case "choose":
-      case "dynamic":
       case "define": {
         const pending = active.index === rows().length;
+        const controlled = !!scoped() || (pending && active.mode !== "choose");
         return (
           <PairDialog
             w={w}
@@ -437,6 +503,9 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
               mode: active.mode,
               index: pending && !body ? -1 : active.index,
             }}
+            source={controlled
+              ? { entry: active.entry, apply: (next) => applyPairCommand(active, next) }
+              : undefined}
             close={() => {
               if (pending && rows().length > active.index) blank.set(newRow());
               close();
@@ -477,14 +546,17 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
     disabled: boolean,
     label: string,
     change: () => void,
+    id?: string,
   ) => (
-    <ShareCheck
-      on={on}
-      mixed={mixed}
+    <Check
+      layout="cell"
+      id={id}
+      checked={on}
+      indeterminate={mixed}
       disabled={disabled}
       size={15}
       label={label}
-      change={change}
+      onChange={change}
     />
   );
   const table = (
@@ -492,10 +564,10 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
       onLayout={(e) => viewport.set(e.bounds.size.width)}
       style={{ gap: 8, minWidth: 0 }}
     >
-      <If when={!design && query && w.current()?.graphqlEditorVersion !== 1}>
+      <If when={!scoped() && !design && query && w.current()?.graphqlEditorVersion !== 1}>
         {() => <LiteralQuery w={w} />}
       </If>
-      <If when={!response() && (header || inherited().length > 0)}>
+      <If when={!!scoped()?.systemHeaders || (requestForm() && (header || inherited().length > 0))}>
         {() => (
           <PublicParameterTable
             w={w}
@@ -509,6 +581,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
             lineHeight={lineHeight()}
             showType={columnVisible("type")}
             embedded={p.embedded}
+            system={scoped()?.systemHeaders}
           />
         )}
       </If>
@@ -569,7 +642,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
             style={{
               ...row,
               height: headerHeight(),
-              backgroundColor: colors().subtle,
+              backgroundImage: colors().headerFill,
               borderBottomWidth:
                 rows().length > 0 || showDraft() || emptyPath() ? 1 : 0,
               borderColor: colors().line,
@@ -586,18 +659,18 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                 }}
               >
                 {check(
-                  !body && all().disabled
+                  !bodyDraftUsesAdd && all().disabled && showDraft()
                     ? pendingEntry().enabled !== false
                     : all().checked,
                   all().indeterminate,
-                  !!response() || path || (body && all().disabled),
+                  !!response() || path || (all().disabled && (bodyDraftUsesAdd || !showDraft())),
                   provisional()
                     ? "启用待命名 Query 参数（表头）"
                     : body
                       ? "启用全部表单参数"
                       : "启用全部 " + label + " 参数",
                   () => {
-                    if (!body && all().disabled)
+                    if (!bodyDraftUsesAdd && all().disabled)
                       replace(rows().length, {
                         ...pendingEntry(),
                         enabled: pendingEntry().enabled === false,
@@ -607,6 +680,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                         rows().map((v) => ({ ...v, enabled: !all().checked })),
                       );
                   },
+                  scoped() ? "global-parameter-check-all" : undefined,
                 )}
               </View>
             </FormCell>}</If>
@@ -618,22 +692,26 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
               >
                 参数名
               </Label>
-              <If when={query}>
+              <If when={query && (!scoped() || !!scoped()?.queryEqual)}>
                 {() => (
                   <Button
                     id={prefix + "-empty-value-equals"}
                     title="空值 Query 参数添加等号"
-                    description={caption("参数值为空时自动添加等号")}
+                    description={caption(
+                      scoped()
+                        ? "继承的全局 Query 参数值为空时添加等号"
+                        : "参数值为空时自动添加等号",
+                    )}
                     label="="
                     size={12}
-                    pressed={w.current()?.queryAddEqual !== false}
-                    selected={w.current()?.queryAddEqual !== false}
+                    pressed={addsQueryEqual()}
+                    selected={addsQueryEqual()}
                     style={{ ...actionStyle, width: 20, height: 20 }}
-                    onPress={() =>
-                      w.edit({
-                        queryAddEqual: w.current()?.queryAddEqual === false,
-                      })
-                    }
+                    onPress={() => {
+                      const setting = scoped()?.queryEqual;
+                      if (setting) setting.change(!addsQueryEqual());
+                      else w.edit({ queryAddEqual: !addsQueryEqual() });
+                    }}
                   />
                 )}
               </If>
@@ -766,7 +844,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
               const i = () => pos(),
                 pending = () => i() === rows().length,
                 entry = () => entryAt(i());
-              const file = () => body && formFileRepresentation(entry());
+              const file = () => body && !scoped() && formFileRepresentation(entry());
               const patch = (fields: RecordData) =>
                 replace(i(), { ...entry(), ...fields });
               const define = (fields: RecordData) => {
@@ -805,8 +883,10 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
               const more = signal(false);
               const hovered = signal(false),
                 gripHovered = signal(false),
-                dynamicOpen = signal(false);
-              const highlighted = () => hovered() || dynamicOpen() || more();
+                dynamicOpen = signal(false),
+                libraryOpen = signal(false);
+              const highlighted = () =>
+                hovered() || dynamicOpen() || libraryOpen() || more();
               const displacement = createAnimatedValue(0);
               const settling = signal(false);
               let valueFocused = false;
@@ -913,7 +993,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                     backgroundColor: isDragging()
                       ? colors().surface
                       : hovered() && !isAnyDragging()
-                        ? colors().subtle
+                        ? colors().tableHover
                         : colors().bg,
                   }}
                 >
@@ -1074,7 +1154,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                               accessibilityLabel={
                                 "定义参数 " + (entry().key || i() + 1)
                               }
-                              disabled={!!response() && !response()?.editDefinition}
+                              disabled={!!scoped()?.folder || (!!response() && !response()?.editDefinition)}
                               onSelect={() => response() ? response()?.editDefinition?.(entry().key) : open("define", i())}
                             >
                               <Label>定义参数</Label>
@@ -1105,6 +1185,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                               "启用参数",
                               () =>
                                 patch({ enabled: entry().enabled === false }),
+                              scoped() ? fieldId("enable") : undefined,
                             )}
                           </View>
                         </>
@@ -1124,7 +1205,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                             }}
                           >
                             <If
-                              when={!body}
+                              when={!bodyDraftUsesAdd}
                               else={
                                 <Button
                                   icon="add"
@@ -1152,6 +1233,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                                     patch({
                                       enabled: entry().enabled === false,
                                     }),
+                                  scoped() ? fieldId("enable") : undefined,
                                 )
                               }
                             </If>
@@ -1174,6 +1256,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                       }
                       placeholder={pending() ? "参数名" : undefined}
                       presets={header ? headerNames : undefined}
+                      maxLength={scoped() ? 200 : undefined}
                       bind={(v) => refs.set(i(), v)}
                       value={String(entry().key ?? "")}
                       change={(v) => {
@@ -1181,7 +1264,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                         name(i(), v);
                       }}
                       blur={() => {
-                        if (!design && query && editedName() && !pending()) {
+                        if (!scoped() && !design && query && editedName() && !pending()) {
                           const description = builtinParameterDescription(
                             w.project(),
                             entry(),
@@ -1227,17 +1310,11 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                                     },
                                   ]
                                 : []),
-                              ...(query
-                                ? designQueryTypes
-                                : formSchemaTypes
-                              ).map((type) => ({
+                              ...fieldTypes().map((type) => ({
                                 value: type,
                                 label: type,
                               })),
-                              ...(!file() &&
-                              !(
-                                query ? designQueryTypes : formSchemaTypes
-                              ).includes(fieldType())
+                              ...(!file() && !fieldTypes().includes(fieldType())
                                 ? [
                                     {
                                       value: fieldType(),
@@ -1257,6 +1334,10 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                             change={(type) =>
                               w.act(() => {
                                 if (type === fieldType()) return;
+                                if (scoped()?.folder) {
+                                  define({ schema: type === "string" ? undefined : { type } });
+                                  return;
+                                }
                                 if (query && !pending()) {
                                   const schema = prepareDesignQueryType(
                                     entry(),
@@ -1294,14 +1375,14 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                           />
                           <FormActions visible={highlighted()}>
                             <If
-                              when={body}
+                              when={body && !scoped()?.folder}
                               else={
                                 <Button
                                   title={"定义参数 " + (entry().key || i() + 1)}
                                   icon="field-settings"
                                   size={13}
                                   style={actionStyle}
-                                  disabled={pending() || (!!response() && !response()?.editDefinition)}
+                                  disabled={!!scoped()?.folder || (!!response() && (pending() || !response()?.editDefinition))}
                                   onPress={() => response() ? response()?.editDefinition?.(entry().key) : open("define", i())}
                                 />
                               }
@@ -1414,38 +1495,24 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                         </If>
                       )}
                     </If>
-                    <If when={!response()}>{() => <FormActions visible={highlighted() || !!entry().dynamic}>
-                      <If
-                        when={body}
-                        else={
-                          <Button
-                            title={"编辑动态值 " + (entry().key || i() + 1)}
-                            icon="helper-variable"
-                            size={13}
-                            selected={!!entry().dynamic}
-                            style={actionStyle}
-                            disabled={pending()}
-                            onPress={() => open("dynamic", i())}
-                          />
+                    <If when={!response() && !scoped()?.folder}>{() => <FormActions visible={highlighted() || !!entry().dynamic}>
+                      <FormDynamicPopover
+                        w={w}
+                        id={prefix + "-dynamic-" + i()}
+                        index={i()}
+                        entry={entry()}
+                        template={rowTemplate()}
+                        insert={body}
+                        range={() =>
+                          valueSelection?.entry === entry()
+                            ? valueSelection
+                            : undefined
                         }
-                      >
-                        {() => (
-                          <FormDynamicPopover
-                            w={w}
-                            index={i()}
-                            entry={entry()}
-                            range={() =>
-                              valueSelection?.entry === entry()
-                                ? valueSelection
-                                : undefined
-                            }
-                            openChange={dynamicOpen.set}
-                            apply={(initial, next) =>
-                              applyToRow(i(), initial, next)
-                            }
-                          />
-                        )}
-                      </If>
+                        openChange={dynamicOpen.set}
+                        apply={(initial, next) =>
+                          applyToRow(i(), initial, next)
+                        }
+                      />
                     </FormActions>}</If>
                   </FormCell>
                   <If when={showMedia()}>
@@ -1500,6 +1567,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                               : "描述"
                           }
                           cell
+                          maxLength={scoped() ? 10000 : undefined}
                           disabled={readOnly() || !!response()?.plain || responseRef()}
                           value={String(entry().description ?? "")}
                           change={(description) => patch({ description })}
@@ -1509,9 +1577,9 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                       )}
                     </If>
                     <FormActions
-                      visible={highlighted() || (!design && !body && pending())}
+                      visible={highlighted() || (!design && (!body || !!scoped()) && pending())}
                     >
-                      <If when={!body && pending()}>
+                      <If when={(!body || !!scoped()) && pending()}>
                         {() => (
                           <Button
                             title="从字典添加"
@@ -1524,14 +1592,25 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                       </If>
                       <If when={!response() && columnVisible("description")}>
                         {() => (
-                          <Button
-                            title="从字典库选取描述"
-                            id={prefix + "-description-library-" + i()}
-                            icon="field-desc"
-                            size={13}
-                            color={colors().muted}
-                            style={actionStyle}
-                            onPress={() => open("description", i())}
+                          <DictionaryLibraryMenu
+                            id={prefix + "-description-library-entry-" + i()}
+                            open={libraryOpen()}
+                            openChange={libraryOpen.set}
+                            select={() => {
+                              libraryOpen.set(false);
+                              open("description", i());
+                            }}
+                            trigger={
+                              <Button
+                                title="从字典库选取描述"
+                                id={prefix + "-description-library-" + i()}
+                                icon="field-desc"
+                                size={13}
+                                color={colors().muted}
+                                expanded={libraryOpen()}
+                                style={actionStyle}
+                              />
+                            }
                           />
                         )}
                       </If>
@@ -1580,7 +1659,8 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
           </If>
         </View>
       </Scroll>
-      <If when={!withoutDraft() && !draftShown()}>
+      {p.footer}
+      <If when={canAppend() && ((!withoutDraft() && !draftShown()) || !!scoped()?.focusAdd)}>
         {() => (
           <Button
             id="request-form-add-row"
@@ -1610,7 +1690,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
           </View>
         )}
       </If>
-      <If when={body}>
+      <If when={body && !scoped()}>
         {() => (
           <Button
             id="generate-form-body"
@@ -1626,7 +1706,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   );
   return (
     <>
-      {design ? (
+      {design || scoped() ? (
         table
       ) : (
         <Scroll

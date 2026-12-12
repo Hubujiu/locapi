@@ -19,8 +19,7 @@ import { changePlanStructure } from "../../src/shared/plan-structure-model.js";
 import { PlanHTTPFields } from "./PlanHTTPFields";
 import { createHTTPForm } from "./plan-http-form";
 import { ShareWindow } from "./ShareWindow";
-import { ShareCheck } from "./SharePicker";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
+import { Check, Button, Choice, Field, Label, colors, row } from "./controls";
 import { copyPlanData, type NativePlans } from "./plan-state";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -116,10 +115,11 @@ export function PlanStepEditor(p: {
     );
     const checkbox = (field: string, label: string) => (
       <View style={row}>
-        <ShareCheck
+        <Check
+          layout="cell"
           label={label}
-          on={!!get(field)}
-          change={() => set(field, !get(field))}
+          checked={!!get(field)}
+          onChange={() => set(field, !get(field))}
         />
         <Label>{label}</Label>
       </View>

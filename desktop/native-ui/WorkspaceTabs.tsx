@@ -137,7 +137,7 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
   }
   function fade(side: "left" | "right") {
     const direction = side === "left" ? 90 : 270;
-    const rgb = () => colors().bg === "#ffffff" ? "244,246,250" : "16,20,28";
+    const rgb = () => colors().bg === "#ffffff" ? "242,245,251" : "16,21,34";
     return (
       <View testID={"tab-fade-" + side} accessibilityElementsHidden
         style={{
@@ -243,22 +243,8 @@ export function WorkspaceTabItem(p: {
   const title = () => p.tab.kind === "section"
     ? p.tab.title ?? p.tab.name
     : (p.tab.badge === "GQL" ? "GraphQL " : "") + p.tab.name;
-  const inactiveBg = () =>
-    isLight()
-      ? tabHover()
-        ? "rgba(255,255,255,0.86)"
-        : "rgba(255,255,255,0.46)"
-      : tabHover()
-        ? "rgba(255,255,255,0.08)"
-        : "rgba(255,255,255,0.032)";
-  const inactiveBorder = () =>
-    isLight()
-      ? tabHover()
-        ? colors().chromeBorder
-        : "rgba(205,212,227,0.62)"
-      : tabHover()
-        ? colors().edge
-        : "rgba(50,62,86,0.52)";
+  const inactiveBg = () => tabHover() ? colors().hover : "transparent";
+  const inactiveBorder = () => tabHover() ? colors().chromeBorder : "transparent";
   return (
     <View
       testID={
@@ -274,7 +260,7 @@ export function WorkspaceTabItem(p: {
         maxWidth: Math.min(220, p.availableWidth || 220),
         flexShrink: 0,
         paddingRight: 4,
-        borderRadius: cornerRadius,
+        borderRadius: cornerRadius + 2,
         borderWidth: 1,
         borderColor: p.active
           ? isLight()
@@ -335,7 +321,7 @@ export function WorkspaceTabItem(p: {
           style={{
             minWidth: 0,
             flexShrink: 1,
-            fontWeight: resource() && p.active ? "600" : "400",
+            fontWeight: p.active ? "600" : "400",
           }}
           color={p.active || tabHover() ? colors().text : colors().secondary}
         >
@@ -725,8 +711,8 @@ export function EnvironmentCapsule(p: {
                   style={{
                     width: 17,
                     height: 17,
-                    borderRadius: 4,
-                    backgroundColor: colors().soft,
+                    borderRadius: 5,
+                    backgroundColor: colors().greenSoft,
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0,

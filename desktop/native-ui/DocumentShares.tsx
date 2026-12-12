@@ -10,6 +10,7 @@ import {
   documentShareConfigured,
 } from "../../src/shared/document-share-model.js";
 import {
+  Check,
   Button,
   Choice,
   Field,
@@ -19,7 +20,6 @@ import {
   options,
   row,
 } from "./controls";
-import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
 import { EmptyState, SearchField } from "./primitives";
 import { UnderlineTabs } from "./UnderlineTabs";
@@ -147,14 +147,15 @@ export function DocumentShares(p: { w: Workspace }) {
           borderColor: colors().line,
         }}
       >
-        <ShareCheck
+        <Check
+          layout="cell"
           label="全选当前分享"
-          on={rows().length > 0 && rows().every((r) => checked(r.id))}
-          mixed={
+          checked={rows().length > 0 && rows().every((r) => checked(r.id))}
+          indeterminate={
             rows().some((r) => checked(r.id)) &&
             !rows().every((r) => checked(r.id))
           }
-          change={() => toggle(rows().map((r) => r.id))}
+          onChange={() => toggle(rows().map((r) => r.id))}
         />
         <Label>{"已选择 " + selected().length + " 项"}</Label>
         <Button
@@ -294,10 +295,11 @@ export function DocumentShares(p: { w: Workspace }) {
         }}
       >
         <View style={{ ...row, gap: small() ? 4 : 9 }}>
-          <ShareCheck
+          <Check
+            layout="cell"
             label={"选择 " + item().name}
-            on={selected()}
-            change={() => toggle([item().id])}
+            checked={selected()}
+            onChange={() => toggle([item().id])}
           />
           <Glyph
             name={icon()}
@@ -478,11 +480,12 @@ export function DocumentShares(p: { w: Workspace }) {
               when={rows().length}
               else={
                 <EmptyState
-                  icon="body-empty"
+                  icon={query() ? "search" : "nav-docs"}
                   iconSize={34}
                   iconColor={colors().blue}
                   title={query() ? "无匹配数据" : "暂无数据"}
-                  titleColor={colors().muted}
+                  titleColor={colors().secondary}
+                  description={query() ? undefined : "新建分享后，可在这里管理文档链接和访问权限。"}
                   style={{ flex: 1, paddingTop: 10 }}
                 />
               }
@@ -535,10 +538,11 @@ export function DocumentShares(p: { w: Workspace }) {
               >
                 {(a) => (
                   <View style={row}>
-                    <ShareCheck
+                    <Check
+                      layout="cell"
                       label={a().label || a().key}
-                      on={fields().includes(a().key)}
-                      change={() =>
+                      checked={fields().includes(a().key)}
+                      onChange={() =>
                         fields.set(
                           fields().includes(a().key)
                             ? fields().filter((k) => k !== a().key)

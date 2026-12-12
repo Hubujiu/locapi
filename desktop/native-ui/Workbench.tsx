@@ -63,6 +63,7 @@ import {
   DualGlyph,
   Field,
   Glyph,
+  TileGlyph,
   Label,
   MenuChoice,
   caption,
@@ -176,11 +177,18 @@ function CreateTile(p: {
         justifyContent: "flex-start",
         paddingHorizontal: 9,
         gap: 9,
-        backgroundColor: p.import ? colors().subtle : colors().bg,
+        backgroundColor: p.import ? colors().subtle : colors().surface,
+        borderColor: colors().line,
+        borderRadius: cornerRadius + 4,
+      }}
+      hoverStyle={{
+        backgroundColor: hue() + "0d",
+        borderColor: hue() + "80",
+        transform: reduceAppMotion() ? undefined : [{ translateY: -1 }],
       }}
       onPress={p.onPress}
     >
-      <Glyph name={p.icon} variant="solid-tint" size={20} color={hue()} />
+      <TileGlyph name={p.icon} size={28} color={hue()} />
       <Label style={{ flexShrink: 1, minWidth: 0 }}>{p.name}</Label>
     </Button>
   );
@@ -1910,12 +1918,29 @@ export function Workbench(
             accessibilityElementsHidden
             style={{
               position: "absolute",
+              top: 4,
+              bottom: cardGap,
+              left: 4,
+              right: 4,
+              borderRadius: 13,
+              backgroundColor: "#142348",
+              backgroundImage: "linear-gradient(175deg,#23366d,#132048 48%,#112740)",
+              boxShadow: colors().chromeShadow,
+              pointerEvents: "none",
+            }}
+          />
+          <View
+            accessibilityElementsHidden
+            style={{
+              position: "absolute",
               top: 0,
-              left: Math.max(2, (railWidth() - railButtonWidth()) / 2),
-              width: railButtonWidth(),
+              left: 8,
+              width: railWidth() - 16,
               height: railButtonHeight(),
-              borderRadius: cornerRadius,
-              backgroundColor: colors().soft,
+              borderRadius: 10,
+              backgroundColor: "#405dec",
+              backgroundImage: "linear-gradient(145deg,#597bff,#3449db)",
+              boxShadow: "0 3px 8px rgba(4,14,54,0.35)",
               opacity: railPillOpacity,
               pointerEvents: "none",
               transform: [{ translateY: railPillY }],
@@ -1952,6 +1977,9 @@ export function Workbench(
                     paddingHorizontal: 0,
                     gap: 2,
                   }}
+                  hoverStyle={{ backgroundColor: requestRail(page()[0]) ? "transparent" : "#ffffff18" }}
+                  activeStyle={{ backgroundColor: "#ffffff28" }}
+                  focusVisibleStyle={{ outlineColor: "#7af2d3", outlineOffset: -2 }}
                   onPress={() => enterPage(page()[0])}
                 >
                   <DualGlyph
@@ -1961,16 +1989,16 @@ export function Workbench(
                       (page()[0] === "trash" && popup() === "trash")
                     }
                     size={19}
-                    color={colors().secondary}
-                    selectedColor={colors().blue}
+                    color="#c6d6ff"
+                    selectedColor="#ffffff"
                   />
                   <Label
                     size={12}
                     color={
                       requestRail(page()[0]) ||
                       (page()[0] === "trash" && popup() === "trash")
-                        ? colors().blue
-                        : colors().muted
+                        ? "#ffffff"
+                        : "#c6d6ff"
                     }
                   >
                     {caption(page()[1])}
@@ -1994,7 +2022,7 @@ export function Workbench(
               backgroundColor: colors().bg,
               borderWidth: cardBorder,
               borderColor: colors().line,
-              borderRadius: cornerRadius,
+              borderRadius: cornerRadius + 7,
               boxShadow: colors().cardShadow,
               overflow: "hidden",
             }}
@@ -2037,9 +2065,7 @@ export function Workbench(
                         paddingRight: compactSide() ? 2 : 4,
                         gap: compactSide() ? 3 : 6,
                         backgroundColor: colors().bg,
-                        boxShadow: treeSearchFocused()
-                          ? "0 0 0 3px " + colors().blue + "38"
-                          : "0 1px 2px #0f172a0d",
+                        borderRadius: cornerRadius + 3,
                       }}
                       trailing={
                         <MenuChoice
@@ -2084,8 +2110,7 @@ export function Workbench(
                         width: 32,
                         height: 32,
                         paddingHorizontal: 0,
-                        borderRadius: cornerRadius,
-                        boxShadow: "0 1px 3px #324cb236",
+                        borderRadius: cornerRadius + 3,
                       }}
                     />
                   </View>
@@ -2321,8 +2346,8 @@ export function Workbench(
                 stageKey={() => w.pane() + "::" + selectedTabKey()}
                 direction={paneDirection}
                 axis="y"
-                distance={14}
-                scale={0.988}
+                distance={10}
+                scale={0.996}
                 origin={paneDirection() >= 0 ? "top center" : "bottom center"}
                 spring={SPRING_SMOOTH}
               >
@@ -2595,7 +2620,7 @@ export function Workbench(
                 backgroundColor: colors().surface,
                 borderWidth: popup() === "trash" ? 0 : 1,
                 borderColor: colors().edge,
-                borderRadius: cornerRadius,
+                borderRadius: cornerRadius + 8,
                 boxShadow: colors().shadow,
               }}
             >

@@ -11,8 +11,7 @@ import {
 } from "../../src/shared/form-field-types.js";
 import { assertModelSchema } from "../../src/shared/model-edit.js";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
-import { ShareCheck } from "./SharePicker";
+import { Check, Button, Choice, Field, Label, colors, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -21,14 +20,15 @@ export function DictionaryParameter(p: {
   group: string;
   index: number;
   mode: "choose" | "define";
+  source?: { entry: RecordData; apply: (row: RecordData) => void };
   close: () => void;
 }) {
   const w = p.w,
-    request = w.current()!,
+    request = p.source ? undefined : w.current()!,
     project = w.project()!,
     group = p.group,
-    initial = request[group] || [],
-    entry = initial[p.index] || {};
+    initial = request?.[group] || [],
+    entry = p.source?.entry ?? initial[p.index] ?? {};
   const entries = (): RecordData[] =>
     effectiveParameterDictionary(w.project() || {});
   const chosen = signal(entries()[0]?.id || ""),
@@ -51,8 +51,8 @@ export function DictionaryParameter(p: {
     try {
       if (
         w.project()?.id !== project.id ||
-        w.current() !== request ||
-        (request[group] || initial) !== initial
+        (!p.source &&
+          (w.current() !== request || (request?.[group] || initial) !== initial))
       )
         throw Error("参数草稿已变化，请重新打开");
       const next = initial.slice();
@@ -97,10 +97,14 @@ export function DictionaryParameter(p: {
           };
       }
       delete replacement.schemaDefined;
-      if (p.index < 0) next.push(replacement);
-      else next[p.index] = replacement;
-      w.edit({ [group]: next });
-      if (capture) w.rememberParameter(capture);
+      if (p.source) {
+        p.source.apply(replacement);
+      } else {
+        if (p.index < 0) next.push(replacement);
+        else next[p.index] = replacement;
+        w.edit({ [group]: next });
+        if (capture) w.rememberParameter(capture);
+      }
       p.close();
     } catch (e) {
       error.set((e as Error).message);
@@ -110,6 +114,7 @@ export function DictionaryParameter(p: {
     <ShareWindow
       title={p.mode === "choose" ? "参数字典" : "参数定义"}
       form
+      stacked={!!p.source}
       width={570}
       height={p.mode === "choose" ? 306 : suggestions().length ? 443 : 397}
       action={p.mode === "choose" ? "应用" : "保存"}
@@ -167,10 +172,11 @@ export function DictionaryParameter(p: {
               )}
             </If>
             <View style={row}>
-              <ShareCheck
+              <Check
+                layout="cell"
                 label="必填"
-                on={required()}
-                change={() => required.set(!required())}
+                checked={required()}
+                onChange={() => required.set(!required())}
               />
               <Label>必填</Label>
             </View>

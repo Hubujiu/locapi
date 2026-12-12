@@ -11,7 +11,7 @@ import {
   type DiffViewProps,
   type PaginationItemState,
 } from "nsh/base";
-import { reduceAppMotion } from "./Motion";
+import { OriginSpringSurface, pressSpring, reduceAppMotion, toggleSpring } from "./Motion";
 import { httpMethodColor } from "./http-method-colors";
 import { codeFontFamily } from "./typography";
 import {
@@ -34,12 +34,12 @@ function toneTokens(tone: SemanticTone) {
     case "info":
     case "accent":
       return {
-        ink: c.blue,
+        ink: c.link,
         bg: dark ? "rgba(99,128,255,0.16)" : "rgba(59,91,219,0.09)",
         border: dark ? "rgba(99,128,255,0.34)" : "rgba(59,91,219,0.24)",
       };
     case "success":
-      return { ink: c.green, bg: c.greenSoft, border: c.greenBorder };
+      return { ink: c.mint, bg: c.greenSoft, border: c.greenBorder };
     case "warning":
       return { ink: c.amberInk, bg: c.amberSoft, border: c.amberBorder };
     case "danger":
@@ -91,7 +91,7 @@ export function Badge(p: {
         paddingHorizontal: sm() ? 6 : 8,
         paddingVertical: 1,
         gap: 4,
-        borderRadius: sm() ? 4 : cornerRadius,
+        borderRadius: sm() ? 7 : 9,
         borderWidth: 1,
         borderColor: t().border,
         backgroundColor: t().bg,
@@ -134,6 +134,7 @@ export function protocolBadgeColor(kindOrMethod: string) {
 export function MethodBadge(p: {
   id?: string;
   method: string;
+  label?: string;
   size?: "sm" | "md";
   compact?: boolean;
   style?: ViewStyle;
@@ -141,6 +142,7 @@ export function MethodBadge(p: {
   const ink = () => protocolBadgeColor(p.method);
   const fill = () => ink() + (colorScheme() === "dark" ? "26" : "1a");
   const text = () => {
+    if (p.label) return p.label;
     const raw = (p.method || "GET").trim().toUpperCase();
     return raw === "DELETE" && p.compact ? "DEL" : raw;
   };
@@ -154,13 +156,13 @@ export function MethodBadge(p: {
         height: sm() ? 19 : 22,
         minWidth: p.compact ? 36 : undefined,
         paddingHorizontal: sm() ? 5 : 7,
-        borderRadius: 4,
+        borderRadius: 5,
         backgroundColor: fill(),
         flexShrink: 0,
         ...p.style,
       }}
     >
-      <Label size={sm() ? 11 : 12} bold tabular color={ink()}>
+      <Label size={sm() ? 11 : 12} bold tabular color={ink()} style={{ letterSpacing: 0.15 }}>
         {text()}
       </Label>
     </View>
@@ -195,7 +197,7 @@ export function RadioDot(p: { checked: boolean; size?: number }) {
           opacity: p.checked ? 1 : 0,
           transform: [{ scale: p.checked ? 1 : 0.35 }],
           transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
-          transitionTimingFunction: "spring(420, 26)",
+          transitionTimingFunction: toggleSpring,
         }}
       />
     </View>
@@ -491,9 +493,12 @@ export function SearchField(p: {
         paddingRight: canClear() || p.trailing ? 4 : 8,
         gap: 6,
         borderWidth: 1,
-        borderRadius: cornerRadius,
-        backgroundColor: colors().subtle,
+        borderRadius: cornerRadius + 3,
+        backgroundColor: colors().surface,
         minWidth: 0,
+        boxShadow: isFocused() ? colors().focusGlow : colors().chromeShadow,
+        transitionProperty: reduceAppMotion() ? "none" : "border-color",
+        transitionDuration: reduceAppMotion() ? 0 : 150,
         overflow: "hidden",
         ...p.style,
         borderColor: isFocused() ? colors().blue : (p.style?.borderColor ?? colors().line),
@@ -564,6 +569,7 @@ export function EmptyState(p: {
   style?: ViewStyle;
 }) {
   const compact = () => Boolean(p.compact);
+  const emblem = () => p.iconSize ?? (compact() ? 26 : 34);
   return (
     <View
       testID={p.id}
@@ -579,13 +585,24 @@ export function EmptyState(p: {
     >
       <If when={Boolean(p.icon)}>
         {() => (
-          <View accessibilityElementsHidden>
-            <Glyph
-              name={p.icon!}
-              variant="solid-tint"
-              size={p.iconSize ?? (compact() ? 28 : 34)}
-              color={p.iconColor ?? colors().muted}
-            />
+          <View accessibilityElementsHidden style={{ alignItems: "center" }}>
+            <OriginSpringSurface fromScale={0.88} offsetY={5}>
+              <View style={{
+                alignItems: "center", justifyContent: "center",
+                width: emblem() + (compact() ? 8 : 26),
+                height: emblem() + (compact() ? 8 : 26),
+                borderRadius: compact() ? 10 : 20,
+                backgroundImage: compact() ? undefined : colors().heroFill,
+                backgroundColor: compact() ? colors().subtle : undefined,
+              }}>
+                <Glyph
+                  name={p.icon!}
+                  variant="solid-tint"
+                  size={emblem()}
+                  color={p.iconColor ?? colors().link}
+                />
+              </View>
+            </OriginSpringSurface>
           </View>
         )}
       </If>
@@ -594,7 +611,7 @@ export function EmptyState(p: {
         size={compact() ? 13 : 14}
         color={p.titleColor ?? colors().secondary}
         wrap
-        style={{ fontWeight: "500", textAlign: "center" }}
+        style={{ fontWeight: compact() ? "500" : "600", textAlign: "center" }}
       >
         {caption(p.title)}
       </Label>
@@ -633,7 +650,7 @@ export function Callout(p: {
         gap: 9,
         paddingHorizontal: 12,
         paddingVertical: 9,
-        borderRadius: cornerRadius,
+        borderRadius: cornerRadius + 3,
         borderWidth: 1,
         borderColor: t().border,
         backgroundColor: t().bg,
@@ -738,7 +755,7 @@ export function NoticeToast(p: { message: string; onDismiss?: () => void }) {
           <ToastStack
             placement="bottomCenter"
             closeOnEscape={false}
-            style={{ width: Math.min(360, Math.max(220, windowSize().width - 32)), minHeight: 42 }}
+            style={{ width: Math.min(360, Math.max(220, windowSize().width - 32)), minHeight: 42, pointerEvents: "box-none" }}
           >
             <Toast
               transitionStatus="present"
@@ -751,20 +768,34 @@ export function NoticeToast(p: { message: string; onDismiss?: () => void }) {
                 justifyContent: "center",
                 gap: 8,
                 paddingHorizontal: 14,
-                paddingVertical: 9,
+                paddingVertical: 8,
+                pointerEvents: "box-none",
                 backgroundColor: colors().surface,
                 borderWidth: 1,
                 borderColor: t().border,
-                borderRadius: cornerRadius + 2,
+                borderRadius: 15,
                 boxShadow: colors().shadow,
                 transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
-                transitionTimingFunction: "spring(420, 28)",
+                transitionTimingFunction: pressSpring,
               }}
               startingClass={reduceAppMotion() ? undefined : "opacity-0 translate-y-2 scale-95"}
               endingClass={reduceAppMotion() ? undefined : "opacity-0 translate-y-1 scale-95"}
             >
-              <StatusDot color={t().ink} size={7} />
-              <Label wrap style={{ flexShrink: 1, minWidth: 0 }}>{p.message}</Label>
+              <View style={{ pointerEvents: "none", padding: 5, backgroundColor: t().bg, borderRadius: 12 }}>
+                <Glyph name={tone() === "success" ? "check" : "info"} color={t().ink} size={13} />
+              </View>
+              <Label wrap style={{ flexShrink: 1, minWidth: 0, pointerEvents: "none" }}>{p.message}</Label>
+              <If when={!!p.onDismiss}>
+                {() => (
+                  <Button
+                    title={caption("关闭")}
+                    icon="close"
+                    size={12}
+                    style={{ width: 24, height: 24, paddingHorizontal: 0 }}
+                    onPress={() => p.onDismiss?.()}
+                  />
+                )}
+              </If>
             </Toast>
           </ToastStack>
         </View>

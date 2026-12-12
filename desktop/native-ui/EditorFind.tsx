@@ -55,6 +55,7 @@ export function createEditorFind(p: {
             gap: 6,
             padding: 6,
             backgroundColor: colors().subtle,
+            backgroundImage: colors().headerFill,
             borderWidth: 1,
             borderColor: colors().line,
             borderRadius: cornerRadius,

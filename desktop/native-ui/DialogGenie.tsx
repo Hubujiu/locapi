@@ -11,7 +11,7 @@ import {
   type JSX,
   type ViewStyle,
 } from "nsh";
-import { cornerRadius as defaultCornerRadius } from "../../src/shared/workbench-geometry.js";
+import { dialogRadius } from "./theme";
 import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 
 const WARMUP_WGSL = `
@@ -476,7 +476,7 @@ export function createDialogGenie(
 
   const openDuration = opts.openDuration ?? DIALOG_GENIE_OPEN_MS;
   const closeDuration = opts.closeDuration ?? DIALOG_GENIE_CLOSE_MS;
-  const cornerRadius = opts.cornerRadius ?? defaultCornerRadius;
+  const cornerRadius = opts.cornerRadius ?? dialogRadius;
 
   const backdropOpacity = progress.interpolate({
     inputRange: [0, 0.85, 1],
@@ -747,7 +747,7 @@ export function DialogGenieWarmup() {
             progress={1}
             maxSampleOffset={0}
             uniforms={{
-              params: [0, 0.5, 1.35, defaultCornerRadius],
+              params: [0, 0.5, 1.35, dialogRadius],
               neck: [NECK_WIDTH, SHADOW_PAD_PX, 0, 0],
             }}
             style={{ width: 1, height: 1 }}

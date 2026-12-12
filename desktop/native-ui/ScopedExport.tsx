@@ -88,31 +88,6 @@ const kindLabel = (kind: string) =>
 const acceptLabel =
   "我已核对完整范围、必需依赖及上述警告，接受可能含敏感信息的非脱敏文件";
 
-function ExportCheck(p: {
-  id?: string;
-  label: string;
-  checked: boolean;
-  disabled?: boolean;
-  bind?: (view: ViewRef) => void;
-  change: (on: boolean) => void;
-  children: JSX.Element;
-}) {
-  return (
-    <Check
-      id={p.id}
-      label={p.label}
-      checked={p.checked}
-      disabled={p.disabled}
-      bind={p.bind}
-      hoverable
-      onChange={p.change}
-      style={{ gap: 8, paddingHorizontal: 6 }}
-    >
-      {p.children}
-    </Check>
-  );
-}
-
 function ExportNotice(p: { children: JSX.Element }) {
   return <Callout tone="info" icon="" style={{ borderWidth: 0, borderLeftWidth: 3, borderColor: colors().blue, paddingVertical: 11 }}>{p.children}</Callout>;
 }
@@ -659,11 +634,12 @@ export function ScopedExport(p: {
                 </View>
               )}
             </If>
-            <ExportCheck
+            <Check
+              layout="detail"
               id="scoped-export-accept"
               label={caption(acceptLabel)}
               checked={accepted()}
-              change={(value) => {
+              onChange={(value) => {
                 accepted.set(value);
                 if (value) acceptanceRequired.set(false);
               }}
@@ -675,7 +651,7 @@ export function ScopedExport(p: {
               <Label wrap style={{ flex: 1 }}>
                 {caption(acceptLabel)}
               </Label>
-            </ExportCheck>
+            </Check>
             <If when={download() === "spent" && !pending()}>
               {() => (
                 <Label wrap color={colors().red}>
@@ -856,17 +832,18 @@ export function ScopedExport(p: {
                   <View style={{ ...row, flexWrap: "wrap", gap: 8, justifyContent: "space-between" }}>
                     <If when={nativeFormat()}>
                       {() => (
-                        <ExportCheck
+                        <Check
+                          layout="detail"
                           id="scoped-export-rebind"
                           label={caption("允许数据库定义仅保留重绑定信息")}
                           checked={rebind()}
                           disabled={pending()}
-                          change={rebind.set}
+                          onChange={rebind.set}
                         >
                           <Label wrap style={{ flexShrink: 1 }}>
                             {caption("允许数据库定义仅保留重绑定信息")}
                           </Label>
-                        </ExportCheck>
+                        </Check>
                       )}
                     </If>
                     <If when={p.fullExport}>

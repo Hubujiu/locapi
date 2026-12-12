@@ -1,6 +1,6 @@
 import { assumedHTTPSNote } from "../../src/shared/import-notes.js";
 import { computed, effect, PanResponder, View, signal, windowSize, type ViewRef } from "nsh";
-import { reduceAppMotion } from "./Motion";
+import { SpringStage, reduceAppMotion } from "./Motion";
 import { RequestModes } from "./RequestModes";
 import { LoadWorkspace } from "./LoadWorkspace";
 import { RequestToolbar, requestModeWidth, type RequestPanel } from "./RequestToolbar";
@@ -19,6 +19,8 @@ function ResponsePaneDivider(p: {
   change: (value: number) => void;
 }) {
   const dragging = signal(false);
+  const hovered = signal(false);
+  const engaged = () => hovered() || dragging();
   let handle: ViewRef | undefined;
   let start = 0;
   const drag = PanResponder.create({
@@ -42,6 +44,8 @@ function ResponsePaneDivider(p: {
       {...drag.panHandlers}
       ref={(node) => (handle = node)}
       testID="request-response-divider"
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
       role="adjustable"
       accessibilityLabel={caption("调整请求与响应区域")}
       accessibilityDescription={hint()}
@@ -78,10 +82,13 @@ function ResponsePaneDivider(p: {
         accessibilityElementsHidden
         style={{
           pointerEvents: "none",
-          width: p.sideBySide ? 2 : 26,
-          height: p.sideBySide ? 26 : 2,
+          width: p.sideBySide ? 3 : 34,
+          height: p.sideBySide ? 34 : 3,
+          transform: [{ scale: engaged() && !reduceAppMotion() ? 1.25 : 1 }],
+          transitionProperty: reduceAppMotion() ? "none" : "background-color, transform",
+          transitionDuration: reduceAppMotion() ? 0 : 150,
           borderRadius: 2,
-          backgroundColor: dragging() ? colors().blue : colors().muted,
+          backgroundColor: engaged() ? colors().blue : colors().mark,
         }}
       />
     </View>
@@ -333,97 +340,99 @@ export function RequestEditor(p: {
           </View>
         )}
       </If>
-      <If
-        when={w.mode() === "调试"}
-        else={
-          <If
-            when={w.mode() === "一键压测"}
-            else={<RequestModes w={w} createPlan={p.createPlan} expanded={p.expanded} expand={p.expand} />}
-          >
-            {() => (
-              <Each
-                of={[JSON.stringify([w.project()?.id, w.selected()])]}
-                key={(id) => id}
-              >
-                {() => (
-                  <LoadWorkspace
-                    w={w}
-                    endpoint={(draft, disabled, stacked) => (
-                      <RequestEndpoint
-                        w={draft}
-                        disabled={disabled()}
-                        stacked={stacked()}
-                      />
-                    )}
-                    parameters={(draft, items) => (
-                      <HTTPRequestParameters
-                        w={draft}
-                        split={false}
-                        items={items()}
-                      />
-                    )}
-                  />
-                )}
-              </Each>
-            )}
-          </If>
-        }
-      >
-        {() => (
-          <View
-            onLayout={(e) => {
-              const { width, height } = e.bounds.size;
-              const previous = paneSize();
-              if (width !== previous.width || height !== previous.height)
-                paneSize.set({ width, height });
-            }}
-            style={{
-              flex: 1,
-              minHeight: 0,
-              flexDirection: split() && !p.expanded ? "row" : "column",
-            }}
-          >
-            <View
-              style={{
-                paddingHorizontal: 16,
-                width: sizedRequest() && split() ? requestSize() : undefined,
-                height: sizedRequest() && !split() ? requestSize() : undefined,
-                flex: sizedRequest() ? undefined : 1,
-                flexShrink: 0,
-                minWidth: 0,
-                minHeight: 0,
-              }}
+      <SpringStage stageKey={w.mode} distance={7} scale={1} origin="top center">
+        <If
+          when={w.mode() === "调试"}
+          else={
+            <If
+              when={w.mode() === "一键压测"}
+              else={<RequestModes w={w} createPlan={p.createPlan} expanded={p.expanded} expand={p.expand} />}
             >
-              <HTTPRequestParameters
-                w={w}
-                split={split()}
-                short={short() || editorWidth() < points(685)}
-                expanded={p.expanded}
-                expand={p.expand}
-              />
-            </View>
-            <If when={!p.expanded}>
               {() => (
-                <>
-                  <ResponsePaneDivider
-                    sideBySide={split()}
-                    value={requestSize()}
-                    min={requestMin()}
-                    max={requestMax()}
-                    change={resizeRequest}
-                  />
-                  <HTTPResponsePane
-                    w={w}
-                    split={split()}
-                    canSplit={canSplit()}
-                    changeSplit={p.changeSplit}
-                  />
-                </>
+                <Each
+                  of={[JSON.stringify([w.project()?.id, w.selected()])]}
+                  key={(id) => id}
+                >
+                  {() => (
+                    <LoadWorkspace
+                      w={w}
+                      endpoint={(draft, disabled, stacked) => (
+                        <RequestEndpoint
+                          w={draft}
+                          disabled={disabled()}
+                          stacked={stacked()}
+                        />
+                      )}
+                      parameters={(draft, items) => (
+                        <HTTPRequestParameters
+                          w={draft}
+                          split={false}
+                          items={items()}
+                        />
+                      )}
+                    />
+                  )}
+                </Each>
               )}
             </If>
-          </View>
-        )}
-      </If>
+          }
+        >
+          {() => (
+            <View
+              onLayout={(e) => {
+                const { width, height } = e.bounds.size;
+                const previous = paneSize();
+                if (width !== previous.width || height !== previous.height)
+                  paneSize.set({ width, height });
+              }}
+              style={{
+                flex: 1,
+                minHeight: 0,
+                flexDirection: split() && !p.expanded ? "row" : "column",
+              }}
+            >
+              <View
+                style={{
+                  paddingHorizontal: 16,
+                  width: sizedRequest() && split() ? requestSize() : undefined,
+                  height: sizedRequest() && !split() ? requestSize() : undefined,
+                  flex: sizedRequest() ? undefined : 1,
+                  flexShrink: 0,
+                  minWidth: 0,
+                  minHeight: 0,
+                }}
+              >
+                <HTTPRequestParameters
+                  w={w}
+                  split={split()}
+                  short={short() || editorWidth() < points(685)}
+                  expanded={p.expanded}
+                  expand={p.expand}
+                />
+              </View>
+              <If when={!p.expanded}>
+                {() => (
+                  <>
+                    <ResponsePaneDivider
+                      sideBySide={split()}
+                      value={requestSize()}
+                      min={requestMin()}
+                      max={requestMax()}
+                      change={resizeRequest}
+                    />
+                    <HTTPResponsePane
+                      w={w}
+                      split={split()}
+                      canSplit={canSplit()}
+                      changeSplit={p.changeSplit}
+                    />
+                  </>
+                )}
+              </If>
+            </View>
+          )}
+        </If>
+      </SpringStage>
       <Each of={panel() ? [panel()!] : []} key={(entry) => entry.kind}>
         {(entry) => (
           <RequestPanels w={w} panel={entry().kind} close={closePanel} />

@@ -1,12 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import {
-  View,
-  cleanup,
-  effect,
-  keymap,
-  signal,
-  windowSize,
-} from "nsh";
+import { View, cleanup, effect, keymap, signal, windowSize } from "nsh";
 import type { EditorRef } from "nsh/base";
 import {
   httpScriptSnippets,
@@ -23,32 +16,47 @@ import {
 } from "../../src/shared/script-draft.js";
 
 export type Phase = "before" | "after";
+export type ScriptSource = {
+  read: () => string;
+  change: (value: string) => void;
+  editable: () => boolean;
+};
 
 export function ScriptDialog(p: {
   w: Workspace;
   phase: Phase;
   close: () => void;
+  source?: ScriptSource;
 }) {
   const w = p.w,
-    original = createScriptDraft(w.project(), w.current(), p.phase),
-    draft = signal(original.text),
+    original = p.source
+      ? undefined
+      : createScriptDraft(w.project(), w.current(), p.phase),
+    initial = p.source?.read() ?? original!.text,
+    draft = signal(initial),
     error = signal(""),
     focused = signal(false);
   let input: { focus(): void } | undefined;
   function apply() {
-    if (w.pane() !== "apis" || w.mode() !== "调试") {
+    if (!p.source && (w.pane() !== "apis" || w.mode() !== "调试")) {
       error.set("接口或脚本已变更，请关闭并重新打开编辑器");
       return;
     }
     try {
-      const patch = scriptDraftPatch(
-        original,
-        w.project(),
-        w.current(),
-        w.parameter(),
-        draft(),
-      );
-      if (patch) w.edit(patch);
+      if (p.source) {
+        if (!p.source.editable() || p.source.read() !== initial)
+          throw Error("脚本已变更，请关闭并重新打开编辑器");
+        p.source.change(draft());
+      } else {
+        const patch = scriptDraftPatch(
+          original!,
+          w.project(),
+          w.current(),
+          w.parameter(),
+          draft(),
+        );
+        if (patch) w.edit(patch);
+      }
       p.close();
     } catch (e) {
       error.set((e as Error).message);
@@ -61,15 +69,17 @@ export function ScriptDialog(p: {
       height={Math.min(800, Math.round(windowSize().height * 0.88))}
       framed
       form
+      stacked={!!p.source}
       splitEditor
       focus={() => input?.focus()}
       close={p.close}
       submit={apply}
-      action="应用到接口"
+      action={p.source ? "应用到全局参数" : "应用到接口"}
     >
       <Label wrap color={colors().muted} style={{ marginVertical: 12 }}>
-        这是临时草稿。应用只更新当前接口，不执行脚本、不自动保存项目；取消或 Esc
-        放弃本次编辑。
+        {p.source
+          ? "应用后返回全局参数，点击保存后生效。"
+          : "这是临时草稿。应用只更新当前接口，不执行脚本、不自动保存项目；取消或 Esc 放弃本次编辑。"}
       </Label>
       <View style={{ flex: 1, minHeight: 0, gap: 4 }}>
         <Label>JavaScript</Label>
@@ -81,7 +91,7 @@ export function ScriptDialog(p: {
           }}
           value={draft()}
           onInput={draft.set}
-          owner={() => w.current()}
+          owner={() => p.source ?? w.current()}
           language="javascript"
           font={13}
           line={21}
@@ -119,17 +129,21 @@ export function InlineScript(p: {
   folded: boolean;
   fold: (next: boolean) => void;
   bind?: (ref: EditorRef) => void;
+  source?: ScriptSource;
 }) {
   const w = p.w,
     id = w.selected(),
     project = w.project()?.id,
     key = p.phase + "Script";
   const r = () => w.current() || {},
-    text = () => String(r()[key] || "");
+    text = () => p.source?.read() ?? String(r()[key] || "");
+  const write = (value: string) =>
+    p.source ? p.source.change(value) : w.edit({ [key]: value });
   const containerWidth = signal(0);
   const compact = () =>
     containerWidth() > 0 ? containerWidth() < 500 : windowSize().width <= 760;
   const snippets = () =>
+    !!p.source ||
     [
       "graphqlEditorVersion",
       "nativeTasks",
@@ -156,11 +170,13 @@ export function InlineScript(p: {
     historyRevision = signal(0);
   const owns = () =>
     mounted &&
-    w.selected() === id &&
     w.project()?.id === project &&
-    w.mode() === "调试" &&
-    w.pane() === "apis" &&
-    w.parameter() === p.phase;
+    (p.source
+      ? p.source.editable()
+      : w.selected() === id &&
+        w.mode() === "调试" &&
+        w.pane() === "apis" &&
+        w.parameter() === p.phase);
   cleanup(() => {
     mounted = false;
   });
@@ -184,7 +200,7 @@ export function InlineScript(p: {
     from.pop();
     to.push(item);
     const next = back ? item.source : item.value;
-    w.edit({ [key]: next });
+    write(next);
     historyRevision.set(historyRevision() + 1);
     restore(next, back ? item.start : item.caret, back ? item.end : item.caret);
   }
@@ -217,7 +233,7 @@ export function InlineScript(p: {
       undo.push(item);
       if (undo.length > 32) undo.shift();
       redo.length = 0;
-      w.edit({ [key]: item.value });
+      write(item.value);
       historyRevision.set(historyRevision() + 1);
       restore(item.value, item.caret, item.caret);
     } else {
@@ -225,7 +241,7 @@ export function InlineScript(p: {
         redo.length = 0;
         historyRevision.set(historyRevision() + 1);
       }
-      w.edit({ [key]: value });
+      write(value);
     }
   }
   function insert(code: string) {
@@ -267,8 +283,11 @@ export function InlineScript(p: {
       }}
     >
       <CodeEditor
-        testID="script-code"
-        accessibilityLabel={caption(p.phase === "before" ? "前置脚本" : "后置脚本")}
+        testID={p.source ? "global-script-code" : "script-code"}
+        readOnly={!!p.source && !p.source.editable()}
+        accessibilityLabel={caption(
+          p.phase === "before" ? "前置脚本" : "后置脚本",
+        )}
         language="javascript"
         lineNumbers={false}
         folding={false}

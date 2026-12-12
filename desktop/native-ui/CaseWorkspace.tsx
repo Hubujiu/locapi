@@ -11,13 +11,12 @@ import {
 } from "../../src/shared/case-folder-model.js";
 import { deleteSelectedCases } from "../../src/shared/case-selection.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
-import { Button, DropdownItem, DropdownMenu, Glyph, Label, caption, colors, points, row } from "./controls";
+import { Check, Button, DropdownItem, DropdownMenu, Glyph, Label, caption, colors, points, row } from "./controls";
 import { CaseDialog, type CaseForm } from "./CaseDialog";
 import { CaseReports } from "./CaseReports";
 import { createCaseActions } from "./case-actions";
 import { OriginSpringSurface, SPRING_SNAPPY } from "./Motion";
 import { MockHoverAction as HoverAction } from "./MockConditions";
-import { ShareCheck } from "./SharePicker";
 import type { RecordData, Workspace } from "./workspace";
 
 function CaseRunPreview(p: { result: RecordData }) {
@@ -279,11 +278,12 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                   onMouseEnter={() => hovered.set(true)}
                   onMouseLeave={() => hovered.set(false)}
                 >
-                  <ShareCheck
+                  <Check
+                    layout="cell"
                     label={"选择用例 " + item().name}
-                    on={chosen()}
+                    checked={chosen()}
                     disabled={busy()}
-                    change={() => toggleSelection([item().id])}
+                    onChange={() => toggleSelection([item().id])}
                   />
                   <Label bold size={12} color={httpMethodColor(method())}>
                     {method()}
@@ -440,12 +440,13 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                   onMouseEnter={() => hovered.set(true)}
                   onMouseLeave={() => hovered.set(false)}
                 >
-                  <ShareCheck
+                  <Check
+                    layout="cell"
                     label={"选择分组 " + folder().name}
-                    on={ids().length > 0 && picked() === ids().length}
-                    mixed={picked() > 0 && picked() < ids().length}
+                    checked={ids().length > 0 && picked() === ids().length}
+                    indeterminate={picked() > 0 && picked() < ids().length}
                     disabled={busy() || !ids().length}
-                    change={() => toggleSelection(ids())}
+                    onChange={() => toggleSelection(ids())}
                   />
                   <Button
                     id={"case-group-toggle-" + folder().id}
@@ -650,17 +651,18 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                     flexShrink: 1,
                   }}
                 >
-                  <ShareCheck
+                  <Check
+                    layout="cell"
                     label="全选用例"
-                    on={
+                    checked={
                       !!cases().length && selected().length === cases().length
                     }
-                    mixed={
+                    indeterminate={
                       selected().length > 0 &&
                       selected().length < cases().length
                     }
                     disabled={busy() || !cases().length}
-                    change={() => toggleSelection(cases().map((v) => v.id))}
+                    onChange={() => toggleSelection(cases().map((v) => v.id))}
                   />
                   <Label size={12}>{caption("全选")}</Label>
                   <If when={selected().length > 0}>

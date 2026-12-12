@@ -5,8 +5,7 @@ import {
   attributeOptions,
   validateAttributeValues,
 } from "../../src/shared/attribute-model.js";
-import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
-import { ShareCheck } from "./SharePicker";
+import { Check, Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 export function RequestAttributes(p: { w: Workspace }) {
@@ -77,10 +76,11 @@ export function RequestAttributes(p: { w: Workspace }) {
                   </Label>
                   <If when={f().type === "boolean"}>
                     {() => (
-                      <ShareCheck
+                      <Check
+                        layout="cell"
                         label={f().label}
-                        on={val() === true}
-                        change={() => change(val() !== true)}
+                        checked={val() === true}
+                        onChange={() => change(val() !== true)}
                       />
                     )}
                   </If>
@@ -111,10 +111,11 @@ export function RequestAttributes(p: { w: Workspace }) {
                         <Each of={opts()} key={(v) => v.value}>
                           {(v) => (
                             <View style={row}>
-                              <ShareCheck
+                              <Check
+                                layout="cell"
                                 label={v().label}
-                                on={(val() || []).includes(v().value)}
-                                change={() => {
+                                checked={(val() || []).includes(v().value)}
+                                onChange={() => {
                                   const selected = new Set(val() || []);
                                   if (selected.has(v().value))
                                     selected.delete(v().value);

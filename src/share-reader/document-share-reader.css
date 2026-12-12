@@ -1,17 +1,43 @@
+:root {
+  color-scheme: light dark;
+  --ink: #121d36;
+  --secondary: #475c80;
+  --surface: #fff;
+  --base: #f2f5fb;
+  --rule: #c5d2e8;
+  --focus: #3b5bdb;
+  --danger: #b3243e;
+  --glow: #cedbff;
+  --mint: #c6f5ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f2f6ff;
+    --secondary: #b6c7e3;
+    --surface: #1d2639;
+    --base: #101522;
+    --rule: #46577a;
+    --focus: #93acff;
+    --danger: #ff99a5;
+    --glow: #243665;
+    --mint: #133d41;
+  }
+}
 * {
   box-sizing: border-box;
-}
-html {
-  color-scheme: light dark;
 }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 20px;
-  background: #eef2f6;
-  color: #243349;
+  background:
+    radial-gradient(ellipse at 0 0, var(--glow), transparent 65%),
+    radial-gradient(ellipse at 100% 100%, var(--mint), transparent 60%),
+    var(--base);
+  color: var(--ink);
   font:
     16px/1.6 "IBM Plex Sans",
     "IBM Plex Sans SC",
@@ -24,77 +50,117 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 main {
-  width: min(100%, 26rem);
-  padding: clamp(20px, 5vw, 36px);
-  border: 1px solid #cbd5df;
-  border-radius: var(--workbench-corner-radius);
-  background: #fff;
-  box-shadow: 0 12px 40px #23364c12;
+  width: min(100%, 27rem);
+  padding: clamp(24px, 6vw, 40px);
+  border: 1px solid color-mix(in srgb, var(--rule) 65%, transparent);
+  border-radius: calc(var(--workbench-corner-radius) + 16px);
+  background: var(--surface);
+  box-shadow:
+    0 24px 68px #14265318,
+    0 3px 10px #13225409;
+}
+small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-bottom: 22px;
+}
+small::before {
+  content: "";
+  width: 29px;
+  height: 29px;
+  background:
+    linear-gradient(#fff, #fff) 7px 7px/3px 15px,
+    linear-gradient(#fff, #fff) 7px 19px/15px 3px,
+    linear-gradient(135deg, transparent 35%, #7af2d3 36% 62%, transparent 63%)
+      12px 12px/6px 5px,
+    linear-gradient(#7af2d3, #7af2d3) 16px 12px/6px 2px,
+    linear-gradient(135deg, #2b42bf, #162574);
+  background-repeat: no-repeat;
+  border-radius: 7px;
 }
 h1 {
-  margin: 0 0 18px;
-  font-size: 1.5rem;
+  margin: 0 0 24px;
+  font-size: 1.6rem;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 label {
   font-weight: 600;
+  font-size: 14px;
+  color: var(--secondary);
 }
 input,
 button {
   width: 100%;
-  min-height: 44px;
+  min-height: 46px;
   margin-top: 8px;
-  border-radius: var(--workbench-corner-radius);
+  border-radius: calc(var(--workbench-corner-radius) + 4px);
   font: inherit;
 }
 input {
-  padding: 8px 12px;
-  border: 1px solid #8998aa;
-  background: transparent;
+  padding: 9px 13px;
+  border: 1px solid var(--rule);
+  background: var(--base);
   color: inherit;
 }
+input:focus {
+  border-color: var(--focus);
+  background: var(--surface);
+}
 button {
-  margin-top: 16px;
+  margin-top: 22px;
   border: 0;
-  background: #284f7b;
+  background: linear-gradient(155deg, #4464e7, #2943cb);
   color: white;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 5px 13px #2745c038;
+}
+button:disabled {
+  opacity: 0.58;
+  cursor: default;
+  box-shadow: none;
+}
+button:hover:enabled {
+  filter: brightness(1.08);
 }
 :focus-visible {
-  outline: 3px solid #4282c5;
+  outline: 3px solid color-mix(in srgb, var(--focus) 55%, transparent);
   outline-offset: 2px;
+}
+input[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 [role="alert"] {
   margin: 8px 0 0;
-  color: #af3530;
+  color: var(--danger);
+  font-size: 14px;
 }
-small {
-  display: block;
-  margin-bottom: 10px;
-  color: #526377;
-}
-@media (prefers-color-scheme: dark) {
-  body {
-    background: #17202b;
-    color: #e5ebf2;
-  }
+@media (prefers-reduced-motion: no-preference) {
   main {
-    background: #222e3b;
-    border-color: #42546a;
+    animation: enter 0.38s cubic-bezier(0.2, 0.85, 0.25, 1);
   }
-  small {
-    color: #adbbcb;
-  }
+  input,
   button {
-    background: #a9ccf5;
-    color: #13283e;
+    transition:
+      border-color 0.16s,
+      background-color 0.16s,
+      filter 0.16s,
+      transform 0.16s,
+      opacity 0.16s;
   }
-  [role="alert"] {
-    color: #ffa9a4;
+  button:active:enabled {
+    transform: scale(0.98);
   }
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
 }

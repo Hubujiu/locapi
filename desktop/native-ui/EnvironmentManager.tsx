@@ -1,26 +1,53 @@
-import { Scroll, View, signal, windowSize } from "nsh";
+import {
+  Scroll,
+  View,
+  effect,
+  signal,
+  windowSize,
+  type InputRef,
+  type JSX,
+  type ScrollRef,
+} from "nsh";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   variableMapsFromRows,
   variableRows,
 } from "../../src/shared/variable-definitions.js";
 import { validateGlobalParameters } from "../../src/shared/global-parameters.js";
 import { validateProjectOperations } from "../../src/shared/project-operations.js";
+import { validateSharedAuthSettings } from "../../src/shared/shared-auth.js";
+import { validateSharedScriptSettings } from "../../src/shared/shared-scripts.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
+import {
+  Button,
+  Choice,
+  DropdownItem,
+  DropdownMenu,
+  Field,
+  Label,
+  colors,
+  row,
+} from "./controls";
 import { confirmDialog } from "./ConfirmDialog";
 import { CookieLibrary } from "./CookieLibrary";
 import { ProjectParameters } from "./ProjectParameters";
-import { PagePagination } from "./primitives";
+import { ProjectDialog } from "./ProjectDialog";
+import {
+  VariableTable,
+  tableFrame,
+  tableHeader,
+  tableRow,
+  tableField,
+  type Variable,
+} from "./VariableTable";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
-type Variable = ReturnType<typeof variableRows>[number];
 const globalPages = [
   { value: "cookies", label: "Cookie 管理器", icon: "cookie" },
-  { value: "parameters", label: "全局请求参数", icon: "settings" },
+  { value: "parameters", label: "全局参数", icon: "settings" },
   { value: "variables", label: "全局变量", icon: "env-manage" },
 ];
-
 export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
   const w = p.w;
   const config = (project: RecordData) => ({
@@ -57,26 +84,31 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
   );
   const error = signal("");
   const busy = signal(false);
-  const addService = signal(false);
-  const serviceName = signal("");
-  const vars = signal<Record<string, Variable[]>>({
+  const serviceEditor = signal<{ id?: string; name: string } | null>(null);
+  const variableDrafts = (config: typeof initial) => ({
     globals: variableRows(
-      initial.globalVariables,
-      initial.globalVariableDefinitions,
+      config.globalVariables,
+      config.globalVariableDefinitions,
     ),
     ...Object.fromEntries(
-      initial.environments.map((env) => [
+      config.environments.map((env) => [
         "environment:" + env.id,
         variableRows(env.variables, env.variableDefinitions),
       ]),
     ),
   });
+  const vars = signal<Record<string, Variable[]>>(variableDrafts(initial));
   const touched = new Set<string>();
   const ownerMatches = () => w.project()?.id === owner;
   const environment = () =>
     environments().find((env) => page() === "environment:" + env.id);
-  const environmentIndex = () => environments().indexOf(environment()!);
-  const narrow = () => windowSize().width < 680;
+  const narrow = () => windowSize().width < 660;
+  let contentScroll: ScrollRef | undefined;
+  let environmentName: InputRef | undefined;
+  effect(() => {
+    page();
+    contentScroll?.scrollTo({ x: 0, y: 0, animated: false });
+  });
 
   function updateEnvironment(id: string, patch: RecordData) {
     environments.set(
@@ -88,26 +120,30 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
     vars.set({ ...vars(), [key]: items });
   }
   function createEnvironment(source?: RecordData) {
+    if (busy() || environments().length >= 200) return;
     const id = crypto.randomUUID();
     const key = "environment:" + id;
     environments.set([
       ...environments(),
       {
-        ...source,
         id,
-        name: source ? source.name + " 副本" : "新环境",
+        name: source ? String(source.name).slice(0, 197) + " 副本" : "新环境",
+        variables: {},
         serverUrls: { ...source?.serverUrls },
       },
     ]);
     if (source)
       setVariables(key, [...(vars()["environment:" + source.id] || [])]);
     page.set(key);
+    requestAnimationFrame(() => {
+      if (page() === key && ownerMatches()) environmentName?.focus();
+    });
   }
-  function moveEnvironment(offset: number) {
-    const index = environmentIndex();
+  function moveEnvironment(id: string, offset: number) {
+    const index = environments().findIndex((env) => env.id === id);
     const next = environments().slice();
     const target = index + offset;
-    if (index < 0 || target < 0 || target >= next.length) return;
+    if (busy() || index < 0 || target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
     environments.set(next);
   }
@@ -120,14 +156,39 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
         { id: "delete", label: "删除", role: "destructive" },
       ],
     });
-    if (result.action === "delete" && ownerMatches()) action();
+    if (result.action === "delete" && ownerMatches() && !busy()) action();
   }
-  function createService() {
-    const name = serviceName().trim();
-    if (!name) return;
-    servers.set([...displayedServers(), { id: crypto.randomUUID(), name }]);
-    serviceName.set("");
-    addService.set(false);
+  function deleteEnvironment(id: string) {
+    if (id === defaultEnvironment || environments().length < 2) return;
+    void remove("环境", () => {
+      const key = "environment:" + id;
+      const next = environments().filter((env) => env.id !== id);
+      environments.set(next);
+      const remaining = { ...vars() };
+      delete remaining[key];
+      vars.set(remaining);
+      touched.delete(key);
+      if (page() === key)
+        page.set("environment:" + (defaultEnvironment || next[0].id));
+    });
+  }
+  function saveServiceName(id: string | undefined, name: string) {
+    if (busy() || !ownerMatches()) throw Error("项目正在保存，请稍后重试");
+    if (!id) {
+      if (displayedServers().length >= 100) throw Error("共享服务最多100个");
+      servers.set([...displayedServers(), { id: crypto.randomUUID(), name }]);
+      return;
+    }
+    if (
+      id === defaultService ||
+      !servers().some((service) => service.id === id)
+    )
+      throw Error("服务不可修改，请重新打开设置");
+    servers.set(
+      servers().map((service) =>
+        service.id === id ? { ...service, name } : service,
+      ),
+    );
   }
   const displayedServers = () =>
     servers().some((service) => service.id === defaultService)
@@ -183,6 +244,8 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
         throw Error("项目配置已变化，请关闭后重新打开环境管理。");
       validateGlobalParameters(settings().globalParameters);
       validateProjectOperations(settings().globalOperations);
+      validateSharedAuthSettings(settings());
+      validateSharedScriptSettings(settings());
       const checkedEnvironments = environments().map((env): RecordData => {
         if (!String(env.name).trim()) throw Error("环境名称不能为空");
         const serverUrls = Object.fromEntries(
@@ -267,6 +330,10 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
       if (!ownerMatches()) return;
       baseline = config(w.project()!);
       settings.set(baseline.settings);
+      environments.set(baseline.environments);
+      servers.set(baseline.servers);
+      vars.set(variableDrafts(baseline));
+      touched.clear();
       if (!ids.has(w.environment()) && selected) w.chooseEnvironment(selected);
       if (close) p.close();
     } catch (e) {
@@ -280,104 +347,207 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
     environments().map((env) => ({
       value: "environment:" + env.id,
       label: env.name || "新环境",
+      icon: "env-manage",
     }));
   const title = () =>
     globalPages.find(({ value }) => page() === value)?.label || "环境设置";
-  const panel = () => ({
-    borderWidth: 1,
-    borderColor: colors().line,
-    borderRadius: 6,
-    padding: 10,
-    gap: 8,
-  });
-  const nav = (item: { value: string; label: string; icon?: string }) => (
+  const nav = (
+    item: { value: string; label: string; icon?: string },
+    flexible = false,
+  ) => (
     <Button
       label={item.label}
       icon={item.icon}
-      primary={page() === item.value}
+      selected={page() === item.value}
+      current={page() === item.value ? "page" : undefined}
+      listItem
       disabled={busy()}
-      style={{ width: "100%", justifyContent: "flex-start", minHeight: 34 }}
+      style={{
+        ...(flexible ? { flex: 1, minWidth: 0 } : { width: "100%" }),
+        justifyContent: "flex-start",
+        height: 38,
+        paddingHorizontal: 12,
+        gap: 9,
+      }}
+      hoverStyle={{
+        backgroundColor: page() === item.value ? colors().soft : colors().hover,
+      }}
+      activeStyle={{ backgroundColor: colors().soft }}
       onPress={() => page.set(item.value)}
+    />
+  );
+  const environmentActions = (env: RecordData) => (
+    <DropdownMenu
+      align="end"
+      trigger={
+        <Button
+          id={"environment-menu-" + env.id}
+          title={"环境操作 · " + env.name}
+          icon="more"
+          hasPopup
+          disabled={busy()}
+        />
+      }
+    >
+      <DropdownItem
+        accessibilityLabel="复制环境"
+        disabled={environments().length >= 200}
+        onSelect={() => createEnvironment(env)}
+      >
+        <Label>复制环境</Label>
+      </DropdownItem>
+      <DropdownItem
+        accessibilityLabel="上移环境"
+        disabled={environments()[0]?.id === env.id}
+        onSelect={() => moveEnvironment(env.id, -1)}
+      >
+        <Label>上移环境</Label>
+      </DropdownItem>
+      <DropdownItem
+        accessibilityLabel="下移环境"
+        disabled={environments().at(-1)?.id === env.id}
+        onSelect={() => moveEnvironment(env.id, 1)}
+      >
+        <Label>下移环境</Label>
+      </DropdownItem>
+      <If when={env.id !== defaultEnvironment}>
+        {() => (
+          <DropdownItem
+            accessibilityLabel="删除环境"
+            onSelect={() => deleteEnvironment(env.id)}
+          >
+            <Label color={colors().red}>删除环境</Label>
+          </DropdownItem>
+        )}
+      </If>
+    </DropdownMenu>
+  );
+  const sidebar = () => (
+    <If
+      when={narrow()}
+      else={
+        <View
+          style={{
+            width: windowSize().width >= 900 ? 244 : 184,
+            flexShrink: 0,
+            paddingHorizontal: 16,
+            paddingTop: 24,
+            paddingBottom: 18,
+            gap: 12,
+            backgroundColor: colors().panel,
+            borderRightWidth: 1,
+            borderColor: colors().line,
+          }}
+        >
+          <Scroll style={{ flex: 1, minHeight: 0 }}>
+            <View style={{ gap: 5 }}>
+              <Label
+                size={12}
+                color={colors().muted}
+                style={{ marginBottom: 4 }}
+              >
+                全局
+              </Label>
+              <Each of={globalPages}>{(item) => nav(item())}</Each>
+              <Label
+                size={12}
+                color={colors().muted}
+                style={{ marginTop: 12, marginBottom: 4 }}
+              >
+                环境管理
+              </Label>
+              <Each of={environments()} key={(env) => env.id}>
+                {(env) => (
+                  <View style={{ ...row, gap: 2 }}>
+                    {nav(
+                      {
+                        value: "environment:" + env().id,
+                        label: env().name || "新环境",
+                        icon: "env-manage",
+                      },
+                      true,
+                    )}
+                    {environmentActions(env())}
+                  </View>
+                )}
+              </Each>
+            </View>
+          </Scroll>
+          {newEnvironmentButton()}
+        </View>
+      }
+    >
+      {() => (
+        <View
+          style={{
+            ...row,
+            gap: 8,
+            padding: 12,
+            backgroundColor: colors().panel,
+          }}
+        >
+          <Choice
+            label="环境管理导航"
+            value={page()}
+            options={[...globalPages, ...envChoices()]}
+            change={page.set}
+            disabled={busy()}
+            style={{ flex: 1, minWidth: 0 }}
+          />
+          {newEnvironmentButton()}
+        </View>
+      )}
+    </If>
+  );
+  const newEnvironmentButton = () => (
+    <Button
+      label="新建环境"
+      icon="add"
+      outline
+      disabled={busy() || environments().length >= 200}
+      style={{ height: 34, borderStyle: "dashed" }}
+      onPress={() => createEnvironment()}
     />
   );
 
   return (
     <ShareWindow
       title={title()}
+      titleInContent={page() === "cookies" && !!activeEnvironment()}
       width={920}
-      height={640}
+      height={620}
       framed
+      sidebar={sidebar()}
+      sidebarLayout={narrow() ? "column" : "row"}
       splitEditor
-      splitStyle={{
-        padding: 0,
-        gap: 0,
-        flexDirection: narrow() ? "column" : "row",
-      }}
+      splitStyle={{ padding: 0, gap: 0 }}
       locked={busy()}
       close={p.close}
       action={page() === "cookies" ? undefined : "保存"}
-      submit={() => void save(false)}
+      submit={() => {
+        if (page() !== "cookies") void save(false);
+      }}
       secondaryAction={
-        <Button label="保存并关闭" outline onPress={() => void save(true)} />
+        <Button
+          label="保存并关闭"
+          outline
+          disabled={busy()}
+          style={{ height: 35 }}
+          onPress={() => void save(true)}
+        />
       }
     >
-      <If
-        when={narrow()}
-        else={
-          <View
-            style={{
-              width: 200,
-              padding: 14,
-              gap: 9,
-              backgroundColor: colors().panel,
-            }}
-          >
-            <Scroll style={{ flex: 1, minHeight: 0 }}>
-              <View style={{ gap: 7 }}>
-                <Label size={12} color={colors().secondary}>
-                  全局
-                </Label>
-                <Each of={globalPages}>{(item) => nav(item())}</Each>
-                <Label
-                  size={12}
-                  color={colors().secondary}
-                  style={{ marginTop: 10 }}
-                >
-                  环境管理
-                </Label>
-                <Each of={envChoices()} key={(item) => item.value}>
-                  {(item) => nav(item())}
-                </Each>
-              </View>
-            </Scroll>
-            <Button
-              label="新建环境"
-              icon="add"
-              outline
-              disabled={busy()}
-              onPress={() => createEnvironment()}
-            />
-          </View>
-        }
+      <Scroll
+        ref={(ref) => (contentScroll = ref)}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: 0,
+          paddingHorizontal: 20,
+          paddingTop: page() === "cookies" && activeEnvironment() ? 12 : 0,
+          paddingBottom: 16,
+        }}
       >
-        {() => (
-          <View style={{ ...row, gap: 8, padding: 10 }}>
-            <Choice
-              label="环境管理导航"
-              value={page()}
-              options={[...globalPages, ...envChoices()]}
-              change={page.set}
-              style={{ flex: 1 }}
-            />
-            <Button
-              label="新建环境"
-              icon="add"
-              onPress={() => createEnvironment()}
-            />
-          </View>
-        )}
-      </If>
-      <Scroll style={{ flex: 1, minWidth: 0, minHeight: 0, padding: 16 }}>
         <View testID="environment-manager" style={{ gap: 14 }}>
           <If when={!!error()}>
             {() => (
@@ -386,175 +556,182 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
               </Label>
             )}
           </If>
-          <If when={page() === "cookies" && !!activeEnvironment()}>
-            {() => (
+          <Each
+            of={
+              page() === "cookies" && activeEnvironment()
+                ? [activeEnvironment()]
+                : []
+            }
+            key={(id) => id}
+          >
+            {(id) => (
               <CookieLibrary
                 w={w}
                 grouped
                 inline
-                environment={activeEnvironment()}
+                environment={id()}
                 current={() => ownerMatches() && page() === "cookies"}
                 close={p.close}
               />
             )}
+          </Each>
+          <If when={page() === "cookies" && !activeEnvironment()}>
+            {() => (
+              <SettingsHint>
+                新建并保存环境后即可管理该环境的 Cookie。
+              </SettingsHint>
+            )}
           </If>
           <If when={page() === "parameters"}>
             {() => (
-              <>
-                <Label wrap color={colors().secondary}>
-                  全局参数在当前项目生效，参数值可引用 {"{{变量名}}"}。
-                </Label>
-                <ProjectParameters
-                  w={w}
-                  draft={{ settings, update: settings.set }}
-                />
-              </>
+              <ProjectParameters
+                w={w}
+                draft={{ settings, update: settings.set, busy }}
+              />
             )}
           </If>
           <If when={page() === "variables"}>
             {() => (
               <>
-                <Label wrap color={colors().secondary}>
+                <SettingsHint>
                   全局变量可在当前项目的各环境中通过 {"{{变量名}}"} 引用。
-                </Label>
+                </SettingsHint>
                 <VariableTable
-                  label="全局变量"
                   rows={vars().globals ?? []}
+                  disabled={busy()}
                   change={(items) => setVariables("globals", items)}
                 />
               </>
             )}
           </If>
-          <If when={!!environment()}>
+          <Each of={environment() ? [environment()!.id] : []} key={(id) => id}>
             {() => (
-              <View style={{ gap: 10 }}>
-                <Label wrap color={colors().secondary}>
-                  在请求参数和接口 URL 中使用 {"{{变量名}}"} 引用环境变量。
-                </Label>
-                <Label bold>环境名称</Label>
-                <Field
-                  label="环境名称"
-                  value={environment()!.name}
-                  disabled={environment()!.id === defaultEnvironment}
-                  change={(name) =>
-                    updateEnvironment(environment()!.id, { name })
-                  }
-                />
-                <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
-                  <Button
-                    label="复制环境"
-                    outline
-                    onPress={() => createEnvironment(environment())}
-                  />
-                  <Button
-                    title="上移环境"
-                    icon="chevron-up"
-                    disabled={environmentIndex() <= 0}
-                    onPress={() => moveEnvironment(-1)}
-                  />
-                  <Button
-                    title="下移环境"
-                    icon="chevron-down"
-                    disabled={environmentIndex() >= environments().length - 1}
-                    onPress={() => moveEnvironment(1)}
-                  />
-                  <If when={environment()!.id !== defaultEnvironment}>
-                    {() => (
-                      <Button
-                        label="删除环境"
-                        color={colors().red}
-                        onPress={() => {
-                          const id = environment()!.id;
-                          void remove("环境", () => {
-                            environments.set(
-                              environments().filter((env) => env.id !== id),
-                            );
-                            page.set("environment:" + defaultEnvironment);
-                          });
-                        }}
-                      />
-                    )}
-                  </If>
+              <View style={{ gap: 14 }}>
+                <SettingsHint>
+                  可在请求参数和接口 URL 中通过 {"{{变量名}}"} 引用环境变量。
+                </SettingsHint>
+                <View style={{ gap: 7 }}>
+                  <Label color={colors().secondary}>环境名称</Label>
+                  <View style={{ ...row, gap: 6 }}>
+                    <Field
+                      id="environment-name"
+                      bind={(ref) => {
+                        environmentName = ref;
+                      }}
+                      label="环境名称"
+                      placeholder="环境名称"
+                      value={environment()!.name}
+                      maxLength={200}
+                      readonly={environment()!.id === defaultEnvironment}
+                      disabled={busy()}
+                      style={{ flex: 1, minWidth: 0 }}
+                      change={(name) =>
+                        updateEnvironment(environment()!.id, { name })
+                      }
+                    />
+                    <If when={narrow()}>
+                      {() => environmentActions(environment()!)}
+                    </If>
+                  </View>
                 </View>
-                <View style={{ ...row, justifyContent: "space-between" }}>
-                  <Label bold>服务（前置 URL）</Label>
+                <View
+                  style={{ ...row, justifyContent: "space-between", gap: 8 }}
+                >
+                  <Label>服务（前置 URL）</Label>
                   <Button
+                    id="add-environment-service"
                     label="添加服务"
                     icon="add"
-                    onPress={() => addService.set(!addService())}
+                    disabled={busy() || displayedServers().length >= 100}
+                    onPress={() => serviceEditor.set({ name: "" })}
                   />
                 </View>
-                <If when={addService()}>
-                  {() => (
-                    <View style={{ ...row, gap: 6 }}>
-                      <Field
-                        label="新服务名称"
-                        placeholder="请输入服务名"
-                        value={serviceName()}
-                        change={serviceName.set}
-                        style={{ flex: 1 }}
-                      />
-                      <Button
-                        label="取消"
-                        onPress={() => {
-                          serviceName.set("");
-                          addService.set(false);
-                        }}
-                      />
-                      <Button
-                        label="确定"
-                        primary
-                        disabled={!serviceName().trim()}
-                        onPress={createService}
-                      />
-                    </View>
-                  )}
-                </If>
-                <View style={panel()}>
-                  <View style={{ ...row, gap: 8 }}>
-                    <Label color={colors().secondary} style={{ flex: 1 }}>
+                <View style={tableFrame()}>
+                  <View style={tableHeader()}>
+                    <Label
+                      size={12}
+                      bold
+                      color={colors().secondary}
+                      style={{ flex: 1 }}
+                    >
                       服务名
                     </Label>
-                    <Label color={colors().secondary} style={{ flex: 2 }}>
+                    <Label
+                      size={12}
+                      bold
+                      color={colors().secondary}
+                      style={{ flex: 2 }}
+                    >
                       前置 URL
                     </Label>
+                    <View style={{ width: 28 }} />
                   </View>
                   <Each of={displayedServers()} key={(service) => service.id}>
                     {(service) => (
-                      <View style={{ ...row, gap: 8 }}>
+                      <View style={tableRow()}>
+                        <View style={{ ...row, flex: 1, minWidth: 0, gap: 5 }}>
+                          <Label style={{ minWidth: 0, flexShrink: 1 }}>
+                            {service().name}
+                          </Label>
+                          <If when={service().id === defaultService}>
+                            {() => (
+                              <Label size={11} color={colors().muted}>
+                                默认
+                              </Label>
+                            )}
+                          </If>
+                        </View>
                         <Field
-                          label="服务名"
-                          value={service().name}
-                          disabled={service().id === defaultService}
-                          style={{ flex: 1 }}
-                          change={(name) =>
-                            servers.set(
-                              servers().map((entry) =>
-                                entry.id === service().id
-                                  ? { ...entry, name }
-                                  : entry,
-                              ),
-                            )
-                          }
-                        />
-                        <Field
+                          cell
                           label={service().name + " 前置 URL"}
                           placeholder="https://api.example.com"
                           value={
                             environment()!.serverUrls?.[service().id] || ""
                           }
-                          style={{ flex: 2 }}
+                          disabled={busy()}
+                          style={{ ...tableField, flex: 2 }}
                           change={(value) =>
                             setAddress(environment()!, service(), value)
                           }
                         />
-                        <If when={service().id !== defaultService}>
+                        <If
+                          when={service().id !== defaultService}
+                          else={<View style={{ width: 28 }} />}
+                        >
                           {() => (
-                            <Button
-                              title="删除服务"
-                              icon="close"
-                              onPress={() => deleteService(service().id)}
-                            />
+                            <DropdownMenu
+                              align="end"
+                              trigger={
+                                <Button
+                                  id={
+                                    "environment-service-menu-" + service().id
+                                  }
+                                  title={"服务操作 · " + service().name}
+                                  icon="more"
+                                  disabled={busy()}
+                                  style={{ width: 28 }}
+                                  hasPopup
+                                />
+                              }
+                            >
+                              <DropdownItem
+                                accessibilityLabel="修改名称"
+                                onSelect={() =>
+                                  serviceEditor.set({
+                                    id: service().id,
+                                    name: service().name,
+                                  })
+                                }
+                              >
+                                <Label>修改名称</Label>
+                              </DropdownItem>
+                              <DropdownItem
+                                accessibilityLabel="删除服务"
+                                onSelect={() => deleteService(service().id)}
+                              >
+                                <Label color={colors().red}>删除服务</Label>
+                              </DropdownItem>
+                            </DropdownMenu>
                           )}
                         </If>
                       </View>
@@ -564,158 +741,74 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
                 <VariableTable
                   label="环境变量"
                   rows={vars()[page()] ?? []}
+                  disabled={busy()}
                   change={(items) => setVariables(page(), items)}
                 />
               </View>
             )}
-          </If>
+          </Each>
         </View>
       </Scroll>
+      <If when={serviceEditor()}>
+        {() => (
+          <ServiceNameDialog
+            service={serviceEditor()!}
+            save={saveServiceName}
+            close={() => serviceEditor.set(null)}
+          />
+        )}
+      </If>
     </ShareWindow>
   );
 }
 
-function VariableTable(p: {
-  label: string;
-  rows: Variable[];
-  change: (rows: Variable[]) => void;
+function ServiceNameDialog(p: {
+  service: { id?: string; name: string };
+  save: (id: string | undefined, name: string) => void;
+  close: () => void;
 }) {
-  const search = signal("");
-  const page = signal(0);
-  const pageSize = 30;
-  const indices = () => {
-    const needle = search().trim().toLowerCase();
-    return p.rows.flatMap((item, index) =>
-      !needle ||
-      (item.key + " " + item.description).toLowerCase().includes(needle)
-        ? [index]
-        : [],
-    );
-  };
-  const update = (index: number, patch: Partial<Variable>) =>
-    p.change(
-      p.rows.map((item, i) => (i === index ? { ...item, ...patch } : item)),
-    );
-  const pageIndex = () =>
-    Math.min(page(), Math.floor(Math.max(0, indices().length - 1) / pageSize));
-  function add() {
-    search.set("");
-    page.set(Math.floor(p.rows.length / pageSize));
-    p.change([
-      ...p.rows,
-      {
-        key: "",
-        description: "",
-        initialValue: "",
-        initialExplicit: false,
-        currentValue: "",
-        currentSet: true,
-      },
-    ]);
-  }
+  const name = signal(p.service.name);
+  let field: InputRef | undefined;
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-        <Label bold>{p.label}</Label>
-        <Field
-          label="搜索变量名、描述"
-          placeholder="搜索变量名、描述"
-          value={search()}
-          change={(value) => {
-            search.set(value);
-            page.set(0);
-          }}
-        />
-        <Button label="新增变量" icon="add" onPress={add} />
-      </View>
-      <View
-        style={{
-          padding: 8,
-          gap: 5,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: 6,
+    <ProjectDialog
+      title={p.service.id ? "修改服务名称" : "添加服务"}
+      height={160}
+      submitLabel="确定"
+      canSave={!!name().trim()}
+      focus={() => field?.focus()}
+      close={p.close}
+      save={async () => p.save(p.service.id, name().trim())}
+    >
+      <Field
+        id="service-name"
+        label="服务名称"
+        placeholder="请输入服务名"
+        value={name()}
+        change={name.set}
+        maxLength={200}
+        bind={(ref) => {
+          field = ref;
         }}
-      >
-        <View style={{ ...row, gap: 5 }}>
-          <Label color={colors().secondary} style={{ flex: 1 }}>
-            变量名
-          </Label>
-          <Label color={colors().secondary} style={{ flex: 1 }}>
-            变量值
-          </Label>
-          <Label color={colors().secondary} style={{ flex: 1 }}>
-            描述
-          </Label>
-          <View style={{ width: 28 }} />
-        </View>
-        <Each
-          of={indices().slice(
-            pageIndex() * pageSize,
-            (pageIndex() + 1) * pageSize,
-          )}
-          key={(index) => index}
-        >
-          {(index) => (
-            <View style={{ ...row, gap: 5 }}>
-              <Field
-                label="变量名"
-                style={{ flex: 1 }}
-                value={p.rows[index()].key}
-                change={(key) => update(index(), { key })}
-              />
-              <Field
-                label="变量值"
-                style={{ flex: 1 }}
-                value={
-                  typeof p.rows[index()].currentValue === "string"
-                    ? (p.rows[index()].currentValue as string)
-                    : (JSON.stringify(p.rows[index()].currentValue) ?? "")
-                }
-                change={(value) =>
-                  update(index(), {
-                    currentSet: true,
-                    currentValue: value,
-                    ...(!p.rows[index()].initialExplicit
-                      ? { initialValue: value }
-                      : {}),
-                  })
-                }
-              />
-              <Field
-                label="描述"
-                style={{ flex: 1 }}
-                value={p.rows[index()].description}
-                change={(description) => update(index(), { description })}
-              />
-              <Button
-                title="删除变量"
-                icon="close"
-                style={{ width: 28 }}
-                onPress={() => p.change(p.rows.filter((_, i) => i !== index()))}
-              />
-            </View>
-          )}
-        </Each>
-        <If when={!indices().length}>
-          {() => (
-            <Label color={colors().secondary}>
-              {search() ? "未找到变量" : "暂无变量"}
-            </Label>
-          )}
-        </If>
-      </View>
-      <If when={indices().length > pageSize}>
-        {() => (
-          <PagePagination
-            compact
-            page={pageIndex() + 1}
-            totalPages={Math.ceil(indices().length / pageSize)}
-            totalItems={indices().length}
-            onChange={(value) => page.set(value - 1)}
-          />
-        )}
-      </If>
+      />
+    </ProjectDialog>
+  );
+}
+
+function SettingsHint(p: { children: JSX.Element }) {
+  return (
+    <View
+      style={{
+        paddingHorizontal: 12,
+        paddingVertical: 9,
+        borderRadius: cornerRadius + 2,
+        borderLeftWidth: 3,
+        borderLeftColor: colors().blue,
+        backgroundImage: colors().headerFill,
+      }}
+    >
+      <Label wrap size={12} color={colors().secondary}>
+        {p.children}
+      </Label>
     </View>
   );
 }

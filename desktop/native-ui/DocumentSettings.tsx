@@ -4,10 +4,9 @@ import {
   validateAttributeDefinitions,
   validateAttributeValues,
 } from "../../src/shared/attribute-model.js";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
+import { Check, Button, Choice, Field, Label, colors, row } from "./controls";
 import { BodyEditor } from "./BodyEditor";
 import { ProjectDialog } from "./ProjectDialog";
-import { ShareCheck } from "./SharePicker";
 import { DocumentPreview } from "./DocumentPreview";
 import { documentTextEditor } from "./document-edit";
 import type { RecordData, Workspace } from "./workspace";
@@ -146,10 +145,11 @@ export function DocumentSettings(p: {
                                   );
                                 return (
                                   <View style={row}>
-                                    <ShareCheck
+                                    <Check
+                                      layout="cell"
                                       label={opt().label}
-                                      on={on()}
-                                      change={toggle}
+                                      checked={on()}
+                                      onChange={toggle}
                                     />
                                     <Button
                                       label={opt().label}
@@ -178,10 +178,11 @@ export function DocumentSettings(p: {
                   }
                 >
                   {() => (
-                    <ShareCheck
+                    <Check
+                      layout="cell"
                       label={f.label}
-                      on={value() === true}
-                      change={() => setAttr(f.key, !value())}
+                      checked={value() === true}
+                      onChange={() => setAttr(f.key, !value())}
                     />
                   )}
                 </If>

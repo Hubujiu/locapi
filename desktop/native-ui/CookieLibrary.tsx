@@ -1,13 +1,33 @@
 import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { cleanup, signal, View, windowSize, type ViewRef } from "nsh";
+import { cleanup, computed, signal, View, windowSize, type ViewRef } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import { Input } from "nsh/base";
 import { confirmDialog } from "./ConfirmDialog";
-import { Button, Choice, Field, Label, caption, colors, points, row } from "./controls";
+import {
+  Button,
+  Field,
+  Glyph,
+  Label,
+  Toggle,
+  TooltipBubble,
+  caption,
+  colors,
+  points,
+  row,
+} from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import { TableRowsSkeleton } from "./Skeleton";
 import type { RecordData, Workspace } from "./workspace";
+
+const cookieNotice =
+  "Cookie 明文按项目和环境保存在本机，操作立即生效。自动发送会覆盖手工填写的 Cookie 请求头。响应收录可单独控制。项目备份不含 Cookie 库，分享请求或响应历史前请检查其中的 Cookie。";
+const autoSendHint = "启用后，发送请求时会自动携带管理器中匹配的 Cookie。";
+const cookieURL = (domain: string) =>
+  "https://" +
+  (domain.includes(":") && !domain.startsWith("[")
+    ? "[" + domain + "]"
+    : domain);
 
 function editableCookie(cookie: RecordData) {
   const domain = String(cookie.domain);
@@ -16,12 +36,7 @@ function editableCookie(cookie: RecordData) {
       ? new Date(cookie.expires)
       : null;
   return {
-    url:
-      "https://" +
-      (domain.includes(":") && !domain.startsWith("[")
-        ? "[" + domain + "]"
-        : domain) +
-      cookie.path,
+    url: cookieURL(domain) + cookie.path,
     line:
       cookie.key +
       "=" +
@@ -53,16 +68,19 @@ export function CookieLibrary(p: {
   const jar = signal<RecordData | null>(null),
     working = signal(""),
     error = signal(""),
+    editorError = signal(false),
     source = signal(""),
     line = signal(""),
     domainInput = signal(""),
-    domainFilter = signal(""),
-    editing = signal(false),
+    collapsed = signal(new Set<string>()),
+    editorDomain = signal(""),
+    selectedCookie = signal<RecordData | null>(null),
+    draftName = signal(""),
     editOpen = signal(!p.grouped);
   let live = true,
     generation = 0,
     urlControl: any,
-    formControl: any,
+    lineControl: any,
     editorView: ViewRef | undefined,
     editTrigger: ViewRef | undefined,
     focusTimer: ReturnType<typeof setTimeout> | undefined;
@@ -77,21 +95,39 @@ export function CookieLibrary(p: {
     p.current() &&
     w.project()?.environments?.some((v: RecordData) => v.id === env);
   const cookies = () => (jar()?.cookies || []) as RecordData[];
-  const domains = () => [...new Set<string>([
-    ...(jar()?.domains || []),
-    ...cookies().map((cookie) => cookie.domain),
-  ])];
-  const activeDomain = () => domains().includes(domainFilter()) ? domainFilter() : "";
-  const visibleCookies = () => activeDomain()
-    ? cookies().filter((cookie) => cookie.domain === activeDomain()) : cookies();
+  const groups = computed(() => {
+    const grouped = new Map<string, RecordData[]>();
+    for (const domain of jar()?.domains || []) grouped.set(domain, []);
+    for (const cookie of cookies()) {
+      if (!grouped.has(cookie.domain)) grouped.set(cookie.domain, []);
+      grouped.get(cookie.domain)!.push(cookie);
+    }
+    return grouped;
+  });
+  const environmentName = () =>
+    w.project()?.environments?.find((item: RecordData) => item.id === env)
+      ?.name;
+  const editingInOpenGroup = () =>
+    editOpen() &&
+    groups().has(editorDomain()) &&
+    !collapsed().has(editorDomain());
+  const toggleDomain = (domain: string) => {
+    const next = new Set(collapsed());
+    if (next.has(domain)) next.delete(domain);
+    else next.add(domain);
+    collapsed.set(next);
+  };
   function accept(result: RecordData) {
     if (
       typeof result?.enabled !== "boolean" ||
       !Number.isSafeInteger(result.revision) ||
       result.revision < 0 ||
       !Array.isArray(result.cookies) ||
-      (result.domains !== undefined && (!Array.isArray(result.domains) ||
-        result.domains.some((domain: unknown) => typeof domain !== "string"))) ||
+      (result.domains !== undefined &&
+        (!Array.isArray(result.domains) ||
+          result.domains.some(
+            (domain: unknown) => typeof domain !== "string",
+          ))) ||
       result.cookies.length > 500 ||
       result.cookies.some(
         (c: RecordData) =>
@@ -110,12 +146,15 @@ export function CookieLibrary(p: {
           ? result.captureEnabled
           : result.enabled,
     });
+    if (p.grouped && editorDomain() && !groups().has(editorDomain()))
+      resetEditor();
   }
   async function read() {
     if (!owns() || working()) return;
     const seq = ++generation;
     working.set("read");
     error.set("");
+    editorError.set(false);
     try {
       const result = await w.api(
         route + "?environmentId=" + encodeURIComponent(env),
@@ -131,8 +170,11 @@ export function CookieLibrary(p: {
     const before = jar(),
       snapshot = { url: source(), cookie: line() };
     if (!owns() || !before || working()) return;
+    editorError.set(input.operation === "set");
     if (input.operation === "set" && (!source().trim() || !line().trim())) {
-      error.set("请输入来源 URL 和 Set-Cookie。");
+      error.set(
+        p.grouped ? "请输入 Set-Cookie。" : "请输入来源 URL 和 Set-Cookie。",
+      );
       return;
     }
     const seq = ++generation;
@@ -141,8 +183,12 @@ export function CookieLibrary(p: {
     try {
       if (confirmText) {
         const { action } = await confirmDialog.show({
-          title: input.operation === "clear" ? "清空当前环境Cookie"
-            : input.operation === "remove-domain" ? "删除域名" : "删除 Cookie",
+          title:
+            input.operation === "clear"
+              ? "清空当前环境Cookie"
+              : input.operation === "remove-domain"
+                ? "删除域名"
+                : "删除 Cookie",
           description: confirmText,
           actions: [
             { id: "cancel", label: "取消", role: "cancel" },
@@ -171,8 +217,11 @@ export function CookieLibrary(p: {
         throw Error("Cookie 库版本未确认，请重新读取");
       accept(result);
       if (input.operation === "add-domain") {
-        const added = result.domains?.find((domain: string) => !before.domains?.includes(domain));
-        if (added) domainFilter.set(added);
+        const domain = new URL(cookieURL(input.domain)).hostname.replace(
+          /^\[|\]$/g,
+          "",
+        );
+        if (collapsed().has(domain)) toggleDomain(domain);
         if (domainInput().trim() === input.domain) domainInput.set("");
       }
       if (
@@ -180,9 +229,12 @@ export function CookieLibrary(p: {
         source() === snapshot.url &&
         line() === snapshot.cookie
       ) {
-        line.set("");
-        editing.set(false);
-        editTrigger = undefined;
+        if (p.grouped) cancelEdit();
+        else {
+          line.set("");
+          selectedCookie.set(null);
+          editTrigger = undefined;
+        }
       }
     } catch (e) {
       if (seq === generation && owns()) {
@@ -207,7 +259,7 @@ export function CookieLibrary(p: {
         horizontal: "nearest",
         animated: !reduceAppMotion(),
       });
-      urlControl?.focus();
+      (p.grouped ? lineControl : urlControl)?.focus();
     }, 30);
   }
   function edit(c: RecordData, trigger: ViewRef | undefined) {
@@ -215,29 +267,67 @@ export function CookieLibrary(p: {
     editTrigger = trigger;
     source.set(value.url);
     line.set(value.line);
-    editing.set(true);
+    editorDomain.set(c.domain);
+    selectedCookie.set(c);
+    draftName.set("");
     editOpen.set(true);
     error.set("");
     focusEditor();
   }
-  function cancelEdit() {
+  function addCookie(domain: string, trigger: ViewRef | undefined) {
+    const items = groups().get(domain) ?? [];
+    const names = new Set(items.map((cookie) => cookie.key));
+    let index = items.length + 1;
+    while (names.has("newCookie_" + index)) index++;
+    const name = "newCookie_" + index;
+    const expires = new Date();
+    expires.setUTCFullYear(expires.getUTCFullYear() + 1);
+    resetEditor();
+    editTrigger = trigger;
+    editorDomain.set(domain);
+    source.set(cookieURL(domain) + "/");
+    draftName.set(name);
+    line.set(name + "=value; Path=/; Expires=" + expires.toUTCString());
+    editOpen.set(true);
+    error.set("");
+    focusEditor();
+  }
+  function resetEditor() {
     source.set("");
     line.set("");
-    error.set("");
-    editing.set(false);
+    editorDomain.set("");
+    selectedCookie.set(null);
+    draftName.set("");
     editOpen.set(!p.grouped);
+  }
+  function cancelEdit() {
+    const control = editTrigger ?? urlControl;
+    resetEditor();
+    error.set("");
+    editTrigger = undefined;
     if (focusTimer) clearTimeout(focusTimer);
     focusTimer = setTimeout(() => {
-      const control = editTrigger ?? (p.grouped ? formControl : urlControl);
-      editTrigger = undefined;
       control?.reveal({
         vertical: "nearest",
         horizontal: "nearest",
         animated: false,
       });
-      control?.focus();
+      (control ?? urlControl)?.focus();
     }, 0);
   }
+  const removeCookie = (cookie: RecordData) =>
+    change(
+      {
+        operation: "remove",
+        domain: cookie.domain,
+        path: cookie.path,
+        key: cookie.key,
+      },
+      "删除 Cookie「" +
+        cookie.key +
+        "」？" +
+        (p.grouped ? "\n" + cookie.domain + cookie.path : ""),
+    );
   void read();
   const narrow = () => windowSize().width < 740;
   const cell = (grow: number) => ({
@@ -245,7 +335,378 @@ export function CookieLibrary(p: {
     flexBasis: 0,
     minWidth: 0,
   });
-  const content = () => (
+  const saveCookie = () =>
+    change({ operation: "set", url: source(), cookie: line() });
+  const groupedError = () => (
+    <View style={{ ...row, flexWrap: "wrap", gap: 6 }}>
+      <Label wrap color={colors().red} style={{ minWidth: 0, flexShrink: 1 }}>
+        {error()}
+      </Label>
+      <If when={!jar() || /重新加载|重新读取/.test(error())}>
+        {() => (
+          <Button
+            id="cookie-refresh"
+            label="重新加载"
+            disabled={!!working()}
+            onPress={read}
+          />
+        )}
+      </If>
+    </View>
+  );
+  const groupedEditor = () => (
+    <View ref={(view) => (editorView = view)} style={{ gap: 8, minWidth: 0 }}>
+      <Field
+        id="cookie-line"
+        label="Set-Cookie"
+        value={line()}
+        change={line.set}
+        bind={(view) => (lineControl = view)}
+        multiline
+        disabled={!!working()}
+        style={{ height: 44, paddingTop: 6 }}
+      />
+      <If when={editorError() && !!error()}>{groupedError}</If>
+      <View style={{ ...row, justifyContent: "flex-end", gap: 8 }}>
+        <Button
+          id="cookie-cancel-edit"
+          label="取消"
+          outline
+          disabled={!!working()}
+          style={{ height: 28, minWidth: 60 }}
+          onPress={cancelEdit}
+        />
+        <Button
+          id="cookie-set"
+          label="确定"
+          primary
+          disabled={!!working()}
+          style={{ height: 28, minWidth: 60 }}
+          onPress={saveCookie}
+        />
+      </View>
+    </View>
+  );
+  const flatEditor = () => (
+    <View ref={(view) => (editorView = view)} style={{ gap: 6, minWidth: 0 }}>
+      <Label wrap>来源 URL（HTTP/HTTPS）</Label>
+      <Field
+        id="cookie-url"
+        label="Cookie 来源 URL"
+        placeholder="https://api.example.test/"
+        value={source()}
+        change={source.set}
+        bind={(v) => (urlControl = v)}
+        disabled={!!working()}
+      />
+      <Label wrap>Set-Cookie（同域、同路径、同名会覆盖，更改身份会新增）</Label>
+      <Field
+        id="cookie-line"
+        label="Set-Cookie"
+        placeholder="name=value; Path=/; Secure"
+        multiline
+        value={line()}
+        change={line.set}
+        disabled={!!working()}
+        style={{ height: 80, fontFamily: codeFontFamily }}
+      />
+      <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+        <Button
+          id="cookie-set"
+          label="保存Cookie"
+          outline
+          disabled={!!working()}
+          onPress={saveCookie}
+        />
+        <If when={selectedCookie()}>
+          {() => (
+            <Button
+              id="cookie-cancel-edit"
+              label="取消编辑"
+              disabled={!!working()}
+              onPress={cancelEdit}
+            />
+          )}
+        </If>
+      </View>
+    </View>
+  );
+  const addDomain = () => {
+    const domain = domainInput().trim();
+    if (domain) void change({ operation: "add-domain", domain });
+  };
+  const groupedContent = () => (
+    <View style={{ gap: 12 }}>
+      <View style={{ ...row, minHeight: 34, gap: 4, paddingRight: 36 }}>
+        <Label size={15} style={{ minWidth: 0, flexShrink: 1 }}>
+          Cookie 管理器
+        </Label>
+        <View
+          testID="cookie-help"
+          accessibilityLabel={caption(autoSendHint)}
+          focusable
+          tooltip={<TooltipBubble text={caption(autoSendHint)} />}
+          style={{ ...row, justifyContent: "center", width: 24, height: 28 }}
+          focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
+        >
+          <Glyph name="info" size={14} color={colors().secondary} />
+        </View>
+        <If when={jar()}>
+          {() => (
+            <Toggle
+              id="cookie-toggle"
+              label="自动发送 Cookie"
+              tooltip={caption("自动发送 Cookie")}
+              compact
+              checked={jar()!.enabled}
+              disabled={!!working()}
+              change={(enabled) => change({ operation: "configure", enabled })}
+            />
+          )}
+        </If>
+      </View>
+      <If when={!!error() && (!editingInOpenGroup() || !editorError())}>
+        {groupedError}
+      </If>
+      <If when={jar()}>
+        {() => (
+          <View
+            style={{ ...row, gap: 10, marginBottom: groups().size ? 12 : 0 }}
+          >
+            <Field
+              id="cookie-domain-input"
+              label="Cookie 域名"
+              placeholder="example.com"
+              value={domainInput()}
+              change={domainInput.set}
+              submit={addDomain}
+              disabled={!!working()}
+              style={{ flex: 1, minWidth: 0, height: 34 }}
+            />
+            <Button
+              id="cookie-add-domain"
+              label="添加域名"
+              primary
+              disabled={!!working() || !domainInput().trim()}
+              style={{ height: 32, paddingHorizontal: 14 }}
+              onPress={addDomain}
+            />
+          </View>
+        )}
+      </If>
+      <If when={!jar() && working() === "read"}>
+        {() => <TableRowsSkeleton label="正在读取Cookie…" rows={2} cols={2} />}
+      </If>
+      <Each of={Array.from(groups().keys())} key={(domain) => domain}>
+        {(domain) => {
+          const items = () => groups().get(domain()) || [];
+          const open = () => !collapsed().has(domain());
+          const draftInGroup = () =>
+            editorDomain() === domain() && !!draftName();
+          const identity = (item: RecordData) =>
+            JSON.stringify([item.path, item.key]);
+          const nameCounts = computed(() => {
+            const counts = new Map<string, number>();
+            for (const item of items())
+              counts.set(item.key, (counts.get(item.key) ?? 0) + 1);
+            return counts;
+          });
+          let addControl: ViewRef | undefined;
+          return (
+            <View
+              testID="cookie-domain-card"
+              style={{
+                borderWidth: 1,
+                borderColor: colors().line,
+                borderRadius: cornerRadius,
+                overflow: "hidden",
+              }}
+            >
+              <View
+                style={{
+                  ...row,
+                  paddingHorizontal: 6,
+                  backgroundColor: colors().panel,
+                  borderBottomWidth: open() ? 1 : 0,
+                  borderColor: colors().line,
+                }}
+              >
+                <Button
+                  title={domain()}
+                  icon={open() ? "chevron-down" : "chevron-right"}
+                  expanded={open()}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: 36,
+                    justifyContent: "flex-start",
+                  }}
+                  onPress={() => toggleDomain(domain())}
+                >
+                  <View style={{ ...row, flex: 1, minWidth: 0, gap: 8 }}>
+                    <Label style={{ flex: 1, minWidth: 0 }}>{domain()}</Label>
+                    <Label size={12} color={colors().secondary}>
+                      Cookie
+                    </Label>
+                    <Label
+                      size={12}
+                      color={colors().blue}
+                      style={{
+                        borderColor: colors().edge,
+                        borderWidth: 1,
+                        paddingHorizontal: 7,
+                        borderRadius: 9,
+                      }}
+                    >
+                      {items().length + Number(draftInGroup())}
+                    </Label>
+                  </View>
+                </Button>
+                <Button
+                  title={"删除域名 " + domain()}
+                  icon="nav-trash"
+                  size={14}
+                  disabled={!!working()}
+                  onPress={() =>
+                    change(
+                      { operation: "remove-domain", domain: domain() },
+                      "删除「" + domain() + "」及其全部 Cookie？",
+                    )
+                  }
+                />
+              </View>
+              <If when={open()}>
+                {() => (
+                  <View style={{ gap: 10, padding: 14 }}>
+                    <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+                      <Each of={items()} key={identity}>
+                        {(item) => {
+                          let control: ViewRef | undefined;
+                          const chipLabel = () =>
+                            nameCounts().get(item().key)! > 1
+                              ? item().key + " · " + item().path
+                              : item().key;
+                          return (
+                            <View
+                              style={{
+                                ...row,
+                                maxWidth: "100%",
+                                backgroundColor: colors().subtle,
+                                borderWidth: 1,
+                                borderColor:
+                                  editorDomain() === domain() &&
+                                  selectedCookie()?.key === item().key &&
+                                  selectedCookie()?.path === item().path
+                                    ? colors().blue
+                                    : colors().line,
+                                borderRadius: cornerRadius,
+                              }}
+                            >
+                              <Button
+                                title={"编辑 Cookie " + chipLabel()}
+                                tooltip={item().key + " · " + item().path}
+                                bind={(view) => (control = view)}
+                                disabled={!!working()}
+                                style={{
+                                  height: 24,
+                                  paddingLeft: 8,
+                                  paddingRight: 2,
+                                  flexShrink: 1,
+                                  minWidth: 0,
+                                }}
+                                onPress={() => edit(item(), control)}
+                              >
+                                <Label
+                                  size={12}
+                                  style={{ minWidth: 0, flexShrink: 1 }}
+                                >
+                                  {chipLabel()}
+                                </Label>
+                              </Button>
+                              <Button
+                                title={"删除 Cookie " + chipLabel()}
+                                icon="close"
+                                size={10}
+                                disabled={!!working()}
+                                style={{
+                                  height: 24,
+                                  width: 20,
+                                  paddingHorizontal: 0,
+                                }}
+                                onPress={() => removeCookie(item())}
+                              />
+                            </View>
+                          );
+                        }}
+                      </Each>
+                      <If when={draftInGroup()}>
+                        {() => (
+                          <View
+                            style={{
+                              ...row,
+                              paddingLeft: 8,
+                              borderWidth: 1,
+                              borderColor: colors().blue,
+                              borderRadius: cornerRadius,
+                            }}
+                          >
+                            <Label size={12}>{draftName()}</Label>
+                            <Button
+                              title="取消添加 Cookie"
+                              icon="close"
+                              size={10}
+                              disabled={!!working()}
+                              style={{
+                                height: 24,
+                                width: 20,
+                                paddingHorizontal: 0,
+                              }}
+                              onPress={cancelEdit}
+                            />
+                          </View>
+                        )}
+                      </If>
+                      <Button
+                        id="cookie-add"
+                        title={"向 " + domain() + " 添加 Cookie"}
+                        label="添加 Cookie"
+                        outline
+                        disabled={!!working()}
+                        bind={(view) => (addControl = view)}
+                        style={{ height: 26, borderStyle: "dashed" }}
+                        onPress={() => addCookie(domain(), addControl)}
+                      >
+                        <Glyph
+                          name="add"
+                          size={12}
+                          color={colors().secondary}
+                        />
+                      </Button>
+                    </View>
+                    <If when={editOpen() && editorDomain() === domain()}>
+                      {groupedEditor}
+                    </If>
+                  </View>
+                )}
+              </If>
+            </View>
+          );
+        }}
+      </Each>
+      <If when={jar() && !groups().size}>
+        {() => (
+          <Label
+            size={12}
+            color={colors().muted}
+            style={{ paddingVertical: 14 }}
+          >
+            暂无域名，添加域名后可管理该域名的 Cookie。
+          </Label>
+        )}
+      </If>
+    </View>
+  );
+  const flatContent = () => (
     <View style={{ gap: 12 }}>
       <View
         style={{
@@ -257,7 +718,7 @@ export function CookieLibrary(p: {
         }}
       >
         <Label wrap color={colors().secondary} style={{ lineHeight: 22 }}>
-          Cookie明文仅存当前电脑，按项目与环境隔离，Cookie库不进入项目备份，但请求/响应历史可能含Cookie，分享前请检查。可分别控制自动发送匹配Cookie与收录服务器返回的响应Cookie；开启自动发送时会覆盖请求里手工填写的Cookie。此处操作立即生效，关闭窗口不撤销。
+          {cookieNotice}
         </Label>
       </View>
       <If when={!!error()}>
@@ -286,9 +747,7 @@ export function CookieLibrary(p: {
           {() => (
             <Button
               id="cookie-capture-toggle"
-              label={
-                jar()!.captureEnabled ? "关闭响应收录" : "开启响应收录"
-              }
+              label={jar()!.captureEnabled ? "关闭响应收录" : "开启响应收录"}
               outline
               style={{ height: 35 }}
               disabled={!!working()}
@@ -330,27 +789,6 @@ export function CookieLibrary(p: {
       <If when={jar()}>
         {() => (
           <View style={{ gap: 12 }}>
-            <If when={p.inline}>
-              {() => (
-                <View style={{ gap: 8 }}>
-                  <View style={{ ...row, gap: 6 }}>
-                    <Field label="Cookie 域名" placeholder="example.com" value={domainInput()}
-                      change={domainInput.set} style={{ flex: 1 }} />
-                    <Button label="添加域名" primary disabled={!domainInput().trim() || !!working()}
-                      onPress={() => change({ operation: "add-domain", domain: domainInput().trim() })} />
-                  </View>
-                  <View style={{ ...row, gap: 6 }}>
-                    <Choice label="按域名查看 Cookie" value={activeDomain()} style={{ flex: 1 }}
-                      options={[{ value: "", label: "全部域名" }, ...domains().map((domain) => ({
-                        value: domain, label: domain + " · " + cookies().filter((cookie) => cookie.domain === domain).length,
-                      }))]} change={domainFilter.set} />
-                    <Button label="删除域名" disabled={!activeDomain() || !!working()}
-                      onPress={() => change({ operation: "remove-domain", domain: activeDomain() },
-                        "删除此域名及其全部 Cookie？")} />
-                  </View>
-                </View>
-              )}
-            </If>
             <View
               style={{
                 ...row,
@@ -360,9 +798,7 @@ export function CookieLibrary(p: {
               }}
             >
               <Label bold wrap style={{ minWidth: 0, flexShrink: 1 }}>
-                {caption("环境")} ·{" "}
-                {w.project()?.environments?.find((item: RecordData) => item.id === env)
-                  ?.name}
+                {caption("环境")} · {environmentName()}
               </Label>
               <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
                 <Label
@@ -376,7 +812,10 @@ export function CookieLibrary(p: {
                   }}
                 >
                   {caption("状态：{state} · {count}/500")
-                    .replace("{state}", caption(jar()!.enabled ? "已开启" : "已关闭"))
+                    .replace(
+                      "{state}",
+                      caption(jar()!.enabled ? "已开启" : "已关闭"),
+                    )
                     .replace("{count}", String(cookies().length))}
                 </Label>
                 <Label
@@ -399,7 +838,7 @@ export function CookieLibrary(p: {
                 </Label>
               </View>
             </View>
-            <If when={!narrow() && visibleCookies().length > 0}>
+            <If when={!narrow() && cookies().length > 0}>
               {() => (
                 <View
                   style={{
@@ -426,7 +865,7 @@ export function CookieLibrary(p: {
               )}
             </If>
             <Each
-              of={visibleCookies()}
+              of={cookies()}
               key={(c) => JSON.stringify([c.domain, c.path, c.key])}
             >
               {(item) => {
@@ -434,187 +873,97 @@ export function CookieLibrary(p: {
                 cleanup(() => {
                   if (editTrigger === control) editTrigger = undefined;
                 });
-                return <View
-                  style={{
-                    gap: 5,
-                    padding: 6,
-                    borderBottomWidth: 1,
-                    borderColor: colors().line,
-                  }}
-                >
+                return (
                   <View
                     style={{
-                      flexDirection: narrow() ? "column" : "row",
-                      alignItems: narrow() ? "stretch" : "center",
-                      gap: 7,
+                      gap: 5,
+                      padding: 6,
+                      borderBottomWidth: 1,
+                      borderColor: colors().line,
                     }}
                   >
-                    <Label wrap style={narrow() ? {} : cell(1)}>
-                      {item().key}
-                    </Label>
-                    <Input
-                      readonly
-                      masked
-                      accessibilityLabel="Cookie值"
-                      value={item().value}
+                    <View
                       style={{
-                        ...(!narrow() ? cell(1) : {}),
-                        height: 29,
-                        paddingHorizontal: 5,
-                        borderWidth: 1,
-                        borderRadius: cornerRadius,
-                        borderColor: colors().edge,
-                        color: colors().text,
-                        fontSize: points(13),
-                      }}
-                    />
-                    <Label
-                      wrap
-                      style={{
-                        ...(narrow() ? {} : cell(1.6)),
-                        userSelect: "text",
+                        flexDirection: narrow() ? "column" : "row",
+                        alignItems: narrow() ? "stretch" : "center",
+                        gap: 7,
                       }}
                     >
-                      {item().domain}
-                      {"\n"}
-                      {item().path}
-                    </Label>
-                    <Label
-                      wrap
-                      size={12}
-                      color={colors().muted}
-                      style={narrow() ? {} : cell(1)}
-                    >
-                      {[
-                        item().secure && "Secure",
-                        item().httpOnly && "HttpOnly",
-                        item().hostOnly && "HostOnly",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
-                    </Label>
-                    <View style={{ ...row, width: 95, gap: 4 }}>
-                      <Button
-                        label="编辑"
-                        title={"编辑 Cookie " + item().key}
-                        bind={(view) => {
-                          control = view;
+                      <Label wrap style={narrow() ? {} : cell(1)}>
+                        {item().key}
+                      </Label>
+                      <Input
+                        readonly
+                        masked
+                        accessibilityLabel="Cookie值"
+                        value={item().value}
+                        style={{
+                          ...(!narrow() ? cell(1) : {}),
+                          height: 29,
+                          paddingHorizontal: 5,
+                          borderWidth: 1,
+                          borderRadius: cornerRadius,
+                          borderColor: colors().edge,
+                          color: colors().text,
+                          fontSize: points(13),
                         }}
-                        outline
-                        disabled={!!working()}
-                        onPress={() => edit(item(), control)}
                       />
-                      <Button
-                        label="删除"
-                        title={"删除 Cookie " + item().key}
-                        outline
-                        disabled={!!working()}
-                        onPress={() =>
-                          change(
-                            {
-                              operation: "remove",
-                              domain: item().domain,
-                              path: item().path,
-                              key: item().key,
-                            },
-                            "删除 Cookie「" + item().key + "」？",
-                          )
-                        }
-                      />
+                      <Label
+                        wrap
+                        style={{
+                          ...(narrow() ? {} : cell(1.6)),
+                          userSelect: "text",
+                        }}
+                      >
+                        {item().domain}
+                        {"\n"}
+                        {item().path}
+                      </Label>
+                      <Label
+                        wrap
+                        size={12}
+                        color={colors().muted}
+                        style={narrow() ? {} : cell(1)}
+                      >
+                        {[
+                          item().secure && "Secure",
+                          item().httpOnly && "HttpOnly",
+                          item().hostOnly && "HostOnly",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                      </Label>
+                      <View style={{ ...row, width: 95, gap: 4 }}>
+                        <Button
+                          label="编辑"
+                          title={"编辑 Cookie " + item().key}
+                          bind={(view) => {
+                            control = view;
+                          }}
+                          outline
+                          disabled={!!working()}
+                          onPress={() => edit(item(), control)}
+                        />
+                        <Button
+                          label="删除"
+                          title={"删除 Cookie " + item().key}
+                          outline
+                          disabled={!!working()}
+                          onPress={() => removeCookie(item())}
+                        />
+                      </View>
                     </View>
                   </View>
-                </View>;
+                );
               }}
             </Each>
-            <If when={p.grouped}>
-              {() => (
-                <Button
-                  label={editing() ? "编辑 Cookie" : "添加 Cookie"}
-                  bind={(v) => (formControl = v)}
-                  icon={editOpen() ? "chevron-down" : "chevron-right"}
-                  expanded={editOpen()}
-                  style={{ alignSelf: "flex-start" }}
-                  onPress={() => {
-                    const open = !editOpen();
-                    if (open && !editing() && activeDomain()) {
-                      const domain = activeDomain();
-                      source.set("https://" + (domain.includes(":") ? "[" + domain + "]" : domain) + "/");
-                    }
-                    editOpen.set(open);
-                    if (open) focusEditor();
-                  }}
-                />
-              )}
-            </If>
-            <If when={editOpen()}>
-              {() => (
-                <View ref={(view) => (editorView = view)} style={{ gap: 8 }}>
-                  <Label wrap>来源URL（HTTP/HTTPS）</Label>
-                  <Field
-                    id="cookie-url"
-                    label="Cookie 来源 URL"
-                    placeholder="https://api.example.test/"
-                    style={{ height: 36 }}
-                    value={source()}
-                    change={source.set}
-                    bind={(v) => (urlControl = v)}
-                    disabled={!!working()}
-                  />
-                  <Label wrap>
-                    Set-Cookie（同域、同路径、同名会覆盖；更改身份会新增）
-                  </Label>
-                  <Field
-                    id="cookie-line"
-                    label="Set-Cookie"
-                    placeholder="name=value; Path=/; Secure"
-                    secret={p.grouped}
-                    multiline={!p.grouped}
-                    value={line()}
-                    change={line.set}
-                    disabled={!!working()}
-                    style={{
-                      height: p.grouped ? 34 : 80,
-                      fontFamily: codeFontFamily,
-                    }}
-                  />
-                  <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-                    <Button
-                      id="cookie-set"
-                      label="保存Cookie"
-                      outline
-                      disabled={!!working()}
-                      style={{ height: 35 }}
-                      onPress={() =>
-                        change({
-                          operation: "set",
-                          url: source(),
-                          cookie: line(),
-                        })
-                      }
-                    />
-                    <If when={editing()}>
-                      {() => (
-                        <Button
-                          id="cookie-cancel-edit"
-                          label="取消编辑"
-                          disabled={!!working()}
-                          style={{ height: 35 }}
-                          onPress={cancelEdit}
-                        />
-                      )}
-                    </If>
-                  </View>
-                </View>
-              )}
-            </If>
-            <If when={p.grouped && !cookies().length}>
-              {() => <Label color={colors().muted}>暂无 Cookie</Label>}
-            </If>
+            {flatEditor()}
           </View>
         )}
       </If>
     </View>
   );
+  const content = p.grouped ? groupedContent : flatContent;
   if (p.inline) return content();
   return (
     <ShareWindow

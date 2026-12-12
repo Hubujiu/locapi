@@ -9,7 +9,6 @@ import {
   signal,
   View,
   windowSize,
-  type JSX,
   type ViewRef,
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
@@ -45,32 +44,6 @@ export type DirectoryFilter = {
   options: Set<string>;
 };
 
-export function DirectoryCheckbox(p: {
-  id?: string;
-  name: string;
-  selected: boolean;
-  mixed?: boolean;
-  disabled?: boolean;
-  change: (on: boolean) => void;
-  bind?: (ref: any) => void;
-  children?: JSX.Element;
-}) {
-  return (
-    <Check
-      id={p.id}
-      label={p.name}
-      checked={p.selected}
-      indeterminate={p.mixed}
-      disabled={p.disabled}
-      bind={p.bind}
-      hoverable
-      onChange={p.change}
-      style={{ minWidth: 24 }}
-    >
-      {p.children}
-    </Check>
-  );
-}
 const surface = dropdownSurface;
 const columnHeight = 30;
 export const directoryFolderCaption = (path: string) =>
@@ -263,15 +236,16 @@ export function DirectoryColumnsMenu(p: {
                       )}
                     </If>
                   </View>
-                  <DirectoryCheckbox
+                  <Check
+                    layout="row"
                     id={"directory-column-" + key}
-                    name={label()}
-                    selected={!p.hidden.has(key)}
+                    label={label()}
+                    checked={!p.hidden.has(key)}
                     disabled={key === "name"}
-                    change={(show) => p.change(key, show)}
+                    onChange={(show) => p.change(key, show)}
                   >
                     <Label size={13}>{label()}</Label>
-                  </DirectoryCheckbox>
+                  </Check>
                 </View>
               );
             }}
@@ -380,17 +354,18 @@ function DirectoryFilterChoices(p: {
           </If>
           <Each of={matches()} key={(value) => value}>
             {(value) => (
-              <DirectoryCheckbox
+              <Check
+                layout="row"
                 id={"directory-filter-option-" + p.filter.id + "-" + value()}
-                name={label(value())}
-                selected={selections().has(value())}
-                change={(on) => toggle(value(), on)}
+                label={label(value())}
+                checked={selections().has(value())}
+                onChange={(on) => toggle(value(), on)}
               >
                 <If when={statuses().get(value())?.color}>
                   {(color) => <StatusDot color={color()} size={7} />}
                 </If>
                 <Label style={{ flex: 1, minWidth: 0 }}>{label(value())}</Label>
-              </DirectoryCheckbox>
+              </Check>
             )}
           </Each>
         </Scroll>

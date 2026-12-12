@@ -1,5 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { View, signal, type JSX } from "nsh";
+import { View, signal } from "nsh";
 import { folderDisplayPath, folderTree } from "../../src/shared/folder-tree.js";
 import {
   documentShareTypes,
@@ -15,36 +15,6 @@ import {
 } from "./controls";
 import { EmptyState, MethodBadge, SearchField } from "./primitives";
 import type { RecordData } from "./workspace";
-
-export function ShareCheck(p: {
-  label: string;
-  on: boolean;
-  mixed?: boolean;
-  size?: number;
-  change: () => void;
-  disabled?: boolean;
-  children?: JSX.Element;
-}) {
-  return (
-    <Check
-      label={p.label}
-      checked={p.on}
-      indeterminate={p.mixed}
-      disabled={p.disabled}
-      size={p.size ?? 14}
-      hitSlop={4}
-      onChange={() => p.change()}
-      style={{
-        justifyContent: p.children ? "flex-start" : "center",
-        width: p.children ? undefined : 26,
-        height: p.children ? undefined : 27,
-        minHeight: 27,
-      }}
-    >
-      {p.children}
-    </Check>
-  );
-}
 
 export function SharePicker(p: {
   source: RecordData;
@@ -81,12 +51,13 @@ export function SharePicker(p: {
         items().length > 0 && items().every((a) => p.refs.includes(a.ref)),
       some = () => items().some((a) => p.refs.includes(a.ref));
     return (
-      <ShareCheck
+      <Check
+        layout="cell"
         label={label}
-        on={all()}
-        mixed={!all() && some()}
+        checked={all()}
+        indeterminate={!all() && some()}
         disabled={!items().length}
-        change={() => toggle(items().map((a) => a.ref))}
+        onChange={() => toggle(items().map((a) => a.ref))}
       />
     );
   }
@@ -123,10 +94,11 @@ export function SharePicker(p: {
               paddingLeft: 4 + depth * 18,
             }}
           >
-            <ShareCheck
+            <Check
+              layout="cell"
               label={"选择 " + a().name}
-              on={p.refs.includes(a().ref)}
-              change={() => toggle([a().ref])}
+              checked={p.refs.includes(a().ref)}
+              onChange={() => toggle([a().ref])}
             />
             <MethodBadge method={a().label} compact />
             <Button

@@ -1,3 +1,8 @@
+import { assertModelSchema } from "./model-edit.js";
+import { copyProjectData } from "./project-data-copy.js";
+import { parseDynamicEdits } from "./dynamic-value-model.js";
+import { formTemplateParts, formTemplateSource } from "./form-dynamic-model.js";
+
 export const globalParameterKinds = ["headers", "query", "cookies", "form"];
 export const systemHeaderDefaults = Object.freeze({
   Accept: "*/*",
@@ -40,6 +45,60 @@ export const directoryParameterTypes = [
   "null",
   "any",
 ];
+export function validateGlobalQueryAddEqual(value) {
+  if (value !== undefined && typeof value !== "boolean")
+    throw Error("全局 Query 等号选项必须为布尔值");
+}
+
+export function queryRowAddsEqual(row, fallback = true) {
+  return (row.queryAddEqual ?? fallback) !== false;
+}
+
+function validateGlobalDynamicSpec(spec) {
+  if (
+    !spec ||
+    !["fixed", "variable", "mock", "faker"].includes(spec.source) ||
+    (spec.functions !== undefined &&
+      (!Array.isArray(spec.functions) ||
+        spec.functions.length > 10 ||
+        spec.functions.some(
+          (name) =>
+            typeof name !== "string" || !name.trim() || name.includes(","),
+        )))
+  )
+    throw Error("全局参数动态值无效");
+  parseDynamicEdits({
+    enabled: true,
+    source: spec.source,
+    value: spec.source === "fixed" ? JSON.stringify(spec.value) : spec.value,
+    type: spec.type,
+    seed: spec.seed,
+    functions: spec.functions?.join(","),
+    formTransforms: spec.formTransforms,
+  });
+}
+
+function validateGlobalDynamic(row, kind) {
+  const spec = row.dynamic;
+  if (kind !== "form" || spec?.source !== formTemplateSource) {
+    validateGlobalDynamicSpec(spec);
+    return;
+  }
+  const values = spec.values;
+  if (
+    !values ||
+    typeof values !== "object" ||
+    Array.isArray(values) ||
+    Object.keys(values).length > 100
+  )
+    throw Error("全局表单动态值定义无效");
+  for (const definition of Object.values(values))
+    validateGlobalDynamicSpec(definition);
+  for (const { id } of formTemplateParts(row.value))
+    if (id && !Object.hasOwn(values, id))
+      throw Error("全局表单动态值定义不存在: " + id);
+}
+
 export function validateGlobalParameters(value = {}, { folder = false } = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw Error("全局参数必须是对象");
@@ -62,8 +121,15 @@ export function validateGlobalParameters(value = {}, { folder = false } = {}) {
             Array.isArray(row) ||
             Object.keys(row).some(
               (key) =>
-                !["key", "value", "enabled", "description"].includes(key) &&
-                !(folder && ["required", "schema"].includes(key)),
+                !(key === "dynamic" && !folder) &&
+                ![
+                  "key",
+                  "value",
+                  "enabled",
+                  "description",
+                  "required",
+                  "schema",
+                ].includes(key),
             )
           )
             throw Error("全局参数字段无效");
@@ -81,21 +147,22 @@ export function validateGlobalParameters(value = {}, { folder = false } = {}) {
               row.description.length > 10000)
           )
             throw Error("参数说明必须为最多10000字符的文本");
-          if (
-            folder &&
-            ((row.required !== undefined &&
-              typeof row.required !== "boolean") ||
-              (row.schema !== undefined &&
-                (!row.schema ||
-                  typeof row.schema !== "object" ||
-                  Array.isArray(row.schema) ||
-                  Object.keys(row.schema).some((key) => key !== "type") ||
-                  (row.schema.type !== undefined &&
-                    !directoryParameterTypes.includes(row.schema.type)))))
-          )
-            throw Error("目录参数类型、必填标识或说明无效");
+          if (row.required !== undefined && typeof row.required !== "boolean")
+            throw Error("参数必填标识必须为布尔值");
+          if (row.schema !== undefined) {
+            assertModelSchema(row.schema);
+            if (
+              folder &&
+              (typeof row.schema !== "object" ||
+                Object.keys(row.schema).some((key) => key !== "type") ||
+                (row.schema.type !== undefined &&
+                  !directoryParameterTypes.includes(row.schema.type)))
+            )
+              throw Error("目录参数类型无效");
+          }
           if (row.enabled !== undefined && typeof row.enabled !== "boolean")
             throw Error("参数启用状态必须为布尔值");
+          if (row.dynamic !== undefined) validateGlobalDynamic(row, kind);
           if (
             kind === "headers" &&
             (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(row.key) ||
@@ -114,15 +181,16 @@ export function validateGlobalParameters(value = {}, { folder = false } = {}) {
             key: row.key,
             value: row.value,
             enabled: row.enabled !== false,
-            ...(folder && row.schema !== undefined
-              ? { schema: { ...row.schema } }
+            ...(row.schema !== undefined
+              ? { schema: copyProjectData(row.schema) }
+              : {}),
+            ...(row.dynamic !== undefined
+              ? { dynamic: copyProjectData(row.dynamic) }
               : {}),
             ...(row.description !== undefined
               ? { description: row.description }
               : {}),
-            ...(folder && row.required !== undefined
-              ? { required: row.required }
-              : {}),
+            ...(row.required !== undefined ? { required: row.required } : {}),
           };
         }),
       ];

@@ -9,6 +9,11 @@ import { freezeServiceBinding } from "../src/environments.mjs";
 import { versionPlan } from "../src/plan-version.mjs";
 import { systemHeaderRows } from "../src/shared/global-parameters.js";
 import { requestParameterInheritance } from "../src/shared/parameter-inheritance.js";
+import { appendRequestQuery } from "../src/query-serialization.mjs";
+import {
+  initializeQueryRuntime,
+  renderQueryRuntime,
+} from "../src/script-url-runtime.mjs";
 const pair = (key, value, enabled = true) => ({ key, value, enabled });
 const project = () => ({
   settings: {
@@ -79,6 +84,34 @@ test("global parameters snapshot once; old plans never acquire new defaults", ()
     "{{token}}",
   );
 });
+test("global Query metadata survives freezing and its empty-value policy applies only to inherited rows", () => {
+  const p = project();
+  p.settings.globalQueryAddEqual = false;
+  p.settings.globalParameters.query = [
+    { ...pair("shared", ""), required: true, schema: { type: "integer" } },
+  ];
+  const request = normalizeRequest({
+    url: "https://example.test/?literal=",
+    query: [pair("own", "")],
+  });
+  const frozen = normalizeRequest(freezeServiceBinding(p, request));
+  assert.deepEqual(frozen.query[0], {
+    ...p.settings.globalParameters.query[0],
+    queryAddEqual: false,
+  });
+  p.settings.globalQueryAddEqual = true;
+  const effective = applyGlobalParameters(p, frozen);
+  const expected = "https://example.test/?literal=&shared&own=";
+  assert.equal(
+    appendRequestQuery(
+      new URL(effective.url),
+      effective.query,
+      effective.queryAddEqual,
+    ).href,
+    expected,
+  );
+  assert.equal(renderQueryRuntime(initializeQueryRuntime(effective)), expected);
+});
 test("global parameter schema rejects unknown settings, files, duplicates, nonstrings and unbounded data", () => {
   for (const value of [
     null,
@@ -142,6 +175,15 @@ test("real HTTP debug, cURL, load, plan and case consume defaults at creation on
     extract: [{ name: "echoUrl", path: "$.url" }],
   };
   p.globalVariables = { token: "initial" };
+  p.settings.globalParameters.cookies[0].dynamic = {
+    source: "variable",
+    value: "token",
+  };
+  p.settings.globalParameters.form[0].value = "prefix-{{@value:v1}}";
+  p.settings.globalParameters.form[0].dynamic = {
+    source: "form-template",
+    values: { v1: { source: "fixed", value: "global" } },
+  };
   const request = normalizeRequest({
     id: "fixture",
     url: `http://127.0.0.1:${fixture.address().port}/echo`,
@@ -174,9 +216,9 @@ test("real HTTP debug, cURL, load, plan and case consume defaults at creation on
   for (const { key, value } of systemHeaderRows())
     assert.equal(echo.headers[key.toLowerCase()], value);
   assert.equal(echo.headers["x-token"], "initial");
-  assert.equal(echo.headers.cookie, "sid=global");
+  assert.equal(echo.headers.cookie, "sid=initial");
   assert.equal(echo.url, "/echo?tag=global&other=yes");
-  assert.equal(echo.body, "shared=global");
+  assert.equal(echo.body, "shared=prefix-global");
   assert.equal(
     (await call("execute", { request: { ...request, url: "/echo" } })).status,
     200,

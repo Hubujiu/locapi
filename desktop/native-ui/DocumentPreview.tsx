@@ -101,7 +101,7 @@ function DocumentCodeBlock(p: { block: TextViewCodeBlock }) {
     <View
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      style={{ borderWidth: 1, borderColor: colors().line, borderRadius: 6, overflow: "hidden" }}
+      style={{ borderWidth: 1, borderColor: colors().line, borderRadius: 10, overflow: "hidden" }}
     >
       <CodePreview
         label={p.block.language || "代码预览"}
@@ -202,23 +202,22 @@ export function DocumentPreview(p: {
         paddingLeft: compact ? 16 : wide() ? 7 : 19,
         gap: compact ? 2 : wide() ? 4 : 0,
       },
-      listMarker: { color: c.text },
+      listMarker: { color: c.link },
       paragraph: { margin: 0, fontSize: bodySize, lineHeight: bodyLine },
-      link: { color: c.blue },
+      link: { color: c.link },
       code: {
         backgroundColor: "transparent",
         fontFamily: resolveCodeFontFamily(),
         color: c.text,
       },
       blockquote: {
-        borderColor: c.edge,
+        borderColor: c.blue,
         borderLeftWidth: 3,
         paddingLeft: 13,
-        opacity: 0.85,
-        color: c.text,
+        color: c.secondary,
       },
       tableGrid: { borderColor: c.line },
-      tableHead: { backgroundColor: c.subtle },
+      tableHead: { backgroundColor: c.track },
       tableCell: { borderColor: c.line, color: c.text },
       tableHeaderCell: { borderColor: c.line, color: c.text, fontWeight: "600" as const },
       rule: { borderColor: c.line },

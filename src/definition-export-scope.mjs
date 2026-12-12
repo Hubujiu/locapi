@@ -931,8 +931,10 @@ export function prepareDefinitionExportScope(source, input) {
           }
           if (path[0] === "settings" && path[1] === "globalParameters")
             for (const rows of Object.values(current))
-              for (const row of array(rows, MAX_NODES))
+              for (const row of array(rows, MAX_NODES)) {
                 scanSchema(node, row, "parameter");
+                if (row.dynamic) requireEnvironments(node);
+              }
           if (path[0] === "settings" && path[1] === "defaultServerId")
             ref(node, "server", current, true);
           if (

@@ -11,7 +11,7 @@ import {
   type ViewRef,
 } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
-import { EmptyState } from "./primitives";
+import { Callout, EmptyState } from "./primitives";
 import { SegmentedTabs } from "./SegmentedTabs";
 import {
   Button,
@@ -407,12 +407,11 @@ export function Recent(p: {
         </If>
         <If when={status()}>
           {() => (
-            <View style={toolbar}>
-              <Label wrap color={colors().muted}>
-                {status()}
-              </Label>
-              <Button label="重新读取" outline onPress={() => void load()} />
-            </View>
+            <Callout
+              tone="danger"
+              message={status()}
+              action={<Button label={caption("重新读取")} outline onPress={() => void load()} />}
+            />
           )}
         </If>
         <If when={tab() === "saved" && saved()?.untracked}>
@@ -929,9 +928,10 @@ export function Recent(p: {
         >
           {() => (
             <EmptyState
-              icon="body-empty"
-              iconSize={36}
-              iconColor={colors().edge}
+              icon={query() ? "search" : tab() === "sent" ? "send" : "nav-recent"}
+              iconSize={32}
+              iconColor={colors().link}
+              description={query() ? undefined : tab() === "sent" ? "发送请求后，可在这里查看发送记录。" : "保存接口后，可在这里查看最近的版本。"}
               title={
                 query()
                   ? tab() === "saved"

@@ -116,14 +116,16 @@ export function ImportSources(p: {
                 justifyContent: "center",
                 gap: narrow() ? 0 : relaxed() ? 8 : 6,
                 borderWidth: 1,
-                borderRadius: cornerRadius,
+                borderRadius: cornerRadius + 4,
+                backgroundColor: p.mode === item().value ? colors().tableHover : colors().surface,
+                boxShadow: p.mode === item().value ? colors().focusGlow : undefined,
                 borderColor:
                   p.mode === item().value ? colors().blue : colors().line,
                 cursor: "pointer",
-                transitionProperty: "background-color",
+                transitionProperty: reduceAppMotion() ? "none" : "background-color, border-color",
                 transitionDuration: reduceAppMotion() ? 0 : 110,
               }}
-              hoverStyle={{ backgroundColor: colors().subtle }}
+              hoverStyle={{ backgroundColor: colors().tableHover, borderColor: colors().mark }}
               activeStyle={{ backgroundColor: colors().soft }}
               focusVisibleStyle={{
                 outlineWidth: 2,

@@ -11,6 +11,7 @@ import { ProjectDialog } from "./ProjectDialog";
 import { CookieLibrary } from "./CookieLibrary";
 import { PagePagination } from "./primitives";
 import { Toggle } from "./SettingRow";
+import { VariableTable, type Variable } from "./VariableTable";
 import type { Workspace, RecordData } from "./workspace";
 
 export function ProjectEnvironment(p: { w: Workspace }) {
@@ -24,6 +25,8 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     source = signal(""),
     addresses = signal<Record<string, string>>({}),
     drafts = signal<RecordData[]>([]),
+    variableDraft = signal<Variable[]>([]),
+    variableJSON = signal(false),
     page = signal(0);
   const envs = (): RecordData[] => w.project()?.environments || [],
     services = (): RecordData[] => w.project()?.servers || [];
@@ -70,6 +73,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     opener = ref;
     first = null;
     page.set(0);
+    variableJSON.set(false);
     if (mode === "runtime") {
       const answer = await w.api(
         w.projectPath() +
@@ -102,12 +106,15 @@ export function ProjectEnvironment(p: { w: Workspace }) {
       );
     } else {
       name.set(env?.name || "");
-      source.set(
-        JSON.stringify(
-          mode === "environment" && !env ? {} : variables(env) || {},
-          null,
-          2,
-        ),
+      variableDraft.set(
+        mode === "environment" && !env
+          ? []
+          : variableRows(
+              variables(env) || {},
+              (env
+                ? env.variableDefinitions
+                : w.project()?.globalVariableDefinitions) || {},
+            ),
       );
     }
     kind.set(mode);
@@ -134,6 +141,28 @@ export function ProjectEnvironment(p: { w: Workspace }) {
       throw Error("变量须为 JSON 对象");
     variableRows(value, {});
     return value;
+  }
+  function rowsFromJSON() {
+    const { definitions } = variableMapsFromRows(variableDraft());
+    return variableRows(
+      parseObject(),
+      Object.fromEntries(
+        variableDraft()
+          .filter(
+            ({ initialExplicit, description }) =>
+              initialExplicit || description,
+          )
+          .map(({ key }) => [key, (definitions as RecordData)[key]]),
+      ),
+    );
+  }
+  function switchVariableEditor() {
+    if (variableJSON()) variableDraft.set(rowsFromJSON());
+    else
+      source.set(
+        JSON.stringify(variableMapsFromRows(variableDraft()).values, null, 2),
+      );
+    variableJSON.set(!variableJSON());
   }
   async function apply() {
     check();
@@ -201,14 +230,19 @@ export function ProjectEnvironment(p: { w: Workspace }) {
       );
       return;
     }
-    const values = parseObject();
-    if (kind() === "globals") w.updateProject({ globalVariables: values });
+    const { values, definitions } = variableMapsFromRows(
+      variableJSON() ? rowsFromJSON() : variableDraft(),
+    );
+    const patch = { variables: values, variableDefinitions: definitions };
+    if (kind() === "globals")
+      w.updateProject({
+        globalVariables: values,
+        globalVariableDefinitions: definitions,
+      });
     else if (id())
       w.updateProject({
         environments: envs().map((e) =>
-          e.id === id()
-            ? { ...e, name: name().trim() || e.name, variables: values }
-            : e,
+          e.id === id() ? { ...e, name: name().trim() || e.name, ...patch } : e,
         ),
       });
     else
@@ -218,7 +252,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
           {
             id: crypto.randomUUID(),
             name: name().trim() || "新环境",
-            variables: values,
+            ...patch,
           },
         ],
       });
@@ -397,7 +431,11 @@ export function ProjectEnvironment(p: { w: Workspace }) {
             save={apply}
             close={close}
             focus={() => first?.focus()}
-            height={kind() === "definitions" ? 525 : 425}
+            height={
+              ["definitions", "environment", "globals"].includes(kind())
+                ? 525
+                : 425
+            }
           >
             <If when={kind() === "environment" || kind() === "service"}>
               {() => (
@@ -435,7 +473,31 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                 </Each>
               )}
             </If>
-            <If when={["globals", "environment", "runtime"].includes(kind())}>
+            <If when={kind() === "globals" || kind() === "environment"}>
+              {() => (
+                <>
+                  <View style={{ ...row, justifyContent: "flex-end" }}>
+                    <Button
+                      label={variableJSON() ? "表格编辑" : "JSON 编辑"}
+                      outline
+                      onPress={() => w.act(switchVariableEditor)}
+                    />
+                  </View>
+                  <If when={!variableJSON()}>
+                    {() => (
+                      <VariableTable
+                        rows={variableDraft()}
+                        change={variableDraft.set}
+                        bindSearch={(ref) => {
+                          if (kind() === "globals") first = ref;
+                        }}
+                      />
+                    )}
+                  </If>
+                </>
+              )}
+            </If>
+            <If when={kind() === "runtime" || variableJSON()}>
               {() => (
                 <>
                   <Label>

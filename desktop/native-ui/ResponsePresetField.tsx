@@ -1,5 +1,5 @@
-import { View, signal, type InputRef, type ViewStyle } from "nsh";
-import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
+import { View, signal, type InputRef } from "nsh";
+import { Button, Choice, Field, caption, colors, row } from "./controls";
 
 const statuses = [
   ["200", "成功", "请求成功并返回响应。"],
@@ -31,7 +31,7 @@ const mediaTypes = [
   ["application/octet-stream", "二进制"],
 ];
 
-function responsePresets(kind: "status" | "media", short = false) {
+function responsePresets(kind: "status" | "media") {
   return kind === "status"
     ? statuses.map(([value, label, help]) => ({
         value,
@@ -40,7 +40,7 @@ function responsePresets(kind: "status" | "media", short = false) {
       }))
     : mediaTypes.map(([value, label]) => ({
         value,
-        label: caption(label) + (short ? "" : "  " + value),
+        label: caption(label),
       }));
 }
 
@@ -58,7 +58,7 @@ export function ResponseExpectationSelect(p: {
   let choice: { focus(): void } | undefined;
   const chooseCustom = "__custom__";
   const options = () => {
-    const presets = responsePresets(p.kind, true);
+    const presets = responsePresets(p.kind);
     return [
       ...presets,
       ...(p.value && !presets.some((item) => item.value === p.value)
@@ -108,52 +108,5 @@ export function ResponseExpectationSelect(p: {
         </View>
       )}
     </If>
-  );
-}
-
-export function ResponsePresetField(p: {
-  id: string;
-  label: string;
-  kind: "status" | "media";
-  value: string;
-  change: (value: string) => void;
-  style?: ViewStyle;
-  bind?: (ref: { focus(): void }) => void;
-}) {
-  const isStatus = p.kind === "status";
-  const menuLabel = caption(isStatus ? "常用状态码" : "常用内容格式");
-  const presets = responsePresets(p.kind);
-  return (
-    <View style={{ gap: 4, ...p.style }}>
-      <Label size={12} color={colors().secondary}>{caption(p.label)}</Label>
-      <View style={{ ...row, gap: 4 }}>
-        <Field
-          id={p.id}
-          label={p.label}
-          placeholder={isStatus ? "200 / 4XX / default" : "application/json"}
-          bind={p.bind}
-          value={p.value}
-          change={p.change}
-          style={{ flex: 1, minWidth: 0 }}
-        />
-        <Choice
-          id={p.id + "-presets"}
-          label={menuLabel}
-          value=""
-          options={presets}
-          change={p.change}
-          valueTooltip={menuLabel}
-          popupMinWidth={250}
-          popupAlign="end"
-          style={{
-            width: 32,
-            height: 32,
-            borderWidth: 1,
-            borderColor: colors().line,
-            backgroundColor: colors().subtle,
-          }}
-        />
-      </View>
-    </View>
   );
 }

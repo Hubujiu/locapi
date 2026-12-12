@@ -7,6 +7,7 @@ import {
   filterDirectoryRows,
 } from "../../src/shared/directory-list-model.js";
 import {
+  Check,
   Button,
   Glyph,
   Label,
@@ -19,7 +20,6 @@ import {
 } from "./controls";
 import { PagePagination, SearchField } from "./primitives";
 import {
-  DirectoryCheckbox,
   DirectoryColumnsMenu,
   DirectoryFiltersMenu,
   directoryFolderCaption,
@@ -514,13 +514,14 @@ export function DirectoryList(p: {
               }}
             >
               <View style={{ width: 38, alignItems: "center" }}>
-                <DirectoryCheckbox
+                <Check
+                  layout="row"
                   id="directory-select-page"
-                  name={caption("选择当前页")}
-                  selected={all()}
-                  mixed={selectedOnPage() > 0 && !all()}
+                  label={caption("选择当前页")}
+                  checked={all()}
+                  indeterminate={selectedOnPage() > 0 && !all()}
                   disabled={!keys().length}
-                  change={(on) => state.chooseRows(keys(), on)}
+                  onChange={(on) => state.chooseRows(keys(), on)}
                 />
               </View>
               <Each of={shown()} key={(col) => col[0]}>
@@ -590,11 +591,12 @@ export function DirectoryList(p: {
                     hoverStyle={{ backgroundColor: colors().hover }}
                   >
                     <View style={{ width: 38, alignItems: "center" }}>
-                      <DirectoryCheckbox
+                      <Check
+                        layout="row"
                         id={"directory-select-" + record().rowKey}
-                        name={caption("选择") + " " + record().name}
-                        selected={state.selected().has(record().rowKey)}
-                        change={(on) => state.chooseRows([record().rowKey], on)}
+                        label={caption("选择") + " " + record().name}
+                        checked={state.selected().has(record().rowKey)}
+                        onChange={(on) => state.chooseRows([record().rowKey], on)}
                       />
                     </View>
                     <Each of={shown()} key={(col) => col[0]}>

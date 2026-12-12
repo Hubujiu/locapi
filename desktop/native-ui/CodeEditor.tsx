@@ -53,6 +53,17 @@ export function CodeEditor(p: EditorProps) {
       scrollBeyondLastLine={false}
       fontFamily={resolveCodeFontFamily()}
       {...p}
+      styles={{
+        selection: { backgroundColor: colors().blue + "36" },
+        caret: { backgroundColor: colors().link },
+        activeLine: { backgroundColor: colors().tableHover },
+        activeLineNumber: { color: colors().link, fontWeight: "600" },
+        lineNumber: { color: colors().muted },
+        indentGuide: { backgroundColor: colors().line },
+        matchingBracket: { backgroundColor: colors().soft, color: colors().link },
+        currentSearchMatch: { backgroundColor: colors().amberRing },
+        ...p.styles,
+      }}
       ref={controlled ? bindRef : p.ref}
       value={
         controlled ? undefined : (p.value?.replace(/\r\n/g, "\n") ?? p.value)
@@ -201,7 +212,7 @@ export function CodeField(p: {
         },
         layout().style,
       ]}
-      focusStyle={{ borderColor: colors().blue }}
+      focusStyle={{ borderColor: colors().blue, boxShadow: colors().focusGlow }}
       styles={{ content: layout().content }}
     />
   );

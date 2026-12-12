@@ -15,7 +15,8 @@ import {
   assertionOperatorLabels,
   assertionState,
 } from "../../src/shared/assertion-state.js";
-import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
+import { PacketArt } from "./PacketArt";
+import { Button, Label, caption, colors, points, row } from "./controls";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { StaticResponse } from "./StaticResponse";
 import { CodePreview } from "./CodeEditor";
@@ -593,6 +594,27 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
   );
 }
 
+function RequestShortcuts() {
+  const modifier = globalThis.process?.platform === "darwin" ? "⌘" : "Ctrl";
+  return (
+    <View style={{ ...row, gap: 14 }}>
+      <Each of={[["Enter", "发送请求"], ["S", "保存接口"]]}>
+        {(shortcut) => (
+          <View style={{ ...row, gap: 5 }}>
+            <View style={{
+              paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5,
+              backgroundColor: colors().subtle, borderWidth: 1, borderBottomWidth: 2, borderColor: colors().line,
+            }}>
+              <Label size={11} color={colors().secondary}>{modifier + " + " + shortcut()[0]}</Label>
+            </View>
+            <Label color={colors().muted} size={11}>{caption(shortcut()[1])}</Label>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
 export function PendingResponse(p: { w: Workspace; section: string; compactLayout?: boolean; minimal?: boolean }) {
   const w = p.w;
   if (w.sendingCurrent()) return (
@@ -608,11 +630,12 @@ export function PendingResponse(p: { w: Workspace; section: string; compactLayou
   if (!p.compactLayout && (p.section === "响应头" || p.section === "Cookie"))
     return <UnsentTable cookie={p.section === "Cookie"} />;
   const height = signal(0);
-  const spacious = () => height() >= points(150);
+  const width = signal(0);
+  const spacious = () => height() >= points(150) && width() >= points(260);
   return (
     <View
       testID="http-response-empty"
-      onLayout={(event) => height.set(event.bounds.size.height)}
+      onLayout={(event) => { height.set(event.bounds.size.height); width.set(event.bounds.size.width); }}
       style={{
         flex: 1,
         minHeight: 0,
@@ -627,29 +650,14 @@ export function PendingResponse(p: { w: Workspace; section: string; compactLayou
         else={<Label wrap color={colors().secondary}>{caption("发送请求后查看响应")}</Label>}
       >
         {() => (
-          <View style={{ alignItems: "center", gap: 13 }}>
-            <View
-              testID="http-response-empty-art"
-              style={{
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Glyph
-                name="rocket"
-                variant="solid-tint"
-                size={54}
-                color={colors().blue}
-              />
+          <View style={{ alignItems: "center", gap: 8 }}>
+            <View testID="http-response-empty-art">
+              <PacketArt width={Math.min(240, Math.max(140, (height() - points(74)) * 2))} />
             </View>
-            <Label wrap color={colors().secondary}>
+            <Label wrap color={colors().secondary} style={{ fontWeight: "500", textAlign: "center" }}>
               {caption("输入 URL 后点击发送获取响应结果")}
             </Label>
-            <If when={!p.minimal}>{() => <Label wrap color={colors().muted} size={11}>
-              {globalThis.process?.platform === "darwin"
-                ? "⌘ + Enter 发送请求 · ⌘ + S 保存接口"
-                : caption("Ctrl + Enter 发送请求 · Ctrl + S 保存接口")}
-            </Label>}</If>
+            <If when={!p.minimal && width() >= points(360)}>{() => <RequestShortcuts />}</If>
           </View>
         )}
       </If>

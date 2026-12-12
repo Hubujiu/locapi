@@ -153,7 +153,7 @@ import {
   validateGlobalParameters,
   validateFolderParameters,
 } from "./global-parameters.mjs";
-import { validateSystemHeaders } from "./shared/global-parameters.js";
+import { validateGlobalQueryAddEqual, validateSystemHeaders } from "./shared/global-parameters.js";
 import { validateProjectOperations } from "./shared/project-operations.js";
 
 import { validateAuth } from "./shared/auth-model.js";
@@ -1129,6 +1129,7 @@ export class Store {
     validateSharedAuthSettings(p.settings);
     validateSharedScriptSettings(p.settings);
     validateGlobalParameters(p.settings?.globalParameters);
+    validateGlobalQueryAddEqual(p.settings?.globalQueryAddEqual);
     validateSystemHeaders(p.settings?.systemHeaders);
     validateProjectOperations(p.settings?.globalOperations);
     if (p.settings?.defaultServerId !== undefined &&

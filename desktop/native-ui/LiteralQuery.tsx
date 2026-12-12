@@ -10,8 +10,7 @@ import {
 } from "../../src/shared/debug-url-query-model.js";
 import { literalQueryEffectiveURL } from "../../src/shared/literal-query-rows.js";
 import { debugPairSelection } from "../../src/shared/debug-pair-model.js";
-import { Button, Field, Label, colors, row } from "./controls";
-import { ShareCheck } from "./SharePicker";
+import { Check, Button, Field, Label, colors, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 export function LiteralQuery(p: { w: Workspace }) {
@@ -137,11 +136,12 @@ export function LiteralQuery(p: { w: Workspace }) {
                     <View style={{ ...row, ...half }}>
                       <If when={toggle()}>
                         {() => (
-                          <ShareCheck
+                          <Check
+                            layout="cell"
                             label="启用全部 URL 查询项"
-                            on={selection().checked}
-                            mixed={selection().indeterminate}
-                            change={() =>
+                            checked={selection().checked}
+                            indeterminate={selection().indeterminate}
+                            onChange={() =>
                               w.act(() => enabled(-1, !selection().checked))
                             }
                           />
@@ -173,15 +173,16 @@ export function LiteralQuery(p: { w: Workspace }) {
                           <View style={{ ...row, ...half }}>
                             <If when={toggle()}>
                               {() => (
-                                <ShareCheck
+                                <Check
+                                  layout="cell"
                                   label={
                                     "启用 URL 查询项 " +
                                     (pos() + 1) +
                                     "：" +
                                     item().key
                                   }
-                                  on={item().enabled}
-                                  change={() =>
+                                  checked={item().enabled}
+                                  onChange={() =>
                                     w.act(() => enabled(pos(), !item().enabled))
                                   }
                                 />

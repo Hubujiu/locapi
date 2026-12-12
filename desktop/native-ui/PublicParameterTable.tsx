@@ -4,8 +4,7 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { FormCell } from "./FormCell";
 import { reduceAppMotion } from "./Motion";
-import { ShareCheck } from "./SharePicker";
-import { Button, Label, caption, colors, row } from "./controls";
+import { Check, Button, Label, caption, colors, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 export function PublicParameterTable(p: {
@@ -20,20 +19,21 @@ export function PublicParameterTable(p: {
   lineHeight: number;
   showType: boolean;
   embedded?: boolean;
+  system?: { toggle: (row: RecordData) => void };
 }) {
   const visible = signal(!p.embedded);
   const hovered = signal(false);
   const settingsFocused = signal(false);
   const showSettings = () => hovered() || settingsFocused();
-  const title = () => caption("公共参数") + "（" + caption(p.label) + "）";
+  const title = () => p.system ? caption("系统（Header）") : caption("公共参数") + "（" + caption(p.label) + "）";
   return (
     <View testID="public-parameter-panel" style={{ gap: 6, minWidth: 0 }}
       onMouseEnter={() => hovered.set(true)} onMouseLeave={() => hovered.set(false)}>
       <View style={{ ...row, gap: 4, justifyContent: "space-between" }}>
         <Button
-          id="request-public-toggle"
+          id={p.system ? "global-system-headers" : "request-public-toggle"}
           label={title()}
-          icon={visible() ? "preview" : "hide"}
+          icon={p.system ? (visible() ? "chevron-down" : "chevron-right") : visible() ? "preview" : "hide"}
           size={12}
           color={visible() ? colors().secondary : colors().muted}
           tooltip={caption(visible() ? "隐藏公共参数" : "显示公共参数")}
@@ -41,7 +41,7 @@ export function PublicParameterTable(p: {
           onPress={() => visible.set(!visible())}
           style={{ height: 28, paddingHorizontal: 7 }}
         />
-        <If when={!p.embedded}>{() => <Button
+        <If when={!p.embedded && !p.system}>{() => <Button
           id="request-public-settings"
           icon="nav-settings"
           size={13}
@@ -102,11 +102,12 @@ export function PublicParameterTable(p: {
                       >
                         <FormCell first compact width={p.selectionWidth}>
                           <View style={{ paddingLeft: 22 }}>
-                            <ShareCheck
-                              on={entry().row.enabled !== false}
-                              disabled
-                              label={caption("继承参数")}
-                              change={() => {}}
+                            <Check
+                              layout="cell"
+                              checked={entry().row.enabled !== false}
+                              disabled={!p.system}
+                              label={p.system ? entry().row.key : caption("继承参数")}
+                              onChange={() => p.system?.toggle(entry().row)}
                             />
                           </View>
                         </FormCell>

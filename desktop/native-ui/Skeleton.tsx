@@ -23,12 +23,12 @@ function useShimmer() {
       Animated.sequence([
         Animated.timing(phase, {
           toValue: 0.94,
-          duration: 720,
+          duration: 620,
           easing: Easing.inOut(Easing.sin),
         }),
         Animated.timing(phase, {
           toValue: 0.42,
-          duration: 720,
+          duration: 900,
           easing: Easing.inOut(Easing.sin),
         }),
       ]),
@@ -72,7 +72,7 @@ export function SkeletonBar(p: {
 export function SkeletonStatusPill(p: { label: string; id?: string }) {
   const pulse = useShimmer();
   return (
-    <View style={{ ...row, gap: 8, alignSelf: "flex-start" }}>
+    <View style={{ ...row, gap: 8, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: colors().tableHover }}>
       <View
         accessibilityElementsHidden
         style={{
@@ -83,7 +83,7 @@ export function SkeletonStatusPill(p: { label: string; id?: string }) {
           opacity: pulse,
         }}
       />
-      <Label id={p.id} size={12} color={colors().muted} wrap>
+      <Label id={p.id} size={12} color={colors().link} wrap>
         {caption(p.label)}
       </Label>
     </View>

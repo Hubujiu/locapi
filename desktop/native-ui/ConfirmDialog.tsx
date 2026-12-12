@@ -142,6 +142,9 @@ function StatusBadge(p: { tone: ConfirmTone }) {
       style={{
         flexShrink: 0,
         marginTop: 2,
+        padding: 6,
+        borderRadius: 12,
+        backgroundColor: ink() + "18",
       }}
     >
       <Glyph

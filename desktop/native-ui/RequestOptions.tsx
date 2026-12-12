@@ -1,7 +1,6 @@
 import { codeFontFamily } from "./typography";
 import { View, signal, windowSize, type JSX } from "nsh";
-import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
-import { ShareCheck } from "./SharePicker";
+import { Check, Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 const tlsFields = [
@@ -91,10 +90,11 @@ export function RequestOptions(p: { w: Workspace }) {
       </Option>
       <Option label="全局请求参数" narrow={narrow()}>
         <View style={row}>
-          <ShareCheck
+          <Check
+            layout="cell"
             label="继承项目及目录公共参数"
-            on={r().inheritGlobalParameters !== false}
-            change={() =>
+            checked={r().inheritGlobalParameters !== false}
+            onChange={() =>
               w.edit({
                 inheritGlobalParameters: r().inheritGlobalParameters === false,
               })

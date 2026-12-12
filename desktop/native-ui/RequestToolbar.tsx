@@ -30,8 +30,6 @@ const modes = ["设计", "调试", "接口用例", "一键压测", "Mock"].map((
 }));
 export const requestModeWidth = () => segmentedTabsWidth(modes);
 
-export const InterfaceStatusDot = StatusDot;
-
 function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
   const statuses = (): {
     id: string;
@@ -94,7 +92,7 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
             borderRadius: cornerRadius,
           }}
         >
-          <InterfaceStatusDot color={selected()?.color} />
+          <StatusDot color={selected()?.color} />
           <Label color={colors().secondary} style={{ flexShrink: 1 }}>
             {name()}
           </Label>
@@ -122,7 +120,7 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
             }}
             style={{ ...row, height: 30, gap: 8, paddingHorizontal: 8 }}
           >
-            <InterfaceStatusDot color={status().color} />
+            <StatusDot color={status().color} />
             <Label style={{ flex: 1, minWidth: 0 }}>
               {caption(status().name)}
             </Label>
@@ -170,7 +168,7 @@ export function RequestToolbar(p: {
           flex: !p.compact || p.inline ? 1 : undefined,
           minWidth: p.compact ? 0 : 94,
           borderBottomWidth: 1,
-          borderBottomColor: nameFocused() ? colors().text : colors().edge,
+          borderBottomColor: nameFocused() ? colors().blue : colors().line,
         }}
       >
         <Field
@@ -182,6 +180,7 @@ export function RequestToolbar(p: {
           blur={() => nameFocused.set(false)}
           style={{
             height: 27,
+            fontWeight: "500",
             paddingHorizontal: 2,
             borderWidth: 0,
             backgroundColor: "transparent",

@@ -72,8 +72,8 @@ export function SegmentedTabs(p: {
       indicatorStyle={{
         top: inset,
         bottom: inset,
-        borderRadius: cornerRadius - 1,
-        backgroundColor: colors().surface,
+        borderRadius: cornerRadius + 1,
+        backgroundColor: colors().navActive,
         boxShadow: colors().chromeShadow,
       }}
       style={{
@@ -82,8 +82,8 @@ export function SegmentedTabs(p: {
         flexShrink: 0,
         paddingHorizontal: inset,
         paddingVertical: inset,
-        borderRadius: cornerRadius,
-        backgroundColor: colors().panel,
+        borderRadius: cornerRadius + 4,
+        backgroundColor: colors().track,
         gap,
         ...(p.scrollable ? undefined : p.style),
       }}
@@ -145,12 +145,12 @@ export function SegmentedTabs(p: {
               <Label
                 size={p.compact ? 12 : 13}
                 color={
-                  isSelected() || hover() === item().key
+                  isSelected() ? colors().link : hover() === item().key
                     ? colors().text
                     : colors().muted
                 }
                 style={{
-                  fontWeight: isSelected() ? "500" : "400",
+                  fontWeight: isSelected() ? "600" : "400",
                   transitionProperty: reduceAppMotion() ? "none" : "color",
                   transitionDuration: reduceAppMotion() ? 0 : 140,
                 }}

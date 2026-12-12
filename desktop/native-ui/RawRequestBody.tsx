@@ -305,7 +305,8 @@ export function RawRequestBody(p: {
         minWidth: 0,
         borderWidth: p.header ? 0 : 1,
         borderColor: colors().line,
-        borderRadius: p.header ? 0 : cornerRadius,
+        borderRadius: p.header ? 0 : cornerRadius + 4,
+        overflow: "hidden",
         backgroundColor: colors().bg,
       }}
     >
@@ -328,6 +329,7 @@ export function RawRequestBody(p: {
           style={{
             ...row,
             minHeight: p.dense ? 35 : 41,
+            backgroundImage: colors().headerFill,
             flexWrap: "wrap",
             paddingHorizontal: 6,
             paddingVertical: p.dense ? 3 : 5,
@@ -355,7 +357,7 @@ export function RawRequestBody(p: {
             value={body()}
             owner={owner}
             language={json() ? "json" : sourceCodeLanguage(body())}
-            font={12}
+            font={p.dense ? 12 : 13}
             line={16}
             search={find.search()}
             onSearchChange={(event) => find.showResult(event.result)}
@@ -366,12 +368,12 @@ export function RawRequestBody(p: {
             onSelection={(start, end) => {
               selection = { start, end };
             }}
-            style={{ flex: 1, backgroundColor: colors().bg }}
+            style={{ flex: 1, backgroundColor: colors().code }}
             styles={{
               content: {
-                backgroundColor: colors().bg,
+                backgroundColor: colors().code,
                 color: colors().text,
-                paddingLeft: 10,
+                paddingLeft: 14,
                 paddingRight: 8,
                 paddingVertical: 8,
               },
@@ -381,10 +383,8 @@ export function RawRequestBody(p: {
                 paddingRight: compact() ? 9 : 19,
                 borderRightWidth: 1,
                 borderRightColor: colors().line,
-                backgroundColor: colors().panel,
+                backgroundColor: colors().code,
               },
-              lineNumber: { color: colors().muted },
-              activeLineNumber: { color: colors().blue },
             }}
           />
           <If when={!!p.expand}>

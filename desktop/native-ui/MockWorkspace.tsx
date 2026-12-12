@@ -1,3 +1,4 @@
+import { SettingRow } from "./SettingRow";
 import {
   cleanup,
   Clipboard,
@@ -6,7 +7,6 @@ import {
   signal,
   View,
   type Bounds,
-  type JSX,
   type ViewRef,
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
@@ -86,34 +86,6 @@ function BranchBadge(p: { kind: "if" | "else if" | "else" | "默认"; dark: bool
   return <Badge label={p.kind} tone={tone()} />;
 }
 
-function Setting(p: { label: string; hint?: string; children: JSX.Element }) {
-  return (
-    <View
-      style={{
-        ...row,
-        justifyContent: "space-between",
-        gap: 10,
-        minHeight: 45,
-        paddingHorizontal: 10,
-        borderBottomWidth: 1,
-        borderColor: colors().line,
-      }}
-    >
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Label wrap>{caption(p.label)}</Label>
-        <If when={p.hint}>
-          {() => (
-            <Label wrap size={12} color={colors().muted}>
-              {caption(p.hint!)}
-            </Label>
-          )}
-        </If>
-      </View>
-      {p.children}
-    </View>
-  );
-}
-
 function ProjectMockSettings(p: {
   current: RecordData;
   close: () => void;
@@ -149,17 +121,17 @@ function ProjectMockSettings(p: {
       submit={save}
       close={p.close}
     >
-      <Setting label="Mock 引擎">
+      <SettingRow compact label="Mock 引擎">
         <Label>Mock.js</Label>
-      </Setting>
-      <Setting label="Mock 地址中显示接口 ID">
+      </SettingRow>
+      <SettingRow compact label="Mock 地址中显示接口 ID">
         <Toggle
           label="Mock 地址中显示接口 ID"
           checked={form().includeId}
           change={(includeId) => set({ includeId })}
         />
-      </Setting>
-      <Setting label="默认 Mock 方式">
+      </SettingRow>
+      <SettingRow compact label="默认 Mock 方式">
         <Choice
           label="默认 Mock 方式"
           value={form().priority}
@@ -170,8 +142,8 @@ function ProjectMockSettings(p: {
           change={(priority) => set({ priority })}
           style={{ width: 165 }}
         />
-      </Setting>
-      <Setting label="状态码返回方式">
+      </SettingRow>
+      <SettingRow compact label="状态码返回方式">
         <Choice
           label="状态码返回方式"
           value={form().status}
@@ -182,7 +154,7 @@ function ProjectMockSettings(p: {
           change={(status) => set({ status })}
           style={{ width: 165 }}
         />
-      </Setting>
+      </SettingRow>
       <If when={error()}>
         {() => (
           <Label wrap color={colors().red}>
@@ -973,17 +945,17 @@ export function MockWorkspace(p: { w: Workspace }) {
         >
           {() => (
             <View style={{ paddingVertical: 8, gap: 5 }}>
-              <Setting label="启用 Mock">
+              <SettingRow compact label="启用 Mock">
                 <Toggle
                   id="mock-enabled"
                   label="启用 Mock"
                   checked={config().enabled}
                   change={(enabled) => edit({ enabled })}
                 />
-              </Setting>
-              <Setting
+              </SettingRow>
+              <SettingRow compact
                 label="IP 限制"
-                hint="启用后，仅允许列表中的请求来源访问此接口的 Mock。"
+                description="启用后，仅允许列表中的请求来源访问此接口的 Mock。"
               >
                 <Toggle
                   id="mock-ip-restrict"
@@ -991,7 +963,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                   checked={config().ipRestricted}
                   change={(ipRestricted) => edit({ ipRestricted })}
                 />
-              </Setting>
+              </SettingRow>
               <If when={config().ipRestricted}>
                 {() => (
                   <Field
@@ -1010,9 +982,9 @@ export function MockWorkspace(p: { w: Workspace }) {
                   />
                 )}
               </If>
-              <Setting
+              <SettingRow compact
                 label="Mock 地址中显示接口 ID"
-                hint="关闭后按 HTTP 方法和接口路径匹配，路径重复时可使用接口 ID。"
+                description="关闭后按 HTTP 方法和接口路径匹配，路径重复时可使用接口 ID。"
               >
                 <Choice
                   id="mock-address-mode"
@@ -1026,7 +998,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                   change={(address) => edit({ address })}
                   style={{ minWidth: 169, maxWidth: "55%", height: 33 }}
                 />
-              </Setting>
+              </SettingRow>
               <Button
                 label={caption("配置智能字段 Mock")}
                 outline

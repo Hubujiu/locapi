@@ -87,8 +87,8 @@ export function BodyEditor(p: Props) {
       fontSize={points(p.font)}
       lineHeight={points(p.line)}
       folding={false}
-      indentGuides={false}
-      activeLine={false}
+      indentGuides={!p.readOnly && p.lineNumbers !== false}
+      activeLine={focused() && !p.readOnly}
       scrollBeyondLastLine={false}
       autoClose={false}
       autoIndent={false}

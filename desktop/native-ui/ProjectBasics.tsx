@@ -115,7 +115,8 @@ export function ProjectBasics(p: {
       </View>
       <View
         testID="project-identity"
-        style={{ ...row, gap: 12, minHeight: 48, marginBottom: 16 }}
+        style={{ ...row, gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 16,
+          backgroundImage: colors().heroFill, borderRadius: 13, borderColor: colors().line, borderWidth: 1 }}
       >
         <Glyph
           name="project-hero"
@@ -124,8 +125,8 @@ export function ProjectBasics(p: {
           color={colors().blue}
         />
         <Label
-          size={17}
-          color={colors().secondary}
+          size={18}
+          color={colors().text}
           wrap
           style={{ fontWeight: "600", minWidth: 0, flexShrink: 1 }}
         >

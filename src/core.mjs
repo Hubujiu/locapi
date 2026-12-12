@@ -2594,7 +2594,10 @@ export function exportOpenAPI(project) {
       throw Error(
         "OpenAPI不能无损表达Cookie编码策略，请使用项目备份或cURL导出",
       );
-    if (r.queryAddEqual === false)
+    if (
+      r.queryAddEqual === false ||
+      (r.query || []).some((row) => row.enabled !== false && row.queryAddEqual === false)
+    )
       throw Error(
         "OpenAPI不能无损表达空Query省略等号配置，请使用项目备份或cURL导出",
       );

@@ -1,3 +1,4 @@
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { endpointMethods } from "../../src/shared/http-methods.js";
 import { httpTimingRows } from "../../src/shared/http-timing-view.js";
@@ -94,8 +95,8 @@ export function HTTPResponsePane(p: {
     const code = Number(result()?.status);
     if (result()?.cancelled) return colors().muted;
     if (code >= 400) return colors().red;
-    if (code >= 300) return colors().amber;
-    if (code >= 200) return colors().green;
+    if (code >= 300) return colors().amberInk;
+    if (code >= 200) return colors().mint;
     return result()?.error ? colors().red : colors().muted;
   };
   const statusLabel = () => {
@@ -264,27 +265,29 @@ export function HTTPResponsePane(p: {
                 paddingLeft: 4,
               }}
             >
-              <View
-                testID="http-response-status"
-                focusable={!!statusDescription()}
-                accessibilityLabel={statusLabel()}
-                accessibilityDescription={statusDescription() || undefined}
-                tooltip={statusDescription() ? (
-                  <TooltipBubble text={[statusLabel(), statusDescription()].join(" · ")} wrap maxWidth={320} />
-                ) : undefined}
-                style={{
-                  paddingHorizontal: 6,
-                  paddingVertical: 2,
-                  maxWidth: width() < 320 ? 104 : 160,
-                  borderWidth: 1,
-                  borderRadius: cornerRadius,
-                  borderColor: statusInk() + "55",
-                  backgroundColor: statusInk() + "16",
-                }}
-                focusVisibleStyle={{ outlineWidth: 2, outlineColor: statusInk() }}
-              >
-                <Label bold size={12} tabular color={statusInk()} style={{ flexShrink: 1, minWidth: 0 }}>{statusLabel()}</Label>
-              </View>
+              <OriginSpringSurface fromScale={0.9} offsetY={3}>
+                <View
+                  testID="http-response-status"
+                  focusable={!!statusDescription()}
+                  accessibilityLabel={statusLabel()}
+                  accessibilityDescription={statusDescription() || undefined}
+                  tooltip={statusDescription() ? (
+                    <TooltipBubble text={[statusLabel(), statusDescription()].join(" · ")} wrap maxWidth={320} />
+                  ) : undefined}
+                  style={{
+                    paddingHorizontal: 6,
+                    paddingVertical: 2,
+                    maxWidth: width() < 320 ? 104 : 160,
+                    borderWidth: 1,
+                    borderRadius: cornerRadius,
+                    borderColor: statusInk() + "55",
+                    backgroundColor: statusInk() + "16",
+                  }}
+                  focusVisibleStyle={{ outlineWidth: 2, outlineColor: statusInk() }}
+                >
+                  <Label bold size={12} tabular color={statusInk()} style={{ flexShrink: 1, minWidth: 0 }}>{statusLabel()}</Label>
+                </View>
+              </OriginSpringSurface>
               <If when={Number.isFinite(result()!.duration) && width() >= 280}>
                 {() =>
                   result()!.timing ? (
@@ -443,7 +446,7 @@ export function RequestButtonLabel(p: {
       </If>
       <Label
         color={
-          p.primary ? "#ffffff" : p.pending ? colors().amberInk : colors().text
+          p.primary ? colors().onPrimary : p.pending ? colors().amberInk : colors().text
         }
         style={{ fontWeight: "600", flexShrink: 1 }}
       >
@@ -496,7 +499,7 @@ export function RequestSplitButton(p: {
     p.primary ? "#ffffff" : p.pending ? colors().amber : colors().blue;
   const arrowColor = () =>
     p.primary
-      ? "rgba(255,255,255,0.92)"
+      ? colors().onPrimary
       : p.pending
         ? colors().amberInk
         : open()
@@ -509,7 +512,7 @@ export function RequestSplitButton(p: {
         ...row,
         width: p.width,
         height: 40,
-        borderRadius: cornerRadius,
+        borderRadius: cornerRadius + 3,
         overflow: "hidden",
         flexShrink: 0,
         backgroundColor: p.primary ? colors().blue : colors().surface,
@@ -550,6 +553,9 @@ export function RequestSplitButton(p: {
         }}
         onPress={p.onPress}
       >
+        <If when={p.primary && p.label === caption("发送") && p.width >= points(90)}>
+          {() => <Glyph name="send" color={colors().onPrimary} size={14} />}
+        </If>
         <RequestButtonLabel
           label={p.label}
           pending={p.pending}
@@ -637,7 +643,7 @@ export function RequestSplitButton(p: {
           right: 0,
           bottom: 0,
           left: 0,
-          borderRadius: cornerRadius,
+          borderRadius: cornerRadius + 3,
           borderWidth: 1,
           borderColor: borderColor(),
           pointerEvents: "none",
@@ -656,6 +662,7 @@ export function RequestEndpoint(p: {
   const w = p.w;
   const r = () => w.current() || {};
   const endpointWidth = signal(0);
+  const focused = signal(false);
   const tightEndpoint = () => endpointWidth() > 0 && endpointWidth() < points(340);
   const showVersion = () => {
     if (p.showVersion === false) return false;
@@ -668,9 +675,13 @@ export function RequestEndpoint(p: {
       style={{
         ...row,
         borderWidth: 1,
-        borderColor: colors().edge,
-        borderRadius: cornerRadius,
-        backgroundColor: colors().subtle,
+        borderColor: focused() ? colors().blue : colors().edge,
+        borderRadius: cornerRadius + 3,
+        backgroundColor: colors().bg,
+        boxShadow: focused() ? colors().focusGlow : colors().chromeShadow,
+        transitionProperty: reduceAppMotion() ? "none" : "border-color",
+        transitionDuration: reduceAppMotion() ? 0 : 150,
+        paddingHorizontal: 3,
         height: 40,
         overflow: "hidden",
         ...(p.stacked
@@ -690,8 +701,8 @@ export function RequestEndpoint(p: {
         style={{
           width: tightEndpoint() ? Math.max(92, points(88)) : Math.max(112, points(108)),
           flexShrink: 0,
-          height: 34,
-          backgroundColor: colors().bg,
+          height: 32,
+          backgroundColor: httpMethodColor(r().method || "GET") + "17",
         }}
       />
       <Field
@@ -701,6 +712,9 @@ export function RequestEndpoint(p: {
         label={caption("请求 URL")}
         value={r().url || ""}
         placeholder="输入请求地址，支持 {{变量}}"
+        mono
+        focus={() => focused.set(true)}
+        blur={() => focused.set(false)}
         change={w.editURL}
         style={{
           flex: 1,

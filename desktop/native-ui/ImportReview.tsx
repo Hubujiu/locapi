@@ -7,8 +7,7 @@ import {
   kindLabels,
   previewFormatTitles,
 } from "../../src/shared/import-review-model.js";
-import { Button, Label, caption, colors, row } from "./controls";
-import { ShareCheck } from "./SharePicker";
+import { Check, Button, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import type { RecordData } from "./workspace";
 
@@ -240,15 +239,16 @@ export function ImportReview(p: {
                         alignItems: "center",
                       }}
                     >
-                      <ShareCheck
+                      <Check
+                        layout="cell"
                         size={16}
                         label={item().name + " " + item().url}
-                        on={chosenServers().includes(item().index)}
+                        checked={chosenServers().includes(item().index)}
                         disabled={
                           p.busy ||
                           (serverMode() !== "inline" && !item().bindable)
                         }
-                        change={() =>
+                        onChange={() =>
                           toggleServer(item().index, !!item().bindable)
                         }
                       />
@@ -308,13 +308,14 @@ export function ImportReview(p: {
                 <If when={!!p.scope} else={<View />}>
                   {() => (
                     <View style={{ ...row, gap: 3 }}>
-                      <ShareCheck
+                      <Check
+                        layout="cell"
                         size={16}
                         label={caption(model().apipost ? "全选资源" : "全选接口")}
-                        on={all()}
-                        mixed={p.keys.length > 0 && !all()}
+                        checked={all()}
+                        indeterminate={p.keys.length > 0 && !all()}
                         disabled={p.busy}
-                        change={toggleAll}
+                        onChange={toggleAll}
                       />
                       <View
                         onPress={() => {
@@ -371,12 +372,13 @@ export function ImportReview(p: {
               <View style={{ ...row, minHeight: 34, gap: 8 }}>
                 <If when={item().choice}>
                   {() => (
-                    <ShareCheck
+                    <Check
+                      layout="cell"
                       size={16}
                       label={item().name}
-                      on={p.keys.includes(item().row.key)}
+                      checked={p.keys.includes(item().row.key)}
                       disabled={p.busy}
-                      change={() => toggle(item().row.key)}
+                      onChange={() => toggle(item().row.key)}
                     />
                   )}
                 </If>

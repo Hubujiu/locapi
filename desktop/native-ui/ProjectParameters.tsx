@@ -1,15 +1,6 @@
 import { codeFontFamily } from "./typography";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
-import {
-  fields,
-  secret,
-  hints,
-  httpMethodLabels,
-} from "../../src/shared/auth-field-model.js";
-import { authTypes } from "../../src/shared/auth-model.js";
-import { asapAlgorithms } from "../../src/shared/asap-auth-model.js";
-import { jwtAlgorithms } from "../../src/shared/jwt-auth-model.js";
+import { RequestAuth } from "./RequestAuth";
 import { confirmDialog } from "./ConfirmDialog";
 import {
   activeFolderPaths,
@@ -22,25 +13,22 @@ import {
 } from "../../src/shared/global-parameters.js";
 import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { Toggle, SettingRow } from "./SettingRow";
-import { ShareCheck } from "./SharePicker";
+import { ScopedRequestForm } from "./RequestForm";
 import { UnderlineTabs } from "./UnderlineTabs";
-import { ProjectOperations } from "./ProjectOperations";
+import { RequestActions } from "./RequestActions";
+import { validateProjectOperations } from "../../src/shared/project-operations.js";
+import { validateSharedAuthSettings } from "../../src/shared/shared-auth.js";
+import { validateSharedScriptSettings } from "../../src/shared/shared-scripts.js";
 import type { RecordData, Workspace } from "./workspace";
 
-const groups: Record<string, string> = {
-  headers: "Header",
-  query: "Query",
-  cookies: "Cookie",
-  form: "表单文本",
-};
 const phases = [
   ["beforeScript", "预执行操作"],
   ["afterScript", "后执行操作"],
 ];
 const tabs = [
   ["headers", "Header"],
-  ["form", "Body"],
   ["query", "Query"],
+  ["form", "Body"],
   ["auth", "认证"],
   ["cookies", "Cookie"],
   ...phases,
@@ -52,25 +40,31 @@ export function ProjectParameters(p: {
   draft?: {
     settings: () => RecordData;
     update: (settings: RecordData) => void;
+    busy?: () => boolean;
   };
 }) {
   const w = p.w,
     folder = signal(""),
     owner = w.project()!.id,
     err = signal(""),
-    tab = signal("headers"),
-    showSystem = signal(true);
+    tab = signal("headers");
+  const authDrafts = new Map<string, Map<string, RecordData>>();
+  const noAuth = { type: "none" };
+  const editable = () => w.project()?.id === owner && !p.draft?.busy?.();
   const settings = (): RecordData =>
     p.draft?.settings() ?? w.project()?.settings ?? {};
-  const replaceSettings = (next: RecordData) =>
-    p.draft ? p.draft.update(next) : w.updateProject({ settings: next });
+  const replaceSettings = (next: RecordData) => {
+    if (!editable()) return;
+    if (p.draft) p.draft.update(next);
+    else w.updateProject({ settings: next });
+  };
   const paths = () =>
     Array.from(activeFolderPaths(w.project()) as Set<string>).filter(Boolean);
   function read(global: string, scoped: string) {
     return folder() ? settings()[scoped]?.[folder()] : settings()[global];
   }
   function write(global: string, scoped: string, value: any) {
-    if (w.project()?.id !== owner || settings().nativeInheritance) return;
+    if (!editable() || settings().nativeInheritance) return;
     const next = { ...settings() };
     const obj = folder() ? { ...next[scoped] } : next;
     const key = folder() || global;
@@ -87,18 +81,57 @@ export function ProjectParameters(p: {
       ...params(),
       [kind]: items,
     });
-  const updateRow = (kind: string, i: number, patch: RecordData) =>
-    changeRows(
-      kind,
-      params()[kind].map((r: RecordData, n: number) =>
-        n === i ? { ...r, ...patch } : r,
-      ),
-    );
   const auth = () => read("globalAuth", "folderAuth"),
     scripts = () => read("globalScripts", "folderScripts");
+  const authentication = () => (
+    <Each of={[folder()]} key={(scope) => scope}>
+      {(current) => {
+        const scope = current();
+        const methods = authDrafts.get(scope) ?? new Map<string, RecordData>();
+        authDrafts.set(scope, methods);
+        return (
+          <RequestAuth
+            w={w}
+            draft={{
+              auth: () => auth() ?? noAuth,
+              editable: () => editable() && folder() === scope,
+              methods,
+              change: (value) =>
+                write(
+                  "globalAuth",
+                  "folderAuth",
+                  value.type === "none" && !scope ? undefined : value,
+                ),
+            }}
+          />
+        );
+      }}
+    </Each>
+  );
+  function operationStatus(key: string) {
+    if (folder() || (key !== "beforeScript" && key !== "afterScript")) return;
+    const before = key === "beforeScript";
+    const script = scripts();
+    const text = script?.[key];
+    const operations = settings().globalOperations;
+    const groups = before ? ["before"] : ["after", "assertions", "extract"];
+    if (
+      (typeof text === "string" &&
+        text.trim() &&
+        script.enabled !== false &&
+        script[before ? "beforeEnabled" : "afterEnabled"] !== false) ||
+      groups.some((group) =>
+        operations?.[group]?.some((item: RecordData) => item.enabled !== false),
+      )
+    )
+      return "已配置";
+  }
   async function save() {
     try {
       validateGlobalParameters(settings().globalParameters);
+      validateProjectOperations(settings().globalOperations);
+      validateSharedAuthSettings(settings());
+      validateSharedScriptSettings(settings());
       for (const [name, value] of Object.entries(
         settings().folderParameters || {},
       )) {
@@ -116,14 +149,18 @@ export function ProjectParameters(p: {
   }
   p.bindSave?.(save);
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 10 }}>
       <UnderlineTabs
         label="全局请求参数"
         prefix="global-parameter-"
-        items={tabs}
+        items={tabs.map((item) => ({
+          ...item,
+          status: operationStatus(item.key),
+        }))}
         value={tab()}
         onChange={tab.set}
         overflow
+        height={38}
       />
       <If
         when={settings().nativeInheritance}
@@ -187,194 +224,102 @@ export function ProjectParameters(p: {
               )}
             </If>
             <Each
-              of={globalParameterKinds.filter((kind) => tab() === kind)}
-              key={(kind) => kind}
+              of={
+                globalParameterKinds.includes(tab())
+                  ? [{ kind: tab(), folder: folder() }]
+                  : []
+              }
+              key={({ kind, folder }) => JSON.stringify([kind, folder])}
             >
-              {(kind) => (
-                <View
-                  style={{
-                    gap: 4,
-                    padding: 12,
-                    borderWidth: 1,
-                    borderRadius: cornerRadius,
-                    borderColor: colors().line,
+              {(scope) => (
+                <ScopedRequestForm
+                  w={w}
+                  source={{
+                    kind: scope().kind,
+                    rows: params()[scope().kind] || [],
+                    write: (items) => changeRows(scope().kind, items),
+                    focusAdd: !p.draft,
+                    folder: !!scope().folder,
+                    queryEqual:
+                      scope().kind === "query" && !scope().folder
+                        ? {
+                            checked: settings().globalQueryAddEqual !== false,
+                            change: (checked) =>
+                              replaceSettings({
+                                ...settings(),
+                                globalQueryAddEqual: checked,
+                              }),
+                          }
+                        : undefined,
+                    systemHeaders:
+                      scope().kind === "headers" && !scope().folder
+                        ? {
+                            rows: systemHeaderRows(settings()),
+                            toggle: (entry) =>
+                              replaceSettings({
+                                ...settings(),
+                                systemHeaders: {
+                                  ...settings().systemHeaders,
+                                  [entry.key]: !entry.enabled,
+                                },
+                              }),
+                          }
+                        : undefined,
                   }}
-                >
-                  <If when={kind() === "headers" && !folder()}>
-                    {() => (
-                      <View style={{ gap: 4, paddingBottom: 10 }}>
-                        <Button
-                          label="系统（Header）"
-                          icon={showSystem() ? "chevron-down" : "chevron-right"}
-                          expanded={showSystem()}
-                          style={{ alignSelf: "flex-start" }}
-                          onPress={() => showSystem.set(!showSystem())}
-                        />
-                        <If when={showSystem()}>
-                          {() => (
-                            <Each
-                              of={systemHeaderRows(settings())}
-                              key={(item) => item.key}
-                            >
-                              {(item) => (
-                                <View
-                                  style={{
-                                    ...row,
-                                    gap: 10,
-                                    minHeight: 28,
-                                    paddingHorizontal: 6,
-                                  }}
-                                >
-                                  <ShareCheck
-                                    label={item().key}
-                                    on={item().enabled}
-                                    change={() =>
-                                      replaceSettings({
-                                        ...settings(),
-                                        systemHeaders: {
-                                          ...settings().systemHeaders,
-                                          [item().key]: !item().enabled,
-                                        },
-                                      })
-                                    }
-                                  />
-                                  <Label style={{ width: 120 }}>
-                                    {item().key}
-                                  </Label>
-                                  <Label wrap style={{ flex: 1 }}>
-                                    {item().value}
-                                  </Label>
-                                </View>
-                              )}
-                            </Each>
-                          )}
-                        </If>
-                      </View>
-                    )}
-                  </If>
-                  <View style={{ ...row, justifyContent: "space-between" }}>
-                    <Label bold>{groups[kind()]}</Label>
-                    <Button
-                      label="新增参数"
-                      title={"新增 " + groups[kind()] + " 参数"}
-                      icon="add"
-                      onPress={() =>
-                        changeRows(kind(), [
-                          ...(params()[kind()] || []),
-                          { key: "", value: "", enabled: true },
-                        ])
-                      }
-                    />
-                  </View>
-                  <Each
-                    of={Array.from(
-                      { length: params()[kind()]?.length || 0 },
-                      (_, i) => i,
-                    )}
-                    key={(i) => i}
-                  >
-                    {(i) => (
-                      <View style={{ ...row, gap: 4 }}>
-                        <Toggle
-                          label="启用全局参数"
-                          checked={params()[kind()][i()].enabled !== false}
-                          change={(enabled) =>
-                            updateRow(kind(), i(), { enabled })
-                          }
-                        />
-                        <Field
-                          label={groups[kind()] + "参数名"}
-                          placeholder="参数名"
-                          value={params()[kind()][i()].key}
-                          change={(key) => updateRow(kind(), i(), { key })}
-                          style={{ flex: 1 }}
-                        />
-                        <Field
-                          label={groups[kind()] + "参数值"}
-                          placeholder="参数值 / {{变量}}"
-                          value={params()[kind()][i()].value}
-                          change={(value) => updateRow(kind(), i(), { value })}
-                          style={{ flex: 1 }}
-                        />
-                        <Field
-                          label={groups[kind()] + "参数描述"}
-                          placeholder="描述"
-                          value={params()[kind()][i()].description || ""}
-                          change={(description) =>
-                            updateRow(kind(), i(), { description })
-                          }
-                          style={{ flex: 1 }}
-                        />
-                        <Button
-                          title="删除全局参数"
-                          icon="close"
-                          onPress={() =>
-                            changeRows(
-                              kind(),
-                              params()[kind()].filter(
-                                (_: any, n: number) => n !== i(),
-                              ),
-                            )
-                          }
-                        />
-                      </View>
-                    )}
-                  </Each>
-                </View>
+                />
               )}
             </Each>
             <If when={tab() === "auth"}>
               {() => (
-                <>
-                  <SettingRow label="为本作用域设置认证覆盖">
-                    <Toggle
-                      label="共享认证"
-                      checked={!!auth()}
-                      change={(enabled) =>
-                        write(
-                          "globalAuth",
-                          "folderAuth",
-                          enabled ? { type: "none" } : undefined,
-                        )
-                      }
-                    />
-                  </SettingRow>
-                  <If when={auth()}>
-                    {() => (
-                      <AuthScope
-                        value={auth()}
-                        change={(v) => write("globalAuth", "folderAuth", v)}
-                      />
-                    )}
-                  </If>
-                </>
+                <If
+                  when={!folder()}
+                  else={
+                    <>
+                      <SettingRow label="为本作用域设置认证覆盖">
+                        <Toggle
+                          label="共享认证"
+                          checked={!!auth()}
+                          change={(enabled) =>
+                            write(
+                              "globalAuth",
+                              "folderAuth",
+                              enabled ? { type: "none" } : undefined,
+                            )
+                          }
+                        />
+                      </SettingRow>
+                      <If when={auth()}>{authentication}</If>
+                    </>
+                  }
+                >
+                  {authentication}
+                </If>
               )}
             </If>
-            <If when={!!p.draft && tab() === "beforeScript"}>
-              {() => (
-                <ProjectOperations
+            <Each
+              of={
+                folder()
+                  ? []
+                  : (["before", "after"] as const).filter(
+                      (phase) => tab() === phase + "Script",
+                    )
+              }
+              key={(phase) => phase}
+            >
+              {(phase) => (
+                <RequestActions
                   w={w}
-                  phase="before"
-                  settings={settings}
-                  change={(patch) =>
-                    replaceSettings({ ...settings(), ...patch })
-                  }
+                  phase={phase()}
+                  draft={{
+                    settings,
+                    editable,
+                    change: (patch) =>
+                      replaceSettings({ ...settings(), ...patch }),
+                  }}
                 />
               )}
-            </If>
-            <If when={!!p.draft && tab() === "afterScript"}>
-              {() => (
-                <ProjectOperations
-                  w={w}
-                  phase="after"
-                  settings={settings}
-                  change={(patch) =>
-                    replaceSettings({ ...settings(), ...patch })
-                  }
-                />
-              )}
-            </If>
-            <If when={!p.draft && phases.some(([key]) => key === tab())}>
+            </Each>
+            <If when={!!folder() && phases.some(([key]) => key === tab())}>
               {() => (
                 <SettingRow label="启用本作用域脚本">
                   <Toggle
@@ -390,7 +335,7 @@ export function ProjectParameters(p: {
                 </SettingRow>
               )}
             </If>
-            <Each of={p.draft ? [] : phases.filter(([key]) => key === tab())}>
+            <Each of={folder() ? phases.filter(([key]) => key === tab()) : []}>
               {(pair) => (
                 <View style={{ gap: 4 }}>
                   <Label>{caption(pair()[1])}</Label>
@@ -429,116 +374,6 @@ export function ProjectParameters(p: {
           </Label>
         )}
       </If>
-    </View>
-  );
-}
-
-export const authChoices: Record<string, [string, string, string[]][]> = {
-  asap: [["alg", "ASAP 算法", asapAlgorithms]],
-  jwt: [
-    ["algorithm", "JWT 算法", jwtAlgorithms],
-    ["addTokenTo", "发送位置", ["header", "queryParam"]],
-    ["isSecretBase64Encoded", "Secret 为 Base64", ["false", "true"]],
-  ],
-  hawk: [
-    ["algorithm", "Hawk 算法", ["sha256", "sha1"]],
-    ["payloadHash", "请求体 Hash", ["enabled", "disabled"]],
-  ],
-  oauth1: [
-    ["signatureMethod", "签名算法", ["HMAC-SHA1", "HMAC-SHA256", "RSA-SHA1"]],
-  ],
-  oauth2: [
-    [
-      "grantType",
-      "授权方式",
-      ["client_credentials", "authorization_code", "refresh_token"],
-    ],
-  ],
-  apiKey: [["in", "API Key 位置", ["header", "query"]]],
-};
-export function AuthScope(p: {
-  value: RecordData;
-  disabled?: boolean;
-  change: (v: RecordData) => void;
-}) {
-  const id = () => String(p.value.type || "none");
-  const set = (key: string, value: any) =>
-    p.change({ ...p.value, [key]: value });
-  return (
-    <View style={{ gap: 8 }}>
-      <Choice
-        label="认证类型"
-        disabled={p.disabled}
-        value={id()}
-        options={authTypes.map((type) => ({
-          value: type,
-          label: (httpMethodLabels as RecordData)[type] || type,
-        }))}
-        change={(type) => p.change({ type })}
-      />
-      <Each of={authChoices[id()] || []} key={(f) => f[0]}>
-        {(f) => (
-          <SettingRow label={f()[1]}>
-            <Choice
-              label={f()[1]}
-              disabled={p.disabled}
-              value={String(p.value[f()[0]] ?? f()[2][0])}
-              options={f()[2].map((value) => ({ value, label: value }))}
-              change={(v) =>
-                set(
-                  f()[0],
-                  f()[0] === "isSecretBase64Encoded" ? v === "true" : v,
-                )
-              }
-            />
-          </SettingRow>
-        )}
-      </Each>
-      <Each
-        of={
-          ((fields as RecordData)[id()] || []).filter(
-            (key: string) => !authChoices[id()]?.some((f) => f[0] === key),
-          ) as string[]
-        }
-        key={(key) => key}
-      >
-        {(key) => (
-          <View style={{ gap: 4 }}>
-            <Label color={colors().secondary}>{key()}</Label>
-            <Field
-              label={key()}
-              disabled={p.disabled}
-              placeholder={(hints as RecordData)[key()] || key()}
-              value={
-                typeof p.value[key()] === "object"
-                  ? JSON.stringify(p.value[key()])
-                  : String(p.value[key()] ?? "")
-              }
-              multiline={[
-                "privateKey",
-                "secret",
-                "payload",
-                "header",
-                "claims",
-              ].includes(key())}
-              secret={secret.has(key())}
-              change={(v) => set(key(), v)}
-              style={{
-                height: [
-                  "privateKey",
-                  "secret",
-                  "payload",
-                  "header",
-                  "claims",
-                ].includes(key())
-                  ? 75
-                  : 32,
-                padding: 7,
-              }}
-            />
-          </View>
-        )}
-      </Each>
     </View>
   );
 }

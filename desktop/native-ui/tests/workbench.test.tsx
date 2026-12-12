@@ -181,26 +181,470 @@ const launch = (width = 1188, height = 848) =>
     network: server(),
   });
 
-test("environment manager opens in place and saves system Header defaults", async () => {
-  const app = await launch();
+test("environment manager saves scoped parameters, variables, and system Header defaults", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: server({
+      parameterDictionary: [
+        { id: "region", key: "region", type: "string", example: "initial", description: "区域" },
+      ],
+    }),
+  });
   await app.waitFor("id:url");
   await app.press("id:open-environment-manager");
   await app.waitFor("id:environment-manager");
   await app.waitFor("label:默认服务 前置 URL");
   await app.type("label:默认服务 前置 URL", "https://api.example.test/v1");
-  await app.press("id:environment-manager >> label:新增变量");
-  await app.type("id:environment-manager >> label:变量名", "region");
-  await app.type("id:environment-manager >> label:变量值", "local");
-  await app.press("label:全局请求参数");
+  await app.type("id:environment-variable-name-0", "region");
+  await app.type("id:environment-variable-value-0", "local");
+  await app.press("label:全局变量");
+  await app.type("id:environment-variable-name-0", "projectRegion");
+  await app.type("id:environment-variable-value-0", "test");
+  await app.press("label:全局参数");
   await app.press("id:environment-manager >> label:Accept-Encoding");
+  await app.hover("id:global-param-row-0");
+  await app.press("label:定义参数 1");
+  await app.waitFor("label:参数说明");
+  await app.press("id:share-window >> label:取消");
+  await app.press("id:global-param-key-0");
+  await app.waitFor("id:debug-form-name-suggestions >> label:Accept");
+  await app.type("id:global-param-key-0", "X-Region");
+  await app.type("id:global-param-value-0", "{{region}}");
+  await app.type("id:global-param-description-0", "Environment region");
+  await app.press("id:global-parameter-query");
+  await app.press("id:global-param-empty-value-equals");
+  await app.press("label:从字典添加");
+  await app.press("id:share-window >> label:应用");
+  expect(app.value("id:global-param-key-0")).toBe("region");
+  await app.press("id:global-param-type-0");
+  await app.press("text:/^integer$/");
+  await app.press("id:global-param-required-0");
+  await app.clear("id:global-param-value-0");
+  await app.type("id:global-param-value-0", "{{projectRegion}}");
+  await app.press("id:global-param-enable-0");
+  await app.press("id:global-parameter-form");
+  expect(app.shows("id:generate-form-body")).toBe(false);
+  await app.press("id:global-parameter-check-all");
+  await app.hover("id:global-param-row-0");
+  await app.press("id:debug-form-settings-0");
+  await app.waitFor("id:mock-field-settings-popover");
+  await app.keyboard.press("Escape");
+  await app.type("id:global-param-key-0", "client");
+  await app.type("id:global-param-value-0", "desktop");
+  await app.hover("id:global-param-value-cell-0");
+  await app.press("id:global-param-dynamic-0");
+  await app.waitFor("id:debug-form-dynamic-menu");
+  await app.press("id:debug-form-dynamic-fixed");
+  await app.waitFor("id:form-fixed-input");
+  await app.type("id:form-fixed-input", "client-dynamic");
+  await app.press("label:替换");
+  await app.press("id:global-parameter-cookies");
+  await app.type("id:global-param-key-0", "region");
+  await app.type("id:global-param-value-0", "local");
+  await app.hover("id:global-param-value-cell-0");
+  await app.press("id:global-param-dynamic-0");
+  await app.waitFor("id:debug-form-dynamic-menu");
+  await app.press("id:debug-form-dynamic-fixed");
+  await app.waitFor("id:form-fixed-input");
+  await app.type("id:form-fixed-input", "cookie-dynamic");
+  await app.press("label:替换");
+  await app.press("id:global-parameter-headers");
+  expect(app.value("id:global-param-key-0")).toBe("X-Region");
   await app.press("label:保存并关闭");
   await app.waitFor("id:environment-manager", { state: "gone" });
   await app.waitFor("id:url");
-  const saved = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
+  const saved = JSON.parse(
+    app.requests().find((entry) => entry.method === "PUT")!.body!,
+  );
   expect(saved.settings.systemHeaders).toEqual({ "Accept-Encoding": false });
-  expect(saved.environments[0].serverUrls[saved.settings.defaultServerId]).toBe("https://api.example.test/v1");
+  expect(saved.settings.globalParameters.headers).toEqual([
+    {
+      key: "X-Region",
+      value: "{{region}}",
+      description: "Environment region",
+      enabled: true,
+    },
+  ]);
+  expect(saved.settings.globalParameters.query).toEqual([
+    {
+      key: "region",
+      value: "{{projectRegion}}",
+      enabled: false,
+      description: "区域",
+      required: true,
+      schema: { type: "integer" },
+    },
+  ]);
+  expect(saved.settings.globalQueryAddEqual).toBe(false);
+  expect(saved.settings.globalParameters.form).toEqual([
+    { key: "client", value: "desktop", enabled: false, dynamic: { source: "fixed", value: "client-dynamic", functions: [] } },
+  ]);
+  expect(saved.settings.globalParameters.cookies).toEqual([
+    { key: "region", value: "local", enabled: true, dynamic: { source: "fixed", value: "cookie-dynamic", functions: [] } },
+  ]);
+  expect(saved.globalVariables.projectRegion).toBe("test");
+  expect(saved.environments[0].serverUrls[saved.settings.defaultServerId]).toBe(
+    "https://api.example.test/v1",
+  );
   expect(saved.environments[0].variables.region).toBe("local");
   expect(saved.requests[0].headers).toEqual([]);
+});
+
+test("environment manager adds, edits and deletes variables, services and environments across saves", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: server({
+      globalVariables: { keep: 42, obsolete: "old" },
+      globalVariableDefinitions: {
+        keep: { initialValue: 12, description: "保留 JSON 值" },
+        obsolete: { initialValue: "old", description: "准备删除" },
+      },
+    }),
+  });
+  const openManager = () => app.press("id:open-environment-manager");
+  const save = async () => {
+    await app.press("label:保存并关闭");
+    await app.waitFor("id:environment-manager", { state: "gone" });
+    return JSON.parse(app.requests().filter((entry) => entry.method === "PUT").at(-1)!.body!);
+  };
+  const name = "id:environment-name";
+  const variable = (field: string, index = 0) => "id:environment-variable-" + field + "-" + index;
+  await app.waitFor("id:open-environment-manager");
+  await openManager();
+  await app.press("label:全局变量");
+  await app.type("id:variable-search", "准备删除");
+  await app.press("id:remove-variable-1");
+  await app.press("id:add-variable");
+  expect(app.value("id:variable-search")).toBe("");
+  await app.type(variable("name", 1), "team");
+  await app.type(variable("value", 1), "backend");
+  await app.type(variable("description", 1), "团队");
+  await app.press("label:新建环境");
+  await app.clear(name);
+  await app.type(name, "QA测试");
+  const first = await save();
+  const qa = first.environments.find((env: any) => env.name === "QA测试");
+  expect(qa.variables).toEqual({});
+  expect(first.globalVariables).toEqual({ keep: 42, team: "backend" });
+  expect(first.globalVariableDefinitions.keep.initialValue).toBe(12);
+
+  await openManager();
+  await app.press("label:全局变量");
+  expect(app.value(variable("description", 1))).toBe("团队");
+  expect(app.value(variable("value", 1))).toBe("backend");
+  await app.press("label:QA测试");
+  await app.press("id:add-variable");
+  await app.type(variable("name"), "region");
+  await app.type(variable("value"), "local");
+  await app.type(variable("description"), "环境专用");
+  await app.press("id:add-environment-service");
+  await app.type("id:service-name", "内部网关");
+  await app.press("id:project-form-submit");
+  await app.waitFor("id:project-form", { state: "gone" });
+  await app.press("label:服务操作 · 内部网关");
+  await app.press("label:修改名称");
+  await app.clear("id:service-name");
+  await app.type("id:service-name", "测试网关");
+  await app.press("id:project-form-submit");
+  await app.waitFor("id:project-form", { state: "gone" });
+  await app.type("label:测试网关 前置 URL", "https://qa.example.test/");
+  await app.press("id:environment-menu-" + qa.id);
+  await app.press("label:复制环境");
+  expect(app.value(name)).toBe("QA测试 副本");
+  expect(app.value(variable("value"))).toBe("local");
+  await app.clear(variable("value"));
+  await app.type(variable("value"), "copy");
+  const second = await save();
+  const clone = second.environments.find((env: any) => env.name === "QA测试 副本");
+  const service = second.servers.find((item: any) => item.name === "测试网关");
+  expect(clone.variables.region).toBe("copy");
+  expect(second.environments.find((env: any) => env.id === qa.id).variables.region).toBe("local");
+  expect(clone.serverUrls[service.id]).toBe("https://qa.example.test");
+
+  await openManager();
+  await app.press("label:QA测试");
+  expect(app.value(variable("description"))).toBe("环境专用");
+  expect(app.value("label:测试网关 前置 URL")).toBe("https://qa.example.test");
+  await app.press("id:remove-variable-0");
+  await app.press("id:environment-service-menu-" + service.id);
+  await app.press("label:删除服务");
+  await chooseConfirmAction(app, "delete");
+  await app.press("id:environment-menu-" + clone.id);
+  await app.press("label:删除环境");
+  await chooseConfirmAction(app, "delete");
+  const third = await save();
+  expect(third.environments.some((env: any) => env.id === clone.id)).toBe(false);
+  expect(third.servers.some((item: any) => item.id === service.id)).toBe(false);
+  expect(third.environments.find((env: any) => env.id === qa.id).variables).toEqual({});
+  await openManager();
+  await app.press("label:QA测试");
+  expect(app.value(variable("name"))).toBe("");
+  expect(app.shows("label:测试网关 前置 URL")).toBe(false);
+  expect(app.shows("label:QA测试 副本")).toBe(false);
+});
+
+test("environment manager shares authentication and phase controls and reopens their saved settings", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: {
+      ...server(),
+      ["POST " + origin + "/api/oauth/token"]: { body: { accessToken: "fixture-token" } },
+      ["GET " + origin + "/api/projects/demo/database-connections"]: {
+        body: [{ id: "session", name: "Fixture DB", type: "sqlite" }],
+      },
+    },
+  });
+  const openGlobal = async () => {
+    await app.press("id:open-environment-manager");
+    await app.press("label:全局参数");
+  };
+  const add = async (type: string) => {
+    await app.press("id:add-global-operation");
+    await app.press("id:add-global-operation-" + type);
+  };
+  await app.waitFor("id:open-environment-manager");
+  await openGlobal();
+  await app.press("id:global-parameter-auth");
+  await app.press("id:request-auth");
+  await app.press("text:Basic auth");
+  await app.type("id:auth-field-username", "fixture-user");
+  await app.type("id:auth-field-password", "fixture-password");
+  await app.press("id:request-auth");
+  await app.press("text:OAuth 2.0");
+  await app.press("id:auth-grant");
+  await app.waitUntil(() => app.value("id:auth-field-token") === "fixture-token");
+  await app.press("id:request-auth");
+  await app.press("text:Basic auth");
+  expect(app.value("id:auth-field-username")).toBe("fixture-user");
+  await app.press("id:request-auth");
+  await app.press("text:OAuth 2.0");
+  expect(app.value("id:auth-field-token")).toBe("fixture-token");
+
+  await app.press("id:global-parameter-beforeScript");
+  await add("script");
+  await app.type("id:global-script-code", "// global before");
+  await app.press("label:启用全局脚本");
+  await add("wait");
+  await app.clear("id:global-wait-ms-0");
+  await app.type("id:global-wait-ms-0", "20");
+  await app.press("label:启用等待");
+  await add("database");
+  await app.waitFor("id:operation-db-sql");
+  await app.clear("label:运行时变量名");
+  await app.type("label:运行时变量名", "beforeResult");
+  await app.press("id:share-window >> label:添加查询");
+  await app.press("label:上移操作 2");
+  await app.waitFor("id:global-wait-ms-1");
+  await app.press("label:编辑 / 重新绑定");
+  await app.clear("id:operation-db-sql");
+  await app.type("id:operation-db-sql", "SELECT 7 AS value");
+  await app.press("label:保存查询");
+  await app.press("label:编辑声明式操作");
+  await app.waitFor("label:声明式操作 JSON");
+  await app.press("id:share-window >> label:应用");
+  await app.waitFor("label:声明式操作 JSON", { state: "gone" });
+
+  await app.press("id:global-parameter-afterScript");
+  await add("script");
+  await app.press("label:展开脚本编辑器");
+  await app.type("id:expanded-script-code", "// global after");
+  await app.press("label:应用到全局参数");
+  await app.waitFor("id:expanded-script-code", { state: "gone" });
+  await add("database");
+  await app.waitFor("id:operation-db-sql");
+  await app.press("id:share-window >> label:添加查询");
+  await add("assertions");
+  await app.clear("id:assert-value-0");
+  await app.type("id:assert-value-0", "201");
+  await app.press("label:启用断言");
+  await app.press("id:advanced-assertions");
+  await app.waitFor("id:debug-rules-json");
+  await app.press("id:share-window >> label:确定");
+  await app.waitFor("id:debug-rules-json", { state: "gone" });
+  await add("extract");
+  await app.clear("id:extract-name-0");
+  await app.type("id:extract-name-0", "resultToken");
+  await add("wait");
+  await app.waitFor("id:global-wait-ms-1");
+  await app.clear("id:global-wait-ms-1");
+  await app.type("id:global-wait-ms-1", "10001");
+  await app.press("label:保存并关闭");
+  await app.waitFor("text:等待时长须为 0 至 10000 毫秒的整数");
+  expect(app.requests().some((r) => r.method === "PUT")).toBe(false);
+  await app.clear("id:global-wait-ms-1");
+  await app.type("id:global-wait-ms-1", "35");
+  await app.press("label:保存并关闭");
+  await app.waitFor("id:environment-manager", { state: "gone" });
+  const saved = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
+  expect(saved.settings.globalAuth).toEqual({ type: "oauth2", token: "fixture-token" });
+  expect(saved.settings.globalScripts).toEqual({
+    beforeScript: "// global before",
+    beforeEnabled: false,
+    afterScript: "// global after",
+  });
+  expect(saved.settings.globalOperations.before[0]).toMatchObject({
+    type: "database", connectionId: "session", name: "beforeResult", sql: "SELECT 7 AS value",
+  });
+  expect(saved.settings.globalOperations.before[1]).toMatchObject({
+    type: "project-wait", milliseconds: 20, enabled: false,
+  });
+  expect(saved.settings.globalOperations.after[0]).toMatchObject({ type: "database", connectionId: "session" });
+  expect(saved.settings.globalOperations.after[1]).toMatchObject({ type: "project-wait", milliseconds: 35 });
+  expect(saved.settings.globalOperations.assertions).toEqual([{ target: "status", op: "eq", value: 201, enabled: false }]);
+  expect(saved.settings.globalOperations.extract).toEqual([{ name: "resultToken", path: "$.token" }]);
+  expect(saved.requests[0].auth).toBeUndefined();
+  expect(saved.requests[0].beforeScript).toBeUndefined();
+  expect(saved.requests[0].afterScript).toBeUndefined();
+
+  await openGlobal();
+  await app.press("id:global-parameter-auth");
+  expect(app.value("id:auth-field-token")).toBe("fixture-token");
+  await app.press("id:global-parameter-beforeScript");
+  expect(app.value("id:global-script-code")).toBe("// global before");
+  expect(app.value("id:global-wait-ms-1")).toBe("20");
+  await app.press("id:global-parameter-afterScript");
+  expect(app.value("id:global-script-code")).toBe("// global after");
+  expect(app.value("id:global-wait-ms-1")).toBe("35");
+  expect(app.value("id:extract-name-0")).toBe("resultToken");
+  expect(app.value("id:assert-value-0")).toBe("201");
+});
+
+test("environment manager groups Cookies and applies changes to the selected domain immediately", async () => {
+  const network = server();
+  const route = origin + "/api/projects/demo/cookies";
+  let jar = {
+    enabled: false,
+    captureEnabled: false,
+    revision: 1,
+    domains: ["example.test"],
+    cookies: [
+      {
+        domain: "example.test",
+        key: "session",
+        path: "/",
+        value: "private-root",
+        hostOnly: true,
+      },
+      {
+        domain: "example.test",
+        key: "session",
+        path: "/api",
+        value: "private-api",
+        hostOnly: true,
+      },
+    ],
+  };
+  const calls: any[] = [];
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: {
+      ...network,
+      ["GET " + route + "?environmentId=dev"]: () => ({ body: jar }),
+      ["POST " + route]: (req) => {
+        const op = JSON.parse(req.body!);
+        calls.push(op);
+        jar = { ...jar, revision: jar.revision + 1 };
+        if (op.operation === "configure") jar.enabled = op.enabled;
+        if (op.operation === "add-domain")
+          jar.domains = [...jar.domains, op.domain];
+        if (op.operation === "set")
+          jar.cookies = [
+            ...jar.cookies,
+            {
+              domain: new URL(op.url).hostname,
+              key: "saved",
+              path: "/",
+              value: "private-save",
+              hostOnly: true,
+            },
+          ];
+        if (op.operation === "remove")
+          jar.cookies = jar.cookies.filter(
+            (c) =>
+              c.domain !== op.domain || c.key !== op.key || c.path !== op.path,
+          );
+        if (op.operation === "remove-domain") {
+          jar.domains = jar.domains.filter((domain) => domain !== op.domain);
+          jar.cookies = jar.cookies.filter(
+            (cookie) => cookie.domain !== op.domain,
+          );
+        }
+        return { body: jar };
+      },
+    },
+  });
+  await app.press("id:open-environment-manager");
+  await app.press("label:Cookie 管理器");
+  await app.waitFor("text:session · /api");
+  await app.waitFor("id:cookie-toggle");
+  expect(app.shows("id:cookie-capture-toggle")).toBe(false);
+  expect(app.shows("id:cookie-refresh")).toBe(false);
+  expect(app.shows("id:cookie-clear")).toBe(false);
+  expect(app.shows("text:private-api")).toBe(false);
+  await app.hover("id:cookie-help");
+  await app.waitFor("text:启用后，发送请求时会自动携带管理器中匹配的 Cookie。");
+  expect(app.shows("id:cookie-capture-toggle")).toBe(false);
+  await app.press("label:example.test");
+  await app.waitFor("text:session · /api", { state: "gone" });
+  await app.press("label:example.test");
+  await app.press("label:编辑 Cookie session · /api");
+  expect(app.shows("id:cookie-url")).toBe(false);
+  expect(app.value("id:cookie-line")).toContain("session=private-api; Path=/api");
+  await app.press("id:cookie-cancel-edit");
+  await app.press("label:删除 Cookie session · /api");
+  await chooseConfirmAction(app, "confirm");
+  await app.waitFor("text:session · /api", { state: "gone" });
+  await app.press("id:cookie-toggle");
+  await app.type("id:cookie-domain-input", "other.test");
+  await app.press("id:cookie-add-domain");
+  await app.press("label:向 other.test 添加 Cookie");
+  await app.waitFor("text:newCookie_1");
+  expect(app.shows("id:cookie-url")).toBe(false);
+  expect(app.value("id:cookie-line")).toMatch(/^newCookie_1=value; Path=\/; Expires=/);
+  await app.press("id:cookie-cancel-edit");
+  await app.waitFor("text:newCookie_1", { state: "gone" });
+  expect(calls).toHaveLength(3);
+  await app.press("label:向 other.test 添加 Cookie");
+  await app.clear("id:cookie-line");
+  await app.type("id:cookie-line", "saved=private-save; Path=/");
+  await app.press("id:cookie-set");
+  await app.waitFor("label:编辑 Cookie saved");
+  await app.press("label:删除域名 other.test");
+  await chooseConfirmAction(app, "confirm");
+  await app.waitFor("label:other.test", { state: "gone" });
+  await app.keyboard.press("Escape");
+  await app.waitFor("id:environment-manager", { state: "gone" });
+  expect(jar.enabled).toBe(true);
+  expect(jar.captureEnabled).toBe(false);
+  expect(calls.find(({ operation }) => operation === "set")).toMatchObject({
+    url: "https://other.test/",
+    cookie: "saved=private-save; Path=/",
+  });
+  expect(jar.cookies.map(({ domain, path }) => [domain, path])).toEqual([
+    ["example.test", "/"],
+  ]);
+  expect(
+    calls.map(({ operation, environmentId, expectedRevision }) => [
+      operation,
+      environmentId,
+      expectedRevision,
+    ]),
+  ).toEqual([
+    ["remove", "dev", 1],
+    ["configure", "dev", 2],
+    ["add-domain", "dev", 3],
+    ["set", "dev", 4],
+    ["remove-domain", "dev", 5],
+  ]);
+  expect(app.requests().some((entry) => entry.method === "PUT")).toBe(false);
 });
 
 async function openManualImport(app: Awaited<ReturnType<typeof open>>) {
@@ -212,6 +656,25 @@ async function openProjectExport(app: Awaited<ReturnType<typeof open>>) {
   await app.press("id:page-settings");
   await app.press("id:settings-nav-export");
 }
+test("HTTP empty artwork and shortcuts yield to the response with reduced motion", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1380,
+    height: 912,
+    platform: "windows",
+    reducedMotion: true,
+    network: server(),
+  });
+  const art = "id:http-response-empty-art";
+  await app.waitFor(art);
+  expect(app.layout(art)!.clipped).toBe(false);
+  expect(app.shows("text:Ctrl + Enter")).toBe(true);
+  expect(app.shows("text:Ctrl + S")).toBe(true);
+  await app.press("id:send");
+  await app.waitFor("id:http-response-status >> text:200");
+  expect(app.shows(art)).toBe(false);
+  expect(app.shows("text:Ctrl + Enter")).toBe(false);
+});
+
 test("HTTP sends the untouched draft including quotes, entities and Unicode after changing tabs", async () => {
   const app = await launch();
   await app.waitFor("id:url");
@@ -1792,11 +2255,11 @@ test("hover reveals folder actions and the API creation menu is anchored to the 
   const app = await launch();
   await app.waitFor("id:add-request");
   const addInFolder = "label:在 示例接口 中新建";
-  expect(app.viewStyle(addInFolder)?.effectiveOpacity).toBe(0);
+  expect(app.shows(addInFolder)).toBe(false);
   await app.hover("text:示例接口");
   expect(app.viewStyle(addInFolder)?.effectiveOpacity).toBe(1);
   await app.hover("id:add-request");
-  expect(app.viewStyle(addInFolder)?.effectiveOpacity).toBe(0);
+  expect(app.shows(addInFolder)).toBe(false);
   await app.press("id:add-request");
   await app.waitFor("id:new-request");
   const trigger = app.layout("id:add-request")!;
@@ -6985,6 +7448,9 @@ test("native form drafts retain staged values, part media, definitions and dicti
   await app.hover("id:debug-form-row-0");
   await app.press("id:debug-form-required-0");
   await app.press("id:debug-form-description-library-0");
+  await app.waitFor("id:debug-form-description-library-entry-0");
+  expect(app.shows("id:share-window")).toBe(false);
+  await app.press("id:debug-form-description-library-entry-0");
   await app.type("label:搜索描述", "otherName");
   await app.press("id:share-window >> label:应用描述");
   await app.hover("id:debug-form-value-cell-0");
@@ -7208,6 +7674,227 @@ test("native form name suggests dictionary matches without changing the other fi
   await app.type("id:debug-form-key-1", "manualParameter");
   expect(app.value("id:debug-form-key-1")).toBe("manualParameter");
   expect(app.shows("text:暂无匹配参数")).toBe(true);
+});
+
+test("native form source menus lead each row with a tile washed in the source colour", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: server({ requests: [{ ...request, bodyType: "form-data", form: [] }] }),
+  });
+  await app.waitFor("id:debug-form-key-0");
+  await app.hover("id:debug-form-value-cell-0");
+  await app.press("id:debug-form-dynamic-0");
+  await app.waitFor("id:debug-form-dynamic-menu");
+  // The original's source menu: 57px rows, each led by a 32px tile.
+  for (const [source, color] of [
+    ["variable", "#8353b6"],
+    ["mock", "#2778b8"],
+    ["fixed", "#137e72"],
+    ["function", "#ad4f83"],
+  ]) {
+    const tile = "id:debug-form-dynamic-tile-" + source;
+    expect([app.layout(tile)!.width, app.layout(tile)!.height]).toEqual([32, 32]);
+    expect(app.viewStyle(tile)?.backgroundColor).toBe(color + "1a");
+    expect(app.layout("id:debug-form-dynamic-" + source)!.height).toBe(57);
+  }
+  expect(app.layout("id:debug-form-dynamic-menu")!.height).toBe(236);
+  await app.keyboard.press("Escape");
+  await app.wait(500);
+
+  await app.press("id:debug-form-description-library-0");
+  await app.waitFor("id:debug-form-description-library-entry-0");
+  expect(app.shows("text:从字典库中选取描述")).toBe(true);
+  expect(app.layout("id:debug-form-description-library-entry-0")!.height).toBe(57);
+  expect(app.viewStyle("id:debug-form-description-library-entry-0-tile")?.backgroundColor).toBe("#0e9f761a");
+  await app.keyboard.press("Escape");
+  await app.wait(500);
+  expect(app.shows("id:debug-form-description-library-entry-0")).toBe(false);
+});
+
+test("header and query rows share the form's dynamic-value menu and replace their value whole", async () => {
+  const headerTemplate = "Bearer {{token|upper}}!";
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: {
+      ...server({
+        requests: [
+          {
+            ...request,
+            headers: [
+              { key: "X-Token", value: "abc", enabled: true },
+              {
+                key: "X-Sign",
+                value: "",
+                enabled: true,
+                dynamic: { source: "apipost-header-function", value: headerTemplate, functions: [] },
+              },
+            ],
+            query: [{ key: "page", value: "1", enabled: true }],
+          },
+        ],
+      }),
+      ["POST " + origin + "/api/projects/demo/dynamic-preview"]: {
+        body: { value: "preview-sample" },
+      },
+    },
+  });
+  await app.waitFor("id:url");
+  await app.press("text:/^Header/");
+  await app.waitFor("id:debug-headers-key-0");
+  await app.hover("id:debug-headers-value-cell-0");
+  await app.press("id:debug-headers-dynamic-0");
+  await app.waitFor("id:debug-form-dynamic-menu");
+  expect(app.shows("id:share-window")).toBe(false);
+  for (const source of ["variable", "mock", "fixed", "function"])
+    expect(app.shows("id:debug-form-dynamic-" + source)).toBe(true);
+  await app.press("id:debug-form-dynamic-fixed");
+  await app.waitFor("id:form-fixed-input");
+  // Only a form row's value may hold several dynamic parts.
+  expect(app.shows("label:替换")).toBe(true);
+  expect(app.shows("label:插入")).toBe(false);
+  await app.type("id:form-fixed-input", "header-dynamic");
+  await app.press("label:替换");
+
+  // A stored Apipost function template stays editable under its own group's name.
+  await app.hover("id:debug-headers-value-cell-1");
+  await app.press("id:debug-headers-dynamic-1");
+  await app.waitFor("id:debug-form-dynamic-menu");
+  await app.press("label:编辑 ApiPost Header 函数模板");
+  await app.waitFor("label:应用动态值");
+  expect(app.shows("text:ApiPost Header 函数模板")).toBe(true);
+  await app.keyboard.press("Escape");
+  await app.wait(600);
+
+  // Each group offers the template the runtime accepts for it.
+  await app.press("text:/^Query/");
+  await app.waitFor("id:debug-query-key-0");
+  await app.hover("id:debug-query-value-cell-0");
+  await app.press("id:debug-query-dynamic-0");
+  await app.waitFor("id:debug-form-dynamic-menu");
+  await app.press("id:debug-form-dynamic-function");
+  await app.waitFor("id:form-function-search");
+  await app.press("label:选择自定义函数");
+  await app.waitFor("id:form-function-menu");
+  expect(app.shows("label:使用 ApiPost Query 函数模板")).toBe(true);
+  expect(app.shows("label:使用 ApiPost 表单函数模板")).toBe(false);
+  await app.keyboard.press("Escape");
+  await app.wait(600);
+
+  await app.keyboard.press("mod+s");
+  await app.waitFor("text:已保存到本地");
+  const saved = JSON.parse(
+    app.requests().find((x) => x.method === "PUT")!.body!,
+  ).requests[0];
+  expect(saved.headers).toEqual([
+    {
+      key: "X-Token",
+      value: "abc",
+      enabled: true,
+      dynamic: { source: "fixed", value: "header-dynamic", functions: [] },
+    },
+    {
+      key: "X-Sign",
+      value: "",
+      enabled: true,
+      dynamic: {
+        source: "apipost-header-function",
+        value: headerTemplate,
+        functions: [],
+      },
+    },
+  ]);
+});
+
+// The Windows host judges a popup's room by the display rather than the window, so the popup
+// places itself: a narrow window puts the rows at its right edge.
+async function popupKeepsToTheWindow(height: number, least: number) {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 800,
+    height,
+    platform: "linux",
+    network: server({
+      requests: [
+        {
+          ...request,
+          headers: Array.from({ length: 12 }, (_, i) => ({
+            key: "X-Row-" + i,
+            value: "v" + i,
+            enabled: true,
+          })),
+        },
+      ],
+    }),
+  });
+  await app.waitFor("id:url");
+  await app.press("text:/^Header/");
+  await app.waitFor("id:debug-headers-key-0");
+  // The lowest row that shows whole, and at least which.
+  let low = 0;
+  for (let i = 1; i < 12; i++) {
+    const cell = app.layout("id:debug-headers-value-cell-" + i);
+    if (cell && cell.y + cell.height <= height - 8) low = i;
+  }
+  expect(low).toBeGreaterThanOrEqual(least);
+  // What shows of the popup: its content, its 10px padding and 1px border out from it.
+  const shown = (selector: string) => {
+    const { x, y, width, height: tall } = app.layout(selector)!;
+    return { left: x - 11, top: y - 11, right: x + width + 11, bottom: y + tall + 11 };
+  };
+  for (const index of [0, low]) {
+    await app.hover("id:debug-headers-value-cell-" + index);
+    await app.press("id:debug-headers-dynamic-" + index);
+    await app.waitFor("id:debug-form-dynamic-menu");
+    const trigger = app.layout("id:debug-headers-dynamic-" + index)!,
+      middle = trigger.y + trigger.height / 2,
+      below = height - 8 - trigger.y,
+      above = trigger.y + trigger.height - 8,
+      centred = 2 * Math.min(middle, height - middle) - 16;
+    // How it hangs on the row: centred while the whole panel fits there, otherwise the
+    // longer way round, from the row's top or from its bottom.
+    const hang =
+      centred >= 534 || centred >= Math.max(below, above)
+        ? "centre"
+        : below >= above
+          ? "top"
+          : "bottom";
+    for (const [selector, part] of [
+      ["id:debug-form-dynamic-menu", "menu"],
+      ["id:debug-form-dynamic-details", "panel"],
+    ] as const) {
+      if (part === "panel") {
+        await app.press("id:debug-form-dynamic-fixed");
+        await app.waitFor("id:form-fixed-input");
+      }
+      const frame = shown(selector);
+      // Left of the row, inside the window, and on its row.
+      expect(frame.right).toBeLessThanOrEqual(trigger.x);
+      expect(frame.left).toBeGreaterThanOrEqual(0);
+      expect(frame.top).toBeGreaterThanOrEqual(0);
+      expect(frame.bottom).toBeLessThanOrEqual(height);
+      if (hang === "centre")
+        expect(Math.abs((frame.top + frame.bottom) / 2 - middle)).toBeLessThanOrEqual(1);
+      else if (hang === "top")
+        expect(Math.abs(frame.top - trigger.y)).toBeLessThanOrEqual(1);
+      else expect(frame.bottom).toBeLessThanOrEqual(trigger.y + trigger.height + 1);
+    }
+    // The panel takes the room there is: its buttons stay within reach.
+    const replace = app.layout("label:替换")!;
+    expect(replace.y).toBeGreaterThanOrEqual(10);
+    expect(replace.y + replace.height).toBeLessThanOrEqual(height - 10);
+    await app.keyboard.press("Escape");
+    await app.wait(600);
+  }
+}
+test("the dynamic-value popup keeps to the window from a row near its edges", async () => {
+  await popupKeepsToTheWindow(900, 3);
+});
+test("the dynamic-value popup fits the shortest window", async () => {
+  // The first row alone shows whole there, right above the window's bottom edge.
+  await popupKeepsToTheWindow(540, 0);
 });
 
 test("native form dynamic source and panel animate in both directions", async () => {
@@ -11210,8 +11897,8 @@ test("native Cookie delete requires confirmation and survives reopening", async 
       .texts()
       .some(
         (text) =>
-          text.includes("Cookie明文仅存当前电脑") &&
-          text.includes("分享前请检查"),
+          text.includes("Cookie 明文按项目和环境保存在本机") &&
+          text.includes("分享请求或响应历史前请检查"),
       ),
   ).toBe(true);
   await app.press("label:删除 Cookie review");
@@ -13172,8 +13859,10 @@ test("new folder scripts stay disabled until the editor explicitly enables that 
   await app.waitFor("label:参数作用范围");
   await app.press("label:参数作用范围");
   await app.press("text:示例接口");
-  expect(app.value("label:前置脚本")).toBe("");
-  await app.type("label:前置脚本", folderScript);
+  await app.press("id:global-parameter-beforeScript");
+  expect(app.value("label:预执行操作")).toBe("");
+  await app.type("label:预执行操作", folderScript);
+  await app.press("id:global-parameter-auth");
   await app.press("label:共享认证");
   expect(saves()).toHaveLength(0);
   await app.press("text:保存配置");
@@ -13191,6 +13880,7 @@ test("new folder scripts stay disabled until the editor explicitly enables that 
     token: "project-fixture",
   });
 
+  await app.press("id:global-parameter-beforeScript");
   await app.press("label:共享前后置脚本");
   await app.press("text:保存配置");
   await app.waitUntil(() => saves().length === 2);

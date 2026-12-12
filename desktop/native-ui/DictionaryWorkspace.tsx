@@ -1,3 +1,4 @@
+import { reduceAppMotion } from "./Motion";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
@@ -23,6 +24,7 @@ import {
   matchesDictionarySearch,
 } from "../../src/shared/dictionary-parameter-model.js";
 import {
+  Check,
   Button,
   Choice,
   DropdownItem,
@@ -35,7 +37,6 @@ import {
   points,
   row,
 } from "./controls";
-import { ShareCheck } from "./SharePicker";
 import { ShareWindow } from "./ShareWindow";
 import { DictionaryEntry } from "./DictionaryEntry";
 import { DatabaseConnection, DatabaseManager } from "./Database";
@@ -760,6 +761,7 @@ export function DictionaryWorkspace(p: {
     );
   }
   function welcome() {
+    const accent = (id: string) => id === "database" ? colors().mint : id === "model" ? colors().amberInk : colors().link;
     const actions = [
       ["dictionary", "数据字典管理", "dictionary", () => focusResource("dictionary")],
       ["model", "新建数据模型", "model", () => w.act(() => openModel())],
@@ -768,7 +770,7 @@ export function DictionaryWorkspace(p: {
     return (
       <View testID="dictionary-welcome" style={{
         ...row, flex: 1, flexWrap: "wrap", alignContent: "center",
-        justifyContent: "center", gap: 18, padding: inset(),
+        justifyContent: "center", gap: 18, padding: inset(), backgroundColor: colors().subtle,
       }}>
         <Each of={actions} key={(action) => action[0]}>
           {(action) => (
@@ -777,13 +779,19 @@ export function DictionaryWorkspace(p: {
               outline onPress={action()[3]}
               style={{
                 flexDirection: "column", gap: 16, width: 160, height: small() ? 104 : 160,
-                backgroundColor: colors().panel, borderColor: colors().line,
+                backgroundColor: colors().surface, borderColor: colors().line,
+                borderRadius: 16, boxShadow: colors().chromeShadow,
+              }}
+              hoverStyle={{
+                borderColor: accent(action()[0]) + "77", backgroundColor: colors().surface,
+                boxShadow: colors().cardShadow,
+                transform: reduceAppMotion() ? undefined : [{ translateY: -3 }],
               }}>
               <View style={{
-                width: 34, height: 34, alignItems: "center", justifyContent: "center",
-                borderRadius: cornerRadius, backgroundColor: colors().soft,
+                width: 44, height: 44, alignItems: "center", justifyContent: "center",
+                borderRadius: 14, backgroundColor: accent(action()[0]) + "18",
               }}>
-                <Glyph name={action()[2]} size={18} color={colors().blue} />
+                <Glyph name={action()[2]} variant="solid-tint" size={25} color={accent(action()[0])} />
               </View>
               <Label bold>{action()[1]}</Label>
             </Button>
@@ -1365,10 +1373,11 @@ export function DictionaryWorkspace(p: {
                           borderRadius: cornerRadius,
                         }}
                       >
-                        <ShareCheck
+                        <Check
+                          layout="cell"
                           label={"导入 " + v().entry.key}
-                          on={checked().includes(v().entry.id)}
-                          change={() =>
+                          checked={checked().includes(v().entry.id)}
+                          onChange={() =>
                             checked.set(
                               checked().includes(v().entry.id)
                                 ? checked().filter((id) => id !== v().entry.id)
@@ -1492,15 +1501,16 @@ export function DictionaryWorkspace(p: {
                           change={requestQuery.set}
                         />
                         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-                          <ShareCheck
+                          <Check
+                            layout="cell"
                             label="全选搜索结果"
                             disabled={!matchingRequests().length}
-                            on={
+                            checked={
                               matchingRequests().length > 0 &&
                               matchedSelectionCount() === matchingRequests().length
                             }
-                            mixed={matchedSelectionCount() > 0 && matchedSelectionCount() < matchingRequests().length}
-                            change={() => {
+                            indeterminate={matchedSelectionCount() > 0 && matchedSelectionCount() < matchingRequests().length}
+                            onChange={() => {
                               const visibleIds = matchingRequests().map((request) => request.id);
                               const selected = new Set(sourceRequestIds());
                               const clear = visibleIds.every((id) => selected.has(id));
@@ -1526,10 +1536,11 @@ export function DictionaryWorkspace(p: {
                         <Each of={matchingRequests()} key={(request) => request.id}>
                           {(request) => (
                             <View style={{ ...row, gap: 8, paddingVertical: 4, borderBottomWidth: 1, borderColor: colors().line }}>
-                              <ShareCheck
+                              <Check
+                                layout="cell"
                                 label={"选择接口 " + request().name}
-                                on={sourceRequestIds().includes(request().id)}
-                                change={() => {
+                                checked={sourceRequestIds().includes(request().id)}
+                                onChange={() => {
                                   const id = request().id;
                                   sourceRequestIds.set(sourceRequestIds().includes(id)
                                     ? sourceRequestIds().filter((item) => item !== id)

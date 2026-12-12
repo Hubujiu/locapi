@@ -11,7 +11,11 @@ export function DatabaseOperationDialog(p: {
   phase: Phase;
   index: number;
   connections: RecordData[];
-  draft?: { rows: () => RecordData[]; change: (rows: RecordData[]) => void };
+  draft?: {
+    rows: () => RecordData[];
+    change: (rows: RecordData[]) => void;
+    editable?: () => boolean;
+  };
   close: () => void;
 }) {
   const w = p.w,
@@ -34,10 +38,12 @@ export function DatabaseOperationDialog(p: {
       const rows: RecordData[] = source();
       if (
         w.project()?.id !== project ||
-        (!p.draft && (w.selected() !== id ||
-          w.mode() !== "调试" ||
-          w.pane() !== "apis" ||
-          w.parameter() !== p.phase)) ||
+        p.draft?.editable?.() === false ||
+        (!p.draft &&
+          (w.selected() !== id ||
+            w.mode() !== "调试" ||
+            w.pane() !== "apis" ||
+            w.parameter() !== p.phase)) ||
         (original && rows[p.index] !== original)
       )
         throw Error("操作已改变，请重新打开编辑器");
@@ -74,6 +80,7 @@ export function DatabaseOperationDialog(p: {
       height={Math.min(640, windowSize().height - 24)}
       framed
       form
+      stacked={!!p.draft}
       action={original ? "保存查询" : "添加查询"}
       close={p.close}
       submit={apply}
@@ -103,7 +110,7 @@ export function DatabaseOperationDialog(p: {
           language="sql"
           value={sql()}
           change={sql.set}
-          style={{ height: 85, }}
+          style={{ height: 85 }}
         />
         <Label>绑定参数JSON数组</Label>
         <CodeField

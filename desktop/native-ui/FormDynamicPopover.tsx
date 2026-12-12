@@ -1,11 +1,20 @@
 import { CodeField } from "./CodeEditor";
-import { Scroll, View, cleanup, signal, windowSize } from "nsh";
+import {
+  Scroll,
+  View,
+  cleanup,
+  signal,
+  windowSize,
+  type Bounds,
+  type ViewRef,
+} from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
   isFakerRule,
   parseDynamicEdits,
 } from "../../src/shared/dynamic-value-model.js";
 import { formFileRepresentation } from "../../src/shared/form-field-types.js";
+import { isApipostFunctionSource } from "../../src/shared/apipost-function-template.js";
 import {
   clearFormDynamic,
   formTemplateSource,
@@ -15,11 +24,16 @@ import {
   Button,
   DropdownPopover,
   Field,
-  Glyph,
   Label,
   colors,
+  dropdownGap,
   row,
 } from "./controls";
+import {
+  SourceMenuRowContent,
+  sourceMenuRowHeight,
+  sourceMenuRowStyle,
+} from "./DebugFormOptions";
 import { dynamicFields } from "./plan-http-form";
 import { FormDynamicChooser } from "./FormDynamicChooser";
 import {
@@ -64,11 +78,22 @@ const sources = [
     color: "#ad4f83",
   },
 ];
-const template = "apipost-form-function";
-const sourceHeight = 51;
-const sourceGap = 2;
-const sourceTitleLeft = 49;
+const templateNames: Record<string, string> = {
+  "apipost-function": "ApiPost Query 函数模板",
+  "apipost-header-function": "ApiPost Header 函数模板",
+  "apipost-form-function": "ApiPost 表单函数模板",
+};
+const sourceHeight = sourceMenuRowHeight;
+const sourceGap = 0;
+// The detail title takes the x of the source titles inside the popup: row inset, tile and gap.
+const sourceTitleLeft = 67;
 const headerHeight = 34;
+const popupPadding = 10;
+// What the popup adds around its content, both ways: its padding and its 1px border.
+const popupFrame = 2 * (popupPadding + 1);
+const popupMaxHeight = 512;
+// The margin a placed overlay keeps from the window's edges (`setSnapToWindowMargin`).
+const windowEdge = 8;
 const liftDuration = 175;
 const resizeDuration = 195;
 const revealDuration = 145;
@@ -85,6 +110,11 @@ export function FormDynamicPopover(p: {
   w: Workspace;
   index: number;
   entry: RecordData;
+  id?: string;
+  // The Apipost function template its parameter group takes; none where the runtime rejects them.
+  template?: string;
+  // Only a form row's value may hold several dynamic parts; any other row's is replaced whole.
+  insert?: boolean;
   range: () => { start: number; end: number } | undefined;
   openChange: (open: boolean) => void;
   apply: (initial: RecordData, next: RecordData) => void;
@@ -98,7 +128,14 @@ export function FormDynamicPopover(p: {
     stages = signal<FormTransform[]>([]),
     text = signal(""),
     functionName = signal(""),
-    overlay = signal<"" | "stages" | "functions">("");
+    overlay = signal<"" | "stages" | "functions">(""),
+    side = signal<"left" | "right">("right"),
+    valign = signal<"start" | "center" | "end">("center"),
+    room = signal<Bounds["size"] | undefined>(undefined);
+  // The trigger's view: where it sits in the window decides where the popup goes.
+  let anchor: ViewRef | undefined;
+  let opening = false;
+  let gone = false;
   const fields = signal(dynamicFields());
   const set = (patch: Partial<ReturnType<typeof fields>>) => {
     error.set("");
@@ -113,12 +150,70 @@ export function FormDynamicPopover(p: {
   let transitionTimer: ReturnType<typeof setTimeout> | undefined;
   let transitionFrame: number | undefined;
   const active = () => sources.find((source) => source.value === page());
+  const templatePage = () => isApipostFunctionSource(page());
+  const templateName = () => templateNames[page()] || "ApiPost 函数模板";
   const titleAtTop = () => phase() === "lift" || phase() === "lifted";
   const movingMenu = () => titleAtTop() || phase() === "lower";
   const resizing = () => phase() === "expand" || phase() === "collapse";
   const bodyHidden = () => resizing() || phase() === "fade";
+  // The height and the width the window has for the popup on the side it was given.
   const detailHeight = () =>
-    Math.min(512, Math.max(headerHeight, windowSize().height - 40));
+    Math.min(
+      popupMaxHeight,
+      Math.max(headerHeight, room()?.height ?? windowSize().height - 40),
+    );
+  const popupWidth = () =>
+    room()?.width ?? Math.min(360, windowSize().width - 24);
+  // The function template's code field scrolls where the panel is too short to show it whole:
+  // what is left under the header, the two gaps and the buttons.
+  const templateScroll = () =>
+    Math.max(
+      66,
+      Math.min(
+        320,
+        windowSize().height * 0.52,
+        (room()?.height ?? windowSize().height - 40) - headerHeight - 16 - 33,
+      ),
+    );
+  // The Windows host measures an overlay's room against the display rather than the window, so
+  // one that would cross the window's edge is cut off there instead of flipping or sliding.
+  // This popup is placed from the trigger's own frame instead: the side that has room for it,
+  // and centred on the row, hung from its top or from its bottom by where the row is; the panel
+  // takes no more height than that leaves.
+  function place(frame: Bounds) {
+    const win = windowSize(),
+      wanted = Math.min(360, win.width - 24),
+      toRight = win.width - windowEdge - (frame.origin.x + frame.size.width + dropdownGap),
+      toLeft = frame.origin.x - dropdownGap - windowEdge,
+      right = toRight >= wanted || (toLeft < wanted && toRight >= toLeft),
+      middle = frame.origin.y + frame.size.height / 2,
+      below = win.height - windowEdge - frame.origin.y,
+      above = frame.origin.y + frame.size.height - windowEdge,
+      centred = 2 * Math.min(middle, win.height - middle) - 2 * windowEdge,
+      whole = popupMaxHeight + popupFrame,
+      around = Math.max(below, above);
+    // Centred while the whole panel fits there; otherwise the longer way round, and where even
+    // that comes up short, wherever there is the most room.
+    let alignment: "start" | "center" | "end" = "center",
+      height = centred;
+    if (centred < whole && (around >= whole || around > centred)) {
+      alignment = below >= above ? "start" : "end";
+      height = below >= above ? below : above;
+    }
+    if (side() !== (right ? "right" : "left")) side.set(right ? "right" : "left");
+    if (valign() !== alignment) valign.set(alignment);
+    const width = Math.max(240, Math.min(wanted, right ? toRight : toLeft)),
+      kept = Math.max(headerHeight, height - popupFrame),
+      had = room();
+    if (!had || had.width !== width || had.height !== kept)
+      room.set({ width, height: kept });
+  }
+  function placeAgain() {
+    void anchor?.measure().then((frame) => {
+      if (frame && open())
+        place({ origin: frame.pagePosition, size: frame.bounds.size });
+    });
+  }
   const sourceChrome = () => ({
     opacity: titleAtTop() ? 0 : 1,
     transitionProperty: reduceAppMotion() ? "none" : "opacity",
@@ -147,7 +242,6 @@ export function FormDynamicPopover(p: {
       (fields().source !== "faker" || isFakerRule(fields().value))
     );
   };
-  const popupWidth = () => Math.min(362, windowSize().width - 24);
   function stopTransition() {
     if (transitionTimer !== undefined) clearTimeout(transitionTimer);
     if (transitionFrame !== undefined) cancelAnimationFrame(transitionFrame);
@@ -156,7 +250,10 @@ export function FormDynamicPopover(p: {
     animatedHeight.set(undefined);
     phase.set("idle");
   }
-  cleanup(stopTransition);
+  cleanup(() => {
+    gone = true;
+    stopTransition();
+  });
   function resizePanel(
     direction: "expand" | "collapse",
     from: number,
@@ -224,23 +321,39 @@ export function FormDynamicPopover(p: {
   }
   function changeOpen(value: boolean) {
     stopTransition();
-    if (value) {
-      skipExit.set(false);
-      initial = p.entry;
-      insertionRange = p.range();
-      if (formFileRepresentation(initial)) {
-        p.w.say("文件参数不能配置动态文本值");
-        return;
-      }
-      page.set("");
-      error.set("");
+    if (!value) {
+      opening = false;
+      open.set(false);
+      p.openChange(false);
+      return;
     }
-    open.set(value);
-    p.openChange(value);
+    // A second press before it showed closes it again.
+    if (opening) {
+      opening = false;
+      return;
+    }
+    skipExit.set(false);
+    initial = p.entry;
+    insertionRange = p.range();
+    if (formFileRepresentation(initial)) {
+      p.w.say("文件参数不能配置动态文本值");
+      return;
+    }
+    page.set("");
+    error.set("");
+    // It shows once the trigger's frame is read, on the side it then stays.
+    opening = true;
+    void (anchor?.measure() ?? Promise.resolve(null)).then((frame) => {
+      opening = false;
+      if (gone) return;
+      if (frame) place({ origin: frame.pagePosition, size: frame.bounds.size });
+      open.set(true);
+      p.openChange(true);
+    });
   }
   function enter(source: string) {
     if (phase() !== "idle") return;
-    const animate = !page() && source !== template && !reduceAppMotion();
+    const animate = !page() && !isApipostFunctionSource(source) && !reduceAppMotion();
     const kind = source === "function" ? "fixed" : source;
     const previous =
       initial.dynamic?.source === kind ||
@@ -298,11 +411,11 @@ export function FormDynamicPopover(p: {
           functions:
             page() === "function"
               ? functionName()
-              : page() === template
+              : templatePage()
                 ? fields().functions
                 : "",
           formTransforms:
-            page() === "function" || page() === template ? [] : stages(),
+            page() === "function" || templatePage() ? [] : stages(),
         },
         initial.dynamic?.source === formTemplateSource
           ? undefined
@@ -395,15 +508,11 @@ export function FormDynamicPopover(p: {
               <If
                 when={page() === "function"}
                 else={
-                  <Scroll
-                    style={{
-                      maxHeight: Math.min(320, windowSize().height * 0.52),
-                    }}
-                  >
+                  <Scroll style={{ maxHeight: templateScroll() }}>
                     <View style={{ gap: 7 }}>
-                      <Label size={12}>ApiPost 表单函数模板</Label>
+                      <Label size={12}>{templateName()}</Label>
                       <CodeField
-                        label="ApiPost 表单函数模板"
+                        label={templateName()}
                         value={fields().value}
                         change={(value) => set({ value })}
                         language="javascript"
@@ -421,7 +530,11 @@ export function FormDynamicPopover(p: {
                     input={text()}
                     change={text.set}
                     manage={() => showOverlay("functions")}
-                    legacy={() => enter(template)}
+                    legacy={
+                      p.template
+                        ? { name: templateNames[p.template], run: () => enter(p.template!) }
+                        : undefined
+                    }
                   >
                     {preview()}
                   </FormFunctionPicker>
@@ -483,7 +596,7 @@ export function FormDynamicPopover(p: {
         )}
       </If>
       <If
-        when={page() !== template}
+        when={!templatePage()}
         else={
           <View style={{ ...row, justifyContent: "flex-end", gap: 6 }}>
             <Button label="取消" onPress={() => changeOpen(false)} />
@@ -507,13 +620,17 @@ export function FormDynamicPopover(p: {
               style={{ flex: 1, height: 28 }}
               onPress={() => apply("replace")}
             />
-            <Button
-              label="插入"
-              outline
-              disabled={!canApply()}
-              style={{ flex: 1, height: 28 }}
-              onPress={() => apply("insert")}
-            />
+            <If when={p.insert !== false}>
+              {() => (
+                <Button
+                  label="插入"
+                  outline
+                  disabled={!canApply()}
+                  style={{ flex: 1, height: 28 }}
+                  onPress={() => apply("insert")}
+                />
+              )}
+            </If>
           </View>
         )}
       </If>
@@ -526,12 +643,25 @@ export function FormDynamicPopover(p: {
         open={open()}
         exitMotion={!skipExit()}
         onOpenChange={(event) => changeOpen(event.open)}
-        placement="right"
-        align="center"
-        popupStyle={{ width: popupWidth(), padding: 10 }}
+        placement={side()}
+        align={valign()}
+        // It follows the trigger: place it again once a scroll or a resize took it out of the window.
+        onPosition={(e) => {
+          const win = windowSize();
+          if (
+            open() &&
+            (e.bounds.origin.x < 0 ||
+              e.bounds.origin.y < 0 ||
+              e.bounds.origin.x + e.bounds.size.width > win.width ||
+              e.bounds.origin.y + e.bounds.size.height > win.height)
+          )
+            placeAgain();
+        }}
+        popupStyle={{ width: popupWidth(), padding: popupPadding }}
         trigger={
           <Button
-            id={"debug-form-dynamic-" + p.index}
+            id={p.id || "debug-form-dynamic-" + p.index}
+            bind={(view) => (anchor = view)}
             title={
               p.entry.dynamic || formFileRepresentation(p.entry)
                 ? "编辑动态值 " + (p.entry.key || p.index + 1)
@@ -557,6 +687,7 @@ export function FormDynamicPopover(p: {
               }}
               style={{
                 gap: sourceGap,
+                paddingVertical: 4,
                 pointerEvents: movingMenu() ? "none" : "auto",
               }}
             >
@@ -594,40 +725,17 @@ export function FormDynamicPopover(p: {
                             ? { backgroundColor: "transparent" }
                             : undefined
                         }
-                        style={{
-                          width: "100%",
-                          height: sourceHeight,
-                          paddingHorizontal: 10,
-                          gap: 9,
-                          justifyContent: "flex-start",
-                        }}
+                        style={sourceMenuRowStyle}
                         onPress={() => enter(source().value)}
                       >
-                        <View style={sourceChrome()}>
-                          <Glyph
-                            name={source().icon}
-                            variant="solid-tint"
-                            color={source().color}
-                            size={22}
-                          />
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                          <Label>{source().label}</Label>
-                          <Label
-                            size={11}
-                            color={colors().muted}
-                            style={sourceChrome()}
-                          >
-                            {source().hint}
-                          </Label>
-                        </View>
-                        <View style={sourceChrome()}>
-                          <Glyph
-                            name="chevron-right"
-                            size={12}
-                            color={colors().muted}
-                          />
-                        </View>
+                        <SourceMenuRowContent
+                          icon={source().icon}
+                          color={source().color}
+                          title={source().label}
+                          hint={source().hint}
+                          chrome={sourceChrome()}
+                          tileID={"debug-form-dynamic-tile-" + source().value}
+                        />
                       </Button>
                     </View>
                   );
@@ -636,12 +744,12 @@ export function FormDynamicPopover(p: {
               <If when={!!initial?.dynamic}>
                 {() => (
                   <View style={{ ...sourceChrome(), gap: sourceGap }}>
-                    <If when={initial?.dynamic?.source === template}>
+                    <If when={isApipostFunctionSource(initial?.dynamic?.source)}>
                       {() => (
                         <Button
-                          label="编辑 ApiPost 函数模板"
+                          label={"编辑 " + templateNames[initial.dynamic.source]}
                           tabStop={!movingMenu()}
-                          onPress={() => enter(template)}
+                          onPress={() => enter(initial.dynamic.source)}
                         />
                       )}
                     </If>
@@ -661,10 +769,9 @@ export function FormDynamicPopover(p: {
               testID="debug-form-dynamic-details"
               style={{
                 gap: 8,
-                height:
-                  page() !== template
-                    ? (animatedHeight() ?? detailHeight())
-                    : undefined,
+                height: templatePage()
+                  ? undefined
+                  : (animatedHeight() ?? detailHeight()),
               }}
             >
               <View style={{ ...row, height: headerHeight, flexShrink: 0 }}>
@@ -679,7 +786,7 @@ export function FormDynamicPopover(p: {
                   onPress={returnToSources}
                 />
                 <Label bold style={{ flex: 1 }}>
-                  {active()?.label || "ApiPost 表单函数模板"}
+                  {active()?.label || templateName()}
                 </Label>
                 <Button
                   title="关闭"
@@ -691,7 +798,7 @@ export function FormDynamicPopover(p: {
                 testID="debug-form-dynamic-content"
                 accessibilityElementsHidden={bodyHidden()}
                 style={{
-                  flex: page() === template ? undefined : 1,
+                  flex: templatePage() ? undefined : 1,
                   minHeight: 0,
                   gap: 8,
                   opacity: bodyHidden() ? 0 : 1,

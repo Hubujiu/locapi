@@ -128,6 +128,7 @@ export function SidePanel(p: {
         style={{
           ...row,
           height: 48,
+          backgroundImage: colors().headerFill,
           flexShrink: 0,
           paddingHorizontal: 12,
           gap: 8,
@@ -152,6 +153,7 @@ export function SidePanel(p: {
               flexShrink: 0,
               paddingHorizontal: 12,
               height: 48,
+              backgroundColor: colors().subtle,
               borderTopWidth: 1,
               borderColor: colors().line,
             }}
@@ -226,7 +228,7 @@ export function SidePanel(p: {
         height: p.frame?.size.height,
         width: width(),
         backgroundColor: colors().surface,
-        borderRadius: cornerRadius,
+        borderRadius: cornerRadius + 6,
         borderWidth: 1,
         borderColor: colors().edge,
         overflow: "hidden",

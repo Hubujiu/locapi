@@ -18,24 +18,24 @@ export function setAppMotionMode(value: unknown) {
 export const reduceAppMotion = () => motionOff() || systemReduceMotion();
 
 export const SPRING_SNAPPY: MotionSpring = {
-  stiffness: 420,
-  damping: 28,
+  stiffness: 485,
+  damping: 37,
   mass: 1,
 };
 export const SPRING_SMOOTH: MotionSpring = {
-  stiffness: 290,
-  damping: 25,
+  stiffness: 350,
+  damping: 35,
   mass: 1,
 };
 export const SPRING_BOUNCY: MotionSpring = {
-  stiffness: 320,
-  damping: 21,
+  stiffness: 376,
+  damping: 28,
   mass: 1,
 };
 
-export const SPRING_SNAPPY_CSS = "spring(420, 28)" as const;
-export const SPRING_SMOOTH_CSS = "spring(290, 25)" as const;
-export const SPRING_BOUNCY_CSS = "spring(320, 21)" as const;
+export const pressSpring = "spring(485, 37)" as const;
+export const toggleSpring = "spring(490, 30)" as const;
+export const easeOut = "cubic-bezier(0.2, 0.85, 0.25, 1)" as const;
 
 /**
  * Wraps a pane or section so every switch enters with a smooth physical spring
@@ -73,11 +73,11 @@ export function SpringStage(p: {
     if (nextKey === lastKey) return;
     lastKey = nextKey;
     const dir = p.direction ? p.direction() : 1;
-    const dist = (p.distance ?? 14) * (dir === 0 ? 0.65 : dir);
-    const startScale = p.scale ?? 0.985;
+    const dist = (p.distance ?? 10) * (dir === 0 ? 0.65 : dir);
+    const startScale = p.scale ?? 0.995;
     const axis = p.axis || "y";
     motion.stop();
-    motion.opacity.set(0.08);
+    motion.opacity.set(0.35);
     motion.scale.set(startScale);
     if (axis === "x") {
       motion.translateX.set(dist);
@@ -88,7 +88,7 @@ export function SpringStage(p: {
     }
     void motion.play({
       keyframes: {
-        opacity: [0.08, 1],
+        opacity: [0.35, 1],
         scale: [startScale, 1],
         translateX: [axis === "x" ? dist : 0, 0],
         translateY: [axis === "y" ? dist : 0, 0],
@@ -136,8 +136,8 @@ export function OriginSpringSurface(p: {
       </View>
     );
   }
-  const fromScale = p.fromScale ?? 0.91;
-  const offsetY = p.offsetY ?? 8;
+  const fromScale = p.fromScale ?? 0.95;
+  const offsetY = p.offsetY ?? 6;
   const offsetX = p.offsetX ?? 0;
   const motion = createMotion(
     reduceAppMotion()

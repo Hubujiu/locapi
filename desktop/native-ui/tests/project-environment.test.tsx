@@ -1,5 +1,31 @@
 import { expect, open, test } from "nsh/test";
 
+test("project settings use the shared variable table and preserve JSON values when switching editors", async () => {
+  const app = await open("./project-environment-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+  });
+  await app.press("label:编辑全局变量");
+  await app.waitFor("id:variable-table");
+  await app.type("id:variable-search", "key00");
+  await app.clear("id:environment-variable-name-0");
+  await app.type("id:environment-variable-name-0", "renamed");
+  expect(app.value("id:environment-variable-name-0")).toBe("renamed");
+  await app.press("label:JSON 编辑");
+  await app.waitFor("id:environment-variables");
+  expect(JSON.parse(app.value("id:environment-variables")!)).toMatchObject({
+    renamed: 0,
+    key01: 1,
+  });
+  await app.press("label:表格编辑");
+  await app.waitFor("id:variable-table");
+  await app.press("id:project-form-submit");
+  await app.waitFor("id:project-form", { state: "gone" });
+  await app.press("label:编辑全局变量");
+  expect(app.value("id:environment-variable-name-0")).toBe("renamed");
+});
+
 test("variable definition paging retains unsaved JSON and description cells", async () => {
   const app = await open("./project-environment-fixture.tsx", {
     width: 1188,

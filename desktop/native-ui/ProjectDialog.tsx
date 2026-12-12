@@ -200,6 +200,7 @@ export function ProjectDialog(p: {
             height: p.fileReview ? 69 : (p.footerHeight ?? 52),
             paddingBottom: p.fileReview ? 6 : 0,
             paddingHorizontal: p.fileReview ? inset() : (p.padding ?? 16),
+            backgroundColor: p.fileReview ? undefined : colors().subtle,
             borderTopWidth: p.fileReview ? 0 : 1,
             borderColor: colors().line,
           }}

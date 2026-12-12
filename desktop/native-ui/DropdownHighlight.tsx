@@ -18,7 +18,7 @@ export const dropdownRowGap = 3;
 const highlightOpacity = (visible: boolean) => ({
   opacity: visible ? 1 : 0,
   transitionProperty: reduceAppMotion() ? "none" : "opacity",
-  transitionDuration: 100,
+  transitionDuration: reduceAppMotion() ? 0 : 100,
 });
 
 function createHighlightPosition() {
@@ -150,7 +150,7 @@ export function DropdownHighlightList(p: {
                 transform: [{ translateY: position.top }],
                 ...highlightOpacity(visible()),
                 pointerEvents: "none",
-                borderRadius: cornerRadius - 1,
+                borderRadius: cornerRadius + 1,
                 backgroundColor: p.color,
               }}
             />
@@ -226,7 +226,7 @@ export function SelectHighlightSlice(p: {
         transform: [{ translateY: translate() }],
         ...highlightOpacity(p.highlight.visible()),
         pointerEvents: "none",
-        borderRadius: cornerRadius - 1,
+        borderRadius: cornerRadius + 1,
         backgroundColor: p.color,
       }}
     />

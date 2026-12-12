@@ -1,5 +1,8 @@
 import { randomUUID as id } from "node:crypto";
-import { validateSystemHeaders } from "./shared/global-parameters.js";
+import {
+  validateGlobalQueryAddEqual,
+  validateSystemHeaders,
+} from "./shared/global-parameters.js";
 import { validateProjectWaits } from "./shared/project-operations.js";
 import { validateGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
 import { validateCookieObjectRequest } from "./openapi-cookie-objects.mjs";
@@ -114,6 +117,8 @@ export function normalizeRequest(r = {}) {
       throw Error(key + " 必须是对象数组");
   }
   validateHTTPPreWaitDefinition(r);
+  for (const row of r.query || [])
+    validateGlobalQueryAddEqual(row.queryAddEqual);
   validateProjectWaits(r.before);
   validateProjectWaits(r.after);
   validateQueryArrayRequest(r);

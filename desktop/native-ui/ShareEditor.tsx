@@ -10,6 +10,7 @@ import {
   readDocumentShares,
 } from "../../src/shared/document-share-model.js";
 import {
+  Check,
   Button,
   Choice,
   DropdownArrow,
@@ -22,7 +23,7 @@ import {
   row,
 } from "./controls";
 import { ShareWindow } from "./ShareWindow";
-import { ShareCheck, SharePicker } from "./SharePicker";
+import { SharePicker } from "./SharePicker";
 import { exportDocs, saveShare, shareAddress, visitShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -563,11 +564,12 @@ export function ShareEditor(p: {
                       >
                         {(a) => (
                           <View style={row}>
-                            <ShareCheck
+                            <Check
+                              layout="cell"
                               label={a().label || a().key}
-                              on={current().attributes.includes(a().key)}
+                              checked={current().attributes.includes(a().key)}
                               disabled={busy()}
-                              change={() =>
+                              onChange={() =>
                                 commitChange({
                                   attributes: current().attributes.includes(
                                     a().key,

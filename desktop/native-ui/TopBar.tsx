@@ -216,7 +216,7 @@ export function TopBar(p: {
         <Image src={locapi} style={{ width: 28, height: 28, flexShrink: 0 }} />
         <If when={!compact()}>
           {() => (
-            <Label size={15} bold color={colors().text}>
+            <Label size={17} bold color={colors().text} style={{ letterSpacing: -0.4 }}>
               Locapi
             </Label>
           )}
@@ -230,12 +230,12 @@ export function TopBar(p: {
                 borderRadius: cornerRadius,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: colors().soft,
+                backgroundColor: colors().chromeSurface,
                 borderWidth: 1,
-                borderColor: colors().blue + "28",
+                borderColor: colors().chromeBorder,
               }}
             >
-              <Label color={colors().blue} size={11} bold>
+              <Label color={colors().link} size={11} bold>
                 {caption("单机版")}
               </Label>
             </View>
@@ -263,7 +263,7 @@ export function TopBar(p: {
             ...(compact() ? { flex: 1 } : {}),
             paddingHorizontal: 3,
             gap: compact() ? 2 : 3,
-            borderRadius: cornerRadius,
+            borderRadius: cornerRadius + 4,
             backgroundColor: colors().chromeSurface,
             borderWidth: 1,
             borderColor: colors().chromeBorder,
@@ -518,7 +518,7 @@ export function TopBar(p: {
             height: capsuleHeight(),
             paddingHorizontal: 3,
             gap: 2,
-            borderRadius: cornerRadius,
+            borderRadius: cornerRadius + 4,
             backgroundColor: colors().chromeSurface,
             borderWidth: 1,
             borderColor: colors().chromeBorder,

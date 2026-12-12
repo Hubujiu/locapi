@@ -255,6 +255,12 @@ export const english = {
   生成响应示例: "Generate response example",
   参数值: "Value",
   暂无数据: "No data",
+  "新建分享后，可在这里管理文档链接和访问权限。":
+    "Create a share to manage document links and access here.",
+  "发送请求后，可在这里查看发送记录。":
+    "Your request history will appear here after you send a request.",
+  "保存接口后，可在这里查看最近的版本。":
+    "Save a request to see its recent versions here.",
   暂无示例: "No example",
   操作: "Actions",
   说明: "Description",
@@ -1038,6 +1044,10 @@ export const english = {
   "参数字典 · 插入 JSON 字段": "Parameter dictionary · insert JSON field",
   "打开 GraphQL 调试": "Open GraphQL debugger",
   Cookie管理器: "Cookie manager",
+  "继承的全局 Query 参数值为空时添加等号":
+    "Append an equals sign to inherited global query parameters with empty values",
+  "启用后，发送请求时会自动携带管理器中匹配的 Cookie。":
+    "When enabled, matching cookies from the manager are sent with requests.",
   "按项目与环境隔离，默认关闭":
     "Scoped to project and environment. Off by default.",
   "参数表 Cookie 编码": "Cookie encoding in the parameter table",

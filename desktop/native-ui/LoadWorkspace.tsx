@@ -92,20 +92,20 @@ function Metrics(p: { title: string; values: Metric[] }) {
           flexWrap: "wrap",
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: cornerRadius,
-          backgroundColor: colors().bg,
+          borderRadius: cornerRadius + 4,
+          backgroundImage: colors().headerFill,
         }}
       >
         <Each of={p.values} key={(entry) => entry[0]}>
           {(entry) => (
             <View
               testID={"load-metric-" + entry()[0]}
-              style={{ flexGrow: 1, minWidth: 100, padding: 8, gap: 8 }}
+              style={{ flexGrow: 1, minWidth: 100, padding: 11, gap: 4 }}
             >
               <Label size={12} wrap color={colors().muted}>
                 {caption(entry()[0])}
               </Label>
-              <Label size={13} tabular>
+              <Label size={16} tabular bold color={colors().link}>
                 {entry()[1]}
               </Label>
             </View>

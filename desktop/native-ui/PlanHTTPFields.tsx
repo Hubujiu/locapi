@@ -7,9 +7,8 @@ import { Picker, View, cleanup, signal, windowSize, type JSX } from "nsh";
 import type { EditorRef } from "nsh/base";
 import { CodeField } from "./CodeEditor";
 import { scriptDialectNotice } from "../../src/shared/script-dialect-model.js";
-import { Button, Choice, Field, Label, colors, options, row } from "./controls";
-import { AuthScope } from "./ProjectParameters";
-import { ShareCheck } from "./SharePicker";
+import { Check, Button, Choice, Field, Label, colors, options, row } from "./controls";
+import { AuthScope } from "./AuthScope";
 import { dynamicFields, type HTTPForm } from "./plan-http-form";
 import type { RecordData } from "./workspace";
 
@@ -96,10 +95,11 @@ export function DynamicFields(p: {
   return (
     <View style={{ gap: 7 }}>
       <View style={row}>
-        <ShareCheck
+        <Check
+          layout="cell"
           label="启用动态值"
-          on={!!p.value.enabled}
-          change={() => set("enabled", !p.value.enabled)}
+          checked={!!p.value.enabled}
+          onChange={() => set("enabled", !p.value.enabled)}
         />
         <Label>启用动态值</Label>
       </View>
@@ -229,10 +229,11 @@ function Pairs(p: { f: HTTPForm; group: string; label: string }) {
                       gap: 5,
                     }}
                   >
-                    <ShareCheck
+                    <Check
+                      layout="cell"
                       label={"启用 " + p.label + " 参数"}
-                      on={r().enabled}
-                      change={() => update("enabled", !r().enabled)}
+                      checked={r().enabled}
+                      onChange={() => update("enabled", !r().enabled)}
                     />
                     <Field
                       label={p.label + " 参数名"}

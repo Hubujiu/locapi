@@ -12,7 +12,7 @@ import {
   matchesRawHelperEntry,
   rawHelperVariableNames,
 } from "../../src/shared/raw-helper-model.js";
-import { Button, Choice, DropdownPopover, Glyph, Label, caption, colors, row } from "./controls";
+import { Button, Choice, DropdownPopover, Glyph, Label, TileGlyph, caption, colors, row } from "./controls";
 import { SearchField } from "./primitives";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { DictionaryWorkspace } from "./DictionaryWorkspace";
@@ -251,12 +251,7 @@ export function RawHelper(p: {
                   }}
                   onPress={() => w.act(() => open(a()[0] as HelperKind))}
                 >
-                  <Glyph
-                    name={a()[3]}
-                    variant="solid-tint"
-                    size={22}
-                    color={a()[4]}
-                  />
+                  <TileGlyph name={a()[3]} color={a()[4]} />
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Label style={{ fontWeight: "500" }}>{a()[1]}</Label>
                     <Label size={11} color={colors().muted} wrap>

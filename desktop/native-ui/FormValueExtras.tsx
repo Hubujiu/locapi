@@ -394,7 +394,7 @@ export function FormFunctionPicker(p: {
   input: string;
   change: (input: string) => void;
   manage: () => void;
-  legacy: () => void;
+  legacy?: { name?: string; run: () => void };
   children: import("nsh").JSX.Element;
 }) {
   const open = signal(false);
@@ -537,16 +537,20 @@ export function FormFunctionPicker(p: {
                     p.manage();
                   }}
                 />
-                <Button
-                  label="使用 ApiPost 表单函数模板"
-                  size={11}
-                  color={colors().muted}
-                  style={{ justifyContent: "flex-start", height: 24 }}
-                  onPress={() => {
-                    show(false);
-                    p.legacy();
-                  }}
-                />
+                <If when={!!p.legacy}>
+                  {() => (
+                    <Button
+                      label={"使用 " + (p.legacy!.name || "ApiPost 函数模板")}
+                      size={11}
+                      color={colors().muted}
+                      style={{ justifyContent: "flex-start", height: 24 }}
+                      onPress={() => {
+                        show(false);
+                        p.legacy!.run();
+                      }}
+                    />
+                  )}
+                </If>
               </View>
             </View>
           )}

@@ -694,7 +694,7 @@ export function ResponseSchemaTable(p: {
                   backgroundColor:
                     dragging() === id ? colors().surface : colors().surface,
                 }}
-                hoverStyle={{ backgroundColor: colors().subtle }}
+                hoverStyle={{ backgroundColor: colors().tableHover }}
                 onMouseEnter={() => hovered.set(true)}
                 onMouseLeave={() => hovered.set(false)}
               >
@@ -1165,7 +1165,7 @@ export function ResponseSchemaTable(p: {
                       ...row,
                       height: 40,
                       gap: 8,
-                      backgroundColor: colors().subtle,
+                      backgroundImage: colors().headerFill,
                       borderBottomWidth: 1,
                       borderColor: colors().line,
                       paddingHorizontal: 10,

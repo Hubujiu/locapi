@@ -6,6 +6,7 @@ import {
   signal,
   View,
   windowSize,
+  type JSX,
   type ViewStyle,
   type InputRef,
 } from "nsh";
@@ -20,7 +21,9 @@ import {
   Choice,
   DropdownPopover,
   Field,
+  Glyph,
   Label,
+  TileGlyph,
   colors,
 } from "./controls";
 import { ShareWindow } from "./ShareWindow";
@@ -47,6 +50,78 @@ export function withPartMedia(entry: RecordData, media: string) {
   return next;
 }
 
+// A source menu row as the original draws it: a 32px tile, a title over its hint, and the way in.
+// The hint tucks close under the title while each line keeps its safe height.
+export const sourceMenuRowHeight = 57;
+export const sourceMenuRowStyle: ViewStyle = {
+  width: "100%",
+  height: sourceMenuRowHeight,
+  paddingHorizontal: 22,
+  gap: 13,
+  justifyContent: "flex-start",
+};
+export function SourceMenuRowContent(p: {
+  icon: string;
+  color: string;
+  title: string;
+  hint: string;
+  chrome?: ViewStyle;
+  tileID?: string;
+}) {
+  return (
+    <>
+      <View style={p.chrome}>
+        <TileGlyph id={p.tileID} name={p.icon} color={p.color} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Label size={14}>{p.title}</Label>
+        <Label
+          size={12}
+          color={colors().muted}
+          style={{ ...p.chrome, marginTop: -4 }}
+        >
+          {p.hint}
+        </Label>
+      </View>
+      <View style={p.chrome}>
+        <Glyph name="chevron-right" size={12} color={colors().muted} />
+      </View>
+    </>
+  );
+}
+export function DictionaryLibraryMenu(p: {
+  id?: string;
+  open: boolean;
+  openChange: (open: boolean) => void;
+  select: () => void;
+  trigger: JSX.Element;
+}) {
+  return (
+    <DropdownPopover
+      open={p.open}
+      onOpenChange={(event) => p.openChange(event.open)}
+      placement="left"
+      align="center"
+      popupStyle={{
+        width: Math.min(360, windowSize().width - 24),
+        paddingVertical: 14,
+        paddingHorizontal: 10,
+      }}
+      trigger={p.trigger}
+    >
+      <Button id={p.id} title="字典库" style={sourceMenuRowStyle} onPress={p.select}>
+        <SourceMenuRowContent
+          icon="dictionary"
+          color={colors().green}
+          title="字典库"
+          hint="从字典库中选取描述"
+          tileID={p.id && p.id + "-tile"}
+        />
+      </Button>
+    </DropdownPopover>
+  );
+}
+
 export function formDescriptions(project: RecordData): RecordData[] {
   return [
     ...(project.settings?.parameterDescriptions || []),
@@ -65,15 +140,18 @@ export function FormNameInput(p: {
   change: (name: string) => void;
   bind: (input: any) => void;
   style: ViewStyle;
-  browse: () => void;
+  browse?: () => void;
   placeholder?: string;
   presets?: readonly string[];
+  disabled?: boolean;
+  maxLength?: number;
   blur?: () => void;
 }) {
   const open = signal(false);
   let input: InputRef | undefined;
   let focused = false;
   let popupFocused = false;
+  let popupHovered = false;
   let selection: { start: number; end: number } | undefined;
   let restoreFrame: number | undefined;
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -136,6 +214,8 @@ export function FormNameInput(p: {
         }}
         value={p.value}
         placeholder={p.placeholder}
+        disabled={p.disabled}
+        maxLength={p.maxLength}
         change={edit}
         cell
         focus={() => {
@@ -150,9 +230,9 @@ export function FormNameInput(p: {
           if (closeTimer !== undefined) clearTimeout(closeTimer);
           closeTimer = setTimeout(() => {
             closeTimer = undefined;
-            if (!focused && !popupFocused && restoreFrame === undefined)
+            if (!focused && !popupFocused && !popupHovered && restoreFrame === undefined)
               open.set(false);
-          }, 0);
+          }, 100);
           p.blur?.();
         }}
         selection={(start, end) => {
@@ -189,6 +269,11 @@ export function FormNameInput(p: {
         }
       >
         <View
+          onMouseEnter={() => { popupHovered = true; }}
+          onMouseLeave={() => {
+            popupHovered = false;
+            if (!focused && !popupFocused && restoreFrame === undefined) open.set(false);
+          }}
           onFocusIn={() => {
             popupFocused = true;
           }}
@@ -196,56 +281,63 @@ export function FormNameInput(p: {
             popupFocused = false;
           }}
         >
-        <If when={!entries().length}>
-          {() => (
-            <Label size={12} color={colors().muted} style={{ padding: 8 }}>
-              暂无匹配参数
-            </Label>
-          )}
-        </If>
-        <Scroll testID="debug-form-name-suggestions" style={{ maxHeight: 190 }}>
-          <Each of={entries()} key={(entry) => entry.key}>
-            {(entry) => (
-              <Button
-                title={entry().key}
-                style={{
-                  height: 28,
-                  borderRadius: 0,
-                  justifyContent: "space-between",
-                  gap: 12,
-                }}
-                onPress={() => select(entry().key)}
-              >
-                <Label style={{ flex: 1, minWidth: 0 }}>{entry().key}</Label>
-                <Label
-                  color={colors().muted}
-                  style={{ flex: 1, minWidth: 0, textAlign: "right" }}
-                >
-                  {entry().description ||
-                    entry().note ||
-                    String(entry().example ?? "")}
-                </Label>
-              </Button>
+          <If when={!entries().length}>
+            {() => (
+              <Label size={12} color={colors().muted} style={{ padding: 8 }}>
+                暂无匹配参数
+              </Label>
             )}
-          </Each>
-        </Scroll>
-        <View
-          style={{
-            borderTopWidth: 1,
-            borderColor: colors().line,
-            paddingTop: 2,
-          }}
-        >
-          <Button
-            label="字典库"
-            icon="dictionary"
-            style={{ justifyContent: "flex-start" }}
-            onPress={() => {
-              open.set(false);
-              p.browse();
-            }}
-          />
-        </View>
+          </If>
+          <Scroll
+            testID="debug-form-name-suggestions"
+            style={{ maxHeight: 190 }}
+          >
+            <Each of={entries()} key={(entry) => entry.key}>
+              {(entry) => (
+                <Button
+                  title={entry().key}
+                  style={{
+                    height: 28,
+                    borderRadius: 0,
+                    justifyContent: "space-between",
+                    gap: 12,
+                  }}
+                  onPress={() => select(entry().key)}
+                >
+                  <Label style={{ flex: 1, minWidth: 0 }}>{entry().key}</Label>
+                  <Label
+                    color={colors().muted}
+                    style={{ flex: 1, minWidth: 0, textAlign: "right" }}
+                  >
+                    {entry().description ||
+                      entry().note ||
+                      String(entry().example ?? "")}
+                  </Label>
+                </Button>
+              )}
+            </Each>
+          </Scroll>
+          <If when={!!p.browse}>
+            {() => (
+              <View
+                style={{
+                  borderTopWidth: 1,
+                  borderColor: colors().line,
+                  paddingTop: 2,
+                }}
+              >
+                <Button
+                  label="字典库"
+                  icon="dictionary"
+                  style={{ justifyContent: "flex-start" }}
+                  onPress={() => {
+                    open.set(false);
+                    p.browse?.();
+                  }}
+                />
+              </View>
+            )}
+          </If>
         </View>
       </DropdownPopover>
     </View>

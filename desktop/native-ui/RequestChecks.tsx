@@ -3,6 +3,7 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal, View, windowSize, type JSX } from "nsh";
 import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
+import { validateProjectOperations } from "../../src/shared/project-operations.js";
 import { Button, Choice, Field, Label, Toggle, caption, colors, points, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
@@ -90,6 +91,7 @@ function AdvancedChecks(p: {
         rules.some((v) => !v || typeof v !== "object" || Array.isArray(v))
       )
         throw Error("请填写规则对象数组");
+      if (p.draft) validateProjectOperations({ [p.group]: rules });
       p.apply(rules);
       p.close();
     } catch (e) {
@@ -103,6 +105,7 @@ function AdvancedChecks(p: {
       height={575}
       framed
       form
+      stacked={!!p.draft}
       action="确定"
       submit={apply}
       close={p.close}

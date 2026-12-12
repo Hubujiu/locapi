@@ -21,7 +21,7 @@ import {
   points,
   row,
 } from "./controls";
-import { MenuDivider, protocolBadgeColor } from "./primitives";
+import { MenuDivider, MethodBadge } from "./primitives";
 import { treeRowHeight, workspaceTreeDrag } from "./workspace-tree-drag";
 import type { WorkspaceTreeDrop, WorkspaceTreeEntry } from "./workspace-tree-move";
 import type { RecordData, Workspace } from "./workspace";
@@ -31,22 +31,6 @@ type TreeRow = WorkspaceTreeEntry & {
   open?: boolean;
   lastVisibleKey?: string;
 };
-
-function treeBadge(item: RecordData) {
-  const kind = item.kind;
-  const ink = protocolBadgeColor(
-    item.graphqlEditorVersion === 1
-      ? "GQL"
-      : kind === "http"
-        ? item.method
-        : kind,
-  );
-  return {
-    ink,
-    fill: ink + (colors().bg === "#ffffff" ? "1c" : "29"),
-    text: kind === "socketio" ? "IO" : item.label,
-  };
-}
 
 const requestActions = [
   ["clone", "copy-request", "克隆", ""],
@@ -356,7 +340,6 @@ export function WorkspaceTree(p: {
             return target?.position === "inside" && target.key === key;
           };
           const dragHandlers = drag.handlers(value);
-          const badge = () => treeBadge(item());
           const status = () => item().kind === "document"
             ? undefined
             : resolveInterfaceStatus(interfaceStatuses(w.project()?.settings), item().statusId);
@@ -382,15 +365,16 @@ export function WorkspaceTree(p: {
                 height: treeRowHeight,
                 minWidth: 0,
                 borderRadius: cornerRadius,
-                backgroundColor: receiving() || isSelected(value())
-                  ? colors().soft
+                boxShadow: isSelected(value()) ? colors().chromeShadow : undefined,
+                backgroundColor: receiving() ? colors().soft : isSelected(value())
+                  ? colors().navActive
                   : folder() && (hovered() || disclosureFocused())
                     ? colors().hover
                     : "transparent",
                 opacity: dragging() ? 0.52 : 1,
-                outlineWidth: receiving() ? 1 : 0,
+                outlineWidth: receiving() || isSelected(value()) ? 1 : 0,
                 outlineOffset: -1,
-                outlineColor: colors().blue,
+                outlineColor: receiving() ? colors().blue : colors().chromeBorder,
                 transitionProperty: reduceAppMotion() ? "none" : "background-color, opacity",
                 transitionDuration: 130,
               }}
@@ -461,20 +445,12 @@ export function WorkspaceTree(p: {
                       }}
                     >
                       <View style={{ minWidth: points(p.compact ? 42 : 50), paddingRight: 6, flexShrink: 0, alignItems: "flex-start" }}>
-                        <View
-                          testID={"tree-badge-" + value().key}
-                          style={{
-                            height: 18,
-                            paddingHorizontal: 5,
-                            borderRadius: cornerRadius,
-                            justifyContent: "center",
-                            backgroundColor: badge().fill,
-                          }}
-                        >
-                          <Label bold size={11} color={badge().ink}>
-                            {badge().text}
-                          </Label>
-                        </View>
+                        <MethodBadge
+                          id={"tree-badge-" + value().key}
+                          method={item().graphqlEditorVersion === 1 ? "GQL" : item().kind === "http" ? item().method : item().kind}
+                          label={item().kind === "socketio" ? "IO" : item().label}
+                          style={{ height: 18 }}
+                        />
                       </View>
                       <Label
                         id={"tree-title-" + value().key}
@@ -487,7 +463,7 @@ export function WorkspaceTree(p: {
                         style={{
                           flex: 1,
                           minWidth: 0,
-                          fontWeight: isSelected(value()) ? "500" : "400",
+                          fontWeight: isSelected(value()) ? "600" : "400",
                         }}
                       >
                         {text()}

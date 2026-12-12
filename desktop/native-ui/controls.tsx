@@ -19,7 +19,8 @@ import {
   type ViewProps,
   type ViewStyle,
 } from "nsh";
-import { reduceAppMotion } from "./Motion";
+import { colors, dialogRadius } from "./theme";
+import { easeOut, pressSpring, reduceAppMotion, toggleSpring } from "./Motion";
 import {
   recordGenieFocusAnchor,
   recordGenieTrigger,
@@ -80,119 +81,7 @@ export const caption = (value: string) =>
     ? (english as Record<string, string>)[value]
     : value;
 
-const light = {
-  bg: "#ffffff",
-  surface: "#ffffff",
-  subtle: "#f7f9fc",
-  panel: "#f4f6fa",
-  top: "#eef1f7",
-  shellGradient: "linear-gradient(145deg,#e5ebf8,#f4f6fa)",
-  shellTint:
-    "linear-gradient(145deg,rgba(225,234,252,0.75),rgba(245,248,254,0.64))",
-  chromeSurface: "rgba(255,255,255,0.78)",
-  chromeBorder: "rgba(196,207,228,0.85)",
-  chromeDivider: "rgba(182,193,214,0.62)",
-  chromeShadow: "0 1px 2px rgba(23,35,64,0.06)",
-  greenSoft: "rgba(14,159,118,0.11)",
-  greenBorder: "rgba(14,159,118,0.34)",
-  amberSoft: "rgba(217,119,6,0.10)",
-  amberBorder: "rgba(217,119,6,0.34)",
-  amberEdge: "rgba(217,119,6,0.52)",
-  amberDivider: "rgba(217,119,6,0.40)",
-  amberRing: "rgba(217,119,6,0.22)",
-  amberInk: "#b45309",
-  amberSurface:
-    "linear-gradient(180deg,rgba(217,119,6,0.04),rgba(217,119,6,0.10))",
-  amberHover: "rgba(217,119,6,0.12)",
-  amberDown: "rgba(217,119,6,0.18)",
-  amberShadow: "0 1px 3px rgba(217,119,6,0.14)",
-  primarySurface:
-    "linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0))",
-  primaryEdge: "rgba(39,65,176,0.32)",
-  primaryDivider: "rgba(255,255,255,0.42)",
-  primaryHoverOverlay: "rgba(0,0,0,0.10)",
-  primaryDownOverlay: "rgba(0,0,0,0.18)",
-  primaryShadow: "0 1px 2px rgba(59,91,219,0.28)",
-  cardShadow: "0 3px 12px rgba(30,47,79,0.10)",
-  line: "#e2e6ef",
-  edge: "#cdd4e3",
-  muted: "#687387",
-  secondary: "#434d61",
-  text: "#171c26",
-  blue: "#3b5bdb",
-  blueHover: "#314ec9",
-  blueDown: "#2741b0",
-  soft: "#e2e8fa",
-  hover: "#e7ecf5",
-  green: "#0e9f76",
-  amber: "#d97706",
-  red: "#dc2626",
-  redHover: "#b91c1c",
-  redDown: "#991b1b",
-  redSoft: "rgba(220,38,38,0.10)",
-  redBorder: "rgba(220,38,38,0.28)",
-  redShadow: "0 1px 2px rgba(220,38,38,0.26)",
-  backdrop: "rgba(15,23,42,0.36)",
-  backdropStacked: "rgba(15,23,42,0.59)",
-  shadow: "0 2px 6px rgba(15,23,42,0.06), 0 12px 28px rgba(15,23,42,0.12)",
-};
-const dark = {
-  bg: "#141821",
-  surface: "#1b2130",
-  subtle: "#181d28",
-  panel: "#10141c",
-  top: "#0c0f16",
-  shellGradient: "linear-gradient(145deg,#1c2539,#10141c)",
-  shellTint:
-    "linear-gradient(145deg,rgba(24,34,54,0.83),rgba(11,16,25,0.78))",
-  chromeSurface: "rgba(27,33,48,0.82)",
-  chromeBorder: "rgba(56,69,98,0.78)",
-  chromeDivider: "rgba(68,82,112,0.60)",
-  chromeShadow: "0 1px 3px rgba(0,0,0,0.28)",
-  greenSoft: "rgba(52,211,153,0.13)",
-  greenBorder: "rgba(52,211,153,0.35)",
-  amberSoft: "rgba(251,191,36,0.12)",
-  amberBorder: "rgba(251,191,36,0.36)",
-  amberEdge: "rgba(251,191,36,0.50)",
-  amberDivider: "rgba(251,191,36,0.38)",
-  amberRing: "rgba(251,191,36,0.24)",
-  amberInk: "#fcd34d",
-  amberSurface:
-    "linear-gradient(180deg,rgba(251,191,36,0.12),rgba(251,191,36,0.06))",
-  amberHover: "rgba(251,191,36,0.14)",
-  amberDown: "rgba(251,191,36,0.20)",
-  amberShadow: "0 1px 4px rgba(0,0,0,0.32)",
-  primarySurface:
-    "linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0))",
-  primaryEdge: "rgba(255,255,255,0.14)",
-  primaryDivider: "rgba(255,255,255,0.42)",
-  primaryHoverOverlay: "rgba(255,255,255,0.10)",
-  primaryDownOverlay: "rgba(0,0,0,0.16)",
-  primaryShadow: "0 1px 3px rgba(0,0,0,0.34)",
-  cardShadow: "0 3px 12px rgba(0,0,0,0.28)",
-  line: "#232b3c",
-  edge: "#323e56",
-  muted: "#8291ab",
-  secondary: "#b4c0d4",
-  text: "#edf2fa",
-  blue: "#6380ff",
-  blueHover: "#7792ff",
-  blueDown: "#4f6ef2",
-  soft: "#242e4c",
-  hover: "#1e2636",
-  green: "#34d399",
-  amber: "#fbbf24",
-  red: "#f87171",
-  redHover: "#ef4444",
-  redDown: "#dc2626",
-  redSoft: "rgba(248,113,113,0.14)",
-  redBorder: "rgba(248,113,113,0.32)",
-  redShadow: "0 1px 3px rgba(0,0,0,0.34)",
-  backdrop: "rgba(5,8,15,0.64)",
-  backdropStacked: "rgba(5,8,15,0.87)",
-  shadow: "0 4px 10px rgba(0,0,0,0.30), 0 14px 32px rgba(0,0,0,0.48)",
-};
-export const colors = () => (colorScheme() === "dark" ? dark : light);
+export { colors };
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
 
 export function configureGlobalChrome() {
@@ -327,10 +216,34 @@ export function Glyph(p: {
     />
   );
 }
-const dropdownEasing = "cubic-bezier(0.16, 1, 0.3, 1)" as const;
-const dropdownDuration = 165;
-const dropdownPopupRadius = cornerRadius + 2;
-const dropdownItemRadius = cornerRadius - 1;
+export function TileGlyph(p: {
+  name: string;
+  color: string;
+  size?: number;
+  id?: string;
+}) {
+  const tile = () => p.size || 32;
+  return (
+    <View
+      testID={p.id}
+      style={{
+        width: tile(),
+        height: tile(),
+        borderRadius: 7,
+        alignItems: "center",
+        justifyContent: "center",
+        // A tenth of the colour reads as pastel on a light surface and all but vanishes on a dark one.
+        backgroundColor: p.color + (colorScheme() === "dark" ? "3d" : "1a"),
+      }}
+    >
+      <Glyph name={p.name} color={p.color} size={tile() / 2} />
+    </View>
+  );
+}
+const dropdownEasing = easeOut;
+const dropdownDuration = 180;
+const dropdownPopupRadius = cornerRadius + 5;
+const dropdownItemRadius = cornerRadius + 1;
 const choiceSelectedBg = () =>
   colors().bg === "#ffffff"
     ? "rgba(59,91,219,0.085)"
@@ -396,7 +309,7 @@ export function DropdownArrow(p: {
   );
 }
 
-const dropdownGap = 6;
+export const dropdownGap = 6;
 const dropdownTransform = (
   placement: NonNullable<MenuProps["placement"]> = "bottom",
   travel = 0,
@@ -471,7 +384,7 @@ export const dialogSurfaceStyle = (opts?: {
   backgroundColor: colors().surface,
   borderWidth: opts?.borderWidth ?? 1,
   borderColor: opts?.borderColor ?? colors().line,
-  borderRadius: opts?.borderRadius ?? cornerRadius,
+  borderRadius: opts?.borderRadius ?? dialogRadius,
   boxShadow: opts?.shadow ?? colors().shadow,
   overflow: "hidden",
 });
@@ -485,14 +398,15 @@ export function TooltipBubble(p: {
     <Tooltip
       delay={p.delay}
       style={{
-        paddingHorizontal: p.wrap ? 7 : 8,
+        paddingHorizontal: p.wrap ? 9 : 10,
         paddingVertical: p.wrap ? 7 : 5,
         maxWidth: p.maxWidth,
         borderRadius: cornerRadius,
         backgroundColor: colors().text,
+        boxShadow: colors().chromeShadow,
         transformOrigin: "bottom center",
         transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
-        transitionTimingFunction: "spring(380, 26)",
+        transitionTimingFunction: pressSpring,
       }}
       startingStyle={reduceAppMotion() ? undefined : { opacity: 0, transform: [{ scale: 0.9 }] }}
       endingStyle={reduceAppMotion() ? undefined : { opacity: 0, transform: [{ scale: 0.94 }] }}
@@ -555,6 +469,7 @@ export function DialogHeader(p: {
         paddingLeft: p.paddingLeft,
         paddingRight: p.paddingRight,
         justifyContent: "space-between",
+        backgroundImage: p.borderBottom === false ? undefined : colors().headerFill,
         borderBottomWidth: p.borderBottom === false ? 0 : 1,
         borderColor: colors().line,
         ...p.style,
@@ -571,7 +486,7 @@ export function DialogHeader(p: {
         title={p.closeTitle ?? caption("关闭")}
         icon="close"
         size={p.closeSize}
-        style={p.closeStyle}
+        style={{ width: 28, height: 28, paddingHorizontal: 0, borderRadius: 14, ...p.closeStyle }}
         disabled={p.closeDisabled}
         onPress={p.onClose}
       />
@@ -587,6 +502,7 @@ export function Check(p: {
   onChange: (checked: boolean) => void;
   size?: number;
   hoverable?: boolean;
+  layout?: "cell" | "row" | "detail";
   hitSlop?: number;
   bind?: (ref: any) => void;
   style?: ViewStyle;
@@ -595,9 +511,24 @@ export function Check(p: {
 }) {
   const active = () => p.checked || !!p.indeterminate;
   const boxSize = () => p.size ?? 14;
+  const hoverable = () => p.hoverable ?? (p.layout === "row" || p.layout === "detail");
+  const layout = (): ViewStyle => {
+    switch (p.layout) {
+      case "row": return { minWidth: 24 };
+      case "detail": return { gap: 8, paddingHorizontal: 6 };
+      case "cell":
+        return {
+          justifyContent: p.children ? "flex-start" : "center",
+          width: p.children ? undefined : 26,
+          height: p.children ? undefined : 27,
+          minHeight: 27,
+        };
+      default: return {};
+    }
+  };
   const indicatorBorderColor = () => {
     if (p.disabled) return colors().edge;
-    return active() ? colors().blue : colors().edge;
+    return active() ? colors().blue : colors().mark;
   };
   const indicatorBackgroundColor = () => {
     if (p.disabled) return active() ? colors().edge : colors().panel;
@@ -620,11 +551,12 @@ export function Check(p: {
         borderRadius: cornerRadius,
         cursor: p.disabled ? "default" : "pointer",
         opacity: p.disabled ? 0.56 : 1,
-        ...(p.hoverable ? { paddingHorizontal: 5 } : undefined),
+        ...(hoverable() ? { paddingHorizontal: 5 } : undefined),
+        ...layout(),
         ...p.style,
       }}
       hoverStyle={
-        p.hoverable && !p.disabled
+        hoverable() && !p.disabled
           ? { backgroundColor: colors().hover }
           : undefined
       }
@@ -634,6 +566,7 @@ export function Check(p: {
         borderRadius: 4,
         borderWidth: 1,
         borderColor: indicatorBorderColor(),
+        boxShadow: active() && !p.disabled ? colors().chromeShadow : undefined,
         backgroundColor: indicatorBackgroundColor(),
         alignItems: "center",
         justifyContent: "center",
@@ -651,7 +584,7 @@ export function Check(p: {
                   width: Math.max(6, boxSize() - 6),
                   height: 2,
                   borderRadius: 1,
-                  backgroundColor: "#ffffff",
+                  backgroundColor: colors().onPrimary,
                 }}
               />
             )}
@@ -661,7 +594,7 @@ export function Check(p: {
               <Glyph
                 name="check"
                 size={Math.max(9, boxSize() - 4)}
-                color="#ffffff"
+                color={colors().onPrimary}
               />
             )}
           </If>
@@ -670,7 +603,7 @@ export function Check(p: {
       focusVisibleStyle={{
         outlineWidth: 2,
         outlineColor: colors().blue,
-        outlineOffset: p.hoverable ? -2 : 1,
+        outlineOffset: hoverable() ? -2 : 1,
         borderRadius: cornerRadius,
         ...p.focusVisibleStyle,
       }}
@@ -736,7 +669,7 @@ export function Toggle(p: {
         boxShadow: "0 1px 2px rgba(15,23,42,0.22)",
         transform: [{ translateX: p.checked ? travel() : 0 }],
         transitionProperty: reduceAppMotion() ? "none" : "transform",
-        transitionTimingFunction: "spring(460, 30)",
+        transitionTimingFunction: toggleSpring,
       }}
       focusVisibleStyle={{
         outlineColor: p.activeColor || colors().blue,
@@ -950,7 +883,7 @@ export function DualGlyph(p: {
     opacity: visible ? 1 : 0,
     transform: [{ scale: visible ? 1 : hiddenScale }],
     transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
-    transitionTimingFunction: "spring(320, 22)",
+    transitionTimingFunction: toggleSpring,
   });
   return (
     <If
@@ -1075,9 +1008,9 @@ export function Button(p: {
   const ink = () =>
     p.color ||
     (p.primary || p.danger
-      ? "#ffffff"
+      ? p.danger ? colors().onDanger : colors().onPrimary
       : p.selected
-        ? colors().blue
+        ? colors().link
         : colors().secondary);
   const tooltip = () =>
     p.tooltip === false
@@ -1087,7 +1020,7 @@ export function Button(p: {
   const pointerHighlight = () => !p.current && p.pointerHighlight !== false;
   const iconOnly = () => Boolean(p.icon && !p.label && !p.children);
   const resolvedHitSlop = () => p.hitSlop ?? (iconOnly() ? 4 : undefined);
-  const pressScale = () => (p.listItem ? 0.992 : 0.97);
+  const pressScale = () => (p.listItem ? 0.995 : iconOnly() ? 0.91 : 0.968);
   const needsHostView =
     "desktop" in p ||
     "onKey" in p ||
@@ -1097,12 +1030,15 @@ export function Button(p: {
     "tabStop" in p ||
     "description" in p ||
     Boolean(p.onPress && p.onPress.length > 0);
+  const raised = () => Boolean(
+    !p.disabled && (p.gradient || ((p.primary || p.danger) && p.style?.backgroundColor === undefined)),
+  );
   const baseStyle = (): ViewStyle => ({
     ...row,
     height: 30,
     paddingHorizontal: 8,
     gap: 5,
-    borderRadius: cornerRadius,
+    borderRadius: p.primary || p.outline || p.danger ? cornerRadius + 2 : cornerRadius,
     justifyContent: "center",
     flexShrink: 0,
     borderWidth: p.outline || p.gradient ? 1 : 0,
@@ -1118,10 +1054,10 @@ export function Button(p: {
         : p.selected
           ? colors().soft
           : "transparent",
-    backgroundImage: p.gradient
-      ? "linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0))"
+    backgroundImage: raised()
+      ? p.danger ? "linear-gradient(165deg,rgba(255,255,255,0.12),rgba(255,255,255,0))" : colors().primarySurface
       : undefined,
-    boxShadow: p.gradient
+    boxShadow: raised()
       ? p.danger
         ? colors().redShadow
         : colors().primaryShadow
@@ -1131,7 +1067,7 @@ export function Button(p: {
       ? "none"
       : "background-color, opacity, transform",
     transitionDuration: reduceAppMotion() ? 0 : 140,
-    transitionTimingFunction: "spring(450, 28)",
+    transitionTimingFunction: pressSpring,
     cursor: p.disabled ? "default" : "pointer",
     ...p.style,
   });
@@ -1199,7 +1135,7 @@ export function Button(p: {
                   p.selected || p.pressed || p.current || p.expanded,
                 )}
                 color={
-                  p.color || (p.primary ? "#ffffff" : colors().secondary)
+                  p.color || (p.primary ? colors().onPrimary : colors().secondary)
                 }
                 selectedColor={ink()}
                 size={p.size}
@@ -1213,7 +1149,7 @@ export function Button(p: {
           <Label
             size={p.size || 13}
             color={ink()}
-            style={{ flexShrink: 1, minWidth: 0, ...p.labelStyle }}
+            style={{ flexShrink: 1, minWidth: 0, fontWeight: p.primary || p.danger ? "600" : "400", ...p.labelStyle }}
           >
             {p.label}
           </Label>
@@ -1335,12 +1271,7 @@ export function Button(p: {
     </View>
   );
 }
-const tableInputHover = (): ViewStyle => ({
-  backgroundColor:
-    colors().bg === "#ffffff"
-      ? "rgba(59,91,219,0.045)"
-      : "rgba(99,128,255,0.08)",
-});
+const tableInputHover = (): ViewStyle => ({ backgroundColor: colors().tableHover });
 const tableInputFocus = (): ViewStyle => ({
   backgroundColor: colors().bg,
   outlineWidth: 1.5,
@@ -1460,19 +1391,22 @@ export function Field(p: {
         borderColor: colors().edge,
         borderBottomWidth: p.inline ? 1 : undefined,
         borderBottomColor: p.inline ? "transparent" : undefined,
-        borderRadius: p.cell || p.inline ? 0 : cornerRadius,
+        borderRadius: p.cell || p.inline ? 0 : cornerRadius + 2,
+        transitionProperty: reduceAppMotion() ? "none" : "border-color, background-color",
+        transitionDuration: reduceAppMotion() ? 0 : 140,
+        transitionTimingFunction: easeOut,
         color: colors().text,
         backgroundColor: p.inline ? "transparent" : colors().bg,
         ...p.style,
         fontSize: points(p.style?.fontSize || 13),
       }}
-      hoverStyle={p.cell ? tableInputHover() : undefined}
+      hoverStyle={p.cell ? tableInputHover() : p.disabled || p.inline ? undefined : { borderColor: colors().mark }}
       focusStyle={
         p.cell
           ? tableInputFocus()
           : p.inline
             ? { borderBottomColor: colors().blue }
-            : { borderColor: colors().blue }
+            : { borderColor: colors().blue, boxShadow: p.style?.borderWidth === 0 ? undefined : colors().focusGlow }
       }
       onChange={(e) => p.change(e.value)}
     />
@@ -1612,7 +1546,7 @@ export function Choice(p: ChoiceProps) {
         ...row,
         height: 30,
         justifyContent: "center",
-        borderRadius: p.cell ? 0 : cornerRadius,
+        borderRadius: p.cell ? 0 : cornerRadius + 2,
         backgroundColor:
           p.cell && open()
             ? colors().soft
@@ -1743,7 +1677,7 @@ export function Choice(p: ChoiceProps) {
               open() && bordered()
                 ? colors().blue
                 : (p.style?.borderColor ?? (p.bordered ? colors().edge : undefined)),
-            borderRadius: p.cell ? 0 : cornerRadius,
+            borderRadius: p.cell ? 0 : cornerRadius + 2,
             transitionProperty: reduceAppMotion() ? "none" : "border-color",
             transitionDuration: reduceAppMotion() ? 0 : 140,
           }}
@@ -1751,7 +1685,7 @@ export function Choice(p: ChoiceProps) {
           {p.leading}
           <Label
             size={p.fontSize}
-            style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}
+            style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, fontWeight: p.valueColor ? "600" : "400" }}
             color={p.valueColor?.(p.value) ?? p.color ?? colors().secondary}
           >
             {selected()}
@@ -1831,7 +1765,7 @@ export function MenuChoice(
             height: 30,
             paddingHorizontal: 8,
             gap: 6,
-            borderRadius: p.cell ? 0 : cornerRadius,
+            borderRadius: p.cell ? 0 : cornerRadius + 2,
             cursor: p.disabled ? "default" : "pointer",
             transitionProperty: reduceAppMotion()
               ? "none"

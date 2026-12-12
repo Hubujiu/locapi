@@ -4,6 +4,7 @@ import { authTypes } from "../../src/shared/auth-model.js";
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { planPickerEntries } from "../../src/shared/plan-picker-model.js";
 import {
+  Check,
   Button,
   DropdownArrow,
   DropdownPopover,
@@ -12,7 +13,6 @@ import {
   colors,
   row,
 } from "./controls";
-import { ShareCheck } from "./SharePicker";
 import { SegmentedTabs } from "./SegmentedTabs";
 import type { Workspace, RecordData } from "./workspace";
 import type { NativePlans } from "./plan-state";
@@ -106,14 +106,15 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
                         )
                       }
                     />
-                    <ShareCheck
+                    <Check
+                      layout="cell"
                       label={"选择 " + n().name + " 中的全部接口"}
-                      on={selected().every((id) => ids().includes(id))}
-                      mixed={
+                      checked={selected().every((id) => ids().includes(id))}
+                      indeterminate={
                         selected().some((id) => ids().includes(id)) &&
                         !selected().every((id) => ids().includes(id))
                       }
-                      change={() => toggle(selected())}
+                      onChange={() => toggle(selected())}
                     />
                     <Button
                       label={n().name}
@@ -139,10 +140,11 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
             >
               {() => (
                 <View style={{ ...row, paddingLeft: depth * 14, gap: 4 }}>
-                  <ShareCheck
+                  <Check
+                    layout="cell"
                     label={"选择接口 " + n().request.name}
-                    on={ids().includes(n().request.id)}
-                    change={() => toggle([n().request.id])}
+                    checked={ids().includes(n().request.id)}
+                    onChange={() => toggle([n().request.id])}
                   />
                   <Button
                     label={n().request.method + " " + n().request.name}

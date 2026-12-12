@@ -20,6 +20,7 @@ import {
   DropdownMenu,
   DualGlyph,
   Label,
+  StatusDot,
   TooltipBubble,
   caption,
   colors,
@@ -35,6 +36,7 @@ export type UnderlineTabItem = {
   tooltip?: string;
   icon?: string;
   count?: number;
+  status?: string;
   disabled?: boolean;
 };
 
@@ -77,7 +79,9 @@ export function UnderlineTabs(p: {
 
   const itemTitle = (item: UnderlineTabItem) =>
     item.title ??
-    caption(item.label) + (item.count == null ? "" : " (" + item.count + ")");
+    caption(item.label) +
+      (item.count == null ? "" : " (" + item.count + ")") +
+      (item.status ? " · " + caption(item.status) : "");
 
   const positions = computed(() => {
     let start = inset();
@@ -182,7 +186,7 @@ export function UnderlineTabs(p: {
 
   const idleColor = () => colors().muted;
   const hoverColor = () => colors().text;
-  const activeColor = () => colors().blue;
+  const activeColor = () => colors().link;
 
   return (
     <View
@@ -214,10 +218,10 @@ export function UnderlineTabs(p: {
           accessibilityLabel={caption(p.label)}
           indicatorStyle={{
             bottom: 0,
-            height: 2,
+            height: 3,
             marginHorizontal: Math.min(6, Math.max(0, tabPadding() - 2)),
             backgroundColor: colors().blue,
-            borderRadius: 1,
+            borderRadius: 2,
           }}
           style={{
             ...row,
@@ -280,8 +284,10 @@ export function UnderlineTabs(p: {
                     gap: 6,
                     flexShrink: 0,
                     justifyContent: "center",
-                    backgroundColor: "transparent",
-                    borderRadius: 0,
+                    backgroundColor: hovered() && !item().disabled ? colors().tableHover : "transparent",
+                    borderRadius: cornerRadius,
+                    transitionProperty: reduceAppMotion() ? "none" : "background-color",
+                    transitionDuration: reduceAppMotion() ? 0 : 130,
                     cursor: item().disabled ? "default" : "pointer",
                     opacity: item().disabled ? 0.48 : isHidden() ? 0 : 1,
                     pointerEvents: isHidden() ? "none" : "auto",
@@ -311,6 +317,7 @@ export function UnderlineTabs(p: {
                     style={{
                       flexShrink: 1,
                       minWidth: 0,
+                      fontWeight: active() ? "600" : "400",
                       transitionProperty: reduceAppMotion() ? "none" : "color",
                       transitionDuration: reduceAppMotion() ? 0 : 150,
                     }}
@@ -331,6 +338,9 @@ export function UnderlineTabs(p: {
                       )}
                     </If>
                   </Label>
+                  <If when={!!item().status}>
+                    {() => <StatusDot color={colors().green} size={5} />}
+                  </If>
                 </Tab>
               );
             }}

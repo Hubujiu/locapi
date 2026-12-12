@@ -38,7 +38,13 @@ export function applyGlobalParameters(project, request) {
     )
       continue;
     result[kind] = [
-      ...inherited(kind).map(({ row }) => row),
+      ...inherited(kind).map(({ row, scope }) =>
+        kind === "query" &&
+        scope === "" &&
+        typeof project.settings?.globalQueryAddEqual === "boolean"
+          ? { ...row, queryAddEqual: project.settings.globalQueryAddEqual }
+          : row,
+      ),
       ...(result[kind] || []),
     ];
   }

@@ -184,9 +184,10 @@ export function ProjectSettings(p: {
                         icon={g().icon}
                         style={{
                           ...navStyle(),
+                          boxShadow: section() === g().id ? colors().chromeShadow : undefined,
                           backgroundColor:
                             section() === g().id
-                              ? colors().hover
+                              ? colors().navActive
                               : "transparent",
                         }}
                         onPress={() =>
@@ -244,10 +245,11 @@ export function ProjectSettings(p: {
                                 selected={section() === link()[0]}
                                 style={{
                                   ...navStyle(),
+                                  boxShadow: section() === link()[0] ? colors().chromeShadow : undefined,
                                   paddingLeft: narrowSidebar() ? 24 : 36,
                                   backgroundColor:
                                     section() === link()[0]
-                                      ? colors().hover
+                                      ? colors().navActive
                                       : "transparent",
                                 }}
                                 onPress={() => go(link()[0])}
