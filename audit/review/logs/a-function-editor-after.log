@@ -1,3 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2327328 B in 463.3 ms)
-✓ tests\workbench.test.tsx › native imported functions describe synchronous fallback and retain source identity on save (5.0s)
-✓ 1 test: 1 passed, 0 failed (5.1s)

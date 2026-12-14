@@ -81,12 +81,43 @@ export function nativeMockRouteFromSource(node, projectId) {
     return undefined;
   }
 }
+const mockRouteIndexCache = new WeakMap();
+
+function buildMockRouteIndex(requests) {
+  const byTargetId = new Map();
+  const byMethod = new Map();
+  let count = 0;
+  for (const request of requests) {
+    if (request.deletedAt || !request.nativeMockRoute) continue;
+    if (++count > 5000) throw Error("Mock路由候选超过5000项");
+    const route = normalizeNativeMockRoute(request.nativeMockRoute);
+    let targetList = byTargetId.get(route.sourceTargetId);
+    if (!targetList) byTargetId.set(route.sourceTargetId, (targetList = []));
+    targetList.push(request);
+    if (typeof request.url === "string" && request.url.trim()) {
+      const current = nativeMockRouteFromSource(
+        { url: request.url, target_id: route.sourceTargetId },
+        route.sourceProjectId,
+      );
+      if (current) {
+        const expected = segments(current.sourcePath);
+        const key = `${request.method}\0${expected.length}`;
+        let bucket = byMethod.get(key);
+        if (!bucket) byMethod.set(key, (bucket = []));
+        bucket.push({ request, expected });
+      }
+    }
+  }
+  return { byTargetId, byMethod };
+}
+
 export function resolveNativeMockRoute(project, method, path, query) {
-  const incoming = segments(path),
-    candidates = (project.requests || []).filter(
-      (r) => !r.deletedAt && r.nativeMockRoute,
-    );
-  if (candidates.length > 5000) throw Error("Mock路由候选超过5000项");
+  const requests = project.requests || [];
+  let index = mockRouteIndexCache.get(requests);
+  if (!index) {
+    index = buildMockRouteIndex(requests);
+    mockRouteIndexCache.set(requests, index);
+  }
   const selectors = [];
   for (const key of ["apipost_id", "echoapi_id", "target_id"])
     for (const value of query.getAll(key)) {
@@ -97,25 +128,25 @@ export function resolveNativeMockRoute(project, method, path, query) {
     }
   if (new Set(selectors).size > 1) throw Error("Mock接口选择标识冲突");
   const selected = selectors[0];
-  const matches = candidates.filter((request) => {
-    const route = normalizeNativeMockRoute(request.nativeMockRoute);
-    if (selected) return route.sourceTargetId === selected;
-    if (request.method !== method) return false;
-    // Imported provenance stays frozen, but routing follows the current saved URL.
-    if (typeof request.url !== "string" || !request.url.trim()) return false;
-    const current = nativeMockRouteFromSource(
-      { url: request.url, target_id: route.sourceTargetId },
-      route.sourceProjectId,
-    );
-    if (!current) return false;
-    const expected = segments(current.sourcePath);
-    if (expected.length !== incoming.length) return false;
-    return expected.every((value, i) => {
-      const wildcard =
-        value.length > 2 && value[0] === "{" && value.at(-1) === "}";
-      return wildcard || value === incoming[i];
-    });
-  });
+  let matches;
+  if (selected) {
+    matches = index.byTargetId.get(selected) || [];
+  } else {
+    const incoming = segments(path);
+    const bucket = index.byMethod.get(`${method}\0${incoming.length}`) || [];
+    matches = [];
+    for (const { request, expected } of bucket) {
+      if (
+        expected.every((value, i) => {
+          const wildcard =
+            value.length > 2 && value[0] === "{" && value.at(-1) === "}";
+          return wildcard || value === incoming[i];
+        })
+      ) {
+        matches.push(request);
+      }
+    }
+  }
   if (matches.length > 1) {
     const error = Error("Mock路径匹配多个接口，请指定唯一接口标识");
     error.statusCode = 409;

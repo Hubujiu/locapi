@@ -1,6 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2426304 B in 360.9 ms)
-✗ tests\workbench.test.tsx › new folder scripts stay disabled until the editor explicitly enables that scope (3.8s)
-    expected {"beforeScript":"apt.setVar('folder', 'on')"} to equal {"beforeScript":"apt.setVar('folder', 'on')","enabled":false}
-    at <anonymous> (tests/workbench.test.tsx:8953:19)
-    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "基本设置", "Mock 服务", "Mock 设置", "智能 Mock 匹配", "公共资源维护", "自定义函数", "状态码字典", "接口属性", "接口状态", "参数说明库", "导入 / 导出", "导入项目（手动）", "导出项目", "MCP 连接", "更多配置", "环境与服务", "全局请求参数", "数据库连接", "全局请求参数", "项目配置 · 默认项目", "归档项目", "保存配置", "参数作用范围", "示例接口", "祖先目录的参数、认证和脚本递归作用于子目录", "Header", "新增参数", "Query", "新增参数", "Cookie", "新增参数", "表单文本", "新增参数", "为本作用域设置认证覆盖", "无具体认证", "启用本作用域脚本", "前置脚本", "后置脚本", "已保存到本地"
-error 1 test: 0 passed, 1 failed (3.9s)

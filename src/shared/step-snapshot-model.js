@@ -1,3 +1,4 @@
+import { assertionOperatorLabels } from "./assertion-state.js";
 import { normalizeScriptDialect } from "./script-dialect-model.js";
 import { validateAuth } from "./auth-model.js";
 import { copyProjectData } from "./project-data-copy.js";
@@ -45,6 +46,18 @@ export function applyStepEdits(step, fields, pairGroups, rules = {}) {
         value: String(row.value),
         enabled: Boolean(row.enabled),
       };
+      for (const field of [
+        "description",
+        "required",
+        "schema",
+        "schemaDefined",
+        "contentType",
+        "content_type",
+      ]) {
+        if (!Object.hasOwn(row, field)) continue;
+        if (row[field] === undefined) delete result[field];
+        else result[field] = copyProjectData(row[field]);
+      }
       if (Object.hasOwn(row, "dynamic")) {
         if (row.dynamic === null) {
           if (key === "form" && result.dynamic?.source === formTemplateSource)
@@ -108,7 +121,7 @@ export function applyStepEdits(step, fields, pairGroups, rules = {}) {
         if (kind === "assertions") {
           if (
             !row.target.trim() ||
-            !["eq", "neq", "contains", "exists", "lt", "gt"].includes(row.op)
+            !Object.hasOwn(assertionOperatorLabels, row.op)
           )
             throw Error("断言目标或操作无效");
           let value = row.value;
@@ -131,6 +144,8 @@ export function applyStepEdits(step, fields, pairGroups, rules = {}) {
             "text",
             "regex",
             "xml",
+            "requestHeader",
+            "requestBody",
           ].includes(row.source) ||
           !["runtime", "local", "environment", "global"].includes(row.scope)
         )

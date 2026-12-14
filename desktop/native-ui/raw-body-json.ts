@@ -19,8 +19,8 @@ function readTree(source: string) {
 
 export function formatRawJSON(source: string, compact: boolean) {
   if (!source.trim()) return source;
+  readTree(source);
   if (!compact) {
-    readTree(source);
     return applyEdits(
       source,
       format(source, undefined, {
@@ -30,11 +30,21 @@ export function formatRawJSON(source: string, compact: boolean) {
       }),
     );
   }
-  JSON.parse(source);
-  const scanner = createScanner(source, true);
+  const scanner = createScanner(source);
   const tokens: string[] = [];
-  for (scanner.scan(); scanner.getTokenLength() > 0; scanner.scan())
-    tokens.push(source.slice(scanner.getTokenOffset(), scanner.getPosition()));
+  let newLine = false;
+  for (scanner.scan(); scanner.getTokenLength() > 0; scanner.scan()) {
+    const token = source.slice(scanner.getTokenOffset(), scanner.getPosition());
+    if (!token.trim()) {
+      if (/[\r\n]/.test(token)) newLine = true;
+      continue;
+    }
+    // Keep standalone comments separate from the preceding field description.
+    if (newLine && token.startsWith("/") && tokens.at(-1) !== "\n") tokens.push("\n");
+    newLine = false;
+    tokens.push(token);
+    if (token.startsWith("//")) tokens.push("\n");
+  }
   return tokens.join("");
 }
 

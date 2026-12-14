@@ -1,6 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2339567 B in 298.7 ms)
-✓ tests\workbench.test.tsx › native unary reflection uses two explicit requests and saves only its own definition (4.2s)
-✓ tests\workbench.test.tsx › native unary cancellation waits for original status and never replays a lost receipt (3.0s)
-✓ tests\workbench.test.tsx › native unary refuses a streaming method when the user skips parsing (1.7s)
-✓ tests\workbench.test.tsx › native unary late replies preserve newer input and distinguish uncertain history (4.4s)
-✓ 4 tests: 4 passed, 0 failed (13.4s)

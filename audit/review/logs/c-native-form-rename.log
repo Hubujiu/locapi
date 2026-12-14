@@ -1,3 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2314481 B in 273.7 ms)
-✓ tests\workbench.test.tsx › legacy URLencoded file rows keep their bytes private while native form edits preserve metadata and mixed selection (1.5s)
-✓ 1 test: 1 passed, 0 failed (1.6s)

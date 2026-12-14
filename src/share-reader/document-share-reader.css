@@ -39,13 +39,7 @@ body {
     var(--base);
   color: var(--ink);
   font:
-    16px/1.6 "IBM Plex Sans",
-    "IBM Plex Sans SC",
-    "PingFang SC",
-    "HarmonyOS Sans SC",
-    "Microsoft YaHei UI",
-    "Noto Sans CJK SC",
-    system-ui,
+    16px/1.6 "Inter", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC",
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -70,17 +64,11 @@ small {
 }
 small::before {
   content: "";
-  width: 29px;
-  height: 29px;
-  background:
-    linear-gradient(#fff, #fff) 7px 7px/3px 15px,
-    linear-gradient(#fff, #fff) 7px 19px/15px 3px,
-    linear-gradient(135deg, transparent 35%, #7af2d3 36% 62%, transparent 63%)
-      12px 12px/6px 5px,
-    linear-gradient(#7af2d3, #7af2d3) 16px 12px/6px 2px,
-    linear-gradient(135deg, #2b42bf, #162574);
-  background-repeat: no-repeat;
-  border-radius: 7px;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='80' y1='76' x2='436' y2='436' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%233B82F6'/%3E%3Cstop offset='.52' stop-color='%232563EB'/%3E%3Cstop offset='1' stop-color='%230EA5E9'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='278' y1='92' x2='436' y2='250' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%232DD4BF'/%3E%3Cstop offset='1' stop-color='%2306B6D4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M132 76C167.35 76 196 104.65 196 140V284C196 303.88 212.12 320 232 320H376C411.35 320 440 348.65 440 384C440 419.35 411.35 448 376 448H204C128.89 448 68 387.11 68 312V140C68 104.65 96.65 76 132 76Z' fill='url(%23a)'/%3E%3Ccircle cx='358' cy='164' r='82' fill='url(%23b)'/%3E%3C/svg%3E")
+    center/contain no-repeat;
 }
 h1 {
   margin: 0 0 24px;

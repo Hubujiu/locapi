@@ -1,4 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2340157 B in 347.4 ms)
-✓ tests\workbench.test.tsx › native database input remains local until a user confirms a write or a temporary grant (3.1s)
-✓ tests\workbench.test.tsx › native database operation forms require explicit rebind and keep data editing independent from query execution (1.1s)
-✓ 2 tests: 2 passed, 0 failed (4.3s)

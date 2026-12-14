@@ -1,4 +1,5 @@
 import { validateMockResponse } from "./response-example.js";
+import { jsonExampleContent } from "./response-example-json.js";
 import {
   isBinaryResponseType,
   isJsonResponseType,
@@ -120,12 +121,16 @@ export function schemaKind(node) {
       : (node?.type ?? (typeof node === "boolean" ? String(node) : "未指定"));
 }
 
-export function editDesignResponseHeader(definition, source, name, header) {
-  name = String(name).trim();
+function checkHeaderName(name) {
   if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name))
     throw Error("请输入有效的响应头名称");
   if (name.toLowerCase() === "content-type")
     throw Error("Content-Type 请在响应 Body 的媒体类型中设置");
+}
+
+export function editDesignResponseHeader(definition, source, name, header) {
+  name = String(name).trim();
+  checkHeaderName(name);
   if (
     !record(definition) ||
     !record(header) ||
@@ -190,14 +195,20 @@ export function designResponseHeaderRows(definition) {
 }
 
 export function writeDesignResponseHeaderRows(definition, rows) {
+  const names = new Set();
   return {
     ...definition,
     headers: Object.fromEntries(
       rows.map((row) => {
-        const original = row.responseHeader;
+        checkHeaderName(row.key ?? "");
+        const key = row.key.toLowerCase();
+        if (names.has(key)) throw Error("同名响应头已存在（不区分大小写）");
+        names.add(key);
+        const original = row.responseHeader ?? { schema: { type: "string" } };
         if (!record(original) || original.$ref) return [row.key, original];
         const header = { ...original };
-        if (row.schema !== original.schema) header.schema = row.schema;
+        if (!original.content && row.schema !== original.schema && (row.responseHeader || row.schema))
+          header.schema = row.schema;
         if (row.required !== original.required) header.required = row.required;
         if (row.description !== (original.description ?? "")) {
           if (row.description) header.description = row.description;
@@ -287,12 +298,7 @@ export function prepareDesignExampleBody(
     ...(isBinaryResponseType(media) ? { bodyEncoding: "base64" } : {}),
   };
   validateMockResponse(next, { allowInformational: true });
-  if (isJsonResponseType(media)) {
-    try {
-      JSON.parse(body);
-    } catch {
-      throw Error("JSON 响应示例正文无效");
-    }
-  }
+  delete next.bodyJsonc;
+  if (isJsonResponseType(media)) Object.assign(next, jsonExampleContent(body));
   return next;
 }

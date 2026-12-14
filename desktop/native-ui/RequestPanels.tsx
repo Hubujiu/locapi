@@ -1,3 +1,4 @@
+import { RequestOptions } from "./RequestOptions";
 import {
   Clipboard,
   cleanup,
@@ -12,12 +13,12 @@ import {
   type ScrollRef,
   type ViewRef,
 } from "nsh";
-import { reduceAppMotion } from "./Motion";
-import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog } from "nsh/base";
 import { CodeEditor, CodePreview } from "./CodeEditor";
 import { confirmDialog, confirmDialogOpen } from "./ConfirmDialog";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { codeFormatColor } from "./code-format-colors";
 import { requestCodeTargets } from "../../src/shared/request-code-targets.js";
 import {
   Button,
@@ -185,11 +186,11 @@ function CodePanel(p: { w: Workspace; close: () => void }) {
                     outlineOffset: -2,
                   }}
                 >
-                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                    <Label wrap size={10} color={colors().muted}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                    <Label wrap size={14} color={codeFormatColor(item().language)} style={{ fontWeight: "500" }}>
                       {item().name}
                     </Label>
-                    <Label wrap size={12}>{item().title}</Label>
+                    <Label wrap size={14}>{item().title}</Label>
                   </View>
                 </Button>
               )}
@@ -760,7 +761,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                       <Label bold>{caption("所选版本")} {versionLabel(detail()!)}</Label>
                       <Choice
                         id="request-version-compare-with"
-                        label={caption("对照版本")}
+                        customNames label={caption("对照版本")}
                         value={target().id}
                         options={alternatives().map((version) => ({
                           value: version.id,
@@ -808,6 +809,16 @@ export function RequestPanels(p: {
   panel: RequestPanel;
   close: () => void;
 }) {
+  if (p.panel === "options")
+    return (
+      <SidePanel id="request-options-panel" title="请求选项" width={680} close={p.close}
+        action={<Button id="request-options-save" label={caption("保存接口")} outline
+          disabled={p.w.saving()} onPress={() => p.w.act(p.w.save)} />}>
+        <Scroll style={{ flex: 1, minHeight: 0, padding: 16 }}>
+          <RequestOptions w={p.w} />
+        </Scroll>
+      </SidePanel>
+    );
   if (p.panel === "code") return <CodePanel w={p.w} close={p.close} />;
   if (p.panel === "versions") return <VersionsPanel w={p.w} close={p.close} />;
   if (p.panel === "statuses")
@@ -840,15 +851,7 @@ function DescriptionPanel(p: { w: Workspace; close: () => void }) {
   const height = () => Math.min(568, windowSize().height - 24);
   const left = () => (windowSize().width - width()) / 2;
   const top = () => (windowSize().height - height()) / 2;
-  const genie = createDialogGenie({
-    frame: () => ({
-      left: left(),
-      top: top(),
-      width: width(),
-      height: height(),
-    }),
-  });
-  const close = () => genie.dismiss(p.close);
+  const close = () => p.close();
   cleanup(
     keymap.bind(
       {
@@ -863,37 +866,27 @@ function DescriptionPanel(p: { w: Workspace; close: () => void }) {
     <Dialog
       testID="request-description-panel"
       accessibilityLabel={caption("接口说明")}
-      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
-      closeOnBackdropPress={!genie.active()}
+      animation={reduceAppMotion() ? "none" : "fade"}
+      closeOnBackdropPress
       closeOnEscape={false}
-      onCancel={() => {
-        if (genie.active() && !confirmDialogOpen()) close();
-      }}
-      onOpen={() => {
-        if (!genie.closing()) input?.focus();
-      }}
+      onOpen={() => input?.focus()}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
-      backdropStyle={{
-        ...dialogBackdrop(),
-        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
-      }}
+      backdropStyle={dialogBackdrop()}
       style={{
         position: "absolute",
         left: left(),
         top: top(),
         width: width(),
         height: height(),
-        ...(!genie.active() ? dialogSurfaceStyle() : {}),
+        ...dialogSurfaceStyle(),
       }}
     >
-      <GenieDialogSurface
-        genie={genie}
+      <OriginSpringSurface
         style={{
           flex: 1,
           minHeight: 0,
-          ...(genie.active() ? dialogSurfaceStyle() : {}),
         }}
       >
         <DialogHeader
@@ -910,7 +903,7 @@ function DescriptionPanel(p: { w: Workspace; close: () => void }) {
             bindInput={(v) => (input = v)}
           />
         </View>
-      </GenieDialogSurface>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

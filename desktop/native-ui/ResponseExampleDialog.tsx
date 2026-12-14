@@ -41,7 +41,7 @@ export function ResponseExampleDialog(p: {
     headers = signal(JSON.stringify(ex.headers || {}, null, 2)),
     error = signal("");
   let first: any;
-  function save() {
+  function save(dismiss: () => void) {
     try {
       const request = w.current();
       if (original) w.exampleDrafts.assertReplaceable(original);
@@ -72,7 +72,7 @@ export function ResponseExampleDialog(p: {
       else examples[p.index] = next;
       w.edit({ examples });
       p.saved?.(next);
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     }

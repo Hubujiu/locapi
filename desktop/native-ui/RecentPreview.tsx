@@ -1,3 +1,4 @@
+import { ParameterDraftTable } from "./RequestForm";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
@@ -14,7 +15,7 @@ import { CodePreview } from "./CodeEditor";
 import { DesignHeading } from "./DesignMetadata";
 import { DesignTabs } from "./DesignTabs";
 import { SidePanel } from "./SidePanel";
-import { CookieTable, EmptyData } from "./ResponseEvidence";
+import { CookieTable, EmptyData, EmptyEvidence } from "./ResponseEvidence";
 import { PreviewDetailSkeleton } from "./Skeleton";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { Badge, MethodBadge } from "./primitives";
@@ -75,58 +76,19 @@ function Code(p: { value: unknown; id?: string; label?: string }) {
     />
   );
 }
-function PairTable(p: { items: [string, any][] }) {
+function PairTable(p: { w: Workspace; prefix: string; items: [string, any][]; emptyMessage?: string }) {
+  if (!p.items.length && p.emptyMessage) return <EmptyEvidence message={p.emptyMessage} />;
   return (
-    <View
-      role="table"
-      style={{
-        borderWidth: p.items.length ? 1 : 0,
-        borderColor: colors().line,
-        borderRadius: cornerRadius,
-        overflow: "hidden",
-      }}
-    >
-      <If when={!p.items.length}>
-        {() => <Label color={colors().muted}>{caption("暂无数据")}</Label>}
-      </If>
-      <Each of={p.items}>
-        {(entry) => (
-          <View
-            style={{
-              ...row,
-              alignItems: "stretch",
-              borderBottomWidth: 1,
-              borderColor: colors().line,
-              gap: 0,
-            }}
-          >
-            <Label
-              wrap
-              style={{
-                width: "48%",
-                padding: 9,
-                backgroundColor: colors().panel,
-                userSelect: "text",
-              }}
-            >
-              {entry()[0]}
-            </Label>
-            <Label
-              wrap
-              style={{ flex: 1, padding: 9, minWidth: 0, userSelect: "text" }}
-            >
-              {Array.isArray(entry()[1])
-                ? entry()[1].join("\n")
-                : typeof entry()[1] === "string"
-                  ? entry()[1]
-                  : text(entry()[1])}
-            </Label>
-          </View>
-        )}
-      </Each>
-    </View>
+    <ParameterDraftTable
+      w={p.w}
+      prefix={p.prefix}
+      initial={p.items.map(([key, value]) => ({
+        key, value: Array.isArray(value) ? value.join("\n") : text(value),
+      }))}
+    />
   );
 }
+
 function PreviewTabs(p: {
   label: string;
   labels: string[];
@@ -144,13 +106,15 @@ function PreviewTabs(p: {
     />
   );
 }
-function Payload(p: { request: RecordData }) {
+function Payload(p: { w: Workspace; request: RecordData }) {
   return (
     <If
       when={["urlencoded", "form-data"].includes(p.request.bodyType)}
-      else={<Code value={p.request.body} />}
+      else={p.request.body == null || p.request.body === ""
+        ? <EmptyEvidence message="未定义请求体" />
+        : <Code value={p.request.body} />}
     >
-      {() => <PairTable items={pairs(p.request.form)} />}
+      {() => <PairTable w={p.w} prefix="sent-form" emptyMessage="未定义请求体" items={pairs(p.request.form)} />}
     </If>
   );
 }
@@ -164,51 +128,6 @@ function timestamp(value: string) {
     .join(":");
   return day + " " + time;
 }
-const parameterColumns = ["参数名", "参数值", "是否必填", "参数类型", "描述"];
-
-function ParameterTable(p: { rows: string[][]; id?: string }) {
-  const cellWidths = [1.15, 1.15, 0.8, 0.9, 1.25];
-  return (
-    <View testID={p.id} role="table" style={previewSurface()}>
-      <Each of={[parameterColumns.map((label) => caption(label)), ...p.rows]}>
-        {(cells, index) => (
-          <View
-            role="row"
-            style={{
-              ...row,
-              alignItems: "stretch",
-              minHeight: 34,
-              backgroundColor: index() === 0 ? colors().panel : colors().bg,
-              borderTopWidth: index() === 0 ? 0 : 1,
-              borderColor: colors().line,
-            }}
-          >
-            <Each of={cells()}>
-              {(cell, column) => (
-                <Label
-                  wrap
-                  size={12}
-                  bold={index() === 0}
-                  color={column() === 4 ? colors().secondary : colors().text}
-                  style={{
-                    flex: cellWidths[column()],
-                    minWidth: 0,
-                    paddingHorizontal: 8,
-                    paddingVertical: 8,
-                    userSelect: "text",
-                  }}
-                >
-                  {cell() || "—"}
-                </Label>
-              )}
-            </Each>
-          </View>
-        )}
-      </Each>
-    </View>
-  );
-}
-
 function previewSurface() {
   return {
     borderWidth: 1,
@@ -222,17 +141,11 @@ function parameterRows(value: unknown) {
   const rows: RecordData[] = Array.isArray(value)
     ? value.filter((item) => item?.key && item.enabled !== false)
     : Object.entries(value || {}).map(([key, value]) => ({ key, value }));
-  return rows.map((item) => [
-    item.key,
-    item.type === "file" ? item.filename || "" : text(item.value),
-    item.required == null ? "" : caption(item.required ? "是" : "否"),
-    item.type === "file"
-      ? "file"
-      : item.schema !== undefined
-        ? caption(schemaKind(item.schema))
-        : item.type || "string",
-    item.description || "",
-  ]);
+  return rows.map((item) => ({
+    ...item,
+    value: item.type === "file" ? item.filename || "" : text(item.value),
+    schema: item.schema ?? { type: item.type || "string" },
+  }));
 }
 
 function PreviewBlockTitle(p: { label: string; children?: JSX.Element }) {
@@ -254,7 +167,7 @@ function PreviewBlockTitle(p: { label: string; children?: JSX.Element }) {
   );
 }
 
-function SchemaPreview(p: { schema: any; example: unknown; narrow: boolean }) {
+function SchemaPreview(p: { w: Workspace; schema: any; example: unknown; narrow: boolean }) {
   const rows = computed(() => {
     try {
       return schemaRows(p.schema);
@@ -394,17 +307,17 @@ function SchemaPreview(p: { schema: any; example: unknown; narrow: boolean }) {
       </View>
       <If when={fields().length}>
         {() => (
-          <ParameterTable
-            id="recent-preview-body-fields"
-            rows={fields().map((field) => [
-              field.name,
-              showValue(fieldValue(field)),
-              field.path.at(-2) === "properties"
-                ? caption(field.required ? "是" : "否")
-                : "",
-              caption(schemaKind(field.schema)),
-              field.schema?.description || "",
-            ])}
+          <ParameterDraftTable
+            w={p.w}
+            prefix="recent-body"
+            tableId="recent-preview-body-fields"
+            initial={fields().map((field) => ({
+              key: field.name,
+              value: showValue(fieldValue(field)),
+              required: field.required,
+              schema: field.schema,
+              description: field.schema?.description || "",
+            }))}
           />
         )}
       </If>
@@ -412,7 +325,7 @@ function SchemaPreview(p: { schema: any; example: unknown; narrow: boolean }) {
   );
 }
 
-function SavedPayload(p: { request: RecordData; narrow: boolean }) {
+function SavedPayload(p: { w: Workspace; request: RecordData; narrow: boolean }) {
   const type = () => p.request.bodyType;
   const form = () => ["urlencoded", "form-data"].includes(type());
   const body = () => p.request.body;
@@ -450,18 +363,14 @@ function SavedPayload(p: { request: RecordData; narrow: boolean }) {
             }
           >
             {() => (
-              <If
-                when={parameterRows(p.request.form).length}
-                else={<EmptyData />}
-              >
-                {() => <ParameterTable rows={parameterRows(p.request.form)} />}
-              </If>
+              <ParameterDraftTable w={p.w} prefix="recent-form" initial={parameterRows(p.request.form)} />
             )}
           </If>
         }
       >
         {() => (
           <SchemaPreview
+            w={p.w}
             schema={schema()}
             example={example()}
             narrow={p.narrow}
@@ -472,7 +381,7 @@ function SavedPayload(p: { request: RecordData; narrow: boolean }) {
   );
 }
 
-function SavedResponseExamples(p: { request: RecordData }) {
+function SavedResponseExamples(p: { w: Workspace; request: RecordData }) {
   const tabs = computed<(RecordData & { key: string; label: string })[]>(() => {
     const definitions: RecordData[] =
       p.request.responses?.length || p.request.graphqlEditorVersion === 1
@@ -546,7 +455,9 @@ function SavedResponseExamples(p: { request: RecordData }) {
           />
         )}
       </If>
-      <If when={headers().length}>{() => <PairTable items={headers()} />}</If>
+      <Each of={headers().length ? [selected()] : []} key={(key) => key}>
+        {() => <PairTable w={p.w} prefix="recent-example-header" items={headers()} />}
+      </Each>
       <If
         when={body() !== undefined && body() !== ""}
         else={
@@ -704,7 +615,7 @@ function Saved(p: { w: Workspace; version: RecordData; narrow: boolean }) {
                 {() => (
                   <View style={{ gap: 8 }}>
                     <PreviewBlockTitle label={item()[0]} />
-                    <ParameterTable rows={rows()} />
+                    <ParameterDraftTable w={p.w} prefix={"recent-" + item()[1]} initial={rows()} />
                   </View>
                 )}
               </If>
@@ -712,10 +623,10 @@ function Saved(p: { w: Workspace; version: RecordData; narrow: boolean }) {
           }}
         </Each>
         <If when={d().bodyType && d().bodyType !== "none"}>
-          {() => <SavedPayload request={d()} narrow={p.narrow} />}
+          {() => <SavedPayload w={p.w} request={d()} narrow={p.narrow} />}
         </If>
       </View>
-      <SavedResponseExamples request={d()} />
+      <SavedResponseExamples w={p.w} request={d()} />
       <SavedMockAddress w={p.w} request={d()} />
     </View>
   );
@@ -748,6 +659,7 @@ function SentSection(p: {
 }
 
 export function SentRequestEvidence(p: {
+  w: Workspace;
   record: RecordData;
   idPrefix?: string;
   onDownload?: () => void;
@@ -820,10 +732,11 @@ export function SentRequestEvidence(p: {
             {section("请求详情", ["Header", "Body"], requestTab)}
             <If
               when={requestTab() === "Header"}
-              else={<Payload request={request()} />}
+              else={<Payload w={p.w} request={request()} />}
             >
               {() => (
                 <PairTable
+                  w={p.w} prefix="sent-request-header" emptyMessage="未定义请求头"
                   items={
                     httpRequestHeaderRows(request()) ?? pairs(request().headers)
                   }
@@ -861,7 +774,7 @@ export function SentRequestEvidence(p: {
               {() => (
                 <If
                   when={responseTab() === "Cookies"}
-                  else={<PairTable items={headers()} />}
+                  else={<PairTable w={p.w} prefix="sent-response-header" emptyMessage="暂无数据" items={headers()} />}
                 >
                   {() => {
                     const rows = cookies();
@@ -871,7 +784,7 @@ export function SentRequestEvidence(p: {
                     return lines.every((line) => typeof line === "string") ? (
                       <CookieTable lines={lines} />
                     ) : (
-                      <PairTable items={rows} />
+                      <PairTable w={p.w} prefix="sent-cookie" items={rows} />
                     );
                   }}
                 </If>
@@ -972,7 +885,7 @@ export function RecentPreview(p: {
                   when={p.preview.kind === "sent"}
                   else={<Code value={p.preview.data} />}
                 >
-                  {() => <SentRequestEvidence record={p.preview.data!} />}
+                  {() => <SentRequestEvidence w={p.w} record={p.preview.data!} />}
                 </If>
               }
             >

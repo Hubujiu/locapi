@@ -232,7 +232,7 @@ test("HTTP response schema opens multi-language model generator with $ref suppor
   expect(saved.text).toContain("type ResponseModel struct");
 });
 
-test("CookieLibrary toggles response capture independently while auto-send remains disabled", async () => {
+test("CookieLibrary toggles automatic sending without changing response capture", async () => {
   const route = origin + "/api/projects/demo";
   const project = baseProject();
   let jar = { enabled: false, captureEnabled: false, revision: 0, cookies: [] as any[] };
@@ -269,21 +269,14 @@ test("CookieLibrary toggles response capture independently while auto-send remai
     },
   });
 
-  await app.waitFor("text:Cookie >> nth=0");
-  await app.press("text:Cookie >> nth=0");
-  await app.waitFor("text:Cookie管理器");
-  await app.press("text:Cookie管理器");
+  await app.waitFor("id:open-environment-manager");
+  await app.press("id:open-environment-manager");
+  await app.press("label:Cookie 管理器");
   await app.waitFor("id:cookie-toggle");
-  await app.waitFor("id:cookie-capture-toggle");
-  await app.waitFor("text:状态：已关闭 · 0/500");
-  await app.waitFor("text:响应收录：已关闭");
-
-  // Enable ONLY response capture
-  await app.press("id:cookie-capture-toggle");
-  await app.waitFor("text:响应收录：已开启");
-  await app.waitFor("text:状态：已关闭 · 0/500");
-  expect(postPayloads.length).toBe(1);
+  expect(app.shows("id:cookie-capture-toggle")).toBe(false);
+  await app.press("id:cookie-toggle");
+  await app.waitUntil(() => postPayloads.length === 1);
   expect(postPayloads[0].operation).toBe("configure");
-  expect(postPayloads[0].captureEnabled).toBe(true);
-  expect(postPayloads[0].enabled).toBeUndefined();
+  expect(postPayloads[0].enabled).toBe(true);
+  expect(postPayloads[0].captureEnabled).toBeUndefined();
 });

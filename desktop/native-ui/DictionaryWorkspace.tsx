@@ -1,7 +1,8 @@
+import { TreeActions } from "./TreeActions";
+import { createListFilters, ListFilters } from "./ListFilters";
+import { DictionaryImport } from "./DictionaryImport";
 import { reduceAppMotion } from "./Motion";
-import { CodeField } from "./CodeEditor";
 import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
-import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { modelFolderPath, orderedModelItems } from "../../src/shared/model-folders.js";
 import { removeEmptyModelFolder } from "../../src/shared/model-folder-actions.js";
 import { Toggle } from "./SettingRow";
@@ -24,12 +25,10 @@ import {
   matchesDictionarySearch,
 } from "../../src/shared/dictionary-parameter-model.js";
 import {
-  Check,
   Button,
   Choice,
   DropdownItem,
   DropdownMenu,
-  Field,
   Glyph,
   Label,
   caption,
@@ -39,7 +38,7 @@ import {
 } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import { DictionaryEntry } from "./DictionaryEntry";
-import { DatabaseConnection, DatabaseManager } from "./Database";
+import { DatabaseManager } from "./DatabaseManager";
 import { identity } from "./dictionary-data";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { adjacentTab } from "./DesignTabs";
@@ -54,11 +53,12 @@ const routes = [
   ["models", "数据模型", "model"],
 ] as const;
 type SectionTab = (typeof routes)[number][0];
-type Section = SectionTab | "home" | "database" | "model-draft";
+type Section = SectionTab | "home" | "model-draft";
 
 export function DictionaryWorkspace(p: {
   w: Workspace;
   sidebarWidth?: number;
+  unsaved?: () => boolean;
   closeLibrary?: () => void;
 }) {
   const w = p.w,
@@ -70,6 +70,7 @@ export function DictionaryWorkspace(p: {
   const section = signal<Section>(embedded ? "dictionary" : hasDraft() ? "model-draft" : "home"),
     openSections = signal<SectionTab[]>([]),
     menu = signal<"top" | "bottom" | "tabs" | null>(null),
+    modelsExpanded = signal(true),
     modelQuery = signal(""),
     tab = signal("custom"),
     search = signal<Record<string, string>>({ custom: "", builtin: "" });
@@ -78,30 +79,6 @@ export function DictionaryWorkspace(p: {
     capture = signal<RecordData | null>(null),
     error = signal(""),
     busy = signal(false);
-  const source = signal(""),
-    format = signal("kv"),
-    naming = signal("original"),
-    requestQuery = signal(""),
-    sourceRequestIds = signal<string[]>([]),
-    databaseConnections = signal<RecordData[]>([]),
-    databaseConnection = signal(""),
-    databaseTables = signal<string[]>([]),
-    databaseTable = signal(""),
-    preview = signal<RecordData[]>([]),
-    checked = signal<string[]>([]);
-  const matchingRequests = () => {
-    const query = requestQuery().trim().toLowerCase();
-    return w.listedRequests().filter((request) =>
-      [request.name, request.method, requestFolder(request)]
-        .some((value) => String(value || "").toLowerCase().includes(query)),
-    );
-  };
-  const requestFolder = (request: RecordData) =>
-    folderDisplayPath(request.folder || "", w.project()?.settings) || "根目录";
-  const matchedSelectionCount = () => {
-    const selectedIds = new Set(sourceRequestIds());
-    return matchingRequests().filter((request) => selectedIds.has(request.id)).length;
-  };
   const layoutWidth = signal(0);
   const small = () => layoutWidth() - (p.sidebarWidth ?? 0) < points(520);
   const inset = () => (windowSize().width <= 560 ? 12 : 20);
@@ -109,44 +86,72 @@ export function DictionaryWorkspace(p: {
   const compact = () => paneWidth() - 2 * inset() < points(540);
   const custom = (): RecordData[] => w.project()?.parameterDictionary || [],
     temp = (): RecordData[] => w.dictionaryCaptures()[owner] || [];
+  const folders = (): RecordData[] => w.project()?.modelFolders || [];
   const collapsedFolders = signal<string[]>([]);
+  const searchCollapsed = signal<string[]>([]);
+  const collapseState = () => modelQuery().trim() ? searchCollapsed : collapsedFolders;
+  const collapsed = () => collapseState()();
+  const allOpen = () => modelsExpanded() && !folders().some((f) => collapsed().includes(f.id));
+  const modelRefs = new Map<string, ViewRef>();
+  let allModelsButton: ViewRef | undefined;
+  function searchModels(value: string) {
+    searchCollapsed.set([]);
+    modelQuery.set(value);
+  }
+  function toggleModelFolders() {
+    const close = allOpen();
+    modelsExpanded.set(true);
+    collapseState().set(close ? folders().map((f) => f.id) : []);
+  }
+  function locateModel() {
+    modelsExpanded.set(true);
+    const draft = section() === "model-draft" ? w.modelState.draft() : null;
+    if (draft) {
+      const parents = new Map(folders().map((f) => [f.id, f.parentId]));
+      const path = new Set<string>();
+      let id = draft.folderId;
+      while (id && !path.has(id)) {
+        path.add(id);
+        id = parents.get(id);
+      }
+      const term = modelQuery().trim().toLocaleLowerCase();
+      if (term && ![draft.name, draft.alias, modelFolderPath(folders(), draft.folderId)]
+        .some((value) => value?.toLocaleLowerCase().includes(term))) searchModels("");
+      const state = collapseState();
+      state.set(state().filter((key) => !path.has(key)));
+    }
+    requestAnimationFrame(() => {
+      if (!alive) return;
+      const target = draft ? modelRefs.get(draft.key) : allModelsButton;
+      target?.reveal({ horizontal: "nearest", vertical: "nearest", animated: false });
+      target?.focus();
+    });
+  }
   const modelPage = () => section() === "models" || section() === "model-draft";
   let modelScroll:
     | { scrollTo: (options: { y: number; animated: boolean }) => void }
     | undefined;
   let alive = true,
-    revision = 0,
     baseline = "",
     refs: Record<string, any> = {},
     entryButton: ViewRef | undefined,
-    importButton: ViewRef | undefined,
-    importField: ViewRef | undefined,
-    requestSearchField: ViewRef | undefined;
+    importButton: ViewRef | undefined;
   const resourceTabs = new Map<string, ViewRef>();
   let homeButton: ViewRef | undefined;
   const modelReturn = signal<Section>("models");
   const focusModelName = signal(true);
-  let sourceFocusTimer: ReturnType<typeof setTimeout> | undefined;
-  cleanup(() => {
-    alive = false;
-    if (sourceFocusTimer) clearTimeout(sourceFocusTimer);
-    ++revision;
-  });
+  cleanup(() => { alive = false; });
   const owns = () =>
     alive && w.project()?.id === owner && w.pane() === (embedded ? "apis" : "dictionary");
-  function focusImportSource() {
-    if (sourceFocusTimer) clearTimeout(sourceFocusTimer);
-    const mode = format();
-    sourceFocusTimer = setTimeout(() => {
-      if (owns() && modal() === "import" && format() === mode)
-        (mode === "requests" ? requestSearchField : importField)?.focus();
-    }, 45);
-  }
+  const page = signal(1);
+  const filters = createListFilters([
+    { key: "type", label: "字段类型" },
+    { key: "format", label: "格式" },
+  ], () => tab() === "custom" ? [...custom(), ...temp()] : builtinParameters, () => page.set(1));
   const visible = (): RecordData[] =>
     (tab() === "custom" ? custom() : builtinParameters).filter((e) =>
-      matchesDictionarySearch(e, search()[tab()] || ""),
+      filters.matches(e) && matchesDictionarySearch(e, search()[tab()] || ""),
     );
-  const page = signal(1);
   const pageSize = signal(10);
   const builtinEnabled = () => !!w.project()?.settings?.builtinDictionary;
   const paginated = () => embedded || tab() === "builtin";
@@ -170,18 +175,16 @@ export function DictionaryWorkspace(p: {
   }
   const visibleTemporary = () =>
     tab() === "custom"
-      ? temp().filter((entry) => matchesDictionarySearch(entry, search().custom || ""))
+      ? temp().filter((entry) => filters.matches(entry) && matchesDictionarySearch(entry, search().custom || ""))
       : [];
   const open = (name: string) => {
     baseline = JSON.stringify(custom());
-    ++revision;
     error.set("");
     modal.set(name);
   };
   const close = () => {
     const isEntry = modal() === "entry";
     const opener = isEntry ? entryButton : importButton;
-    ++revision;
     modal.set("");
     error.set("");
     if (opener)
@@ -189,9 +192,10 @@ export function DictionaryWorkspace(p: {
         if (owns() && !modal()) opener.focus();
       }, isEntry ? 0 : 180);
   };
-  const sectionTab = (page: Section) => page === "database" ? "database-manager" : page;
+  const creatingDatabase = signal(false);
   const move = (page: Section, focusName = true) => {
-    const key = sectionTab(page);
+    if (page === "models" || page === "model-draft") modelsExpanded.set(true);
+    const key = page;
     if (key !== "home" && key !== "model-draft" && !openSections().includes(key))
       openSections.set([...openSections(), key]);
     if (
@@ -215,10 +219,10 @@ export function DictionaryWorkspace(p: {
         id="dictionary-model-search"
         bind={(value) => (input = value)}
         label="搜索模型名称、别名或目录"
-        placeholder="搜索名称、别名或目录"
+        placeholder="模型名/目录"
         value={modelQuery()}
         change={(value) => {
-          modelQuery.set(value);
+          searchModels(value);
           if (value.trim() && section() !== "models") move("models");
         }}
         cancel={modelQuery() ? clear : undefined}
@@ -309,112 +313,14 @@ export function DictionaryWorkspace(p: {
       busy.set(false);
     }
   }
-  async function loadDatabaseConnections() {
-    const ticket = revision;
-    const entries = await w.api(w.projectPath() + "/database-connections");
-    if (owns() && revision === ticket)
-      databaseConnections.set(entries.filter((entry: RecordData) => entry.type === "mysql"));
-  }
-  async function selectDatabaseConnection(connectionId: string) {
-    databaseConnection.set(connectionId);
-    databaseTable.set("");
-    databaseTables.set([]);
-    if (!connectionId) return;
-    const ticket = revision;
-    const tables = await w.api(w.projectPath() + "/dictionary-database", "POST", { connectionId });
-    if (owns() && revision === ticket && databaseConnection() === connectionId)
-      databaseTables.set(tables);
-  }
-  async function importEntries() {
-    if (modal() === "preview") {
-      const ids = new Set(checked());
-      if (!ids.size) throw Error("请选择导入项");
-      const added = preview()
-        .filter((v) => ids.has(v.entry.id))
-        .map((v) => v.entry);
-      await write((prev) => [...prev, ...added]);
-      close();
-      return;
-    }
-    const ticket = revision,
-      ids = sourceRequestIds(),
-      sourceText = source(),
-      namingMode = naming(),
-      connectionId = databaseConnection(),
-      table = databaseTable(),
-      importFormat = format(),
-      body = importFormat === "requests"
-        ? { requestIds: ids, format: importFormat }
-        : {
-            source: sourceText,
-            format: importFormat,
-            ...(importFormat === "kv" && namingMode !== "original" ? { naming: namingMode } : {}),
-          };
-    if (body.format === "json") {
-      if (!sourceText.trim()) {
-        importField?.focus();
-        throw Error("请输入要导入的 JSON。");
-      }
-      try {
-        JSON.parse(sourceText);
-      } catch {
-        importField?.focus();
-        throw Error("JSON 格式有误，请检查引号、逗号和括号。");
-      }
-    }
-    if (body.format === "mysql" && !sourceText.trim()) {
-      focusImportSource();
-      throw Error("请输入要预览的 MySQL CREATE TABLE 语句。");
-    }
-    const incoming = await w.api(
-      w.projectPath() + (body.format === "database" ? "/dictionary-database" : "/dictionary-preview"),
-      "POST", body.format === "database" ? { connectionId, table } : body,
-    ).catch((failure: unknown) => {
-      if (body.format === "mysql" && revision === ticket && format() === body.format && source() === sourceText)
-        focusImportSource();
-      throw failure;
-    });
-    if (
-      !owns() ||
-      revision !== ticket ||
-      (body.format === "requests" ? sourceRequestIds() !== ids : source() !== sourceText) ||
-      format() !== body.format ||
-      (body.format === "kv" && naming() !== namingMode) ||
-      (body.format === "database" && (databaseConnection() !== connectionId || databaseTable() !== table)) ||
-      JSON.stringify(custom()) !== baseline
-    )
-      throw Error("导入内容或字典已变化，请重新预览");
-    if (
-      !Array.isArray(incoming) ||
-      incoming.some(
-        (v) =>
-          typeof v?.entry?.id !== "string" ||
-          typeof v.entry.key !== "string" ||
-          typeof v.entry.type !== "string",
-      ) ||
-      new Set(incoming.map((v) => v.entry.id)).size !== incoming.length
-    )
-      throw Error("字典预览结果无效");
-    if (!incoming.length) {
-      if (body.format === "requests") focusImportSource();
-      else importField?.focus();
-      throw Error(body.format === "requests"
-        ? "所选接口没有可导入的字段。"
-        : "未找到可导入的字段。");
-    }
-    preview.set(incoming);
-    checked.set(incoming.filter((v) => !v.duplicate).map((v) => v.entry.id));
-    modal.set("preview");
-  }
   function switchTab(v: string, focus = false) {
-    if (embedded && v !== tab()) page.set(1);
+    if (v !== tab()) filters.clearFilters();
     tab.set(v);
     if (focus) refs[v]?.focus();
   }
-  const activeSection = () => sectionTab(section());
   const modelKey = (key: string) => "model:" + key;
-  const activeResourceKey = () => activeSection() === "model-draft"
-    ? modelKey(w.modelState.active()) : activeSection();
+  const activeResourceKey = () => section() === "model-draft"
+    ? modelKey(w.modelState.active()) : section();
   function focusActiveResource() {
     const key = activeResourceKey();
     requestAnimationFrame(() => {
@@ -469,7 +375,7 @@ export function DictionaryWorkspace(p: {
     });
   }
   function openModelDraft() {
-    const current = activeSection();
+    const current = section();
     if (current !== "model-draft") modelReturn.set(current === "home" ? "models" : current);
     if (!w.modelState.draft()?.base) modelQuery.set("");
     move("model-draft");
@@ -490,25 +396,63 @@ export function DictionaryWorkspace(p: {
     modelReturn() === "models" ? "返回数据模型"
       : modelReturn() === "database-manager" ? "返回数据库管理"
         : "返回数据字典";
+  const navRowStyle = {
+    justifyContent: "flex-start" as const,
+    height: 30,
+    paddingHorizontal: 8,
+    borderRadius: cornerRadius,
+  };
   const nav = (
     page: SectionTab,
     label: string,
     ico: string,
-  ) => (
-    <Button
-      id={"dictionary-nav-" + page}
-      title={label}
-      label={label}
-      icon={ico}
-      color={colors().text}
-      pressed={activeSection() === page || (page === "models" && modelPage())}
-      selected={activeSection() === page || (page === "models" && modelPage())}
-      style={{ justifyContent: "flex-start", borderRadius: cornerRadius }}
-      onPress={() =>
-        move(page === "models" && !small() && hasDraft() ? "model-draft" : page)
-      }
-    />
+  ) => page === "models" ? (
+    <View style={{ ...row, gap: (p.sidebarWidth ?? 240) < 214 ? 0 : 4, minWidth: 0 }}>
+      <Button id="dictionary-nav-models" label={label} icon={ico}
+        expanded={modelsExpanded()} color={colors().text}
+        style={{ ...navRowStyle, flexShrink: 1, minWidth: 0 }}
+        onPress={() => modelsExpanded.set(!modelsExpanded())}>
+        <Glyph name={modelsExpanded() ? "chevron-down" : "chevron-right"} size={12} color={colors().secondary} />
+      </Button>
+      <If when={!small()}>{() => <View style={{ flex: 1, minWidth: 0 }} />}</If>
+      <TreeActions
+        w={w}
+        models
+        unsaved={p.unsaved ?? (() => w.dirty() || w.modelState.hasChanges())}
+        afterRefresh={() => {
+          w.modelState.refreshSaved(w.project()!);
+          if (alive && section() === "model-draft" && !hasDraft()) move("models");
+        }}
+        locate={locateModel}
+        hasFolders={folders().length > 0}
+        expanded={allOpen()}
+        toggle={toggleModelFolders}
+      />
+    </View>
+  ) : (
+    <Button id={"dictionary-nav-" + page} title={label} label={label} icon={ico}
+      color={colors().text} pressed={section() === page} selected={section() === page}
+      style={navRowStyle}
+      onPress={() => move(page)} />
   );
+  function modelChildren() {
+    return (
+      <If when={modelsExpanded()}>
+        {() => (
+          <View style={{ gap: 0, paddingTop: 4 }}>
+            <Button id="dictionary-all-models" bind={(v) => (allModelsButton = v)} label="全部模型" icon="table-columns"
+              selected={section() === "models"} pressed={section() === "models"}
+              style={{ ...navRowStyle, paddingLeft: 24 }}
+              onPress={() => {
+                modelQuery.set("");
+                move("models");
+              }} />
+            {modelTree()}
+          </View>
+        )}
+      </If>
+    );
+  }
   function picker(where: "top" | "bottom" | "tabs", compact = false) {
     const width = signal<number>();
     return (
@@ -535,7 +479,7 @@ export function DictionaryWorkspace(p: {
               outline
               expanded={menu() === where}
               onLayout={(e) => width.set(e.bounds.size.width)}
-              style={{ height: 32, marginTop: sidebarRowGap, borderStyle: "dashed" }}
+              style={{ height: 32, marginTop: 6, borderStyle: "dashed" }}
             />
           )
         }
@@ -552,7 +496,7 @@ export function DictionaryWorkspace(p: {
               switchTab("custom");
               edit();
             }],
-            ["新建数据库连接", "database", () => move("database")],
+            ["新建数据库连接", "database", () => { move("database-manager"); creatingDatabase.set(true); }],
           ] as const}
           key={(action) => action[0]}
         >
@@ -819,7 +763,6 @@ export function DictionaryWorkspace(p: {
   }
 
   function modelTree() {
-    const folders = (): RecordData[] => w.project()?.modelFolders || [];
     const rows = (): RecordData[] => {
       const saved = (w.project()?.dictionary || []).map((model: RecordData) => {
         const tab = modelTabs().find((item) => item.base &&
@@ -850,42 +793,48 @@ export function DictionaryWorkspace(p: {
         .forEach((folder) => addParents(folder.id));
       return { folders: allFolders.filter((folder) => visible.has(folder.id)), rows: matching };
     });
-    const toggle = (id: string) => collapsedFolders.set(
-      collapsedFolders().includes(id) ? collapsedFolders().filter((entry) => entry !== id) :
-        [...collapsedFolders(), id],
-    );
+    const toggle = (id: string) => {
+      const state = collapseState();
+      state.set(state().includes(id) ? state().filter((entry) => entry !== id) : [...state(), id]);
+    };
     function branch(parent: string, indent: number): JSX.Element {
       return (
         <>
           <Each of={orderedModelItems(data().folders.filter((folder) => (folder.parentId || "") === parent),
             (folder: RecordData) => folder.sort) as RecordData[]} key={(folder) => folder.id}>
             {(folder) => {
-              const expanded = () =>
-                !!modelQuery().trim() ||
-                !collapsedFolders().includes(folder().id);
+              const expanded = () => !collapsed().includes(folder().id);
               return (
                 <>
                   <View style={{ ...row, paddingLeft: indent, gap: 2 }}>
                     <Button id={"dictionary-tree-folder-" + folder().id}
-                      label={folder().name} icon={expanded() ? "chevron-down" : "chevron-right"}
-                      expanded={expanded()} style={{ flex: 1, minWidth: 0, justifyContent: "flex-start" }}
-                      onPress={() => toggle(folder().id)} />
+                      title={folder().name} icon={expanded() ? "chevron-down" : "chevron-right"}
+                      expanded={expanded()} style={{ flex: 1, height: 30, minWidth: 0, justifyContent: "flex-start" }}
+                      onPress={() => toggle(folder().id)}>
+                      <Glyph name="folder" size={14} color={colors().secondary} />
+                      <Label size={13} style={{ flexShrink: 1 }}>{folder().name}</Label>
+                    </Button>
                     <Button icon="add" title={"在 " + folder().name + " 新建数据模型"}
                       style={{ width: 24, height: 25, paddingHorizontal: 0 }}
                       onPress={() => w.act(() => openModel(null, folder().id))} />
-                    <DropdownMenu align="end" trigger={
+                    <DropdownMenu align="end" popupStyle={{ width: 156 }} trigger={
                       <Button icon="more" title={"目录操作 " + folder().name}
                         style={{ width: 24, height: 25, paddingHorizontal: 0 }} />
                     }>
-                      <DropdownItem onSelect={() => openModelFolder({ parentId: folder().id })}>
-                        <Label>新建模型目录</Label>
-                      </DropdownItem>
-                      <DropdownItem onSelect={() => openModelFolder({ edit: folder() })}>
-                        <Label>编辑目录</Label>
-                      </DropdownItem>
-                      <DropdownItem onSelect={() => w.act(() => deleteModelFolder(folder()))}>
-                        <Label color={colors().red}>删除空目录</Label>
-                      </DropdownItem>
+                      <Each of={[
+                        ["新建模型目录", () => openModelFolder({ parentId: folder().id })],
+                        ["编辑目录", () => openModelFolder({ edit: folder() })],
+                        ["删除空目录", () => w.act(() => deleteModelFolder(folder()))],
+                      ] as const}>
+                        {(action) => (
+                          <DropdownItem accessibilityLabel={action()[0]} onSelect={() => action()[1]()}
+                            style={{ padding: 7, borderRadius: cornerRadius }}
+                            hoverStyle={{ backgroundColor: colors().hover }}
+                            focusVisibleStyle={{ backgroundColor: colors().soft }}>
+                            <Label color={action()[0] === "删除空目录" ? colors().red : colors().text}>{action()[0]}</Label>
+                          </DropdownItem>
+                        )}
+                      </Each>
                     </DropdownMenu>
                   </View>
                   <If when={expanded()}>{() => branch(folder().id, Math.min(94, indent + 12))}</If>
@@ -897,9 +846,13 @@ export function DictionaryWorkspace(p: {
             (model: RecordData) => model.sort) as RecordData[]} key={(model) => model.key}>
             {(model) => (
               <Button id={"dictionary-tree-model-" + model().key}
+                bind={(v) => {
+                  if (v) modelRefs.set(model().key, v);
+                  else modelRefs.delete(model().key);
+                }}
                 label={model().alias?.trim() || model().name?.trim() || "未命名模型"}
                 icon="model" selected={section() === "model-draft" && model().key === w.modelState.active()}
-                style={{ marginLeft: indent, justifyContent: "flex-start" }}
+                style={{ marginLeft: indent + 16, height: 30, justifyContent: "flex-start" }}
                 onPress={() => model().open ? selectResource(modelKey(model().key)) :
                   w.act(() => openModel(model().model))} />
             )}
@@ -907,7 +860,7 @@ export function DictionaryWorkspace(p: {
         </>
       );
     }
-    return <View style={{ gap: sidebarRowGap }}>{branch("", 10)}</View>;
+    return <View>{branch("", 16)}</View>;
   }
   const pagination = () => (
     <If when={paginated() && visible().length > 0}>
@@ -1010,6 +963,8 @@ export function DictionaryWorkspace(p: {
               backgroundColor: colors().bg,
             }}
           />
+          <ListFilters id="dictionary-filters" state={filters}
+            count={visible().length + visibleTemporary().length} />
           <If
             when={tab() === "custom"}
             else={
@@ -1057,15 +1012,6 @@ export function DictionaryWorkspace(p: {
                   outline
                   style={{ height: 32 }}
                   onPress={() => {
-                    source.set("");
-                    format.set("kv");
-                    naming.set("original");
-                    requestQuery.set("");
-                    sourceRequestIds.set([]);
-                    databaseConnections.set([]);
-                    databaseConnection.set("");
-                    databaseTable.set("");
-                    databaseTables.set([]);
                     open("import");
                   }}
                 />
@@ -1109,7 +1055,7 @@ export function DictionaryWorkspace(p: {
                 compact={!searchText()}
                 icon={searchText() ? "search" : "body-empty"}
                 iconSize={searchText() ? 28 : 38}
-                title={searchText() ? "无匹配结果" : "暂无数据"}
+                title={searchText() || filters.active() ? "无匹配结果" : "暂无数据"}
                 titleColor={colors().muted}
                 action={
                   searchText() ? (
@@ -1178,7 +1124,7 @@ export function DictionaryWorkspace(p: {
         {() => (
           <Scroll
             testID="dictionary-sidebar"
-            contentStyle={{ gap: sidebarRowGap }}
+            contentStyle={{ gap: 0 }}
             style={{
               width: p.sidebarWidth,
               flexShrink: 0,
@@ -1194,17 +1140,7 @@ export function DictionaryWorkspace(p: {
               {picker("top")}
             </View>
             <Each of={routes}>{(r) => nav(r()[0], r()[1], r()[2])}</Each>
-            <Button
-              id="dictionary-all-models"
-              label="全部模型"
-              icon="folder"
-              style={{ justifyContent: "flex-start", paddingLeft: 24 }}
-              onPress={() => {
-                modelQuery.set("");
-                move("models");
-              }}
-            />
-            {modelTree()}
+            {modelChildren()}
             {picker("bottom")}
           </Scroll>
         )}
@@ -1220,7 +1156,15 @@ export function DictionaryWorkspace(p: {
               backgroundColor: colors().panel, borderBottomWidth: 1, borderColor: colors().line,
             }}>
               <Each of={routes}>{(r) => nav(r()[0], r()[1], r()[2])}</Each>
+              {picker("top")}
             </View>
+          )}
+        </If>
+        <If when={small() && modelsExpanded()}>
+          {() => (
+            <Scroll style={{ maxHeight: 132, paddingHorizontal: inset(), backgroundColor: colors().panel }}>
+              {modelChildren()}
+            </Scroll>
           )}
         </If>
         <If when={resourceItems().length}>{heading}</If>
@@ -1246,13 +1190,15 @@ export function DictionaryWorkspace(p: {
             flex: 1,
             minHeight: 0,
             width: "100%",
-            padding: inset(),
+            paddingHorizontal: section() === "models" ? 16 : inset(),
+            paddingVertical: section() === "models" ? 12 : inset(),
           }}
         >
           <DataModels
             w={w}
             query={modelQuery()}
-            listSearch={<If when={small()}>{modelSearch}</If>}
+            narrow={small()}
+            changeQuery={searchModels}
             editing={section() === "model-draft"}
             focusName={focusModelName()}
             showEditor={openModelDraft}
@@ -1269,21 +1215,7 @@ export function DictionaryWorkspace(p: {
               testID="dictionary-database-scroll"
               style={{ flex: 1, minHeight: 0, padding: inset() }}
             >
-              <DatabaseManager
-                w={w}
-                back={() => focusResource("dictionary")}
-                configure={() => move("database")}
-              />
-            </Scroll>
-          )}
-        </If>
-        <If when={section() === "database"}>
-          {() => (
-            <Scroll style={{ flex: 1, minHeight: 0, padding: inset() }}>
-              <DatabaseConnection
-                w={w}
-                manage={() => move("database-manager")}
-              />
+              <DatabaseManager w={w} creating={creatingDatabase()} setCreating={creatingDatabase.set} />
             </Scroll>
           )}
         </If>
@@ -1325,310 +1257,13 @@ export function DictionaryWorkspace(p: {
           />
         )}
       </If>
-      <If when={modal() === "import" || modal() === "preview"}>
+      <If when={modal() === "import"}>
         {() => (
-          <ShareWindow
-            title={modal() === "import" ? "导入参数字典" : "确认字典导入"}
-            height={modal() === "preview" ? 390 : 420}
-            width={640}
-            form
-            focus={() => {
-              if (modal() === "import" && format() === "kv") importField?.focus();
-            }}
+          <DictionaryImport
+            workspace={w}
             close={close}
-            locked={busy()}
-            submitDisabled={modal() === "preview"
-              ? !checked().length
-              : (format() === "kv" && !source().trim()) ||
-                (format() === "requests" && !sourceRequestIds().length) ||
-                (format() === "database" && !databaseTable())}
-            action={modal() === "preview" ? "导入选中项" : format() === "requests" ? "提取字段" : "预览"}
-            submit={() => void perform(importEntries)}
-            footerTools={
-              modal() === "preview" ? (
-                <Label wrap color={colors().muted}>
-                  {`已选 ${checked().length} / ${preview().length} 项`}
-                </Label>
-              ) : undefined
-            }
-          >
-            <If
-              when={modal() === "import"}
-              else={
-                <View style={{ gap: 8 }}>
-                  <Label wrap color={colors().muted}>
-                    同名同类型的已有项默认不选。
-                  </Label>
-                  <Each of={preview()} key={(v) => v.entry.id}>
-                    {(v) => (
-                      <View
-                        style={{
-                          ...row,
-                          minHeight: 44,
-                          gap: 8,
-                          paddingHorizontal: 10,
-                          paddingVertical: 5,
-                          borderWidth: 1,
-                          borderColor: colors().line,
-                          borderRadius: cornerRadius,
-                        }}
-                      >
-                        <Check
-                          layout="cell"
-                          label={"导入 " + v().entry.key}
-                          checked={checked().includes(v().entry.id)}
-                          onChange={() =>
-                            checked.set(
-                              checked().includes(v().entry.id)
-                                ? checked().filter((id) => id !== v().entry.id)
-                                : [...checked(), v().entry.id],
-                            )
-                          }
-                        />
-                        <View style={{ flex: 1, gap: 3 }}>
-                          <Label bold wrap>{v().entry.key}</Label>
-                          <Label wrap color={colors().muted}>
-                            {[
-                              v().entry.type,
-                              v().entry.required === true ? "必填" : "",
-                              v().entry.description,
-                              v().duplicate ? "已有" : "",
-                            ].filter(Boolean).join(" · ")}
-                          </Label>
-                          <If when={v().entry.default !== undefined}>
-                            {() => (
-                              <Label wrap color={colors().muted}>
-                                {`默认值 ${JSON.stringify(v().entry.default)}`}
-                              </Label>
-                            )}
-                          </If>
-                          <If when={!!v().entry.note}>
-                            {() => (
-                              <Label wrap color={colors().muted}>
-                                {v().entry.note}
-                              </Label>
-                            )}
-                          </If>
-                        </View>
-                      </View>
-                    )}
-                  </Each>
-                  <Button
-                    label="返回修改"
-                    style={{ alignSelf: "flex-start" }}
-                    onPress={() => {
-                      modal.set("import");
-                      error.set("");
-                      if (format() !== "database") focusImportSource();
-                    }}
-                  />
-                </View>
-              }
-            >
-              {() => (
-                <View style={{ gap: 8 }}>
-                  <Label bold>导入来源</Label>
-                  <Choice
-                    label="导入格式"
-                    disabled={busy()}
-                    style={{ borderWidth: 1, borderColor: colors().line }}
-                    options={[
-                      { value: "kv", label: "key-value" },
-                      { value: "json", label: "JSON" },
-                      { value: "mysql", label: "MySQL CREATE TABLE" },
-                      { value: "database", label: "从 MySQL 连接导入" },
-                      { value: "requests", label: "从已保存接口提取" },
-                    ]}
-                    value={format()}
-                    change={(value) => {
-                      format.set(value);
-                      error.set("");
-                      if (value === "database") void perform(loadDatabaseConnections);
-                      else focusImportSource();
-                    }}
-                  />
-                  <If when={format() === "database"}>
-                    {() => (
-                      <View style={{ gap: 8 }}>
-                        <Label wrap color={colors().muted}>
-                          从当前项目的 MySQL 会话读取表的列定义。
-                        </Label>
-                        <Label bold>数据库连接</Label>
-                        <Choice
-                          label="选择 MySQL 会话连接"
-                          value={databaseConnection()}
-                          disabled={busy() || !databaseConnections().length}
-                          options={[
-                            { value: "", label: "选择连接" },
-                            ...databaseConnections().map((entry) => ({ value: entry.id, label: entry.name })),
-                          ]}
-                          change={(value) => void perform(() => selectDatabaseConnection(value))}
-                        />
-                        <If when={!busy() && !databaseConnections().length && !error()}>
-                          {() => <Label wrap color={colors().muted}>请先在数据库管理中添加 MySQL 会话连接。</Label>}
-                        </If>
-                        <Label bold>数据库表</Label>
-                        <Choice
-                          label="选择要导入字段的数据库表"
-                          value={databaseTable()}
-                          disabled={busy() || !databaseTables().length}
-                          options={[
-                            { value: "", label: "选择数据库表" },
-                            ...databaseTables().map((name) => ({ value: name, label: name })),
-                          ]}
-                          change={(value) => {
-                            databaseTable.set(value);
-                            error.set("");
-                          }}
-                        />
-                        <If when={databaseConnection() && !busy() && !databaseTables().length && !error()}>
-                          {() => <Label color={colors().muted}>当前数据库没有可导入的表。</Label>}
-                        </If>
-                      </View>
-                    )}
-                  </If>
-                  <If when={format() === "requests"}>
-                    {() => (
-                      <View style={{ gap: 6 }}>
-                        <Label wrap color={colors().muted}>
-                          从启用的 Query、Path、Header、Cookie 和表单参数提取定义，不导入参数值。
-                        </Label>
-                        <Field
-                          bind={(v) => (requestSearchField = v)}
-                          label="搜索已保存接口"
-                          placeholder="搜索接口名称或目录"
-                          value={requestQuery()}
-                          change={requestQuery.set}
-                        />
-                        <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-                          <Check
-                            layout="cell"
-                            label="全选搜索结果"
-                            disabled={!matchingRequests().length}
-                            checked={
-                              matchingRequests().length > 0 &&
-                              matchedSelectionCount() === matchingRequests().length
-                            }
-                            indeterminate={matchedSelectionCount() > 0 && matchedSelectionCount() < matchingRequests().length}
-                            onChange={() => {
-                              const visibleIds = matchingRequests().map((request) => request.id);
-                              const selected = new Set(sourceRequestIds());
-                              const clear = visibleIds.every((id) => selected.has(id));
-                              for (const id of visibleIds) {
-                                if (clear) selected.delete(id);
-                                else selected.add(id);
-                              }
-                              sourceRequestIds.set([...selected]);
-                              error.set("");
-                            }}
-                          />
-                          <Label>全选搜索结果</Label>
-                          <Label wrap color={colors().muted} style={{ marginLeft: "auto" }}>
-                            {`已选 ${sourceRequestIds().length} 个接口 · 其中 ${matchedSelectionCount()} 个符合筛选`}
-                          </Label>
-                        </View>
-                        <If when={!matchingRequests().length}>
-                          {() => <Label color={colors().muted}>没有匹配的已保存接口</Label>}
-                        </If>
-                        <If when={!!error()}>
-                          {() => <Label color={colors().red} wrap>{error()}</Label>}
-                        </If>
-                        <Each of={matchingRequests()} key={(request) => request.id}>
-                          {(request) => (
-                            <View style={{ ...row, gap: 8, paddingVertical: 4, borderBottomWidth: 1, borderColor: colors().line }}>
-                              <Check
-                                layout="cell"
-                                label={"选择接口 " + request().name}
-                                checked={sourceRequestIds().includes(request().id)}
-                                onChange={() => {
-                                  const id = request().id;
-                                  sourceRequestIds.set(sourceRequestIds().includes(id)
-                                    ? sourceRequestIds().filter((item) => item !== id)
-                                    : [...sourceRequestIds(), id]);
-                                  error.set("");
-                                }}
-                              />
-                              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                                <Label bold wrap>{request().name}</Label>
-                                <Label wrap color={colors().muted}>
-                                  {request().method + " · " + requestFolder(request())}
-                                </Label>
-                              </View>
-                            </View>
-                          )}
-                        </Each>
-                      </View>
-                    )}
-                  </If>
-                  <If when={format() !== "requests" && format() !== "database"}>
-                    {() => (
-                      <View style={{ gap: 8 }}>
-                        <If when={format() === "kv"}>
-                          {() => (
-                            <Label wrap color={colors().muted}>
-                              每行输入一个参数，用冒号分隔名称和说明。
-                            </Label>
-                          )}
-                        </If>
-                        <If when={format() === "json" || format() === "mysql"}>
-                          {() => (
-                            <Label wrap color={colors().muted}>
-                              {format() === "mysql"
-                                ? "粘贴 MySQL 建表语句以预览列类型、默认值和注释。此处仅解析文本。"
-                                : "支持字段名与说明组成的对象，或包含类型和默认值的字段定义。"}
-                            </Label>
-                          )}
-                        </If>
-                        <CodeField
-                          bind={(v) => (importField = v.node)}
-                          label="字典来源"
-                          placeholder={format() === "json" ? '{"name": "姓名"}'
-                            : format() === "mysql" ? "CREATE TABLE example (id INT NOT NULL);" : "name: 姓名"}
-                          value={source()}
-                          change={(value) => {
-                            source.set(value);
-                            error.set("");
-                          }}
-                          language={format() === "mysql" ? "sql" : format() === "json" ? "json" : "text"}
-                          style={{ height: format() === "kv" ? 162 : 190, }}
-                        />
-                        <If when={format() === "kv"}>
-                          {() => (
-                            <View style={{ ...row, gap: 10 }}>
-                              <Label bold>命名方式</Label>
-                              <Choice
-                                label="命名方式"
-                                value={naming()}
-                                disabled={busy()}
-                                style={{ width: 148, borderWidth: 1, borderColor: colors().line }}
-                                options={[
-                                  { value: "original", label: "保持原样" },
-                                  { value: "camel", label: "小驼峰" },
-                                  { value: "pascal", label: "大驼峰" },
-                                  { value: "snake", label: "下划线" },
-                                ]}
-                                change={(value) => {
-                                  naming.set(value);
-                                  error.set("");
-                                }}
-                              />
-                            </View>
-                          )}
-                        </If>
-                      </View>
-                    )}
-                  </If>
-                </View>
-              )}
-            </If>
-            <If when={!!error() && !(modal() === "import" && format() === "requests")}>
-              {() => (
-                <Label color={colors().red} wrap>
-                  {error()}
-                </Label>
-              )}
-            </If>
-          </ShareWindow>
+            save={(entries) => write((previous) => [...previous, ...entries])}
+          />
         )}
       </If>
     </>

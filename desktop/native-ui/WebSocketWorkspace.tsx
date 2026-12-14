@@ -1,3 +1,4 @@
+import { createListFilters, ListFilters } from "./ListFilters";
 import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -64,13 +65,15 @@ export function WebSocketWorkspace(p: {
   const message = () => messages()[activeMessage()];
   const result = tab.output;
   const events = () => (result()?.events || []) as RecordData[];
-  const messageSearch = signal(""),
-    messageDirection = signal("all");
+  const messageSearch = signal("");
+  const filters = createListFilters([{
+    key: "direction", label: "消息方向",
+    options: [["sent", "已发送"], ["received", "已接收"]],
+  }]);
   const visibleEvents = computed(() => {
-    const search = messageSearch().trim().toLowerCase(),
-      direction = messageDirection();
+    const search = messageSearch().trim().toLowerCase();
     return events().filter(
-      (event) => (direction === "all" || event.direction === direction) &&
+      (event) => filters.matches(event) &&
         (!search || String(event.data ?? "").toLowerCase().includes(search)),
     );
   });
@@ -315,18 +318,7 @@ export function WebSocketWorkspace(p: {
                 change={messageSearch.set}
                 style={{ flexGrow: 1, minWidth: 126, maxWidth: 272 }}
               />
-              <MenuChoice
-                id="ws-event-direction"
-                label={caption("消息方向")}
-                value={messageDirection()}
-                change={messageDirection.set}
-                options={[
-                  { value: "all", label: caption("全部消息") },
-                  { value: "sent", label: caption("已发送") },
-                  { value: "received", label: caption("已接收") },
-                ]}
-                style={{ width: 105 }}
-              />
+              <ListFilters id="ws-event-direction" state={filters} count={visibleEvents().length} />
               <Label size={11} color={colors().muted} style={{ marginLeft: "auto" }}>
                 {visibleEvents().length} / {events().length}
               </Label>

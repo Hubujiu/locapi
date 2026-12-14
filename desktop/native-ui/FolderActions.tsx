@@ -355,7 +355,7 @@ export function FolderActionDialog(p: {
                   <MenuChoice
                     id="folder-action-service"
                     disabled={pending()}
-                    label={caption("目录默认服务")}
+                    customNames label={caption("目录默认服务")}
                     value={service()}
                     options={serviceOptions}
                     change={service.set}
@@ -393,7 +393,7 @@ export function FolderActionDialog(p: {
           <MenuChoice
             id="folder-action-destination"
             disabled={pending()}
-            label={caption("目标目录")}
+            customNames label={caption("目标目录")}
             value={parent()}
             change={parent.set}
             options={targetOptions.map(([value, label]) => ({

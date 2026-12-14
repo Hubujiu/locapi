@@ -81,12 +81,12 @@ export function DictionaryEntry(p: {
       windowSize().width < 560 ? ("column" as const) : ("row" as const),
     gap: 12,
   });
-  async function save() {
+  async function save(dismiss: () => void) {
     if (busy()) return;
     busy.set(true);
     try {
       await p.save(dictionaryEntry(entry, form()));
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -102,7 +102,7 @@ export function DictionaryEntry(p: {
       close={p.close}
       locked={busy()}
       action="确定"
-      submit={() => void save()}
+      submit={save}
       notice={
         <If when={error()}>
           {() => (
@@ -180,7 +180,6 @@ export function DictionaryEntry(p: {
                     value,
                     label: value,
                   }))}
-                  popupMinWidth={160}
                   popupAlign="end"
                   change={(v) => set("format", v)}
                   style={{ width: 24, height: 28, paddingHorizontal: 0 }}

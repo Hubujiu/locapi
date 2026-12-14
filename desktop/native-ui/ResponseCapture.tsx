@@ -71,7 +71,7 @@ export function ResponseCapture(p: {
     w.pane() === "apis" &&
     w.mode() === "调试" &&
     w.responseTab() === "实时响应";
-  function save() {
+  function save(dismiss: () => void) {
     try {
       if (!owned() || w.running() || w.saving())
         throw Error("响应或接口已变化，请重新操作");
@@ -99,7 +99,7 @@ export function ResponseCapture(p: {
           },
         });
         if (patch) w.edit(patch);
-        p.close();
+        dismiss();
         return;
       }
       if (t.row) w.exampleDrafts.assertReplaceable(t.row);
@@ -125,7 +125,7 @@ export function ResponseCapture(p: {
         throw Error("响应示例超出数量或正文容量限制");
       w.edit({ examples });
       w.exampleSelections.set(request.id, String(index));
-      p.close();
+      dismiss();
       w.responseTab.set("响应示例");
     } catch (e) {
       error.set((e as Error).message);

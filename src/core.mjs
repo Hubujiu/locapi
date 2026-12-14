@@ -1,3 +1,4 @@
+import {runInNewContext} from "node:vm";
 import { interpolate } from "./builtin-variables.mjs";
 import {
   normalizeRequest,
@@ -514,6 +515,7 @@ import { convertSwagger2Operation } from "./swagger2-request-body.mjs";
 import { importJwtConfig } from "./shared/jwt-auth-model.js";
 import { validateModelFolders } from "./shared/model-folders.js";
 
+import { operationLayout } from "./shared/operation-layout.js";
 import { scriptStages } from "./shared/shared-scripts.js";
 import { isModernApipost, importModernApipost } from "./apipost-modern.mjs";
 import { activeFolderPaths, folderDisplayName } from "./shared/folder-tree.js";
@@ -521,7 +523,7 @@ import { activeFolderPaths, folderDisplayName } from "./shared/folder-tree.js";
 import { apipostDocument, importApipost } from "./apipost-import.mjs";
 
 import { validateAuth } from "./shared/auth-model.js";
-import { resolveDynamicRequest } from "./dynamic-values.mjs";
+import { resolveDynamicRequest,resolveDynamicValue } from "./dynamic-values.mjs";
 import { extractXML } from "./xml-extraction.mjs";
 import {
   createScopes,
@@ -627,14 +629,92 @@ export async function extractResponse(response, extraction) {
   return result.variables.value;
 }
 
-export function evaluateAssertions(response, assertions = []) {
+const safeRegexCache = new Map();
+const MAX_SAFE_REGEX_CACHE = 512;
+
+function isLinearSafeRegex(source) {
+  // Reject patterns with nested quantifiers, backreferences, or lookarounds
+  // so potentially superlinear patterns stay bounded by the VM timeout.
+  if (/\\[1-9]|\\k<|\(\?[=!<]/.test(source)) return false;
+  let inClass = false;
+  let escaped = false;
+  const groupHasQuantifier = [];
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (inClass) {
+      if (ch === "]") inClass = false;
+      continue;
+    }
+    if (ch === "[") {
+      inClass = true;
+      continue;
+    }
+    if (ch === "(") {
+      groupHasQuantifier.push(false);
+      continue;
+    }
+    if (ch === ")") {
+      const innerQuant = groupHasQuantifier.pop() || false;
+      const next = source[i + 1];
+      const outerQuant = next === "+" || next === "*" || next === "{";
+      if (innerQuant && outerQuant) return false;
+      if ((innerQuant || outerQuant) && groupHasQuantifier.length) {
+        groupHasQuantifier[groupHasQuantifier.length - 1] = true;
+      }
+      continue;
+    }
+    if (ch === "+" || ch === "*" || ch === "{") {
+      if (groupHasQuantifier.length) {
+        groupHasQuantifier[groupHasQuantifier.length - 1] = true;
+      }
+    }
+  }
+  return true;
+}
+
+function testBoundedRegex(source, flags, text) {
+  if (isLinearSafeRegex(source)) {
+    const cacheKey = flags + "\0" + source;
+    let re = safeRegexCache.get(cacheKey);
+    if (!re) {
+      re = new RegExp(source, flags);
+      if (safeRegexCache.size >= MAX_SAFE_REGEX_CACHE) {
+        safeRegexCache.delete(safeRegexCache.keys().next().value);
+      }
+      safeRegexCache.set(cacheKey, re);
+    } else if (re.global || re.sticky) {
+      re.lastIndex = 0;
+    }
+    return re.test(text);
+  }
+  return runInNewContext(
+    "new RegExp(source,flags).test(text)",
+    { text, source, flags },
+    { timeout: 50 },
+  );
+}
+
+export function evaluateAssertions(
+  response,
+  assertions = [],
+  resolved = new Map(),
+) {
   let data;
   try {
     data = JSON.parse(response.body);
   } catch {}
   return assertions.map((a) => {
-    let actual =
-      a.target === "status"
+    let actual = resolved.has(a)
+      ? resolved.get(a)
+      : a.target === "status"
         ? response.status
         : a.target === "duration"
           ? response.duration
@@ -651,9 +731,46 @@ export function evaluateAssertions(response, assertions = []) {
       case "neq":
         passed = JSON.stringify(actual) !== JSON.stringify(a.value);
         break;
+      case "lte":
+        passed = Number(actual) <= Number(a.value);
+        break;
+      case "gte":
+        passed = Number(actual) >= Number(a.value);
+        break;
+      case "notContains":
+        passed = !String(actual ?? "").includes(String(a.value));
+        break;
       case "contains":
         passed = String(actual ?? "").includes(String(a.value));
         break;
+      case "empty":
+        passed = actual === "";
+        break;
+      case "notEmpty":
+        passed = actual != null && String(actual).length > 0;
+        break;
+      case "missing":
+        passed = actual == null;
+        break;
+      case "in":
+      case "notIn": {
+        const members = Array.isArray(a.value)
+          ? a.value.map(String)
+          : String(a.value).split(",");
+        passed = members.includes(String(actual)) === (a.op === "in");
+        break;
+      }
+      case "regex": {
+        const pattern = String(a.value),
+          text = String(actual);
+        if (pattern.length > 2000 || text.length > 262144)
+          throw Error("正则断言超出长度限制");
+        const end = pattern.startsWith("/") ? pattern.lastIndexOf("/") : -1;
+        const source = end > 0 ? pattern.slice(1, end) : pattern;
+        const flags = end > 0 ? pattern.slice(end + 1) : "";
+        passed = testBoundedRegex(source, flags, text);
+        break;
+      }
       case "exists":
         passed = actual !== undefined && actual !== null;
         break;
@@ -1335,60 +1452,125 @@ export async function runPlan(
             throw Error("每阶段数据库操作最多5项、累计10秒");
           if (!databaseQuery) throw Error("此执行入口未授权数据库前后置操作");
           validateDatabaseOperationBinding(operation);
+          const parameters = interpolate(operation.parameters || [], vars);
+          let sql = operation.sql;
+          // Dynamic values are driver parameters, never interpolated SQL text.
+          if (operation.bindings && sql.includes("[[动态值")) {
+            if (parameters.length) throw Error("动态值不能与手动绑定参数混用");
+            const tokens = [...sql.matchAll(/\[\[动态值(\d+)\]\]/gu)];
+            if (tokens.length > 100) throw Error("动态值最多100项");
+            const deadline = Math.min(
+              budget.deadline,
+              performance.now() + 5000,
+            );
+            for (const [, id] of tokens) {
+              const spec = operation.bindings[id];
+              if (!spec) throw Error("动态值配置已丢失");
+              parameters.push(
+                await resolveDynamicValue(
+                  spec,
+                  vars,
+                  snapshot.functions || [],
+                  deadline,
+                  { signal: operationSignal },
+                ),
+              );
+            }
+            let position = 0;
+            sql = sql.replace(/\[\[动态值\d+\]\]/gu, () =>
+              operation.engine === "postgres" ? "$" + ++position : "?",
+            );
+          }
           const result = await databaseQuery(
-            {
-              connectionId: operation.connectionId,
-              sql: operation.sql,
-              parameters: interpolate(operation.parameters || [], vars),
-            },
+            { connectionId: operation.connectionId, sql, parameters },
             operationSignal,
           );
           if (operationSignal?.aborted) throw Error("数据库操作已取消");
           if (performance.now() > budget.deadline)
             throw Error("数据库阶段超过10秒，结果未应用");
-          const value = jsonPath(result, operation.path || "$");
-          if (value === undefined) throw Error("数据库结果提取路径不存在");
-          vars[operation.name] = structuredClone(value);
+          const values = (operation.outputs ?? [operation]).map((output) => {
+            const value = jsonPath(result, output.path || "$");
+            if (value === undefined) throw Error("数据库结果提取路径不存在");
+            return { ...output, value: structuredClone(value) };
+          });
+          if (operation.printResult === true)
+            record.logs.push({
+              phase: budget === beforeDatabaseBudget ? "before" : "after",
+              message: JSON.stringify(result).slice(0, 65536),
+            });
+          if (!operation.outputs) vars[operation.name] = values[0].value;
+          else {
+            for (const { name, scope, value } of values) {
+              const layer =
+                scope === "environment"
+                  ? scopes.environment
+                  : scope === "global"
+                    ? scopes.globals
+                    : scopes.runtime;
+              layer[name] = value;
+              if (layer === scopes.runtime)
+                scopes.hidden = scopes.hidden.filter((v) => v !== name);
+            }
+            replaceVariables(vars, effectiveScopes(scopes));
+          }
         };
-        const beforeOperations = { ...vars };
+        const beforeRows = step.request.before || [];
+        const beforeOrder = operationLayout(step.request, "before");
+        const scriptPosition = beforeOrder.findIndex(
+          (entry) => entry.group === "script",
+        );
+        const split = scriptPosition < 0 ? beforeRows.length : scriptPosition;
         const beforeDatabaseBudget = {
           count: 0,
           deadline: performance.now() + 10000,
         };
-        for (const operation of step.request.before || []) {
-          checkBefore();
-          if (isBeforeWait(operation)) {
-            if (!operation.enabled) continue;
-            if (operation.milliseconds > 0) {
-              const waitingSince = performance.now();
-              await delayForControl(operation.milliseconds, beforeControls);
-              // A deliberate delay is not time consumed by database work.
-              beforeDatabaseBudget.deadline += performance.now() - waitingSince;
+        const runBeforeRows = async (operations) => {
+          let beforeOperations = { ...vars };
+          for (const operation of operations) {
+            checkBefore();
+            if (isBeforeWait(operation)) {
+              if (!operation.enabled) continue;
+              if (operation.milliseconds > 0) {
+                const waitingSince = performance.now();
+                await delayForControl(operation.milliseconds, beforeControls);
+                // A deliberate delay is not time consumed by database work.
+                beforeDatabaseBudget.deadline +=
+                  performance.now() - waitingSince;
+              }
+              record.logs.push({
+                phase: "before",
+                type: "wait",
+                milliseconds: operation.milliseconds,
+              });
+              continue;
             }
+            const scoped =
+              operation.type === "database" &&
+              operation.outputs &&
+              operation.enabled !== false;
+            if (scoped) applyLegacyVariables(scopes, beforeOperations, vars);
+            await executeOperation(
+              operation,
+              beforeDatabaseBudget,
+              beforeSignal,
+            );
+            if (scoped) beforeOperations = { ...vars };
             record.logs.push({
               phase: "before",
-              type: "wait",
-              milliseconds: operation.milliseconds,
+              type: operation.type,
+              name: operation.name,
             });
-            continue;
           }
-          await executeOperation(operation, beforeDatabaseBudget, beforeSignal);
-          record.logs.push({
-            phase: "before",
-            type: operation.type,
-            name: operation.name,
-          });
-        }
-        checkBefore();
-        applyLegacyVariables(scopes, beforeOperations, vars);
+          checkBefore();
+          applyLegacyVariables(scopes, beforeOperations, vars);
+        };
+        await runBeforeRows(beforeRows.slice(0, split));
         const localVariables = {};
         postmanOAuth2Definition(step.request.auth);
         let configuredRequest = structuredClone(step.request),
           finalizedBody;
         // Wait is a host operation, not data or authority for a sandbox script.
-        if (
-          configuredRequest.before?.some(isBeforeWait)
-        )
+        if (configuredRequest.before?.some(isBeforeWait))
           configuredRequest.before = configuredRequest.before.filter(
             (operation) => !isBeforeWait(operation),
           );
@@ -1495,6 +1677,8 @@ export async function runPlan(
           finalizedBody = scripted.finalBody;
         }
         checkBefore();
+        if (split < beforeRows.length)
+          await runBeforeRows(beforeRows.slice(split));
         await commitScopes(beforeSignal);
         checkBefore();
         record.request = await resolveDynamicRequest(
@@ -1534,128 +1718,238 @@ export async function runPlan(
             phase: "cookies",
             message: record.response.cookieError,
           });
-        record.assertions.push(
-          ...evaluateAssertions(record.response, record.request.assertions).map(
-            (assertion) => ({ ...assertion, phase: "response" }),
-          ),
-        );
-        // Resolve and validate the entire list before publishing any values.
-        // HTTP status/assertion failures still permit extraction, and successful
-        // lists remain visible to the existing post operations and script phase.
-        const resolvedExtractions = [];
-        for (const extraction of record.request.extract) {
-          const value = await extractResponse(record.response, extraction);
-          const destination = extraction.scope || "runtime";
-          if (
-            !["local", "environment", "global", "runtime"].includes(destination)
-          )
-            throw Error("未知提取变量作用域");
-          resolvedExtractions.push({
-            name: extraction.name,
-            destination,
-            value,
-          });
-        }
-        for (const { name, destination, value } of resolvedExtractions) {
-          if (destination === "local") localVariables[name] = value;
-          else if (destination === "environment")
-            scopes.environment[name] = value;
-          else if (destination === "global") scopes.globals[name] = value;
-          else {
-            scopes.runtime[name] = value;
-            scopes.hidden = scopes.hidden.filter((hidden) => hidden !== name);
+        const runExtractions = async (extractions) => {
+          // Publish consecutive extractions together only after all paths resolve.
+          const resolvedExtractions = [];
+          for (const extraction of extractions.flatMap((rule) => {
+            if (rule.additional === undefined) return [rule];
+            if (!Array.isArray(rule.additional) || rule.additional.length > 100)
+              throw Error("提取变量数量无效");
+            return [
+              rule,
+              ...rule.additional.map(({ name, path, scope }) => ({
+                ...rule,
+                name,
+                path,
+                scope,
+              })),
+            ];
+          })) {
+            let value;
+            if (extraction.source === "requestHeader") {
+              const headers = record.request.headers || [];
+              const key = String(extraction.path).toLowerCase();
+              const header = Array.isArray(headers)
+                ? headers.find(
+                    (v) => v.enabled !== false && v.key?.toLowerCase() === key,
+                  )?.value
+                : Object.entries(headers).find(
+                    ([k]) => k.toLowerCase() === key,
+                  )?.[1];
+              if (header === undefined) throw Error("找不到请求头");
+              value = extractResponseValue(
+                { body: header },
+                { ...extraction, source: "text" },
+              );
+            } else if (extraction.source === "requestBody") {
+              const body = record.request.body;
+              value = extractResponseValue(
+                {
+                  body: typeof body === "string" ? body : JSON.stringify(body),
+                },
+                { ...extraction, source: extraction.path ? "json" : "text" },
+              );
+            } else
+              value = await extractResponse(
+                record.scriptResponse || record.response,
+                extraction,
+              );
+            const destination = extraction.scope || "runtime";
+            if (
+              !["local", "environment", "global", "runtime"].includes(
+                destination,
+              )
+            )
+              throw Error("未知提取变量作用域");
+            resolvedExtractions.push({
+              name: extraction.name,
+              destination,
+              value,
+            });
           }
-          record.extracted[name] = value;
-        }
-        replaceVariables(vars, effectiveScopes(scopes));
-        const beforeAfterOperations = { ...vars };
+          for (const { name, destination, value } of resolvedExtractions) {
+            if (destination === "local") localVariables[name] = value;
+            else if (destination === "environment")
+              scopes.environment[name] = value;
+            else if (destination === "global") scopes.globals[name] = value;
+            else {
+              scopes.runtime[name] = value;
+              scopes.hidden = scopes.hidden.filter((hidden) => hidden !== name);
+            }
+            record.extracted[name] = value;
+          }
+          replaceVariables(vars, effectiveScopes(scopes));
+        };
         const afterDatabaseBudget = {
           count: 0,
           deadline: performance.now() + 10000,
         };
         const approvedAfter = (step.request.after || []).some(
           (operation) => operation.type === projectWaitType,
-        ) ? step.request.after : record.request.after;
-        for (const operation of approvedAfter || []) {
-          if (operation.type === projectWaitType) {
-            if (approvedAfter === step.request.after && operation.enabled) {
-              const waitingSince = performance.now();
-              await delayForControl(operation.milliseconds, { signal });
-              afterDatabaseBudget.deadline += performance.now() - waitingSince;
-              record.logs.push({
-                phase: "after", type: "wait", milliseconds: operation.milliseconds,
-              });
+        )
+          ? step.request.after
+          : record.request.after;
+        const runAfterRows = async (operations) => {
+          let beforeAfterOperations = { ...vars };
+          for (const operation of operations) {
+            if (operation.type === projectWaitType) {
+              if (approvedAfter === step.request.after && operation.enabled) {
+                const waitingSince = performance.now();
+                await delayForControl(operation.milliseconds, { signal });
+                afterDatabaseBudget.deadline +=
+                  performance.now() - waitingSince;
+                record.logs.push({
+                  phase: "after",
+                  type: "wait",
+                  milliseconds: operation.milliseconds,
+                });
+              }
+              continue;
             }
-            continue;
+            const scoped =
+              operation.type === "database" &&
+              operation.outputs &&
+              operation.enabled !== false;
+            if (scoped)
+              applyLegacyVariables(scopes, beforeAfterOperations, vars);
+            await executeOperation(operation, afterDatabaseBudget);
+            if (scoped) beforeAfterOperations = { ...vars };
+            record.logs.push({
+              phase: "after",
+              type: operation.type,
+              name: operation.name,
+            });
           }
-          await executeOperation(operation, afterDatabaseBudget);
-          record.logs.push({
-            phase: "after",
-            type: operation.type,
-            name: operation.name,
-          });
-        }
-        applyLegacyVariables(scopes, beforeAfterOperations, vars);
-        const afterStages = scriptStages(record.request, "after");
-        if (afterStages.length || record.request.nativeTasks?.after.length) {
-          scriptPhase = "after";
-          const scripted = await (
-            record.request.nativeTasks
-              ? runNativeTaskPhase
-              : record.request.sharedAfterScripts?.length
-                ? runScriptSequence
-                : runScript
-          )(
-            record.request.nativeTasks
-              ? record.request.nativeTasks.after
-              : record.request.sharedAfterScripts?.length
-                ? afterStages
-                : record.request.afterScript,
-            {
-              allowNetwork: true,
-              executionContext: stepExecutionContext,
-              variables: vars,
-              scopes,
-              localVariables,
-              functions: snapshot.functions || [],
-              request: record.request,
-              response: record.response,
-            },
-            {
-              signal,
-              cookieSession,
-              databaseQuery,
-              nativeWrite,
-              nativePhase: "after",
-            },
-          );
-          if (scripted.databaseQueries?.length)
-            (record.databaseQueries ||= []).push(
-              ...scripted.databaseQueries.map((item) => ({
+          applyLegacyVariables(scopes, beforeAfterOperations, vars);
+        };
+        const runAfterScript = async () => {
+          const afterStages = scriptStages(post, "after");
+          if (afterStages.length || record.request.nativeTasks?.after.length) {
+            scriptPhase = "after";
+            const scripted = await (
+              record.request.nativeTasks
+                ? runNativeTaskPhase
+                : record.request.sharedAfterScripts?.length
+                  ? runScriptSequence
+                  : runScript
+            )(
+              record.request.nativeTasks
+                ? record.request.nativeTasks.after
+                : record.request.sharedAfterScripts?.length
+                  ? afterStages
+                  : record.request.afterScript,
+              {
+                allowNetwork: true,
+                executionContext: stepExecutionContext,
+                variables: vars,
+                scopes,
+                localVariables,
+                functions: snapshot.functions || [],
+                request: record.request,
+                response: record.response,
+              },
+              {
+                signal,
+                cookieSession,
+                databaseQuery,
+                nativeWrite,
+                nativePhase: "after",
+              },
+            );
+            if (scripted.databaseQueries?.length)
+              (record.databaseQueries ||= []).push(
+                ...scripted.databaseQueries.map((item) => ({
+                  ...item,
+                  phase: "after",
+                })),
+              );
+            record.subrequests.push(
+              ...scripted.networkRequests.map((item) => ({
                 ...item,
                 phase: "after",
               })),
             );
-          record.subrequests.push(
-            ...scripted.networkRequests.map((item) => ({
-              ...item,
-              phase: "after",
-            })),
-          );
-          record.visualization = scripted.visualization;
-          if (scripted.responseOverride)
-            record.scriptResponse = scripted.responseOverride;
-          validateCollectionScope(scripted.scopes, collectionId);
-          if (scripted.request?.postmanCollectionId !== collectionId)
-            throw Error("脚本不能更改宿主固定的 Postman collection 身份");
-          scopes = createScopes(scripted.variables, scripted.scopes);
-          replaceVariables(vars, effectiveScopes(scopes));
-          record.logs.push(
-            ...scripted.logs.map((message) => ({ phase: "after", message })),
-          );
-          record.assertions.push(
-            ...scripted.tests.map((test) => ({ ...test, phase: "after" })),
-          );
+            record.visualization = scripted.visualization;
+            if (scripted.responseOverride)
+              record.scriptResponse = scripted.responseOverride;
+            validateCollectionScope(scripted.scopes, collectionId);
+            if (scripted.request?.postmanCollectionId !== collectionId)
+              throw Error("脚本不能更改宿主固定的 Postman collection 身份");
+            scopes = createScopes(scripted.variables, scripted.scopes);
+            replaceVariables(vars, effectiveScopes(scopes));
+            record.logs.push(
+              ...scripted.logs.map((message) => ({ phase: "after", message })),
+            );
+            record.assertions.push(
+              ...scripted.tests.map((test) => ({ ...test, phase: "after" })),
+            );
+          }
+        };
+        const post = {
+          ...record.request,
+          after: approvedAfter,
+          operationLayout: step.request.operationLayout,
+        };
+        const sequence = operationLayout(post, "after");
+        if (!sequence.some((item) => item.group === "script"))
+          sequence.push({ group: "script" });
+        for (let start = 0; start < sequence.length; ) {
+          const group = sequence[start].group;
+          let end = start + 1;
+          while (sequence[end]?.group === group) end++;
+          const rows = sequence
+            .slice(start, end)
+            .filter((item) => !item.disabled || group === "after")
+            .map((item) => post[group]?.[item.index]);
+          if (group === "script") await runAfterScript();
+          else if (group === "after") await runAfterRows(rows);
+          else if (group === "extract") await runExtractions(rows);
+          else {
+            const response = record.scriptResponse || record.response;
+            const resolved = new Map();
+            for (const rule of rows) {
+              const [kind, ...parts] = String(rule.target).split(":");
+              const path = parts.join(":");
+              if (kind === "environment" || kind === "global") {
+                const map =
+                  kind === "environment" ? scopes.environment : scopes.globals;
+                resolved.set(
+                  rule,
+                  Object.hasOwn(map, path) ? map[path] : undefined,
+                );
+              }
+              if (kind === "variable")
+                resolved.set(
+                  rule,
+                  localVariables[path] ?? scopes.runtime[path],
+                );
+              if (kind === "cookie" || kind === "xml")
+                resolved.set(
+                  rule,
+                  await extractResponse(response, {
+                    source: kind,
+                    name: "actual",
+                    path,
+                  }),
+                );
+            }
+            record.assertions.push(
+              ...evaluateAssertions(response, rows, resolved).map(
+                (assertion) => ({ ...assertion, phase: "response" }),
+              ),
+            );
+          }
+          start = end;
         }
         if (!extractionPostPolicy && !extractionRequestPolicy)
           await commitScopes();

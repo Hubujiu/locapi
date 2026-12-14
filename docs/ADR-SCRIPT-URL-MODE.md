@@ -1,9 +1,12 @@
 # Explicit bounded SDK URL mode
 
-The existing default remains a primitive URL string. Selecting SDK mode is an
-explicit per-request compatibility change, also applying to its shared scripts.
-The UI explains the change and requires confirmation; cancellation leaves the
-previous mode intact. The mode persists through request/plan/project JSON.
+Existing definitions keep their explicit mode or the legacy URL string default.
+New desktop HTTP definitions opt in with `useApipostScriptURL: true`. When
+freezing service bindings for an Apipost 8 request with local or shared scripts,
+Locapi selects SDK mode for ordinary HTTP requests without a manual pre-wait.
+Native task pipelines and dynamic function templates retain string URLs.
+The definition stays exportable without adding runtime state to the saved URL.
+The pre- and post-operation panels expose no URL mode switch.
 
 SDK mode uses the reviewed URL-only adapter rather than URLSearchParams as its
 script facade. Query members and path-variable members remain live within a

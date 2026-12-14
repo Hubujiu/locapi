@@ -62,17 +62,20 @@ function Grant(p: {
   function cancel(id: string) {
     void w.api("/oauth1/cancel", "POST", { id }).catch(() => {});
   }
+  let pendingGrant: string | undefined;
+  function abandonGrant() {
+    if (pendingGrant) cancel(pendingGrant);
+    pendingGrant = undefined;
+  }
   cleanup(() => {
     live = false;
-    const old = flow();
-    if (old?.one) cancel(old.id);
+    abandonGrant();
   });
-  function close(abandon = true) {
-    const old = flow();
+  function close() {
+    abandonGrant();
     flow.set(null);
     pin.set("");
     error.set("");
-    if (abandon && old?.one) cancel(old.id);
     setTimeout(() => {
       if (live) opener?.focus();
     }, 0);
@@ -95,7 +98,6 @@ function Grant(p: {
           ...(result.refreshToken ? { refreshToken: result.refreshToken } : {}),
         };
     p.change({ ...original, ...next });
-    close(false);
     w.say(
       one
         ? "OAuth1 令牌已获取，尚未保存到磁盘"
@@ -123,7 +125,10 @@ function Grant(p: {
       }
       if (!one && original!.grantType !== "authorization_code") {
         const result = await w.api("/oauth/token", "POST", original);
-        if (owns()) apply(result);
+        if (owns()) {
+          apply(result);
+          close();
+        }
         return;
       }
       const result = await w.api(
@@ -144,6 +149,7 @@ function Grant(p: {
           url: address(result.authorizationUrl),
           callback: one ? "" : address(result.redirectUri),
         });
+        if (one) pendingGrant = result.id;
       } catch (e) {
         if (one) cancel(result.id);
         throw e;
@@ -154,7 +160,7 @@ function Grant(p: {
       if (live) busy.set(false);
     }
   }
-  async function finish() {
+  async function finish(dismiss: () => void) {
     const current = flow();
     if (busy() || !current) return;
     if (!owns()) {
@@ -179,7 +185,9 @@ function Grant(p: {
         throw Error(
           reply.status === "error" ? reply.error || "授权失败" : "授权尚未完成",
         );
+      pendingGrant = undefined;
       apply(one ? reply : reply.result);
+      dismiss();
     } catch (e) {
       if (live && flow() === current) error.set((e as Error).message);
     } finally {

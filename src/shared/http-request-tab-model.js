@@ -1,3 +1,4 @@
+import { operationLayout } from "./operation-layout.js";
 import { designPathTabLabel } from "./design-path-model.js";
 const tabs = [
   ["headers", "Header"],
@@ -35,9 +36,16 @@ export function requestParameterItems(
           ? ["form-data", "urlencoded"].includes(request.bodyType)
             ? namedFormRows(request)
             : Number(request.bodyType !== "none")
-          : Array.isArray(request[key])
-            ? request[key].length
-            : 0;
+          : (key === "before" || key === "after") &&
+              !request.graphqlEditorVersion &&
+              !request.nativeTasks &&
+              !request.nativeInheritance
+            ? operationLayout(request, key).length
+            : Array.isArray(request[key])
+              ? request[key].length
+              : 0;
+      if ((key === "before" || key === "after") && count > 0)
+        return { key, label: translate(label), status: translate("已配置") };
       return {
         key,
         label:

@@ -1,3 +1,4 @@
+import { createListFilters, ListFilters } from "./ListFilters";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
 import {
@@ -16,7 +17,6 @@ import { SegmentedTabs } from "./SegmentedTabs";
 import {
   Button,
   Check,
-  Choice,
   Field,
   Glyph,
   Label,
@@ -83,9 +83,23 @@ export function Recent(p: {
     activeSavedId = signal<string | null>(null),
     folded = signal<string[]>([]),
     expanded = signal(false);
-  const search = signal(""),
-    type = signal(""),
-    result = signal("");
+  const search = signal("");
+  const protocolFilters = createListFilters([
+    { key: "type", label: "协议", value: (r) => r.type || "未知协议", display: protocolName },
+    { key: "status", label: "记录状态", value: (r) => String(protocolStatus(r)), display: protocolState },
+  ], protocols);
+  const httpFilters = createListFilters([
+    { key: "method", label: "请求方法", value: (r) => r.method || r.request?.method || "—" },
+    { key: "status", label: "状态码", value: (r) => String(r.response?.status || "ERROR") },
+  ], sent);
+  const savedFilters = createListFilters([
+    { key: "method", label: "请求方法" },
+    { key: "version", label: "版本号" },
+  ], () => saved()?.rows ?? [], () => {
+    selection.set([]);
+    activeSavedId.set(null);
+  });
+  const currentFilters = () => tab() === "sent" ? httpFilters : savedFilters;
   const preview = signal<Preview | null>(null);
   const exportState = signal<RecentExportState>();
   let generation = 0,
@@ -125,18 +139,16 @@ export function Recent(p: {
   const groups = () =>
     groupRecentHistory(
       rows().filter((e: RecordData) =>
-        matchesRecentHistoryName(e.name, query()),
+        matchesRecentHistoryName(e.name, query()) && currentFilters().matches(e),
       ),
     ) as {
       label: string;
       rows: { record: RecordData; time: { label: string } | null }[];
     }[];
   const matching = () =>
-    filterProtocolHistory(panel(), {
-      query: search(),
-      type: type(),
-      status: result(),
-    }).map((i: number) => protocols()[i]) as RecordData[];
+    filterProtocolHistory(panel(), { query: search() })
+      .map((i: number) => protocols()[i])
+      .filter(protocolFilters.matches) as RecordData[];
 
   async function load() {
     const current = ++generation,
@@ -194,8 +206,9 @@ export function Recent(p: {
     query.set("");
     expanded.set(false);
     search.set("");
-    type.set("");
-    result.set("");
+    protocolFilters.clearFilters();
+    httpFilters.clearFilters();
+    savedFilters.clearFilters();
     void load();
   }
   void load();
@@ -357,14 +370,6 @@ export function Recent(p: {
     selection.set([]);
     activeSavedId.set(null);
   }
-  const protocolOptions = (
-    all: string,
-    list: string[],
-    display: (value: string) => string,
-  ) => [
-    { value: "", label: caption(all) },
-    ...Array.from(new Set(list), (value) => ({ value, label: display(value) })),
-  ];
   return (
     <View
       style={{ gap: 16, minHeight: Math.max(0, windowSize().height - 102) }}
@@ -380,20 +385,29 @@ export function Recent(p: {
           selected={tab()}
           onSelect={(next) => select(next as "saved" | "sent")}
         />
-        <SearchField
-          id="recent-search"
-          label="按名称筛选"
-          placeholder={
-            tab() === "sent" ? "筛选 HTTP 发送记录" : "请输入名称"
-          }
-          value={query()}
-          change={searchName}
-          style={{
-            width: small() ? Math.min(310, windowSize().width - 82) : 310,
-            borderColor: colors().edge,
-            backgroundColor: colors().bg,
-          }}
-        />
+        <View style={{ ...toolbar, flexShrink: 1 }}>
+          <SearchField
+            id="recent-search"
+            label="按名称筛选"
+            placeholder={
+              tab() === "sent" ? "筛选 HTTP 发送记录" : "请输入名称"
+            }
+            value={query()}
+            change={searchName}
+            style={{
+              width: small() ? Math.min(310, windowSize().width - 82) : 310,
+              borderColor: colors().edge,
+              backgroundColor: colors().bg,
+            }}
+          />
+          <If when={tab() === "sent"} else={
+            <ListFilters id="recent-saved-filters" state={savedFilters}
+              count={groups().reduce((n, group) => n + group.rows.length, 0)} />
+          }>
+            {() => <ListFilters id="recent-http-filters" state={httpFilters}
+              count={groups().reduce((n, group) => n + group.rows.length, 0)} />}
+          </If>
+        </View>
       </View>
       <SpringStage
         stageKey={tab}
@@ -450,30 +464,7 @@ export function Recent(p: {
                 {() => (
                   <View style={{ gap: 8 }}>
                     <View style={toolbar}>
-                      <Choice
-                        label="协议"
-                        value={type()}
-                        options={protocolOptions(
-                          "全部协议",
-                          protocols().map((r) => r.type || "未知协议"),
-                          protocolName,
-                        )}
-                        popupMinWidth={150}
-                        style={{ minWidth: 106 }}
-                        change={type.set}
-                      />
-                      <Choice
-                        label="记录状态"
-                        value={result()}
-                        options={protocolOptions(
-                          "全部状态",
-                          protocols().map((r) => String(protocolStatus(r))),
-                          protocolState,
-                        )}
-                        popupMinWidth={170}
-                        style={{ minWidth: 106 }}
-                        change={result.set}
-                      />
+                      <ListFilters id="recent-protocol-filters" state={protocolFilters} count={matching().length} />
                       <Field
                         label="原始记录关键词"
                         placeholder="搜索原始记录"
@@ -486,8 +477,7 @@ export function Recent(p: {
                         label="清除筛选"
                         onPress={() => {
                           search.set("");
-                          type.set("");
-                          result.set("");
+                          protocolFilters.clearFilters();
                         }}
                       />
                     </View>
@@ -923,7 +913,7 @@ export function Recent(p: {
             !busy() &&
             !status() &&
             !groups().length &&
-            !(tab() === "sent" && protocols().length && !query())
+            !(tab() === "sent" && protocols().length && !query() && !currentFilters().active())
           }
         >
           {() => (
@@ -931,9 +921,9 @@ export function Recent(p: {
               icon={query() ? "search" : tab() === "sent" ? "send" : "nav-recent"}
               iconSize={32}
               iconColor={colors().link}
-              description={query() ? undefined : tab() === "sent" ? "发送请求后，可在这里查看发送记录。" : "保存接口后，可在这里查看最近的版本。"}
+              description={query() || currentFilters().active() ? undefined : tab() === "sent" ? "发送请求后，可在这里查看发送记录。" : "保存接口后，可在这里查看最近的版本。"}
               title={
-                query()
+                currentFilters().active() ? "无匹配结果" : query()
                   ? tab() === "saved"
                     ? "暂无符合名称的已保存版本"
                     : "暂无符合名称的发送记录"

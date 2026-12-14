@@ -1,3 +1,4 @@
+import { codeFormatColor } from "./code-format-colors";
 import {
   Clipboard,
   Scroll,
@@ -302,9 +303,9 @@ export function FormCodeDialog(
               <Choice
                 id={prefix + "-code-format"}
                 label="代码格式"
+                valueColor={codeFormatColor}
                 value={language()}
                 options={formats()}
-                popupMinWidth={255}
                 change={(value) => {
                   selected.set("");
                   language.set(value);
@@ -365,7 +366,6 @@ export function FormCodeDialog(
                           id={id()}
                           label={option().label}
                           value={String(value())}
-                          popupMinWidth={255}
                           valueTooltip={
                             option().choices!.find(
                               ([choice]) => choice === value(),

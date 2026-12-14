@@ -1,3 +1,4 @@
+import { createListFilters, ListFilters } from "./ListFilters";
 import { Scroll, View, cleanup, signal, type ViewRef } from "nsh";
 import { confirmDialog, confirmDialogOpen } from "./ConfirmDialog";
 import {
@@ -25,11 +26,15 @@ export function RecycleBin(p: { w: Workspace }) {
   let focusTimer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(focusTimer));
   const key = (entry: RecordData) => entry.kind + ":" + entry.id;
+  const filters = createListFilters([
+    { key: "kind", label: "资源类型", options: [["request", "接口"], ["batch", "批量回收"], ["project", "归档项目"]] },
+    { key: "method", label: "请求方法" },
+  ], () => w.trashEntries(), () => number.set(1));
   const matching = () =>
     w
       .trashEntries()
       .filter((e) =>
-        e.name.toLowerCase().includes(query().trim().toLowerCase()),
+        filters.matches(e) && e.name.toLowerCase().includes(query().trim().toLowerCase()),
       );
   const pages = () => Math.max(1, Math.ceil(matching().length / size()));
   const page = () => Math.min(pages(), number());
@@ -133,6 +138,7 @@ export function RecycleBin(p: { w: Workspace }) {
               }}
               style={{ flex: 1, minWidth: 120 }}
             />
+            <ListFilters id="trash-filters" state={filters} count={matching().length} />
             <Button
               label={caption("全选本页")}
               selected={

@@ -1,7 +1,0 @@
-     Ignored package `nsh-windows-app v0.8.0` is already installed, use --force to override
-warning: be sure to add `D:\Workspace\local-api-workbench\desktop\native-ui\.nsh\runners\0.8.0-windows-x64\bin` to your PATH to be able to run the installed binaries
-✓ built App.tsx (1.4 MB js, 1.7 MB bytecode, 679ms)
-✓ packaged D:\Workspace\local-api-workbench\dist\.native-build-Uwl9io\window\Local API and D:\Workspace\local-api-workbench\dist\.native-build-Uwl9io\window\Local API.zip (4.7s)
-warn wrote D:\Workspace\local-api-workbench\dist\.native-build-Uwl9io\window\Local API.iss but not the installer: install Inno Setup 6 (https://jrsoftware.org/isinfo.php, or `winget install JRSoftware.InnoSetup`) and package again, or run ISCC.exe on it
-PORTABLE_LINK_INTEGRITY_PASS 0
-{"platform":"win32","arch":"x64","executable":"D:\\Workspace\\local-api-workbench\\dist\\LocalAPI\\LocalAPI.exe"}

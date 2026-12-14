@@ -1,3 +1,4 @@
+import { ActionIcon, HTTPActionCards } from "./HTTPActionCards";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
@@ -13,21 +14,13 @@ import { reduceAppMotion } from "./Motion";
 import { confirmDialog } from "./ConfirmDialog";
 import {
   addHTTPPreWait,
-  isHTTPPreWait,
   supportsHTTPPreWait,
   validateHTTPPreWaits,
 } from "../../src/shared/http-pre-wait-model.js";
 import {
-  scriptDialectNotice,
-  scriptURLModeNotice,
-  scriptSandboxHelp,
-} from "../../src/shared/script-dialect-model.js";
-import {
-  Check,
   DropdownItem,
   DropdownMenu,
   Button,
-  Choice,
   Glyph,
   Label,
   Toggle,
@@ -51,6 +44,7 @@ import {
 } from "./RequestChecks";
 import {
   projectWaitType,
+  validateProjectWaits,
   validateProjectOperations,
 } from "../../src/shared/project-operations.js";
 import type { Workspace, RecordData } from "./workspace";
@@ -73,7 +67,7 @@ function AdvancedOperations(p: {
   const source = signal(JSON.stringify(original || [], null, 2)),
     error = signal("");
   let input: { focus(): void } | undefined;
-  function apply() {
+  function apply(dismiss: () => void) {
     try {
       if (
         w.project()?.id !== project ||
@@ -99,7 +93,7 @@ function AdvancedOperations(p: {
         if (p.phase === "before") validateHTTPPreWaits(w.current(), operations);
         w.edit({ [p.phase]: operations });
       }
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     }
@@ -212,12 +206,10 @@ export function RequestActions(p: {
     editable: () => owns(),
   };
   const menu = signal(false),
-    advanced = signal(view.advanced ?? plain()),
     scriptOpen = signal(
       draft ? scriptExists() : (view.scriptOpen ?? !!r()[scriptKey]),
     ),
     folded = signal(view.folded === true),
-    policy = signal(false),
     collapsed = signal(false),
     modal = signal<"script" | "json" | null>(null);
   const database = signal<{ index: number; connections: RecordData[] } | null>(
@@ -257,7 +249,10 @@ export function RequestActions(p: {
       }
     }, 0);
   }
-  async function openDatabase(index: number) {
+  async function openDatabase(
+    index: number,
+    ready?: (rows: RecordData[]) => void,
+  ) {
     const ticket = ++dbTicket,
       entry = items()[index];
     if (index >= 0 && entry?.type !== "database") return;
@@ -274,6 +269,7 @@ export function RequestActions(p: {
     if (!owns() || ticket !== dbTicket || modal() || database()) return;
     if (index >= 0 && items()[index] !== entry)
       throw Error("操作已改变，请重新打开编辑器");
+    if (ready) return ready(connections);
     if (!connections.length) {
       if (draft) {
         databaseError.set("请先在项目配置中添加数据库会话连接。");
@@ -307,21 +303,24 @@ export function RequestActions(p: {
     if (!owns()) return;
     databaseError.set("");
     if (key === "script") {
-      if (before || draft) {
-        if (draft && !scriptExists()) writeScript("");
-        toggleScript(true);
-        focus(() => scriptRef);
-      } else modal.set("script");
+      if (draft && !scriptExists()) writeScript("");
+      toggleScript(true);
+      focus(() => scriptRef);
     } else if (key === "database") w.act(() => openDatabase(-1));
     else if (key === "wait") {
-      if (draft) {
+      if (draft || !before) {
         const index = items().length;
         const next = [
           ...items(),
           { type: projectWaitType, enabled: true, milliseconds: 1000 },
         ];
-        validateProjectOperations({ [phase]: next });
-        writeGroup(phase, next);
+        if (draft) {
+          validateProjectOperations({ [phase]: next });
+          writeGroup(phase, next);
+        } else {
+          validateProjectWaits(next);
+          w.edit({ after: next });
+        }
         focus(() => waits.get(index));
       } else {
         const request = { ...r(), before: items().slice() };
@@ -335,44 +334,12 @@ export function RequestActions(p: {
       else appendRequestCheck(w, key);
     }
   }
-  async function changeMode(
-    key: "scriptDialect" | "scriptURLMode",
-    value: string,
-  ) {
-    const request = r(),
-      mode = request[key] || (key === "scriptDialect" ? "legacy" : "string");
-    if (mode === value) return;
-    if (
-      key === "scriptURLMode" &&
-      value === "sdk" &&
-      request.before?.some(isHTTPPreWait)
-    )
-      throw Error("请先删除前置等待，再切换 SDK URL 模式");
-    const choice = await confirmDialog.show({
-      tone: "warning",
-      title: key === "scriptURLMode" ? "切换 URL 脚本模式" : "切换脚本兼容模式",
-      description:
-        key === "scriptURLMode" ? scriptURLModeNotice : scriptDialectNotice,
-      actions: [
-        { id: "cancel", label: "取消", role: "cancel" },
-        { id: "change", label: "切换" },
-      ],
-    });
-    if (choice.action !== "change" || !owns() || r() !== request) return;
-    w.edit(
-      key === "scriptDialect"
-        ? { scriptDialect: value }
-        : {
-            scriptURLMode: value === "sdk" ? "sdk" : undefined,
-            scriptURLRuntime: undefined,
-          },
-    );
-  }
-  const inline = () => (
+  const inline = (expand?: () => void) => (
     <InlineScript
       w={w}
       phase={phase}
       source={scriptSource}
+      expand={expand}
       folded={folded()}
       fold={(value) => {
         view.folded = value;
@@ -391,18 +358,80 @@ export function RequestActions(p: {
       ["script", "自定义脚本"],
       ["database", "数据库"],
       ...(!before ? checkCommands : []),
-      ...(draft || (before && supportsHTTPPreWait(r()))
-        ? [["wait", "等待"]]
-        : []),
+      ...(draft || supportsHTTPPreWait(r()) ? [["wait", "等待"]] : []),
     ];
   };
-  const selectStyle = () => ({
-    height: 39,
-    borderWidth: 1,
-    borderColor: colors().edge,
-    justifyContent: "flex-start" as const,
-  });
   const addId = draft ? "add-global-operation" : "add-request-operation";
+  const actionMenu = (select: (kind: string) => void) => (
+    <DropdownMenu
+      open={menu()}
+      onOpenChange={(e) => menu.set(e.open)}
+      align="center"
+      offset={12}
+      trigger={
+        <Button
+          id={addId}
+          bind={(v) => (addRef = v)}
+          title="添加操作项"
+          label="＋ 添加操作项"
+          expanded={menu()}
+          hasPopup
+          disabled={!!draft && !owns()}
+          listItem
+          style={{
+            alignSelf: "stretch",
+            width: "100%",
+            height: 40,
+            borderWidth: 1,
+            borderStyle: "dashed",
+            borderColor: colors().line,
+            backgroundColor: menu() ? colors().panel : colors().bg,
+          }}
+          hoverStyle={{ backgroundColor: colors().panel }}
+        />
+      }
+      popupStyle={{
+        width: 166,
+      }}
+    >
+      <Each of={commands()} key={(v) => v[0]}>
+        {(cmd) => (
+          <DropdownItem
+            testID={addId + "-" + cmd()[0]}
+            accessibilityLabel={cmd()[1]}
+            onSelect={() => w.act(() => select(cmd()[0]))}
+            style={{
+              ...row,
+              gap: 9,
+              height: 33,
+              paddingHorizontal: 10,
+            }}
+          >
+            <ActionIcon kind={cmd()[0]} />
+            <Label>{cmd()[1]}</Label>
+          </DropdownItem>
+        )}
+      </Each>
+    </DropdownMenu>
+  );
+  if (!draft && !plain() && !r().nativeTasks && !r().nativeInheritance) {
+    return (
+      <HTTPActionCards
+        w={w}
+        phase={phase}
+        menu={(select) =>
+          actionMenu((kind) => {
+            menu.set(false);
+            select(kind);
+          })
+        }
+        database={(ready) => openDatabase(-1, ready)}
+        owns={owns}
+        inline={inline}
+        focusScript={() => focus(() => scriptRef)}
+      />
+    );
+  }
   const content = () => (
     <View
       onLayout={(e) => width.set(e.bounds.size.width)}
@@ -429,7 +458,7 @@ export function RequestActions(p: {
           />
         )}
       </If>
-      <If when={(before || !!draft) && !plain() && scriptOpen()}>
+      <If when={!plain() && scriptOpen()}>
         {() => (
           <View
             style={{
@@ -496,7 +525,7 @@ export function RequestActions(p: {
           !plain() &&
           (draft
             ? scriptExists() && !scriptOpen()
-            : !!r()[scriptKey] && (!before || !scriptOpen()))
+            : !!r()[scriptKey] && !scriptOpen())
         }
       >
         {() => (
@@ -509,76 +538,7 @@ export function RequestActions(p: {
           </Label>
         )}
       </If>
-      <If when={!plain() || !before}>
-        {() => (
-          <>
-            <DropdownMenu
-              open={menu()}
-              onOpenChange={(e) => menu.set(e.open)}
-              align="center"
-              offset={12}
-              trigger={
-                <Button
-                  id={addId}
-                  bind={(v) => (addRef = v)}
-                  title="添加操作项"
-                  label="＋ 添加操作项"
-                  expanded={menu()}
-                  hasPopup
-                  disabled={!!draft && !owns()}
-                  listItem
-                  style={{
-                    alignSelf: "stretch",
-                    width: "100%",
-                    height: 40,
-                    borderWidth: 1,
-                    borderStyle: "dashed",
-                    borderColor: colors().line,
-                    backgroundColor: menu() ? colors().panel : colors().bg,
-                  }}
-                  hoverStyle={{ backgroundColor: colors().panel }}
-                />
-              }
-              popupStyle={{
-                width: 218,
-              }}
-            >
-              <Each of={commands()} key={(v) => v[0]}>
-                {(cmd) => (
-                  <DropdownItem
-                    testID={addId + "-" + cmd()[0]}
-                    accessibilityLabel={cmd()[1]}
-                    onSelect={() => w.act(() => choose(cmd()[0]))}
-                    style={{
-                      minHeight: 34,
-                      justifyContent: "center",
-                      paddingHorizontal: 10,
-                    }}
-                  >
-                    <Label>{cmd()[1]}</Label>
-                  </DropdownItem>
-                )}
-              </Each>
-            </DropdownMenu>
-            <If when={!plain() && !draft}>
-              <Button
-                label="脚本与高级设置"
-                expanded={advanced()}
-                icon={advanced() ? "chevron-down" : "chevron-right"}
-                style={{
-                  alignSelf: "flex-start",
-                  height: 25,
-                  paddingHorizontal: 5,
-                }}
-                onPress={() => {
-                  view.advanced = !advanced();
-                  advanced.set(view.advanced);
-                }}
-              />
-            </If>
-          </>
-        )}
-      </If>
+      <If when={!plain() || !before}>{() => <>{actionMenu(choose)}</>}</If>
       <If when={!before}>
         <Each of={checkGroups}>
           {(group) => (
@@ -601,147 +561,17 @@ export function RequestActions(p: {
           )}
         </Each>
       </If>
-      <If when={!draft && (advanced() || plain())}>
+      <If when={plain()}>
         {() => (
           <View style={{ gap: 7 }}>
-            <If when={!before || plain()}>{inline}</If>
-            <View
-              style={{
-                flexDirection: width() < 500 ? "column" : "row",
-                gap: 10,
-              }}
-            >
-              <View
-                style={{
-                  flex: width() < 500 ? undefined : 1,
-                  minWidth: 0,
-                  gap: 3,
-                }}
-              >
-                <Label>脚本兼容模式</Label>
-                <Choice
-                  label="脚本兼容模式"
-                  value={r().scriptDialect || "legacy"}
-                  options={[
-                    {
-                      value: "legacy",
-                      label: "原有兼容模式（JSON 属性 / 环境变量）",
-                    },
-                    {
-                      value: "apipost8",
-                      label: "Apipost 8 子集（JSON 方法 / 请求变量）",
-                    },
-                  ]}
-                  change={(v) => w.act(() => changeMode("scriptDialect", v))}
-                  style={selectStyle()}
-                />
-              </View>
-              <View
-                style={{
-                  flex: width() < 500 ? undefined : 1,
-                  minWidth: 0,
-                  gap: 3,
-                }}
-              >
-                <Label>URL脚本模式</Label>
-                <Choice
-                  label="URL 脚本模式"
-                  value={r().scriptURLMode || "string"}
-                  options={[
-                    { value: "string", label: "原有 URL 字符串" },
-                    { value: "sdk", label: "SDK URL 对象（有界子集）" },
-                  ]}
-                  change={(v) => w.act(() => changeMode("scriptURLMode", v))}
-                  style={selectStyle()}
-                />
-              </View>
-            </View>
-            <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
-              <If when={!before || plain()}>
-                {() => (
-                  <Button
-                    label="展开脚本编辑器"
-                    outline
-                    bind={(v) => (expandRef = v)}
-                    onPress={() => modal.set("script")}
-                  />
-                )}
-              </If>
-              <Button
-                label="编辑声明式操作"
-                outline
-                onPress={() => modal.set("json")}
-              />
-              <Button
-                label="添加数据库操作"
-                outline
-                onPress={() => w.act(() => openDatabase(-1))}
-              />
-            </View>
-            <Label wrap size={12} color={colors().muted}>
-              {scriptDialectNotice}
-            </Label>
-            <View
-              style={{
-                ...row,
-                gap: 6,
-                padding: 9,
-                backgroundColor: colors().panel,
-              }}
-            >
-              <Check
-                layout="cell"
-                label="继承项目与当前目录脚本"
-                checked={r().inheritSharedScripts !== false}
-                onChange={() =>
-                  w.edit({
-                    inheritSharedScripts: r().inheritSharedScripts === false,
-                  })
-                }
-              />
-              <Label wrap style={{ flex: 1 }}>
-                调试继承项目/当前目录脚本；执行计划不自动继承。
-              </Label>
-            </View>
+            {inline()}
             <Button
-              label="JavaScript 沙箱 · 无文件访问 · 250ms计算 / 2s总截止"
-              expanded={policy()}
-              icon={policy() ? "chevron-down" : "chevron-right"}
-              style={{ alignSelf: "flex-start", maxWidth: "100%" }}
-              onPress={() => policy.set(!policy())}
+              label="展开脚本编辑器"
+              outline
+              bind={(v) => (expandRef = v)}
+              onPress={() => modal.set("script")}
             />
-            <If when={policy()}>
-              {() => (
-                <View
-                  style={{
-                    gap: 6,
-                    padding: 8,
-                    backgroundColor: colors().panel,
-                  }}
-                >
-                  <Each of={scriptSandboxHelp}>
-                    {(paragraph) => (
-                      <Label wrap size={12} color={colors().muted}>
-                        {paragraph()}
-                      </Label>
-                    )}
-                  </Each>
-                </View>
-              )}
-            </If>
           </View>
-        )}
-      </If>
-      <If when={!plain() && !draft}>
-        {() => (
-          <Label
-            wrap
-            size={12}
-            color={colors().muted}
-            style={{ marginHorizontal: 5 }}
-          >
-            脚本在沙箱运行；数据库只读操作需要单独授权。
-          </Label>
         )}
       </If>
       <If when={!!draft && items().length > 0}>
@@ -768,11 +598,7 @@ export function RequestActions(p: {
             source={scriptSource}
             close={() => {
               modal.set(null);
-              focus(() =>
-                ((before || draft) && scriptOpen()) || plain()
-                  ? expandRef
-                  : addRef,
-              );
+              focus(() => (scriptOpen() || plain() ? expandRef : addRef));
             }}
           />
         )}

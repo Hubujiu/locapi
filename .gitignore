@@ -2,7 +2,6 @@
 node_modules/
 test-results/
 *.log
-!/audit/review/logs/*.log
 
 dist/
 production/

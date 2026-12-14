@@ -80,7 +80,6 @@ export function ResponseExpectationSelect(p: {
           displayValue={p.kind === "status" ? p.value : undefined}
           options={options()}
           popupAlign="end"
-          popupMinWidth={p.kind === "status" ? 192 : undefined}
           style={{ height: 32, borderWidth: 1, borderColor: colors().edge, backgroundColor: colors().bg }}
           change={(value) => {
             if (value !== chooseCustom) {

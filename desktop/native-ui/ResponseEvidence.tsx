@@ -1,5 +1,6 @@
+import { ParameterDraftTable } from "./RequestForm";
 import { codeFontFamily } from "./typography";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { httpMethodColor } from "./http-method-colors";
 import { Scroll, View, signal, windowSize, type ScrollRef } from "nsh";
 import {
@@ -15,13 +16,12 @@ import {
   assertionOperatorLabels,
   assertionState,
 } from "../../src/shared/assertion-state.js";
-import { PacketArt } from "./PacketArt";
-import { Button, Label, caption, colors, points, row } from "./controls";
-import { UnderlineTabs } from "./UnderlineTabs";
+import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { StaticResponse } from "./StaticResponse";
 import { CodePreview } from "./CodeEditor";
 import { SkeletonStatusPill } from "./Skeleton";
-import { EmptyState } from "./primitives";
+import { EmptyState, MethodBadge } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 const cookieHeadings = [
@@ -30,8 +30,8 @@ const cookieHeadings = [
   ["Domain", 1.1, 0],
   ["Path", 0.75, 70],
   ["Expires", 1.6, 136],
-  ["HttpOnly", 0.72, 72],
-  ["Secure", 0.65, 72],
+  ["HttpOnly", 0.72, 88],
+  ["Secure", 0.65, 80],
 ] as const;
 const cookieScrollKeys = ["ArrowLeft", "ArrowRight", "Home", "End"];
 const unsentSections = [
@@ -55,111 +55,52 @@ export function EmptyData(p: { message?: string }) {
     <EmptyState
       icon="body-empty"
       title={p.message || "暂无数据"}
-      style={{ minHeight: 178, paddingBottom: 18 }}
+      style={{ minHeight: 180, paddingBottom: 24 }}
     />
   );
 }
+export function EmptyEvidence(p: { message?: string }) {
+  return (
+    <View style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}>
+      <EmptyData message={p.message} />
+    </View>
+  );
+}
+
 function UnsentActual(p: { w: Workspace }) {
   const w = p.w,
     request = w.current()!,
     key = w.project()!.id + "/" + request.id,
     active = signal(w.unsentSections.get(key) || "header");
-  const refs = new Map<string, any>(),
-    narrow = () => windowSize().width <= 760;
-  function choose(id: string, focus = false) {
-    w.unsentSections.set(key, id);
-    active.set(id);
-    if (focus) {
-      refs.get(id)?.focus();
-      refs.get(id)?.reveal({
-        horizontal: "nearest",
-        vertical: "nearest",
-        animated: false,
-      });
-    }
-  }
+  const narrow = () => windowSize().width <= 760;
+  const current = () => unsentSections.find(([id]) => id === active()) ?? unsentSections[0];
   return (
     <Scroll style={{ flex: 1 }}>
-      <View style={{ paddingTop: narrow() ? 10 : 16 }}>
-        <Label
-          bold
-          size={14}
-          style={{ lineHeight: points(narrow() ? 20 : 22) }}
-        >
-          {caption("请求URL")}
-        </Label>
-        <View
-          style={{
-            ...row,
-            gap: 8,
-            minHeight: narrow() ? 18 : 22,
-            marginTop: narrow() ? 4 : 10,
-            marginBottom: narrow() ? 10 : 39,
-          }}
-        >
-          <If when={w.current()?.method}>
-            {() => (
-              <Label
-                bold
-                size={11}
-                color={httpMethodColor(w.current()!.method)}
-              >
-                {w.current()!.method}
-              </Label>
-            )}
-          </If>
-          <Label size={12} color={colors().muted}>
-            {caption("未发送")}
-          </Label>
-        </View>
-        <Label
-          bold
-          size={14}
-          style={{ lineHeight: points(narrow() ? 20 : 22) }}
-        >
-          {caption("请求参数")}
-        </Label>
-        <UnderlineTabs
+      <View style={{ paddingTop: narrow() ? 12 : 16 }}>
+        <Label size={14}>{caption("请求URL")}</Label>
+        <MethodBadge
+          method={w.current()?.method || request.method}
+          size="md"
+          style={{ alignSelf: "flex-start", height: 24, marginTop: narrow() ? 8 : 20, marginBottom: narrow() ? 12 : 28 }}
+        />
+        <Label size={14}>{caption("请求参数")}</Label>
+        <SegmentedTabs
           label="实际请求参数"
-          prefix="unsent-"
-          items={unsentSections.map(([id, text]) => ({ key: id, label: text }))}
-          value={active()}
-          onChange={(id) => choose(id, true)}
-          height={narrow() ? 36 : 43}
-          gap={narrow() ? 4 : 12}
-          tabPadding={narrow() ? 6 : 8}
-          fontSize={13}
-          borderBottom={false}
-          style={{ marginTop: 2 }}
-          onBindTab={(id, v) => {
-            if (v) refs.set(id, v);
-            else refs.delete(id);
+          items={unsentSections.map(([key, label]) => ({ key, label, id: "unsent-" + key }))}
+          selected={current()[0]}
+          onSelect={(id) => {
+            w.unsentSections.set(key, id);
+            active.set(id);
           }}
+          style={{ alignSelf: "flex-start", marginTop: 8, marginBottom: 12 }}
         />
         <View
           role="tabpanel"
           focusable
-          accessibilityLabel={unsentSections.find((v) => v[0] === active())![1]}
-          style={{
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: cornerRadius,
-          }}
+          accessibilityLabel={current()[1]}
           focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
         >
-          <EmptyData
-            message={unsentSections.find((v) => v[0] === active())![2]}
-          />
-          <If when={active() === "body"}>
-            {() => (
-              <Label
-                color={colors().muted}
-                style={{ position: "absolute", left: 10, top: 8 }}
-              >
-                {caption("类型:")}
-              </Label>
-            )}
-          </If>
+          <EmptyEvidence message={current()[2]} />
         </View>
       </View>
     </Scroll>
@@ -169,7 +110,7 @@ export function CookieTable(p: { lines: string[] }) {
   const width = signal(0);
   const raw = signal(false);
   const scrollFocused = signal(false);
-  const tableWidth = () => Math.max(700, width());
+  const tableWidth = () => Math.max(points(756), width());
   let viewport: ScrollRef | undefined;
   let offset = 0;
   function moveTable(key: string) {
@@ -192,7 +133,7 @@ export function CookieTable(p: { lines: string[] }) {
           ...row,
           alignItems: "stretch",
           minHeight: 37,
-          paddingVertical: 7,
+          paddingVertical: 8,
           backgroundColor: heading ? colors().panel : colors().surface,
           borderBottomWidth: 1,
           borderColor: colors().line,
@@ -204,7 +145,7 @@ export function CookieTable(p: { lines: string[] }) {
               role={heading ? "columnheader" : "cell"}
               style={{
                 flex: cookieHeadings[index()][1],
-                minWidth: cookieHeadings[index()][2],
+                minWidth: points(cookieHeadings[index()][2]),
                 paddingHorizontal: 8,
                 justifyContent: "center",
                 alignItems: index() >= 5 ? "center" : "stretch",
@@ -212,10 +153,9 @@ export function CookieTable(p: { lines: string[] }) {
             >
               <Label
                 wrap
-                size={12}
-                bold={heading}
+                size={14}
                 color={heading || value() === null ? colors().muted : colors().text}
-                style={heading ? undefined : { userSelect: "text" }}
+                style={heading ? { fontWeight: "500" } : { userSelect: "text" }}
               >
                 {value() ?? "—"}
               </Label>
@@ -241,9 +181,6 @@ export function CookieTable(p: { lines: string[] }) {
       <If when={raw()} else={
         <View
           style={{
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: cornerRadius,
             overflow: "hidden",
           }}
         >
@@ -298,80 +235,21 @@ export function CookieTable(p: { lines: string[] }) {
 function UnsentTable(p: { cookie: boolean }) {
   return (
     <Scroll style={{ flex: 1, paddingTop: 12 }}>
-      <If when={p.cookie} else={
-        <View
-          style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}
-        >
-          <EmptyData />
-        </View>
-      }>
+      <If when={p.cookie} else={<EmptyEvidence />}>
         {() => <CookieTable lines={[]} />}
       </If>
     </Scroll>
   );
 }
-function Headers(p: { rows: string[][]; request?: boolean }) {
-  const width = () => (windowSize().width <= 760 ? "38%" : "25%");
-  function pair(v: string[], heading = false) {
-    return (
-      <View
-        role="row"
-        style={{
-          ...row,
-          minHeight: 37,
-          paddingVertical: 7,
-          borderBottomWidth: 1,
-          borderColor: colors().line,
-        }}
-      >
-        <Each of={v}>
-          {(t, i) => (
-            <View
-              role={heading ? "columnheader" : "cell"}
-              style={{
-                ...(i() === 0 ? { width: width() } : { flex: 1 }),
-                paddingHorizontal: 8,
-                minWidth: 0,
-              }}
-            >
-              <Label
-                wrap
-                color={heading ? colors().muted : colors().text}
-                style={{ userSelect: "text" }}
-              >
-                {t()}
-              </Label>
-            </View>
-          )}
-        </Each>
-      </View>
-    );
-  }
+function Headers(p: { w: Workspace; rows: string[][]; request?: boolean }) {
+  if (!p.rows.length)
+    return <EmptyEvidence message={p.request ? unsentSections[0][2] : undefined} />;
   return (
-    <View
-      role="table"
-      accessibilityLabel={p.request ? caption("请求头") : "网络响应头"}
-      style={{
-        borderWidth: 1,
-        borderBottomWidth: p.rows.length ? 0 : 1,
-        borderColor: colors().line,
-        borderRadius: cornerRadius,
-        overflow: "hidden",
-        marginTop: p.request ? 0 : 12,
-      }}
-    >
-      {pair([caption("参数名"), caption("参数值")], true)}
-      <Each of={p.rows}>{(v) => pair(v())}</Each>
-      <If when={!p.rows.length}>
-        {() => (
-          <View style={{ paddingHorizontal: 12, paddingVertical: 14, alignItems: "center" }}>
-            <Label size={12} color={colors().muted}>
-              {caption(p.request ? "未定义请求头" : "暂无响应头")}
-            </Label>
-          </View>
-        )}
-      </If>
-    </View>
+    <ParameterDraftTable
+      w={p.w}
+      prefix={p.request ? "actual-header" : "wire-header"}
+      initial={p.rows.map(([key, value]) => ({ key, value }))}
+    />
   );
 }
 
@@ -396,7 +274,7 @@ function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
         tooltip={caption(expanded() ? "收起重定向链" : "展开重定向链")}
         expanded={expanded()}
         icon={expanded() ? "chevron-down" : "chevron-right"}
-        style={{ justifyContent: "flex-start", gap: 7, minHeight: 36, height: undefined, padding: 8 }}
+        style={{ justifyContent: "flex-start", gap: 8, minHeight: 36, height: undefined, padding: 8 }}
         onPress={() => expanded.set(!expanded())}
       >
         <Label bold wrap style={{ flex: 1 }}>
@@ -423,8 +301,8 @@ function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
                     alignItems: "flex-start",
                     borderTopWidth: 1,
                     borderColor: colors().line,
-                    padding: 9,
-                    gap: 10,
+                    padding: 8,
+                    gap: 12,
                   }}
                 >
                   <Label
@@ -433,7 +311,7 @@ function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
                     color={statusInk()}
                     style={{
                       minWidth: 28,
-                      paddingVertical: 2,
+                      paddingVertical: 4,
                       textAlign: "center",
                       borderRadius: cornerRadius,
                       backgroundColor: statusInk() + "17",
@@ -441,7 +319,7 @@ function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
                   >
                     {hop().status}
                   </Label>
-                  <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                     <Label bold size={11} color={httpMethodColor(hop().method)}>
                       {hop().method}
                     </Label>
@@ -459,7 +337,7 @@ function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
   );
 }
 
-function SentActual(p: { request: RecordData; timing?: RecordData }) {
+function SentActual(p: { w: Workspace; request: RecordData; timing?: RecordData }) {
   const raw = signal(false);
   const details = p.request;
   const headerRows = httpRequestHeaderRows(details);
@@ -468,9 +346,9 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
   const accent = () => httpMethodColor(method);
   const hasBody = details.body != null && details.body !== "";
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       <View
-        style={{ ...row, flexWrap: "wrap", justifyContent: "space-between", gap: 6 }}
+        style={{ ...row, flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}
       >
         <Label bold size={13}>{caption("请求详情")}</Label>
         <Button
@@ -483,10 +361,10 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
         />
       </View>
       <If when={raw()} else={
-        <View style={{ gap: 9 }}>
+        <View style={{ gap: 8 }}>
           <View
             style={{
-              gap: 5,
+              gap: 4,
               padding: 8,
               borderWidth: 1,
               borderColor: colors().line,
@@ -494,7 +372,7 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
               backgroundColor: colors().panel,
             }}
           >
-            <View style={{ ...row, gap: 7 }}>
+            <View style={{ ...row, gap: 8 }}>
               <If when={!!method}>
                 {() => (
                   <Label
@@ -502,8 +380,8 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
                     size={11}
                     color={accent()}
                     style={{
-                      paddingHorizontal: 5,
-                      paddingVertical: 2,
+                      paddingHorizontal: 4,
+                      paddingVertical: 4,
                       borderRadius: cornerRadius,
                       backgroundColor: accent() + "18",
                     }}
@@ -521,7 +399,7 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
               <View
                 testID="http-actual-timing"
                 style={{
-                  gap: 5,
+                  gap: 4,
                   padding: 8,
                   borderWidth: 1,
                   borderColor: colors().line,
@@ -566,13 +444,13 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
             )}
           </If>
           <If when={headerRows === null && details.headers != null} else={
-            <Headers rows={headerRows || []} request />
+            <Headers w={p.w} rows={headerRows || []} request />
           }>
             {() => <ResultLiteral value={details.headers} />}
           </If>
           <View
             style={{
-              gap: 5,
+              gap: 4,
               padding: 8,
               borderWidth: 1,
               borderColor: colors().line,
@@ -597,17 +475,17 @@ function SentActual(p: { request: RecordData; timing?: RecordData }) {
 function RequestShortcuts() {
   const modifier = globalThis.process?.platform === "darwin" ? "⌘" : "Ctrl";
   return (
-    <View style={{ ...row, gap: 14 }}>
+    <View style={{ ...row, gap: 16 }}>
       <Each of={[["Enter", "发送请求"], ["S", "保存接口"]]}>
         {(shortcut) => (
-          <View style={{ ...row, gap: 5 }}>
+          <View style={{ ...row, gap: 4 }}>
             <View style={{
-              paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5,
-              backgroundColor: colors().subtle, borderWidth: 1, borderBottomWidth: 2, borderColor: colors().line,
+              paddingHorizontal: 8, paddingVertical: 4, borderRadius: cornerRadius,
+              backgroundColor: colors().panel,
             }}>
-              <Label size={11} color={colors().secondary}>{modifier + " + " + shortcut()[0]}</Label>
+              <Label size={14} color={colors().secondary}>{modifier + " + " + shortcut()[0]}</Label>
             </View>
-            <Label color={colors().muted} size={11}>{caption(shortcut()[1])}</Label>
+            <Label color={colors().muted} size={14}>{caption(shortcut()[1])}</Label>
           </View>
         )}
       </Each>
@@ -618,7 +496,7 @@ function RequestShortcuts() {
 export function PendingResponse(p: { w: Workspace; section: string; compactLayout?: boolean; minimal?: boolean }) {
   const w = p.w;
   if (w.sendingCurrent()) return (
-    <View testID="http-response-pending" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 11 }}>
+    <View testID="http-response-pending" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
       <View accessibilityLiveRegion="polite" style={{ alignItems: "center" }}>
         <SkeletonStatusPill label="等待响应" />
       </View>
@@ -627,8 +505,16 @@ export function PendingResponse(p: { w: Workspace; section: string; compactLayou
   );
   if (p.section === "实际请求" && w.current()?.graphqlEditorVersion !== 1)
     return <UnsentActual w={w} />;
-  if (!p.compactLayout && (p.section === "响应头" || p.section === "Cookie"))
-    return <UnsentTable cookie={p.section === "Cookie"} />;
+  if (p.section === "响应头" || p.section === "Cookie")
+    return (
+      <If when={!p.compactLayout} else={
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <Label color={colors().secondary}>{caption(p.section === "Cookie" ? "暂无 Cookie" : "暂无数据")}</Label>
+        </View>
+      }>
+        {() => <UnsentTable cookie={p.section === "Cookie"} />}
+      </If>
+    );
   const height = signal(0);
   const width = signal(0);
   const spacious = () => height() >= points(150) && width() >= points(260);
@@ -642,7 +528,7 @@ export function PendingResponse(p: { w: Workspace; section: string; compactLayou
         overflow: "hidden",
         alignItems: "center",
         justifyContent: "center",
-        paddingRight: p.compactLayout ? 38 : 0,
+        paddingRight: 0,
       }}
     >
       <If
@@ -652,10 +538,10 @@ export function PendingResponse(p: { w: Workspace; section: string; compactLayou
         {() => (
           <View style={{ alignItems: "center", gap: 8 }}>
             <View testID="http-response-empty-art">
-              <PacketArt width={Math.min(240, Math.max(140, (height() - points(74)) * 2))} />
+              <Glyph name="body-empty" color={colors().secondary} />
             </View>
             <Label wrap color={colors().secondary} style={{ fontWeight: "500", textAlign: "center" }}>
-              {caption("输入 URL 后点击发送获取响应结果")}
+              {caption("发送请求后查看响应")}
             </Label>
             <If when={!p.minimal && width() >= points(360)}>{() => <RequestShortcuts />}</If>
           </View>
@@ -688,7 +574,7 @@ export function AssertionResults(p: { checks: RecordData[] }) {
           ...row,
           flexWrap: "wrap",
           justifyContent: "space-between",
-          gap: 6,
+          gap: 8,
         }}
       >
         <Label wrap bold size={12}>
@@ -705,7 +591,7 @@ export function AssertionResults(p: { checks: RecordData[] }) {
         />
       </View>
       <If when={raw()} else={
-        <View style={{ gap: 7 }}>
+        <View style={{ gap: 8 }}>
           <Each of={p.checks}>
             {(check) => {
               const result = () =>
@@ -737,7 +623,7 @@ export function AssertionResults(p: { checks: RecordData[] }) {
               return (
                 <View
                   style={{
-                    gap: 5,
+                    gap: 4,
                     padding: 8,
                     borderWidth: 1,
                     borderColor: colors().line,
@@ -750,8 +636,8 @@ export function AssertionResults(p: { checks: RecordData[] }) {
                       bold
                       color={tone()}
                       style={{
-                        paddingHorizontal: 6,
-                        paddingVertical: 3,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
                         borderRadius: cornerRadius,
                         backgroundColor: tone() + "16",
                       }}
@@ -851,12 +737,12 @@ export function ResponseEvidence(p: {
           style={{
             alignSelf: "flex-start",
             maxWidth: "100%",
-            gap: 10,
+            gap: 12,
             backgroundColor: colors().subtle,
             borderColor: colors().line,
             borderWidth: 1,
             borderRadius: cornerRadius,
-            paddingHorizontal: 14,
+            paddingHorizontal: 16,
             paddingVertical: 12,
           }}
         >
@@ -878,7 +764,8 @@ export function ResponseEvidence(p: {
           />
         </View>
       );
-    if (section === "响应头" && headers) return <Headers rows={headers} />;
+    if (section === "响应头" && (headers || r.headers == null))
+      return <Headers w={w} rows={headers ?? []} />;
     if (section === "实际请求" && typeof r.request?.url === "string") {
       const trace = r.redirectTrace ?? r.redirectFailure?.trace;
       const hops: RedirectHop[] = Array.isArray(trace)
@@ -887,11 +774,11 @@ export function ResponseEvidence(p: {
           )
         : [];
       if (hops.length <= 1 && !(hops.length && r.redirectFailure))
-        return <SentActual request={r.request} timing={r.timing} />;
+        return <SentActual w={w} request={r.request} timing={r.timing} />;
       return (
         <View style={{ gap: 12 }}>
           <ActualRedirectTrace hops={hops} />
-          <SentActual request={r.request} timing={r.timing} />
+          <SentActual w={w} request={r.request} timing={r.timing} />
         </View>
       );
     }
@@ -956,9 +843,9 @@ export function ResponseEvidence(p: {
     <Scroll style={{ flex: 1 }}>
       <View
         style={{
-          gap: 10,
+          gap: 12,
           paddingTop: 12,
-          paddingBottom: 14,
+          paddingBottom: 16,
         }}
       >
         <If when={r.cancelled || !!error}>

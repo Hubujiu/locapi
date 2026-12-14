@@ -1,5 +1,4 @@
 import {
-  cp,
   mkdir,
   mkdtemp,
   rename,
@@ -13,6 +12,7 @@ import { stageNativeDesktop } from "../desktop/native-package.mjs";
 import { desktopLayout } from "../desktop/build-layout.mjs";
 import { inspectPortableTree } from "./portable-integrity.mjs";
 import { desktopSourceVersion } from "./desktop-package-version.mjs";
+import { bundleDesktopBackend } from "./bundle-desktop-backend.mjs";
 const version = await desktopSourceVersion();
 const destination = desktopLayout().root;
 await mkdir(path.dirname(destination), { recursive: true });
@@ -23,30 +23,7 @@ const layout = desktopLayout(process.platform, path.join(stage, "LocalAPI"));
 let preservePrevious = false;
 try {
   await stageNativeDesktop(layout, stage, version);
-  const nativeDirectory = path.resolve("src/vendor/dameng-native");
-  for (const entry of ["src", "scripts", "LICENSE"])
-    await cp(entry, path.join(layout.app, entry), {
-      recursive: true,
-      verbatimSymlinks: true,
-      filter: (source) =>
-        path.resolve(source) !== nativeDirectory &&
-        path.basename(source) !== "__pycache__" &&
-        !/\.py[co]$/i.test(source),
-    });
-  // WSL and Windows can build different helpers in the same source checkout.
-  const nativeTarget = path.join(layout.app, "src/vendor/dameng-native");
-  await mkdir(nativeTarget, { recursive: true });
-  for (const file of [
-    process.platform === "win32"
-      ? "workbench-dameng-read.exe"
-      : "workbench-dameng-read",
-    "THIRD-PARTY-NOTICES.txt",
-  ])
-    await cp(path.join(nativeDirectory, file), path.join(nativeTarget, file));
-  await cp("production/node_modules", path.join(layout.app, "node_modules"), {
-    recursive: true,
-    verbatimSymlinks: true,
-  });
+  await bundleDesktopBackend({ appDir: layout.app });
   await writeFile(
     path.join(layout.app, "package.json"),
     JSON.stringify({

@@ -88,6 +88,8 @@ export function ShareEditor(p: {
       if (owns() && !picker()) pickButton?.focus();
     }, 0);
   };
+  let dismiss: () => void;
+  let afterClose = p.close;
   async function close(next = p.close) {
     if (busy()) return;
     const item = current();
@@ -99,7 +101,10 @@ export function ShareEditor(p: {
       !(await write())
     )
       return;
-    if (owns()) next();
+    if (owns()) {
+      afterClose = next;
+      dismiss();
+    }
   }
   cleanup(() => {
     mounted = false;
@@ -308,7 +313,9 @@ export function ShareEditor(p: {
       height={picker() ? 588 : current().access === "password" ? 534 : 450}
       stacked={picker()}
       locked={busy()}
-      close={() => {
+      bindDismiss={(fn) => { dismiss = fn; }}
+      close={() => afterClose()}
+      requestClose={() => {
         if (picker()) {
           failed.set("");
           hidePicker();

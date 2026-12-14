@@ -1,9 +1,0 @@
-Get:1 http://archive.ubuntu.com/ubuntu noble/universe amd64 libgcab-1.0-0 amd64 1.6-1build2 [28.0 kB]
-Get:2 http://archive.ubuntu.com/ubuntu noble/universe amd64 libmsi-1.0-0 amd64 0.103+repack-1build3 [70.1 kB]
-Get:3 http://archive.ubuntu.com/ubuntu noble/universe amd64 msitools amd64 0.103+repack-1build3 [49.6 kB]
-Get:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgsf-1-114 amd64 1.14.51-2ubuntu0.1 [105 kB]
-Get:5 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgsf-1-common all 1.14.51-2ubuntu0.1 [13.3 kB]
-Fetched 266 kB in 3s (78.7 kB/s)
-W: Download is performed unsandboxed as root as file '/tmp/workbench-msi-audit.EwvFd8TW/libgcab-1.0-0_1.6-1build2_amd64.deb' couldn't be accessed by user '_apt'. - pkgAcquire::Run (13: Permission denied)
-manifest paths ['LocalAPI-Q-c3ce5251-4fe0-4cdc-8cde-71add12181e1/build-manifest.json']
-pass 18509 64d2dddd3511a9e064c64291a5e221ed2a917cbb win32 x64

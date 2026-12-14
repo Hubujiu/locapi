@@ -123,6 +123,7 @@ export function OriginSpringSurface(p: {
   offsetY?: number;
   offsetX?: number;
   spring?: MotionSpring;
+  onEntered?: () => void;
   disabled?: boolean;
   testID?: string;
   style?: ViewStyle;
@@ -139,27 +140,23 @@ export function OriginSpringSurface(p: {
   const fromScale = p.fromScale ?? 0.95;
   const offsetY = p.offsetY ?? 6;
   const offsetX = p.offsetX ?? 0;
-  const motion = createMotion(
-    reduceAppMotion()
-      ? undefined
-      : {
-          initial: {
-            opacity: 0,
-            scale: fromScale,
-            translateX: offsetX,
-            translateY: offsetY,
-          },
-          enter: {
-            keyframes: {
-              opacity: [0, 1],
-              scale: [fromScale, 1],
-              translateX: [offsetX, 0],
-              translateY: [offsetY, 0],
-            },
-            spring: p.spring || SPRING_BOUNCY,
-          },
-        },
-  );
+  const reduced = reduceAppMotion();
+  const motion = createMotion(reduced ? undefined : {
+    initial: { opacity: 0, scale: fromScale, translateX: offsetX, translateY: offsetY },
+  });
+  if (!reduced) {
+    void motion.play({
+      keyframes: {
+        opacity: [0, 1],
+        scale: [fromScale, 1],
+        translateX: [offsetX, 0],
+        translateY: [offsetY, 0],
+      },
+      spring: p.spring || SPRING_BOUNCY,
+    }).then(({ finished }) => {
+      if (finished) p.onEntered?.();
+    });
+  }
   effect(() => {
     if (reduceAppMotion()) motion.reset();
   });
@@ -180,14 +177,19 @@ export function OriginSpringSurface(p: {
 }
 
 export function createDrawerMotion(enterDistance: number, exitDistance: () => number, duration: number) {
-  const motion = createMotion(reduceAppMotion() ? undefined : {
+  const entered = signal(reduceAppMotion());
+  const motion = createMotion(entered() ? undefined : {
     initial: { translateX: enterDistance },
-    enter: {
+  });
+  if (!entered()) {
+    void motion.play({
       keyframes: { translateX: [enterDistance, 0] },
       duration,
       easing: [0.32, 0.72, 0, 1],
-    },
-  });
+    }).then(({ finished }) => {
+      if (finished) entered.set(true);
+    });
+  }
   let close: (() => void) | undefined;
 
   function finish() {
@@ -199,6 +201,7 @@ export function createDrawerMotion(enterDistance: number, exitDistance: () => nu
   effect(() => {
     if (reduceAppMotion()) {
       motion.reset();
+      entered.set(true);
       finish();
     }
   });
@@ -209,6 +212,7 @@ export function createDrawerMotion(enterDistance: number, exitDistance: () => nu
 
   return {
     style: motion.style,
+    entered,
     closing: () => close !== undefined,
     dismiss(complete: () => void) {
       if (close) return;

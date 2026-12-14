@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "/buildwork/test-context-b94s0dd5/tests/desktop-native-runtime.py", line 426, in <module>
-    run(args.package_root, args.evidence, args.crash, retained)
-  File "/buildwork/test-context-b94s0dd5/tests/desktop-native-runtime.py", line 341, in run
-    until(
-  File "/buildwork/test-context-b94s0dd5/tests/desktop-native-runtime.py", line 34, in until
-    raise RuntimeError("Timed out waiting for " + label)
-RuntimeError: Timed out waiting for one matching peer and storage receipt

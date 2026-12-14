@@ -1,3 +1,4 @@
+import { uiFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, computed, effect, keymap, Scroll, signal, View } from "nsh";
 import { Input } from "nsh/base";
@@ -234,6 +235,7 @@ export function DirectoryBatchMetadata(p: {
             borderColor: open() ? colors().blue : colors().line,
             backgroundColor: colors().bg,
             color: colors().text,
+            fontFamily: uiFontFamily,
             fontSize: points(13),
           }}
           focusStyle={{ borderColor: colors().blue }}

@@ -3,7 +3,20 @@ export const designQueryTypes = Object.freeze([
   "number",
   "integer",
   "boolean",
+  "object",
+  "array",
+  "null",
+  "any",
+  "allOf",
+  "anyOf",
+  "oneOf",
 ]);
+const combinations = ["allOf", "anyOf", "oneOf"];
+export function queryTypeSchema(type) {
+  if (type === "any") return {};
+  if (combinations.includes(type)) return { [type]: [{ type: "string" }] };
+  return { type };
+}
 const annotations = new Set([
   "type",
   "title",
@@ -59,7 +72,21 @@ const object = (value) =>
 export function designQueryMetadata(row) {
   if (typeof row?.key !== "string" || !row.key.trim()) return null;
   const schema = row.schema;
-  const type = schema === undefined ? "string" : object(schema) && schema.type;
+  const type =
+    schema === undefined
+      ? "string"
+      : object(schema) &&
+        (schema.type ??
+          combinations.find((key) => Object.hasOwn(schema, key)) ??
+          "any");
+  // Only the initial, unedited combination can be replaced without losing a branch.
+  const initialBranch = (key) =>
+    key === type &&
+    combinations.includes(key) &&
+    Array.isArray(schema[key]) &&
+    schema[key].length === 1 &&
+    schema[key][0]?.type === "string" &&
+    Object.keys(schema[key][0]).length === 1;
   return {
     required: row.required === true,
     type:
@@ -68,6 +95,7 @@ export function designQueryMetadata(row) {
       (!object(schema) ||
         Object.keys(schema).every(
           (key) =>
+            initialBranch(key) ||
             annotations.has(key) ||
             stringConstraints.has(key) ||
             numberConstraints.has(key) ||
@@ -84,14 +112,20 @@ export function prepareDesignQueryType(row, type) {
   if (!info?.type || !designQueryTypes.includes(type)) throw changeError();
   if (info.type === type) return null;
   const schema = row.schema ?? { type: "string" };
-  const matches = (v) =>
-    type === "integer"
-      ? Number.isInteger(v)
-      : type === "number"
-        ? Number.isFinite(v)
-        : typeof v === type;
+  const matches = (v) => {
+    if (type === "any") return true;
+    if (type === "null") return v === null;
+    if (type === "object") return object(v);
+    if (type === "array") return Array.isArray(v);
+    if (type === "integer") return Number.isInteger(v);
+    if (type === "number") return Number.isFinite(v);
+    return typeof v === type;
+  };
+  const next = { ...schema };
+  delete next.type;
+  if (combinations.includes(info.type)) delete next[info.type];
   for (const key of Object.keys(schema)) {
-    if (annotations.has(key)) continue;
+    if (annotations.has(key) || combinations.includes(key)) continue;
     if (key === "format" && format[type]?.has(schema.format)) continue;
     if (type === "string" && stringConstraints.has(key)) continue;
     if (["number", "integer"].includes(type) && numberConstraints.has(key))
@@ -104,7 +138,7 @@ export function prepareDesignQueryType(row, type) {
     }
     throw changeError();
   }
-  return { ...schema, type };
+  return { ...next, ...queryTypeSchema(type) };
 }
 
 export const provisionalQueryDefaults = Object.freeze({
@@ -125,7 +159,7 @@ export function provisionalQueryRow(name, options = provisionalQueryDefaults) {
   if (typeof name !== "string" || !name.trim()) return null;
   const row = { key: name, value: "", enabled: true };
   row.enabled = options.enabled;
-  if (options.type !== "string") row.schema = { type: options.type };
+  if (options.type !== "string") row.schema = queryTypeSchema(options.type);
   if (options.required) row.required = true;
   return row;
 }

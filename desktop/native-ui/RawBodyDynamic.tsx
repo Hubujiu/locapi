@@ -54,6 +54,7 @@ export function RawBodyDynamic(p: {
       throw Error("原版正文函数模板须选择原文输出");
     return { ...spec, format: form.format };
   }
+  let dismiss: () => void;
   async function apply() {
     t.apply(read());
     applied = true;
@@ -86,6 +87,7 @@ export function RawBodyDynamic(p: {
       width={640}
       height={635}
       focus={() => first?.focus()}
+      bindDismiss={(close) => { dismiss = close; }}
       close={() => p.close(applied)}
       save={apply}
     >
@@ -182,7 +184,8 @@ export function RawBodyDynamic(p: {
             onPress={() => {
               try {
                 t.remove();
-                p.close(true);
+                applied = true;
+                dismiss();
               } catch (e) {
                 error.set((e as Error).message);
               }

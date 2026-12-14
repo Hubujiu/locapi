@@ -1,6 +1,6 @@
 import { codeFontFamily } from "./typography";
 import { CodePreview } from "./CodeEditor";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { cleanup, effect, Scroll, signal, View, windowSize } from "nsh";
 import { builtinVariableNames } from "../../src/shared/builtin-variable-catalog.js";
 import {
@@ -58,16 +58,16 @@ export function RawHelper(p: {
   containerWidth?: number;
   designWidth?: number;
   compactRail?: boolean;
+  example?: { read: () => string; write: (value: string) => void; key: () => string };
 }) {
   const w = p.w,
     r = () => w.current() || {},
-    body = () => String(r().body ?? "");
+    body = () => p.example ? p.example.read() : String(r().body ?? "");
   const tabbed = () =>
-    p.designWidth !== undefined || (
+    !!p.example || p.designWidth !== undefined || (
       !p.expanded &&
       !p.split &&
       r().bodyType === "json" &&
-      w.theme() === "light" &&
       windowSize().width >= 1000 &&
       windowSize().height >= 720
     );
@@ -77,7 +77,7 @@ export function RawHelper(p: {
       : target;
   const dictionaryWidth = () =>
     availablePanelWidth(
-      p.designWidth === undefined
+      p.example ? 250 : p.designWidth === undefined
         ? 296
         : Math.min(282, Math.max(138, Math.floor((p.designWidth || 636) * 0.445))),
     );
@@ -125,10 +125,9 @@ export function RawHelper(p: {
     const before = body(),
       caret = range.start + value.length,
       id = w.selected();
-    w.edit({
-      ...patch,
-      body: before.slice(0, range.start) + value + before.slice(range.end),
-    });
+    const next = before.slice(0, range.start) + value + before.slice(range.end);
+    if (p.example) p.example.write(next);
+    else w.edit({ ...patch, body: next });
     setTimeout(() => {
       if (mounted && visible() && w.selected() === id) p.focus(caret);
     }, 0);
@@ -138,7 +137,8 @@ export function RawHelper(p: {
     const live = entries().find((item) => item.id === entry.id);
     if (!live) throw Error("字典参数已不存在");
     const value = insertDictionaryField(body(), live);
-    w.edit({ bodyType: "json", body: value });
+    if (p.example) p.example.write(value);
+    else w.edit({ bodyType: "json", body: value });
   }
   function open(kind: HelperKind, id?: string) {
     if (!visible() || (kind !== "dynamic" && !tabbed())) return;
@@ -146,6 +146,7 @@ export function RawHelper(p: {
       request = w.current()!,
       environment = w.environment(),
       range = cursor(),
+      exampleKey = p.example?.key(),
       initial = body();
     const bodyId = id || crypto.randomUUID(),
       previous = id ? request.bodyDynamic?.[id] : undefined;
@@ -159,6 +160,7 @@ export function RawHelper(p: {
       w.project() === owner &&
       w.current() === request &&
       w.environment() === environment &&
+      p.example?.key() === exampleKey &&
       body() === initial &&
       (kind === "dynamic" || tabbed());
     const validate = () => {
@@ -187,6 +189,20 @@ export function RawHelper(p: {
           insert("{{" + name + "}}", range);
         } else {
           if (!spec) throw Error("请输入动态值");
+          // Response examples store literal output. Never add tokens to the request.
+          if (p.example) {
+            w.act(async () => {
+              const value = spec.source === "fixed" ? spec.value : (await w.api(
+                w.projectPath() + "/dynamic-preview", "POST", {
+                  spec, functions: owner.settings?.functions || [], environmentId: environment,
+                  postmanCollectionId: request.postmanCollectionId,
+                }
+              )).value;
+              validate();
+              insert(spec.format === "json" ? JSON.stringify(value) ?? "null" : String(value), range);
+            });
+            return;
+          }
           const patch = {
             bodyDynamic: { ...request.bodyDynamic, [bodyId]: spec },
           };
@@ -196,7 +212,7 @@ export function RawHelper(p: {
       },
       remove() {
         validate();
-        if (!id) return;
+        if (!id || p.example) return;
         const next = { ...request.bodyDynamic };
         delete next[id];
         w.edit({
@@ -227,7 +243,7 @@ export function RawHelper(p: {
   }
   function dynamic() {
     return (
-      <View style={{ gap: 5, minWidth: 0 }}>
+      <View style={{ gap: 4, minWidth: 0 }}>
         <If when={tabbed()}>
           {() => (
             <Each of={actions} key={(a) => a[0]}>
@@ -239,10 +255,10 @@ export function RawHelper(p: {
                   style={{
                     minHeight: 54,
                     width: "100%",
-                    marginBottom: 3,
+                    marginBottom: 4,
                     paddingHorizontal: 8,
-                    paddingVertical: 6,
-                    gap: 9,
+                    paddingVertical: 8,
+                    gap: 8,
                     borderWidth: 1,
                     borderColor: "transparent",
                     borderRadius: cornerRadius,
@@ -252,7 +268,7 @@ export function RawHelper(p: {
                   onPress={() => w.act(() => open(a()[0] as HelperKind))}
                 >
                   <TileGlyph name={a()[3]} color={a()[4]} />
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                     <Label style={{ fontWeight: "500" }}>{a()[1]}</Label>
                     <Label size={11} color={colors().muted} wrap>
                       {a()[2]}
@@ -277,7 +293,7 @@ export function RawHelper(p: {
           bind={(v) => refs.set("dynamic", v)}
           onPress={() => w.act(() => open("dynamic"))}
         />
-        <Each of={Object.keys(r().bodyDynamic || {})} key={(id) => id}>
+        <Each of={p.example ? [] : Object.keys(r().bodyDynamic || {})} key={(id) => id}>
           {(id) => (
             <Button
               label={"编辑 " + id().slice(0, 8)}
@@ -318,7 +334,7 @@ export function RawHelper(p: {
           onPress={() => insert("{{" + chosenBuiltin() + "}}")}
         />
         <Label color={colors().muted} wrap>
-          每次发送生成，JSON 字符串值须加引号。
+          {p.example ? "示例保留占位符原文。" : "每次发送生成，JSON 字符串值须加引号。"}
         </Label>
         <If when={!tabbed()}>
           {() => (
@@ -339,6 +355,7 @@ export function RawHelper(p: {
             </View>
           )}
         </If>
+        <If when={!p.example}>{() => <>
         <Label bold>共享函数</Label>
         <Label color={colors().muted}>供前后置脚本调用</Label>
         <Each
@@ -357,12 +374,13 @@ export function RawHelper(p: {
           language="json"
           value={JSON.stringify(r().schema, null, 2)}
         />
+        </>}</If>
       </View>
     );
   }
   const railButton = (compact: boolean, onPress?: () => void) => (
     <Button
-      id="raw-helper-toggle"
+      id={p.example ? "example-helper-toggle" : "raw-helper-toggle"}
       title="参数助手"
       expanded={p.open}
       bind={(v) => (rail = v)}
@@ -370,7 +388,8 @@ export function RawHelper(p: {
         compact
           ? { width: 24, height: 24, paddingHorizontal: 0, alignSelf: "flex-start" }
           : {
-              width: 34,
+              width: p.example ? 36 : 34,
+              flexDirection: "column",
               height: "100%",
               paddingHorizontal: 0,
               borderLeftWidth: 1,
@@ -381,8 +400,20 @@ export function RawHelper(p: {
       }
       onPress={onPress}
     >
-      <Glyph name={p.open ? "panel-collapse" : "panel-expand"} size={14}
-        color={colors().secondary} />
+      <Glyph
+        name={p.example
+          ? (p.open ? "chevron-right" : "chevron-left")
+          : (p.open ? "panel-collapse" : "panel-expand")}
+        size={14}
+        color={colors().secondary}
+      />
+      <If when={!!p.example && !compact && !p.compactRail}>
+        {() => (
+          <Label wrap size={14} color={colors().secondary} style={{ textAlign: "center", lineHeight: 18 }}>
+            {Array.from(caption("参数助手")).join("\n")}
+          </Label>
+        )}
+      </If>
     </Button>
   );
   return (
@@ -397,10 +428,10 @@ export function RawHelper(p: {
             placement="top"
             align="end"
             trigger={railButton(true)}
-            popupStyle={{ width: Math.min(300, windowSize().width - 24), padding: 10 }}
+            popupStyle={{ width: Math.min(300, windowSize().width - 24), padding: 12 }}
           >
             <Scroll
-              testID="raw-helper-panel"
+              testID={p.example ? "example-helper-panel" : "raw-helper-panel"}
               accessibilityLabel="参数助手内容"
               style={{ maxHeight: Math.min(260, windowSize().height * 0.44) }}
             >
@@ -412,7 +443,7 @@ export function RawHelper(p: {
       <If when={p.open && (!p.compactRail || tabbed())}>
         {() => (
           <View
-            testID="raw-helper-panel"
+            testID={p.example ? "example-helper-panel" : "raw-helper-panel"}
             accessibilityLabel="参数助手内容"
             style={{
               width: tabbed()
@@ -423,8 +454,8 @@ export function RawHelper(p: {
               minHeight: 0,
               borderLeftWidth: 1,
               borderColor: colors().line,
-              paddingHorizontal: tabbed() ? 8 : 12,
-              paddingVertical: tabbed() ? 7 : 12,
+              paddingHorizontal: 12,
+              paddingVertical: 12,
               backgroundColor: tabbed() ? colors().bg : colors().panel,
             }}
           >
@@ -461,25 +492,25 @@ export function RawHelper(p: {
                     else={
                       <Scroll
                         testID="raw-helper-dynamic"
-                        style={{ flex: 1, minHeight: 0, padding: 2 }}
+                        style={{ flex: 1, minHeight: 0, padding: 4, paddingBottom: p.example ? 52 : 4 }}
                       >
                         {dynamic()}
                       </Scroll>
                     }
                   >
                     {() => (
-                      <View style={{ flex: 1, minHeight: 0, gap: 5 }}>
+                      <View style={{ flex: 1, minHeight: 0, gap: 4 }}>
                         <SearchField
                           id="raw-dictionary-search"
                           label="搜索参数、备注或描述"
                           placeholder="参数/备注/描述"
-                          height={31}
+                          height={32}
                           iconSize={12}
                           value={filter()}
                           change={filter.set}
                           style={{ backgroundColor: colors().bg }}
                         />
-                        <Scroll style={{ flex: 1, minHeight: 0, padding: 2 }}>
+                        <Scroll style={{ flex: 1, minHeight: 0, padding: 4 }}>
                           <Each
                             of={matches()}
                             key={(v) => v.id}
@@ -490,17 +521,17 @@ export function RawHelper(p: {
                                 id={"raw-entry-" + v().id}
                                 style={{
                                   height: 28,
-                                  paddingHorizontal: 7,
+                                  paddingHorizontal: 8,
                                   justifyContent: "space-between",
                                   gap: 8,
                                 }}
                                 onPress={() => w.act(() => insertEntry(v()))}
                               >
-                                <Label size={12} style={{ flexShrink: 1, minWidth: 0 }}>
+                                <Label size={14} style={{ flexShrink: 1, minWidth: 0 }}>
                                   {v().key}
                                 </Label>
                                 <Label
-                                  size={12}
+                                  size={14}
                                   style={{ flexShrink: 1, minWidth: 0, textAlign: "right" }}
                                   color={colors().muted}
                                 >
@@ -516,7 +547,7 @@ export function RawHelper(p: {
                               <Label
                                 color={colors().muted}
                                 wrap
-                                style={{ padding: 6 }}
+                                style={{ padding: 8 }}
                               >
                                 {entries().length
                                   ? "没有匹配的字典参数"
@@ -526,14 +557,15 @@ export function RawHelper(p: {
                           </If>
                         </Scroll>
                         <View testID="raw-dictionary-footer" style={{ ...row, flexWrap: "wrap", justifyContent: "space-between",
-                          borderTopWidth: 1, borderColor: colors().line, paddingTop: 6, paddingHorizontal: 4, flexShrink: 0, gap: 4 }}>
+                          paddingTop: 8, paddingLeft: 4,
+                          paddingRight: p.example ? 44 : 4, flexShrink: 0, gap: 4 }}>
                           <Button id="raw-open-dictionary" label={caption("字典库")} icon="dictionary"
-                            size={12} style={{ height: 27, paddingHorizontal: 3 }} onPress={() => library.set(true)} />
+                            size={14} style={{ height: 27, paddingHorizontal: 4 }} onPress={() => library.set(true)} />
                           <DropdownPopover placement="top" align="end" open={help()} onOpenChange={(event) => help.set(event.open)}
-                            popupStyle={{ width: Math.min(250, windowSize().width - 24), padding: 10 }}
-                            trigger={<Button id="raw-dictionary-help" label={caption("如何使用？")} size={12}
-                              style={{ height: 27, paddingHorizontal: 3 }} />}>
-                            <Label wrap size={12} color={colors().secondary}>
+                            popupStyle={{ width: Math.min(250, windowSize().width - 24), padding: 12 }}
+                            trigger={<Button id="raw-dictionary-help" label={caption("如何使用？")} size={14}
+                              style={{ height: 27, paddingHorizontal: 4 }} />}>
+                            <Label wrap size={14} color={colors().secondary}>
                               {caption("搜索参数名、备注或描述。点击条目即可将字段和值插入 JSON 正文。")}
                             </Label>
                           </DropdownPopover>

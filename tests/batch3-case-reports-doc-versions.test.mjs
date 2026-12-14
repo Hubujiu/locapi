@@ -350,6 +350,15 @@ test("Batch 3 · case-run-reports persists pass/fail/cancel batches across resta
     cancelledOnly.data.reports.map((r) => r.id),
     ["batch-mixed"],
   );
+  const combined = await wb.api(
+    `/api/projects/${p1.id}/case-reports?result=passed&result=failed&source=case-batch&source=case-single&excludeSourceRequestId=req-users&limit=1`,
+  );
+  assert.equal(combined.data.total, 1);
+  assert.equal(combined.data.reports[0].id, "batch-passed-old");
+  const excluded = await wb.api(
+    `/api/projects/${p1.id}/case-reports?excludeSource=case-single&excludeResult=failed&excludeResult=passed`,
+  );
+  assert.deepEqual(excluded.data.reports.map((r) => r.id), ["batch-mixed"]);
   const hasFailedCase = await wb.api(
     `/api/projects/${p1.id}/case-reports?itemOutcome=failed`,
   );
@@ -670,6 +679,16 @@ test("Batch 3 · document-versions saves per-document Markdown snapshots and tag
   );
   assert.equal(filteredByTag.data.total, 1);
   assert.equal(filteredByTag.data.versions[0].id, rv2.id);
+
+  const combinedTags = await wb.api(
+    `/api/projects/${p1.id}/document-versions?documentId=doc-a&tag=DRAFT-v1&tag=review-v2&excludeTag=draft-v1&source=${rv2.source}`,
+  );
+  assert.deepEqual(combinedTags.data.versions.map((v) => v.id), [rv2.id]);
+  assert.deepEqual(combinedTags.data.availableTags.sort(), [
+    "draft-v1",
+    "release-1.0",
+    "review-v2",
+  ]);
 
   // Strict cross-document isolation (doc-b in same project)
   const afterP1DocB = await wb.api(

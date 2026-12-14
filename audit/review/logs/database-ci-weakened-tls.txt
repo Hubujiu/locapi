@@ -1,7 +1,0 @@
-not ok 1 - database readiness uses fixture identities, TCP, and the MongoDB ping result
-  code: 'ERR_ASSERTION'
-  expected:
-  actual: |-
-  operator: 'match'
-    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/test-results/tmpuegiv_gn/tests/ci-audit.test.mjs:209:10)
-# fail 1

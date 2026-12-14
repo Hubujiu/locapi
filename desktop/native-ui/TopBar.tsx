@@ -1,4 +1,4 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { Image, View, signal, windowSize } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import locapi from "./icon.png";
@@ -12,6 +12,7 @@ import {
   Toggle,
   TooltipBubble,
   caption,
+  compactIcons,
   colors,
   locale,
   row,
@@ -20,23 +21,8 @@ import {
 import { mcpTopStatus } from "../../src/shared/mcp-activity-model.js";
 import type { RecordData } from "./workspace";
 
-function Hairline() {
-  return (
-    <View
-      accessibilityElementsHidden
-      style={{
-        width: 1,
-        height: 14,
-        borderRadius: cornerRadius,
-        backgroundColor: colors().chromeDivider,
-        flexShrink: 0,
-      }}
-    />
-  );
-}
-
 const windowButtonSize = 26;
-const windowControlsWidth = 3 * windowButtonSize + 10;
+const windowControlsWidth = 3 * windowButtonSize + 16;
 
 function WindowControls(p: { height: number; onClose: () => void }) {
   const win = currentWindow();
@@ -55,12 +41,13 @@ function WindowControls(p: { height: number; onClose: () => void }) {
         width: windowControlsWidth,
         height: p.height,
         flexShrink: 0,
-        paddingHorizontal: 3,
-        gap: 2,
+        paddingHorizontal: 4,
+        gap: 4,
       }}
     >
       <Button
         id="window-minimize"
+        hoverColor={colors().link}
         desktop={{ windowControl: "minimize" }}
         icon="window-minimize"
         size={14}
@@ -70,6 +57,7 @@ function WindowControls(p: { height: number; onClose: () => void }) {
       />
       <Button
         id="window-maximize"
+        hoverColor={colors().link}
         desktop={{ windowControl: "maximize" }}
         icon={maximized() ? "window-restore" : "window-maximize"}
         size={14}
@@ -84,7 +72,7 @@ function WindowControls(p: { height: number; onClose: () => void }) {
         size={14}
         title={caption("关闭")}
         style={buttonStyle}
-        hoverStyle={{ backgroundColor: colors().red + "24" }}
+        hoverColor={colors().red}
         activeStyle={{ backgroundColor: colors().red + "38" }}
         onPress={p.onClose}
       />
@@ -93,6 +81,22 @@ function WindowControls(p: { height: number; onClose: () => void }) {
 }
 
 const tooltipBox = (text: string) => <TooltipBubble text={text} />;
+
+const projectToolStyle = {
+  width: 26,
+  height: 26,
+  paddingHorizontal: 0,
+  borderRadius: 6,
+};
+
+function ProjectDivider() {
+  return (
+    <View
+      accessibilityElementsHidden
+      style={{ width: 1, height: 14, marginHorizontal: 3, flexShrink: 0, backgroundColor: colors().edge }}
+    />
+  );
+}
 
 export function TopBar(p: {
   onWindowClose?: () => void;
@@ -123,6 +127,8 @@ export function TopBar(p: {
   bindAppearance: (node: any) => void;
 }) {
   const mcpSwitchHintDismissed = signal(false);
+  const projectHovered = signal(false);
+  const mcpHovered = signal(false);
   const clippedProjectName = signal<string | undefined>(undefined);
   const showWindowControls = () =>
     Boolean(p.onWindowClose) && windowState()?.mode !== "fullScreen";
@@ -133,7 +139,6 @@ export function TopBar(p: {
     (showWindowControls() ? windowControlsWidth + 6 : 0);
   const scaled = (px: number) => (px * textScale()) / 100;
   const compact = () => toolbarWidth() < scaled(610);
-  const showEdition = () => toolbarWidth() >= scaled(960) && !compact();
   const showOpenLocation = () => toolbarWidth() >= scaled(740) && !compact();
   const showPlanLabel = () => toolbarWidth() >= scaled(980) && !compact();
   const showMcp = () => toolbarWidth() >= scaled(680) && !compact();
@@ -174,15 +179,7 @@ export function TopBar(p: {
         ? colors().soft
         : p.mcpUnavailable
           ? colors().amberSoft
-          : colors().chromeSurface;
-  const mcpPillBorder = () =>
-    mcpEnabled()
-      ? colors().greenBorder
-      : mcpRunning() > 0
-        ? colors().blue + "55"
-        : p.mcpUnavailable
-          ? colors().amberBorder
-          : colors().chromeBorder;
+          : "transparent";
   const mcpSwitchTooltip = () =>
     p.mcpUnavailable
       ? caption("MCP · 状态不可用")
@@ -200,9 +197,9 @@ export function TopBar(p: {
         ...row,
         height: titleBar().height || 48,
         flexShrink: 0,
-        gap: compact() ? 4 : 10,
-        paddingLeft: titleBar().left + (compact() ? 8 : 14),
-        paddingRight: titleBar().right + (compact() ? 4 : 10),
+        gap: compact() ? 4 : 12,
+        paddingLeft: titleBar().left + (compact() ? 8 : 16),
+        paddingRight: titleBar().right + (compact() ? 4 : 12),
       }}
     >
       {/* Left Zone: Brand Identity */}
@@ -216,34 +213,14 @@ export function TopBar(p: {
         <Image src={locapi} style={{ width: 28, height: 28, flexShrink: 0 }} />
         <If when={!compact()}>
           {() => (
-            <Label size={17} bold color={colors().text} style={{ letterSpacing: -0.4 }}>
+            <Label size={18} bold color={colors().text} style={{ letterSpacing: -0.4 }}>
               Locapi
             </Label>
           )}
         </If>
-        <If when={showEdition()}>
-          {() => (
-            <View
-              style={{
-                height: 19,
-                paddingHorizontal: 6,
-                borderRadius: cornerRadius,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: colors().chromeSurface,
-                borderWidth: 1,
-                borderColor: colors().chromeBorder,
-              }}
-            >
-              <Label color={colors().link} size={11} bold>
-                {caption("单机版")}
-              </Label>
-            </View>
-          )}
-        </If>
       </View>
 
-      {/* Center Zone: Unified Project Workspace Capsule */}
+      {/* Project controls */}
       <View
         style={{
           ...row,
@@ -252,177 +229,152 @@ export function TopBar(p: {
           justifyContent: "center",
         }}
       >
-        <View
-          testID="project-toolbar-capsule"
-          desktop={{ windowDrag: false }}
-          style={{
-            ...row,
-            height: capsuleHeight(),
-            minWidth: 0,
-            flexShrink: 1,
-            ...(compact() ? { flex: 1 } : {}),
-            paddingHorizontal: 3,
-            gap: compact() ? 2 : 3,
-            borderRadius: cornerRadius + 4,
-            backgroundColor: colors().chromeSurface,
-            borderWidth: 1,
-            borderColor: colors().chromeBorder,
-            boxShadow: colors().chromeShadow,
-          }}
-        >
-          <ProjectTopMenu
-            compact
-            expanded={p.onTopMenuOpen}
-            disabled={p.projectMenuDisabled}
-            create={p.onCreateProject}
-            importProject={p.onImportProject}
-          />
-          <Button
-            id="project-search-trigger"
-            title={caption("选择项目")}
-            description={p.projectName || undefined}
-            tooltip={
-              p.projectName &&
-              !p.projectsOpen &&
-              clippedProjectName() === p.projectName
-                ? p.projectName
-                : false
-            }
-            tooltipMaxWidth={320}
-            expanded={p.projectsOpen}
-            style={
-              compact()
-                ? {
-                    flex: 1,
-                    minWidth: 0,
-                    height: 26,
-                    paddingHorizontal: 5,
-                    gap: 4,
-                    borderRadius: cornerRadius,
-                    justifyContent: "flex-start",
-                  }
-                : {
-                    minWidth: Math.min(140, toolbarWidth() * 0.22),
-                    flexShrink: 1,
-                    maxWidth: Math.min(
-                      242,
-                      Math.max(140, toolbarWidth() * 0.28),
-                    ),
-                    height: 26,
-                    paddingHorizontal: 8,
-                    gap: 5,
-                    borderRadius: cornerRadius,
-                  }
-            }
-            bind={p.bindProject}
-            onPress={p.onOpenProjects}
+        <compactIcons.Provider value={true}>
+          <View
+            testID="project-toolbar-capsule"
+            desktop={{ windowDrag: false }}
+            style={{
+              ...row,
+              height: capsuleHeight(),
+              minWidth: 0,
+              flexShrink: 1,
+              ...(compact() ? { flex: 1 } : {}),
+              paddingHorizontal: compact() ? 1 : 2,
+              gap: 2,
+              borderRadius: 9,
+              borderWidth: 1,
+              borderColor: colors().line,
+              backgroundColor: colors().surface,
+            }}
           >
-            <Glyph name="project-switch" size={14} color={colors().blue} />
-            <Label
-              size={13}
-              color={colors().text}
-              onTextLayout={({ lines }) => {
-                const name = p.projectName;
-                clippedProjectName.set(
-                  lines.length === 1 && lines[0].text === name
-                    ? undefined
-                    : name,
-                );
+            <ProjectTopMenu
+              compact
+              expanded={p.onTopMenuOpen}
+              disabled={p.projectMenuDisabled}
+              create={p.onCreateProject}
+              importProject={p.onImportProject}
+            />
+            <Button
+              id="project-search-trigger"
+              onHoverChange={projectHovered.set}
+              hoverStyle={{ backgroundColor: colors().hover }}
+              title={caption("选择项目")}
+              description={p.projectName || undefined}
+              tooltip={
+                p.projectName &&
+                !p.projectsOpen &&
+                clippedProjectName() === p.projectName
+                  ? p.projectName
+                  : false
+              }
+              tooltipMaxWidth={320}
+              expanded={p.projectsOpen}
+              style={{
+                height: 26,
+                paddingHorizontal: compact() ? 4 : 7,
+                gap: 6,
+                borderRadius: 6,
+                backgroundColor: p.projectsOpen ? colors().soft : "transparent",
+                ...(compact()
+                  ? { flex: 1, minWidth: 0 }
+                  : { minWidth: 100, maxWidth: Math.min(242, toolbarWidth() * 0.28), flexShrink: 1 }),
               }}
-              style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, fontWeight: "600" }}
+              bind={p.bindProject}
+              onPress={p.onOpenProjects}
             >
-              {p.projectName || caption("选择项目")}
-            </Label>
-            <DropdownArrow open={p.projectsOpen} size={11} />
-          </Button>
-          <If when={!compact()}>{() => <Hairline />}</If>
-          <If when={showOpenLocation()}>
-            {() => (
-              <Button
-                icon="folder-open"
+              <Glyph name="project-switch" size={16} color={projectHovered() ? colors().link : colors().blue} />
+              <Label
                 size={14}
-                title={caption("打开位置")}
-                style={{
-                  width: 26,
-                  height: 26,
-                  paddingHorizontal: 0,
-                  borderRadius: cornerRadius,
+                color={projectHovered() ? colors().link : colors().text}
+                onTextLayout={({ lines }) => {
+                  const name = p.projectName;
+                  clippedProjectName.set(
+                    lines.length === 1 && lines[0].text === name
+                      ? undefined
+                      : name,
+                  );
                 }}
-                onPress={p.onOpenLocation}
-              />
-            )}
-          </If>
-          <Button
-            icon="restart"
-            size={14}
-            title={caption("重新加载项目")}
-            style={{
-              width: 26,
-              height: 26,
-              paddingHorizontal: 0,
-              borderRadius: cornerRadius,
-            }}
-            onPress={p.onReloadProject}
-          />
-          <If when={!compact()}>{() => <Hairline />}</If>
-          <Button
-            id="save-project"
-            title={caption("保存项目")}
-            description={caption(p.unsaved ? "未保存" : "已保存")}
-            tooltip={
-              caption("保存项目") +
-              " · " +
-              caption(p.unsaved ? "未保存" : "已保存")
-            }
-            primary={p.unsaved}
-            icon="save"
-            size={13}
-            label={compact() ? undefined : caption("保存")}
-            style={{
-              height: 26,
-              borderRadius: cornerRadius,
-              ...(compact()
-                ? { width: 26, paddingHorizontal: 0 }
-                : { paddingHorizontal: 9, gap: 5 }),
-              ...(p.unsaved
-                ? { boxShadow: "0 1px 2px rgba(59,91,219,0.28)" }
-                : {}),
-            }}
-            onPress={p.onSaveProject}
-          />
-        </View>
+                style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, fontWeight: "500" }}
+              >
+                {p.projectName || caption("选择项目")}
+              </Label>
+              <DropdownArrow open={p.projectsOpen} size={11} color={projectHovered() ? colors().link : colors().muted} />
+            </Button>
+            <ProjectDivider />
+            <If when={showOpenLocation()}>
+              {() => (
+                <Button
+                  icon="folder-open"
+                  hoverColor={colors().link}
+                  hoverStyle={{ backgroundColor: colors().hover }}
+                  size={16}
+                  title={caption("打开位置")}
+                  style={projectToolStyle}
+                  onPress={p.onOpenLocation}
+                />
+              )}
+            </If>
+            <Button
+              icon="restart"
+              hoverColor={colors().link}
+              hoverStyle={{ backgroundColor: colors().hover }}
+              size={16}
+              title={caption("重新加载项目")}
+              style={projectToolStyle}
+              onPress={p.onReloadProject}
+            />
+            <If when={!compact()}>{() => <ProjectDivider />}</If>
+            <Button
+              id="save-project"
+              hoverStyle={p.unsaved ? undefined : { backgroundColor: colors().hover }}
+              hoverColor={p.unsaved ? undefined : colors().link}
+              title={caption("保存项目")}
+              description={caption(p.unsaved ? "未保存" : "保存")}
+              tooltip={caption("保存")}
+              primary={p.unsaved}
+              icon="save"
+              size={16}
+              labelStyle={{ fontSize: 14, fontWeight: "500" }}
+              label={compact() ? undefined : caption("保存")}
+              style={{
+                height: 26,
+                borderRadius: 6,
+                ...(compact()
+                  ? { width: 26, paddingHorizontal: 0 }
+                  : { paddingHorizontal: 8, gap: 4 }),
+              }}
+              onPress={p.onSaveProject}
+            />
+          </View>
+        </compactIcons.Provider>
       </View>
 
-      {/* Right Zone: AI Plans + MCP Control Pill + Utility Capsule */}
+      {/* Workspace and window controls */}
       <View
         style={{
           ...row,
           flexShrink: 0,
-          gap: compact() ? 3 : 6,
+          gap: compact() ? 4 : 8,
         }}
       >
         <View desktop={{ windowDrag: false }}>
           <Button
             id="top-plans"
+            hoverColor={colors().link}
             title={caption("AI执行计划")}
             label={showPlanLabel() ? caption("AI执行计划") : undefined}
             icon="plan-play"
-            size={showPlanLabel() ? 13 : 14}
+            size={14}
             selected={p.plansActive}
             disabled={!p.hasProject}
             style={{
               height: capsuleHeight(),
               borderRadius: cornerRadius,
-              borderWidth: 1,
-              borderColor: p.plansActive
-                ? colors().blue + "55"
-                : colors().chromeBorder,
               backgroundColor: p.plansActive
                 ? colors().soft
-                : colors().chromeSurface,
-              boxShadow: colors().chromeShadow,
+                : "transparent",
               ...(showPlanLabel()
-                ? { paddingHorizontal: 10, gap: 5 }
+                ? { paddingHorizontal: 12, gap: 4 }
                 : { width: compact() ? 28 : 32, paddingHorizontal: 0 }),
             }}
             onPress={p.onOpenPlans}
@@ -437,14 +389,11 @@ export function TopBar(p: {
               style={{
                 ...row,
                 height: capsuleHeight(),
-                paddingLeft: 3,
-                paddingRight: 7,
-                gap: 5,
+                paddingLeft: 4,
+                paddingRight: 8,
+                gap: 4,
                 borderRadius: cornerRadius,
-                borderWidth: 1,
-                borderColor: mcpPillBorder(),
                 backgroundColor: mcpPillBg(),
-                boxShadow: colors().chromeShadow,
                 transitionProperty: reduceAppMotion()
                   ? "none"
                   : "background-color, border-color",
@@ -453,13 +402,15 @@ export function TopBar(p: {
             >
               <Button
                 id="mcp-status"
+                onHoverChange={mcpHovered.set}
+                hoverStyle={{ backgroundColor: "transparent" }}
                 title={caption("打开 MCP 连接设置")}
                 description={mcpStatusText()}
                 tooltip={mcpStatusText() + " · " + caption("打开 MCP 连接设置")}
                 style={{
                   height: 26,
-                  paddingHorizontal: 6,
-                  gap: 5,
+                  paddingHorizontal: 8,
+                  gap: 4,
                   borderRadius: cornerRadius,
                   backgroundColor: "transparent",
                 }}
@@ -480,9 +431,9 @@ export function TopBar(p: {
                   }}
                 />
                 <Label
-                  size={12}
-                  color={mcpInkColor()}
-                  style={{ fontWeight: "600" }}
+                  size={14}
+                  color={mcpHovered() ? colors().link : mcpInkColor()}
+                  style={{ fontWeight: "500" }}
                 >
                   {mcpRunning() > 0 ? `MCP · ${mcpRunning()}` : "MCP"}
                 </Label>
@@ -516,17 +467,15 @@ export function TopBar(p: {
           style={{
             ...row,
             height: capsuleHeight(),
-            paddingHorizontal: 3,
-            gap: 2,
+            paddingHorizontal: 4,
+            gap: 4,
             borderRadius: cornerRadius + 4,
-            backgroundColor: colors().chromeSurface,
-            borderWidth: 1,
-            borderColor: colors().chromeBorder,
-            boxShadow: colors().chromeShadow,
+            backgroundColor: "transparent",
           }}
         >
           <Button
             id="theme"
+            hoverColor={colors().link}
             title={caption("切换主题")}
             icon={p.theme === "dark" ? "theme-sun" : "theme-moon"}
             size={14}
@@ -538,9 +487,9 @@ export function TopBar(p: {
             }}
             onPress={p.onToggleTheme}
           />
-          <If when={!compact()}>{() => <Hairline />}</If>
           <Button
             id="appearance-settings"
+            hoverColor={colors().link}
             title={caption("设置")}
             icon="global-settings"
             size={14}

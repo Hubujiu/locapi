@@ -30,34 +30,29 @@ import { ProjectExportScope, projectExportScope, type ExportResource } from "./P
 import apipostIcon from "./import-icons/apipost.png";
 import swaggerIcon from "./import-icons/swagger.png";
 import postmanIcon from "./import-icons/postman.png";
-import {
-  Button,
-  Check,
-  Glyph,
-  Label,
-  MenuChoice,
-  caption,
-  colors,
-  row,
-} from "./controls";
+import { Button, Check, Glyph, Label, MenuChoice, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { Callout, RadioDot } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 type OpenAPIVersion = keyof typeof directoryOpenAPIVersions;
 type ExportFormat = keyof typeof scopedExportFormats | OpenAPIVersion;
-type FormatOption = ExportFormat | "apipost-clipboard";
+type FormatOption = Exclude<ExportFormat, "apipost-directory"> | "apipost-clipboard" | "locapi";
 type ClipboardResource = Pick<ExportResource, "id" | "name"> & {
   kind: "graphql" | "grpc" | "socketio";
 };
 type ResourceRef = Pick<ExportResource, "kind" | "id">;
 const formatLabels = { ...scopedExportFormats, ...directoryOpenAPIVersions };
-const definitionFormats: [ExportFormat, string][] = [
+const definitionFormats: [FormatOption, string][] = [
   ["apipost", "Apipost"],
   ["openapi", "Swagger"],
   ["postman-collection-v2.1", "Postman 2.1"],
 ];
-const formatIcons = { apipost: apipostIcon, openapi: swaggerIcon, "postman-collection-v2.1": postmanIcon };
+const formatIcons = {
+  apipost: apipostIcon,
+  openapi: swaggerIcon,
+  "postman-collection-v2.1": postmanIcon,
+};
 const clipboardFormat: [FormatOption, string, string] = [
   "apipost-clipboard",
   "Apipost 剪贴板",
@@ -80,16 +75,29 @@ const clipboardLabels = {
   },
 };
 const clipboardMismatch = "剪贴板内容与所选接口不一致";
-const openAPIVersions = Object.entries(directoryOpenAPIVersions).map(
-  ([value, label]) => ({ value, label }),
-);
+const openAPIVersions = Object.entries(directoryOpenAPIVersions).map(([value, label]) => ({
+  value,
+  label,
+}));
 const kindLabel = (kind: string) =>
   caption(scopedExportLabels[kind as keyof typeof scopedExportLabels]);
-const acceptLabel =
-  "我已核对完整范围、必需依赖及上述警告，接受可能含敏感信息的非脱敏文件";
+const acceptLabel = "我已核对完整范围、必需依赖及上述警告，接受可能含敏感信息的非脱敏文件";
 
 function ExportNotice(p: { children: JSX.Element }) {
-  return <Callout tone="info" icon="" style={{ borderWidth: 0, borderLeftWidth: 3, borderColor: colors().blue, paddingVertical: 11 }}>{p.children}</Callout>;
+  return (
+    <Callout
+      tone="info"
+      icon=""
+      style={{
+        borderWidth: 0,
+        borderRadius: cornerRadius,
+        backgroundColor: colors().panel,
+        paddingVertical: 9,
+      }}
+    >
+      {p.children}
+    </Callout>
+  );
 }
 
 function ExportScopeRows(p: {
@@ -147,11 +155,7 @@ function ExportScopeRows(p: {
                   }
                 >
                   {() => (
-                    <Label
-                      size={11}
-                      color={colors().muted}
-                      style={{ flexShrink: 1, minWidth: 0 }}
-                    >
+                    <Label size={11} color={colors().muted} style={{ flexShrink: 1, minWidth: 0 }}>
                       {item().id}
                     </Label>
                   )}
@@ -170,26 +174,24 @@ export function ScopedExport(p: {
   owner: RecordData;
   ready: () => boolean;
   close: () => void;
-  fullExport?: () => void;
+  reviewHost?: import("nsh").Signal<null | (() => JSX.Element)>;
   directory?: { selected: ExportResource[]; clipboard?: ClipboardResource };
 }) {
   const owner = p.owner,
     w = p.w;
   const resources = scopedExportResources(owner) as ExportResource[];
   const directory = p.directory;
-  const directoryHTTP =
-    directory?.selected.filter((item) => item.kind === "api") || [];
+  const directoryHTTP = directory?.selected.filter((item) => item.kind === "api") || [];
   const available: [FormatOption, string, string?][] = directory?.clipboard
     ? [...definitionFormats, clipboardFormat]
-    : directory
-      ? definitionFormats
-      : [...definitionFormats, ["apipost-directory", "Apipost 目录 JSON", "folder-open"]];
+    : p.reviewHost && !directory
+      ? [...definitionFormats, ["locapi", "Locapi", "import-backup"]]
+      : definitionFormats;
   const enabled = (format: FormatOption) =>
     !directory ||
     format === "apipost" ||
     (format === "apipost-clipboard" && !!directory.clipboard) ||
-    ((format === "openapi" || format === "postman-collection-v2.1") &&
-      directoryHTTP.length > 0);
+    ((format === "openapi" || format === "postman-collection-v2.1") && directoryHTTP.length > 0);
   const names = new Map(
     [...resources, ...(directory?.selected || [])].map((item) => [
       scopedExportKey(item),
@@ -213,12 +215,33 @@ export function ScopedExport(p: {
   const graphPreview = signal<string | null>(null);
   const download = signal<"ready" | "reading" | "spent">("ready");
   const formatRefs = new Map<string, any>();
-  let pending = () => false;
+  const preparing = signal(false),
+    problem = signal("");
+  let pending = () => preparing();
+  function back() {
+    if (!p.reviewHost) return p.close();
+    if (download() === "reading") return p.close();
+    p.reviewHost.set(null);
+    approval.set(null);
+    download.set("ready");
+    pending = () => preparing();
+  }
+  async function prepare() {
+    if (preparing()) return;
+    preparing.set(true);
+    problem.set("");
+    try {
+      await submit();
+    } catch (e) {
+      problem.set((e as Error).message);
+    } finally {
+      preparing.set(false);
+    }
+  }
   let reviewSummary: any;
   let acceptance: ViewRef | undefined;
   let scrollToTop: (() => void) | undefined;
-  const clipboardItem = () =>
-    format() === "apipost-clipboard" ? directory?.clipboard : undefined;
+  const clipboardItem = () => (format() === "apipost-clipboard" ? directory?.clipboard : undefined);
   const reviewing = () => approval() !== null || graphPreview() !== null;
   const clipboardReview = () => reviewing() && !!clipboardItem();
   const clipboardNotices = () => {
@@ -261,17 +284,17 @@ export function ScopedExport(p: {
           ? "postman"
           : "native"
     ];
-  const nativeFormat = () => format() === "apipost" || format() === "apipost-directory";
+  const nativeFormat = () => format() === "apipost";
   const postman = () => format() === "postman-collection-v2.1";
   const directoryHeight = () =>
     directoryBodyHeight()
       ? directoryBodyHeight() + 159
       : (compact() ? 428 + (directory?.clipboard ? 64 : 0) : 286) +
         (format() === "openapi" || postman() ? 90 : 0);
-  const clipboardHeight = () =>
-    (clipboardBodyHeight() || (compact() ? 124 : 92)) + 159;
+  const clipboardHeight = () => (clipboardBodyHeight() || (compact() ? 124 : 92)) + 159;
   const activeFormat = (key: FormatOption) => {
     if (pending() || !enabled(key)) return;
+    problem.set("");
     format.set(key);
     requestAnimationFrame(() => formatRefs.get(key)?.focus());
   };
@@ -282,6 +305,7 @@ export function ScopedExport(p: {
       if (on) next.add(key);
       else next.delete(key);
     }
+    problem.set("");
     checked.set(next);
   }
   function requireOwner() {
@@ -311,8 +335,7 @@ export function ScopedExport(p: {
     } catch {
       throw Error(clipboardMismatch);
     }
-    if (node?.target_type !== "graphql" || node.name !== item.name)
-      throw Error(clipboardMismatch);
+    if (node?.target_type !== "graphql" || node.name !== item.name) throw Error(clipboardMismatch);
     return text;
   }
   async function copyClipboard(text: string) {
@@ -322,6 +345,15 @@ export function ScopedExport(p: {
   }
   async function submit() {
     requireOwner();
+    const chosenFormat = format();
+    if (chosenFormat === "locapi") {
+      if (!w.desktop?.saveFile) throw Error("当前环境无法保存项目备份。");
+      const backup = await w.api(w.projectPath() + "/export?format=backup");
+      requireOwner();
+      const file = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      if (await w.desktop.saveFile(owner.name + "-backup.json", file)) w.say("项目已导出");
+      return;
+    }
     const copy = clipboardItem();
     if (copy?.kind === "graphql") {
       const previous = graphPreview();
@@ -331,13 +363,11 @@ export function ScopedExport(p: {
         focusReview();
         return false;
       }
-      if (previous !== current)
-        throw Error("所选定义已经变化，请重新打开导出确认");
+      if (previous !== current) throw Error("所选定义已经变化，请重新打开导出确认");
       return copyClipboard(current);
     }
     const review = approval();
     if (!review) {
-      const chosenFormat = format();
       const chosen = directory
         ? chosenFormat === "openapi" || postman()
           ? directoryHTTP
@@ -365,6 +395,7 @@ export function ScopedExport(p: {
       accepted.set(false);
       acceptanceRequired.set(false);
       approval.set({ input, preview });
+      p.reviewHost?.set(dialog);
       focusReview();
       return false;
     }
@@ -382,8 +413,7 @@ export function ScopedExport(p: {
       return false;
     }
     if (!copy && download() !== "ready") throw Error("本次确认已使用，请取消并重新预览");
-    if (!copy && !w.desktop?.saveFile)
-      throw Error("当前窗口无法打开系统保存对话框");
+    if (!copy && !w.desktop?.saveFile) throw Error("当前窗口无法打开系统保存对话框");
     if (!copy) download.set("reading");
     let result;
     try {
@@ -403,17 +433,13 @@ export function ScopedExport(p: {
       const nodes = Array.isArray(document.apis)
         ? document.apis.filter((node: RecordData) => node?.target_type === copy.kind)
         : [];
-      if (nodes.length !== 1 || nodes[0].name !== copy.name)
-        throw Error(clipboardMismatch);
+      if (nodes.length !== 1 || nodes[0].name !== copy.name) throw Error(clipboardMismatch);
       return copyClipboard(JSON.stringify(nodes[0]));
     }
     const file = new Blob([serializeScopedExportFile(document)], {
       type: "application/json",
     });
-    if (
-      review.preview.fileBytes !== undefined &&
-      file.size !== review.preview.fileBytes
-    )
+    if (review.preview.fileBytes !== undefined && file.size !== review.preview.fileBytes)
       throw Error("下载大小与预览不匹配，请重新预览");
     const saved = await w.desktop!.saveFile!(
       owner.name +
@@ -429,11 +455,218 @@ export function ScopedExport(p: {
   const review = () => approval()!.preview;
   const expandedFolders = () =>
     new Set<string>(
-      review().scope.requested
-        .filter((item: ResourceRef) => item.kind === "folder")
+      review()
+        .scope.requested.filter((item: ResourceRef) => item.kind === "folder")
         .map((item: ResourceRef) => item.id),
     );
-  return (
+  const selection = () => (
+    <View
+      style={{ gap: p.reviewHost ? 10 : 11, paddingTop: p.reviewHost ? 0 : 12 }}
+      testID="scoped-export-selection"
+      onLayout={
+        directory
+          ? (event) => {
+              const height = Math.ceil(event.bounds.size.height);
+              if (height && height !== directoryBodyHeight()) directoryBodyHeight.set(height);
+            }
+          : undefined
+      }
+    >
+      <ExportNotice>
+        <Label wrap color={colors().secondary}>
+          {caption(format() === "locapi"
+            ? "导出完整项目备份，包含本地历史。文件可能含凭据，可通过 Locapi 恢复为新的项目副本。"
+            : "导出已保存的定义，文件可能含凭据。建议使用目标工具的最新版导入。")}
+        </Label>
+      </ExportNotice>
+      <Label bold>{caption("导出类型")}</Label>
+      <RadioGroup
+        accessibilityLabel={caption("导出类型")}
+        style={{
+          flexDirection: compact() && directory ? "column" : "row",
+          flexWrap: p.reviewHost || (compact() && !directory) ? "wrap" : undefined,
+          gap: p.reviewHost ? 16 : 12,
+        }}
+      >
+        <Each of={available} key={(option) => option[0]}>
+          {(option) => (
+            <Radio
+              ref={(v) => {
+                if (v) formatRefs.set(option()[0], v);
+                else formatRefs.delete(option()[0]);
+              }}
+              testID={"scoped-export-format-" + option()[0]}
+              accessibilityLabel={caption(option()[1])}
+              checked={format() === option()[0]}
+              disabled={pending() || !enabled(option()[0])}
+              onChange={(e) => {
+                if (e.checked) activeFormat(option()[0]);
+              }}
+              style={{
+                ...row,
+                ...(p.reviewHost && !compact()
+                  ? { width: 178 }
+                  : compact() && !directory
+                    ? { width: Math.floor((windowSize().width - 76) / 2) }
+                    : {
+                        flex:
+                          fourFormats() &&
+                          (option()[0] === "postman-collection-v2.1" ||
+                            option()[0] === "apipost-clipboard")
+                            ? 1.25
+                            : 1,
+                      }),
+                minHeight: 52,
+                minWidth: 0,
+                paddingHorizontal: p.reviewHost && !compact() ? 16 : fourFormats() ? 8 : 11,
+                paddingVertical: p.reviewHost ? 8 : fourFormats() ? 8 : 11,
+                gap: !p.reviewHost && fourFormats() ? 5 : 8,
+                borderWidth: 1,
+                borderRadius: cornerRadius,
+                borderColor: format() === option()[0] ? colors().blue : colors().line,
+                backgroundColor: format() === option()[0] ? colors().subtle : colors().bg,
+                cursor: "pointer",
+                opacity: enabled(option()[0]) ? 1 : 0.48,
+              }}
+              hoverStyle={{ backgroundColor: colors().hover }}
+              focusVisibleStyle={{
+                outlineColor: colors().blue,
+                outlineWidth: 2,
+                outlineOffset: 2,
+              }}
+            >
+              <If when={formatIcons[option()[0] as keyof typeof formatIcons]}>
+                {() => (
+                  <Image
+                    src={formatIcons[option()[0] as keyof typeof formatIcons]}
+                    style={{ width: 20, height: 20, flexShrink: 0 }}
+                  />
+                )}
+              </If>
+              <If when={option()[2]}>
+                {() => (
+                  <Glyph name={option()[2]!} variant="solid-tint" size={19} color={colors().blue} />
+                )}
+              </If>
+              <Label size={p.reviewHost ? 14 : 13} wrap style={{ flex: 1 }}>
+                {caption(option()[1])}
+              </Label>
+              <RadioDot checked={format() === option()[0]} />
+            </Radio>
+          )}
+        </Each>
+      </RadioGroup>
+      <If when={format() === "openapi"}>
+        {() => (
+          <View style={{ gap: 6 }}>
+            <Label bold>{caption("Swagger 版本")}</Label>
+            <MenuChoice
+              id="scoped-export-version"
+              label={caption("Swagger 版本")}
+              options={openAPIVersions}
+              value={openAPIVersion()}
+              change={(value) => openAPIVersion.set(value as OpenAPIVersion)}
+              disabled={pending()}
+              style={{
+                height: 36,
+                borderWidth: 1,
+                borderColor: colors().line,
+                backgroundColor: colors().bg,
+              }}
+            />
+            <If when={directory && directory.selected.length > directoryHTTP.length}>
+              {() => (
+                <Label wrap color={colors().muted}>
+                  {caption(
+                    "Swagger 将导出 {http} 个 HTTP 接口，另有 {other} 个协议资源仅支持 Apipost 格式。",
+                  )
+                    .replace("{http}", String(directoryHTTP.length))
+                    .replace("{other}", String(directory!.selected.length - directoryHTTP.length))}
+                </Label>
+              )}
+            </If>
+          </View>
+        )}
+      </If>
+      <If when={postman()}>
+        {() => (
+          <Label wrap color={colors().muted}>
+            {caption(
+              "Postman 2.1 导出 HTTP 请求和目录。环境、全局变量值和数据模型需在目标项目另行配置。",
+            )}
+          </Label>
+        )}
+      </If>
+      <If when={directory && postman() && directory.selected.length > directoryHTTP.length}>
+        {() => (
+          <Label wrap color={colors().muted}>
+            {caption("Postman 将导出选区中的 {count} 个 HTTP 接口。").replace(
+              "{count}",
+              String(directoryHTTP.length),
+            )}
+          </Label>
+        )}
+      </If>
+      <If when={!directory && format() !== "locapi"}>
+        {() => (
+          <>
+            <View style={{ ...row, flexWrap: "wrap", gap: 8, justifyContent: "space-between" }}>
+              <If when={nativeFormat()}>
+                {() => (
+                  <Check
+                    layout="detail"
+                    id="scoped-export-rebind"
+                    label={caption("允许数据库定义仅保留重绑定信息")}
+                    checked={rebind()}
+                    disabled={pending()}
+                    onChange={rebind.set}
+                  >
+                    <Label wrap style={{ flexShrink: 1 }}>
+                      {caption("允许数据库定义仅保留重绑定信息")}
+                    </Label>
+                  </Check>
+                )}
+              </If>
+              <If when={p.reviewHost}>
+                {() => (
+                  <Button
+                    id="export-clear"
+                    label="清空选择"
+                    disabled={preparing()}
+                    onPress={() => toggle(resources, false)}
+                  />
+                )}
+              </If>
+            </View>
+            <ProjectExportScope
+              inline={!!p.reviewHost}
+              groups={scope()}
+              checked={checked()}
+              toggle={toggle}
+              pending={pending()}
+            />
+          </>
+        )}
+      </If>
+      <If when={p.reviewHost}>
+        {() => (
+          <View style={{ ...row, justifyContent: "flex-end" }}>
+            <Button
+              id="preview-project-export"
+              style={{ height: 32, paddingHorizontal: 16 }}
+              primary
+              label={caption(preparing()
+                ? format() === "locapi" ? "正在导出…" : "正在预览…"
+                : "确定导出")}
+              disabled={preparing()}
+              onPress={() => void prepare()}
+            />
+          </View>
+        )}
+      </If>
+    </View>
+  );
+  const dialog = () => (
     <ProjectDialog
       title={
         clipboardReview()
@@ -459,24 +692,17 @@ export function ScopedExport(p: {
       footerError={!directory && !reviewing()}
       padding={20}
       save={submit}
-      close={p.close}
+      close={back}
       focus={() => formatRefs.get(format())?.focus()}
       bindPending={(fn) => (pending = fn)}
       bindScrollTop={(fn) => (scrollToTop = fn)}
-      submitLabel={
-        clipboardReview() ? "确定复制" : approval() ? "下载所选定义" : "预览范围"
-      }
+      submitLabel={clipboardReview() ? "确定复制" : approval() ? "下载所选定义" : "预览范围"}
       canSave={download() === "ready"}
       cancelDuringSubmit={!reviewing() || download() === "reading"}
       errorKey={
         reviewing()
           ? accepted()
-          : JSON.stringify([
-              format(),
-              openAPIVersion(),
-              checked().size,
-              rebind(),
-            ])
+          : JSON.stringify([format(), openAPIVersion(), checked().size, rebind()])
       }
     >
       <If when={clipboardReview()}>
@@ -495,8 +721,7 @@ export function ScopedExport(p: {
             }}
             onLayout={(event) => {
               const height = Math.ceil(event.bounds.size.height);
-              if (height && height !== clipboardBodyHeight())
-                clipboardBodyHeight.set(height);
+              if (height && height !== clipboardBodyHeight()) clipboardBodyHeight.set(height);
             }}
           >
             <Label wrap>
@@ -510,7 +735,9 @@ export function ScopedExport(p: {
             </Label>
             <Each of={clipboardNotices()} key={(message) => message}>
               {(message) => (
-                <Label wrap color={colors().muted}>{caption(message())}</Label>
+                <Label wrap color={colors().muted}>
+                  {caption(message())}
+                </Label>
               )}
             </Each>
           </View>
@@ -565,10 +792,7 @@ export function ScopedExport(p: {
             <ExportScopeRows
               id="scoped-export-dependencies"
               title={
-                caption("必须一起接受的依赖") +
-                "（" +
-                review().scope.dependencies.length +
-                "）"
+                caption("必须一起接受的依赖") + "（" + review().scope.dependencies.length + "）"
               }
               items={review().scope.dependencies}
               names={names}
@@ -577,22 +801,14 @@ export function ScopedExport(p: {
             />
             <ExportScopeRows
               id="scoped-export-included"
-              title={
-                caption("最终范围") +
-                "（" +
-                review().scope.included.length +
-                "）"
-              }
+              title={caption("最终范围") + "（" + review().scope.included.length + "）"}
               items={review().scope.included}
               names={names}
               pinnedDirectory={!!directory}
               expandedFolders={expandedFolders()}
             />
             <ExportNotice>
-              <Each
-                of={review().warnings as string[]}
-                key={(message) => message}
-              >
+              <Each of={review().warnings as string[]} key={(message) => message}>
                 {(message) => (
                   <Label color={colors().secondary} wrap>
                     {caption(message())}
@@ -624,11 +840,7 @@ export function ScopedExport(p: {
             <If when={acceptanceRequired() && !accepted()}>
               {() => (
                 <View role="alert" accessibilityLiveRegion="polite">
-                  <Label
-                    id="scoped-export-accept-error"
-                    wrap
-                    color={colors().red}
-                  >
+                  <Label id="scoped-export-accept-error" wrap color={colors().red}>
                     {caption("请先明确接受范围、依赖及敏感信息警告")}
                   </Label>
                 </View>
@@ -662,207 +874,28 @@ export function ScopedExport(p: {
           </View>
         )}
       </If>
-      <If when={!reviewing()}>
+      <If when={!reviewing()}>{selection}</If>
+    </ProjectDialog>
+  );
+  if (!p.reviewHost) return dialog();
+  // Keep the confirmation outside the settings scroller and its clipping bounds.
+  cleanup(() => {
+    if (p.reviewHost?.() === dialog) p.reviewHost.set(null);
+  });
+  toggle(
+    scope().flatMap((group) => (group.key === "other" ? [] : group.targets)),
+    true,
+  );
+  return (
+    <>
+      <If when={!reviewing()}>{selection}</If>
+      <If when={problem()}>
         {() => (
-          <View
-            style={{ gap: 11, paddingTop: 12 }}
-            testID="scoped-export-selection"
-            onLayout={
-              directory
-                ? (event) => {
-                    const height = Math.ceil(event.bounds.size.height);
-                    if (height && height !== directoryBodyHeight())
-                      directoryBodyHeight.set(height);
-                  }
-                : undefined
-            }
-          >
-            <ExportNotice>
-              <Label wrap color={colors().secondary}>
-                {caption("导出已保存的定义，文件可能含凭据。建议使用目标工具的最新版导入。")}
-              </Label>
-            </ExportNotice>
-            <Label bold>{caption("导出类型")}</Label>
-            <RadioGroup
-              accessibilityLabel={caption("导出类型")}
-              style={{
-                flexDirection: compact() && directory ? "column" : "row",
-                flexWrap: compact() && !directory ? "wrap" : undefined,
-                gap: 12,
-              }}
-            >
-              <Each of={available} key={(option) => option[0]}>
-                {(option) => (
-                  <Radio
-                    ref={(v) => {
-                      if (v) formatRefs.set(option()[0], v);
-                      else formatRefs.delete(option()[0]);
-                    }}
-                    testID={"scoped-export-format-" + option()[0]}
-                    accessibilityLabel={caption(option()[1])}
-                    checked={format() === option()[0]}
-                    disabled={pending() || !enabled(option()[0])}
-                    onChange={(e) => {
-                      if (e.checked) activeFormat(option()[0]);
-                    }}
-                    style={{
-                      ...row,
-                      ...(compact() && !directory
-                        ? { width: Math.floor((windowSize().width - 76) / 2) }
-                        : {
-                            flex:
-                              fourFormats() &&
-                              (option()[0] === "postman-collection-v2.1" ||
-                                option()[0] === "apipost-clipboard")
-                                ? 1.25
-                                : 1,
-                          }),
-                      minHeight: 52,
-                      minWidth: 0,
-                      padding: fourFormats() ? 8 : 11,
-                      gap: fourFormats() ? 5 : 8,
-                      borderWidth: 1,
-                      borderRadius: cornerRadius,
-                      borderColor:
-                        format() === option()[0]
-                          ? colors().blue
-                          : colors().edge,
-                      backgroundColor:
-                        format() === option()[0]
-                          ? colors().subtle
-                          : colors().bg,
-                      cursor: "pointer",
-                      opacity: enabled(option()[0]) ? 1 : 0.48,
-                    }}
-                    hoverStyle={{ backgroundColor: colors().hover }}
-                    focusVisibleStyle={{
-                      outlineColor: colors().blue,
-                      outlineWidth: 2,
-                      outlineOffset: 2,
-                    }}
-                  >
-                    <If when={formatIcons[option()[0] as keyof typeof formatIcons]}>
-                      {() => (
-                        <Image
-                          src={formatIcons[option()[0] as keyof typeof formatIcons]}
-                          style={{ width: 20, height: 20, flexShrink: 0 }}
-                        />
-                      )}
-                    </If>
-                    <If when={option()[2]}>
-                      {() => (
-                        <Glyph
-                          name={option()[2]!}
-                          variant="solid-tint"
-                          size={19}
-                          color={colors().blue}
-                        />
-                      )}
-                    </If>
-                    <Label size={13} wrap style={{ flex: 1 }}>
-                      {caption(option()[1])}
-                    </Label>
-                    <RadioDot checked={format() === option()[0]} />
-                  </Radio>
-                )}
-              </Each>
-            </RadioGroup>
-            <If when={format() === "openapi"}>
-              {() => (
-                <View style={{ gap: 6 }}>
-                  <Label bold>{caption("Swagger 版本")}</Label>
-                  <MenuChoice
-                    id="scoped-export-version"
-                    label={caption("Swagger 版本")}
-                    options={openAPIVersions}
-                    value={openAPIVersion()}
-                    change={(value) =>
-                      openAPIVersion.set(value as OpenAPIVersion)
-                    }
-                    disabled={pending()}
-                    style={{
-                      height: 36,
-                      borderWidth: 1,
-                      borderColor: colors().line,
-                      backgroundColor: colors().bg,
-                    }}
-                  />
-                  <If when={directory && directory.selected.length > directoryHTTP.length}>
-                    {() => (
-                      <Label wrap color={colors().muted}>
-                        {caption(
-                          "Swagger 将导出 {http} 个 HTTP 接口，另有 {other} 个协议资源仅支持 Apipost 格式。",
-                        )
-                          .replace("{http}", String(directoryHTTP.length))
-                          .replace(
-                            "{other}",
-                            String(
-                              directory!.selected.length - directoryHTTP.length,
-                            ),
-                          )}
-                      </Label>
-                    )}
-                  </If>
-                </View>
-              )}
-            </If>
-            <If when={postman()}>
-              {() => (
-                <Label wrap color={colors().muted}>
-                  {caption("Postman 2.1 导出 HTTP 请求和目录。环境、全局变量值和数据模型需在目标项目另行配置。")}
-                </Label>
-              )}
-            </If>
-            <If when={directory && postman() && directory.selected.length > directoryHTTP.length}>
-              {() => (
-                <Label wrap color={colors().muted}>
-                  {caption("Postman 将导出选区中的 {count} 个 HTTP 接口。").replace("{count}", String(directoryHTTP.length))}
-                </Label>
-              )}
-            </If>
-            <If when={!directory}>
-              {() => (
-                <>
-                  <ProjectExportScope
-                    groups={scope()}
-                    checked={checked()}
-                    toggle={toggle}
-                    pending={pending()}
-                  />
-                  <View style={{ ...row, flexWrap: "wrap", gap: 8, justifyContent: "space-between" }}>
-                    <If when={nativeFormat()}>
-                      {() => (
-                        <Check
-                          layout="detail"
-                          id="scoped-export-rebind"
-                          label={caption("允许数据库定义仅保留重绑定信息")}
-                          checked={rebind()}
-                          disabled={pending()}
-                          onChange={rebind.set}
-                        >
-                          <Label wrap style={{ flexShrink: 1 }}>
-                            {caption("允许数据库定义仅保留重绑定信息")}
-                          </Label>
-                        </Check>
-                      )}
-                    </If>
-                    <If when={p.fullExport}>
-                      {() => (
-                        <Button
-                          id="project-full-export"
-                          label={caption("整项目导出")}
-                          onPress={() => p.fullExport?.()}
-                          disabled={pending()}
-                        />
-                      )}
-                    </If>
-                  </View>
-                </>
-              )}
-            </If>
-          </View>
+          <Label wrap color={colors().red}>
+            {problem()}
+          </Label>
         )}
       </If>
-    </ProjectDialog>
+    </>
   );
 }

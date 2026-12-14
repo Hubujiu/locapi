@@ -1,6 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2314512 B in 279.4 ms)
-✗ tests\dictionary-focus-probe.test.tsx › cancel new row before the next delayed focus turn (2.9s)
-    expected true to be false
-    at <anonymous> (tests/dictionary-focus-probe.test.tsx:159:46)
-    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "数据字典", "数据库管理", "数据模型", "全部模型", "＋ 新建", "数据字典", "数据库管理", "数据模型", "模型草稿", "放弃草稿", "应用到项目草稿", "模型目录", "根目录", "返回字典", "数据结构", "Raw编辑", "根节点", "object", "", "kept", "string", "∗", "", "确认字段", "取消字段", "应用后仍是本地草稿。使用「保存项目」写入磁盘。", "添加根字段"
-error 1 test: 0 passed, 1 failed (2.9s)

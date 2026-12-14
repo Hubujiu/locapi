@@ -66,9 +66,14 @@ export function scriptStages(request, phase) {
     throw Error("共享脚本阶段格式无效");
   if (request[source] !== undefined && typeof request[source] !== "string")
     throw Error("脚本源码必须是文本");
+  const disabled = request.operationLayout?.[phase]?.find(
+    (row) => row.group === "script",
+  )?.disabled;
   const result = [
     ...stages,
-    ...(request[source] ? [{ name: "request", code: request[source] }] : []),
+    ...(!disabled && request[source]
+      ? [{ name: "request", code: request[source] }]
+      : []),
   ];
   if (result.reduce((sum, item) => sum + item.code.length, 0) > 100000)
     throw Error("阶段源码合计最多100000字符");

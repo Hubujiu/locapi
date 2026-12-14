@@ -1,7 +1,0 @@
-Started isolated MySQL on a random loopback port
-NATIVE_DATABASE_REBIND_EXPORT_PASSED {"provider":"mysql","formats":2,"generationsPerFormat":2,"realHTTPRequests":7,"backupRestartRegrant":true}
-mysql verifyNativeDatabaseExportFlow passed
-REAL_NATIVE_EXPORT_MYSQL_HTTP_PASS
-REAL_NATIVE_EXPORT_MYSQL_STDIO_PASS
-REAL_NATIVE_EXPORT_MYSQL_CLI_PASS
-mysql verifyNativeDatabaseExportTransports passed

@@ -1,3 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2339294 B in 303.3 ms)
-✓ tests\workbench.test.tsx › Redis SET confirmation identifies a single target, expiry loss and the one-call grant (2.9s)
-✓ 1 test: 1 passed, 0 failed (3.0s)

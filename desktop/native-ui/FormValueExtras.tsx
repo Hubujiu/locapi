@@ -340,9 +340,11 @@ export function FormTransformPicker(p: {
       action="添加"
       close={p.close}
       submitDisabled={!selected()}
-      submit={() => {
+      submit={(dismiss) => {
         const step = selected();
-        if (step) p.add(step);
+        if (!step) return;
+        p.add(step);
+        dismiss();
       }}
     >
       <Label size={12} color={colors().muted}>

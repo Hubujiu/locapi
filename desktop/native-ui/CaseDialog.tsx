@@ -90,7 +90,7 @@ export function CaseDialog(p: {
       }
     : undefined;
   let first: any;
-  let dismissEditor: (() => void) | undefined;
+  let dismissEditor: () => void;
   function validatedSnapshot() {
     const issue = editor?.issue();
     if (issue) throw Error(issue);
@@ -234,10 +234,8 @@ export function CaseDialog(p: {
         });
       }
       if (p.live()) {
-        if (dismissEditor) {
-          closing = true;
-          dismissEditor();
-        } else p.close();
+        closing = true;
+        dismissEditor();
       }
     } catch (e) {
       if (p.live()) {
@@ -311,7 +309,7 @@ export function CaseDialog(p: {
   const folderField = () => (
     <Choice
       id="case-folder"
-      label={form.kind === "folder" ? "父分组" : "目标分组"}
+      customNames label={form.kind === "folder" ? "父分组" : "目标分组"}
       value={family()}
       change={family.set}
       options={choices()}
@@ -345,6 +343,7 @@ export function CaseDialog(p: {
   if (!draft) {
     return (
       <ShareWindow
+        bindDismiss={(dismiss) => { dismissEditor = dismiss; }}
         title={title}
         width={400}
         height={groupOnlyName() ? (error() ? 191 : 158) : 224}

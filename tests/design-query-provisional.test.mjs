@@ -9,6 +9,7 @@ import { appendRequestQuery } from "../src/query-serialization.mjs";
 import {
   changedProvisionalQuery,
   designQueryTypes,
+  prepareDesignQueryType,
   provisionalQueryRow,
 } from "../src/shared/design-query-model.js";
 
@@ -71,12 +72,59 @@ test("a named provisional scalar round-trips through local project persistence a
   }
 });
 
-test("unnamed query settings offer four scalar types and only become rows after naming", () => {
+test("extended query types survive a project reload and can switch back without losing definitions", async () => {
+  const root = await mkdtemp(join(tmpdir(), "query-types-"));
+  try {
+    const store = new Store(root);
+    const project = await store.create("query types");
+    const query = designQueryTypes.map((type) =>
+      provisionalQueryRow(type, { type, enabled: true, required: false }),
+    );
+    project.requests.push(
+      normalizeRequest({
+        id: "request",
+        name: "types",
+        url: "https://example.test/",
+        query,
+      }),
+    );
+    await store.save(project);
+    const reopened = await new Store(root).get(project.id);
+    const rows = reopened.requests[0].query;
+    assert.deepEqual(rows, query);
+    for (const row of rows.slice(1))
+      assert.deepEqual(prepareDesignQueryType(row, "string"), {
+        type: "string",
+      });
+    assert.throws(
+      () =>
+        prepareDesignQueryType(
+          {
+            key: "filter",
+            schema: { oneOf: [{ type: "string", minLength: 2 }] },
+          },
+          "string",
+        ),
+      /使用「定义」/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("unnamed query settings retain all field types and only become rows after naming", () => {
   const schemas = new Map([
     ["string", undefined],
     ["number", { type: "number" }],
     ["integer", { type: "integer" }],
     ["boolean", { type: "boolean" }],
+    ["object", { type: "object" }],
+    ["array", { type: "array" }],
+    ["null", { type: "null" }],
+    ["any", {}],
+    ["allOf", { allOf: [{ type: "string" }] }],
+    ["anyOf", { anyOf: [{ type: "string" }] }],
+    ["oneOf", { oneOf: [{ type: "string" }] }],
   ]);
   assert.deepEqual(designQueryTypes, [...schemas.keys()]);
   for (const [type, schema] of schemas) {

@@ -1,1 +1,0 @@
-Verified nested/escaped object keys, array index and dotted legacy selectors. Rejected missing objects, absent fields, out-of-range and negative indices. The real evidence-field checker rejected a nonexistent field in the archived qualification log.

@@ -270,7 +270,7 @@ export function MockValueMenu(p: {
                 {() => (
                   <View style={{ gap: 6 }}>
                     <Choice
-                      label="项目自定义函数"
+                      customNames label="项目自定义函数"
                       value={selectedFunction()}
                       options={[
                         { value: "", label: "请选择函数" },
@@ -708,7 +708,6 @@ export function MockFieldSettings(p: {
                   backgroundColor: colors().bg,
                   borderRadius: 4,
                 }}
-                popupMinWidth={178}
                 change={(value) => {
                   customFormat.set(value === customFormatOption);
                   if (value !== customFormatOption) changeText("format", value);

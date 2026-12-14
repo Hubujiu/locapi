@@ -1,8 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2425867 B in 292.2 ms)
-✓ tests\workbench.test.tsx › Markdown documents created from the sidebar can be edited, previewed and saved without HTML rendering (3.1s)
-✓ tests\workbench.test.tsx › saved Markdown shares the API tab strip, opens in preview and applies metadata only to its project draft (6.5s)
-✓ tests\workbench.test.tsx › new Markdown stays off the sidebar until saved and a cancelled close preserves its editor and project (3.8s)
-✓ tests\workbench.test.tsx › Markdown inserts a format at a Unicode caret, undoes it and refuses non-image bytes (1.9s)
-✓ tests\workbench.test.tsx › Markdown preview admits offline raster images and explicit links within the document budget (1ms)
-✓ tests\workbench.test.tsx › settings file sources keep the system folder independent of the file and open Markdown as a local draft (4.5s)
-✓ 6 tests: 6 passed, 0 failed (19.9s)

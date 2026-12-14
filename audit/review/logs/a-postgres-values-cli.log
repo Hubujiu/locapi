@@ -1,7 +1,0 @@
-Started isolated PostgreSQL on a random loopback port
-executing original tests/remote-database.mjs 227 through 231 SHA256 8b917077df2acc5054a30fc0b65776860347277b8cba9d84d6c5312a182be1b6
-executing original tests/remote-database.mjs 232 through 251 SHA256 a3d73a5ed34ef194c29433aa32dbf3cbb67972e931ef068d296744f53c77b958
-executing original tests/remote-database.mjs 272 through 298 SHA256 a43130fead5d8de881a47d9f3c0dd404a81c872914cf86e7982f4e98b3fbbb3a
-executing original tests/remote-database.mjs 305 through 333 SHA256 af187ca4e9c2088eb02e4f264c4e0c6e18ff78dc2cae6f33295950dab8709e50
-postgres real exact-value, alias and JSON readback passed
-postgres actual CLI both modes: preflight, query + HTTP + post assertion, denied reuse, fresh regrant and persisted result passed

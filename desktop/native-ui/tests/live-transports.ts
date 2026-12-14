@@ -76,7 +76,7 @@ export async function exerciseMessaging(app: App, peers: Peers) {
   expect(app.enabled("id:socketio-ack")).toBe(false);
   await app.press("id:protocol-connect");
   await app.waitFor("text:已断开", { timeout: 7000 });
-  await app.press("id:protocol-tools-menu");
+  await app.press("id:tab-actions");
   await app.press("id:protocol-tool-socketio");
   await app.press("id:manager-session-list");
   await app.waitFor("id:manager-session-select");
@@ -156,10 +156,9 @@ export async function exerciseHttpAndDatabase(app: App, peers: Peers) {
   expect(app.value("label:GraphQL query")).toContain("hello");
   await app.press("id:send");
   await app.waitFor("text:200");
-  await app.press("id:page-dictionary");
-  await app.press("id:dictionary-welcome-database");
-  await app.waitFor("text:暂无已授权连接");
-  await app.press("text:配置连接");
+  await app.press("id:page-settings");
+  await app.press("id:settings-nav-more");
+  await app.press("text:数据库连接");
   await app.type("id:db-filename", peers.databaseFile);
   await app.clear("id:db-sql");
   await app.type("id:db-sql", "SELECT value FROM native_entry");
@@ -173,7 +172,7 @@ export async function exerciseHttpAndDatabase(app: App, peers: Peers) {
   await app.waitFor("text:调试数据库");
   await app.press("label:撤销 调试数据库");
   await chooseConfirmAction(app, "revoke");
-  await app.waitFor("text:暂无已授权连接");
+  await app.waitFor("text:暂无数据");
 }
 
 async function exerciseGrpcStreams(app: App) {
@@ -221,7 +220,7 @@ async function exerciseGrpcStreams(app: App) {
   await app.press("text:恢复会话");
   const knownSession = app.value(control("id"));
   expect(typeof knownSession).toBe("string");
-  await app.press("id:protocol-tools-menu");
+  await app.press("id:tab-actions");
   await app.press("id:protocol-tool-grpc");
   await app.press("id:manager-session-select");
   await app.press("id:manager-session-select-" + knownSession);

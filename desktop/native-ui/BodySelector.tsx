@@ -1,10 +1,11 @@
+import { codeFormatColor } from "./code-format-colors";
 import { View, cleanup, effect, type ViewRef } from "nsh";
 import {
   httpBodyFamilies,
   httpBodyFamily,
 } from "../../src/shared/http-body-family.js";
 import { changeBodyFamily } from "./BodyFields";
-import { Choice, colors, options, row } from "./controls";
+import { Choice, colors, options, points, row } from "./controls";
 import { RadioOption, RadioOptionGroup } from "./primitives";
 import type { Workspace } from "./workspace";
 
@@ -59,11 +60,11 @@ export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolea
     <View
       style={{
         ...row,
-        minHeight: 46,
+        minHeight: p.compact ? 40 : 52,
         flexShrink: 0,
         flexWrap: "wrap",
         paddingHorizontal: p.split ? 4 : 8,
-        paddingVertical: 6,
+        paddingVertical: p.compact ? 4 : 8,
         gap: 8,
       }}
     >
@@ -82,7 +83,7 @@ export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolea
             <RadioOptionGroup
               label="正文格式"
               axis="horizontal"
-              style={{ gap: 10 }}
+              style={{ gap: 12 }}
             >
               <Each of={httpBodyFamilies}>
                 {(family) => (
@@ -109,7 +110,6 @@ export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolea
               ]}
               disabled={!supported()}
               bordered
-              popupMinWidth={148}
               bind={(v) => {
                 picker = v;
               }}
@@ -128,11 +128,12 @@ export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolea
         {() => (
           <Choice
             label="Raw 格式"
+            valueColor={codeFormatColor}
             value={type() === "json" ? "JSON" : "Text"}
             options={options(["JSON", "Text"])}
             bordered
             change={(v) => w.edit({ bodyType: v === "JSON" ? "json" : "raw" })}
-            style={{ width: 82, height: 28, borderColor: colors().line }}
+            style={{ width: points(96), height: 32, borderColor: colors().line }}
           />
         )}
       </If>

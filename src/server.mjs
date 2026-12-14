@@ -1,8 +1,4 @@
 import {
-  graphQLSchemaRequestBody,
-  schemaCacheFromResponse,
-} from "./graphql-schema-introspection.mjs";
-import {
   captureManualResponseBytes,
   manualResponsePreview,
   decodeResponseText,
@@ -17,23 +13,8 @@ import { sqlServerPreviewEnabled } from "./sqlserver-provider.mjs";
 import { enterpriseCapabilities } from "./enterprise-database.mjs";
 import { ProtocolSessionIntents } from "./protocol-session-intents.mjs";
 import { beginLoadReport, finishLoadReport } from "./load-report-evidence.mjs";
-import { requirePostmanEnvironmentText } from "./postman-environment-import.mjs";
-import {
-  hasLiveReferences,
-  materializeLivePlan,
-} from "./live-plan-materialize.mjs";
-import { prepareStagedLoad, runStagedLoad } from "./staged-load-plan.mjs";
-import {
-  previewDefinitionExport,
-  exportDefinitionSelection,
-} from "./scoped-definition-export.mjs";
 import { postmanRawExportDefinition } from "./postman-raw-body.mjs";
-import { manualImportError } from "./manual-import.mjs";
-import { parseImportDocumentText } from "./import-document-parser.mjs";
-import { openAPIServerCandidates } from "./openapi-server.mjs";
 import { projectOwnerResponse } from "./project-owner-projection.mjs";
-import { copyDirectoryClipboard } from "./directory-clipboard.mjs";
-import { copyGraphQLApipostClipboard } from "./apipost-graphql-clipboard.mjs";
 import { nativeOAuth2GrantInput } from "./native-oauth2-grant.mjs";
 import {
   writeDebugVariables,
@@ -45,13 +26,6 @@ import {
   validateNativeInheritanceProject,
 } from "./native-inheritance.mjs";
 import { isDeepStrictEqual } from "node:util";
-import { modelNameMode as resolveModelNameMode } from "./apipost-models.mjs";
-import { exportApipostDirectory } from "./apipost-directory-export.mjs";
-import { exportApipost } from "./apipost-export.mjs";
-import {
-  listImportedExecutionRuns,
-  getImportedExecutionRun,
-} from "./imported-execution-history.mjs";
 import {
   ActiveProjectImports,
   normalizeAutoImports,
@@ -82,9 +56,7 @@ import {
 import { createOwnerProjectPutOutcome } from "./owner-project-put-outcome.mjs";
 import { publicProjectCommitOutcome } from "./project-commit-outcome.mjs";
 import { MCPHTTPSessions } from "./mcp-http-sessions.mjs";
-import { saveProjectArchive } from "./project-archive-grants.mjs";
 import { createWireSessionRecorder } from "./wire-session-evidence.mjs";
-import { executeWireFlow } from "./wire-plan.mjs";
 import { MCPGrpcSessions } from "./mcp-grpc-sessions.mjs";
 import { MCPWebSocketSessions } from "./mcp-websocket-sessions.mjs";
 import {
@@ -93,8 +65,6 @@ import {
   protocolEvidenceHash,
 } from "./wire-evidence.mjs";
 import { normalizeProtocolScripts } from "./wire-script-context.mjs";
-import { runWireTabScript } from "./wire-tab-scripts.mjs";
-import { executeSocketIOFlow } from "./socketio-plan.mjs";
 import {
   SocketIOSessions,
   normalizeSocketIODefinition,
@@ -136,18 +106,11 @@ async function finalizeSocketIOSession(store, projectId, session, snapshot) {
   await store.append(projectId, "protocolRuns", record);
   return record.id;
 }
-import { recordPlanRun } from "./plan-evidence.mjs";
-import { reflectGrpc } from "./grpc-reflection.mjs";
-import { generateGrpcRequestExample } from "./grpc-request-example.mjs";
 import {
   inspectGrpcSchema,
   normalizeGrpcDefinition,
   executeGrpc,
 } from "./grpc.mjs";
-import {
-  assertSDKCurlDefinition,
-  sdkCurlDefinition,
-} from "./script-url-export.mjs";
 import { applySharedScripts } from "./shared-scripts.mjs";
 import {
   DatabaseSessions,
@@ -157,7 +120,6 @@ import { OAuth1Manager } from "./oauth1-flow.mjs";
 import { applySharedAuth } from "./shared-auth.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";
 import { projectCookieSession } from "./cookie-jar.mjs";
-import { runLoad } from "./load-runner.mjs";
 import { readMCPActivities } from "./mcp-activity.mjs";
 import {
   resolveDynamicValue,
@@ -168,15 +130,7 @@ import {
   rejectHTTPPreWait,
   validateHTTPPreWait,
 } from "./http-pre-wait.mjs";
-import { previewFunction } from "./custom-functions.mjs";
-import { parseErrorCodeList } from "./error-codes.mjs";
 import { scopedExecution, scopeMap } from "./variable-scopes.mjs";
-import {
-  parseParameterImport,
-  previewParameterImport,
-  parameterDefinitionsFromRequests,
-  mysqlDictionaryMetadata,
-} from "./parameter-dictionary.mjs";
 import {
   MCPConfigPublication,
   immediateMCPReduction,
@@ -184,12 +138,6 @@ import {
 import { loadMCPConfig, saveMCPConfig } from "./mcp-config-store.mjs";
 import { selectMockResponse } from "./mock.mjs";
 import { snapshotCase } from "./cases.mjs";
-import {
-  saveCaseBatchReport,
-  listCaseBatchReports,
-  getCaseBatchReport,
-  deleteCaseBatchReport,
-} from "./case-reports.mjs";
 import {
   recordDocumentVersion,
   syncProjectDocumentVersions,
@@ -210,30 +158,19 @@ import {
   applyEnvironmentOperation,
 } from "./environments.mjs";
 import {
-  createMCP,
-  requestDefinitionHistoryChangeInput,
-  requestDefinitionHistoryChangeResult,
-} from "./mcp.mjs";
-import {
   listRequestDefinitionHistory,
   getRequestDefinitionVersion,
 } from "./request-definition-history.mjs";
 import { recentSavedDefinitions } from "./recent-saved-definitions.mjs";
 import { OAuthManager } from "./oauth.mjs";
 import { ProtocolSessions } from "./protocol-sessions.mjs";
-import { queryRemoteDatabase, testRemoteDatabase } from "./remote-database.mjs";
-import { mutatePostgres } from "./postgres-write.mjs";
-import { mutateMySQL } from "./mysql-write.mjs";
-import { mutateRedis } from "./redis.mjs";
-import { captureSSE, exchangeTCP, exchangeWebSocket } from "./protocols.mjs";
-import { querySQLiteBounded, mutateSQLiteBounded } from "./database.mjs";
 import http from "node:http";
 import { documentShareRoute } from "./shared/document-share-model.js";
 import { createDocumentShareAccess } from "./document-share-access.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, createHash, randomUUID as id } from "node:crypto";
 import {
   WorkbenchNetworkSettings,
   applyWorkbenchNetwork,
@@ -243,22 +180,61 @@ import { executeRequest } from "./http-transport.mjs";
 import { normalizeRequest } from "./request-definition.mjs";
 import { snapshotPlan } from "./plan-snapshot.mjs";
 import { interpolate } from "./builtin-variables.mjs";
-import {
-  id,
-  importCurl,
-  importDocument,
-  importIntoProject,
-  exportOpenAPI,
-  runPlan,
-  toCurl,
-} from "./core.mjs";
+import { readerFonts, readerFontStyles } from "./shared/reader-fonts.js";
+
+const lazy = (load) => {
+  let cached;
+  return () => (cached ??= load());
+};
+const loadCore = lazy(() => import("./core.mjs"));
+const loadMcp = lazy(() => import("./mcp.mjs"));
+const loadLivePlanMaterialize = lazy(() => import("./live-plan-materialize.mjs"));
+const loadStagedLoadPlan = lazy(() => import("./staged-load-plan.mjs"));
+const loadScopedDefinitionExport = lazy(() => import("./scoped-definition-export.mjs"));
+const loadManualImport = lazy(() => import("./manual-import.mjs"));
+const loadImportDocumentParser = lazy(() => import("./import-document-parser.mjs"));
+const loadOpenAPIServer = lazy(() => import("./openapi-server.mjs"));
+const loadDirectoryClipboard = lazy(() => import("./directory-clipboard.mjs"));
+const loadGraphQLClipboard = lazy(() => import("./apipost-graphql-clipboard.mjs"));
+const loadApipostModels = lazy(() => import("./apipost-models.mjs"));
+const loadApipostDirectoryExport = lazy(() => import("./apipost-directory-export.mjs"));
+const loadApipostExport = lazy(() => import("./apipost-export.mjs"));
+const loadImportedExecutionHistory = lazy(() => import("./imported-execution-history.mjs"));
+const loadProjectArchiveGrants = lazy(() => import("./project-archive-grants.mjs"));
+const loadWirePlan = lazy(() => import("./wire-plan.mjs"));
+const loadWireTabScripts = lazy(() => import("./wire-tab-scripts.mjs"));
+const loadSocketIOPlan = lazy(() => import("./socketio-plan.mjs"));
+const loadPlanEvidence = lazy(() => import("./plan-evidence.mjs"));
+const loadGrpcReflection = lazy(() => import("./grpc-reflection.mjs"));
+const loadGrpcRequestExample = lazy(() => import("./grpc-request-example.mjs"));
+const loadScriptUrlExport = lazy(() => import("./script-url-export.mjs"));
+const loadLoadRunner = lazy(() => import("./load-runner.mjs"));
+const loadCustomFunctions = lazy(() => import("./custom-functions.mjs"));
+const loadErrorCodes = lazy(() => import("./error-codes.mjs"));
+const loadParameterDictionary = lazy(() => import("./parameter-dictionary.mjs"));
+const loadCaseReports = lazy(() => import("./case-reports.mjs"));
+const loadRemoteDatabase = lazy(() => import("./remote-database.mjs"));
+const loadPostgresWrite = lazy(() => import("./postgres-write.mjs"));
+const loadMySQLWrite = lazy(() => import("./mysql-write.mjs"));
+const loadRedis = lazy(() => import("./redis.mjs"));
+const loadProtocols = lazy(() => import("./protocols.mjs"));
+const loadDatabase = lazy(() => import("./database.mjs"));
+const loadWorkbenchUpdates = lazy(() => import("./workbench-updates.mjs"));
+const loadGraphQLIntrospection = lazy(() => import("./graphql-schema-introspection.mjs"));
+const loadPostmanEnvImport = lazy(() => import("./postman-environment-import.mjs"));
+const readerFontFiles = new Map(
+  readerFonts.map(([name]) => [
+    `/fonts/${name}.woff2`,
+    new URL(`../desktop/native-ui/fonts/${name}.woff2`, import.meta.url),
+  ]),
+);
 const shareReaderAssets = new Map([
   [
     "/document-share-reader.css",
     [
       "text/css",
       new URL("./share-reader/document-share-reader.css", import.meta.url),
-      Buffer.from(`:root { --workbench-corner-radius: ${cornerRadius}px; }\n`),
+      Buffer.from(`${readerFontStyles}\n:root { --workbench-corner-radius: ${cornerRadius}px; }\n`),
     ],
   ],
   [
@@ -349,12 +325,13 @@ export async function createApp({
           frozen.environmentId,
           frozen.variables,
         );
+        const { runPlan } = await loadCore();
         single = await runPlan(frozen.plan, frozen.variables, executeRequest, {
           ...scoped,
           nativeWrite: capability,
           signal,
           databaseQuery: (operation, querySignal) =>
-            databaseSessions.query(handle.projectId, operation, querySignal),
+            databaseSessions.query(handle.projectId, operation, querySignal, frozen.environmentId),
           cookieSession: projectCookieSession(
             store,
             project,
@@ -488,7 +465,10 @@ export async function createApp({
     }
   };
   const executePlanWire = (input, signal) =>
-    withWireSlot(() => executeWireFlow(input, signal));
+    withWireSlot(async () => {
+      const { executeWireFlow } = await loadWirePlan();
+      return executeWireFlow(input, signal);
+    });
   const withGrpcTask = async (candidate, operation) => {
     const runId = candidate || id();
     if (
@@ -567,11 +547,23 @@ export async function createApp({
       )
         return json(res, 403, { error: "Host rejected" });
       const origin = req.headers.origin;
+      // Sandboxed share pages send an opaque origin when loading public fonts.
+      const font =
+        (req.method === "GET" || req.method === "HEAD") &&
+        readerFontFiles.get(req.url);
       if (
         origin &&
+        !(font && origin === "null") &&
         ![base, `http://localhost:${server.address().port}`].includes(origin)
       )
         return json(res, 403, { error: "Origin rejected" });
+      if (font) {
+        res.setHeader("Content-Type", "font/woff2");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        return res.end(req.method === "HEAD" ? undefined : await readFile(font));
+      }
       const u = new URL(req.url, base),
         parts = u.pathname.split("/").filter(Boolean);
       const requestDatabaseEpoch = mcpDatabaseGrants.capture();
@@ -775,6 +767,7 @@ export async function createApp({
         const dispatchPolicy = mcp;
         let result;
         try {
+          const { createMCP } = await loadMcp();
           const dispatch = createMCP({
             store,
             ...mcp,
@@ -789,11 +782,13 @@ export async function createApp({
             websocketSessions: mcpWebSocketSessions,
             tcpSessions: mcpWebSocketSessions.forProtocol("tcp"),
             grpcSessions: mcpGrpcSessions,
-            socketioExecutor: (projectId, input, signal) =>
-              executeSocketIOFlow(input, signal, {
+            socketioExecutor: async (projectId, input, signal) => {
+              const { executeSocketIOFlow } = await loadSocketIOPlan();
+              return executeSocketIOFlow(input, signal, {
                 projectId,
                 sessions: socketioSessions,
-              }),
+              });
+            },
             onProgress: (progress) => {
               const activity = mcpActivities.get(activityId);
               if (activity)
@@ -1180,6 +1175,15 @@ export async function createApp({
             return json(res, 405, { error: "响应解码仅支持 POST" });
           return json(res, 200, decodeResponseText(await body(req)));
         }
+        if (u.pathname === "/api/workbench/updates" && req.method === "GET") {
+          res.setHeader("Cache-Control", "no-store");
+          try {
+            const { latestRelease } = await loadWorkbenchUpdates();
+            return json(res, 200, await latestRelease());
+          } catch {
+            return json(res, 502, { error: "无法获取发布信息" });
+          }
+        }
         if (u.pathname === "/api/workbench/network") {
           res.setHeader("Cache-Control", "no-store");
           if (req.method === "GET")
@@ -1391,21 +1395,26 @@ export async function createApp({
               req.method === "GET" &&
               u.searchParams.size === 1 &&
               u.searchParams.has("graphql")
-            )
+            ) {
+              const { copyGraphQLApipostClipboard } =
+                await loadGraphQLClipboard();
               return json(res, 200, {
                 text: copyGraphQLApipostClipboard(
                   p,
                   u.searchParams.get("graphql"),
                 ),
               });
+            }
             if (
               req.method === "GET" &&
               u.searchParams.size === 1 &&
               u.searchParams.has("folder")
-            )
+            ) {
+              const { copyDirectoryClipboard } = await loadDirectoryClipboard();
               return json(res, 200, {
                 text: copyDirectoryClipboard(p, u.searchParams.get("folder")),
               });
+            }
             if (req.method === "POST" && !u.searchParams.size) {
               const input = await body(req);
               if (
@@ -1512,6 +1521,7 @@ export async function createApp({
               input.document.length > 1024 * 1024
             )
               throw Error("请输入有效的 cURL 命令，最多 1 MiB");
+            const { importCurl } = await loadCore();
             return json(res, 200, importCurl(input.document));
           }
           if (action === "import-url") {
@@ -1600,6 +1610,8 @@ export async function createApp({
                 });
               let parsedDoc;
               try {
+                const { parseImportDocumentText } =
+                  await loadImportDocumentParser();
                 parsedDoc = parseImportDocumentText(documentText);
               } catch {
                 return json(res, 400, {
@@ -1617,6 +1629,7 @@ export async function createApp({
                   error: "URL 返回的内容不是有效的 Swagger / OpenAPI 定义",
                   import_rejected: true,
                 });
+              const { openAPIServerCandidates } = await loadOpenAPIServer();
               const serverCandidates = openAPIServerCandidates(parsedDoc);
               const title =
                 typeof parsedDoc.info?.title === "string" &&
@@ -1696,6 +1709,7 @@ export async function createApp({
                 : await store[method](p.id, input, options);
               return json(res, 200, result);
             } catch (error) {
+              const { manualImportError } = await loadManualImport();
               throw manualImportError(error);
             } finally {
               req.off("aborted", disconnected);
@@ -1761,6 +1775,10 @@ export async function createApp({
             res.once("close", disconnected);
             if (req.aborted || res.destroyed) disconnected();
             try {
+              const {
+                requestDefinitionHistoryChangeInput,
+                requestDefinitionHistoryChangeResult,
+              } = await loadMcp();
               const input = requestDefinitionHistoryChangeInput(
                 await body(req),
               );
@@ -1797,9 +1815,13 @@ export async function createApp({
                 options[key] =
                   key === "sourceProjectId" ? value : Number(value);
               }
+              const { listImportedExecutionRuns } =
+                await loadImportedExecutionHistory();
               return json(res, 200, listImportedExecutionRuns(p, options));
             }
             if (parts.length === 6 && u.searchParams.size === 0) {
+              const { getImportedExecutionRun } =
+                await loadImportedExecutionHistory();
               const result = getImportedExecutionRun(
                 p,
                 decodeURIComponent(parts[4]),
@@ -1855,6 +1877,12 @@ export async function createApp({
             return json(res, 200, await jar.inspect());
           }
           if (action === "case-reports") {
+            const {
+              saveCaseBatchReport,
+              listCaseBatchReports,
+              getCaseBatchReport,
+              deleteCaseBatchReport,
+            } = await loadCaseReports();
             if (req.method === "DELETE" && parts.length === 5) {
               const deleted = await deleteCaseBatchReport(
                 store.root,
@@ -1889,10 +1917,13 @@ export async function createApp({
                 from: u.searchParams.get("from") || undefined,
                 to: u.searchParams.get("to") || undefined,
                 range: u.searchParams.get("range") || undefined,
-                source: u.searchParams.get("source") || undefined,
+                source: u.searchParams.getAll("source"),
+                excludeSource: u.searchParams.getAll("excludeSource"),
+                excludeSourceRequestId: u.searchParams.get("excludeSourceRequestId"),
                 sourceRequestId:
                   u.searchParams.get("sourceRequestId") || undefined,
-                result: u.searchParams.get("result") || undefined,
+                result: u.searchParams.getAll("result"),
+                excludeResult: u.searchParams.getAll("excludeResult"),
                 status: u.searchParams.get("status") || undefined,
                 itemOutcome: u.searchParams.get("itemOutcome") || undefined,
                 query: u.searchParams.get("query") || undefined,
@@ -1947,12 +1978,14 @@ export async function createApp({
                   throw err;
                 }
               }
-              const tag = u.searchParams.get("tag") || undefined;
               return json(
                 res,
                 200,
                 await listDocumentVersions(store.root, p.id, documentId, {
-                  tag,
+                  tag: u.searchParams.getAll("tag"),
+                  excludeTag: u.searchParams.getAll("excludeTag"),
+                  source: u.searchParams.getAll("source"),
+                  excludeSource: u.searchParams.getAll("excludeSource"),
                 }),
               );
             }
@@ -2027,6 +2060,7 @@ export async function createApp({
 
           if (action === "error-codes-preview" && req.method === "POST") {
             const data = await body(req);
+            const { parseErrorCodeList } = await loadErrorCodes();
             return json(res, 200, { codes: parseErrorCodeList(data.source) });
           }
           if (
@@ -2113,11 +2147,14 @@ export async function createApp({
             )
               throw Error("文档格式无效");
             const nativeState = validateNativeInheritanceProject(p);
+            const prevRequestById = new Map(
+              (p.requests || []).map((request) => [request.id, request]),
+            );
             const archivedRequests = new Map(
               (nativeState?.recycled || []).flatMap(({ requestIds }) =>
                 requestIds.map((requestId) => [
                   requestId,
-                  p.requests.find((request) => request.id === requestId),
+                  prevRequestById.get(requestId),
                 ]),
               ),
             );
@@ -2130,9 +2167,12 @@ export async function createApp({
                 throw Error("回收目录内接口定义不可修改，请先整批恢复");
               return request;
             });
+            const prevPlanById = new Map(
+              (p.plans || []).map((plan) => [plan.id, plan]),
+            );
             b.plans = b.plans.map((plan) =>
               versionPlan(
-                p.plans.find((old) => old.id === plan.id),
+                prevPlanById.get(plan.id),
                 plan,
                 "manual",
                 b,
@@ -2150,6 +2190,7 @@ export async function createApp({
               importLease = await autoImports.suspend(p.id);
             let websocketArchiveDrain;
             const saveWithArchiveRevocation = async () => {
+              const { saveProjectArchive } = await loadProjectArchiveGrants();
               const saved = await saveProjectArchive(
                 b,
                 () => ownerPutOutcome.save(() => store.save(b)),
@@ -2178,6 +2219,7 @@ export async function createApp({
                 store.root,
                 saved.id,
                 saved.documents,
+                p.documents,
               );
               await autoImports.reactivate(importLease);
             } finally {
@@ -2248,6 +2290,8 @@ export async function createApp({
           if (action === "import" && req.method === "POST") {
             const b = await body(req);
             try {
+              const [{ requirePostmanEnvironmentText }, { importIntoProject }] =
+                await Promise.all([loadPostmanEnvImport(), loadCore()]);
               requirePostmanEnvironmentText(b.document);
               importIntoProject(p, b.document, {
                 postmanVariableMode: b.postmanVariableMode,
@@ -2276,6 +2320,8 @@ export async function createApp({
             // The request body may have arrived after an earlier configuration
             // read. Use a fresh locked Store snapshot for preview and export.
             const current = await store.get(p.id);
+            const { previewDefinitionExport, exportDefinitionSelection } =
+              await loadScopedDefinitionExport();
             return json(
               res,
               200,
@@ -2324,6 +2370,8 @@ export async function createApp({
               (modelNameMode !== undefined || databaseMode !== undefined)
             )
               throw Error("项目导出选项仅支持Apipost原生格式");
+            const { modelNameMode: resolveModelNameMode } =
+              await loadApipostModels();
             resolveModelNameMode(modelNameMode);
             if (databaseMode !== undefined && databaseMode !== "rebind")
               throw Error("数据库导出模式仅支持显式 rebind");
@@ -2331,17 +2379,20 @@ export async function createApp({
               res,
               200,
               format === "apipost-directory"
-                ? exportApipostDirectory(p, {
-                    modelNameMode,
-                    databaseMode,
-                  })
+                ? (await loadApipostDirectoryExport()).exportApipostDirectory(
+                    p,
+                    {
+                      modelNameMode,
+                      databaseMode,
+                    },
+                  )
                 : format === "apipost"
-                  ? exportApipost(p, {
+                  ? (await loadApipostExport()).exportApipost(p, {
                       modelNameMode,
                       databaseMode,
                     })
                   : format === "openapi"
-                    ? exportOpenAPI(p)
+                    ? (await loadCore()).exportOpenAPI(p)
                     : p,
               { completeProject: true },
             );
@@ -2386,6 +2437,8 @@ export async function createApp({
             const abort = () => controller.abort();
             res.once("close", abort);
             try {
+              const { graphQLSchemaRequestBody, schemaCacheFromResponse } =
+                await loadGraphQLIntrospection();
               const headers = (resolved.headers || []).filter(
                 ({ key }) => String(key).toLowerCase() !== "content-type",
               );
@@ -2406,12 +2459,16 @@ export async function createApp({
           }
           if (action === "grpc-reflection" && req.method === "POST") {
             const { runId, ...input } = await body(req);
+            const { reflectGrpc } = await loadGrpcReflection();
             return await withGrpcTask(runId, async (runId, signal) =>
               json(res, 200, { ...(await reflectGrpc(input, signal)), runId }),
             );
           }
-          if (action === "grpc-request-example" && req.method === "POST")
+          if (action === "grpc-request-example" && req.method === "POST") {
+            const { generateGrpcRequestExample } =
+              await loadGrpcRequestExample();
             return json(res, 200, generateGrpcRequestExample(await body(req)));
+          }
           if (action === "grpc-schema" && req.method === "POST")
             return json(res, 200, inspectGrpcSchema(await body(req)));
           if (action === "grpc-definitions") {
@@ -2957,6 +3014,8 @@ export async function createApp({
             const input = await body(req),
               prepared = prepareWireExecution(p, input);
             const scripts = normalizeProtocolScripts(input.protocolScripts);
+            const { captureSSE, exchangeTCP, exchangeWebSocket } =
+              await loadProtocols();
             const fn = {
               sse: captureSSE,
               tcp: exchangeTCP,
@@ -2968,7 +3027,8 @@ export async function createApp({
             const scriptLogs = [];
             try {
               try {
-                if (scripts?.before.trim())
+                if (scripts?.before.trim()) {
+                  const { runWireTabScript } = await loadWireTabScripts();
                   scriptLogs.push(
                     ...(await runWireTabScript(
                       scripts.before,
@@ -2978,6 +3038,7 @@ export async function createApp({
                       controller.signal,
                     )),
                   );
+                }
                 result = await withWireSlot(() =>
                   fn(prepared.request, controller.signal),
                 );
@@ -2990,6 +3051,7 @@ export async function createApp({
                 scripts?.after.trim()
               ) {
                 try {
+                  const { runWireTabScript } = await loadWireTabScripts();
                   scriptLogs.push(
                     ...(await runWireTabScript(
                       scripts.after,
@@ -3082,6 +3144,7 @@ export async function createApp({
             res.once("close", cancel);
             if (res.destroyed) return;
             try {
+              const { testRemoteDatabase } = await loadRemoteDatabase();
               const result = await testRemoteDatabase(
                 config,
                 controller.signal,
@@ -3100,11 +3163,19 @@ export async function createApp({
               throw Error("SQLite暂不支持SSH；已拒绝本地执行");
             if (b.allowWrite === true) {
               if (b.type === "postgres")
-                return json(res, 200, await mutatePostgres(b));
+                return json(
+                  res,
+                  200,
+                  await (await loadPostgresWrite()).mutatePostgres(b),
+                );
               if (b.type === "mysql")
-                return json(res, 200, await mutateMySQL(b));
+                return json(
+                  res,
+                  200,
+                  await (await loadMySQLWrite()).mutateMySQL(b),
+                );
               if (b.type === "redis")
-                return json(res, 200, await mutateRedis(b));
+                return json(res, 200, await (await loadRedis()).mutateRedis(b));
               if (b.type && b.type !== "sqlite")
                 throw Error(
                   "显式写入目前仅支持 SQLite / PostgreSQL / MySQL / Redis SET",
@@ -3112,7 +3183,7 @@ export async function createApp({
               return json(
                 res,
                 200,
-                await mutateSQLiteBounded(
+                await (await loadDatabase()).mutateSQLiteBounded(
                   b.filename,
                   b.sql,
                   b.parameters || [],
@@ -3131,8 +3202,12 @@ export async function createApp({
             try {
               const result =
                 b.type && b.type !== "sqlite"
-                  ? await queryRemoteDatabase(b, { signal: controller.signal })
-                  : await querySQLiteBounded(
+                  ? await (
+                      await loadRemoteDatabase()
+                    ).queryRemoteDatabase(b, { signal: controller.signal })
+                  : await (
+                      await loadDatabase()
+                    ).querySQLiteBounded(
                       b.filename,
                       b.sql,
                       b.parameters || [],
@@ -3153,6 +3228,8 @@ export async function createApp({
             res.once("close", disconnected);
             try {
               if (res.destroyed) return;
+              const { mysqlDictionaryMetadata, previewParameterImport } =
+                await loadParameterDictionary();
               const metadata = await mysqlDictionaryMetadata(
                 databaseSessions,
                 p.id,
@@ -3168,6 +3245,7 @@ export async function createApp({
                     : previewParameterImport(
                         metadata,
                         p.parameterDictionary || [],
+                        data.naming,
                       ),
                 );
               return;
@@ -3177,6 +3255,11 @@ export async function createApp({
           }
           if (action === "dictionary-preview" && req.method === "POST") {
             const data = await body(req);
+            const {
+              parseParameterImport,
+              previewParameterImport,
+              parameterDefinitionsFromRequests,
+            } = await loadParameterDictionary();
             return json(
               res,
               200,
@@ -3186,8 +3269,9 @@ export async function createApp({
                       p.requests,
                       data.requestIds,
                     )
-                  : parseParameterImport(data.source, data.format, data.naming),
+                  : parseParameterImport(data.source, data.format),
                 p.parameterDictionary || [],
+                data.naming,
               ),
             );
           }
@@ -3254,6 +3338,7 @@ export async function createApp({
           }
           if (action === "function-preview" && req.method === "POST") {
             const b = await body(req);
+            const { previewFunction } = await loadCustomFunctions();
             return json(res, 200, await previewFunction(b.function, b.value));
           }
           if (
@@ -3261,10 +3346,13 @@ export async function createApp({
             req.method === "POST"
           ) {
             const data = await body(req);
-            const codeGeneration =
-              action === "code-generation"
-                ? await import("./request-code-generation.mjs")
-                : null;
+            const [{ assertSDKCurlDefinition, sdkCurlDefinition }, codeGeneration] =
+              await Promise.all([
+                loadScriptUrlExport(),
+                action === "code-generation"
+                  ? import("./request-code-generation.mjs")
+                  : null,
+              ]);
             codeGeneration?.assertCodeTarget(data.target, data.client);
             rejectHTTPPreWait(data.request, "cURL／代码导出");
             const inheritedRequest = resolveNativeInheritance(p, data.request);
@@ -3301,7 +3389,11 @@ export async function createApp({
               res,
               200,
               action === "curl"
-                ? { curl: toCurl(resolved, { collectionResolved: true }) }
+                ? {
+                    curl: (await loadCore()).toCurl(resolved, {
+                      collectionResolved: true,
+                    }),
+                  }
                 : codeGeneration.generateRequestCode(
                     resolved,
                     data.target,
@@ -3347,6 +3439,7 @@ export async function createApp({
                 b.recognizeMock === undefined
                   ? null
                   : await import("./manual-send-parameters.mjs");
+              const { runPlan } = await loadCore();
               const single = await runPlan(
                 snapshotPlan(
                   {
@@ -3362,7 +3455,7 @@ export async function createApp({
                   ...scoped,
                   preWaitAdmission: manualHTTPPreWait,
                   databaseQuery: (operation, signal) =>
-                    databaseSessions.query(p.id, operation, signal),
+                    databaseSessions.query(p.id, operation, signal, context.environment.id),
                   cookieSession: projectCookieSession(
                     store,
                     p,
@@ -3539,6 +3632,15 @@ export async function createApp({
             const b = await body(req);
             const { controller, runId } = claimRun(b.runId || undefined);
             try {
+              const [
+                { hasLiveReferences, materializeLivePlan },
+                { runPlan },
+                { recordPlanRun },
+              ] = await Promise.all([
+                loadLivePlanMaterialize(),
+                loadCore(),
+                loadPlanEvidence(),
+              ]);
               let executionProject = p;
               let definition = p.plans.find((x) => x.id === b.planId);
               if (!definition) throw Error("计划不存在");
@@ -3567,11 +3669,13 @@ export async function createApp({
                 grpcCredentials: b.grpcCredentials,
                 executeProtocol: executePlanWire,
                 protocolCredentials: b.protocolCredentials,
-                executeSocketIO: (input, signal) =>
-                  executeSocketIOFlow(input, signal, {
+                executeSocketIO: async (input, signal) => {
+                  const { executeSocketIOFlow } = await loadSocketIOPlan();
+                  return executeSocketIOFlow(input, signal, {
                     projectId: p.id,
                     sessions: socketioSessions,
-                  }),
+                  });
+                },
                 socketioCredentials: b.socketioCredentials,
                 ...scopedExecution(store, executionProject, environmentId),
                 // Manual sessions authorize all potential declarative reads.
@@ -3579,7 +3683,7 @@ export async function createApp({
                 databasePreflight: (ids, signal) =>
                   databaseSessions.assertAuthorizedMany(p.id, ids, signal),
                 databaseQuery: (operation, signal) =>
-                  databaseSessions.query(p.id, operation, signal),
+                  databaseSessions.query(p.id, operation, signal, environmentId),
                 cookieSession: projectCookieSession(
                   store,
                   executionProject,
@@ -3641,6 +3745,13 @@ export async function createApp({
                 if (!begun.record) return json(res, 503, begun.receipt);
                 pendingReport = begun.record;
               }
+              const [
+                { hasLiveReferences, materializeLivePlan },
+                { prepareStagedLoad, runStagedLoad },
+              ] = await Promise.all([
+                loadLivePlanMaterialize(),
+                loadStagedLoadPlan(),
+              ]);
               let executionProject = p;
               let definition = p.plans.find((item) => item.id === b.planId);
               if (!definition) throw Error("计划不存在");
@@ -3773,6 +3884,7 @@ export async function createApp({
                 if (!begun.record) return json(res, 503, begun.receipt);
                 pendingReport = begun.record;
               }
+              const { runLoad } = await loadLoadRunner();
               const result = await runLoad(p, b.request, {
                 cookieState: await projectCookieSession(
                   store,

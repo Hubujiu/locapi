@@ -195,7 +195,7 @@ export function NamedQueries(p: { w: Workspace; compact?: boolean }) {
             {() => (
               <View style={row}>
                 <Choice
-                  label={caption("GraphQL 查询列表")}
+                  customNames label={caption("GraphQL 查询列表")}
                   value={data()?.activeId || ""}
                   options={(data()?.items || []).map((i) => ({
                     value: i.id,
@@ -681,7 +681,7 @@ export function SchemaDirectory(p: { w: Workspace }) {
                 {() => (
                   <View style={{ gap: 4 }}>
                     <Choice
-                      label={caption("操作根类型")}
+                      customNames label={caption("操作根类型")}
                       value={rootName()}
                       options={schema()!.roots.map((r) => ({
                         value: r.name,

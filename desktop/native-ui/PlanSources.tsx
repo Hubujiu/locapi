@@ -1,3 +1,4 @@
+import { createRequestFilters, ListFilters } from "./ListFilters";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, Scroll, signal, effect, windowSize } from "nsh";
 import { authTypes } from "../../src/shared/auth-model.js";
@@ -25,6 +26,7 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
     collapsed = signal<string[]>([]);
   let trigger: any, field: any;
   const width = signal<number>();
+  const filters = createRequestFilters(() => w.requests(), () => w.project()?.settings);
   let owner = s.selected();
   effect(() => {
     const id = s.selected();
@@ -33,6 +35,7 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
       open.set(false);
       ids.set([]);
       search.set("");
+      filters.clearFilters();
       collapsed.set([]);
     }
   });
@@ -40,7 +43,7 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
   const matches = () =>
     w
       .requests()
-      .filter((r) =>
+      .filter((r) => filters.matches(r) &&
         (
           r.name +
           " " +
@@ -211,6 +214,10 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
           value={search()}
           change={search.set}
         />
+        <View style={{ ...row, gap: 8 }}>
+          <ListFilters id="plan-request-filters" state={filters} count={matches().length} />
+          <Label color={colors().muted}>{matches().length} 个接口</Label>
+        </View>
         <Scroll style={{ maxHeight: 197, minHeight: 32 }}>
           <If when={ids().length}>
             {() => (

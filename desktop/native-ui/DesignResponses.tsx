@@ -2,6 +2,7 @@ import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, computed, effect, keymap, signal, windowSize, type JSX, type ViewRef } from "nsh";
 import { binaryExampleSize } from "../../src/shared/response-example.js";
+import { exampleEditorBody } from "../../src/shared/response-example-json.js";
 import { isBinaryResponseType, isJsonResponseType } from "../../src/shared/response-media.js";
 import {
   defaultResponseExpectations,
@@ -350,7 +351,7 @@ export function DesignResponses(p: { w: Workspace }) {
     });
   }
 
-  function saveHeader() {
+  function saveHeader(dismiss: () => void) {
     run(() => {
       const d = dialog()!;
       owns(d);
@@ -361,7 +362,7 @@ export function DesignResponses(p: { w: Workspace }) {
         JSON.parse(headerText()),
       );
       setDefinition(next);
-      dialog.set(null);
+      dismiss();
     });
   }
 
@@ -387,12 +388,11 @@ export function DesignResponses(p: { w: Workspace }) {
     );
   const exampleBody = (): string =>
     (inline()?.kind === "example" ? inline()!.values.body : undefined) ??
-    example().example?.body ??
-    "";
+    exampleEditorBody(example().example);
 
   function editExampleBody(body: string) {
     const target = example();
-    if (body === (target.example?.body ?? "")) {
+    if (body === exampleEditorBody(target.example)) {
       if (inline()?.kind === "example") restoreInline();
       return;
     }
@@ -439,7 +439,7 @@ export function DesignResponses(p: { w: Workspace }) {
     returnFocus(exampleExpandButton);
   }
 
-  function submitExpandedExample() {
+  function submitExpandedExample(dismiss: () => void) {
     const owner = expandedExample();
     if (!owner) return;
     if (
@@ -449,7 +449,7 @@ export function DesignResponses(p: { w: Workspace }) {
       owner.media !== media() ||
       owner.key !== example().key
     ) {
-      closeExpandedExample();
+      dismiss();
       error.set("示例已经变化，请重新选择");
       return;
     }
@@ -459,7 +459,7 @@ export function DesignResponses(p: { w: Workspace }) {
       return;
     }
     editExampleBody(body);
-    closeExpandedExample();
+    dismiss();
   }
 
   function exampleEditor(expanded = false) {
@@ -763,7 +763,7 @@ export function DesignResponses(p: { w: Workspace }) {
                   {() => (
                     <Choice
                       id="design-example-select"
-                      label="响应示例"
+                      customNames label="响应示例"
                       value={example().key}
                       options={[
                         { value: "", label: "选择示例" },
@@ -775,7 +775,6 @@ export function DesignResponses(p: { w: Workspace }) {
                       ]}
                       change={(key) => choose({ exampleKey: key })}
                       valueTooltip={example().example?.name}
-                      popupMinWidth={Math.min(350, windowSize().width - 32)}
                       style={{
                         flexBasis: 110,
                         flexGrow: 1,
@@ -961,7 +960,7 @@ export function DesignResponses(p: { w: Workspace }) {
     return (
       <View style={{ ...row, gap: 10, minHeight: 32 }}>
         <View style={{ ...row, flex: 0.7, gap: 3, minWidth: 0 }}>
-          <Label size={12} color={colors().red}>*</Label>
+          <Glyph name="asterisk" size={11} color={colors().red} />
           <Label size={12} color={colors().secondary} wrap>{caption(label)}</Label>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>{control}</View>

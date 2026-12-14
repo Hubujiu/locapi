@@ -190,8 +190,23 @@ export async function recordDocumentVersion(
   }
 }
 
-export async function syncProjectDocumentVersions(root, projectId, documents) {
+const syncedDocSignatures = new Map();
+const MAX_SYNCED_DOC_SIGNATURES = 4096;
+
+export async function syncProjectDocumentVersions(
+  root,
+  projectId,
+  documents,
+  previousDocuments,
+) {
   if (!Array.isArray(documents) || !documents.length) return;
+  const prevById = Array.isArray(previousDocuments)
+    ? new Map(
+        previousDocuments
+          .filter((doc) => doc && typeof doc.id === "string")
+          .map((doc) => [doc.id, doc]),
+      )
+    : null;
   for (const doc of documents) {
     if (
       !doc ||
@@ -201,11 +216,34 @@ export async function syncProjectDocumentVersions(root, projectId, documents) {
       typeof doc.content !== "string"
     )
       continue;
+    const cacheKey = `${root}\0${projectId}\0${doc.id}`;
+    const prev = prevById?.get(doc.id);
+    const cached = syncedDocSignatures.get(cacheKey);
+    if (
+      prev &&
+      prev.title === doc.title &&
+      prev.content === doc.content &&
+      cached &&
+      cached.title === doc.title &&
+      cached.content === doc.content
+    ) {
+      continue;
+    }
     await recordDocumentVersion(root, projectId, doc.id, {
       title: doc.title,
       content: doc.content,
       source: "save",
       onlyIfChanged: true,
+    });
+    if (
+      syncedDocSignatures.size >= MAX_SYNCED_DOC_SIGNATURES &&
+      !syncedDocSignatures.has(cacheKey)
+    ) {
+      syncedDocSignatures.delete(syncedDocSignatures.keys().next().value);
+    }
+    syncedDocSignatures.set(cacheKey, {
+      title: doc.title,
+      content: doc.content,
     });
   }
 }
@@ -218,18 +256,35 @@ export async function listDocumentVersions(
 ) {
   const file = versionFile(root, projectId, documentId);
   const state = await readStoreUnlocked(file, projectId, documentId);
-  const tagFilter =
-    typeof options.tag === "string" && options.tag.trim()
-      ? options.tag.trim().toLowerCase()
-      : "";
-  const matched = tagFilter
-    ? state.versions.filter((entry) =>
-        (entry.tags || []).some((t) => t.name.toLowerCase() === tagFilter),
-      )
-    : state.versions;
+  function selected(input) {
+    return new Set(
+      (Array.isArray(input) ? input : [input])
+        .filter((value) => typeof value === "string" && value.trim())
+        .map((value) => value.trim().toLowerCase()),
+    );
+  }
+  const tags = selected(options.tag);
+  const excludedTags = selected(options.excludeTag);
+  const sources = selected(options.source);
+  const excludedSources = selected(options.excludeSource);
+  const availableTags = new Map();
+  const matched = state.versions.filter((entry) => {
+    const names = (entry.tags || []).map(({ name }) => {
+      const key = name.toLowerCase();
+      availableTags.set(key, name);
+      return key;
+    });
+    return (
+      (!sources.size || sources.has(entry.source)) &&
+      !excludedSources.has(entry.source) &&
+      (!tags.size || names.some((name) => tags.has(name))) &&
+      !names.some((name) => excludedTags.has(name))
+    );
+  });
   return {
     projectId,
     documentId,
+    availableTags: [...availableTags.values()],
     total: matched.length,
     versions: matched.map(summarizeVersion),
   };

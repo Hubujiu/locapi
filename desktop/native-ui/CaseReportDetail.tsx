@@ -1,3 +1,4 @@
+import { createListFilters, ListFilters } from "./ListFilters";
 import { computed, Scroll, signal, View } from "nsh";
 import { Progress } from "nsh/base";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -9,7 +10,6 @@ import { AssertionResults, EmptyData, ResultLiteral } from "./ResponseEvidence";
 import { Badge } from "./primitives";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { SidePanel } from "./SidePanel";
-import { UnderlineTabs } from "./UnderlineTabs";
 import type { RecordData, Workspace } from "./workspace";
 
 export function formatReportTime(iso?: string) {
@@ -33,12 +33,6 @@ const outcomeLabels: Record<string, string> = {
   error: "调用错误",
   "not-run": "未运行",
 };
-const caseFilters = [
-  { key: "all", label: "全部" },
-  { key: "passed", label: "成功" },
-  { key: "failed", label: "失败" },
-  { key: "unfinished", label: "未完成" },
-];
 const sections = [
   { key: "logs", label: "调试输出" },
   { key: "variables", label: "变量追踪" },
@@ -366,6 +360,7 @@ function CaseReportResponse(p: {
           )}
         </If>
         <SentRequestEvidence
+          w={p.w}
           idPrefix="case-report"
           record={{ request, response, failure: item.error || item.reason }}
           onDownload={canSave ? () => p.w.act(download) : undefined}
@@ -382,21 +377,18 @@ export function CaseReportDetail(p: {
   error: string;
   close: () => void;
 }) {
-  const filter = signal("all");
+  const filters = createListFilters([{
+    key: "outcome", label: "用例执行结果",
+    options: [["passed", "成功"], ["failed", "失败"], ["unfinished", "未完成"]],
+    value: ({ outcome }) => failed(outcome) ? "failed" : outcome === "passed" ? "passed" : "unfinished",
+  }]);
   const selected = signal<RecordData>();
   const items = () => (p.report?.items ?? []) as RecordData[];
   const summary = computed(() => statusSummary(items()));
   const visible = () =>
     items()
       .map((item, index) => ({ item, index }))
-      .filter(({ item }) => {
-        const outcome = item.outcome;
-        if (filter() === "all") return true;
-        if (filter() === "failed") return failed(outcome);
-        if (filter() === "unfinished")
-          return outcome === "cancelled" || outcome === "not-run";
-        return outcome === "passed";
-      });
+      .filter(({ item }) => filters.matches(item));
   const title = () =>
     [p.report?.sourceRequestName || p.report?.sourceRequestId,
       caption("用例测试报告")].filter(Boolean).join(" · ");
@@ -552,14 +544,9 @@ export function CaseReportDetail(p: {
                       />
                     </View>
                   </View>
-                  <UnderlineTabs
-                    items={caseFilters}
-                    value={filter()}
-                    onChange={filter.set}
-                    label={caption("用例执行结果")}
-                    prefix="case-report-filter-"
-                    height={34}
-                  />
+                  <View style={row}>
+                    <ListFilters id="case-detail-filters" state={filters} count={visible().length} />
+                  </View>
                   <If when={visible().length > 0} else={<EmptyData />}>
                     <Each of={visible()} key={({ item }) => item.caseId}>
                       {(entry) => (

@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "start": "node native-start.mjs",
+    "dev": "node native-start.mjs",
+    "preview": "node native-cli.mjs preview",
+    "start:packaged": "node native-start.mjs --packaged",
     "start:nsh": "node native-start.mjs",
     "test": "node --test native-host.test.mjs native-integrity.test.mjs native-live.test.mjs windows-system-proxy.test.mjs && node native-cli.mjs test",
     "check": "node ../scripts/lint-ui-forms.mjs && node native-cli.mjs check"

@@ -1,4 +1,5 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { protocolBadgeColor, SearchField } from "./primitives";
+import { cornerRadius } from "./theme";
 import {
   cleanup,
   computed,
@@ -9,13 +10,14 @@ import {
   View,
   windowSize,
   type ViewRef,
+  type InputRef,
   type ScrollRef,
   type JSX,
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
   Button,
-  Choice,
+  DropdownPopover,
   DropdownArrow,
   DropdownItem,
   DropdownMenu,
@@ -26,9 +28,8 @@ import {
   colors,
   row,
 } from "./controls";
-import { protocolBadgeColor } from "./primitives";
 
-const workspaceTabBarHeight = 38;
+const workspaceTabBarHeight = 44;
 
 export type WorkspaceTab = {
   kind: "http" | "doc" | "wire" | "folder" | "interfaces";
@@ -125,7 +126,7 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
         onLayout={(e) => {
           if (!compactUtilities()) inlineWidth.set(e.bounds.size.width);
         }}
-        style={{ ...row, flexShrink: 0, gap: compact ? 0 : 2, paddingLeft: compact ? 0 : 4 }}
+        style={{ ...row, flexShrink: 0, gap: compact ? 0 : 4, paddingLeft: compact ? 0 : 4 }}
       >
         {p.add(compact)}
         <WorkspaceTabMenu align={compact ? "end" : "start"} compact={compact}
@@ -135,15 +136,12 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
       </View>
     );
   }
-  function fade(side: "left" | "right") {
-    const direction = side === "left" ? 90 : 270;
-    const rgb = () => colors().bg === "#ffffff" ? "242,245,251" : "16,21,34";
+  function overflowEdge(side: "left" | "right") {
     return (
       <View testID={"tab-fade-" + side} accessibilityElementsHidden
         style={{
           position: "absolute", [side]: 0, top: 0, bottom: 0,
-          width: side === "left" ? 28 : 32, pointerEvents: "none",
-          backgroundImage: `linear-gradient(${direction}deg,rgba(${rgb()},0.98) 0%,rgba(${rgb()},0.74) 46%,rgba(${rgb()},0) 100%)`,
+          width: 4, pointerEvents: "none", backgroundColor: colors().edge,
         }} />
     );
   }
@@ -152,8 +150,8 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
       style={{
         ...row, display: p.visible === false ? "none" : "flex",
         height: workspaceTabBarHeight, minWidth: 0,
-        paddingLeft: p.compact ? 0 : 8, paddingRight: p.compact ? 1 : 10,
-        backgroundColor: colors().panel, borderBottomWidth: 1, borderColor: colors().line,
+        paddingLeft: p.compact ? 0 : 8, paddingRight: p.compact ? 0 : 12,
+        backgroundColor: colors().panel,
       }}>
       <View onLayout={(e) => zoneWidth.set(e.bounds.size.width)}
         style={{ ...row, flex: 1, minWidth: 0, height: "100%" }}>
@@ -167,7 +165,7 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
             onScroll={(e) => offset.set(e.offset.x)} style={{ flex: 1, minWidth: 0, height: "100%" }}>
             <View role="tablist" accessibilityLabel={p.label}
               onLayout={(e) => { contentWidth.set(e.bounds.size.width); reveal(); }}
-              style={{ ...row, height: workspaceTabBarHeight - 1, alignItems: "center", gap: 4 }}>
+              style={{ ...row, height: workspaceTabBarHeight, alignItems: "center", gap: 4 }}>
               <Each of={p.tabs} key={(tab) => tab.key}>
                 {(tab) => (
                   <WorkspaceTabItem tab={tab()} active={p.active === tab().key} availableWidth={availableWidth()}
@@ -185,8 +183,8 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
               </Each>
             </View>
           </Scroll>
-          <If when={navigation.canScrollLeft()}>{() => fade("left")}</If>
-          <If when={navigation.canScrollRight()}>{() => fade("right")}</If>
+          <If when={navigation.canScrollLeft()}>{() => overflowEdge("left")}</If>
+          <If when={navigation.canScrollRight()}>{() => overflowEdge("right")}</If>
         </View>
         <If when={!compactUtilities()}>{() => actions(!!p.compact)}</If>
       </View>
@@ -214,12 +212,8 @@ export const tabActions = [
   ["save", "保存所有标签"],
 ] as const;
 
-function badgeColor(tab: WorkspaceTab) {
-  return protocolBadgeColor(tab.badge);
-}
-
 function unsavedDotColor() {
-  return colors().bg === "#ffffff" ? "#ef4444" : "#f87171";
+  return colors().amber;
 }
 
 export function WorkspaceTabItem(p: {
@@ -239,40 +233,35 @@ export function WorkspaceTabItem(p: {
   const t = () => p.tab;
   const isLight = () => colors().bg === "#ffffff";
   const resource = () => p.tab.kind === "section" ? undefined : p.tab;
+  const tabFocused = signal(false);
+  const showClose = () => tabHover() || tabFocused() || closeHover() || closeFocused();
   const draft = () => p.tab.draft ?? false;
   const title = () => p.tab.kind === "section"
     ? p.tab.title ?? p.tab.name
     : (p.tab.badge === "GQL" ? "GraphQL " : "") + p.tab.name;
-  const inactiveBg = () => tabHover() ? colors().hover : "transparent";
-  const inactiveBorder = () => tabHover() ? colors().chromeBorder : "transparent";
   return (
     <View
       testID={
         t().kind === "wire" ? "wire-tab-" + t().id : "workspace-tab-" + t().key
       }
       ref={p.bind}
+      onFocusIn={() => tabFocused.set(true)}
+      onFocusOut={() => tabFocused.set(false)}
       onMouseEnter={() => tabHover.set(true)}
       onMouseLeave={() => tabHover.set(false)}
       style={{
         ...row,
-        height: 28,
+        height: 32,
         minWidth: 0,
         maxWidth: Math.min(220, p.availableWidth || 220),
         flexShrink: 0,
         paddingRight: 4,
         borderRadius: cornerRadius + 2,
-        borderWidth: 1,
-        borderColor: p.active
-          ? isLight()
-            ? colors().chromeBorder
-            : colors().edge
-          : inactiveBorder(),
         backgroundColor: p.active
           ? isLight()
             ? colors().bg
             : colors().surface
-          : inactiveBg(),
-        boxShadow: p.active ? colors().chromeShadow : undefined,
+          : "transparent",
         transitionProperty: reduceAppMotion()
           ? "none"
           : "background-color, border-color",
@@ -299,31 +288,31 @@ export function WorkspaceTabItem(p: {
           height: 26,
           minWidth: 0,
           flexShrink: 1,
-          paddingLeft: 9,
-          paddingRight: p.close ? 4 : 9,
-          gap: 6,
+          paddingLeft: 8,
+          paddingRight: p.close ? 4 : 12,
+          gap: 8,
           backgroundColor: "transparent",
         }}
       >
         <If when={p.tab.kind === "section" && !!p.tab.icon}>
           {() => <Glyph name={p.tab.kind === "section" ? p.tab.icon! : ""} size={14}
-            color={p.active ? colors().blue : colors().muted} />}
+            color={p.active ? colors().blue : tabHover() ? colors().link : colors().muted} />}
         </If>
         <If when={resource()?.badge}>
           {() => (
-            <Label size={10} bold color={badgeColor(resource()!)} style={{ flexShrink: 0 }}>
+            <Label size={14} color={protocolBadgeColor(resource()?.badge ?? "")} style={{ flexShrink: 0, fontWeight: "500" }}>
               {resource()?.badge}
             </Label>
           )}
         </If>
         <Label
-          size={12}
+          size={14}
           style={{
             minWidth: 0,
             flexShrink: 1,
-            fontWeight: p.active ? "600" : "400",
+            fontWeight: p.active ? "500" : "400",
           }}
-          color={p.active || tabHover() ? colors().text : colors().secondary}
+          color={p.active ? colors().text : tabHover() ? colors().link : colors().secondary}
         >
           {t().name}
         </Label>
@@ -342,9 +331,9 @@ export function WorkspaceTabItem(p: {
           onBlur={() => closeFocused.set(false)}
           style={{
             position: "relative",
-            width: 20,
-            height: 20,
-            borderRadius: 4,
+            width: 24,
+            height: 24,
+            borderRadius: cornerRadius,
             alignItems: "center",
             justifyContent: "center",
             flexShrink: 0,
@@ -354,9 +343,6 @@ export function WorkspaceTabItem(p: {
               : "background-color, opacity",
             transitionDuration: reduceAppMotion() ? 0 : 120,
           }}
-          hoverStyle={{
-            backgroundColor: p.active ? colors().hover : colors().soft,
-          }}
           focusVisibleStyle={{
             outlineWidth: 2,
             outlineColor: colors().blue,
@@ -365,8 +351,7 @@ export function WorkspaceTabItem(p: {
         >
           <If when={draft()}>
             {() => {
-              const showDot = () =>
-                !tabHover() && !closeHover() && !closeFocused();
+              const showDot = () => !showClose();
               return (
                 <View
                   testID={"unsaved-dot-" + t().key}
@@ -391,26 +376,15 @@ export function WorkspaceTabItem(p: {
             }}
           </If>
           <View
+            testID={"close-icon-" + t().key}
             accessibilityElementsHidden
             style={{
               position: "absolute",
               alignItems: "center",
               justifyContent: "center",
               pointerEvents: "none",
-              opacity:
-                draft() && !tabHover() && !closeHover() && !closeFocused()
-                  ? 0
-                  : p.active || tabHover() || closeHover() || closeFocused()
-                    ? 1
-                    : 0.56,
-              transform: [
-                {
-                  scale:
-                    draft() && !tabHover() && !closeHover() && !closeFocused()
-                      ? 0.55
-                      : 1,
-                },
-              ],
+              opacity: showClose() ? 1 : 0,
+              transform: [{ scale: showClose() ? 1 : 0.8 }],
               transitionProperty: reduceAppMotion() ? "none" : "opacity, transform",
               transitionDuration: reduceAppMotion() ? 0 : 140,
               transitionTimingFunction: "cubic-bezier(0.2, 0.9, 0.3, 1)",
@@ -420,7 +394,7 @@ export function WorkspaceTabItem(p: {
               name="close"
               size={10}
               color={
-                closeHover() || closeFocused() ? colors().text : colors().muted
+                closeHover() ? colors().link : closeFocused() ? colors().text : colors().muted
               }
             />
           </View>
@@ -439,7 +413,8 @@ export function WorkspaceTabAdd(p: {
 }) {
   return (
     <Button id={p.id} title={p.title} icon="add" size={14}
-      style={{ width: p.compact ? 23 : 26, height: 26, paddingHorizontal: 0 }}
+      hoverColor={colors().link}
+      style={{ width: p.compact ? 24 : 28, height: 26, paddingHorizontal: 0 }}
       bind={p.bind} onPress={p.onPress} />
   );
 }
@@ -456,6 +431,8 @@ export function WorkspaceTabMenu<T extends WorkspaceTab | WorkspaceSectionTab>(p
   actions?: readonly string[];
 }) {
   const open = signal(false);
+  const hovered = signal(false);
+  const triggerColor = () => open() ? colors().blue : hovered() ? colors().link : colors().muted;
   let trigger: any, firstItem: any;
   const label = () => caption(p.list ? "已打开的标签" : "标签操作");
   const available = (id: string) =>
@@ -473,7 +450,7 @@ export function WorkspaceTabMenu<T extends WorkspaceTab | WorkspaceSectionTab>(p
     <DropdownMenu
       align={p.align || "end"}
       offset={5}
-      margin={10}
+      margin={8}
       open={open()}
       onOpenChange={(e) => {
         open.set(e.open);
@@ -499,7 +476,7 @@ export function WorkspaceTabMenu<T extends WorkspaceTab | WorkspaceSectionTab>(p
             }
           }}
           style={{
-            width: p.compact || windowSize().width <= 480 ? 21 : 26,
+            width: p.compact || windowSize().width <= 480 ? 24 : 28,
             height: 26,
             borderRadius: cornerRadius,
             alignItems: "center",
@@ -507,7 +484,8 @@ export function WorkspaceTabMenu<T extends WorkspaceTab | WorkspaceSectionTab>(p
             cursor: "pointer",
             backgroundColor: open() ? colors().soft : "transparent",
           }}
-          hoverStyle={{ backgroundColor: colors().hover }}
+          onMouseEnter={() => hovered.set(true)}
+          onMouseLeave={() => hovered.set(false)}
           focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
         >
           <If
@@ -516,7 +494,7 @@ export function WorkspaceTabMenu<T extends WorkspaceTab | WorkspaceSectionTab>(p
               <Glyph
                 name="more"
                 size={15}
-                color={open() ? colors().blue : colors().muted}
+                color={triggerColor()}
               />
             }
           >
@@ -524,7 +502,7 @@ export function WorkspaceTabMenu<T extends WorkspaceTab | WorkspaceSectionTab>(p
               <DropdownArrow
                 open={open()}
                 size={13}
-                color={open() ? colors().blue : colors().muted}
+                color={triggerColor()}
               />
             )}
           </If>
@@ -539,34 +517,36 @@ export function WorkspaceTabMenu<T extends WorkspaceTab | WorkspaceSectionTab>(p
       <If
         when={p.list}
         else={
-          <Each of={p.actions ? tabActions.filter(([key]) => p.actions!.includes(key)) : tabActions} key={(v) => v[0]}>
-            {(action, i) => (
-              <DropdownItem
-                ref={(v) => {
-                  if (i() === 0) firstItem = v;
-                }}
-                testID={"workspace-action-" + action()[0]}
-                accessibilityLabel={caption(action()[1])}
-                disabled={!available(action()[0])}
-                onSelect={() => p.action(action()[0])}
-                style={{
-                  height: 33,
-                  paddingHorizontal: 9,
-                  justifyContent: "center",
-                  opacity: available(action()[0]) ? 1 : 0.45,
-                }}
-              >
-                <Label color={colors().secondary}>{caption(action()[1])}</Label>
-              </DropdownItem>
-            )}
-          </Each>
+          <>
+            <Each of={p.actions ? tabActions.filter(([key]) => p.actions!.includes(key)) : tabActions} key={(v) => v[0]}>
+              {(action, i) => (
+                <DropdownItem
+                  ref={(v) => {
+                    if (i() === 0) firstItem = v;
+                  }}
+                  testID={"workspace-action-" + action()[0]}
+                  accessibilityLabel={caption(action()[1])}
+                  disabled={!available(action()[0])}
+                  onSelect={() => p.action(action()[0])}
+                  style={{
+                    height: 33,
+                    paddingHorizontal: 8,
+                    justifyContent: "center",
+                    opacity: available(action()[0]) ? 1 : 0.45,
+                  }}
+                >
+                  <Label color={colors().secondary}>{caption(action()[1])}</Label>
+                </DropdownItem>
+              )}
+            </Each>
+          </>
         }
       >
         {() => (
           <View>
             <If when={!p.tabs.length}>
               {() => (
-                <Label color={colors().muted} style={{ padding: 9 }}>
+                <Label color={colors().muted} style={{ padding: 8 }}>
                   {caption("暂无已打开的标签")}
                 </Label>
               )}
@@ -583,14 +563,14 @@ export function WorkspaceTabMenu<T extends WorkspaceTab | WorkspaceSectionTab>(p
                   style={{
                     ...row,
                     height: 33,
-                    paddingHorizontal: 9,
-                    gap: 7,
+                    paddingHorizontal: 8,
+                    gap: 8,
                     borderRadius: cornerRadius,
                     maxWidth: Math.min(292, windowSize().width - 50),
                   }}
                 >
                   <If when={tab().kind !== "section"}>
-                    {() => <Label size={11} bold color={badgeColor(tab() as WorkspaceTab)}>
+                    {() => <Label size={14} color={protocolBadgeColor((tab() as WorkspaceTab).badge)}>
                       {(tab() as WorkspaceTab).badge}
                     </Label>}
                   </If>
@@ -640,10 +620,9 @@ export function EnvironmentCapsule(p: {
   value: string;
   compact?: boolean;
   onChange: (id: string) => void;
-  onOpenSettings: (opener?: ViewRef) => void;
+  onOpenSettings: (opener?: ViewRef, create?: boolean) => void;
 }) {
   let settingsButton: ViewRef | undefined;
-  const isLight = () => colors().bg === "#ffffff";
   const activeName = () =>
     p.environments.find((e) => e.id === p.value)?.name ||
     p.environments[0]?.name ||
@@ -662,88 +641,120 @@ export function EnvironmentCapsule(p: {
       return { label, value: id };
     });
     const appearances = new Map<string, number>();
-    return {
-      duplicateNames: [...counts.values()].some((count) => count > 1),
-      options: options.map((option) => {
-        if (labels.get(option.label) === 1) return option;
-        const position = (appearances.get(option.label) || 0) + 1;
-        appearances.set(option.label, position);
-        return { ...option, label: position + " · " + option.label };
-      }),
-    };
+    return options.map((option) => {
+      if (labels.get(option.label) === 1) return option;
+      const position = (appearances.get(option.label) || 0) + 1;
+      appearances.set(option.label, position);
+      return { ...option, label: position + " · " + option.label };
+    });
   });
   const activeLabel = () =>
-    environmentChoices().options.find((option) => option.value === p.value)
+    environmentChoices().find((option) => option.value === p.value)
       ?.label || activeName();
-  const initial = () => Array.from(activeName().trim())[0] || "环";
+  const open = signal(false);
+  const search = signal("");
+  let field: InputRef | undefined;
+  let trigger: ViewRef | undefined;
+  const matches = computed(() => {
+    const query = search().trim().toLowerCase();
+    return environmentChoices().filter(({ label }) => label.toLowerCase().includes(query));
+  });
   return (
     <View
       testID="environment-capsule"
       style={{
         ...row,
         height: 28,
-        paddingHorizontal: 2,
+        paddingHorizontal: 4,
         borderRadius: cornerRadius,
-        borderWidth: 1,
-        borderColor: isLight() ? colors().chromeBorder : colors().edge,
-        backgroundColor: isLight() ? colors().bg : colors().surface,
-        boxShadow: colors().chromeShadow,
         flexShrink: 0,
       }}
     >
       <If when={p.environments.length > 0}>
         {() => (
-          <View style={row}>
-            <Choice
-              id="environment"
-              label="环境"
-              value={p.value}
-              fontSize={12}
-              color={colors().text}
-              valueTooltip={activeLabel()}
-              popupAlign={environmentChoices().duplicateNames ? "end" : "start"}
-              popupMinWidth={environmentChoices().duplicateNames ? 224 : 156}
-              options={environmentChoices().options}
-              change={p.onChange}
-              leading={
-                <View
-                  accessibilityElementsHidden
-                  style={{
-                    width: 17,
-                    height: 17,
-                    borderRadius: 5,
-                    backgroundColor: colors().greenSoft,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <Label size={10} bold color={colors().blue}>
-                    {initial()}
-                  </Label>
-                </View>
-              }
-              style={{
-                width: p.compact ? 123 : 164,
-                height: 24,
-                paddingHorizontal: 6,
-              }}
+          <DropdownPopover
+            align="end"
+            margin={8}
+            open={open()}
+            onOpen={() => field?.focus()}
+            onOpenChange={(event) => {
+              if (event.open) search.set("");
+              open.set(event.open);
+              if (event.reason === "cancel") requestAnimationFrame(() => trigger?.focus());
+            }}
+            trigger={
+              <View
+                testID="environment"
+                role="button"
+                focusable
+                ref={(v) => (trigger = v)}
+                accessibilityLabel={caption("环境") + " · " + activeLabel()}
+                accessibilityState={{ expanded: open(), hasPopup: true }}
+                tooltip={open() ? undefined : <TooltipBubble text={activeLabel()} />}
+                hoverStyle={{ backgroundColor: colors().hover }}
+                focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
+                style={{
+                  ...row, width: p.compact ? 100 : 120, height: 24,
+                  paddingHorizontal: 8, gap: 6, borderRadius: cornerRadius, cursor: "pointer",
+                }}
+              >
+                <Label size={14} color={colors().text} style={{ flex: 1, minWidth: 0 }}>
+                  {activeLabel()}
+                </Label>
+                <DropdownArrow open={open()} size={11} color={colors().muted} />
+              </View>
+            }
+            popupStyle={{ width: Math.min(240, windowSize().width - 16), padding: 8, gap: 8 }}
+          >
+            <SearchField
+              id="environment-search"
+              bind={(v) => (field = v)}
+              label="请输入环境名称"
+              placeholder="请输入环境名称"
+              height={34}
+              value={search()}
+              change={search.set}
             />
-            <View
-              accessibilityElementsHidden
-              style={{
-                width: 1,
-                height: 14,
-                marginHorizontal: 2,
-                backgroundColor: colors().chromeDivider,
-                flexShrink: 0,
-              }}
-            />
-          </View>
+            <Scroll style={{ height: Math.min(256, Math.max(1, matches().length) * 32) }}>
+              <If when={!matches().length}>
+                {() => <Label color={colors().muted} style={{ padding: 8 }}>{caption("没有匹配的选项")}</Label>}
+              </If>
+              <Each of={matches()} key={(option) => option.value}>
+                {(option) => (
+                  <Button
+                    label={option().label}
+                    listItem
+                    selected={option().value === p.value}
+                    revealOnKeyboardFocus
+                    style={{ height: 32, justifyContent: "flex-start", paddingHorizontal: 8 }}
+                    onPress={() => {
+                      open.set(false);
+                      p.onChange(option().value);
+                      trigger?.focus();
+                    }}
+                  />
+                )}
+              </Each>
+            </Scroll>
+            <View style={{ borderTopWidth: 1, borderColor: colors().line, paddingTop: 4 }}>
+              <Button
+                id="environment-create"
+                icon="add"
+                label={caption("新建环境")}
+                disabled={p.environments.length >= 200}
+                style={{ height: 28, justifyContent: "flex-start", paddingHorizontal: 8 }}
+                onPress={() => {
+                  open.set(false);
+                  p.onOpenSettings(trigger, true);
+                }}
+              />
+            </View>
+          </DropdownPopover>
         )}
       </If>
       <Button
         id="open-environment-manager"
+        hoverColor={colors().link}
         icon="env-manage"
         bind={(value) => { settingsButton = value; }}
         title={caption("环境管理")}
@@ -752,7 +763,7 @@ export function EnvironmentCapsule(p: {
           width: 24,
           height: 24,
           paddingHorizontal: 0,
-          borderRadius: 4,
+          borderRadius: cornerRadius,
         }}
         onPress={() => p.onOpenSettings(settingsButton)}
       />

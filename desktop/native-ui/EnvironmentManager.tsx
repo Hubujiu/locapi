@@ -1,6 +1,9 @@
+import { SidebarOption } from "./SidebarOption";
+import { createRowDragMotion, rowPanActivation } from "./row-drag";
 import {
   Scroll,
   View,
+  cleanup,
   effect,
   signal,
   windowSize,
@@ -21,6 +24,8 @@ import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import {
   Button,
   Choice,
+  DragHandle,
+  DropdownContextMenu,
   DropdownItem,
   DropdownMenu,
   Field,
@@ -43,12 +48,15 @@ import {
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
+const environmentHeight = 38;
+const sidebarGap = 5;
+const environmentStep = environmentHeight + sidebarGap;
 const globalPages = [
   { value: "cookies", label: "Cookie 管理器", icon: "cookie" },
   { value: "parameters", label: "全局参数", icon: "settings" },
   { value: "variables", label: "全局变量", icon: "env-manage" },
 ];
-export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
+export function EnvironmentManager(p: { w: Workspace; create?: boolean; close: () => void }) {
   const w = p.w;
   const config = (project: RecordData) => ({
     environments: (project.environments || []) as RecordData[],
@@ -59,7 +67,7 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
   });
   const owner = w.project()!.id;
   const initial = config(w.project()!);
-  let baseline = initial;
+  let submitSave: () => void;
   const environments = signal(initial.environments);
   const servers = signal(initial.servers);
   const settings = signal(initial.settings);
@@ -127,7 +135,7 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
       ...environments(),
       {
         id,
-        name: source ? String(source.name).slice(0, 197) + " 副本" : "新环境",
+        name: source ? String(source.name).slice(0, 197) + " 副本" : "新建环境",
         variables: {},
         serverUrls: { ...source?.serverUrls },
       },
@@ -139,12 +147,15 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
       if (page() === key && ownerMatches()) environmentName?.focus();
     });
   }
+  if (p.create) createEnvironment();
+
   function moveEnvironment(id: string, offset: number) {
     const index = environments().findIndex((env) => env.id === id);
     const next = environments().slice();
     const target = index + offset;
     if (busy() || index < 0 || target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target], next[index]];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
     environments.set(next);
   }
   async function remove(label: string, action: () => void) {
@@ -234,13 +245,13 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
       [definitionKey]: mapped.definitions,
     };
   }
-  async function save(close: boolean) {
+  async function save(dismiss: () => void) {
     if (busy() || !ownerMatches()) return;
     busy.set(true);
     error.set("");
     try {
       const project = w.project()!;
-      if (!sameProjectData(config(project), baseline))
+      if (!sameProjectData(config(project), initial))
         throw Error("项目配置已变化，请关闭后重新打开环境管理。");
       validateGlobalParameters(settings().globalParameters);
       validateProjectOperations(settings().globalOperations);
@@ -328,14 +339,8 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
         "环境管理保存结果未确认，请重新加载原项目核对。",
       );
       if (!ownerMatches()) return;
-      baseline = config(w.project()!);
-      settings.set(baseline.settings);
-      environments.set(baseline.environments);
-      servers.set(baseline.servers);
-      vars.set(variableDrafts(baseline));
-      touched.clear();
       if (!ids.has(w.environment()) && selected) w.chooseEnvironment(selected);
-      if (close) p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -346,82 +351,189 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
   const envChoices = () =>
     environments().map((env) => ({
       value: "environment:" + env.id,
-      label: env.name || "新环境",
+      label: env.name || "新建环境",
       icon: "env-manage",
     }));
   const title = () =>
     globalPages.find(({ value }) => page() === value)?.label || "环境设置";
   const nav = (
     item: { value: string; label: string; icon?: string },
-    flexible = false,
   ) => (
-    <Button
+    <SidebarOption
       label={item.label}
       icon={item.icon}
       selected={page() === item.value}
-      current={page() === item.value ? "page" : undefined}
-      listItem
       disabled={busy()}
-      style={{
-        ...(flexible ? { flex: 1, minWidth: 0 } : { width: "100%" }),
-        justifyContent: "flex-start",
-        height: 38,
-        paddingHorizontal: 12,
-        gap: 9,
-      }}
-      hoverStyle={{
-        backgroundColor: page() === item.value ? colors().soft : colors().hover,
-      }}
-      activeStyle={{ backgroundColor: colors().soft }}
       onPress={() => page.set(item.value)}
     />
   );
-  const environmentActions = (env: RecordData) => (
-    <DropdownMenu
-      align="end"
-      trigger={
-        <Button
-          id={"environment-menu-" + env.id}
-          title={"环境操作 · " + env.name}
-          icon="more"
-          hasPopup
-          disabled={busy()}
-        />
-      }
-    >
+  const environmentActions = (env: () => RecordData) => (
+    <>
       <DropdownItem
         accessibilityLabel="复制环境"
         disabled={environments().length >= 200}
-        onSelect={() => createEnvironment(env)}
+        onSelect={() => createEnvironment(env())}
       >
         <Label>复制环境</Label>
       </DropdownItem>
       <DropdownItem
         accessibilityLabel="上移环境"
-        disabled={environments()[0]?.id === env.id}
-        onSelect={() => moveEnvironment(env.id, -1)}
+        disabled={environments()[0]?.id === env().id}
+        onSelect={() => moveEnvironment(env().id, -1)}
       >
         <Label>上移环境</Label>
       </DropdownItem>
       <DropdownItem
         accessibilityLabel="下移环境"
-        disabled={environments().at(-1)?.id === env.id}
-        onSelect={() => moveEnvironment(env.id, 1)}
+        disabled={environments().at(-1)?.id === env().id}
+        onSelect={() => moveEnvironment(env().id, 1)}
       >
         <Label>下移环境</Label>
       </DropdownItem>
-      <If when={env.id !== defaultEnvironment}>
+      <If when={env().id !== defaultEnvironment}>
         {() => (
           <DropdownItem
             accessibilityLabel="删除环境"
-            onSelect={() => deleteEnvironment(env.id)}
+            onSelect={() => deleteEnvironment(env().id)}
           >
             <Label color={colors().red}>删除环境</Label>
           </DropdownItem>
         )}
       </If>
-    </DropdownMenu>
+    </>
   );
+  const dragging = signal<{ id: string; from: number; to: number } | null>(null);
+  let sidebarScroll = 0;
+
+  function environmentRow(env: () => RecordData, index: () => number) {
+    const id = env().id;
+    const selected = () => page() === "environment:" + id;
+    const hovered = signal(false);
+    const moving = () => dragging()?.id === id;
+    const canMove = () => !busy();
+    const motion = createRowDragMotion();
+    let startScroll = 0;
+    let frame = 0;
+    const target = (dy: number) =>
+      Math.max(0, Math.min(environments().length - 1,
+        index() + Math.round((dy + sidebarScroll - startScroll) / environmentStep),
+      ));
+    const shift = () => {
+      const drag = dragging();
+      if (!drag || moving()) return motion.pan.y;
+      if (drag.from < index() && index() <= drag.to) return -environmentStep;
+      if (drag.to <= index() && index() < drag.from) return environmentStep;
+      return 0;
+    };
+    async function track() {
+      const active = dragging();
+      const dy = await motion.pan.y.getValue();
+      if (!active || active.id !== id || dragging() !== active) return;
+      const to = target(dy);
+      if (to !== active.to) dragging.set({ ...active, to });
+      frame = requestAnimationFrame(track);
+    }
+    cleanup(() => {
+      cancelAnimationFrame(frame);
+      if (moving()) dragging.set(null);
+    });
+    return (
+      <DropdownContextMenu
+        trigger={
+          <View
+            testID={"environment-row-" + id}
+            onMouseEnter={() => hovered.set(true)}
+            onMouseLeave={() => hovered.set(false)}
+            style={{
+              ...row,
+              height: environmentHeight,
+              borderRadius: cornerRadius,
+              paddingRight: 4,
+              backgroundColor: selected() ? colors().soft
+                : moving() || (hovered() && !dragging()) ? colors().hover : "transparent",
+              transform: [{ translateX: motion.pan.x }, { translateY: shift() }],
+              zIndex: moving() ? 1 : 0,
+              boxShadow: moving() ? colors().cardShadow : undefined,
+            }}
+          >
+            <View
+              testID={"environment-drag-" + id}
+              role="button"
+              accessibilityLabel={"拖动排序环境 · " + env().name}
+              accessibilityState={{ disabled: !canMove() }}
+              focusable={canMove()}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowUp" || event.key === "ArrowDown")
+                  moveEnvironment(id, event.key === "ArrowUp" ? -1 : 1);
+              }}
+              pan={canMove() ? motion.pan : undefined}
+              panActivation={rowPanActivation}
+              onPanStart={() => {
+                if (!canMove()) return;
+                startScroll = sidebarScroll;
+                dragging.set({ id, from: index(), to: index() });
+                frame = requestAnimationFrame(track);
+              }}
+              onPanEnd={(event) => {
+                if (!moving()) return;
+                cancelAnimationFrame(frame);
+                dragging.set(null);
+                const delta = event.cancelled || !canMove()
+                  ? 0
+                  : target(event.translation.y) - index();
+                void motion.reset(delta === 0);
+                if (delta) moveEnvironment(id, delta);
+              }}
+              style={{
+                width: 20,
+                height: environmentHeight,
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: !canMove() ? "default" : moving() ? "grabbing" : "grab",
+                opacity: moving() || (hovered() && !dragging()) ? canMove() ? 1 : 0.5 : 0,
+              }}
+              focusVisibleStyle={{ opacity: 1, outlineWidth: 1, outlineColor: colors().blue }}
+            >
+              <DragHandle color={colors().muted} />
+            </View>
+            <Button
+              label={env().name || "新建环境"}
+              icon="env-manage"
+              selected={selected()}
+              current={selected() ? "page" : undefined}
+              listItem
+              disabled={busy()}
+              style={{
+                flex: 1, minWidth: 0, height: environmentHeight,
+                paddingHorizontal: 0, gap: 8, justifyContent: "flex-start",
+                backgroundColor: "transparent",
+              }}
+              hoverColor={colors().link}
+              activeStyle={{ backgroundColor: "transparent" }}
+              onPress={() => page.set("environment:" + id)}
+            />
+            <Button
+              id={"environment-copy-" + id}
+              title="复制环境"
+              icon="copy-request"
+              size={15}
+              hitSlop={0}
+              disabled={busy() || environments().length >= 200}
+              revealOnKeyboardFocus
+              hoverColor={colors().link}
+              style={{
+                width: 28, height: 28, paddingHorizontal: 0,
+                opacity: hovered() && !dragging() ? 1 : 0,
+              }}
+              onPress={() => createEnvironment(env())}
+            />
+          </View>
+        }
+      >
+        {environmentActions(env)}
+      </DropdownContextMenu>
+    );
+  }
   const sidebar = () => (
     <If
       when={narrow()}
@@ -439,8 +551,11 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
             borderColor: colors().line,
           }}
         >
-          <Scroll style={{ flex: 1, minHeight: 0 }}>
-            <View style={{ gap: 5 }}>
+          <Scroll
+            style={{ flex: 1, minHeight: 0 }}
+            onScroll={(event) => { sidebarScroll = event.offset.y; }}
+          >
+            <View style={{ gap: sidebarGap }}>
               <Label
                 size={12}
                 color={colors().muted}
@@ -457,19 +572,7 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
                 环境管理
               </Label>
               <Each of={environments()} key={(env) => env.id}>
-                {(env) => (
-                  <View style={{ ...row, gap: 2 }}>
-                    {nav(
-                      {
-                        value: "environment:" + env().id,
-                        label: env().name || "新环境",
-                        icon: "env-manage",
-                      },
-                      true,
-                    )}
-                    {environmentActions(env())}
-                  </View>
-                )}
+                {(env, index) => environmentRow(env, index)}
               </Each>
             </View>
           </Scroll>
@@ -487,7 +590,7 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
           }}
         >
           <Choice
-            label="环境管理导航"
+            customNames defaultLabel="默认环境" label="环境管理导航"
             value={page()}
             options={[...globalPages, ...envChoices()]}
             change={page.set}
@@ -524,8 +627,9 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
       locked={busy()}
       close={p.close}
       action={page() === "cookies" ? undefined : "保存"}
-      submit={() => {
-        if (page() !== "cookies") void save(false);
+      bindSubmit={(submit) => { submitSave = submit; }}
+      submit={(dismiss) => {
+        if (page() !== "cookies") void save(dismiss);
       }}
       secondaryAction={
         <Button
@@ -533,7 +637,7 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
           outline
           disabled={busy()}
           style={{ height: 35 }}
-          onPress={() => void save(true)}
+          onPress={() => submitSave()}
         />
       }
     >
@@ -630,7 +734,22 @@ export function EnvironmentManager(p: { w: Workspace; close: () => void }) {
                       }
                     />
                     <If when={narrow()}>
-                      {() => environmentActions(environment()!)}
+                      {() => (
+                        <DropdownMenu
+                          align="end"
+                          trigger={
+                            <Button
+                              id={"environment-menu-" + environment()!.id}
+                              title={"环境操作 · " + environment()!.name}
+                              icon="more"
+                              hasPopup
+                              disabled={busy()}
+                            />
+                          }
+                        >
+                          {environmentActions(() => environment()!)}
+                        </DropdownMenu>
+                      )}
                     </If>
                   </View>
                 </View>
@@ -801,9 +920,7 @@ function SettingsHint(p: { children: JSX.Element }) {
         paddingHorizontal: 12,
         paddingVertical: 9,
         borderRadius: cornerRadius + 2,
-        borderLeftWidth: 3,
-        borderLeftColor: colors().blue,
-        backgroundImage: colors().headerFill,
+        backgroundColor: colors().subtle,
       }}
     >
       <Label wrap size={12} color={colors().secondary}>

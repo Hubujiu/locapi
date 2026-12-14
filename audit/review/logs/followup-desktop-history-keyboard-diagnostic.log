@@ -1,8 +1,0 @@
-RECENT_HTTP_HISTORY_BOUNDS {"heading":[66,60,188,32],"query":[1037,60,310,32],"day":[66,108,1281,36],"row":[66,155,1281,60]}
-RELOAD_DIAGNOSTIC button {"disabled":false,"visible":true,"display":"grid","modalCount":0,"inert":false}
-RELOAD_DIAGNOSTIC event {"kind":"keydown","key":"Enter","id":"history-project-reload","active":"history-project-reload","defaultPrevented":false}
-RELOAD_DIAGNOSTIC event {"kind":"click","id":"history-project-reload","active":"history-project-reload","defaultPrevented":false}
-RELOAD_DIAGNOSTIC received request: GET
-RELOAD_DIAGNOSTIC event {"kind":"keyup","key":"Enter","id":"history-project-reload","active":"history-project-reload","defaultPrevented":false}
-RELOAD_DIAGNOSTIC event {"kind":"click","id":"recent-sent-tab","active":"recent-sent-tab","defaultPrevented":false}
-RECENT_HTTP_HISTORY_PASS stored/filters/keyboard/detail/reload/protocol/no-mutations

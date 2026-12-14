@@ -289,3 +289,111 @@ test("database operation limits, missing paths and cancellation cannot silently 
   assert.match(cancelled.results[0].error, /取消/);
   assert.equal(requests, 1);
 });
+
+test("database card binds dynamic SQL values, prints only on opt-in and publishes all scopes atomically", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "card-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const filename = path.join(root, "fixture.db");
+  const db = new DatabaseSync(filename);
+  db.exec(
+    "CREATE TABLE users(id INTEGER,name TEXT); INSERT INTO users VALUES(1,'Ada')",
+  );
+  db.close();
+  const sessions = new DatabaseSessions();
+  t.after(() => sessions.close());
+  const grant = sessions.register("p", {
+    name: "test",
+    filename,
+    description: "fixture",
+  });
+  assert.equal(sessions.list("p")[0].description, "fixture");
+  const op = {
+    type: "database",
+    connectionId: grant.id,
+    sql: "SELECT name,id FROM users WHERE id=[[动态值1]]",
+    bindings: { 1: { source: "fixed", value: 1 } },
+    outputs: [
+      { name: "localId", path: "$.rows[0].id", scope: "runtime" },
+      { name: "envName", path: "$.rows[0].name", scope: "environment" },
+      { name: "globalId", path: "$.rows[0].id", scope: "global" },
+    ],
+  };
+  let commits = [];
+  const run = (operation) =>
+    runPlan(
+      {
+        steps: [
+          {
+            request: {
+              url: "http://fixture.test/{{envName}}",
+              before: [operation],
+            },
+          },
+        ],
+      },
+      {},
+      (r) => {
+        assert.equal(r.url, "http://fixture.test/Ada");
+        return { status: 200, headers: {}, body: "ok" };
+      },
+      {
+        databaseQuery: (query, signal) => sessions.query("p", query, signal),
+        onScopeChanges: (changes) => {
+          commits.push(...changes);
+        },
+      },
+    );
+  const silent = await run(op);
+  assert.equal(silent.status, "passed", silent.results[0].error);
+  assert.equal(silent.variables.localId, 1);
+  assert.deepEqual(commits.map((c) => c.scope).sort(), [
+    "environment",
+    "globals",
+  ]);
+  assert.ok(!JSON.stringify(silent.results[0].logs).includes("Ada"));
+  const loud = await run({ ...op, printResult: true });
+  assert.ok(loud.results[0].logs.some((x) => x.message?.includes("Ada")));
+  commits = [];
+  const bad = await run({
+    ...op,
+    outputs: [...op.outputs, { name: "bad", path: "$.missing" }],
+  });
+  assert.equal(bad.status, "failed");
+  assert.deepEqual(commits, []);
+});
+
+test("database environments fall back to the default grant and revoke together", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "profile-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const create = (name) => {
+    const filename = path.join(root, name + ".db");
+    const db = new DatabaseSync(filename);
+    db.exec("create table fixture(name text)");
+    db.prepare("insert into fixture values (?)").run(name);
+    db.close();
+    return { type: "sqlite", filename };
+  };
+  const sessions = new DatabaseSessions();
+  t.after(() => sessions.close());
+  const grant = sessions.register("p", {
+    ...create("default"),
+    name: "env",
+    environmentConfigs: [{ environmentId: "dev", config: create("dev") }],
+  });
+  const read = (id) =>
+    sessions.query(
+      "p",
+      {
+        connectionId: grant.id,
+        sql: "select name from fixture",
+        parameters: [],
+      },
+      undefined,
+      id,
+    );
+  assert.equal((await read("dev")).rows[0].name, "dev");
+  assert.equal((await read("prod")).rows[0].name, "default");
+  assert.equal(JSON.stringify(sessions.list("p")).includes(root), false);
+  sessions.revoke("p", grant.id);
+  await assert.rejects(read("dev"), /失效/);
+});

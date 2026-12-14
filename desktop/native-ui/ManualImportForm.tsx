@@ -1,8 +1,7 @@
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, keymap, Scroll, View, windowSize } from "nsh";
-import { reduceAppMotion } from "./Motion";
-import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog } from "nsh/base";
 import { localImportModes } from "../../src/shared/local-import-modes.js";
 import {
@@ -37,7 +36,7 @@ export function ManualImportForm(p: {
   error: string;
   preview: (format: string) => void;
   close: () => void;
-  submit: () => void;
+  submit: (dismiss: (complete: () => void) => void) => void;
 }) {
   const source = () => localImportModes.find((item) => item.value === p.mode)!;
   const directory = () => p.mode === "apipost-directory";
@@ -59,17 +58,9 @@ export function ManualImportForm(p: {
     );
   const left = () => (size().width - width()) / 2;
   const top = () => (size().height - height()) / 2;
-  const genie = createDialogGenie({
-    frame: () => ({
-      left: left(),
-      top: top(),
-      width: width(),
-      height: height(),
-    }),
-  });
   let focusSource: (() => void) | undefined;
   const close = () => {
-    if (!p.busy && !confirmDialogOpen()) genie.dismiss(p.close);
+    if (!p.busy && !confirmDialogOpen()) p.close();
   };
   mountProjectDialog();
   cleanup(
@@ -82,20 +73,14 @@ export function ManualImportForm(p: {
     <Dialog
       testID="manual-import-dialog"
       accessibilityLabel={caption("导入项目（手动）")}
-      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnEscape={false}
-      closeOnBackdropPress={!genie.active() && !p.busy}
-      onCancel={() => {
-        if (genie.active() && !p.busy) close();
-      }}
+      closeOnBackdropPress={!p.busy}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
-      onOpen={() => setTimeout(() => { if (!genie.closing()) focusSource?.(); }, 0)}
-      backdropStyle={{
-        ...dialogBackdrop(),
-        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
-      }}
+      onOpen={() => setTimeout(() => focusSource?.(), 0)}
+      backdropStyle={dialogBackdrop()}
       style={{
         position: "absolute",
         left: left(),
@@ -104,11 +89,10 @@ export function ManualImportForm(p: {
         height: height(),
       }}
     >
-      <GenieDialogSurface
-        genie={genie}
-        fallbackOrigin="center center"
-        fallbackScale={0.94}
-        fallbackOffsetY={10}
+      <OriginSpringSurface
+        origin="center center"
+        fromScale={0.95}
+        offsetY={8}
         style={{ flex: 1, minHeight: 0, ...dialogSurfaceStyle() }}
       >
       <DialogHeader
@@ -284,10 +268,10 @@ export function ManualImportForm(p: {
           disabled={p.busy || p.previewing}
           label={caption("导入")}
           style={{ height: 35, paddingHorizontal: 13 }}
-          onPress={p.submit}
+          onPress={() => p.submit((complete) => complete())}
         />
       </View>
-      </GenieDialogSurface>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

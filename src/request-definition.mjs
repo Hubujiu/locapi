@@ -4,6 +4,7 @@ import {
   validateSystemHeaders,
 } from "./shared/global-parameters.js";
 import { validateProjectWaits } from "./shared/project-operations.js";
+import { checkedOperationLayout } from "./shared/operation-layout.js";
 import { validateGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
 import { validateCookieObjectRequest } from "./openapi-cookie-objects.mjs";
 import { validateHeaderObjectRequest } from "./openapi-header-objects.mjs";
@@ -225,7 +226,11 @@ export function normalizeRequest(r = {}) {
     assertions: r.assertions || [],
     extract: r.extract || [],
     before: r.before || [],
+    ...checkedOperationLayout(r.operationLayout),
     scriptDialect: normalizeScriptDialect(r.scriptDialect),
+    ...(r.useApipostScriptURL === true && r.scriptURLMode === undefined
+      ? { useApipostScriptURL: true }
+      : {}),
     ...(urlMode === "sdk"
       ? {
           scriptURLMode: "sdk",

@@ -1,4 +1,4 @@
-import { codeFontFamily } from "./typography";
+import { codeFontFamily, uiFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, computed, signal, View, windowSize, type ViewRef } from "nsh";
 import { reduceAppMotion } from "./Motion";
@@ -905,6 +905,7 @@ export function CookieLibrary(p: {
                           borderRadius: cornerRadius,
                           borderColor: colors().edge,
                           color: colors().text,
+                          fontFamily: uiFontFamily,
                           fontSize: points(13),
                         }}
                       />
@@ -974,7 +975,7 @@ export function CookieLibrary(p: {
       form
       action="完成"
       close={p.close}
-      submit={p.close}
+      submit="close"
       locked={!!working() && working() !== "read"}
     >
       {content()}

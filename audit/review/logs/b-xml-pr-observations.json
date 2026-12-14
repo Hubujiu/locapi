@@ -1,9 +1,0 @@
-{
-  "pr": 264,
-  "head": "5af6ca3a6be81cbd1310f976ecc01fec1e5de670",
-  "observations": [
-    "[第三轮 run 44116790576](https://github.com/Hubujiu/local-api-workbench/actions/runs/44116790576) 最终 **44 success / 3 failure / 0 cancelled / 0 skipped（47 jobs）**。head 为 `84cf3d0a72df590ab1762e4eae7f71a54bdd7a52`，实际 checkout `16ac8bd2ad0bad757dbc2852d2f5d9e7df56995f`，tree 均为 `eeac2be2009a3b310c8fdded99250d49f8d6536e`。此前失败的 XML/SQLite/timer 用例与六项新计费回归在该轮三平台均通过，但出现两处新的真实预算失败，required 正确拒绝。",
-    "- 相同七次完整检查的九个交替预热后样本中位数约 **27.20ms → 11.76ms**；保留全部原始样本及冷启动边界，不把这当作 CI 实时性保证。",
-    "- **30 个实际 tracked QuickJS 语义场景，原版/新版 A/B 60/60** 符合预期、getter/setter 零调用；十个相关 XML/HTTP/SDK/CLI/预算文件 **94/94 通过，零跳过**。没有增加 core 文件或改变分片数量。"
-  ]
-}

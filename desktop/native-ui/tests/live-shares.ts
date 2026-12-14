@@ -65,12 +65,9 @@ export async function exerciseDocumentShares(app: App) {
   expect(app.shows("id:share-new")).toBe(false);
   await app.press("text:取消");
   await app.waitFor("id:share-new");
-  await app.press("label:预览项目文档");
-  await app.waitFor("id:share-preview-heading");
-  await app.waitFor("text:Native A");
-  await app.waitFor("text:响应定义");
-  await app.press("text:返回分享");
-  await app.waitFor("id:share-new");
+  expect(app.shows("label:预览项目文档")).toBe(false);
+  expect(app.shows("label:导出文档")).toBe(false);
+  await app.hover("label:选择 原生受限文档");
   await app.press("label:删除 原生受限文档");
   await chooseConfirmAction(app, "cancel");
   expect(app.shows("label:编辑 原生受限文档")).toBe(true);

@@ -8,10 +8,66 @@ import {
   untracked,
 } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
-import { Button, Choice, Field, Label, caption, colors } from "./controls";
+import { RadioOption, RadioOptionGroup } from "./primitives";
+import { Button, Field, Label, caption, colors, row } from "./controls";
 import { SettingRow, Toggle } from "./SettingRow";
 import type { RecordData, Workspace } from "./workspace";
 
+const environmentLabel =
+  "优先使用 HTTP_PROXY、HTTPS_PROXY、NO_PROXY 系统环境变量";
+const actionStyle = { minWidth: 66, height: 32 };
+function PasswordField(p: {
+  label: string;
+  value: string;
+  placeholder?: string;
+  change: (value: string) => void;
+  disabled: boolean;
+  height: number;
+}) {
+  const visible = signal(false);
+  return (
+    <View style={{ justifyContent: "center", width: "100%" }}>
+      <Field
+        label={caption(p.label)}
+        secret={!visible()}
+        disabled={p.disabled}
+        value={p.value}
+        placeholder={p.placeholder}
+        style={{ width: "100%", height: p.height, paddingRight: 36 }}
+        change={p.change}
+      />
+      <Button
+        title={caption("显示或隐藏密码")}
+        icon={visible() ? "preview" : "hide"}
+        size={15}
+        disabled={p.disabled}
+        pressed={visible()}
+        hitSlop={0}
+        style={{
+          position: "absolute",
+          right: 3,
+          top: (p.height - 26) / 2,
+          width: 30,
+          height: 26,
+          paddingHorizontal: 0,
+          backgroundColor: "transparent",
+        }}
+        onPress={() => visible.set(!visible())}
+      />
+    </View>
+  );
+}
+function draftFor(saved: RecordData, mode = saved.mode) {
+  if (mode === "custom") return { ...saved, mode };
+  return {
+    mode,
+    auth: false,
+    user: "",
+    ...saved.system,
+    preferEnvironment:
+      mode === "environment" || !!saved.system?.preferEnvironment,
+  };
+}
 const route = "/workbench/network";
 const pendingWrites = new WeakMap<Workspace, Promise<unknown>>();
 const material = {
@@ -19,7 +75,12 @@ const material = {
   key: "证书配对私钥（.key/.pem）",
   pfx: "证书链（.pfx/.p12）",
 };
-export function NetworkSettings(p: { w: Workspace; page: string }) {
+export function NetworkSettings(p: {
+  w: Workspace;
+  page: string;
+  height: number;
+  bindReset: (reset?: () => void) => void;
+}) {
   const state = signal<RecordData | null>(null),
     proxy = signal<RecordData>({}),
     client = signal<RecordData | null>(null);
@@ -30,6 +91,7 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
     ticket = 0;
   cleanup(() => {
     active = false;
+    p.bindReset();
   });
   function note(v: string, error = false) {
     if (active) {
@@ -46,7 +108,7 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
     )
       throw Error("网络配置回执无效");
     state.set(value);
-    proxy.set({ ...value.proxy });
+    proxy.set(draftFor(value.proxy));
   }
   async function load() {
     try {
@@ -64,7 +126,7 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
     client.set(null);
     note("");
     const v = untracked(state);
-    if (v) proxy.set({ ...v.proxy });
+    if (v) proxy.set(draftFor(v.proxy));
   });
   async function update(input: RecordData) {
     if (!state() || busy() || !active) return;
@@ -84,7 +146,7 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
       adopt(next);
       if (same) {
         client.set(null);
-        note("已保存");
+        note("");
       }
     } catch (e) {
       if (seq === ticket) note((e as Error).message, true);
@@ -94,8 +156,10 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
   }
   function changeProxy(part: RecordData) {
     const next = { ...proxy(), ...part };
-    if (["mode", "auth", "user", "host", "port"].some((k) => k in part))
+    if (["mode", "auth", "user", "host", "port"].some((k) => k in part)) {
       delete next.password;
+      next.hasPassword = false;
+    }
     proxy.set(next);
     note("");
   }
@@ -106,16 +170,26 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
       action: "proxy",
       mode,
       ...(mode === "custom" && {
-        host: host.trim(),
-        port: String(port).trim(),
+        host: (host || "").trim(),
+        port: String(port || "").trim(),
         http,
         https,
-        auth,
-        user,
+      }),
+      ...(mode === "system" && {
+        preferEnvironment: !!draft.preferEnvironment,
+      }),
+      ...(mode !== "off" && {
+        auth: !!auth,
+        user: user || "",
         ...(draft.password !== undefined && { password: draft.password }),
       }),
     });
   }
+  const back = () => {
+    ticket++;
+    client.set(null);
+    note("");
+  };
   const editClient = (item?: RecordData) => {
     ticket++;
     note("");
@@ -156,15 +230,30 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
       if (seq === ticket) note((e as Error).message, true);
     }
   }
-  async function confirm(action: "reset" | "deleteClient", item?: RecordData) {
+  p.bindReset(() => {
+    if (state() && !busy())
+      void confirm(p.page === "proxy" ? "resetProxy" : "resetCertificates");
+  });
+  async function confirm(
+    action: "resetProxy" | "resetCertificates" | "deleteClient",
+    item?: RecordData,
+  ) {
     const prior = state(),
       seq = ticket,
-      name = action === "reset" ? "重置代理和证书" : "删除客户端证书";
+      name = item
+        ? "删除客户端证书"
+        : action === "resetProxy"
+          ? "重置代理"
+          : "重置证书";
     const answer = await confirmDialog.show({
       title: caption(name),
       description: item
         ? item.host + ":" + item.port
-        : caption("重置代理和证书"),
+        : caption(
+            action === "resetProxy"
+              ? "将清除保存的代理配置和密码。"
+              : "将清除 CA 证书和所有客户端证书。",
+          ),
       actions: [
         { id: "cancel", label: caption("取消"), role: "cancel" },
         { id: "ok", label: caption("确定"), role: "destructive" },
@@ -173,14 +262,13 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
     if (active && seq === ticket && prior === state() && answer.action === "ok")
       await update({ action, ...(item && { id: item.id }) });
   }
-  function proxyField(key: string, label: string, secret = false) {
+  function proxyField(key: string, label: string) {
     return (
-      <SettingRow label={label}>
+      <SettingRow label={label} minHeight={60}>
         <Field
           label={caption(label)}
-          secret={secret}
-          placeholder={secret && proxy().hasPassword ? caption("已保存") : ""}
-          style={{ width: 150 }}
+          disabled={busy()}
+          style={{ width: 280, maxWidth: "100%" }}
           value={String(proxy()[key] ?? "")}
           change={(v) => changeProxy({ [key]: v })}
         />
@@ -200,28 +288,47 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
             <If when={p.page === "proxy"}>
               {() => (
                 <View>
-                  <SettingRow label="代理模式">
-                    <Choice
-                      label={caption("代理模式")}
-                      value={proxy().mode}
-                      options={[
-                        ...(platform.os === "windows" ||
-                        proxy().mode === "system"
-                          ? [["system", "使用系统代理"]]
-                          : []),
-                        ["environment", "使用环境变量代理"],
-                        ["off", "不使用代理"],
-                        ["custom", "自定义"],
-                      ].map(([value, label]) => ({
-                        value,
-                        label: caption(label),
-                      }))}
-                      change={(mode) => {
-                        changeProxy({ mode });
-                        if (mode !== "custom") saveProxy();
-                      }}
-                    />
-                  </SettingRow>
+                  <View style={{ gap: 14, paddingTop: 8 }}>
+                    <Label>{caption("代理模式")}</Label>
+                    <RadioOptionGroup
+                      label="代理模式"
+                      axis="horizontal"
+                      style={{ gap: 16 }}
+                    >
+                      <Each
+                        of={[
+                          ["system", "使用系统代理"],
+                          ["off", "不使用代理"],
+                          ["custom", "自定义"],
+                        ]}
+                      >
+                        {(entry) => (
+                          <RadioOption
+                            label={entry()[1]}
+                            id={"proxy-" + entry()[0]}
+                            style={{ paddingHorizontal: 0 }}
+                            checked={
+                              proxy().mode === entry()[0] ||
+                              (entry()[0] === "system" &&
+                                proxy().mode === "environment")
+                            }
+                            disabled={
+                              busy() ||
+                              (entry()[0] === "system" &&
+                                platform.os !== "windows")
+                            }
+                            onSelect={() => {
+                              const mode = entry()[0];
+                              proxy.set(draftFor(state()!.proxy, mode));
+                              note("");
+                              if (mode !== "custom")
+                                void update({ action: "proxy", mode });
+                            }}
+                          />
+                        )}
+                      </Each>
+                    </RadioOptionGroup>
+                  </View>
                   <If when={proxy().mode === "custom"}>
                     {() => (
                       <View>
@@ -230,6 +337,7 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
                             <SettingRow label={v().toUpperCase()}>
                               <Toggle
                                 label={v().toUpperCase()}
+                                disabled={busy()}
                                 checked={proxy()[v()]}
                                 change={(on) => changeProxy({ [v()]: on })}
                               />
@@ -238,28 +346,124 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
                         </Each>
                         {proxyField("host", "代理服务器")}
                         {proxyField("port", "端口")}
-                        <SettingRow label="身份验证">
+                      </View>
+                    )}
+                  </If>
+                  <If
+                    when={
+                      proxy().mode === "system" ||
+                      proxy().mode === "environment"
+                    }
+                  >
+                    {() => (
+                      <SettingRow label={environmentLabel} minHeight={55}>
+                        <Toggle
+                          id="proxy-env"
+                          style={{ width: 34 }}
+                          label={environmentLabel}
+                          checked={!!proxy().preferEnvironment}
+                          disabled={busy()}
+                          change={(preferEnvironment) => {
+                            proxy.set({
+                              ...proxy(),
+                              mode: "system",
+                              preferEnvironment,
+                            });
+                            if (!proxy().auth)
+                              void update({
+                                action: "proxy",
+                                mode: "system",
+                                preferEnvironment,
+                              });
+                          }}
+                        />
+                      </SettingRow>
+                    )}
+                  </If>
+                  <If when={proxy().mode !== "off"}>
+                    {() => (
+                      <View>
+                        <SettingRow
+                          label="身份验证"
+                          minHeight={60}
+                          borderBottom={!proxy().auth}
+                        >
                           <Toggle
+                            id="proxy-auth"
+                            style={{ width: 34 }}
                             label="身份验证"
-                            checked={proxy().auth}
-                            change={(auth) => changeProxy({ auth })}
+                            checked={!!proxy().auth}
+                            disabled={busy()}
+                            change={(auth) => {
+                              changeProxy({ auth });
+                              if (auth && proxy().mode === "environment")
+                                proxy.set({ ...proxy(), mode: "system" });
+                              if (!auth && proxy().mode !== "custom")
+                                saveProxy();
+                            }}
                           />
                         </SettingRow>
                         <If when={proxy().auth}>
                           {() => (
-                            <View>
-                              {proxyField("user", "用户名")}
-                              {proxyField("password", "密码", true)}
+                            <View style={{ gap: 14 }}>
+                              <View style={{ ...row, gap: 10 }}>
+                                <Label style={{ width: "22%" }} wrap>
+                                  {caption("用户名")}
+                                </Label>
+                                <Field
+                                  id="proxy-user"
+                                  label={caption("用户名")}
+                                  disabled={busy()}
+                                  style={{ flex: 1, height: 34 }}
+                                  value={proxy().user || ""}
+                                  change={(user) => changeProxy({ user })}
+                                />
+                              </View>
+                              <View style={{ ...row, gap: 10 }}>
+                                <Label style={{ width: "22%" }} wrap>
+                                  {caption("密码")}
+                                </Label>
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                  <PasswordField
+                                    label="密码"
+                                    height={34}
+                                    disabled={busy()}
+                                    placeholder={
+                                      proxy().hasPassword ? "••••••••" : ""
+                                    }
+                                    value={proxy().password || ""}
+                                    change={(password) =>
+                                      changeProxy({ password })
+                                    }
+                                  />
+                                </View>
+                              </View>
                             </View>
                           )}
                         </If>
-                        <Button
-                          label={caption("保存代理设置")}
-                          primary
-                          disabled={busy()}
-                          onPress={saveProxy}
-                          style={{ alignSelf: "flex-end", marginTop: 10 }}
-                        />
+                        <If when={proxy().mode === "custom" || proxy().auth}>
+                          {() => (
+                            <View
+                              style={{
+                                paddingVertical: 20,
+                                borderBottomWidth: 1,
+                                borderColor: colors().line,
+                              }}
+                            >
+                              <Button
+                                id="proxy-save"
+                                label={caption("保存")}
+                                primary
+                                disabled={busy()}
+                                onPress={saveProxy}
+                                style={{
+                                  ...actionStyle,
+                                  alignSelf: "flex-end",
+                                }}
+                              />
+                            </View>
+                          )}
+                        </If>
                       </View>
                     )}
                   </If>
@@ -272,7 +476,7 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
                   when={client()}
                   else={
                     <View>
-                      <SettingRow label="CA 证书">
+                      <SettingRow minHeight={60} label="CA 证书">
                         <Toggle
                           label="CA 证书"
                           checked={state()?.ca.enabled}
@@ -287,6 +491,12 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
                           <SettingRow label="CA 文件（PEM）">
                             <Button
                               outline
+                              icon="settings-upload"
+                              style={{
+                                minWidth: 112,
+                                maxWidth: "100%",
+                                height: 32,
+                              }}
                               label={state()?.ca.name || caption("上传文件")}
                               disabled={busy()}
                               onPress={() => void pick("ca")}
@@ -294,10 +504,16 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
                           </SettingRow>
                         )}
                       </If>
-                      <SettingRow label="客户端证书">
+                      <SettingRow
+                        minHeight={92}
+                        label="客户端证书"
+                        borderBottom={false}
+                        description="按域名添加和管理 SSL 证书，每个域名只能添加一个证书。"
+                      >
                         <Button
                           outline
                           label={caption("添加证书")}
+                          style={{ minWidth: 90 }}
                           disabled={busy()}
                           onPress={() => editClient()}
                         />
@@ -326,45 +542,84 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
                   }
                 >
                   {() => (
-                    <View>
+                    <View style={{ minHeight: p.height }}>
                       <Button
                         label={caption("返回客户端证书")}
-                        outline
-                        style={{ alignSelf: "flex-start" }}
-                        onPress={() => {
-                          ticket++;
-                          client.set(null);
+                        icon="settings-back"
+                        style={{
+                          alignSelf: "flex-start",
+                          height: 69,
+                          paddingHorizontal: 0,
+                          gap: 10,
                         }}
+                        onPress={back}
                       />
-                      <Each
-                        of={[
-                          ["host", "证书域名"],
-                          ["port", "证书端口"],
-                        ]}
-                      >
-                        {(f) => (
-                          <SettingRow label={f()[1]}>
-                            <If
-                              when={client()?.id}
-                              else={
-                                <Field
-                                  label={caption(f()[1])}
-                                  value={client()?.[f()[0]] || ""}
-                                  style={{ width: 150 }}
-                                  change={(v) => changeClient({ [f()[0]]: v })}
-                                />
-                              }
+                      <SettingRow label="域名/HOST" minHeight={60}>
+                        <View
+                          style={{
+                            ...row,
+                            width: 298,
+                            maxWidth: "100%",
+                            gap: 12,
+                          }}
+                        >
+                          <View
+                            style={{
+                              ...row,
+                              flex: 1,
+                              minWidth: 0,
+                              height: 34,
+                              borderWidth: 1,
+                              borderRadius: 4,
+                              borderColor: colors().edge,
+                              overflow: "hidden",
+                            }}
+                          >
+                            <View
+                              style={{
+                                height: "100%",
+                                justifyContent: "center",
+                                paddingHorizontal: 11,
+                                borderRightWidth: 1,
+                                borderColor: colors().edge,
+                                backgroundColor: colors().subtle,
+                              }}
                             >
-                              {() => <Label>{client()?.[f()[0]]}</Label>}
-                            </If>
-                          </SettingRow>
-                        )}
-                      </Each>
+                              <Label color={colors().secondary}>https://</Label>
+                            </View>
+                            <Field
+                              id="client-host"
+                              label={caption("证书域名")}
+                              readonly={!!client()?.id}
+                              placeholder="example.com"
+                              value={client()?.host || ""}
+                              style={{ flex: 1, height: 32, borderWidth: 0 }}
+                              change={(host) => changeClient({ host })}
+                            />
+                          </View>
+                          <Field
+                            id="client-port"
+                            label={caption("证书端口")}
+                            readonly={!!client()?.id}
+                            value={client()?.port || ""}
+                            placeholder="443"
+                            style={{ width: 66, height: 34 }}
+                            change={(port) => changeClient({ port })}
+                          />
+                        </View>
+                      </SettingRow>
                       <Each of={Object.entries(material)}>
                         {(entry) => (
-                          <SettingRow label={entry()[1]}>
+                          <SettingRow label={entry()[1]} minHeight={60}>
                             <Button
                               title={caption(entry()[1])}
+                              icon="settings-upload"
+                              style={{
+                                minWidth: 112,
+                                maxWidth: "100%",
+                                height: 32,
+                                gap: 8,
+                              }}
                               label={
                                 client()?.[entry()[0] + "Name"] ||
                                 caption("上传文件")
@@ -378,69 +633,73 @@ export function NetworkSettings(p: { w: Workspace; page: string }) {
                           </SettingRow>
                         )}
                       </Each>
-                      <SettingRow label="私钥密码">
-                        <Field
-                          label={caption("私钥密码")}
-                          secret
-                          value={client()?.passphrase || ""}
-                          style={{ width: 150 }}
-                          change={(passphrase) => changeClient({ passphrase })}
-                        />
-                      </SettingRow>
-                      <Button
-                        label={caption("保存证书")}
-                        primary
-                        disabled={
-                          busy() ||
-                          !client()?.host ||
-                          !(
-                            client()?.pfxName ||
-                            (client()?.certName && client()?.keyName)
-                          )
-                        }
-                        style={{ alignSelf: "flex-end", marginTop: 10 }}
-                        onPress={() => {
-                          const d = client()!;
-                          const input: RecordData = {
-                            action: "client",
-                            host: d.host.trim(),
-                            port: d.port || "443",
-                            ...(d.id && { id: d.id }),
-                            ...((!d.id || d.passphrase) && {
-                              passphrase: d.passphrase || "",
-                            }),
-                          };
-                          for (const k of Object.keys(material))
-                            if (d[k] !== undefined) {
-                              input[k] = d[k];
-                              if (d[k]) input[k + "Name"] = d[k + "Name"];
+                      <SettingRow label="私钥密码" minHeight={60}>
+                        <View style={{ width: 280, maxWidth: "100%" }}>
+                          <PasswordField
+                            label="私钥密码"
+                            height={34}
+                            disabled={busy()}
+                            placeholder={caption("请输入私钥密码")}
+                            value={client()?.passphrase || ""}
+                            change={(passphrase) =>
+                              changeClient({ passphrase })
                             }
-                          void update(input);
+                          />
+                        </View>
+                      </SettingRow>
+                      <View
+                        style={{
+                          ...row,
+                          flexGrow: 1,
+                          alignItems: "flex-end",
+                          justifyContent: "flex-end",
+                          gap: 12,
+                          paddingTop: 20,
                         }}
-                      />
+                      >
+                        <Button
+                          id="client-back"
+                          outline
+                          label={caption("返回")}
+                          style={actionStyle}
+                          onPress={back}
+                        />
+                        <Button
+                          id="client-submit"
+                          label={caption(client()?.id ? "保存" : "添加")}
+                          primary
+                          disabled={
+                            busy() ||
+                            !client()?.host ||
+                            !(
+                              client()?.pfxName ||
+                              (client()?.certName && client()?.keyName)
+                            )
+                          }
+                          style={actionStyle}
+                          onPress={() => {
+                            const d = client()!;
+                            const input: RecordData = {
+                              action: "client",
+                              host: d.host.trim(),
+                              port: d.port || "443",
+                              ...(d.id && { id: d.id }),
+                              ...((!d.id || d.passphrase) && {
+                                passphrase: d.passphrase || "",
+                              }),
+                            };
+                            for (const k of Object.keys(material))
+                              if (d[k] !== undefined) {
+                                input[k] = d[k];
+                                if (d[k]) input[k + "Name"] = d[k + "Name"];
+                              }
+                            void update(input);
+                          }}
+                        />
+                      </View>
                     </View>
                   )}
                 </If>
-              )}
-            </If>
-            <If when={!client()}>
-              {() => (
-                <Button
-                  outline
-                  label={caption("重置代理和证书")}
-                  disabled={
-                    busy() ||
-                    !(
-                      state()?.proxy.mode !== "off" ||
-                      state()?.proxy.host ||
-                      state()?.ca.name ||
-                      state()?.ca.enabled ||
-                      state()?.clients.length
-                    )
-                  }
-                  onPress={() => void confirm("reset")}
-                  style={{ alignSelf: "flex-start", marginTop: 20 }}
-                />
               )}
             </If>
           </View>

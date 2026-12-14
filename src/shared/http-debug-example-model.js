@@ -1,5 +1,6 @@
 import { copyProjectData } from "./project-data-copy.js";
 import { validateMockResponse } from "./response-example.js";
+import { jsonExampleContent } from "./response-example-json.js";
 import { isJsonResponseType, isResponseMediaType } from "./response-media.js";
 
 const encoder = new TextEncoder();
@@ -102,8 +103,10 @@ export function captureAfterSendExample(request, choice, result) {
       };
   validateMockResponse(next, { allowInformational: true });
   budget(request, next, row);
-  if (row) row.body = result.body;
-  else request.examples.push(next);
+  if (row) {
+    row.body = result.body;
+    delete row.bodyJsonc;
+  } else request.examples.push(next);
   return true;
 }
 
@@ -184,7 +187,7 @@ export function editableDebugExample(request, row) {
     !ordinaryExampleDraft(request) ||
     !row ||
     Object.keys(row).some(
-      (key) => !["name", "status", "body", "headers", "delayMs"].includes(key),
+      (key) => !["name", "status", "body", "bodyJsonc", "headers", "delayMs"].includes(key),
     ) ||
     typeof row.body !== "string" ||
     encoder.encode(row.body).length > editableLimit ||
@@ -214,13 +217,8 @@ export function validateDebugExampleBody(request, row, body) {
     throw Error("行内编辑正文最多256KiB；请在 Mock 页编辑更大的示例");
   const next = { ...row, body };
   validateMockResponse(next, { allowInformational: true });
-  if (editableMedia(row) === "json")
-    try {
-      JSON.parse(body);
-    } catch {
-      throw Error("JSON 响应示例正文无效");
-    }
   budget(request, next, row);
+  return editableMedia(row) === "json" ? jsonExampleContent(body) : { body };
 }
 
 export function prepareDebugExampleMetadata(request, row, name, rawStatus) {
@@ -280,6 +278,7 @@ export function createDebugExampleDrafts() {
               confirmed.name !== example.name ||
               confirmed.status !== example.status ||
               confirmed.body !== example.body ||
+              confirmed.bodyJsonc !== example.bodyJsonc ||
               confirmed.headers?.["content-type"] !==
                 example.headers["content-type"]
             )
@@ -338,8 +337,9 @@ export function createDebugExampleDrafts() {
       ),
     edit(request, row, body) {
       try {
-        validateDebugExampleBody(request, row, body);
-        row.body = body;
+        const content = validateDebugExampleBody(request, row, body);
+        delete row.bodyJsonc;
+        Object.assign(row, content);
         invalid.delete(row);
       } catch (error) {
         invalid.set(row, { body, message: error.message });

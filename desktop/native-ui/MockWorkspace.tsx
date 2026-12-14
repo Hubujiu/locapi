@@ -1,8 +1,8 @@
+import { createRowDragMotion, rowPanActivation } from "./row-drag";
 import { SettingRow } from "./SettingRow";
 import {
   cleanup,
   Clipboard,
-  createAnimatedValue,
   Scroll,
   signal,
   View,
@@ -52,7 +52,7 @@ const tabs = [
   { key: "structure", label: "数据结构", id: "mock-tab-structure" },
   { key: "settings", label: "设置", id: "mock-tab-settings" },
 ];
-const projectDefaults = {
+export const projectDefaults = {
   engine: "mockjs",
   includeId: true,
   priority: "schema",
@@ -97,13 +97,13 @@ function ProjectMockSettings(p: {
   function set(patch: RecordData) {
     form.set({ ...form(), ...patch });
   }
-  async function save() {
+  async function save(dismiss: () => void) {
     if (busy()) return;
     busy.set(true);
     error.set("");
     try {
       await p.saved(form());
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -190,7 +190,7 @@ function ResponseChoice(p: {
       <Label>{caption("返回期望")}</Label>
       <Choice
         id={"mock-expectation-" + p.id}
-        label="返回期望"
+        customNames label="返回期望"
         value={mockResponseKey(p.value)}
         options={options()}
         style={{ ...mockBorder(), flex: 1, maxWidth: 315, height: 33 }}
@@ -269,7 +269,7 @@ export function MockWorkspace(p: { w: Workspace }) {
   const headers = new Map<string, ViewRef>();
   const dragging = signal("");
   const shifted = signal({ from: -1, to: -1, height: 0 });
-  const canDrag = () => rules().length > 1 && !locked();
+  const canDrag = () => !locked();
   let fallback: Bounds | undefined;
   let scrollY = 0;
   function moveBranch(id: string, to: number) {
@@ -447,7 +447,6 @@ export function MockWorkspace(p: { w: Workspace }) {
                 }),
           });
         }
-        responseEditor.set(undefined);
       },
     });
   }
@@ -583,7 +582,8 @@ export function MockWorkspace(p: { w: Workspace }) {
                   const open = signal(true),
                     hovered = signal(false),
                     naming = signal(false);
-                  const offset = createAnimatedValue(0);
+                  const motion = createRowDragMotion();
+                  const offset = motion.pan.y;
                   let sequence = 0;
                   let frame = 0;
                   let startScroll = 0;
@@ -651,6 +651,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                       style={{
                         ...card(),
                         transform: [
+                          { translateX: motion.pan.x },
                           {
                             translateY:
                               dragging() === id ? offset : displacement(),
@@ -677,14 +678,10 @@ export function MockWorkspace(p: { w: Workspace }) {
                         <View
                           testID={"mock-drag-" + id}
                           accessibilityLabel={caption("拖动排序条件分支")}
-                          tooltip={caption(
-                            canDrag()
-                              ? "拖动排序条件分支"
-                              : "至少需要两个条件分支才能排序",
-                          )}
+                          tooltip={canDrag() ? caption("拖动排序条件分支") : undefined}
                           accessibilityState={{ disabled: !canDrag() }}
-                          pan={canDrag() ? { y: offset } : undefined}
-                          panActivation={{ activeOffsetY: 4, failOffsetX: 18 }}
+                          pan={canDrag() ? motion.pan : undefined}
+                          panActivation={rowPanActivation}
                           onPanStart={() => {
                             startScroll = scrollY;
                             dragging.set(id);
@@ -697,6 +694,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                               ? -1
                               : dropTarget(e.translation.y);
                             shifted.set({ from: -1, to: -1, height: 0 });
+                            void motion.resetX(target < 0 || target === index());
                             if (target >= 0 && target !== index()) {
                               offset.set(0);
                               dragging.set("");

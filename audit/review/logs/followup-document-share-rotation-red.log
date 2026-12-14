@@ -1,7 +1,0 @@
-Negative control: credential fingerprint removed from the cookie signature input.
-not ok 2 - password protected documentation grants access only to the selected live share
-  location: 'D:\\Workspace\\local-api-workbench\\tests\\document-share.test.mjs:144:1'
-  operator: 'doesNotMatch'
-    TestContext.<anonymous> (file:///D:/Workspace/local-api-workbench/tests/document-share.test.mjs:310:10)
-# fail 1
-The visitor grant retained access after rotation and failed the new response-content assertion. Product source restored byte-for-byte.

@@ -111,6 +111,8 @@ export function FormDynamicPopover(p: {
   index: number;
   entry: RecordData;
   id?: string;
+  triggerLabel?: string;
+  applyLabel?: string;
   // The Apipost function template its parameter group takes; none where the runtime rejects them.
   template?: string;
   // Only a form row's value may hold several dynamic parts; any other row's is replaced whole.
@@ -614,7 +616,7 @@ export function FormDynamicPopover(p: {
             }}
           >
             <Button
-              label="替换"
+              label={p.applyLabel||"替换"}
               outline
               disabled={!canApply()}
               style={{ flex: 1, height: 28 }}
@@ -667,11 +669,12 @@ export function FormDynamicPopover(p: {
                 ? "编辑动态值 " + (p.entry.key || p.index + 1)
                 : "添加动态值"
             }
+            label={p.triggerLabel}
             icon="helper-mock"
             size={13}
             expanded={open()}
             color={p.entry.dynamic || open() ? colors().blue : colors().muted}
-            style={{ width: 23, height: 26, paddingHorizontal: 0 }}
+            style={{ width: p.triggerLabel?76:23, height: 26, paddingHorizontal: 0 }}
           />
         }
       >
@@ -821,7 +824,6 @@ export function FormDynamicPopover(p: {
             close={closeOverlay}
             add={(stage) => {
               stages.set([...stages(), stage]);
-              closeOverlay();
             }}
             manage={() => showOverlay("functions")}
           />

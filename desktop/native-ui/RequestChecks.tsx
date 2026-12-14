@@ -8,13 +8,13 @@ import { Button, Choice, Field, Label, Toggle, caption, colors, points, row } fr
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
-const scopes = [
+export const scopes = [
   ["runtime", "运行时"],
   ["local", "本请求"],
   ["environment", "环境（保存）"],
   ["global", "全局（保存）"],
 ].map(([value, label]) => ({ value, label }));
-const sources = [
+export const sources = [
   ["json", "Response JSON"],
   ["header", "Response Header"],
   ["cookie", "Response Cookie"],
@@ -60,7 +60,7 @@ function withOriginal(
     : choices;
 }
 
-function AdvancedChecks(p: {
+export function AdvancedChecks(p: {
   w: Workspace;
   group: CheckGroup;
   draft?: CheckDraft;
@@ -75,7 +75,7 @@ function AdvancedChecks(p: {
   const raw = signal(JSON.stringify(original, null, 2)),
     error = signal("");
   let field: any;
-  function apply() {
+  function apply(dismiss: () => void) {
     try {
       if (
         w.project()?.id !== owner ||
@@ -93,7 +93,7 @@ function AdvancedChecks(p: {
         throw Error("请填写规则对象数组");
       if (p.draft) validateProjectOperations({ [p.group]: rules });
       p.apply(rules);
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     }

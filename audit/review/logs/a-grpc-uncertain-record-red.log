@@ -1,6 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2339099 B in 314.9 ms)
-✗ tests\workbench.test.tsx › native unary late replies preserve newer input and distinguish uncertain history (9.1s)
-    gRPC fixture diagnostics withheld
-error 1 test: 0 passed, 1 failed (9.2s)
-
-The expected unknown-storage label was absent after a successful RPC with PROJECT_COMMIT_UNCERTAIN.

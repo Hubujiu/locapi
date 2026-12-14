@@ -7,7 +7,7 @@ import { RequestToolbar, requestModeWidth, type RequestPanel } from "./RequestTo
 import { RequestPanels } from "./RequestPanels";
 import { Button, Label, TooltipBubble, caption, colors, points, row } from "./controls";
 import type { Workspace } from "./workspace";
-import { HTTPRequestParameters, HTTPResponsePane, RequestEndpoint, RequestSplitButton, RequestButtonLabel } from "./HTTPRequestParts";
+import { HTTPRequestParameters, HTTPResponsePane, RequestEndpoint, RequestSplitButton, RequestButtonLabel, requestLabelStyle } from "./HTTPRequestParts";
 
 const paneDividerSize = 8;
 
@@ -113,13 +113,13 @@ export function RequestEditor(p: {
   const actionWidth = () =>
     (editorWidth() > 0 ? editorWidth() < 480 : windowSize().width < 630)
       ? Math.max(72, points(68))
-      : Math.max(94, points(94));
+      : Math.max(104, points(100));
   const w = p.w,
     r = () => w.current() || {};
   const requestNeedsSave = computed(() => w.requestUnsaved(w.selected()));
   const saveDescription = () =>
     caption(
-      w.saving() ? "正在保存项目" : requestNeedsSave() ? "未保存" : "已保存",
+      w.saving() ? "正在保存项目" : requestNeedsSave() ? "未保存" : "保存",
     );
   const panel = signal<{ kind: RequestPanel; id: string; opener?: any }>();
   function openPanel(kind: RequestPanel, opener?: any) {
@@ -143,7 +143,8 @@ export function RequestEditor(p: {
     }
   });
   const contentWidth = () => editorWidth() || p.width;
-  const compactToolbar = () => contentWidth() < requestModeWidth() + points(430) + 32;
+  const gutter = () => contentWidth() >= 720 ? 24 : 16;
+  const compactToolbar = () => contentWidth() < requestModeWidth() + points(456) + 48;
   const inlineToolbar = () => contentWidth() >= points(400);
   const toolbarHeight = () => compactToolbar() && !inlineToolbar() ? 80 : 56;
   const stackedURL = () => editorWidth() > 0 && editorWidth() < 360;
@@ -161,7 +162,7 @@ export function RequestEditor(p: {
     split()
       ? Math.min(240, Math.floor(sharedSize() * 0.36))
       : editingBody()
-        ? Math.min(points(172), Math.floor(sharedSize() * 0.49))
+        ? Math.min(points(180), Math.floor(sharedSize() * 0.54))
         : Math.min(112, Math.floor(sharedSize() * 0.33));
   const requestMax = () =>
     sharedSize() - Math.min(
@@ -181,7 +182,7 @@ export function RequestEditor(p: {
       if (windowSize().width < 1000) return clampRequest(sharedSize() * 0.44);
       const rawBody = editingBody() && ["json", "raw", "msgpack"].includes(r().bodyType);
       return clampRequest(
-        Math.max(185, Math.round(windowSize().height * 0.323)) + 43 + (rawBody ? 48 : 0),
+        Math.max(185, Math.round(windowSize().height * 0.323)) + 44 + (rawBody ? 52 : 0),
       );
     }
     return clampRequest(sharedSize() * share);
@@ -199,8 +200,8 @@ export function RequestEditor(p: {
     >
       <If when={!p.expanded}>
         {() => (
-          <View style={{ paddingHorizontal: 16 }}>
-            <View style={{ ...row, height: toolbarHeight(), minWidth: 0, gap: 6 }}>
+          <View style={{ paddingHorizontal: gutter() }}>
+            <View style={{ ...row, height: toolbarHeight(), minWidth: 0, gap: 8 }}>
               <RequestToolbar
                 w={w}
                 compact={compactToolbar()}
@@ -223,8 +224,8 @@ export function RequestEditor(p: {
                 <View
                   style={{
                     ...row,
-                    height: stackedURL() ? 86 : 40,
-                    gap: 6,
+                    height: stackedURL() ? 88 : 40,
+                    gap: 8,
                     flexDirection: stackedURL() ? "column" : "row",
                     alignItems: stackedURL() ? "flex-end" : "center",
                   }}
@@ -233,7 +234,7 @@ export function RequestEditor(p: {
                   <If
                     when={w.mode() === "设计"}
                     else={
-                      <View style={{ ...row, gap: 6 }}>
+                      <View style={{ ...row, gap: 8 }}>
                         <RequestSplitButton
                           id="send"
                           label={caption(w.running() ? "取消" : "发送")}
@@ -250,6 +251,10 @@ export function RequestEditor(p: {
                               label: caption("发送并保存响应"),
                               disabled: !!w.running(),
                               run: () => w.act(() => w.send({ saveExample: true })),
+                            },
+                            {
+                              label: caption("请求选项"),
+                              run: () => openPanel("options"),
                             },
                             {
                               label: caption("生成 cURL"),
@@ -286,10 +291,13 @@ export function RequestEditor(p: {
                     }
                   >
                     {() => (
-                      <View style={{ ...row, gap: 6 }}>
+                      <View style={{ ...row, gap: 8 }}>
+                        <Button id="request-options-open" title={caption("请求选项")}
+                          icon="field-settings" onPress={() => openPanel("options")} />
                         <Button
                           id="request-preview"
                           label={caption("预 览")}
+                          labelStyle={requestLabelStyle()}
                           outline
                           style={{ height: 40, minWidth: 65 }}
                           onPress={() => p.popup("design-preview")}
@@ -302,17 +310,11 @@ export function RequestEditor(p: {
                           style={{
                             height: 40,
                             minWidth: 65,
-                            gap: 5,
+                            gap: 4,
                             backgroundColor: colors().surface,
-                            backgroundImage: requestNeedsSave()
-                              ? colors().amberSurface
-                              : undefined,
                             borderColor: requestNeedsSave()
                               ? colors().amberEdge
                               : colors().edge,
-                            boxShadow: requestNeedsSave()
-                              ? colors().amberShadow
-                              : colors().chromeShadow,
                           }}
                           hoverStyle={
                             requestNeedsSave()
@@ -393,7 +395,7 @@ export function RequestEditor(p: {
             >
               <View
                 style={{
-                  paddingHorizontal: 16,
+                  paddingHorizontal: gutter(),
                   width: sizedRequest() && split() ? requestSize() : undefined,
                   height: sizedRequest() && !split() ? requestSize() : undefined,
                   flex: sizedRequest() ? undefined : 1,

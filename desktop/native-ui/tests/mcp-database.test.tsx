@@ -89,7 +89,7 @@ async function openSettings(f: ReturnType<typeof fixture>) {
   });
   await app.waitFor("id:welcome-mcp");
   await app.press("id:welcome-mcp");
-  await app.waitFor("text:本机 MCP 服务");
+  await app.waitFor("text:开启 MCP 服务");
   return app;
 }
 for (const missing of ["enabled", "write", "execute", "project"]) {
@@ -447,10 +447,10 @@ for (const provider of ["MySQL", "MongoDB"]) {
           ["POST " + lane + "/database-connections"]: { body: { id: "saved" } },
         },
       });
-      await app.waitFor("id:page-dictionary");
-      await app.press("id:page-dictionary");
-      await app.press("id:dictionary-welcome-database");
-      await app.press("text:配置连接");
+      await app.waitFor("id:page-settings");
+      await app.press("id:page-settings");
+      await app.press("id:settings-nav-more");
+      await app.press("text:数据库连接");
       await app.press("label:数据库类型");
       await app.press("text:" + provider);
       await app.clear("id:db-port");

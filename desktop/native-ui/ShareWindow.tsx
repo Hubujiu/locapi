@@ -7,8 +7,7 @@ import {
   type JSX,
   type ViewStyle,
 } from "nsh";
-import { reduceAppMotion } from "./Motion";
-import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog } from "nsh/base";
 import { confirmDialogOpen } from "./ConfirmDialog";
 import {
@@ -25,6 +24,7 @@ import {
 export function ShareWindow(p: {
   title: string;
   titleInContent?: boolean;
+  closeOnly?: boolean;
   height: number;
   width?: number;
   splitEditor?: boolean;
@@ -39,8 +39,12 @@ export function ShareWindow(p: {
   focus?: () => void;
   locked?: boolean;
   stacked?: boolean;
+  // Only the animation completion callback may unmount this window.
   close: () => void;
-  submit?: () => void;
+  requestClose?: (dismiss: () => void) => void;
+  bindDismiss?: (dismiss: () => void) => void;
+  bindSubmit?: (submit: () => void) => void;
+  submit?: "close" | ((dismiss: () => void) => void);
   submitDisabled?: boolean;
   danger?: boolean;
   action?: string;
@@ -53,27 +57,23 @@ export function ShareWindow(p: {
   const height = () => Math.min(p.height, windowSize().height - 24);
   const left = () => (windowSize().width - width()) / 2;
   const top = () => (windowSize().height - height()) / 2;
-  const genie = createDialogGenie({
-    frame: () => ({
-      left: left(),
-      top: top(),
-      width: width(),
-      height: height(),
-    }),
-  });
+  let live = true;
+  cleanup(() => { live = false; });
+  const dismiss = () => {
+    if (live) p.close();
+  };
   const close = () => {
-    if (p.locked || confirmDialogOpen()) return;
-    genie.dismiss(p.close);
+    if (!live || p.locked || confirmDialogOpen()) return;
+    if (p.requestClose) p.requestClose(dismiss);
+    else dismiss();
   };
   const submit = () => {
-    if (
-      !p.locked &&
-      !p.submitDisabled &&
-      !confirmDialogOpen() &&
-      !genie.closing()
-    )
-      p.submit?.();
+    if (!live || p.locked || p.submitDisabled || confirmDialogOpen()) return;
+    if (p.submit === "close") close();
+    else p.submit?.(dismiss);
   };
+  p.bindDismiss?.(dismiss);
+  p.bindSubmit?.(submit);
   cleanup(
     keymap.bind(
       {
@@ -92,30 +92,24 @@ export function ShareWindow(p: {
     <Dialog
       testID="share-window"
       accessibilityLabel={p.title}
-      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       onOpen={() => {
         focusTimer = setTimeout(
           () => {
-            if (!genie.closing()) p.focus ? p.focus() : closeButton?.focus();
+            if (live) p.focus ? p.focus() : closeButton?.focus();
           },
           p.focus && !reduceAppMotion() ? 55 : 0,
         );
       }}
       closeOnEscape={false}
-      closeOnBackdropPress={!genie.active() && !p.locked}
-      onCancel={() => {
-        if (genie.active() && !p.locked) close();
-      }}
+      closeOnBackdropPress={!p.locked}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
-      backdropStyle={{
-        ...dialogBackdrop({
-          blur: !!p.framed,
-          stacked: p.stacked,
-        }),
-        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
-      }}
+      backdropStyle={dialogBackdrop({
+        blur: !!p.framed,
+        stacked: p.stacked,
+      })}
       style={{
         position: "absolute",
         left: left(),
@@ -124,11 +118,11 @@ export function ShareWindow(p: {
         height: height(),
       }}
     >
-      <GenieDialogSurface
-        genie={genie}
-        fallbackOrigin="center center"
-        fallbackScale={0.94}
-        fallbackOffsetY={10}
+      <OriginSpringSurface
+        testID="share-window-frame"
+        origin="center center"
+        fromScale={0.95}
+        offsetY={8}
         style={{
           flex: 1,
           minHeight: 0,
@@ -192,7 +186,7 @@ export function ShareWindow(p: {
                 </View>
               )}
             </If>
-            <If when={p.titleInContent}>
+            <If when={p.titleInContent && !p.closeOnly}>
               {() => (
                 <Button
                   bind={(v) => (closeButton = v)}
@@ -228,7 +222,7 @@ export function ShareWindow(p: {
                       </View>
                     )}
                   </If>
-                  <If when={p.form}>
+                  <If when={p.form && !p.closeOnly}>
                     {() => (
                       <Button
                         label={p.cancelLabel ?? "取消"}
@@ -246,7 +240,8 @@ export function ShareWindow(p: {
                   <If when={!!p.secondaryAction}>{() => p.secondaryAction}</If>
                   <Button
                     id="share-confirm"
-                    primary={!p.danger}
+                    outline={p.closeOnly}
+                    primary={!p.danger&&!p.closeOnly}
                     danger={p.danger}
                     style={{
                       height: p.framed ? 35 : p.form ? 32 : 35,
@@ -262,7 +257,7 @@ export function ShareWindow(p: {
             </If>
           </View>
         </View>
-      </GenieDialogSurface>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

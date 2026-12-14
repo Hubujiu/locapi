@@ -20,9 +20,9 @@ import { workbenchText } from "./shared/workbench-language.js";
 
 const derive = promisify(scrypt);
 const readPolicy =
-  "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const gatePolicy =
-  "default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'";
+  "default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'";
 const escapeText = (text) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const escapeAttribute = (text) => escapeText(text).replaceAll('"', "&quot;");
@@ -281,6 +281,7 @@ export function createDocumentShareAccess(store) {
     return res.end(
       exportDocumentation(selectedShareProject(project, share), "html", {
         attributeKeys: share.attributes,
+        localReader: true,
         language,
       }),
     );

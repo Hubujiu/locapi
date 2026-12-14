@@ -9,7 +9,7 @@ import {
 import { Check, Field, Label, caption, colors } from "./controls";
 import { AuthScope } from "./AuthScope";
 import { UnderlineTabs } from "./UnderlineTabs";
-import { ScopedParameterGrid } from "./ScopedParameterGrid";
+import { ScopedRequestForm } from "./RequestForm";
 import type { RecordData, Workspace } from "./workspace";
 
 const titles = new Map<string, string>(
@@ -144,12 +144,15 @@ export function DirectoryParameters(p: {
             <Label color={colors().muted} style={{ marginTop: 4 }}>
               {caption("公共参数")}（{heading()}）
             </Label>
-            <ScopedParameterGrid
-              heading={heading()}
-              rows={records()}
-              disabled={disabled()}
-              change={updateRows}
-            />
+            <Each of={[JSON.stringify([p.path, p.active])]} key={(key) => key}>
+              {() => (
+                <ScopedRequestForm w={w} source={{
+                  kind: p.active, folder: true, prefix: "directory-param",
+                  heading: heading(), tableId: "directory-parameter-grid",
+                  rows: records(), write: updateRows,
+                }} />
+              )}
+            </Each>
           </View>
         )}
       </If>

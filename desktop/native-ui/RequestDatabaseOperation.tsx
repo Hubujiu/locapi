@@ -33,7 +33,7 @@ export function DatabaseOperationDialog(p: {
     path = signal(String(original?.path ?? "$.rows[0].value")),
     name = signal(String(original?.name ?? "dbResult")),
     error = signal("");
-  function apply() {
+  function apply(dismiss: () => void) {
     try {
       const rows: RecordData[] = source();
       if (
@@ -59,12 +59,28 @@ export function DatabaseOperationDialog(p: {
         p.index,
         p.connections,
       );
+      if (original?.outputs) {
+        Object.assign(replacement, {
+          ...original,
+          ...replacement,
+          outputs: [
+            {
+              ...original.outputs[0],
+              name: replacement.name,
+              path: replacement.path,
+            },
+            ...original.outputs.slice(1),
+          ],
+          engine: p.connections.find((v) => v.id === replacement.connectionId)
+            ?.type,
+        });
+      }
       const next = original
         ? rows.map((item, i) => (i === p.index ? replacement : item))
         : [...rows, replacement];
       if (p.draft) p.draft.change(next);
       else w.edit({ [p.phase]: next });
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     }
@@ -89,7 +105,7 @@ export function DatabaseOperationDialog(p: {
         <Label>会话连接</Label>
         <Choice
           id="operation-db-connection"
-          label="会话连接"
+          customNames label="会话连接"
           value={connection()}
           options={[
             ...(original && !initial
@@ -127,7 +143,7 @@ export function DatabaseOperationDialog(p: {
         <Field label="运行时变量名" value={name()} change={name.set} />
       </View>
       <Label color={colors().muted} wrap>
-        只读操作先于同阶段 JavaScript 执行。每阶段最多 5 项，累计 10
+        只读操作按列表顺序执行。每阶段最多 5 项，累计 10
         秒。绑定参数支持 {"{{变量}}"}。重启后需要重新选择会话连接。
       </Label>
       <If when={!!error()}>

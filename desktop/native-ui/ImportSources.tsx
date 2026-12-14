@@ -51,9 +51,7 @@ export function ImportSources(p: {
   const narrow = () => !p.settings && smallWindow();
   const gridWidth = signal(0);
   const columns = () =>
-    gridWidth()
-      ? Math.max(1, Math.min(4, Math.floor((gridWidth() + cardGap) / 154)))
-      : 4;
+    gridWidth() ? Math.max(1, Math.min(4, Math.floor((gridWidth() + cardGap) / 154))) : 4;
   const stacked = () => (p.settings ? columns() === 1 : smallWindow());
   const relaxed = () => (p.settings && stacked()) || narrow();
   const cardWidth = () => {
@@ -85,10 +83,11 @@ export function ImportSources(p: {
         style={{
           flexDirection: stacked() ? "column" : "row",
           flexWrap: stacked() ? "nowrap" : "wrap",
+          maxWidth: p.settings ? 760 : undefined,
           columnGap: cardGap,
-          rowGap: p.settings ? (stacked() ? 8 : 16) : narrow() ? 21 : 16,
-          marginTop: p.settings ? 14 : 24,
-          marginBottom: p.settings ? 16 : 21,
+          rowGap: p.settings ? (stacked() ? 8 : 20) : narrow() ? 21 : 16,
+          marginTop: p.settings ? 16 : 24,
+          marginBottom: p.settings ? 20 : 21,
         }}
       >
         <Each of={p.items} key={(v) => v.value}>
@@ -109,7 +108,7 @@ export function ImportSources(p: {
                 width: cardWidth(),
                 maxWidth: "100%",
                 minHeight: narrow() ? 92 : stacked() && p.settings ? 44 : 52,
-                paddingHorizontal: relaxed() ? 12 : 9,
+                paddingHorizontal: p.settings && cardWidth() === 178 ? 16 : relaxed() ? 12 : 9,
                 paddingVertical: relaxed() ? 6 : 5,
                 flexDirection: narrow() ? "column" : "row",
                 alignItems: narrow() ? "flex-start" : "center",
@@ -117,10 +116,10 @@ export function ImportSources(p: {
                 gap: narrow() ? 0 : relaxed() ? 8 : 6,
                 borderWidth: 1,
                 borderRadius: cornerRadius + 4,
-                backgroundColor: p.mode === item().value ? colors().tableHover : colors().surface,
-                boxShadow: p.mode === item().value ? colors().focusGlow : undefined,
-                borderColor:
-                  p.mode === item().value ? colors().blue : colors().line,
+                backgroundColor:
+                  !p.settings && p.mode === item().value ? colors().tableHover : colors().surface,
+                boxShadow: !p.settings && p.mode === item().value ? colors().focusGlow : undefined,
+                borderColor: p.mode === item().value ? colors().blue : colors().line,
                 cursor: "pointer",
                 transitionProperty: reduceAppMotion() ? "none" : "background-color, border-color",
                 transitionDuration: reduceAppMotion() ? 0 : 110,
@@ -147,7 +146,11 @@ export function ImportSources(p: {
                 {() => (
                   <Image
                     src={sourceIcon(item().value)!}
-                    style={{ width: 22, height: 22, flexShrink: 0 }}
+                    style={{
+                      width: p.settings ? 20 : 22,
+                      height: p.settings ? 20 : 22,
+                      flexShrink: 0,
+                    }}
                   />
                 )}
               </If>
@@ -254,12 +257,28 @@ export function ImportChooser(p: {
         setTimeout(() => picker?.focus(), 0);
       }}
     >
-      <Glyph
-        name={p.directory ? "import-directory" : "upload-body"}
-        variant="solid-tint"
-        size={28}
-        color={colors().blue}
-      />
+      <View
+        style={
+          p.settings
+            ? {
+                width: 46,
+                height: 46,
+                borderRadius: 12,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors().soft,
+                marginBottom: 10,
+              }
+            : {}
+        }
+      >
+        <Glyph
+          name={p.directory ? "import-directory" : "upload-body"}
+          variant="solid-tint"
+          size={p.settings ? 20 : 28}
+          color={p.settings ? colors().secondary : colors().blue}
+        />
+      </View>
       <View
         style={{
           flexDirection: p.settings ? "column" : "row",
@@ -269,27 +288,17 @@ export function ImportChooser(p: {
           gap: p.settings ? 9 : 4,
         }}
       >
-        <Label bold>{caption(p.label)}</Label>
+        <Label bold={!p.settings}>{caption(p.label)}</Label>
         <If when={p.filename || p.directory || !p.help}>
           {() => (
-            <Label
-              id="manual-import-filename"
-              wrap
-              size={12}
-              color={colors().muted}
-            >
+            <Label id="manual-import-filename" wrap size={12} color={colors().muted}>
               {p.filename || caption(p.directory ? "未选择目录" : "未选择文件")}
             </Label>
           )}
         </If>
         <If when={!!p.help}>
           {() => (
-            <Label
-              wrap
-              size={12}
-              color={colors().muted}
-              style={{ textAlign: "center" }}
-            >
+            <Label wrap size={12} color={colors().muted} style={{ textAlign: "center" }}>
               {caption(p.help!)}
             </Label>
           )}

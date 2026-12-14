@@ -16,16 +16,16 @@ import { assertStoredGraphQLNamedQueries } from "./shared/graphql-named-queries.
 import { validateCookieObjectRequest } from "./openapi-cookie-objects.mjs";
 import { validateHeaderObjectRequest } from "./openapi-header-objects.mjs";
 import { isDeepStrictEqual } from "node:util";
+import { randomUUID as id } from "node:crypto";
 import { appendNativeInheritance } from "./native-inheritance-append.mjs";
-import { pasteDirectoryClipboard } from "./directory-clipboard.mjs";
-
-import {
-  previewManualImport,
-  materializeManualImport,
-  manualImportReceipt,
-  manualImportError,
-} from "./manual-import.mjs";
 import { manualImportDigest, manualImportID } from "./manual-import-token.mjs";
+
+let manualImportMod;
+const loadManualImport = () =>
+  (manualImportMod ??= import("./manual-import.mjs"));
+let directoryClipboardMod;
+const loadDirectoryClipboard = () =>
+  (directoryClipboardMod ??= import("./directory-clipboard.mjs"));
 import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
 import {
   validateRequestDefinitionHistory,
@@ -185,12 +185,8 @@ import {
   lstat,
 } from "node:fs/promises";
 import path from "node:path";
-import {
-  id,
-  normalizeHistoricalRequest,
-  snapshotPlan,
-  restoreProject,
-} from "./core.mjs";
+import { normalizeHistoricalRequest } from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 // Parsed disk records are inspected without normalizing historical definitions.
 // Only runtime-row graphs opt into the new strict snapshot contract; legacy
 // opaque plans retain their existing inert read behavior.
@@ -228,7 +224,7 @@ export class Store {
     this.pendingLocations = {};
     this.creationErrors = {};
   }
-  #putReadCache(directory, files, project) {
+  #putReadCache(directory, files, project, stats) {
     if (
       !files ||
       project.literalQueryEditor ||
@@ -241,6 +237,7 @@ export class Store {
       this.#readCache.delete(this.#readCache.keys().next().value);
     this.#readCache.set(directory, {
       files,
+      stats: stats?.size ? stats : undefined,
       project: structuredClone(project),
       summary: {
         id: project.id,
@@ -250,6 +247,11 @@ export class Store {
         archived: !!project.archived,
       },
     });
+  }
+  #rememberRawFiles(directory, rawFiles) {
+    if (this.#lastRawFiles.size >= 32 && !this.#lastRawFiles.has(directory))
+      this.#lastRawFiles.delete(this.#lastRawFiles.keys().next().value);
+    this.#lastRawFiles.set(directory, rawFiles);
   }
   async init() {
     await mkdir(this.root, { recursive: true });
@@ -384,6 +386,23 @@ export class Store {
   }
   async #listRegistered(includeDescription = false) {
     const entries = await readdir(this.root, { withFileTypes: true });
+    const dirCandidates = entries.filter(
+      (entry) => entry.isDirectory() && /^[a-zA-Z0-9-]+$/.test(entry.name),
+    );
+    const validDirs = (
+      await Promise.all(
+        dirCandidates.map(async (entry) =>
+          (await this.#pathExists(
+            path.join(this.root, entry.name, "project.json"),
+          )) ||
+          (await this.#pathExists(
+            path.join(this.root, entry.name, ".transaction.json"),
+          ))
+            ? entry.name
+            : null,
+        ),
+      )
+    ).filter(Boolean);
     const keys = new Set([
       ...entries
         .filter(
@@ -393,17 +412,7 @@ export class Store {
             !entry.name.startsWith("."),
         )
         .map((entry) => entry.name.slice(0, -5)),
-      ...entries
-        .filter(
-          (entry) =>
-            entry.isDirectory() &&
-            /^[a-zA-Z0-9-]+$/.test(entry.name) &&
-            (existsSync(path.join(this.root, entry.name, "project.json")) ||
-              existsSync(
-                path.join(this.root, entry.name, ".transaction.json"),
-              )),
-        )
-        .map((entry) => entry.name),
+      ...validDirs,
       ...Object.keys(this.locations),
       ...Object.keys(this.pendingLocations),
     ]);
@@ -457,10 +466,16 @@ export class Store {
         )
       ) {
         const rawFiles = new Map();
+        const fileStats = new Map();
         const cached = this.#readCache.get(directory);
-        const readOptions = { cache: cached, rawFiles, hit: false };
+        const readOptions = {
+          cache: cached,
+          rawFiles,
+          fileStats,
+          hit: false,
+        };
         const project = await readProject(directory, key, readOptions);
-        this.#lastRawFiles.set(directory, rawFiles);
+        this.#rememberRawFiles(directory, rawFiles);
         if (readOptions.hit) return structuredClone(project);
         validateStoredRuntimeRows(project);
         validateNativeInheritanceProject(project);
@@ -471,7 +486,7 @@ export class Store {
           project.loadRuns === undefined ? [] : project.loadRuns,
         );
         validateRequestDefinitionHistory(project);
-        this.#putReadCache(directory, rawFiles, project);
+        this.#putReadCache(directory, rawFiles, project, fileStats);
         return project;
       }
     }
@@ -510,7 +525,13 @@ export class Store {
         const cached = this.#readCache.get(directory);
         if (cached && (await this.#pathExists(directory))) {
           const rawFiles = new Map();
-          const readOptions = { cache: cached, rawFiles, hit: false };
+          const fileStats = new Map();
+          const readOptions = {
+            cache: cached,
+            rawFiles,
+            fileStats,
+            hit: false,
+          };
           await readProject(directory, key, readOptions);
           if (readOptions.hit) return { ...cached.summary };
         }
@@ -552,6 +573,7 @@ export class Store {
     };
   }
   async restore(document) {
+    const { restoreProject } = await import("./core.mjs");
     const p = restoreProject(document);
     // A backup is an explicitly requested new identity, never an update/upsert.
     // The exclusive creation path assigns its own first revision and fingerprint.
@@ -860,6 +882,7 @@ export class Store {
       const current = await this.get(projectId);
       return await this.#previewImport(current, input, { sessionId, signal });
     } catch (error) {
+      const { manualImportError } = await loadManualImport();
       throw manualImportError(error);
     }
   }
@@ -897,6 +920,8 @@ export class Store {
       raw.name.trim(),
     );
     if (!apply) return this.#previewImport(target, raw.input, options);
+    const { materializeManualImport, manualImportReceipt } =
+      await loadManualImport();
     const result = await materializeManualImport(
       target,
       { token: raw.token, input: raw.input },
@@ -915,6 +940,7 @@ export class Store {
     return { ...manualImportReceipt(saved, result), project: saved };
   }
   async #previewImport(current, input, { sessionId, signal }) {
+    const { previewManualImport } = await loadManualImport();
     return previewManualImport(current, input, {
       sessionId,
       signal,
@@ -974,6 +1000,8 @@ export class Store {
         );
         return withProjectLock(release, async (published) => {
           signal?.throwIfAborted();
+          const { materializeManualImport, manualImportReceipt } =
+            await loadManualImport();
           const current = await this.readUnlocked(projectId, base);
           const result = await materializeManualImport(current, input, {
             sessionId,
@@ -997,7 +1025,8 @@ export class Store {
           return manualImportReceipt(result.project, result);
         });
       })
-      .catch((error) => {
+      .catch(async (error) => {
+        const { manualImportError } = await loadManualImport();
         throw manualImportError(error);
       });
     this.pending = task;
@@ -1067,22 +1096,19 @@ export class Store {
     validatePostmanOAuth2Project(p);
     validatePostmanCollections(p);
     // Preflight the whole definition batch before normalizing any collection.
-    if (!Array.isArray(p.plans) || p.plans.length > 1000)
-      throw Error("计划最多1000个");
     for (const plan of p.plans)
       if (!hasRepeatSteps(plan.steps)) linearPlanStepIds(plan.steps);
-    for (const request of p.requests || []) validatePathSerialization(request);
+    for (const request of p.requests || []) {
+      validatePathSerialization(request);
+      normalizeRedirect(request.redirect);
+      validateQueryArrayRequest(request);
+      validateHeaderObjectRequest(request);
+      validateCookieObjectRequest(request);
+    }
     validateNativeInheritanceProject(p);
-
     validateAPIResourceTrash(p);
     if (p.settings?.autoImports !== undefined)
       p.settings.autoImports = normalizeAutoImports(p.settings.autoImports);
-    for (const request of p.requests || []) normalizeRedirect(request.redirect);
-    for (const request of p.requests || []) validateQueryArrayRequest(request);
-    for (const request of p.requests || [])
-      validateHeaderObjectRequest(request);
-    for (const request of p.requests || [])
-      validateCookieObjectRequest(request);
     validateProjectDatabaseWriteEvidence(p);
     validateEnvironmentModel(p);
     validateModelFolders(p);
@@ -1096,8 +1122,6 @@ export class Store {
       ...document,
       id: document.id || id(),
     }));
-    if (!Array.isArray(p.plans) || p.plans.length > 1000)
-      throw Error("计划最多1000个");
     for (const run of p.runs || [])
       if (run.snapshot) {
         readPlanFailurePolicy(run.snapshot);
@@ -1318,6 +1342,7 @@ export class Store {
       // Only the lock-held project is authoritative. Detached edits cannot ride
       // along with a clipboard operation or rewrite a retained inheritance graph.
       p = structuredClone(previous);
+      const { pasteDirectoryClipboard } = await loadDirectoryClipboard();
       pasted = pasteDirectoryClipboard(
         p,
         directoryPaste.folder,
@@ -1415,13 +1440,16 @@ export class Store {
       }
     }
     const unnormalizedPlans = p.plans;
-    const normalizedPlans = p.plans.map((plan) =>
-      opaquePlans.has(plan)
-        ? structuredClone(plan)
-        : snapshotPlan(plan, { allowRuntimeRows: hasRepeatSteps(plan.steps) }),
-    );
     p.plans =
-      activity && previous ? structuredClone(previous.plans) : normalizedPlans;
+      activity && previous
+        ? structuredClone(previous.plans)
+        : p.plans.map((plan) =>
+            opaquePlans.has(plan)
+              ? structuredClone(plan)
+              : snapshotPlan(plan, {
+                  allowRuntimeRows: hasRepeatSteps(plan.steps),
+                }),
+          );
     // Preserve graph identity after applying the same snapshot normalization to
     // both disk and candidate shapes, including frozen cases/plans/history.
     const identityPrevious =
@@ -1552,9 +1580,14 @@ export class Store {
     }
     try {
       const afterFiles = new Map();
+      const afterStats = new Map();
       const canFastReadback =
         !retainLiteralQueryFile && !next.literalQueryEditor?.entries?.length;
-      const readbackOptions = { rawFiles: afterFiles, hit: false };
+      const readbackOptions = {
+        rawFiles: afterFiles,
+        fileStats: afterStats,
+        hit: false,
+      };
       if (canFastReadback && knownFiles.size) {
         const expected = {
           ...next,
@@ -1586,7 +1619,7 @@ export class Store {
       }
       const saved = await readProject(projectDir, p.id, readbackOptions);
       validateAPIResourceTrash(saved);
-      this.#putReadCache(projectDir, afterFiles, saved);
+      this.#putReadCache(projectDir, afterFiles, saved, afterStats);
       // A readback may omit a private entry if an external file write races it.
       if (!Object.hasOwn(saved, "literalQueryEditor"))
         delete p.literalQueryEditor;

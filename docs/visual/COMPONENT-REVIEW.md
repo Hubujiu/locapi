@@ -2,6 +2,27 @@
 
 2026 年 12 月 12 日 · Windows 原生工作台、分享阅读页及导出文档
 
+## 参数表复查
+
+复查覆盖 162 个生产 TSX 文件中的 346 个具名组件。参数表的空行和已有数据行都由 [FormTable](../../desktop/native-ui/RequestForm.tsx) 渲染。字段描述、历史版本和收发记录使用局部草稿，编辑不改写原始内容。批量补全预览也可编辑，确认后写回上层表格。
+
+[表单检查脚本](../../scripts/lint-ui-forms.mjs) 检查主要入口是否继续复用共享组件。下方总数为首次审查时的快照。
+
+### 参数和收发结果的空状态
+
+按当前区域的用途决定空状态，由调用方判断原始数据是否为空。共享参数表始终保留完整交互。
+
+| 场景 | 无数据时 | 有数据时 |
+| --- | --- | --- |
+| 参数编辑、设计响应头、字段描述、批量补全 | 表头和一行可编辑的空白占位行，不计入数据量 | 共享参数表 |
+| 调试响应头、发送记录的响应头 | 带边框的居中图标和“暂无数据” | 共享参数表 |
+| 实际请求、发送记录的请求详情 | 保留方法和导航，按 Header、Query、Path、Body 分别显示“未定义请求头”“未定义 URL 参数”“未定义路径参数”“未定义请求体” | 展示真实收发记录，表格编辑仅作用于当前预览 |
+| Cookie、控制台、断言等专用区域 | 保留已有专用提示和控件 | 各自的内容组件 |
+
+判断以原始记录为准。有字段名但值为空仍是一行数据。未发送时不使用请求草稿冒充收发记录。加载中、解析错误、筛选无匹配保留各自反馈。新增特殊表示时在调用处显式指定，并覆盖空与非空两种测试。
+
+## 首次审查统计
+
 | 改造前 | 已合并 | 已移除 | 新增 | 现有具名组件 | 同类分组 |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 345 | 4 | 2 | 2 | 341 | 57 |
@@ -311,8 +332,7 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`ServiceNameDialog`](../../desktop/native-ui/EnvironmentManager.tsx#L765) | 1 | 服务命名与确认 | 输入焦点、弹窗曲面 |
 | [`VariableTable`](../../desktop/native-ui/VariableTable.tsx#L54) | 3 | 初始值、当前值和分页 | 输入焦点、按压反馈 |
 | [`ProjectParameters`](../../desktop/native-ui/ProjectParameters.tsx#L37) | 2 | 项目参数及继承 | 滑块反馈、选项高光 |
-| [`ScopedParameterGrid`](../../desktop/native-ui/ScopedParameterGrid.tsx#L28) | 1 | 按作用域编辑参数 | 勾选与混合态、输入焦点 |
-| [`PublicParameterTable`](../../desktop/native-ui/PublicParameterTable.tsx#L10) | 1 | 展示继承和系统参数 | 勾选与混合态、按压反馈 |
+| [`PublicParameterTable`](../../desktop/native-ui/PublicParameterTable.tsx) | 1 | 展示继承和系统参数 | 勾选与混合态、按压反馈 |
 
 ### 授权与连接
 
@@ -447,16 +467,17 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 
 ### 参数表
 
-保留 FormTable 及表单适配层。请求、响应和模拟共享行编辑，Cookie 库保留域与有效期。
+请求、响应、Mock、公共和目录参数、执行计划及各处预览共用行编辑器。Cookie 库保留域与有效期。
 
 | 组件与源码 | 调用 | 独立职责 | 视觉与交互 |
 | --- | ---: | --- | --- |
-| [`RequestForm`](../../desktop/native-ui/RequestForm.tsx#L153) | 9 | 请求数据绑定 | 参数表格 |
-| [`ResponseHeaderForm`](../../desktop/native-ui/RequestForm.tsx#L174) | 2 | 响应头绑定 | 参数表格 |
-| [`ScopedRequestForm`](../../desktop/native-ui/RequestForm.tsx#L178) | 1 | 作用域数据绑定 | 参数表格 |
-| [`MockHeaderForm`](../../desktop/native-ui/RequestForm.tsx#L188) | 2 | Mock 响应头绑定 | 表头编辑 |
-| [`FormTable`](../../desktop/native-ui/RequestForm.tsx#L223) | 3 | 行排序、列宽和编辑状态 | 勾选与混合态、滑块反馈 |
-| [`FormCell`](../../desktop/native-ui/FormCell.tsx#L4) | 20 | 单元格分隔和布局 | 底色、边线 |
+| [`RequestForm`](../../desktop/native-ui/RequestForm.tsx) | 9 | 请求数据绑定 | 参数表格 |
+| [`ResponseHeaderForm`](../../desktop/native-ui/RequestForm.tsx) | 1 | 响应头绑定 | 参数表格 |
+| [`ScopedRequestForm`](../../desktop/native-ui/RequestForm.tsx) | 6 | 作用域数据绑定 | 参数表格 |
+| [`MockHeaderForm`](../../desktop/native-ui/RequestForm.tsx) | 2 | Mock 响应头绑定 | 表头编辑 |
+| [`ParameterDraftTable`](../../desktop/native-ui/RequestForm.tsx) | 9 | 管理预览中的临时编辑 | 共用参数表格的全部行交互 |
+| [`FormTable`](../../desktop/native-ui/RequestForm.tsx) | 3 | 行排序、列宽和编辑状态 | 勾选与混合态、滑块反馈 |
+| [`FormCell`](../../desktop/native-ui/FormCell.tsx) | 10 | 单元格分隔和布局 | 底色、边线 |
 | [`CookiePairs`](../../desktop/native-ui/CookiePairs.tsx#L14) | 1 | 请求 Cookie 行 | 选项高光、按压反馈 |
 | [`CookieLibrary`](../../desktop/native-ui/CookieLibrary.tsx#L56) | 3 | Cookie 域与持久化 | 滑块反馈、输入焦点 |
 
@@ -471,7 +492,6 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`FormConvertDialog`](../../desktop/native-ui/DebugFormOptions.tsx#L473) | 1 | 字段格式转换 | 选项高光、文字层级 |
 | [`FormCodeDialog`](../../desktop/native-ui/FormCodeDialog.tsx#L52) | 2 | 从结构生成代码 | 滑块反馈、选项高光 |
 | [`FormBulkEditor`](../../desktop/native-ui/FormBulkEditor.tsx#L27) | 1 | 批量文本输入 | 选项高光、按压反馈 |
-| [`FormBulkPreview`](../../desktop/native-ui/FormBulkPreview.tsx#L14) | 1 | 批量结果预检 | 文字层级 |
 | [`SourceMenuRowContent`](../../desktop/native-ui/DebugFormOptions.tsx#L63) | 2 | 来源行图文 | 文字层级、语义图标 |
 | [`DictionaryLibraryMenu`](../../desktop/native-ui/DebugFormOptions.tsx#L92) | 1 | 参数说明库菜单 | 按压反馈、浮层边线 |
 
@@ -629,7 +649,6 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`PreviewBlockTitle`](../../desktop/native-ui/RecentPreview.tsx#L238) | 3 | 预览分组标题 | 文字层级 |
 | [`SchemaPreview`](../../desktop/native-ui/RecentPreview.tsx#L257) | 1 | 结构预览 | 文字层级、语义色 |
 | [`PairTable`](../../desktop/native-ui/RecentPreview.tsx#L78) | 5 | 简单键值摘要 | 文字层级 |
-| [`ParameterTable`](../../desktop/native-ui/RecentPreview.tsx#L169) | 3 | 参数元数据表 | 文字层级 |
 
 ### 历史详情
 

@@ -1,5 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { View, cleanup, effect, keymap, signal, windowSize } from "nsh";
+import { Scroll, View, cleanup, effect, keymap, signal, windowSize } from "nsh";
 import type { EditorRef } from "nsh/base";
 import {
   httpScriptSnippets,
@@ -37,7 +37,7 @@ export function ScriptDialog(p: {
     error = signal(""),
     focused = signal(false);
   let input: { focus(): void } | undefined;
-  function apply() {
+  function apply(dismiss: () => void) {
     if (!p.source && (w.pane() !== "apis" || w.mode() !== "调试")) {
       error.set("接口或脚本已变更，请关闭并重新打开编辑器");
       return;
@@ -57,7 +57,7 @@ export function ScriptDialog(p: {
         );
         if (patch) w.edit(patch);
       }
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     }
@@ -95,7 +95,7 @@ export function ScriptDialog(p: {
           language="javascript"
           font={13}
           line={21}
-          lineNumbers={false}
+          lineNumbers={true}
           wrap={false}
           onFocus={() => focused.set(true)}
           onBlur={() => focused.set(false)}
@@ -126,6 +126,7 @@ export function ScriptDialog(p: {
 export function InlineScript(p: {
   w: Workspace;
   phase: Phase;
+  expand?: () => void;
   folded: boolean;
   fold: (next: boolean) => void;
   bind?: (ref: EditorRef) => void;
@@ -139,6 +140,7 @@ export function InlineScript(p: {
     text = () => p.source?.read() ?? String(r()[key] || "");
   const write = (value: string) =>
     p.source ? p.source.change(value) : w.edit({ [key]: value });
+  const help = signal(false);
   const containerWidth = signal(0);
   const compact = () =>
     containerWidth() > 0 ? containerWidth() < 500 : windowSize().width <= 760;
@@ -267,9 +269,17 @@ export function InlineScript(p: {
     codeSelection(input, source, change.start, change.end);
     input.insert(change.replacement);
   }
-  const foldedMinHeight = () => Math.max(116, points(20) * 4 + 34);
-  const tall = () =>
-    snippets() && !p.folded && !compact() ? 149 : foldedMinHeight();
+  const tall = () => 280;
+  const sidebarWidth = () =>
+    p.folded
+      ? 40
+      : Math.min(
+          277,
+          Math.max(
+            172,
+            Math.floor((containerWidth() || windowSize().width) * 0.3),
+          ),
+        );
   return (
     <View
       onLayout={(e) => containerWidth.set(e.bounds.size.width)}
@@ -277,9 +287,8 @@ export function InlineScript(p: {
         flexDirection: compact() ? "column" : "row",
         minWidth: 0,
         alignItems: "stretch",
-        paddingTop: !compact() && containerWidth() >= 920 ? 16 : 0,
-        paddingLeft: !compact() && containerWidth() >= 920 ? 12 : 0,
-        paddingRight: !compact() && containerWidth() >= 920 ? 24 : 0,
+        borderWidth: 1,
+        borderColor: colors().line,
       }}
     >
       <CodeEditor
@@ -289,7 +298,7 @@ export function InlineScript(p: {
           p.phase === "before" ? "前置脚本" : "后置脚本",
         )}
         language="javascript"
-        lineNumbers={false}
+        lineNumbers={true}
         folding={false}
         softWrap
         ref={(v) => {
@@ -324,24 +333,33 @@ export function InlineScript(p: {
         }}
         styles={{ content: { padding: 8 } }}
       />
+      <If when={!!p.expand}>
+        {() => (
+          <Button
+            title="展开脚本编辑器"
+            icon="editor-expand"
+            onPress={p.expand}
+            style={{
+              position: "absolute",
+              top: 3,
+              right: snippets() && !compact() ? sidebarWidth() + 6 : 6,
+              width: 24,
+              height: 24,
+              paddingHorizontal: 0,
+              zIndex: 1,
+            }}
+          />
+        )}
+      </If>
       <If when={snippets()}>
         {() => (
           <View
             style={{
               minWidth: 0,
-              width: compact()
-                ? "100%"
-                : p.folded
-                  ? 40
-                  : Math.min(
-                      277,
-                      containerWidth() > 0
-                        ? Math.max(180, Math.floor(containerWidth() * 0.35))
-                        : Math.floor(windowSize().width * 0.25),
-                    ),
-              borderWidth: 1,
+              width: compact() ? "100%" : sidebarWidth(),
+              borderLeftWidth: 1,
               borderColor: colors().line,
-              borderRadius: cornerRadius,
+              height: compact() ? (p.folded ? 35 : 160) : tall(),
               overflow: "hidden",
             }}
           >
@@ -379,36 +397,65 @@ export function InlineScript(p: {
                 {p.folded && !compact() ? "常\n用\n脚\n本" : "常用脚本"}
               </Label>
               <Glyph
-                name={p.folded ? "chevron-down" : "chevron-right"}
+                name={p.folded ? "chevron-left" : "chevron-right"}
                 size={12}
               />
             </View>
             <If when={!p.folded}>
               {() => (
                 <>
-                  <Each of={httpScriptSnippets(p.phase)} key={(v) => v.id}>
-                    {(item) => (
-                      <Button
-                        id={"script-snippet-" + item().id}
-                        label={item().label}
-                        style={{
-                          height: 28,
-                          justifyContent: "flex-start",
-                          paddingHorizontal: 9,
-                          borderRadius: 0,
-                        }}
-                        onPress={() => insert(item().code)}
-                      />
-                    )}
-                  </Each>
-                  <Label
+                  <Button
+                    label="如何使用脚本"
                     size={12}
-                    wrap
                     color={colors().muted}
-                    style={{ paddingHorizontal: 9, marginVertical: 6 }}
-                  >
-                    在当前行后插入，不运行或保存。
-                  </Label>
+                    style={{
+                      height: 25,
+                      justifyContent: "flex-start",
+                      paddingHorizontal: 9,
+                    }}
+                    onPress={() => help.set(true)}
+                  />
+                  <If when={help()}>
+                    {() => (
+                      <ShareWindow
+                        title="如何使用脚本"
+                        width={510}
+                        height={310}
+                        action="关闭"
+                        submit="close"
+                        close={() => help.set(false)}
+                      >
+                        <Label wrap>
+                          {p.phase === "before"
+                            ? "预执行脚本在发送请求之前运行，可设置请求头、参数和变量。"
+                            : "后执行脚本在收到响应之后运行，可读取响应、执行断言和提取变量。"}
+                        </Label>
+                        <Label wrap>
+                          点击常用脚本，将示例插入光标所在行的下一行。请将示例中的变量名和值换成接口实际使用的内容。
+                        </Label>
+                        <Label wrap>
+                          发送请求时，已启用的操作按卡片顺序运行。清空变量和发送额外请求的示例会产生实际操作，请先检查脚本。
+                        </Label>
+                      </ShareWindow>
+                    )}
+                  </If>
+                  <Scroll style={{ flex: 1 }}>
+                    <Each of={httpScriptSnippets(p.phase)} key={(v) => v.id}>
+                      {(item) => (
+                        <Button
+                          id={"script-snippet-" + item().id}
+                          label={item().label}
+                          style={{
+                            height: 28,
+                            justifyContent: "flex-start",
+                            paddingHorizontal: 9,
+                            borderRadius: 0,
+                          }}
+                          onPress={() => insert(item().code)}
+                        />
+                      )}
+                    </Each>
+                  </Scroll>
                 </>
               )}
             </If>

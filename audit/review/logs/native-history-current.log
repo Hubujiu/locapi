@@ -1,5 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2426664 B in 319.8 ms)
-✓ tests\workbench.test.tsx › saved plan history displays skipped and contradictory assertions distinctly (2.2s)
-✓ tests\workbench.test.tsx › plan history discards a held refresh after returning to the same tab (115ms)
-✓ tests\workbench.test.tsx › plan history discards a held refresh after returning to the same workspace (131ms)
-✓ 3 tests: 3 passed, 0 failed (2.6s)

@@ -66,7 +66,7 @@ LOCALAPI_SQLSERVER_REAL=1 LOCALAPI_SQLSERVER_REAL_CONFIG=/absolute/private/gate.
 全面安全审计，操作员必须实际保持最小权限。使用下方独立门禁验收运行中撤销的服务端终态。
 测试使用无 UDF/触发器的固定表，不概括为任意只读查询都没有外部副作用。
 
-SQL Server 2022 CU22 的真实只读门禁曾在主线 `d89cc05ca368a157c169615731c587f40d6bafba` 输出 `SQLSERVER_REAL_READ_GATE_PASS`。此作业验证了受限登录、TLS、精确值及已撤权会话拒绝。运行中撤权另在 Windows 客户端与隔离 Linux CU22 容器上实测通过。[真实服务作业](https://github.com/Hubujiu/local-api-workbench/actions/runs/44284284067/job/134732807105) · [运行中撤权实测](../audit/review/logs/followup-sqlserver-real-revocation.tap)
+SQL Server 2022 CU22 的真实只读门禁曾在主线 `d89cc05ca368a157c169615731c587f40d6bafba` 输出 `SQLSERVER_REAL_READ_GATE_PASS`。此作业验证了受限登录、TLS、精确值及已撤权会话拒绝。运行中撤权另在 Windows 客户端与隔离 Linux CU22 容器上实测通过。[真实服务作业](https://github.com/Hubujiu/local-api-workbench/actions/runs/44284284067/job/134732807105)
 
 ## 运行中撤权
 

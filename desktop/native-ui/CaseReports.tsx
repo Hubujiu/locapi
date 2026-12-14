@@ -22,23 +22,26 @@ import { EmptyData } from "./ResponseEvidence";
 import { PagePagination } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
-const sourceOptions = [
-  { value: "current", label: "当前接口" },
-  { value: "all", label: "全部来源" },
-];
+import { DirectoryFiltersMenu } from "./DirectoryListMenus";
+import { createFilterState } from "./directory-list-state";
 
-const typeOptions = [
-  { value: "", label: "全部类型" },
-  { value: "case-batch", label: "批量运行" },
-  { value: "case-single", label: "单条运行" },
-];
-
-const resultOptions = [
-  { value: "all", label: "全部结果" },
-  { value: "passed", label: "通过" },
-  { value: "failed", label: "失败" },
-  { value: "cancelled", label: "已取消" },
-];
+const reportFields = new Map([
+  ["sourceRequestId", "报告来源"],
+  ["result", "执行结果"],
+  ["source", "报告类型"],
+]);
+const reportOptions = new Map([
+  ["sourceRequestId", new Map([["current", "当前接口"]])],
+  ["result", new Map([
+    ["passed", "通过"],
+    ["failed", "失败"],
+    ["cancelled", "已取消"],
+  ])],
+  ["source", new Map([
+    ["case-batch", "批量运行"],
+    ["case-single", "单条运行"],
+  ])],
+]);
 
 export function CaseReports(p: {
   w: Workspace;
@@ -48,12 +51,8 @@ export function CaseReports(p: {
   const w = p.w;
   const owner = w.project()!.id;
   const route = w.projectPath() + "/case-reports";
-  const reportType = signal("");
   const dates = signal<DateTimeRange>([null, null]);
-  const sourceFilter = signal("current");
-  const resultFilter = signal("all");
   const query = signal("");
-  const more = signal(false);
   const loading = signal(true);
   const loadingDetail = signal(false);
   const error = signal("");
@@ -61,6 +60,9 @@ export function CaseReports(p: {
   const reports = signal<RecordData[]>([]);
   const total = signal(0);
   const page = signal(0);
+  const conditions = createFilterState(reportFields, () => page.set(0));
+  conditions.addFilter();
+  conditions.updateFilter(conditions.filters()[0].id, { options: new Set(["current"]) });
   const pageSize = signal(10);
   const tableWidth = signal(0);
   const selectedId = signal("");
@@ -130,10 +132,13 @@ export function CaseReports(p: {
       offset: String(page() * pageSize()),
       limit: String(pageSize()),
     });
-    if (sourceFilter() === "current")
-      params.set("sourceRequestId", p.sourceRequestId);
-    if (reportType()) params.set("source", reportType());
-    if (resultFilter() !== "all") params.set("result", resultFilter());
+    for (const { field, operator, options } of conditions.filters()) {
+      const key = operator === "exclude"
+        ? "exclude" + field[0].toUpperCase() + field.slice(1)
+        : field;
+      for (const value of options)
+        params.append(key, field === "sourceRequestId" ? p.sourceRequestId : value);
+    }
     if (query().trim()) params.set("query", query().trim());
     const [start, end] = dates();
     if (start) params.set("from", String(new Date(start).getTime()));
@@ -192,20 +197,28 @@ export function CaseReports(p: {
     >
       <View style={{ gap: 12, paddingBottom: 16, minWidth: 0 }}>
         <View style={{ ...row, gap: 10, flexWrap: "wrap" }}>
-          <Label size={12}>{caption("报告类型")}</Label>
-          <Choice
-            id="case-report-type"
-            label={caption("报告类型")}
-            options={typeOptions}
-            value={reportType()}
-            displayValue={
-              reportType() ? caption(reportSourceLabel(reportType())) : ""
-            }
+          <Field
+            id="case-report-query"
+            label={caption("搜索来源或用例")}
+            placeholder={caption("搜索来源、环境或用例名")}
+            value={query()}
             change={(value) => {
               page.set(0);
-              reportType.set(value);
+              query.set(value);
             }}
-            style={{ ...control(), width: 120 }}
+            style={{ ...control(), flex: 1, minWidth: 160 }}
+          />
+          <DirectoryFiltersMenu
+            triggerId="case-report-filters"
+            fields={reportFields}
+            choices={(field) => reportOptions.get(field)!}
+            rows={[]}
+            items={conditions.filters()}
+            resultCount={total()}
+            update={conditions.updateFilter}
+            add={conditions.addFilter}
+            remove={conditions.removeFilter}
+            clear={conditions.clearFilters}
           />
           <DateTimeRangePicker
             id="case-report-dates"
@@ -217,53 +230,7 @@ export function CaseReports(p: {
               dates.set(range);
             }}
           />
-          <Button
-            id="case-report-more"
-            title={caption("更多筛选")}
-            icon="more"
-            expanded={more()}
-            onPress={() => more.set(!more())}
-          />
         </View>
-        <If when={more()}>
-          {() => (
-            <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-              <Choice
-                id="case-report-source"
-                label={caption("报告来源")}
-                options={sourceOptions}
-                value={sourceFilter()}
-                change={(value) => {
-                  page.set(0);
-                  sourceFilter.set(value);
-                }}
-                style={{ ...control(), width: 120 }}
-              />
-              <Choice
-                id="case-report-result"
-                label={caption("执行结果")}
-                options={resultOptions}
-                value={resultFilter()}
-                change={(value) => {
-                  page.set(0);
-                  resultFilter.set(value);
-                }}
-                style={{ ...control(), width: 112 }}
-              />
-              <Field
-                id="case-report-query"
-                label={caption("搜索来源或用例")}
-                placeholder={caption("搜索来源、环境或用例名")}
-                value={query()}
-                change={(value) => {
-                  page.set(0);
-                  query.set(value);
-                }}
-                style={{ ...control(), flex: 1, minWidth: 140 }}
-              />
-            </View>
-          )}
-        </If>
         <If when={error()}>
           {() => (
             <Label wrap color={colors().red}>

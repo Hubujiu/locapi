@@ -474,10 +474,14 @@ export function ProjectImport(p: {
     reviewState.set("stale");
     problem.set("");
   }
+  let revealAfterReview: string | undefined;
   function close() {
     clearReview();
     problem.set("");
-    if (p.manual) p.manual.close();
+    if (p.manual) {
+      p.manual.close(!revealAfterReview);
+      if (revealAfterReview) p.manual.reveal(revealAfterReview);
+    }
     else
       setTimeout(
         () =>
@@ -553,10 +557,7 @@ export function ProjectImport(p: {
         const first = latest.requests.find(
           (item: RecordData) => !item.deletedAt,
         );
-        if (first) {
-          p.manual.close(false);
-          p.manual.reveal(first.id);
-        }
+        revealAfterReview = first?.id;
       }
       w.say("已导入项目");
     } catch (e) {
@@ -568,7 +569,7 @@ export function ProjectImport(p: {
       if (own(ticket)) busy.set("");
     }
   }
-  async function importFile() {
+  async function importFile(dismiss?: (complete: () => void) => void) {
     if (busy()) return;
     if (!p.manual && mode() === "openapi-url") return previewUrl();
     const inputSource = source();
@@ -669,7 +670,7 @@ export function ProjectImport(p: {
         operation!.finish();
         w.projects.set(list);
         await w.choose(saved.id);
-        p.manual?.close(false);
+        dismiss?.(() => p.manual?.close(false));
         w.say("恢复完成");
       } else {
         w.acceptSavedProject(saved);
@@ -679,8 +680,10 @@ export function ProjectImport(p: {
           .filter((r: RecordData) => !r.deletedAt)
           .at(-1);
         if (p.manual) {
-          p.manual.close(false);
-          if (last) p.manual.reveal(last.id);
+          dismiss?.(() => {
+            p.manual!.close(false);
+            if (last) p.manual!.reveal(last.id);
+          });
         } else if (last) {
           w.select(last.id, !last.importNotes?.length);
           if (last.importNotes?.length) w.mode.set("设计");
@@ -766,7 +769,7 @@ export function ProjectImport(p: {
                 error={problem()}
                 preview={(kind) => void preview(false, kind)}
                 close={() => p.manual!.close()}
-                submit={() => void importFile()}
+                submit={importFile}
               />
             )}
           </If>

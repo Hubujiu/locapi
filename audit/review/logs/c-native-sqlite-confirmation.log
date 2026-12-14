@@ -1,3 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2426664 B in 388.8 ms)
-✓ tests\workbench.test.tsx › native database input remains local until a user confirms a write or a temporary grant (3.2s)
-✓ 1 test: 1 passed, 0 failed (3.3s)

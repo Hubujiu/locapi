@@ -4,7 +4,8 @@ import {
   isHTTPPreWaitMarker,
   maxHTTPPreWaitMilliseconds as limit,
 } from "./http-pre-wait-contract.js";
-export const waitDraftError = "请修正前置等待时长后再保存或发送";
+import { projectWaitType, validateProjectWaits } from "./project-operations.js";
+export const waitDraftError = "请修正等待时长后再保存或发送";
 const durationError = "等待时长须为 0 至 10000 毫秒的整数";
 const budgetError = "启用的前置等待累计不能超过 10000 毫秒";
 
@@ -48,18 +49,21 @@ export function addHTTPPreWait(request) {
 export function createHTTPPreWaitDrafts() {
   // The same row object follows its request through reordering and rerenders.
   const invalid = new WeakMap();
-  const propose = (request, operation, patch) =>
-    validateHTTPPreWaits(
-      request,
-      request.before.map((row) =>
-        row === operation ? { ...row, ...patch } : row,
-      ),
+  const propose = (request, operation, patch) => {
+    const after = operation.type === projectWaitType;
+    const rows = (after ? request.after : request.before).map((row) =>
+      row === operation ? { ...row, ...patch } : row,
     );
+    if (after) validateProjectWaits(rows);
+    else validateHTTPPreWaits(request, rows);
+  };
   return {
     read: (operation) => invalid.get(operation),
     pending: (requests) =>
-      requests.some((request) =>
-        (request.before || []).some((operation) => invalid.has(operation)),
+      requests.some(
+        (request) =>
+          (request.before || []).some((operation) => invalid.has(operation)) ||
+          (request.after || []).some((operation) => invalid.has(operation)),
       ),
     clear: (operation) => invalid.delete(operation),
     edit(request, operation, raw) {

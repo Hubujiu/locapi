@@ -1,5 +1,0 @@
-✓ bundled tests\binary-response-fixture.tsx (2341776 B in 345.7 ms)
-✓ tests\workbench.test.tsx › native scoped export previews every dependency before handing only selected bytes to the system picker (3.5s)
-✓ tests\workbench.test.tsx › native scoped export refuses older or dirty data without requesting the save picker (4.8s)
-✓ tests\workbench.test.tsx › native scoped export cancels a pending preview and drops its late receipt (6.1s)
-✓ 3 tests: 3 passed, 0 failed (14.6s)

@@ -327,13 +327,22 @@ test("case reports stay in the workspace, filter results and open single-case ev
   expect(reportQueries().at(-1)!.has("from")).toBe(false);
   expect(reportQueries().at(-1)!.get("to")).toBe(applied.get("to"));
 
-  await app.press("id:case-report-more");
-  await app.waitFor("id:case-report-result");
-  await app.waitFor("id:case-report-batch-cancel-1");
-
-  // Filter by result = 已取消
-  await app.press("id:case-report-result");
-  await app.press("text:已取消 >> nth=1");
+  expect(reportQueries().at(-1)!.has("sourceRequestId")).toBe(true);
+  await app.press("id:case-report-filters");
+  await app.press("id:directory-filter-add");
+  await app.press("id:directory-filter-values-2");
+  await app.press("id:directory-filter-option-2-failed");
+  await app.press("id:directory-filter-option-2-cancelled");
+  await app.keyboard.press("Escape");
+  await app.press("id:directory-filter-operator-2");
+  await app.press("id:directory-filter-operator-2-exclude");
+  await app.waitUntil(() => reportQueries().at(-1)!.getAll("excludeResult").length === 2);
+  expect(reportQueries().at(-1)!.get("offset")).toBe("0");
+  expect(reportQueries().at(-1)!.get("to")).toBe(applied.get("to"));
+  await app.press("id:directory-filter-operator-2");
+  await app.press("id:directory-filter-operator-2-include");
+  await app.press("id:directory-filter-remove-value-2-failed");
+  await app.keyboard.press("Escape");
   await app.waitFor("id:case-report-batch-cancel-1");
   await app.waitFor("id:case-report-batch-pass-1", { state: "gone" });
 
@@ -341,7 +350,12 @@ test("case reports stay in the workspace, filter results and open single-case ev
   await app.press("id:case-report-batch-cancel-1");
   await app.waitFor("id:case-report-detail");
   await app.waitFor("text:测试接口数");
-  await app.press("id:case-report-filter-failed");
+  await app.press("id:case-detail-filters");
+  await app.press("id:directory-filter-add");
+  await app.press("id:directory-filter-values-1");
+  await app.press("id:directory-filter-option-1-failed");
+  await app.keyboard.press("Escape");
+  await app.keyboard.press("Escape");
   expect(app.shows("id:case-report-item-c1")).toBe(false);
   await app.waitFor("id:case-report-item-c2");
   await app.press("id:case-report-item-c2");
@@ -353,7 +367,9 @@ test("case reports stay in the workspace, filter results and open single-case ev
   await app.waitFor("text:X-Report-Case");
   await app.press("id:case-report-response-panel >> label:关闭");
   await app.waitFor("id:case-report-response-panel", { state: "gone" });
-  await app.press("id:case-report-filter-all");
+  await app.press("id:case-detail-filters");
+  await app.press("id:directory-filter-clear");
+  await app.keyboard.press("Escape");
   await app.press("id:case-report-item-c3");
   await app.waitFor("text:请求已取消");
   await app.press("id:case-report-detail >> label:关闭");
@@ -458,6 +474,17 @@ test("DocumentVersionsDialog inspects per-version Markdown bodies and adds/persi
   await app.waitFor("id:doc-version-v1");
   await app.waitFor("id:doc-version-content");
   expect(app.value("id:doc-version-content")).toContain("# 第二版正文");
+
+  await app.press("id:doc-version-filters");
+  await app.press("id:directory-filter-add");
+  await app.press("id:directory-filter-values-1");
+  await app.press("id:directory-filter-option-1-v2-current");
+  await app.keyboard.press("Escape");
+  await app.press("id:directory-filter-operator-1");
+  await app.press("id:directory-filter-operator-1-exclude");
+  await app.waitUntil(() => app.requests().some((r) => r.url.includes("excludeTag=v2-current")));
+  await app.press("id:directory-filter-clear");
+  await app.keyboard.press("Escape");
 
   // Switch to v1, verify v1 body & tag, then add a new tag
   await app.press("id:doc-version-v1");

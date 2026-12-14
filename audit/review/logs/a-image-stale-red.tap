@@ -1,6 +1,0 @@
-✓ bundled tests\document-image-fixture.tsx (2426328 B in 347.4 ms)
-✗ tests\workbench.test.tsx › offline document image ignores a read from before the editor reopened (763ms)
-    expected "![图片](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC)" to be ""
-    at <anonymous> (tests/workbench.test.tsx:8420:28)
-    on screen: "Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "全部", "全部接口", "MD", "pixel", "示例接口", "(1)", "POST", "创建用户", "＋ 新建", "POST", "创建用户", "MD", "pixel", "‹", "›", "默认环境", "分享", "文档设置", "预览", "保存项目", "字数: 121\u{3000}行数: 1", "同步滚动", "回到顶部"
-error 1 test: 0 passed, 1 failed (859ms)

@@ -4,17 +4,6 @@ import { createHash } from "node:crypto";
 import { quickJSURIRegex } from "./quickjs-uri-regex.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 await mkdir("src/vendor/sandbox-libs", { recursive: true });
-await build({
-  entryPoints: ["scripts/sandbox-library-entry.mjs"],
-  outfile: "src/vendor/script-libraries.js",
-  bundle: true,
-  minify: true,
-  format: "iife",
-  platform: "browser",
-  target: "es2022",
-  external: ["crypto"],
-  legalComments: "inline",
-});
 for (const [name, contents] of [
   [
     "crypto-js",

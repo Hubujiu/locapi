@@ -12,13 +12,14 @@ const formats = [
 ];
 const thumbFocus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
 
-export function StatusColorPicker(p: { value: string; disabled: boolean; change: (value: string) => void }) {
+export function StatusColorPicker(p: { onOpen?: (value:boolean)=>void; value: string; disabled: boolean; change: (value: string) => void }) {
   const open = signal(false);
+  function setOpen(value:boolean){ open.set(value);p.onOpen?.(value); }
   const format = signal<ColorFormat>("hex");
   let trigger: any;
   const valid = () => isInterfaceStatusColor(p.value.trim());
   const close = () => {
-    open.set(false);
+    setOpen(false);
     requestAnimationFrame(() => trigger?.focus());
   };
   const outline = () => ({ borderWidth: 1, borderColor: colors().edge, borderRadius: cornerRadius });
@@ -38,10 +39,10 @@ export function StatusColorPicker(p: { value: string; disabled: boolean; change:
       align="start"
       open={open()}
       onCancel={close}
-      onOpenChange={({ open: next }) => open.set(next)}
+      onOpenChange={({ open: next }) => setOpen(next)}
       popupStyle={{ width: Math.min(302, Math.max(240, windowSize().width - 24)), padding: 12 }}
       trigger={<Button id="interface-status-palette" title={caption("选择状态颜色")} outline
-        expanded={open()} keys={["ArrowDown", "ArrowUp"]} onKey={() => open.set(true)}
+        expanded={open()} keys={["ArrowDown", "ArrowUp"]} onKey={() => setOpen(true)}
         bind={(control) => (trigger = control)} disabled={p.disabled}>
         <StatusDot color={valid() ? p.value.trim() : colors().muted} size={9} />
         <DropdownArrow open={open()} size={9} />

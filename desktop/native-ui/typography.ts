@@ -1,11 +1,6 @@
-import { pixelRatio, platform, untracked } from "nsh";
-import latinSans from "./fonts/IBMPlexSans-Var-Roman.woff2";
-import "./fonts/IBMPlexSans-Var-Italic.woff2";
-import chineseSans from "./fonts/IBMPlexSansSC-Regular.woff2";
-import "./fonts/IBMPlexSansSC-Medium.woff2";
-import "./fonts/IBMPlexSansSC-SemiBold.woff2";
-import codeMono from "./fonts/JetBrainsMono-Variable.woff2";
-import "./fonts/JetBrainsMono-Italic-Variable.woff2";
+import { platform } from "nsh";
+import geist from "./fonts/Geist.woff2";
+import geistMono from "./fonts/GeistMono.woff2";
 
 const quoteFamily = (name: string) =>
   /[\s,]/.test(name) && !/^['"].*['"]$/.test(name) ? `'${name}'` : name;
@@ -13,67 +8,10 @@ const quoteFamily = (name: string) =>
 const stack = (families: readonly string[]) =>
   families.filter(Boolean).map(quoteFamily).join(", ");
 
-const bundledUiFontFamily = stack([
-  latinSans,
-  chineseSans,
-  "PingFang SC",
-  "Hiragino Sans GB",
-  "Microsoft YaHei UI",
-  "Noto Sans CJK SC",
-  "sans-serif",
-]);
-
-const windowsCrispUiFontFamily = stack([
-  "Segoe UI",
-  "Microsoft YaHei UI",
-  latinSans,
-  chineseSans,
-  "sans-serif",
-]);
-
-const bundledCodeFontFamily = stack([
-  codeMono,
-  chineseSans,
-  "PingFang SC",
-  "Microsoft YaHei UI",
-  "monospace",
-]);
-
-const windowsCrispCodeFontFamily = stack([
-  "Consolas",
-  "Cascadia Mono",
-  "Microsoft YaHei UI",
-  codeMono,
-  chineseSans,
-  "monospace",
-]);
-
-// On Windows at standard DPI (< 2x), DirectWrite renders text with grayscale
-// symmetric antialiasing. Native Windows UI fonts (Segoe UI / Microsoft YaHei UI /
-// Consolas) carry `gasp = 0x07` hints that disable vertical stroke smearing at
-// 9-21 ppem and align metrics across Latin & CJK, whereas the bundled web fonts
-// have `gasp = 0x0f` (vertical blur at all UI sizes) and zero hinting in the
-// variable monospace font.
-const preferWindowsCrispFonts = (ratio: number) =>
-  platform.os === "windows" && ratio < 2;
-
-export const resolveUiFontFamily = () =>
-  preferWindowsCrispFonts(pixelRatio())
-    ? windowsCrispUiFontFamily
-    : bundledUiFontFamily;
-
-export const resolveCodeFontFamily = () =>
-  preferWindowsCrispFonts(pixelRatio())
-    ? windowsCrispCodeFontFamily
-    : bundledCodeFontFamily;
-
-export const uiFontFamily = preferWindowsCrispFonts(untracked(pixelRatio))
-  ? windowsCrispUiFontFamily
-  : bundledUiFontFamily;
-
-export const codeFontFamily = preferWindowsCrispFonts(untracked(pixelRatio))
-  ? windowsCrispCodeFontFamily
-  : bundledCodeFontFamily;
+// Latin and digits use the first face. Chinese uses the same face in UI and code.
+const chinese = ["Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC"];
+export const uiFontFamily = stack([geist, ...chinese, "sans-serif"]);
+export const codeFontFamily = stack([geistMono, ...chinese, "monospace"]);
 
 export const uiFontSmoothing =
   platform.os === "macos" ? ("antialiased" as const) : ("auto" as const);

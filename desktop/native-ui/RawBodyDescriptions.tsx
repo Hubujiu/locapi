@@ -1,125 +1,74 @@
-import { codeFontFamily } from "./typography";
-import { Scroll, View, signal } from "nsh";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Button, Label, caption, colors, row } from "./controls";
+import { Scroll, signal } from "nsh";
+import { Button, Label, caption, colors, points } from "./controls";
+import { ParameterDraftTable } from "./RequestForm";
 import { rawBodyFields } from "./raw-body-json";
 import { ShareWindow } from "./ShareWindow";
-import type { RecordData } from "./workspace";
+import type { RecordData, Workspace } from "./workspace";
 
 export function RawBodyDescriptions(p: {
+  w: Workspace;
   body: () => string;
   schema: () => RecordData | undefined;
   close: () => void;
 }) {
+  let revision = 0;
   function extract() {
+    const key = ++revision;
     try {
-      return { fields: rawBodyFields(p.body(), p.schema()), error: "" };
+      const rows = rawBodyFields(p.body(), p.schema()).map((field) => ({
+        key: field.path,
+        value: field.value,
+        enabled: true,
+        description: field.description,
+        schema: { type: field.type },
+      }));
+      return { key, rows, error: "" };
     } catch (cause) {
-      return { fields: [], error: (cause as Error).message };
+      return { key, rows: [], error: (cause as Error).message };
     }
   }
   const result = signal(extract());
-  const columns = ["参数名", "参数值", "描述"];
+  const count = signal(result().rows.length);
+  function reextract() {
+    const next = extract();
+    count.set(next.rows.length);
+    result.set(next);
+  }
   return (
     <ShareWindow
       title={caption("提取字段描述")}
-      width={850}
-      height={Math.min(545, 190 + Math.max(1, result().fields.length) * 37)}
+      width={1000}
+      height={Math.min(560, 177 + (count() + 1) * Math.max(38, points(27) + 11))}
       splitEditor
+      splitStyle={{ paddingVertical: 10 }}
       close={p.close}
       action={caption("关闭")}
-      submit={p.close}
+      submit="close"
       footerTools={
         <Button
           id="raw-body-reextract"
           label={caption("重新提取")}
           icon="restart"
           outline
-          onPress={() => result.set(extract())}
+          onPress={reextract}
         />
       }
     >
-      <View
-        style={{
-          flex: 1,
-          minHeight: 0,
-          borderRadius: cornerRadius,
-          borderWidth: 1,
-          borderColor: colors().line,
-          overflow: "hidden",
-        }}
-      >
-        <View
-          style={{
-            ...row,
-            minHeight: 32,
-            backgroundColor: colors().panel,
-            paddingHorizontal: 10,
-            gap: 10,
-          }}
-        >
-          <Each of={columns}>
-            {(label) => (
-              <Label size={12} bold style={{ flex: 1 }}>
-                {caption(label())}
-              </Label>
-            )}
-          </Each>
-        </View>
-        <Scroll style={{ flex: 1, minHeight: 0 }}>
-          <If when={result().fields.length === 0}>
-            {() => (
-              <Label
-                wrap
-                size={12}
-                color={result().error ? colors().red : colors().muted}
-                style={{ padding: 10 }}
-              >
-                {caption(result().error || "未提取到字段")}
-              </Label>
-            )}
-          </If>
-          <Each of={result().fields}>
-            {(field) => (
-              <View
-                style={{
-                  ...row,
-                  minHeight: 36,
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  gap: 10,
-                  borderTopWidth: 1,
-                  borderColor: colors().line,
-                }}
-              >
-                <View style={{ ...row, flex: 1, minWidth: 0, gap: 6 }}>
-                  <Label wrap size={12} style={{ flex: 1, minWidth: 0 }}>
-                    {field().path}
-                  </Label>
-                  <Label size={11} color={colors().blue}>
-                    {field().type}
-                  </Label>
-                </View>
-                <Label
-                  wrap
-                  size={12}
-                  style={{ flex: 1, minWidth: 0, fontFamily: codeFontFamily }}
-                >
-                  {field().value}
-                </Label>
-                <Label
-                  wrap
-                  size={12}
-                  color={colors().secondary}
-                  style={{ flex: 1, minWidth: 0 }}
-                >
-                  {field().description}
-                </Label>
-              </View>
-            )}
-          </Each>
-        </Scroll>
-      </View>
+      <Each of={[result()]} key={(entry) => entry.key}>
+        {(entry) => (
+          <Scroll style={{ flex: 1, minHeight: 0 }}>
+            <If when={!!entry().error}>
+              {() => <Label wrap color={colors().red}>{caption(entry().error)}</Label>}
+            </If>
+            <ParameterDraftTable
+              w={p.w}
+              prefix="description-param"
+              initial={entry().rows}
+              change={(rows) => count.set(rows.length)}
+            />
+          </Scroll>
+        )}
+      </Each>
     </ShareWindow>
   );
 }

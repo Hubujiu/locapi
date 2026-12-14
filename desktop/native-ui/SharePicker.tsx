@@ -1,3 +1,4 @@
+import { createListFilters, ListFilters } from "./ListFilters";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
 import { folderDisplayPath, folderTree } from "../../src/shared/folder-tree.js";
@@ -8,7 +9,6 @@ import {
 import {
   Button,
   Check,
-  Choice,
   Label,
   colors,
   row,
@@ -22,13 +22,16 @@ export function SharePicker(p: {
   change: (refs: string[]) => void;
 }) {
   const query = signal(""),
-    kind = signal("all"),
     closed = signal<string[]>([]);
   const assets: RecordData[] = shareAssets(p.source);
+  const filters = createListFilters([
+    { key: "kind", label: "接口类型", options: documentShareTypes.slice(3) },
+    { key: "folder", label: "接口目录", value: (a) => folderDisplayPath(a.folder || "", p.source.settings) || "根目录" },
+  ], () => assets);
   const visible = () =>
     assets.filter(
       (a) =>
-        (kind() === "all" || a.kind === kind()) &&
+        filters.matches(a) &&
         (a.name + " " + folderDisplayPath(a.folder || "", p.source.settings))
           .toLowerCase()
           .includes(query().trim().toLowerCase()),
@@ -70,7 +73,7 @@ export function SharePicker(p: {
   );
   const showFolder = (path: string) =>
     within(path).length > 0 ||
-    (kind() === "all" &&
+    (!filters.active() &&
       folderDisplayPath(path, p.source.settings)
         .toLowerCase()
         .includes(query().trim().toLowerCase()));
@@ -166,20 +169,7 @@ export function SharePicker(p: {
           height={34}
           style={{ flex: 1 }}
         />
-        <Choice
-          bordered
-          style={{
-            width: 108,
-            height: 34,
-            borderColor: colors().line,
-          }}
-          label="筛选接口类型"
-          value={kind()}
-          options={documentShareTypes
-            .filter(([id]) => !["custom", "folder"].includes(id))
-            .map(([value, label]) => ({ value, label }))}
-          change={kind.set}
-        />
+        <ListFilters id="share-picker-filters" state={filters} count={visible().length} />
       </View>
       <View style={{ ...row, gap: 4 }}>
         {check(visible, "全选筛选结果")}

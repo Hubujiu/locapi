@@ -14,12 +14,12 @@ import type {
 } from "./workspace-tree-move";
 import type { RecordData } from "./workspace";
 
-export const treeRowHeight = 30;
+export const treeRowHeight = 36;
 const rowStride = treeRowHeight + sidebarRowGap;
 const holdDelay = 450;
 const mouseDragSlop = 4;
 const touchHoldSlop = 6;
-const dropEdge = 7;
+const dropEdge = Math.round(treeRowHeight / 4);
 type Point = { x: number; y: number };
 type HeldRow = {
   owner: RecordData;
@@ -81,6 +81,7 @@ export function workspaceTreeDrag(p: {
       x: point.x - bounds.left,
       y: point.y - bounds.originY + p.scrollY(),
       width: bounds.right - bounds.left,
+      viewportBottom: bounds.bottom - bounds.originY + p.scrollY(),
     };
   });
   const target = computed<WorkspaceTreeDrop | null>(() => {

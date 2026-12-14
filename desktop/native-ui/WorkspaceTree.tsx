@@ -1,4 +1,6 @@
-import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
+import type { createListFilters } from "./ListFilters";
+import { sidebarRowGap } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { computed, effect, signal, View, type ScrollRef, type ViewRef } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
@@ -11,7 +13,6 @@ import {
   DropdownItem,
   DropdownMenu,
   Button,
-  DualGlyph,
   Glyph,
   Label,
   StatusDot,
@@ -48,7 +49,7 @@ const folderActions = [
 ];
 
 const actionSize = 24;
-const actionInset = 6;
+const actionInset = 4;
 const actionTop = (treeRowHeight - actionSize) / 2;
 const actionStep = actionSize + sidebarRowGap;
 
@@ -62,6 +63,7 @@ function TreeRowMenu(p: {
   choose: (action: string, trigger: any) => void;
 }) {
   let trigger: any, first: any;
+  const hovered = signal(false);
   const actions = p.folder ? folderActions : requestActions;
   function openAtFirst() {
     p.setOpen(true);
@@ -121,7 +123,8 @@ function TreeRowMenu(p: {
               justifyContent: "center",
               cursor: "pointer",
             }}
-            hoverStyle={{ backgroundColor: colors().hover }}
+            onMouseEnter={() => hovered.set(true)}
+            onMouseLeave={() => hovered.set(false)}
             focusVisibleStyle={{
               outlineColor: colors().blue,
               outlineWidth: 2,
@@ -131,7 +134,7 @@ function TreeRowMenu(p: {
             <If when={p.visible}>
               {() => (
                 <View testID={"tree-more-" + p.rowKey}>
-                  <Glyph name="more" size={14} />
+                  <Glyph name="more" size={14} color={hovered() ? colors().link : colors().muted} />
                 </View>
               )}
             </If>
@@ -145,7 +148,7 @@ function TreeRowMenu(p: {
           {(action, index) => (
             <View>
               <If when={action()[3] === "divider"}>
-                {() => <MenuDivider style={{ marginHorizontal: 0, marginVertical: 3 }} />}
+                {() => <MenuDivider style={{ marginHorizontal: 0, marginVertical: 4 }} />}
               </If>
               <DropdownItem
                 ref={(v) => {
@@ -158,7 +161,7 @@ function TreeRowMenu(p: {
                   action()[0]
                 }
                 accessibilityLabel={caption(action()[2])}
-                style={{ ...row, height: 31, paddingHorizontal: 10, gap: 8 }}
+                style={{ ...row, height: 31, paddingHorizontal: 12, gap: 8 }}
                 hoverStyle={{ backgroundColor: colors().hover }}
                 focusVisibleStyle={{ backgroundColor: colors().hover }}
                 onSelect={() => {
@@ -166,7 +169,7 @@ function TreeRowMenu(p: {
                 }}
               >
                 <Glyph name={action()[1]} size={15} />
-                <Label size={13}>{caption(action()[2])}</Label>
+                <Label size={14}>{caption(action()[2])}</Label>
               </DropdownItem>
             </View>
           )}
@@ -182,7 +185,7 @@ export function WorkspaceTree(p: {
   sidebarWidth: number;
   compact: boolean;
   search: string;
-  type: string;
+  filters: ReturnType<typeof createListFilters>;
   closed: string[];
   viewport: () => ScrollRef | undefined;
   scrollY: () => number;
@@ -222,7 +225,7 @@ export function WorkspaceTree(p: {
         ),
       },
     };
-    return workspaceTreeItems(filtered, p.search, p.type);
+    return workspaceTreeItems(filtered, p.search, "all").filter(p.filters.matches);
   });
   const visible = computed(() => {
     const entries: WorkspaceTreeEntry[] = workspaceTreeEntries(w.project(), inventory());
@@ -297,11 +300,11 @@ export function WorkspaceTree(p: {
     pendingLocate = "folder/" + path;
     focusLocated(pendingLocate);
   });
-  const textInset = () => p.compact ? 18 : 28;
-  const toggleWidth = () => p.compact ? 14 : 20;
+  const textInset = () => p.compact ? 24 : 28;
+  const toggleWidth = () => p.compact ? 20 : 24;
   const rowIndent = (rowDepth: number) => Math.min(
     rowDepth * (p.compact ? Math.min(12, p.indent) : p.indent),
-    Math.max(12, p.sidebarWidth - points(154)),
+    Math.max(12, 4 * Math.floor((p.sidebarWidth - points(154)) / 4)),
   );
   const insertionLine = computed(() => {
     const target = drag.target();
@@ -329,7 +332,11 @@ export function WorkspaceTree(p: {
             depth = () => rowIndent(value().depth);
           const key = value().key;
           const disclosureFocused = signal(false);
+          const menuOpen = signal(false);
+          const focused = signal(false);
           const hovered = () => !drag.active() && hover() === key;
+          const showActions = () => !drag.active() && (hovered() || focused() || menuOpen());
+          const highlighted = () => hovered() && !isSelected(value());
           const dragging = () => drag.active()?.source.key === key;
           const insert = () => {
             const marker = insertionLine();
@@ -354,27 +361,27 @@ export function WorkspaceTree(p: {
             !folder() &&
             item().kind === "http" &&
             !w.project()?.settings?.nativeInheritance;
-          const menuOpen = signal(false);
           let add: any;
           return (
             <View
               testID={"tree-row-" + key}
+              onFocusIn={() => focused.set(true)}
+              onFocusOut={() => focused.set(false)}
               onMouseEnter={() => hover.set(key)}
               onMouseLeave={() => { if (hover() === key) hover.set(""); }}
               style={{
                 height: treeRowHeight,
                 minWidth: 0,
                 borderRadius: cornerRadius,
-                boxShadow: isSelected(value()) ? colors().chromeShadow : undefined,
                 backgroundColor: receiving() ? colors().soft : isSelected(value())
                   ? colors().navActive
-                  : folder() && (hovered() || disclosureFocused())
+                  : folder() && disclosureFocused()
                     ? colors().hover
                     : "transparent",
                 opacity: dragging() ? 0.52 : 1,
-                outlineWidth: receiving() || isSelected(value()) ? 1 : 0,
+                outlineWidth: receiving() ? 1 : 0,
                 outlineOffset: -1,
-                outlineColor: receiving() ? colors().blue : colors().chromeBorder,
+                outlineColor: colors().blue,
                 transitionProperty: reduceAppMotion() ? "none" : "background-color, opacity",
                 transitionDuration: 130,
               }}
@@ -436,7 +443,6 @@ export function WorkspaceTree(p: {
                         borderRadius: cornerRadius,
                         cursor: dragging() ? "grabbing" : "pointer",
                       }}
-                      hoverStyle={{ backgroundColor: colors().hover }}
                       activeStyle={{ backgroundColor: colors().soft }}
                       focusVisibleStyle={{
                         outlineWidth: 2,
@@ -444,26 +450,25 @@ export function WorkspaceTree(p: {
                         outlineColor: colors().blue,
                       }}
                     >
-                      <View style={{ minWidth: points(p.compact ? 42 : 50), paddingRight: 6, flexShrink: 0, alignItems: "flex-start" }}>
+                      <View style={{ minWidth: points(p.compact ? 48 : 52), paddingRight: 8, flexShrink: 0, alignItems: "flex-start" }}>
                         <MethodBadge
                           id={"tree-badge-" + value().key}
                           method={item().graphqlEditorVersion === 1 ? "GQL" : item().kind === "http" ? item().method : item().kind}
                           label={item().kind === "socketio" ? "IO" : item().label}
-                          style={{ height: 18 }}
+                          style={{ height: 24 }}
                         />
                       </View>
                       <Label
                         id={"tree-title-" + value().key}
                         size={14}
                         color={
-                          isSelected(value()) || hovered()
-                            ? colors().text
-                            : colors().secondary
+                          isSelected(value()) ? colors().text
+                            : hovered() ? colors().link : colors().secondary
                         }
                         style={{
                           flex: 1,
                           minWidth: 0,
-                          fontWeight: isSelected(value()) ? "600" : "400",
+                          fontWeight: isSelected(value()) ? "500" : "400",
                         }}
                       >
                         {text()}
@@ -476,11 +481,11 @@ export function WorkspaceTree(p: {
                               width: actionSize,
                               height: actionSize,
                               justifyContent: "center",
-                              marginLeft: 6,
+                              marginLeft: 4,
                               flexShrink: 0,
                             }}
                           >
-                            <If when={status() && !(httpMenu() && hovered())}>
+                            <If when={status() && !(httpMenu() && showActions())}>
                               {() => (
                                 <View testID={"tree-status-" + key}>
                                   <StatusDot color={status()!.color} />
@@ -496,7 +501,7 @@ export function WorkspaceTree(p: {
                         <TreeRowMenu
                           rowKey={key}
                           name={text()}
-                          visible={hovered()}
+                          visible={showActions()}
                           open={menuOpen()}
                           setOpen={menuOpen.set}
                           choose={(action) => {
@@ -555,7 +560,7 @@ export function WorkspaceTree(p: {
                           <Glyph
                             name="chevron-right"
                             size={12}
-                            color={colors().text}
+                            color={highlighted() ? colors().link : colors().text}
                           />
                         </View>
                       </Button>
@@ -605,7 +610,7 @@ export function WorkspaceTree(p: {
                           gap: 4,
                           paddingLeft: 4,
                           paddingRight:
-                            hovered() || menuOpen()
+                            showActions()
                               ? actionInset + 2 * actionStep
                               : actionInset,
                           borderRadius: cornerRadius,
@@ -617,35 +622,34 @@ export function WorkspaceTree(p: {
                           outlineColor: colors().blue,
                         }}
                       >
-                        <DualGlyph
-                          name="folder"
-                          selected={isSelected(value()) || !!value().open}
-                          size={14}
-                          color={colors().secondary}
-                          selectedColor={colors().blue}
+                        <Glyph
+                          name={value().open ? "folder-open" : "folder"}
+                          color={highlighted() ? colors().link : colors().secondary}
                         />
                         <Label
                           size={14}
+                          color={highlighted() ? colors().link : colors().text}
                           style={{ marginLeft: 4, minWidth: 0, flexShrink: 1 }}
                         >
                           {text()}
                         </Label>
                         <Label
                           id={"tree-count-" + path()}
-                          size={11}
+                          size={14}
                           color={colors().muted}
                           style={{ flexShrink: 0 }}
                         >
                           {"(" + value().count + ")"}
                         </Label>
                       </View>
-                      <If when={hovered()}>
+                      <If when={showActions()}>
                         {() => (
                           <Button
                             id={"tree-add-" + path()}
+                            hoverColor={colors().link}
                             title={"在 " + text() + " 中新建"}
                             icon="add"
-                            size={13}
+                            size={14}
                             color={colors().muted}
                             bind={(v) => (add = v)}
                             style={{
@@ -664,7 +668,7 @@ export function WorkspaceTree(p: {
                         folder
                         rowKey={key}
                         name={text()}
-                        visible={hovered()}
+                        visible={showActions()}
                         open={menuOpen()}
                         setOpen={menuOpen.set}
                         choose={(action, trigger) =>
@@ -694,9 +698,9 @@ export function WorkspaceTree(p: {
           <Label
             wrap
             color={colors().muted}
-            style={{ marginVertical: 6, padding: 8 }}
+            style={{ marginVertical: 8, padding: 8 }}
           >
-            {caption(p.search || p.type !== "all" ? "没有匹配的项目内容。" : "项目暂无接口或文档。")}
+            {caption(p.search || p.filters.active() ? "没有匹配的项目内容。" : "项目暂无接口或文档。")}
           </Label>
         )}
       </If>
@@ -714,13 +718,13 @@ export function WorkspaceTree(p: {
               accessibilityElementsHidden
               style={{ ...row, pointerEvents: "none", position: "absolute", zIndex: 4,
                 left: Math.max(0, Math.min(point().x + 10, point().width - badgeWidth())),
-                top: Math.max(0, Math.min(point().y + 10, visible().length * (treeRowHeight + sidebarRowGap))),
+                top: Math.max(0, Math.min(point().y + 10, point().viewportBottom - 28)),
                 maxWidth: badgeWidth(), height: 28,
-                borderRadius: cornerRadius, paddingHorizontal: 8, gap: 5,
+                borderRadius: cornerRadius, paddingHorizontal: 8, gap: 4,
                 backgroundColor: colors().surface, borderWidth: 1, borderColor: colors().line,
                 boxShadow: reduceAppMotion() ? undefined : colors().shadow }}
             >
-              <Glyph name={root() ? "folder-move" : drag.active()?.source.item ? "nav-apis" : "folder"} size={13} color={colors().blue} />
+              <Glyph name={root() ? "folder-move" : drag.active()?.source.item ? "nav-apis" : "folder"} size={14} color={colors().blue} />
               <Label size={12} style={{ minWidth: 0, flexShrink: 1 }}>
                 {root() ? caption("移到根目录") : drag.active()?.source.name || caption("未命名")}
               </Label>

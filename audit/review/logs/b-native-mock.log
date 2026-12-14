@@ -1,4 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2315673 B in 293.2 ms)
-✓ tests\workbench.test.tsx › native Mock edits and validates complete examples, saves the original request before targeting one and never auto-sends (1.7s)
-✓ tests\workbench.test.tsx › native Mock rule edits stay in the dialog until accepted and its settings link opens the field catalogue (2.5s)
-✓ 2 tests: 2 passed, 0 failed (4.2s)

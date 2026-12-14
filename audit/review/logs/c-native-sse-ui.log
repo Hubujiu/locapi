@@ -1,5 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2425867 B in 289.3 ms)
-✓ tests\workbench.test.tsx › native SSE composes edited request fields, persists the definition once and keeps connection credentials temporary (3.8s)
-✓ tests\workbench.test.tsx › native SSE preserves a stored form body while changing methods and recovers compact toolbar focus (2.1s)
-✓ tests\workbench.test.tsx › native SSE keeps the chosen event while responses arrive and captures an example only on request (5.1s)
-✓ 3 tests: 3 passed, 0 failed (11.1s)

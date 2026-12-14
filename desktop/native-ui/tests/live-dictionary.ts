@@ -23,9 +23,8 @@ export async function exerciseDictionary(app: App) {
   await app.keyboard.press("escape");
   await app.press("label:导入字典");
   await app.type("label:字典来源", "reviewImported: 导入字段");
-  await app.press("id:share-window >> label:预览");
   await app.waitFor("label:导入 reviewImported");
-  await app.press("label:导入选中项");
+  await app.press("id:share-confirm");
   await app.waitFor("label:编辑 reviewImported");
   await app.press("label:数据模型");
   await app.press("label:＋ 新建目录");

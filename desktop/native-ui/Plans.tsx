@@ -1,4 +1,5 @@
 import { CodeField } from "./CodeEditor";
+import { createRowDragMotion, rowPanActivation } from "./row-drag";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, signal, cleanup } from "nsh";
 import {
@@ -94,7 +95,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
     )
       throw Error("计划或草稿已变化，请重新打开编辑器");
   }
-  async function saveJson() {
+  async function saveJson(dismiss: () => void) {
     if (busy()) return;
     busy.set(true);
     try {
@@ -105,7 +106,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
       await s.validate(candidate);
       verify();
       await replace(candidate);
-      modal.set("");
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -202,6 +203,9 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
     );
   }
   function workflow(plan: RecordData) {
+    const motion = createRowDragMotion();
+    const dragging = signal<string | null>(null);
+    let sequence = 0;
     return (
       <View style={{ gap: 9 }}>
         <Label bold size={15} style={{ marginBottom: 4 }}>
@@ -213,6 +217,9 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
             <View
               ref={(v) => bounds.set(step().id, v)}
               style={{
+                transform: dragging() === step().id ? motion.transform : undefined,
+                zIndex: dragging() === step().id ? 1 : 0,
+                backgroundColor: dragging() === step().id ? colors().bg : undefined,
                 gap: 4,
                 padding: 6,
                 borderWidth: 1,
@@ -232,9 +239,25 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                   tooltip={<TooltipBubble text="拖动排序，或使用上下方向键" />}
                   role="button"
                   focusable={!locked()}
+                  pan={locked() ? undefined : motion.pan}
+                  panActivation={rowPanActivation}
+                  onPanStart={() => {
+                    if (locked()) return;
+                    sequence++;
+                    dragging.set(step().id);
+                  }}
                   onPanEnd={(e) => {
-                    if (!e.cancelled)
-                      s.act(() => drop(step(), e.origin.y, e.translation.y));
+                    if (dragging() !== step().id) return;
+                    if (e.cancelled || locked() || plan.steps.length === 1) {
+                      const token = sequence;
+                      void Promise.resolve(motion.reset(true)).then(() => {
+                        if (sequence === token) dragging.set(null);
+                      });
+                      return;
+                    }
+                    dragging.set(null);
+                    motion.reset(false);
+                    s.act(() => drop(step(), e.origin.y, e.translation.y));
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "ArrowUp" || e.key === "ArrowDown")
@@ -631,7 +654,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                           </Label>
                           <View style={{ ...row, gap: 4 }}>
                             <Choice
-                              label="执行环境"
+                              customNames defaultLabel="默认环境" label="执行环境"
                               value={env()?.id || ""}
                               disabled={locked()}
                               options={[
@@ -749,7 +772,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
               locked={busy()}
               close={() => modal.set("")}
               action="保存"
-              submit={() => void saveJson()}
+              submit={saveJson}
             >
               <CodeField
                 label="计划 JSON"
@@ -778,6 +801,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
         <If when={modal() === "step"}>
           {() => (
             <PlanStepEditor
+              w={p.w}
               step={menuOwner()!.steps.find(
                 (v: RecordData) => v.id === stepId(),
               )}

@@ -22,10 +22,12 @@ const blankVariable: Variable = {
   currentValue: "",
   currentSet: true,
 };
+const frameRadius = cornerRadius + 3;
+const frameBorder = 1;
 export const tableFrame = () => ({
-  borderWidth: 1,
+  borderWidth: frameBorder,
   borderColor: colors().line,
-  borderRadius: cornerRadius + 3,
+  borderRadius: frameRadius,
   backgroundColor: colors().bg,
   overflow: "hidden" as const,
 });
@@ -49,6 +51,16 @@ export const tableField = {
   paddingHorizontal: 0,
   backgroundColor: "transparent",
   borderWidth: 0,
+};
+
+// Keep the inset inside the hover/focus background, as in the Body form.
+const variableRow = { paddingHorizontal: 0, paddingRight: 8, gap: 0 };
+const variableColumn = { flex: 1, minWidth: 0, paddingHorizontal: 10 };
+const variableField = {
+  ...tableField,
+  ...variableColumn,
+  height: undefined,
+  alignSelf: "stretch" as const,
 };
 
 export function VariableTable(p: {
@@ -95,6 +107,9 @@ export function VariableTable(p: {
   }
   const pageIndex = () =>
     Math.min(page(), Math.floor(Math.max(0, indices().length - 1) / pageSize));
+  const visibleIndices = computed(() =>
+    indices().slice(pageIndex() * pageSize, (pageIndex() + 1) * pageSize),
+  );
   function add() {
     search.set("");
     page.set(Math.floor(p.rows.length / pageSize));
@@ -141,11 +156,11 @@ export function VariableTable(p: {
         />
       </View>
       <View style={tableFrame()}>
-        <View style={tableHeader()}>
-          <Label size={12} bold color={colors().secondary} style={{ flex: 1 }}>
+        <View style={{ ...tableHeader(), ...variableRow }}>
+          <Label size={12} bold color={colors().secondary} style={variableColumn}>
             变量名
           </Label>
-          <View style={{ ...row, flex: 1, minWidth: 0, gap: 4 }}>
+          <View style={{ ...row, ...variableColumn, gap: 4 }}>
             <Label size={12} bold color={colors().secondary}>
               变量值
             </Label>
@@ -159,23 +174,17 @@ export function VariableTable(p: {
               <Glyph name="info" size={12} color={colors().muted} />
             </View>
           </View>
-          <Label size={12} bold color={colors().secondary} style={{ flex: 1 }}>
+          <Label size={12} bold color={colors().secondary} style={variableColumn}>
             描述
           </Label>
           <View style={{ width: 28 }} />
         </View>
-        <Each
-          of={indices().slice(
-            pageIndex() * pageSize,
-            (pageIndex() + 1) * pageSize,
-          )}
-          key={(index) => index}
-        >
+        <Each of={visibleIndices()} key={(index) => index}>
           {(index) => {
             cleanup(() => names.delete(index()));
             return (
               <View
-                style={tableRow()}
+                style={{ ...tableRow(), ...variableRow }}
                 onFocusIn={() => editing.set(index())}
                 onFocusOut={() => {
                   if (editing() === index()) editing.set(null);
@@ -187,7 +196,11 @@ export function VariableTable(p: {
                   label="变量名"
                   placeholder="变量名"
                   maxLength={200}
-                  style={tableField}
+                  style={{
+                    ...variableField,
+                    borderBottomLeftRadius:
+                      index() === visibleIndices().at(-1) ? frameRadius - frameBorder : 0,
+                  }}
                   disabled={p.disabled}
                   value={entry(index()).key}
                   bind={(ref) => names.set(index(), ref)}
@@ -198,7 +211,7 @@ export function VariableTable(p: {
                   id={"environment-variable-value-" + index()}
                   label="变量值"
                   placeholder="变量值"
-                  style={tableField}
+                  style={variableField}
                   disabled={p.disabled}
                   value={
                     typeof entry(index()).currentValue === "string"
@@ -221,7 +234,7 @@ export function VariableTable(p: {
                   label="描述"
                   placeholder="描述"
                   maxLength={4000}
-                  style={tableField}
+                  style={variableField}
                   disabled={p.disabled}
                   value={entry(index()).description}
                   change={(description) => update(index(), { description })}

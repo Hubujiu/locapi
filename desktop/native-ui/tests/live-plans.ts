@@ -31,6 +31,7 @@ export async function exercisePlans(app: App) {
   await app.press("label:Header");
   await app.waitFor("id:plan-headers-value-0");
   const headerValues = [0, 1]
+    .filter((index) => !!app.value("id:plan-headers-key-" + index))
     .map((index) => app.value("id:plan-headers-value-" + index))
     .filter((value) => value !== undefined && value !== null);
   expect(headerValues).toContain("example-only");

@@ -1,9 +1,0 @@
-PASS required job native JS: six successes accepted; each missing/failed/cancelled/skipped job and unexpected job refused
-PASS CI shard inventory plan type plan-step-types,plan-step-types-lifecycle,plan-step-types-root
-PASS CI shard inventory dynamic and auth dynamic-values,shared-auth,oauth,asap-auth,edgegrid-auth,hawk-auth,jwt-auth
-PASS CI shard inventory failure policy plan-failure-policy,plan-failure-policy-mcp-cli,plan-failure-policy-owner,plan-failure-policy-root-owner,plan-failure-policy-boundaries,plan-failure-policy-root-boundaries,plan-failure-policy-root-scripts
-PASS CI shard inventory collection load load-collection-scopes,staged-load-collection-admission,staged-load-collection-owner-review
-PASS CI shard inventory Postman OAuth1 postman-oauth1-workflow,postman-oauth1-root-exports,postman-oauth1-root-sdk
-PASS PostgreSQL service and real remote database/SSH scenarios included in required job
-PASS portable staging, downloaded per-platform verifier and declared candidate SHA are requirements of the aggregate gate
-PASS historical database-integration run 39743195242 head dde1ea720242bb9dda15eae985563fa05a7146b6 jobs 10

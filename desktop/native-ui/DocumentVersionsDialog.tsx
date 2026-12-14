@@ -1,3 +1,4 @@
+import { createListFilters, ListFilters } from "./ListFilters";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, Scroll, signal, View } from "nsh";
 import { CodeEditor } from "./CodeEditor";
@@ -41,7 +42,11 @@ export function DocumentVersionsDialog(p: {
   const tagInput = signal("");
   const noteInput = signal("");
   const initTagInput = signal("");
-  const tagFilter = signal("");
+  const tags = signal<string[]>([]);
+  const filters = createListFilters([
+    { key: "tag", label: "标签", options: () => tags().map((name) => [name, name]) },
+    { key: "source", label: "版本来源", options: ["save", "manual", "restore"].map((id) => [id, sourceLabel(id)]) },
+  ], undefined, () => void loadList());
   const diffMode = signal(false);
 
   let live = true;
@@ -85,10 +90,15 @@ export function DocumentVersionsDialog(p: {
     error.set("");
     try {
       const params = new URLSearchParams({ documentId: docId });
-      if (tagFilter().trim()) params.set("tag", tagFilter().trim());
+      for (const { field, operator, options } of filters.filters()) {
+        const key = operator !== "exclude" ? field : field === "tag" ? "excludeTag" : "excludeSource";
+        for (const value of options) params.append(key, value);
+      }
       const data = await w.api(route + "?" + params.toString());
       if (seq !== listSeq || !owns()) return;
       const list = Array.isArray(data?.versions) ? data.versions : [];
+      tags.set(data.availableTags ?? [...new Set<string>(list.flatMap((v: RecordData) =>
+        (v.tags ?? []).map((tag: RecordData) => tag.name)))]);
       versions.set(list);
       const targetId =
         preferId && list.some((v: RecordData) => v.id === preferId)
@@ -181,6 +191,7 @@ export function DocumentVersionsDialog(p: {
     }
   }
 
+  let dismiss: () => void;
   function restoreSelected() {
     const current = w.documentById(docId);
     const chosen = detail();
@@ -190,7 +201,7 @@ export function DocumentVersionsDialog(p: {
       content: chosen.content,
     });
     w.say(`已恢复到 v${chosen.version}，请保存项目以持久化`);
-    p.close();
+    dismiss();
   }
 
   return (
@@ -201,7 +212,8 @@ export function DocumentVersionsDialog(p: {
       framed
       action={caption("关闭")}
       close={p.close}
-      submit={p.close}
+      bindDismiss={(close) => { dismiss = close; }}
+      submit="close"
       locked={busy()}
     >
       <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
@@ -228,14 +240,7 @@ export function DocumentVersionsDialog(p: {
           disabled={busy()}
           onPress={() => void createSnapshot()}
         />
-        <Field
-          id="doc-version-tag-filter"
-          label={caption("按标签筛选")}
-          placeholder={caption("按标签筛选")}
-          value={tagFilter()}
-          change={tagFilter.set}
-          style={{ width: 130 }}
-        />
+        <ListFilters id="doc-version-filters" state={filters} count={versions().length} />
         <Button
           id="doc-version-refresh"
           label={caption(loading() ? "读取中…" : "刷新")}

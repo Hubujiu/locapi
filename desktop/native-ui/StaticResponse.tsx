@@ -1,3 +1,4 @@
+import { codeFontFamily, uiFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { computed, Scroll, signal, View } from "nsh";
 import {
@@ -156,9 +157,11 @@ function ResponseText(p: { document: TextViewDocument; header?: boolean }) {
       styles={{
         root: {
           color: colors().text,
+          fontFamily: uiFontFamily,
           fontSize: points(14),
           fontWeight: p.header ? "700" : undefined,
         },
+        code: { fontFamily: codeFontFamily },
         table: { borderColor: colors().line },
         tableHeaderCell: {
           backgroundColor: colors().subtle,

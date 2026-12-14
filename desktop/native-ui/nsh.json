@@ -8,8 +8,8 @@
   "theme": {
     "cssVars": {
       "theme": {
-        "font-sans": "'IBM Plex Sans Var', 'IBM Plex Sans', 'IBM Plex Sans SC', 'PingFang SC', 'Microsoft YaHei UI', sans-serif",
-        "font-mono": "'JetBrains Mono', 'IBM Plex Sans SC', 'PingFang SC', 'Microsoft YaHei UI', monospace"
+        "font-sans": "Geist, 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif",
+        "font-mono": "'Geist Mono', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', monospace"
       }
     }
   },

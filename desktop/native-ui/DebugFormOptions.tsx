@@ -24,7 +24,9 @@ import {
   Glyph,
   Label,
   TileGlyph,
+  caption,
   colors,
+  row,
 } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
@@ -75,11 +77,7 @@ export function SourceMenuRowContent(p: {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Label size={14}>{p.title}</Label>
-        <Label
-          size={12}
-          color={colors().muted}
-          style={{ ...p.chrome, marginTop: -4 }}
-        >
+        <Label size={12} color={colors().muted} style={{ ...p.chrome, marginTop: -4 }}>
           {p.hint}
         </Label>
       </View>
@@ -127,20 +125,21 @@ export function formDescriptions(project: RecordData): RecordData[] {
     ...(project.settings?.parameterDescriptions || []),
     ...effectiveParameterDictionary(project),
   ].filter(
-    (entry: RecordData) =>
-      typeof entry.description === "string" && entry.description.trim(),
+    (entry: RecordData) => typeof entry.description === "string" && entry.description.trim(),
   );
 }
 
 export function FormNameInput(p: {
+  suggestions?: readonly { key: string; description: string }[];
   w: Workspace;
   id: string;
   label: string;
   value: string;
   change: (name: string) => void;
-  bind: (input: any) => void;
+  bind?: (input: any) => void;
   style: ViewStyle;
   browse?: () => void;
+  addFromDictionary?: () => void;
   placeholder?: string;
   presets?: readonly string[];
   disabled?: boolean;
@@ -160,6 +159,12 @@ export function FormNameInput(p: {
     if (closeTimer !== undefined) clearTimeout(closeTimer);
   });
   const entries = computed(() => {
+    if (p.suggestions) {
+      const q = p.value.trim().toLowerCase();
+      return p.suggestions.filter((v) =>
+        (v.key + " " + v.description).toLowerCase().includes(q),
+      ) as RecordData[];
+    }
     const project = p.w.project();
     if (!project) return [];
     const suggestions = new Map<string, RecordData>();
@@ -168,14 +173,12 @@ export function FormNameInput(p: {
       ...(project.settings?.parameterDescriptions || []),
       ...(p.presets || []).map((key) => ({ key })),
     ]) {
-      if (
-        !suggestions.has(entry.key) &&
-        matchesDictionarySearch(entry, p.value)
-      )
+      if (!suggestions.has(entry.key) && matchesDictionarySearch(entry, p.value))
         suggestions.set(entry.key, entry);
     }
     return [...suggestions.values()];
   });
+
   function select(key: string) {
     p.change(key);
     open.set(false);
@@ -190,10 +193,7 @@ export function FormNameInput(p: {
     // Restore only if the edit caused focus to leave, and keep the caret by the edit.
     let tail = 0;
     const limit = Math.min(value.length, previous.length - (range?.end ?? 0));
-    while (
-      tail < limit &&
-      previous[previous.length - tail - 1] === value[value.length - tail - 1]
-    )
+    while (tail < limit && previous[previous.length - tail - 1] === value[value.length - tail - 1])
       tail++;
     restoreFrame = requestAnimationFrame(() => {
       restoreFrame = undefined;
@@ -204,22 +204,25 @@ export function FormNameInput(p: {
     });
   }
   return (
-    <View style={{ flex: 1, minWidth: 0, height: "100%" }}>
+    <View
+      style={p.suggestions ? { minWidth: 0, height: 34 } : { flex: 1, minWidth: 0, height: "100%" }}
+    >
       <Field
         id={p.id}
         label={p.label}
         bind={(ref) => {
           input = ref;
-          p.bind(ref);
+          p.bind?.(ref);
         }}
         value={p.value}
         placeholder={p.placeholder}
         disabled={p.disabled}
         maxLength={p.maxLength}
         change={edit}
-        cell
+        cell={!p.suggestions}
         focus={() => {
           focused = true;
+          if (p.suggestions) open.set(true);
           if (closeTimer !== undefined) {
             clearTimeout(closeTimer);
             closeTimer = undefined;
@@ -258,7 +261,7 @@ export function FormNameInput(p: {
         open={open()}
         onOpenChange={(event) => open.set(event.open)}
         popupStyle={{
-          width: Math.min(320, windowSize().width - 24),
+          width: Math.min(p.suggestions ? 360 : 320, windowSize().width - 24),
           padding: 0,
         }}
         trigger={
@@ -269,7 +272,9 @@ export function FormNameInput(p: {
         }
       >
         <View
-          onMouseEnter={() => { popupHovered = true; }}
+          onMouseEnter={() => {
+            popupHovered = true;
+          }}
           onMouseLeave={() => {
             popupHovered = false;
             if (!focused && !popupFocused && restoreFrame === undefined) open.set(false);
@@ -284,34 +289,38 @@ export function FormNameInput(p: {
           <If when={!entries().length}>
             {() => (
               <Label size={12} color={colors().muted} style={{ padding: 8 }}>
-                暂无匹配参数
+                {p.suggestions ? "暂无匹配规则" : "暂无匹配参数"}
               </Label>
             )}
           </If>
           <Scroll
             testID="debug-form-name-suggestions"
-            style={{ maxHeight: 190 }}
+            style={{ maxHeight: p.suggestions ? 240 : 190 }}
           >
             <Each of={entries()} key={(entry) => entry.key}>
               {(entry) => (
                 <Button
                   title={entry().key}
                   style={{
-                    height: 28,
+                    height: p.suggestions ? undefined : 28,
+                    ...(p.suggestions
+                      ? { flexDirection: "column", alignItems: "flex-start", paddingVertical: 7 }
+                      : {}),
                     borderRadius: 0,
                     justifyContent: "space-between",
-                    gap: 12,
+                    gap: p.suggestions ? 2 : 12,
                   }}
                   onPress={() => select(entry().key)}
                 >
-                  <Label style={{ flex: 1, minWidth: 0 }}>{entry().key}</Label>
+                  <Label style={p.suggestions ? undefined : { flex: 1, minWidth: 0 }}>
+                    {entry().key}
+                  </Label>
                   <Label
                     color={colors().muted}
-                    style={{ flex: 1, minWidth: 0, textAlign: "right" }}
+                    wrap={!!p.suggestions}
+                    style={p.suggestions ? undefined : { flex: 1, minWidth: 0, textAlign: "right" }}
                   >
-                    {entry().description ||
-                      entry().note ||
-                      String(entry().example ?? "")}
+                    {entry().description || entry().note || String(entry().example ?? "")}
                   </Label>
                 </Button>
               )}
@@ -321,13 +330,26 @@ export function FormNameInput(p: {
             {() => (
               <View
                 style={{
+                  ...row,
                   borderTopWidth: 1,
                   borderColor: colors().line,
                   paddingTop: 2,
                 }}
               >
+                <If when={!!p.addFromDictionary}>
+                  {() => (
+                    <Button
+                      label={caption("从字典添加")}
+                      icon="dictionary-add"
+                      onPress={() => {
+                        open.set(false);
+                        p.addFromDictionary?.();
+                      }}
+                    />
+                  )}
+                </If>
                 <Button
-                  label="字典库"
+                  label={caption("字典库")}
                   icon="dictionary"
                   style={{ justifyContent: "flex-start" }}
                   onPress={() => {
@@ -363,10 +385,10 @@ export function FormMediaDialog(p: FormDialog) {
       action="应用"
       focus={() => first?.focus()}
       close={p.close}
-      submit={() => {
+      submit={(dismiss) => {
         try {
           p.apply(withPartMedia(p.entry, input().trim()));
-          p.close();
+          dismiss();
         } catch (e) {
           error.set((e as Error).message);
         }
@@ -404,8 +426,7 @@ export function FormDescriptionDialog(p: FormDialog & { w: Workspace }) {
         value: String(index),
       }))
       .filter(({ entry }) => matchesDictionarySearch(entry, search()));
-  const current = () =>
-    visible().find((option) => option.value === selected())?.entry;
+  const current = () => visible().find((option) => option.value === selected())?.entry;
   let first: { focus: () => void } | undefined;
   return (
     <ShareWindow
@@ -417,12 +438,12 @@ export function FormDescriptionDialog(p: FormDialog & { w: Workspace }) {
       focus={() => first?.focus()}
       close={p.close}
       submitDisabled={!current()}
-      submit={() => {
+      submit={(dismiss) => {
         try {
           const entry = current();
           if (!entry) return;
           p.apply({ ...p.entry, description: entry.description });
-          p.close();
+          dismiss();
         } catch (e) {
           error.set((e as Error).message);
         }
@@ -438,13 +459,11 @@ export function FormDescriptionDialog(p: FormDialog & { w: Workspace }) {
           if (!current()) selected.set(visible()[0]?.value || "");
         }}
       />
-      <If
-        when={visible().length}
-        else={<Label color={colors().muted}>暂无可用描述</Label>}
-      >
+      <If when={visible().length} else={<Label color={colors().muted}>暂无可用描述</Label>}>
         {() => (
           <>
             <Choice
+              customNames
               label="选择字典描述"
               value={selected()}
               options={visible().map(({ entry, value }) => ({
@@ -470,15 +489,12 @@ export function FormDescriptionDialog(p: FormDialog & { w: Workspace }) {
   );
 }
 
-export function FormConvertDialog(p: {
-  append: (rows: RecordData[]) => void;
-  close: () => void;
-}) {
+export function FormConvertDialog(p: { append: (rows: RecordData[]) => void; close: () => void }) {
   const source = signal(""),
     format = signal("json"),
     error = signal("");
   let first: { focus: () => void } | undefined;
-  function convert() {
+  function convert(dismiss: () => void) {
     try {
       let entries: [string, string][];
       if (format() === "json") {
@@ -490,8 +506,7 @@ export function FormConvertDialog(p: {
           typeof value === "string" ? value : JSON.stringify(value),
         ]);
       } else {
-        const decode = (value: string) =>
-          decodeURIComponent(value.replace(/\+/g, " "));
+        const decode = (value: string) => decodeURIComponent(value.replace(/\+/g, " "));
         entries = source()
           .replace(/^\?/, "")
           .split("&")
@@ -499,18 +514,13 @@ export function FormConvertDialog(p: {
           .map((pair) => {
             const separator = pair.indexOf("=");
             if (separator < 0) throw Error("每个 URLencoded 参数须包含等号");
-            return [
-              decode(pair.slice(0, separator)),
-              decode(pair.slice(separator + 1)),
-            ];
+            return [decode(pair.slice(0, separator)), decode(pair.slice(separator + 1))];
           });
       }
       if (!entries.length || entries.some(([key]) => !key.trim()))
         throw Error("请输入至少一个带名称的参数");
-      p.append(
-        entries.map(([key, value]) => ({ ...newMultipartTextRow(key), value })),
-      );
-      p.close();
+      p.append(entries.map(([key, value]) => ({ ...newMultipartTextRow(key), value })));
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     }
@@ -542,11 +552,7 @@ export function FormConvertDialog(p: {
         change={source.set}
         language={format() === "json" ? "json" : "text"}
         style={{ height: 155 }}
-        placeholder={
-          format() === "json"
-            ? '{"name":"示例","count":1}'
-            : "name=example&count=1"
-        }
+        placeholder={format() === "json" ? '{"name":"示例","count":1}' : "name=example&count=1"}
       />
       <If when={error()}>
         {() => (

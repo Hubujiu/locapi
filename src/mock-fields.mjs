@@ -30,22 +30,7 @@ import {
 } from "./shared/response-media.js";
 import { sampleFromSchema } from "./schema-sample.mjs";
 import { randomUUID } from "node:crypto";
-const builtins = [
-  { pattern: "{name,*_name}", type: "string", mock: "@cname()" },
-  { pattern: "{email,*_email}", type: "string", mock: "@email()" },
-  {
-    pattern: "{phone,telephone,mobile,*_phone}",
-    type: "string",
-    mock: "@telephone()",
-  },
-  {
-    pattern: "{avatar,*_avatar,avatar_url,*_avatar_url}",
-    type: "string",
-    mock: "@image()",
-  },
-  { pattern: "{url,*_url}", type: "string", mock: "@url()" },
-  { pattern: "{id,*_id}", type: "integer", mock: "@integer()" },
-];
+import { builtins } from "./shared/mock-builtins.js";
 function fieldType(schema) {
   return Array.isArray(schema.type)
     ? schema.type.find((type) => type !== "null") || "null"
@@ -109,8 +94,10 @@ export function createFieldSampler(
     .filter((rule) => rule.enabled !== false)
     .map((rule) => ({
       ...rule,
+      builtin: builtins.includes(rule),
       compiled: compilePattern(
         rule.ignoreCase ? rule.pattern.toLowerCase() : rule.pattern,
+        rule.exact,
       ),
       expression: rule.apipostSource
         ? rule.type === "string"
@@ -190,6 +177,35 @@ export function createFieldSampler(
         high--;
       return Number((integer(low, high) * step).toPrecision(15));
     }
+    if (name === "pick") return pick(args[0]);
+    if (name === "ctitle" || name === "cparagraph") {
+      const title = () =>
+        pick(["春日", "城市", "山间", "海边"]) +
+        pick(["故事", "生活", "见闻", "时光"]);
+      return name === "ctitle"
+        ? title()
+        : Array.from(
+            { length: 3 },
+            () =>
+              title() +
+              "记录了" +
+              pick(["旅途中的风景", "日常的小事", "季节的变化"]) +
+              "。",
+          ).join("");
+    }
+    if (["province", "city", "county", "address"].includes(name)) {
+      const [province, city, county] = pick([
+        ["浙江省", "杭州市", "西湖区"],
+        ["广东省", "广州市", "天河区"],
+        ["江苏省", "南京市", "鼓楼区"],
+      ]);
+      return {
+        province,
+        city,
+        county,
+        address: province + city + county + "示例路" + integer(1, 200) + "号",
+      }[name];
+    }
     if (name === "cname")
       return (
         pick(["张", "李", "王", "陈", "赵", "林"]) +
@@ -203,8 +219,10 @@ export function createFieldSampler(
       );
     if (name === "phone" || name === "telephone")
       return "138" + Array.from({ length: 8 }, () => integer(0, 9)).join("");
-    if (name === "email") return "user" + integer(1, 9999) + "@example.test";
-    if (name === "url") return "https://example.test/" + word(8);
+    if (name === "email")
+      return "user" + integer(1, 9999) + "@" + (args[0] ?? "example.test");
+    if (name === "url")
+      return (args[0] ?? "https") + "://example.test/" + word(8);
     if (name === "ip") return "192.0.2." + integer(1, 254);
     if (name === "boolean") return random() >= 0.5;
     if (name === "string" && args.length === 2)
@@ -230,16 +248,24 @@ export function createFieldSampler(
         hex(12)
       );
     }
-    if (name === "image")
+    if (name === "image") {
+      const [width, height] = (args[0] ?? "64x64").split("x");
       return (
         "data:image/svg+xml," +
         encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#eee"/><circle cx="32" cy="24" r="12" fill="#999"/></svg>',
+          '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+            width +
+            '" height="' +
+            height +
+            '" viewBox="0 0 64 64"><rect width="64" height="64" fill="#eee"/><circle cx="32" cy="24" r="12" fill="#999"/></svg>',
         )
       );
+    }
     const date = new Date(
       Date.UTC(2020, 0, 1) + integer(0, 3652) * 86400000,
     ).toISOString();
+    if (args[0] === "T") return Date.parse(date);
+    if (args[0] === "yyyyMMdd") return date.slice(0, 10).replaceAll("-", "");
     if (
       args[0] !== undefined &&
       ![
@@ -376,12 +402,37 @@ export function createFieldSampler(
           throw Error(
             "原版数值Mock规则暂不支持排他边界或multipleOf组合，请提供明确example",
           );
-        return validateMockFieldValue(
-          rule.apipostSource
-            ? generateNative(rule.expression, schema)
-            : generate(rule.expression, schema),
-          schema,
-        );
+        // Built-in defaults must not override an incompatible schema range.
+        if (
+          rule.builtin &&
+          ["number", "integer"].includes(type) &&
+          (schema.multipleOf !== undefined ||
+            schema.exclusiveMinimum !== undefined ||
+            schema.exclusiveMaximum !== undefined ||
+            (rule.expression.name === "natural"
+              ? Math.ceil(Math.max(1, schema.minimum ?? 1)) >
+                Math.floor(Math.min(100, schema.maximum ?? 100))
+              : schema.minimum !== undefined || schema.maximum !== undefined))
+        )
+          return undefined;
+        const value = rule.apipostSource
+          ? generateNative(rule.expression, schema)
+          : generate(rule.expression, schema);
+        let result = value;
+        if (!rule.apipostSource) {
+          if (
+            type === "string" &&
+            ["natural", "datetime"].includes(rule.expression.name)
+          )
+            result = String(value);
+          if (
+            ["integer", "number"].includes(type) &&
+            ["phone", "telephone", "date"].includes(rule.expression.name) &&
+            /^\d+$/.test(value)
+          )
+            result = Number(value);
+        }
+        return validateMockFieldValue(result, schema);
       }
     return undefined;
   };

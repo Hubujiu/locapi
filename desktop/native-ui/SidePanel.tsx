@@ -8,7 +8,7 @@ import {
   type JSX,
   type ViewRef,
 } from "nsh";
-import { Dialog } from "nsh/base";
+import { Sheet } from "nsh/base";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { confirmDialogOpen } from "./ConfirmDialog";
 import {
@@ -21,11 +21,9 @@ import {
   mountProjectDialog,
   row,
 } from "./controls";
-import { reduceAppMotion, createDrawerMotion } from "./Motion";
-import { recordGenieTrigger } from "./DialogGenie";
+import { createDrawerMotion } from "./Motion";
 
 const inset = 12;
-const enterDuration = 240;
 
 export function SidePanel(p: {
   id: string;
@@ -54,18 +52,37 @@ export function SidePanel(p: {
         ? windowSize().width
         : (p.frame?.size.width ?? windowSize().width - 2 * inset),
     );
+  const height = () =>
+    p.modal
+      ? windowSize().height
+      : (p.frame?.size.height ?? windowSize().height - 52 - inset);
   const right = () =>
     p.modal
       ? 0
       : p.frame
         ? windowSize().width - p.frame.origin.x - p.frame.size.width
         : inset;
-  const slideDistance = () => width() + right() + 24;
-  const motion = createDrawerMotion(
-    slideDistance(),
-    slideDistance,
-    enterDuration,
-  );
+  const drawer = p.modal
+    ? null
+    : createDrawerMotion(width() + right() + 24, () => width() + right() + 24, 220);
+
+  let live = true;
+  let focusFrame: number | undefined;
+  cleanup(() => {
+    live = false;
+    if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
+  });
+
+  function dismiss(reason: "dismiss" | "outside") {
+    if (!live) return;
+    if (drawer) drawer.dismiss(() => p.close(reason));
+    else p.close(reason);
+  }
+  function requestDismiss(reason: "dismiss" | "outside" = "dismiss") {
+    if (!p.locked && !confirmDialogOpen()) dismiss(reason);
+  }
+  p.bindDismiss?.(() => dismiss("dismiss"));
+
   if (p.modal) {
     mountProjectDialog(true);
     cleanup(
@@ -73,43 +90,21 @@ export function SidePanel(p: {
         {
           escape: () => requestDismiss(),
           "mod+s": () => {
-            if (!p.locked && !motion.closing() && !confirmDialogOpen())
-              p.submit?.();
+            if (!p.locked && !confirmDialogOpen()) p.submit?.();
           },
         },
         { scope: "app", when: "always", overFocused: true },
       ),
     );
   }
-  let focusFrame: number | undefined;
-  let focusRetry: ReturnType<typeof setTimeout> | undefined;
-  function stopFocusRetry() {
-    if (focusRetry !== undefined) clearTimeout(focusRetry);
-    focusRetry = undefined;
-  }
-  cleanup(() => {
-    if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
-    stopFocusRetry();
-  });
-  function dismiss(reason: "dismiss" | "outside") {
-    stopFocusRetry();
-    motion.dismiss(() => p.close(reason));
-  }
-  function requestDismiss(reason: "dismiss" | "outside" = "dismiss") {
-    if (!p.locked && !confirmDialogOpen()) dismiss(reason);
-  }
-  p.bindDismiss?.(() => dismiss("dismiss"));
+
   const closeLabel = () => caption(p.closeLabel ?? "关闭");
   function focusClose(view: ViewRef) {
     if (!view) return;
     if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
-    stopFocusRetry();
-    focusFrame = requestAnimationFrame(() => view.focus());
-    if (!reduceAppMotion())
-      focusRetry = setTimeout(() => {
-        focusRetry = undefined;
-        if (!motion.closing()) view.focus();
-      }, enterDuration + 32);
+    focusFrame = requestAnimationFrame(() => {
+      if (live) view.focus();
+    });
   }
   const closeAction = (
     <Button
@@ -118,7 +113,7 @@ export function SidePanel(p: {
       label={p.closePlacement === "footer" ? closeLabel() : undefined}
       icon={p.closePlacement === "footer" ? undefined : "close"}
       bind={p.modal && p.focus ? undefined : focusClose}
-      disabled={p.locked || motion.closing()}
+      disabled={p.locked || Boolean(drawer?.closing())}
       onPress={() => requestDismiss()}
     />
   );
@@ -164,58 +159,40 @@ export function SidePanel(p: {
       </If>
     </>
   );
+
   if (p.modal) {
     return (
-      <Dialog
-        testID={p.id}
+      <Sheet
+        open
+        side="right"
         accessibilityLabel={caption(p.accessibilityLabel ?? p.title)}
-        animation="none"
-        onOpen={() => {
-          if (p.focus)
-            focusRetry = setTimeout(
-              () => {
-                if (!motion.closing()) p.focus?.();
-              },
-              reduceAppMotion() ? 0 : 55,
-            );
-        }}
         closeOnEscape={false}
         closeOnBackdropPress={!p.locked && p.closeOnOutsidePress}
+        autoFocus={!p.focus}
+        onOpen={() => {
+          if (p.focus && live) p.focus();
+        }}
         onOpenChange={(event) => {
           if (!event.open) requestDismiss("outside");
         }}
         backdropStyle={dialogBackdrop({ blur: true, stacked: p.stacked })}
-        style={{
-          position: "absolute",
-          top: 0,
-          left: windowSize().width - width(),
-          height: windowSize().height,
+        popupStyle={{
           width: width(),
+          height: height(),
           ...dialogSurfaceStyle({ borderRadius: 0, borderWidth: 0 }),
-          ...motion.style,
         }}
       >
-        <View
-          onTouchStartCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
-          onTouchEndCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
-          onMouseUp={(e) =>
-            recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
-          }
-          onContextMenu={(e) =>
-            recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
-          }
-          style={{ flex: 1, minHeight: 0 }}
-        >
+        <View testID={p.id} style={{ flex: 1, minHeight: 0 }}>
           {content()}
         </View>
-      </Dialog>
+      </Sheet>
     );
   }
+
   return (
     <Overlay
       testID={p.id}
       role="dialog"
-      onFocusIn={stopFocusRetry}
       accessibilityLabel={caption(p.accessibilityLabel ?? p.title)}
       onCancel={() => requestDismiss()}
       onPressOutside={
@@ -224,31 +201,18 @@ export function SidePanel(p: {
       style={{
         top: p.frame?.origin.y ?? 52,
         right: right(),
-        bottom: p.frame ? undefined : inset,
-        height: p.frame?.size.height,
         width: width(),
+        height: height(),
         backgroundColor: colors().surface,
         borderRadius: cornerRadius + 6,
         borderWidth: 1,
         borderColor: colors().edge,
         overflow: "hidden",
         boxShadow: "0 4px 18px rgba(0,0,0,0.16)",
-        ...motion.style,
+        ...drawer!.style,
       }}
     >
-      <View
-        onTouchStartCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
-        onTouchEndCapture={(e) => recordGenieTrigger(e.pageX, e.pageY)}
-        onMouseUp={(e) =>
-          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
-        }
-        onContextMenu={(e) =>
-          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y)
-        }
-        style={{ flex: 1, minHeight: 0 }}
-      >
-        {content()}
-      </View>
+      <View style={{ flex: 1, minHeight: 0 }}>{content()}</View>
     </Overlay>
   );
 }

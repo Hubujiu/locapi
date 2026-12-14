@@ -65,9 +65,7 @@ export function projectExportScope(
   for (const resource of resources) {
     const { kind, id } = resource;
     const source = byKind.get(kind)?.get(id);
-    const parentKind = ["case", "model"].includes(kind)
-      ? kind + "-folder"
-      : kind;
+    const parentKind = ["case", "model"].includes(kind) ? kind + "-folder" : kind;
     const parent =
       kind === "folder"
         ? { kind, id: id.slice(0, Math.max(0, id.lastIndexOf("/"))) }
@@ -90,9 +88,7 @@ export function projectExportScope(
     const selectable =
       format === "native" ||
       resource.kind === "api" ||
-      (format === "postman" &&
-        resource.kind === "folder" &&
-        !protocolFolders.has(resource.id));
+      (format === "postman" && resource.kind === "folder" && !protocolFolders.has(resource.id));
     return {
       resource:
         resource.kind === "folder"
@@ -108,10 +104,7 @@ export function projectExportScope(
         : selectable
           ? [resource]
           : [],
-      method:
-        resource.kind === "api"
-          ? byKind.get("api")?.get(resource.id)?.method
-          : undefined,
+      method: resource.kind === "api" ? byKind.get("api")?.get(resource.id)?.method : undefined,
     };
   }
   return groups.map(([key, title, kinds]) => {
@@ -119,8 +112,7 @@ export function projectExportScope(
     const rows = members
       .filter((item) => !nested.has(scopedExportKey(item)))
       .map((item) => build(item, 0));
-    for (const item of members)
-      if (!visited.has(scopedExportKey(item))) rows.push(build(item, 0));
+    for (const item of members) if (!visited.has(scopedExportKey(item))) rows.push(build(item, 0));
     return { key, title, rows, targets: rows.flatMap((row) => row.targets) };
   });
 }
@@ -130,6 +122,7 @@ export function ProjectExportScope(p: {
   checked: Set<string>;
   toggle: (resources: ExportResource[], on: boolean) => void;
   pending: boolean;
+  inline?: boolean;
 }) {
   const group = signal("interface"),
     closed = signal(new Set<string>());
@@ -138,20 +131,26 @@ export function ProjectExportScope(p: {
     targets.filter((item) => p.checked.has(scopedExportKey(item))).length;
   function visible(rows: ScopeRow[]): ScopeRow[] {
     return rows.flatMap((entry) =>
-      closed().has(scopedExportKey(entry.resource))
-        ? [entry]
-        : [entry, ...visible(entry.children)],
+      closed().has(scopedExportKey(entry.resource)) ? [entry] : [entry, ...visible(entry.children)],
     );
   }
   const entries = () => visible(current().rows);
   return (
-    <View style={{ gap: 8 }}>
+    <View
+      style={{
+        gap: 12,
+        ...(p.inline
+          ? { marginTop: 5, paddingTop: 16, borderTopWidth: 1, borderColor: colors().line }
+          : {}),
+      }}
+    >
       <Label bold>{caption("导出范围")}</Label>
       <View
         style={{
           borderColor: colors().line,
           borderWidth: 1,
           borderRadius: cornerRadius,
+          minHeight: p.inline ? Math.max(215, windowSize().height - 430) : undefined,
           paddingBottom: 6,
         }}
       >
@@ -162,43 +161,37 @@ export function ProjectExportScope(p: {
             .filter(({ key, rows }) => key !== "other" || rows.length)
             .map(({ key, title, targets }) => ({
               key,
-              label:
-                caption(title) +
-                " (" +
-                count(targets) +
-                "/" +
-                targets.length +
-                ")",
+              label: caption(title) + " (" + count(targets) + "/" + targets.length + ")",
             }))}
           value={group()}
           onChange={group.set}
-          height={40}
+          height={38}
           gap={4}
           inset={8}
           tabPadding={10}
-          fontSize={13}
+          fontSize={p.inline ? 14 : 13}
         />
         <Check
+          size={p.inline ? 16 : 14}
           id="scoped-export-select-all"
           label={caption("全选资源")}
           checked={
-            !!current().targets.length &&
-            count(current().targets) === current().targets.length
+            !!current().targets.length && count(current().targets) === current().targets.length
           }
           indeterminate={
-            count(current().targets) > 0 &&
-            count(current().targets) < current().targets.length
+            count(current().targets) > 0 && count(current().targets) < current().targets.length
           }
           disabled={p.pending || !current().targets.length}
           onChange={(on) => p.toggle(current().targets, on)}
           hoverable
-          style={{ marginHorizontal: 8, marginVertical: 4 }}
+          style={
+            p.inline
+              ? { marginHorizontal: 0, marginTop: 12, marginBottom: 4 }
+              : { marginHorizontal: 8, marginVertical: 4 }
+          }
         >
-          <Label size={13}>
-            {caption("已选择 {count} 项").replace(
-              "{count}",
-              String(count(current().targets)),
-            )}
+          <Label size={p.inline ? 14 : 13}>
+            {caption("已选择 {count} 项").replace("{count}", String(count(current().targets)))}
           </Label>
         </Check>
         <If
@@ -215,11 +208,13 @@ export function ProjectExportScope(p: {
               each={entries()}
               keyExtractor={(entry) => scopedExportKey(entry.resource)}
               style={{
-                height: Math.min(
-                  entries().length * 30,
-                  Math.max(120, Math.min(420, windowSize().height - 410)),
-                ),
-                marginHorizontal: 8,
+                height: p.inline
+                  ? Math.max(140, windowSize().height - 520)
+                  : Math.min(
+                      entries().length * 30,
+                      Math.max(120, Math.min(420, windowSize().height - 410)),
+                    ),
+                marginHorizontal: p.inline ? 0 : 8,
               }}
             >
               {(entry) => {
@@ -236,21 +231,11 @@ export function ProjectExportScope(p: {
                       minWidth: 0,
                     }}
                   >
-                    <If
-                      when={entry().children.length}
-                      else={<View style={{ width: 22 }} />}
-                    >
+                    <If when={entry().children.length} else={<View style={{ width: 22 }} />}>
                       {() => (
                         <Button
-                          id={
-                            "scoped-export-toggle-" +
-                            resource().kind +
-                            "/" +
-                            resource().id
-                          }
-                          title={
-                            caption("折叠或展开目录") + " " + resource().name
-                          }
+                          id={"scoped-export-toggle-" + resource().kind + "/" + resource().id}
+                          title={caption("折叠或展开目录") + " " + resource().name}
                           expanded={open()}
                           onPress={() => {
                             const next = new Set(closed());
@@ -266,9 +251,7 @@ export function ProjectExportScope(p: {
                         >
                           <View
                             style={{
-                              transform: [
-                                { rotate: open() ? "90deg" : "0deg" },
-                              ],
+                              transform: [{ rotate: open() ? "90deg" : "0deg" }],
                             }}
                           >
                             <Glyph name="chevron-right" size={12} />
@@ -277,45 +260,31 @@ export function ProjectExportScope(p: {
                       )}
                     </If>
                     <Check
-                      id={
-                        "scoped-export-resource-" +
-                        resource().kind +
-                        "/" +
-                        resource().id
-                      }
+                      size={p.inline ? 16 : 14}
+                      id={"scoped-export-resource-" + resource().kind + "/" + resource().id}
                       label={label(resource().kind) + " " + resource().name}
-                      checked={
-                        !!entry().targets.length &&
-                        checked() === entry().targets.length
-                      }
-                      indeterminate={
-                        checked() > 0 && checked() < entry().targets.length
-                      }
+                      checked={!!entry().targets.length && checked() === entry().targets.length}
+                      indeterminate={checked() > 0 && checked() < entry().targets.length}
                       disabled={p.pending || !entry().targets.length}
                       onChange={(on) => p.toggle(entry().targets, on)}
                       hoverable
                       style={{ flex: 1, minWidth: 0, gap: 8 }}
                     >
                       <If when={folderKinds.has(resource().kind)}>
-                        {() => (
-                          <Glyph
-                            name="folder"
-                            size={15}
-                            color={colors().secondary}
-                          />
-                        )}
+                        {() => <Glyph name="folder" size={15} color={colors().secondary} />}
                       </If>
                       <If when={entry().method}>
                         {() => (
                           <Label
                             size={12}
                             color={httpMethodColor(entry().method)}
+                            style={p.inline ? { minWidth: 36, fontWeight: "600" } : undefined}
                           >
                             {entry().method}
                           </Label>
                         )}
                       </If>
-                      <Label size={13} style={{ minWidth: 0, flexShrink: 1 }}>
+                      <Label size={p.inline ? 14 : 13} style={{ minWidth: 0, flexShrink: 1 }}>
                         {resource().name}
                       </Label>
                     </Check>

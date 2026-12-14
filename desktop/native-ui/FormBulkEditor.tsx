@@ -1,4 +1,4 @@
-import { Clipboard, View, computed, signal, windowSize } from "nsh";
+import { Clipboard, Scroll, View, computed, signal, windowSize, type JSX } from "nsh";
 import { CodeEditor } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Button, Choice, Label, colors, row } from "./controls";
@@ -7,7 +7,6 @@ import {
   renameFormRows,
   serializeFormRows,
 } from "./form-bulk-model";
-import { FormBulkPreview } from "./FormBulkPreview";
 import { ShareWindow } from "./ShareWindow";
 import { UnderlineTabs } from "./UnderlineTabs";
 import type { RecordData, Workspace } from "./workspace";
@@ -30,6 +29,7 @@ export function FormBulkEditor(p: {
   createRow?: (key: string) => RecordData | null;
   close: () => void;
   apply: (rows: RecordData[]) => void;
+  preview: (rows: () => RecordData[], write: (rows: RecordData[]) => void) => JSX.Element;
 }) {
   const basis = signal(p.rows);
   const format = signal("pairs");
@@ -55,7 +55,7 @@ export function FormBulkEditor(p: {
     source.set(initial());
     status.set("");
   }
-  const stacked = () => windowSize().width < 660;
+  const stacked = () => windowSize().width < 900;
   const panel = () => ({
     flex: 1,
     minHeight: 0,
@@ -75,19 +75,19 @@ export function FormBulkEditor(p: {
   return (
     <ShareWindow
       title="批量编辑"
-      width={860}
+      width={1120}
       height={600}
       form
       splitEditor
       action="确定"
       close={p.close}
       submitDisabled={!draft().preview}
-      submit={() => {
+      submit={(dismiss) => {
         const preview = draft().preview;
         if (!preview) return;
         try {
           p.apply(preview);
-          p.close();
+          dismiss();
         } catch (e) {
           status.set((e as Error).message);
         }
@@ -177,10 +177,14 @@ export function FormBulkEditor(p: {
               预览
             </Label>
           </View>
-          <FormBulkPreview
-            rows={draft().preview ?? []}
-            valid={!draft().error}
-          />
+          <Scroll style={{ flex: 1, minHeight: 0 }}>
+            <If when={!draft().error}>
+              {() => p.preview(() => draft().preview ?? [], (rows) => {
+                naming.set("original");
+                reset(rows, format());
+              })}
+            </If>
+          </Scroll>
         </View>
       </View>
       <If when={draft().error || status()}>

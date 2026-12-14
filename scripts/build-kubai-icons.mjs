@@ -52,13 +52,10 @@ const CUSTOM_ICONS = {
     draw(g, ctx) {
       const fill = ctx?.variant === "fill";
       return [
-        shell(g.box(3, 3, 18, 18, 5), { n: "frame", role: P }),
-        line("M9 8V15H15", { n: "route", role: D, on: "frame" }),
-        solid(g.dot(15, 9, fill ? 1.15 : 1.25), {
-          n: "node",
-          role: D,
-          on: "frame",
-        }),
+        line("M6 5V14A5 5 0 0 0 11 19H19", { n: "route", role: P }),
+        fill
+          ? solid(g.circ(16.5, 8.5, 3.25), { n: "node", role: S })
+          : shell(g.ring(16.5, 8.5, 3.5), { n: "node", role: S }),
       ];
     },
   },
@@ -314,14 +311,15 @@ const TONES = {
 function innerSvg(sourceName, variant, idPrefix) {
   const def = POOL[sourceName];
   if (!def) throw new Error(`Missing Kubai Line icon: ${sourceName}`);
-  const svg = render(def, {
+  const opts = {
     s: STROKE_WIDTH,
     variant,
     color: "currentColor",
     tones: TONES,
     size: 24,
     id: idPrefix,
-  });
+  };
+  const svg = render(def, opts);
   const m = svg.match(/^<svg[^>]*>([\s\S]*)<\/svg>$/);
   if (!m) throw new Error(`Unexpected SVG output for ${sourceName}`);
   return m[1];
@@ -476,6 +474,10 @@ const iconMap = {
   "arrow-up": "arrow-up",
   "arrow-down": "arrow-down",
   "arrow-right": "arrow-right",
+  asterisk: "asterisk",
+  "settings-license": "lock",
+  "settings-back": "undo-2",
+  "settings-upload": "upload",
 };
 
 // Enforce strict 1-to-1 uniqueness: no two distinct icon keys may share the same underlying icon.

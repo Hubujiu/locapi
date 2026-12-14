@@ -1,3 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2316234 B in 273.1 ms)
-✓ tests\workbench.test.tsx › native seed settings identify the clock and timezone used by imported date rules (3.7s)
-✓ 1 test: 1 passed, 0 failed (3.8s)

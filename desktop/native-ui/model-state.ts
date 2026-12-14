@@ -74,10 +74,12 @@ export function createModelState() {
       if (item.base && (index < 0 || !sameProjectData(list[index], item.base)))
         throw Error("数据模型已有修改，请重新打开编辑器");
       assertModelSchema(item.schema);
-      saved.set(
-        item.key,
-        saveModel(next, index < 0 ? undefined : index, item, item.key),
-      );
+      const model: RecordData = saveModel(next, index < 0 ? undefined : index, item, item.key);
+      const now = new Date().toISOString();
+      if (index < 0) model.createdAt = now;
+      model.updatedAt = now;
+      model.updatedBy = "local";
+      saved.set(item.key, model);
     }
     w.updateProject({
       dictionary: next.dictionary,
@@ -159,6 +161,30 @@ export function createModelState() {
     }
     removeTabs(selected);
     return true;
+  }
+
+  function refreshSaved(project: RecordData) {
+    const list: RecordData[] = project.dictionary || [];
+    const removed = new Set<string>();
+    const next = tabs().map((item) => {
+      if (item.owner !== project.id || !item.base || item.changed) return item;
+      const model = list[modelIndex(list, item.base)];
+      if (!model) {
+        removed.add(item.key);
+        return item;
+      }
+      if (sameProjectData(model, item.base)) return item;
+      return {
+        ...item,
+        base: model,
+        name: model.name,
+        alias: model.alias || "",
+        folderId: model.folderId || "",
+        schema: copyProjectData(model.schema ?? { type: "object", properties: {} }),
+      };
+    });
+    if (next.some((item, index) => item !== tabs()[index])) tabs.set(next);
+    if (removed.size) removeTabs(removed);
   }
 
   function reset() {
@@ -272,6 +298,7 @@ export function createModelState() {
     applyAll,
     close,
     reset,
+    refreshSaved,
     begin,
     removeModel,
   };

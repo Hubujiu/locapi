@@ -9,13 +9,16 @@ import { renderMarkdown } from "../markdown-renderer.mjs";
 import { attributeHTML, attributeMarkdown } from "./attribute-view.js";
 import { uiText, workbenchText } from "./workbench-language.js";
 import { escapeHTML as escape } from "./html-escape.js";
+import { readerFonts, readerFontStyles } from "./reader-fonts.js";
+export { readerFonts, readerFontStyles };
+
 const documentStyles = `
 :root{color-scheme:light dark;--ink:#121d36;--paper:white;--base:#f2f5fb;--soft:#f5f8ff;--line:#dce5f2;--accent:#294dd1;--muted:#516383;--mint:#08735d;--tint:#e0f8f1;--radius:${cornerRadius}px}
 @media(prefers-color-scheme:dark){
   :root{--ink:#f2f6ff;--paper:#1b2538;--base:#101522;--soft:#142038;--line:#324462;--accent:#a5bdff;--muted:#a9bbd8;--mint:#70ebc6;--tint:#133d41}
 }
 *{box-sizing:border-box}
-body{font:15px/1.75 "IBM Plex Sans","IBM Plex Sans SC","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink);background:var(--base);margin:0;overflow-wrap:anywhere}
+body{font:15px/1.75 "Inter","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink);background:var(--base);margin:0;overflow-wrap:anywhere}
 header,main{max-width:1024px;margin:auto;padding:0 clamp(14px,4vw,32px)}
 header{padding-top:clamp(24px,5vw,56px);display:flex;flex-direction:column}
 header>p{order:-1;font-size:13px;letter-spacing:.045em;color:var(--accent);font-weight:650;margin:0}
@@ -29,7 +32,7 @@ section:target{border-color:var(--accent)}
 h2{margin:0 0 14px;font-size:22px;line-height:1.4}
 h3{font-size:16px;margin:24px 0 8px}
 .method{float:right;margin-left:10px;color:var(--mint);font-weight:bold;background:var(--tint);border-radius:var(--radius);padding:2px 10px;font-size:13px}
-pre,code{font-family:"JetBrains Mono","IBM Plex Sans SC","PingFang SC","Microsoft YaHei UI",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-feature-settings:"calt" 1,"liga" 1;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+pre,code{font-family:"Fira Code","PingFang SC","Microsoft YaHei UI",ui-monospace,monospace;font-feature-settings:"calt" 1,"liga" 1;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 section>code,pre{padding:14px;border-radius:calc(var(--radius) + 3px);display:block;background:var(--soft);border:1px solid var(--line)}
 section>code{color:var(--accent)}
 .markdown-content :not(pre)>code{background:var(--soft);border-radius:4px;padding:2px 4px}
@@ -374,5 +377,5 @@ export function exportDocumentation(
           `<section id="protocol-${index}"><span class="method">${escape(item.label)}</span><h2>${escape(item.name)}</h2><code>${escape(item.url)}</code><div class="markdown-content">${renderMarkdown(item.description)}</div></section>`,
       )
       .join("");
-  return `<!doctype html><html lang="${language}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><title>${escape(project.name)} · ${escape(text("API 文档"))}</title><style>${documentStyles}</style><header><h1>${escape(project.name)}</h1><p>${escape(text("离线 API 文档 · Locapi"))}</p><nav>${requests.map((request, index) => `<a href="#request-${index}">${escape(request.name)}</a>`).join("")}</nav></header><main>${content}</main></html>`;
+  return `<!doctype html><html lang="${language}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:${options.localReader ? "; font-src 'self'" : ""}"><title>${escape(project.name)} · ${escape(text("API 文档"))}</title><style>${options.localReader ? readerFontStyles : ""}${documentStyles}</style><header><h1>${escape(project.name)}</h1><p>${escape(text("离线 API 文档 · Locapi"))}</p><nav>${requests.map((request, index) => `<a href="#request-${index}">${escape(request.name)}</a>`).join("")}</nav></header><main>${content}</main></html>`;
 }

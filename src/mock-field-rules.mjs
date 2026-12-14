@@ -14,6 +14,13 @@ const types = [
   "array",
 ];
 const functions = new Set([
+  "ctitle",
+  "province",
+  "city",
+  "address",
+  "county",
+  "cparagraph",
+  "pick",
   "cname",
   "name",
   "telephone",
@@ -61,9 +68,10 @@ function alternatives(pattern) {
   expand(pattern);
   return output;
 }
-export function compilePattern(pattern) {
+export function compilePattern(pattern, exact = false) {
   if (typeof pattern !== "string" || !pattern || pattern.length > 200)
     throw Error("通配符须为1–200字符");
+  if (exact) return [[...pattern].map((value) => ({ kind: "literal", value }))];
   return alternatives(pattern).map((value) => {
     const tokens = [],
       symbols = [...value];
@@ -147,15 +155,42 @@ export function expression(source) {
   const name = match[1].toLowerCase();
   let args;
   try {
-    args = JSON.parse("[" + (match[2] || "") + "]");
+    // Accept a single quoted Mock.js string without executing expressions.
+    const token = (match[2] || "").trim();
+    args = /^'[^'\\\r\n]*'$/.test(token)
+      ? [token.slice(1, -1)]
+      : JSON.parse("[" + token + "]");
   } catch {
     throw Error("Mock参数使用JSON字面量，字符串使用双引号");
   }
+  if (name === "pick") {
+    if (
+      args.length !== 1 ||
+      !Array.isArray(args[0]) ||
+      !args[0].length ||
+      !args[0].every(
+        (v) =>
+          ["string", "number", "boolean"].includes(typeof v) &&
+          (typeof v !== "number" || Number.isFinite(v)),
+      )
+    )
+      throw Error("请选择非空的简单值数组");
+    return { name, args };
+  }
+  if (
+    args.length &&
+    ((["image", "email", "url"].includes(name) &&
+      typeof args[0] !== "string") ||
+      (name === "image" && !/^[1-9]\d{0,3}x[1-9]\d{0,3}$/.test(args[0])) ||
+      (name === "url" && !["http", "https"].includes(args[0])) ||
+      (name === "email" && !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(args[0])))
+  )
+    throw Error("Mock函数参数无效");
   const max = ["integer", "natural", "string"].includes(name)
     ? 2
     : name === "float"
       ? 4
-      : ["word", "date", "datetime"].includes(name)
+      : ["word", "date", "datetime", "image", "email", "url"].includes(name)
         ? 1
         : 0;
   if (
@@ -195,6 +230,8 @@ export function expression(source) {
     ["date", "datetime"].includes(name) &&
     args.length &&
     ![
+      "yyyyMMdd",
+      "T",
       "yyyy-MM-dd",
       "YYYY-MM-DD",
       "yyyy-MM-dd HH:mm:ss",
@@ -450,7 +487,8 @@ export function normalizeMockFieldRules(rules = []) {
           "Apipost自定义Mock暂仅支持精确或星号/问号/ASCII集合/候选项字段及受限数值或字符串表达式规则",
         );
     }
-    const compiled = compilePattern(rule.pattern);
+    const exact = !rule.apipostSource && rule.exact === true;
+    const compiled = compilePattern(rule.pattern, exact);
     tokens += compiled.reduce((sum, items) => sum + items.length, 0);
     if (tokens > 20000) throw Error("字段Mock通配符总复杂度超过上限");
     if (rule.apipostSource) {
@@ -467,6 +505,7 @@ export function normalizeMockFieldRules(rules = []) {
       id,
       name: String(rule.name || rule.pattern).slice(0, 200),
       pattern: rule.pattern,
+      ...(exact ? { exact } : {}),
       type,
       mock: rule.mock,
       enabled: rule.enabled !== false,

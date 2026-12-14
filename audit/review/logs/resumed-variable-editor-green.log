@@ -1,4 +1,0 @@
-✓ bundled tests\project-environment-fixture.tsx (331831 B in 26.6 ms)
-✓ tests\project-environment.test.tsx › variable definition paging retains unsaved JSON and description cells (2.3s)
-✓ tests\project-environment.test.tsx › variable definition confirmation rejects a draft opened before a project revision change (3.3s)
-✓ 2 tests: 2 passed, 0 failed (5.6s)

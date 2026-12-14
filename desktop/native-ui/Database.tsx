@@ -7,11 +7,9 @@ import {
   Check,
   Choice,
   Field,
-  Glyph,
   Label,
   caption,
   colors,
-  points,
   row,
 } from "./controls";
 import {
@@ -21,16 +19,12 @@ import {
   previewEngine,
   queryPayload,
   readConnection,
-  readGrants,
   supportsSSH,
   supportsWrite,
   writeDescription,
   type Connection,
   type Engine,
-  type Grant,
 } from "./database-form";
-import { EmptyState } from "./primitives";
-import { TableRowsSkeleton } from "./Skeleton";
 import type { Workspace } from "./workspace";
 
 function Tick(p: {
@@ -52,7 +46,11 @@ function Tick(p: {
     </Check>
   );
 }
-function Pair(p: { label: string; children: JSX.Element }) {
+function Pair(p: {
+  narrowLabel?: boolean;
+  label: string;
+  children: JSX.Element;
+}) {
   const compact = () => windowSize().width < 810;
   return (
     <View
@@ -65,7 +63,7 @@ function Pair(p: { label: string; children: JSX.Element }) {
       <Label
         wrap
         color={colors().secondary}
-        style={{ width: compact() ? undefined : 120 }}
+        style={{ width: compact() ? undefined : p.narrowLabel ? 90 : 120 }}
       >
         {p.label}
       </Label>
@@ -92,200 +90,11 @@ const header = () => ({
   flexWrap: "wrap" as const,
 });
 
-export function DatabaseManager(p: {
-  w: Workspace;
-  back: () => void;
-  configure: () => void;
-}) {
-  const owner = p.w.project()?.id,
-    path = p.w.projectPath() + "/database-connections";
-  const grants = signal<Grant[]>([]),
-    loading = signal(true),
-    error = signal(""),
-    revoking = signal("");
-  let live = true,
-    sequence = 0;
-  const current = () =>
-    live &&
-    p.w.project()?.id === owner &&
-    (p.w.pane() === "dictionary" || p.w.pane() === "settings");
-  cleanup(() => {
-    live = false;
-  });
-  async function refresh() {
-    const ticket = ++sequence;
-    loading.set(true);
-    error.set("");
-    try {
-      const data = readGrants(await p.w.api(path));
-      if (current() && sequence === ticket) grants.set(data);
-    } catch (e) {
-      if (current() && sequence === ticket) {
-        grants.set([]);
-        error.set((e as Error).message);
-      }
-    } finally {
-      if (current() && sequence === ticket) loading.set(false);
-    }
-  }
-  async function revoke(grant: Grant) {
-    if (revoking() || !current()) return;
-    revoking.set(grant.id);
-    try {
-      const answer = await confirmDialog.show({
-        title: "撤销授权",
-        description: "撤销「" + grant.name + "」在本项目的只读会话授权？",
-        actions: [
-          { id: "cancel", label: "取消", role: "cancel" },
-          { id: "revoke", label: "撤销", role: "destructive" },
-        ],
-      });
-      if (!current() || answer.action !== "revoke") return;
-      await p.w.api(path, "DELETE", { id: grant.id });
-      if (current()) await refresh();
-    } catch (e) {
-      if (current()) error.set((e as Error).message);
-    } finally {
-      if (current()) revoking.set("");
-    }
-  }
-  const compact = () => windowSize().width < 830;
-  const grid = { ...row, paddingHorizontal: 8, gap: 8 };
-  const columns = { ...row, flex: 1, minWidth: 0, gap: 8 };
-  const columnStyle = { flex: 1, minWidth: 0 };
-  const actionWidth = () => points(48);
-  void refresh();
-  return (
-    <View style={{ gap: 8 }}>
-      <View style={header()}>
-        <Label size={18} bold>
-          数据库管理
-        </Label>
-        <Button outline label="返回字典" onPress={p.back} />
-      </View>
-      <View style={{ ...row, minHeight: 48, gap: 8, flexWrap: "wrap" }}>
-        <Label color={colors().muted} style={{ flex: 1, minWidth: 98 }}>
-          本项目临时会话授权
-        </Label>
-        <Button
-          outline
-          label="刷新列表"
-          disabled={loading() || !!revoking()}
-          onPress={() => void refresh()}
-        />
-        <Button primary label="配置连接" onPress={p.configure} />
-      </View>
-      <View
-        role="table"
-        accessibilityLabel="本项目数据库会话授权"
-        style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}
-      >
-        <If when={!compact()}>
-          {() => (
-            <View
-              role="row"
-              style={{
-                ...grid,
-                minHeight: 40,
-                borderBottomWidth: 1,
-                borderColor: colors().line,
-              }}
-            >
-              <View style={columns}>
-                <Each of={["名称", "数据库类型", "授权范围", "有效期"]}>
-                  {(col) => (
-                    <Label color={colors().muted} style={columnStyle}>
-                      {col()}
-                    </Label>
-                  )}
-                </Each>
-              </View>
-              <View style={{ width: actionWidth() }} />
-            </View>
-          )}
-        </If>
-        <If
-          when={loading() || !!error() || !grants().length}
-          else={
-            <Each of={grants()} key={(g) => g.id}>
-              {(g) => (
-                <View
-                  role="row"
-                  style={{
-                    ...grid,
-                    alignItems: compact() ? "flex-start" : "center",
-                    minHeight: 38,
-                    paddingVertical: 8,
-                    borderBottomWidth: 1,
-                    borderColor: colors().line,
-                  }}
-                >
-                  <View
-                    style={{
-                      ...columns,
-                      alignItems: compact() ? "stretch" : "center",
-                      flexDirection: compact() ? "column" : "row",
-                      gap: compact() ? 3 : columns.gap,
-                    }}
-                  >
-                    <Each
-                      of={[
-                        g().name,
-                        engineInfo(g().type)[0],
-                        "本项目",
-                        g().expiresAt
-                          ? new Date(g().expiresAt!).toLocaleString()
-                          : "应用运行期间",
-                      ]}
-                    >
-                      {(value) => (
-                        <Label wrap style={compact() ? undefined : columnStyle}>
-                          {value()}
-                        </Label>
-                      )}
-                    </Each>
-                  </View>
-                  <Button
-                    label="撤销"
-                    title={"撤销 " + g().name}
-                    color={colors().red}
-                    disabled={!!revoking()}
-                    style={{ width: actionWidth(), paddingHorizontal: 0 }}
-                    onPress={() => void revoke(g())}
-                  />
-                </View>
-              )}
-            </Each>
-          }
-        >
-          {() => (
-            <If
-              when={loading()}
-              else={
-                <EmptyState
-                  icon={error() ? undefined : "body-empty"}
-                  iconSize={36}
-                  title={error() || "暂无已授权连接"}
-                  titleColor={error() ? colors().red : colors().muted}
-                  style={{ minHeight: 159, paddingVertical: 12 }}
-                />
-              }
-            >
-              {() => (
-                <TableRowsSkeleton label="正在读取会话授权" rows={4} cols={4} />
-              )}
-            </If>
-          )}
-        </If>
-      </View>
-    </View>
-  );
-}
-
 export function DatabaseConnectionFields(p: {
   connection: () => Connection;
   change: (value: Partial<Connection>) => void;
   idPrefix: string;
+  tab?: "ssh" | "general";
   locked?: boolean;
   pickKey?: () => void;
 }) {
@@ -300,7 +109,7 @@ export function DatabaseConnectionFields(p: {
     secret = false,
   ) {
     return (
-      <Pair label={label}>
+      <Pair label={label} narrowLabel={!!p.tab}>
         <Field
           id={p.idPrefix + "-" + key}
           label={label}
@@ -309,74 +118,96 @@ export function DatabaseConnectionFields(p: {
           secret={secret}
           value={d()[key]}
           change={(value) => change({ [key]: value })}
-          style={{ height: multiline ? 58 : 32 }}
+          style={{
+            height: multiline ? 58 : 32,
+            ...(p.tab ? { borderRadius: 4 } : {}),
+          }}
         />
       </Pair>
     );
   }
   return (
     <View style={{ gap: 10 }}>
-      <If
-        when={d().type === "sqlite"}
-        else={
-          <View style={{ gap: 10 }}>
-            {input("host", "主机")}
-            {input(
-              "port",
-              "端口",
-              d().type === "clickhouse" && d().ssl
-                ? "8443"
-                : engineInfo(d().type)[2],
-            )}
-            {input("user", "用户名")}
-            {input("password", "密码", "", false, true)}
-            <If when={d().type !== "dameng"}>
-              {() => input(
-                "database",
-                d().type === "redis" ? "Redis 数据库索引" : "数据库名",
-              )}
-            </If>
-            <If when={d().type === "mongodb"}>
-              {() => input("authSource", "MongoDB 认证库")}
-            </If>
-            <Tick
-              label="验证 TLS"
-              checked={d().ssl}
-              disabled={p.locked || previewEngine(d().type)}
-              change={(ssl) =>
-                change({ ssl, ca: "", clientCert: "", clientKey: "" })
-              }
-            />
-            <If when={d().ssl}>
-              {() => input("ca", "自定义 CA", "留空使用系统信任的证书", true)}
-            </If>
-            <If when={d().type === "oracle"}>
-              {() => input("serverDN", "服务端证书 DN")}
-            </If>
-            <If when={d().type === "dameng"}>
-              {() => (
-                <View style={{ gap: 8 }}>
-                  {input("clientCert", "客户端证书链（PEM）", "", true)}
-                  {input("clientKey", "客户端私钥（PEM）", "", false, true)}
-                </View>
-              )}
-            </If>
-            <If when={d().type === "oracle" || d().type === "dameng"}>
-              {() =>
-                input(
-                  "relations",
-                  "授权表（15 分钟）",
-                  "每行一个 SCHEMA.TABLE",
+      <If when={p.tab !== "ssh"}>
+        {() => (
+          <If
+            when={d().type === "sqlite"}
+            else={
+              <View style={{ gap: 10 }}>
+                {input(
+                  "host",
+                  p.tab ? "数据库地址" : "主机",
+                  p.tab ? "IP/Host" : "",
+                )}
+                {input(
+                  "port",
+                  "端口",
+                  d().type === "clickhouse" && d().ssl
+                    ? "8443"
+                    : engineInfo(d().type)[2],
+                )}
+                {input("user", "用户名", p.tab ? "请输入用户名" : "")}
+                {input(
+                  "password",
+                  "密码",
+                  p.tab ? "请输入密码" : "",
+                  false,
                   true,
-                )
-              }
-            </If>
-          </View>
-        }
-      >
-        {() => input("filename", "SQLite 文件路径", "/data/app.db")}
+                )}
+                <If when={d().type !== "dameng"}>
+                  {() =>
+                    input(
+                      "database",
+                      d().type === "redis" ? "Redis 数据库索引" : "数据库名",
+                      p.tab && d().type !== "redis" ? "请输入数据库名称" : "",
+                    )
+                  }
+                </If>
+                <If when={d().type === "mongodb"}>
+                  {() => input("authSource", "MongoDB 认证库")}
+                </If>
+                <Tick
+                  label="验证 TLS"
+                  checked={d().ssl}
+                  disabled={p.locked || previewEngine(d().type)}
+                  change={(ssl) =>
+                    change({ ssl, ca: "", clientCert: "", clientKey: "" })
+                  }
+                />
+                <If when={d().ssl}>
+                  {() =>
+                    input("ca", "自定义 CA", "留空使用系统信任的证书", true)
+                  }
+                </If>
+                <If when={d().type === "oracle"}>
+                  {() => input("serverDN", "服务端证书 DN")}
+                </If>
+                <If when={d().type === "dameng"}>
+                  {() => (
+                    <View style={{ gap: 8 }}>
+                      {input("clientCert", "客户端证书链（PEM）", "", true)}
+                      {input("clientKey", "客户端私钥（PEM）", "", false, true)}
+                    </View>
+                  )}
+                </If>
+                <If when={d().type === "oracle" || d().type === "dameng"}>
+                  {() =>
+                    input(
+                      "relations",
+                      "授权表（15 分钟）",
+                      "每行一个 SCHEMA.TABLE",
+                      true,
+                    )
+                  }
+                </If>
+              </View>
+            }
+          >
+            {() => input("filename", "SQLite 文件路径", "/data/app.db")}
+          </If>
+        )}
       </If>
-      <If when={supportsSSH(d().type)}>
+      <If when={p.tab !== "general" && supportsSSH(d().type)}>
         {() => (
           <View style={{ gap: 8 }}>
             <Tick
@@ -418,9 +249,7 @@ export function DatabaseConnectionFields(p: {
                     />
                   </Pair>
                   <If
-                    when={
-                      d().sshAuth === "password" || d().sshAuth === "both"
-                    }
+                    when={d().sshAuth === "password" || d().sshAuth === "both"}
                   >
                     {() => input("sshPassword", "SSH 密码", "", false, true)}
                   </If>

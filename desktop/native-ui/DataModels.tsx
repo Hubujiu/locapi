@@ -1,3 +1,4 @@
+import { codeFormatColor } from "./code-format-colors";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { formatFieldName } from "../../src/shared/field-naming.js";
@@ -9,11 +10,12 @@ import {
   cleanup,
   computed,
   effect,
-  type JSX,
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
-import { confirmDialog } from "./ConfirmDialog";
-import { EmptyState } from "./primitives";
+import { ModelList } from "./ModelList";
+import { DirectoryFiltersMenu } from "./DirectoryListMenus";
+import { createFilterState } from "./directory-list-state";
+import { matchesConditions } from "../../src/shared/directory-list-model.js";
 import {
   addSchemaProperty,
   schemaRows,
@@ -28,14 +30,8 @@ import {
   isModelRequiredProperty,
   setWorkspaceModelFieldRequired,
 } from "../../src/shared/model-workspace-required.js";
-import {
-  modelFolderPath,
-  orderedModelItems,
-} from "../../src/shared/model-folders.js";
-import {
-  removeEmptyModelFolder,
-  saveModelFolder,
-} from "../../src/shared/model-folder-actions.js";
+import { modelFolderPath } from "../../src/shared/model-folders.js";
+import { saveModelFolder } from "../../src/shared/model-folder-actions.js";
 import {
   inferSchemaFromJSON,
   inferSchemaFromMySQL,
@@ -68,7 +64,8 @@ import type { Workspace, RecordData } from "./workspace";
 export function DataModels(p: {
   w: Workspace;
   query: string;
-  listSearch: JSX.Element;
+  narrow: boolean;
+  changeQuery: (value: string) => void;
   folderCommand: { parentId?: string; edit?: RecordData } | null;
   editing: boolean;
   focusName: boolean;
@@ -103,68 +100,43 @@ export function DataModels(p: {
   let metadataRevision = 0;
   const folder = signal<RecordData>({}),
     oldFolder = signal<RecordData | null>(null),
-    closed = signal<string[]>([]),
     expanded = signal(true);
   const folders = (): RecordData[] => w.project()?.modelFolders || [],
     models = (): RecordData[] => w.project()?.dictionary || [];
   const query = () => p.query.trim().toLocaleLowerCase();
-  const sort = signal("default");
-  const selectedFolders = signal<string[]>([]);
-  const pendingFolders = signal<string[]>([]);
-  const folderSearch = signal("");
-  let filterButton: { focus(): void } | undefined;
-  let folderSearchInput: { focus(): void } | undefined;
-  const folderFilters = () => selectedFolders().filter(
-    (id) => !id || folders().some((item) => item.id === id),
-  );
-  const filtering = () => !!query() || folderFilters().length > 0;
-  const sortModels = (items: RecordData[]): RecordData[] => sort() === "default"
-    ? orderedModelItems(items, (model: RecordData) => model.sort)
-    : items.slice().sort((a, b) =>
-        (sort() === "name-asc" ? 1 : -1) * String(a.name).localeCompare(String(b.name)),
-      );
+  const fields = new Map([
+    ["folderId", "模型目录"],
+    ["createdBy", "创建人"],
+    ["updatedBy", "最后修改人"],
+    ["name", "名称"],
+    ["alias", "别名"],
+  ]);
+  const conditions = createFilterState(fields);
+  function modelValues(model: RecordData, field: string): string[] {
+    const fallback = field === "createdBy" || field === "updatedBy" ? "local" : "";
+    return [model[field] || fallback];
+  }
+  function choices(field: string): Map<string, string> {
+    if (field === "folderId")
+      return new Map(picks().map(({ value, label }) => [value, label]));
+    const options = new Map<string, string>();
+    for (const model of models()) {
+      const [value] = modelValues(model, field);
+      if (value) options.set(value, value);
+    }
+    return options;
+  }
   const results = computed(() => {
     const term = query();
-    const allFolders = folders();
-    const allModels = models();
-    const selected = new Set(folderFilters());
-    if (!term && !selected.size) return { folders: allFolders, models: allModels };
-
-    const byId = new Map(allFolders.map((folder) => [folder.id, folder]));
-    const matchingFolders = new Set(
-      allFolders
-        .filter((folder) =>
-          term && modelFolderPath(allFolders, folder.id)
-            .toLocaleLowerCase()
-            .includes(term),
-        )
-        .map((folder) => folder.id),
+    const filters = conditions.filters();
+    const matching = new Set(term ? folders().filter((f) =>
+      modelFolderPath(folders(), f.id).toLocaleLowerCase().includes(term),
+    ).map((f) => f.id) : []);
+    return models().filter((m) =>
+      matchesConditions(m, filters, modelValues) &&
+      (!term || matching.has(m.folderId) ||
+        [m.name, m.alias].some((value) => typeof value === "string" && value.toLocaleLowerCase().includes(term))),
     );
-    const matchingModels = allModels.filter(
-      (model) => (!selected.size || selected.has(model.folderId || "")) && (
-        !term ||
-        [model.name, model.alias].some((value) =>
-          typeof value === "string" && value.toLocaleLowerCase().includes(term),
-        ) ||
-        matchingFolders.has(model.folderId)
-      ),
-    );
-    const visibleFolders = new Set();
-    function includeAncestors(id: string | undefined) {
-      while (id && byId.has(id) && !visibleFolders.has(id)) {
-        visibleFolders.add(id);
-        id = byId.get(id)?.parentId;
-      }
-    }
-    if (!selected.size) matchingFolders.forEach(includeAncestors);
-    matchingModels.forEach((model) => includeAncestors(model.folderId));
-    return {
-      folders: allFolders.filter((folder) => visibleFolders.has(folder.id)),
-      models: matchingModels,
-    };
-  });
-  effect(() => {
-    if (filtering()) closed.set([]);
   });
   const fieldRefs = new Map<string, { focus(): void }>();
   let addControl: any,
@@ -246,14 +218,6 @@ export function DataModels(p: {
       label: modelFolderPath(folders(), v.id),
     })),
   ];
-  const matchingDirectoryOptions = computed(() => {
-    const term = folderSearch().trim().toLocaleLowerCase();
-    return picks().filter(({ label }) => caption(label).toLocaleLowerCase().includes(term));
-  });
-  function clearFolderSearch() {
-    folderSearch.set("");
-    folderSearchInput?.focus();
-  }
   function act(action: () => void | Promise<void>) {
     error.set("");
     void Promise.resolve()
@@ -323,7 +287,7 @@ export function DataModels(p: {
     if (!current() || !draft() || modalOwner() !== draft())
       throw Error("模型草稿已变化，请重新打开");
   }
-  function save() {
+  function save(dismiss: () => void) {
     if (open() === "folder") {
       const old = oldFolder(),
         project = w.project()!;
@@ -347,7 +311,7 @@ export function DataModels(p: {
       assertModelSchema(schema);
       state.change({ schema });
     }
-    close();
+    dismiss();
   }
   async function generateModelSample() {
     const request = ++ticket;
@@ -455,6 +419,7 @@ export function DataModels(p: {
       <View style={{ gap: 8 }}>
         <Choice
           label="样例格式"
+          valueColor={codeFormatColor}
           value={format()}
           options={[
             { value: "json", label: "JSON 样例" },
@@ -528,7 +493,7 @@ export function DataModels(p: {
             <Label wrap size={12} color={colors().muted}>{caption("使用当前项目已登记的 MySQL 会话读取表结构。")}</Label>
             <Choice
               id="model-import-db-connection"
-              label={caption("数据库连接")}
+              customNames label={caption("数据库连接")}
               value={importConnection()}
               options={[
                 { value: "", label: caption("请选择数据库连接") },
@@ -551,7 +516,7 @@ export function DataModels(p: {
             />
             <Choice
               id="model-import-db-table"
-              label={caption("数据库表")}
+              customNames label={caption("数据库表")}
               disabled={metadataLoading() || !importTables().length}
               value={importTable()}
               options={[
@@ -632,22 +597,6 @@ export function DataModels(p: {
       </View>
     );
   }
-  async function deleteFolder(v: RecordData) {
-    const result = await confirmDialog.show({
-      title: "删除空模型目录",
-      description: "删除「" + v.name + "」？",
-      actions: [
-        { id: "cancel", label: "取消", role: "cancel" },
-        { id: "delete", label: "删除", role: "destructive" },
-      ],
-    });
-    if (result.action !== "delete" || !current()) return;
-    if (state.tabs().some((item) => item.owner === owner && item.folderId === v.id))
-      throw Error("目录中仍有打开的模型，请先移动模型或关闭草稿");
-    const next = { ...w.project()! };
-    removeEmptyModelFolder(next, v.id);
-    w.updateProject({ modelFolders: next.modelFolders });
-  }
   async function edit(v: RecordData | null = null) {
     if (await state.begin(w, v)) {
       p.showEditor();
@@ -655,131 +604,6 @@ export function DataModels(p: {
       error.set("");
       focusControl(() => nameControl);
     }
-  }
-  function group(parent: string, depth = 0): any {
-    return (
-      <View style={{ gap: 7, paddingLeft: depth ? 12 : 0 }}>
-        <Each
-          of={
-            sortModels(results().models.filter((m) => (m.folderId || "") === parent))
-          }
-          key={(m) => m.id || m.name}
-        >
-          {(m) => (
-            <View
-              style={{
-                padding: 12,
-                gap: 8,
-                borderWidth: 1,
-                borderRadius: cornerRadius,
-                borderColor: colors().line,
-              }}
-            >
-              <View style={{ ...row, flexWrap: "wrap", gap: 6 }}>
-                <View style={{ flex: 1, minWidth: 92, gap: 3 }}>
-                  <Label bold wrap>{m().name}</Label>
-                  <If when={typeof m().alias === "string" && !!m().alias}>
-                    {() => <Label size={12} wrap color={colors().muted}>{m().alias}</Label>}
-                  </If>
-                </View>
-                <Button
-                  label="编辑"
-                  outline
-                  title={"编辑模型 " + m().name}
-                  onPress={() => act(() => edit(m()))}
-                />
-                <Button
-                  label="应用到当前接口"
-                  outline
-                  disabled={!w.current()}
-                  onPress={() => {
-                    w.edit({ schema: copyProjectData(m().schema) });
-                    w.select(w.selected());
-                    w.mode.set("设计");
-                  }}
-                />
-              </View>
-              <CodePreview
-                label="模型结构"
-                language="json"
-                value={JSON.stringify(m().schema, null, 2)}
-              />
-            </View>
-          )}
-        </Each>
-        <Each
-          of={
-            orderedModelItems(
-              results().folders.filter((f) => (f.parentId || "") === parent),
-              (f: RecordData) => f.sort,
-            ) as RecordData[]
-          }
-          key={(v) => v.id}
-        >
-          {(v) => (
-            <View
-              style={{
-                gap: 4,
-                borderWidth: 1,
-                borderRadius: cornerRadius,
-                borderColor: colors().line,
-                padding: 12,
-              }}
-            >
-              <View style={{ ...row, flexWrap: "wrap", gap: 5 }}>
-                <Button
-                  icon={
-                    closed().includes(v().id) ? "chevron-right" : "chevron-down"
-                  }
-                  expanded={!closed().includes(v().id)}
-                  label={v().name}
-                  style={{ flex: 1, justifyContent: "flex-start" }}
-                  onPress={() =>
-                    closed.set(
-                      closed().includes(v().id)
-                        ? closed().filter((id) => id !== v().id)
-                        : [...closed(), v().id],
-                    )
-                  }
-                />
-                <Button label="编辑目录" onPress={() => editFolder(v())} />
-                <Button
-                  label="删除空目录"
-                  color={colors().red}
-                  disabled={
-                    models().some((m) => m.folderId === v().id) ||
-                    folders().some((f) => f.parentId === v().id)
-                  }
-                  onPress={() => act(() => deleteFolder(v()))}
-                />
-              </View>
-              <If when={!closed().includes(v().id)}>
-                {() => (
-                  <View style={{ gap: 4 }}>
-                    <If when={v().description}>
-                      {() => (
-                        <Label color={colors().muted} wrap>
-                          {v().description}
-                        </Label>
-                      )}
-                    </If>
-                    {group(v().id, depth + 1)}
-                    <If
-                      when={
-                        !models().some((m) => m.folderId === v().id) &&
-                        !folders().some((f) => f.parentId === v().id)
-                      }
-                    >
-                      {() => <Label color={colors().muted}>空模型目录</Label>}
-                    </If>
-                  </View>
-                )}
-              </If>
-            </View>
-          )}
-        </Each>
-      </View>
-    );
   }
   function beginField(after?: string) {
     const d = draft()!;
@@ -815,113 +639,36 @@ export function DataModels(p: {
   }
   const updateFolder = (k: string, v: string) =>
     folder.set({ ...folder(), [k]: v });
-  function closeFilters() {
-    open.set("");
-    focusControl(() => filterButton);
-  }
   return (
     <View style={{ gap: 12 }}>
       <If
         when={p.editing && draft()?.owner === owner}
         else={
-          <View style={{ gap: 12 }}>
-            <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
-              <View style={{ flex: 1, minWidth: 120, gap: 6 }}>
-                <Label bold size={23}>
-                  数据模型
-                </Label>
-                <Label color={colors().muted} wrap>
-                  统一管理可复用的字段定义与枚举
-                </Label>
-              </View>
-              <Button
-                label="＋ 新建目录"
-                outline
-                onPress={() => editFolder()}
+          <ModelList
+            models={results()} folders={folders()} narrow={p.narrow}
+            query={p.query} changeQuery={p.changeQuery}
+            edit={(m) => act(() => edit(m))}
+            apply={w.current() ? (m) => {
+              w.edit({ schema: copyProjectData(m.schema) });
+              w.select(w.selected());
+              w.mode.set("设计");
+            } : undefined}
+            filterCount={conditions.filters().filter((f) => f.options.size).length}
+            filterMenu={
+              <DirectoryFiltersMenu
+                triggerId="models-filter-folders"
+                fields={fields}
+                choices={choices}
+                rows={models()}
+                resultCount={results().length}
+                items={conditions.filters()}
+                update={conditions.updateFilter}
+                add={conditions.addFilter}
+                remove={conditions.removeFilter}
+                clear={conditions.clearFilters}
               />
-              <Button
-                label="＋ 新建数据模型"
-                primary
-                onPress={() => act(() => edit())}
-              />
-            </View>
-            {p.listSearch}
-            <View role="group" accessibilityLabel={caption("模型列表选项")} style={{ ...row, flexWrap: "wrap", gap: 8 }}>
-              <Button
-                id="models-filter-folders"
-                bind={(button) => (filterButton = button)}
-                label="筛选目录"
-                outline
-                selected={folderFilters().length > 0}
-                expanded={open() === "filters"}
-                onPress={() => {
-                  pendingFolders.set(folderFilters());
-                  folderSearch.set("");
-                  open.set("filters");
-                }}
-              >
-                <If when={folderFilters().length > 0}>
-                  <Label size={11} color={colors().blue} bold>{folderFilters().length}</Label>
-                </If>
-              </Button>
-              <Choice
-                id="models-sort"
-                label="模型排序"
-                value={sort()}
-                options={[
-                  { value: "default", label: "默认顺序" },
-                  { value: "name-asc", label: "名称升序" },
-                  { value: "name-desc", label: "名称降序" },
-                ]}
-                change={sort.set}
-                style={{ width: 132, borderWidth: 1, borderColor: colors().edge }}
-              />
-              <If when={folderFilters().length > 0}>
-                {() => (
-                  <Button label="清除目录筛选" onPress={() => selectedFolders.set([])} />
-                )}
-              </If>
-            </View>
-            <If
-              when={results().models.length || results().folders.length}
-              else={
-                <EmptyState
-                  liveRegion="polite"
-                  icon={filtering() ? "search" : "model"}
-                  iconSize={28}
-                  title={filtering() ? "无匹配的模型或目录" : "暂无数据模型"}
-                  description={
-                    filtering()
-                      ? "调整搜索词或目录筛选。"
-                      : "新建数据模型后，可在接口设计中复用它。"
-                  }
-                  style={{
-                    minHeight: 128,
-                    paddingVertical: 16,
-                    backgroundColor: colors().panel,
-                    borderColor: colors().line,
-                    borderWidth: 1,
-                    borderRadius: cornerRadius,
-                  }}
-                />
-              }
-            >
-              {() => (
-                <View style={{ gap: 8 }}>
-                  <If when={filtering()}>
-                    {() => (
-                      <View accessibilityLiveRegion="polite">
-                        <Label size={12} color={colors().muted}>
-                          {`找到 ${results().models.length} 个模型 · ${results().folders.length} 个目录`}
-                        </Label>
-                      </View>
-                    )}
-                  </If>
-                  {group("")}
-                </View>
-              )}
-            </If>
-          </View>
+            }
+          />
         }
       >
         {() => (
@@ -1005,7 +752,7 @@ export function DataModels(p: {
             <View style={{ ...row, gap: 6, marginTop: 4, marginBottom: 6 }}>
               <Label>模型目录</Label>
               <Choice
-                label="模型目录"
+                customNames label="模型目录"
                 value={draft()!.folderId}
                 options={picks()}
                 change={(folderId) => state.change({ folderId })}
@@ -1136,7 +883,6 @@ export function DataModels(p: {
                                   value={r().schema.type}
                                   options={options(orderedTypes)}
                                   color={colors().blue}
-                                  popupMinWidth={112}
                                   style={{
                                     height: 25,
                                     width: "100%",
@@ -1331,78 +1077,6 @@ export function DataModels(p: {
           </Label>
         )}
       </If>
-      <If when={open() === "filters"}>
-        {() => (
-          <ShareWindow
-            title="筛选目录"
-            width={450}
-            height={325}
-            form
-            action="应用"
-            focus={() => folderSearchInput?.focus()}
-            close={closeFilters}
-            submit={() => {
-              selectedFolders.set(pendingFolders());
-              closeFilters();
-            }}
-          >
-            <View style={{ gap: 8 }}>
-              <Label wrap color={colors().muted}>可选多个目录，搜索词会继续生效。</Label>
-              <View style={{ ...row, gap: 6 }}>
-                <Field
-                  id="model-filter-directory-search"
-                  bind={(input) => (folderSearchInput = input)}
-                  label={caption("搜索目录选项")}
-                  placeholder={caption("搜索目录选项")}
-                  value={folderSearch()}
-                  change={folderSearch.set}
-                  style={{ flex: 1, minWidth: 0 }}
-                />
-                <If when={folderSearch()}>
-                  <Button
-                    title={caption("清除目录搜索")}
-                    icon="close"
-                    onPress={clearFolderSearch}
-                  />
-                </If>
-              </View>
-              <If when={pendingFolders().length > 0}>
-                <View accessibilityLiveRegion="polite">
-                  <Label color={colors().muted} size={12}>{caption("已选目录")} · {pendingFolders().length}</Label>
-                </View>
-              </If>
-              <If when={!matchingDirectoryOptions().length}>
-                <View accessibilityLiveRegion="polite">
-                  <EmptyState
-                    compact
-                    icon="search"
-                    title="没有匹配的目录选项"
-                    style={{ backgroundColor: colors().panel, borderRadius: cornerRadius }}
-                  />
-                </View>
-              </If>
-              <Each of={matchingDirectoryOptions()} key={(item) => item.value}>
-                {(item) => (
-                  <View style={{ ...row, gap: 8, minHeight: 28 }}>
-                    <Check
-                      layout="cell"
-                      label={item().label}
-                      checked={pendingFolders().includes(item().value)}
-                      onChange={() => {
-                        const id = item().value;
-                        pendingFolders.set(pendingFolders().includes(id)
-                          ? pendingFolders().filter((entry) => entry !== id)
-                          : [...pendingFolders(), id]);
-                      }}
-                    />
-                    <Label wrap style={{ flex: 1 }}>{item().label}</Label>
-                  </View>
-                )}
-              </Each>
-            </View>
-          </ShareWindow>
-        )}
-      </If>
       <If when={open() === "folder"}>
         {() => (
           <ShareWindow
@@ -1412,7 +1086,7 @@ export function DataModels(p: {
             height={432}
             action="保存"
             close={close}
-            submit={() => act(save)}
+            submit={(dismiss) => act(() => save(dismiss))}
             notice={
               <If when={error()}>
                 {() => (
@@ -1445,7 +1119,7 @@ export function DataModels(p: {
             <View style={{ gap: 6 }}>
               <Label>父目录</Label>
               <Choice
-                label="上级目录"
+                customNames label="上级目录"
                 options={picks().filter((v) => v.value !== oldFolder()?.id)}
                 value={folder().parentId || ""}
                 change={(v) => updateFolder("parentId", v)}
@@ -1528,7 +1202,7 @@ export function DataModels(p: {
             focus={() => sampleInput?.focus()}
             action="应用到模型草稿"
             close={close}
-            submit={() => act(save)}
+            submit={(dismiss) => act(() => save(dismiss))}
             submitDisabled={busy() || generated() === undefined}
             notice={dialogNotice()}
           >
@@ -1574,7 +1248,7 @@ export function DataModels(p: {
             }
             action="应用到模型草稿"
             close={close}
-            submit={() => act(save)}
+            submit={(dismiss) => act(() => save(dismiss))}
             locked={busy()}
             notice={dialogNotice()}
           >

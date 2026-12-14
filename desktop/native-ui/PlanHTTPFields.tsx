@@ -3,14 +3,15 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { formTemplateSource } from "../../src/shared/form-dynamic-model.js";
 import { endpointMethods } from "../../src/shared/http-methods.js";
 import { httpMethodColor } from "./http-method-colors";
-import { Picker, View, cleanup, signal, windowSize, type JSX } from "nsh";
+import { View, signal, type JSX } from "nsh";
 import type { EditorRef } from "nsh/base";
 import { CodeField } from "./CodeEditor";
 import { scriptDialectNotice } from "../../src/shared/script-dialect-model.js";
 import { Check, Button, Choice, Field, Label, colors, options, row } from "./controls";
 import { AuthScope } from "./AuthScope";
 import { dynamicFields, type HTTPForm } from "./plan-http-form";
-import type { RecordData } from "./workspace";
+import { ScopedRequestForm } from "./RequestForm";
+import type { RecordData, Workspace } from "./workspace";
 
 function Section(p: {
   label: string;
@@ -169,163 +170,34 @@ export function DynamicFields(p: {
     </View>
   );
 }
-function Pairs(p: { f: HTTPForm; group: string; label: string }) {
-  const f = p.f,
-    k = p.group,
-    busy = signal(""),
-    error = signal("");
-  let mounted = true,
-    generation = 0;
-  cleanup(() => {
-    mounted = false;
-    ++generation;
-  });
-  async function pick(r: RecordData) {
-    const token = ++generation,
-      owns = () =>
-        mounted &&
-        token === generation &&
-        f.rows(k).some((v) => v.keyId === r.keyId && v.type === "file");
-    busy.set(r.keyId);
-    error.set("");
-    try {
-      const [file] = await Picker.pickFiles({
-        multiple: false,
-        maxSize: 6 * 1024 * 1024,
-      });
-      if (!file || !owns()) return;
-      if (file.status === "tooLarge") throw Error("文件不能超过 6 MiB");
-      if (!file.file) throw Error("未能读取文件");
-      const bytes = new Uint8Array(await file.file.arrayBuffer());
-      if (!owns()) return;
-      let data = "";
-      for (let i = 0; i < bytes.length; i += 8192)
-        data += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      f.patch(k, r.keyId, {
-        filename: file.file.name,
-        value: btoa(data),
-        requiresFile: false,
-      });
-    } catch (e) {
-      if (owns()) error.set((e as Error).message);
-    } finally {
-      if (mounted && generation === token) busy.set("");
-    }
-  }
+function Pairs(p: { w: Workspace; f: HTTPForm; group: string; label: string }) {
+  const form = p.group === "form";
+  const bodyType = () => form ? p.f.field("bodyType", "none") : "";
   return (
     <Section label={p.label}>
       {() => (
         <View style={{ gap: 7 }}>
-          <Each of={f.rows(k)} key={(r) => r.keyId}>
-            {(r) => {
-              const update = (key: string, val: any) =>
-                f.patch(k, r().keyId, { [key]: val });
-              return (
-                <View style={{ gap: 4, paddingBottom: 5 }}>
-                  <View
-                    style={{
-                      ...row,
-                      flexWrap: windowSize().width < 590 ? "wrap" : "nowrap",
-                      gap: 5,
-                    }}
-                  >
-                    <Check
-                      layout="cell"
-                      label={"启用 " + p.label + " 参数"}
-                      checked={r().enabled}
-                      onChange={() => update("enabled", !r().enabled)}
-                    />
-                    <Field
-                      label={p.label + " 参数名"}
-                      placeholder="参数名"
-                      value={r().key}
-                      change={(v) => update("key", v)}
-                      style={{ flex: 1, minWidth: 65 }}
-                    />
-                    <If when={k === "form"}>
-                      {() => (
-                        <Choice
-                          label="表单类型"
-                          value={r().type}
-                          options={[
-                            { value: "text", label: "文本" },
-                            { value: "file", label: "文件" },
-                          ]}
-                          change={(type) => {
-                            ++generation;
-                            busy.set("");
-                            f.patch(k, r().keyId, {
-                              type,
-                              value: "",
-                              filename: "",
-                              requiresFile: type === "file",
-                            });
-                          }}
-                        />
-                      )}
-                    </If>
-                    <If
-                      when={k === "form" && r().type === "file"}
-                      else={
-                        <Field
-                          id={"plan-" + k + "-value-" + r().index}
-                          label={p.label + " 参数值"}
-                          placeholder="参数值"
-                          value={r().value}
-                          change={(v) => update("value", v)}
-                          style={{ flex: 1, minWidth: 64 }}
-                        />
-                      }
-                    >
-                      {() => (
-                        <Button
-                          title="选择表单文件"
-                          label={
-                            busy() === r().keyId
-                              ? "读取中…"
-                              : r().filename || "选择文件"
-                          }
-                          disabled={!!busy()}
-                          onPress={() => void pick(r())}
-                        />
-                      )}
-                    </If>
-                    <Button
-                      icon="close"
-                      title={"移除 " + p.label + " 参数"}
-                      onPress={() => f.remove(k, r().keyId)}
-                    />
-                  </View>
-                  <Section label="动态值">
-                    {() => (
-                      <DynamicFields
-                        value={r().dynamic}
-                        change={(v) => update("dynamic", v)}
-                      />
-                    )}
-                  </Section>
-                </View>
-              );
-            }}
+          <Each of={[bodyType()]} key={(type) => type}>
+            {(type) => (
+              <ScopedRequestForm w={p.w} source={{
+                kind: p.group, prefix: "plan-" + p.group, transient: true,
+                formBodyType: form ? type() : undefined, rows: p.f.rows(p.group),
+                write: (rows) => p.f.write(p.group, rows),
+              }} />
+            )}
           </Each>
           <Button
-            label={k === "form" ? "添加表单字段" : "添加 " + p.label + " 参数"}
+            label={form ? "添加表单字段" : "添加 " + p.label + " 参数"}
             outline
             style={{ alignSelf: "flex-start" }}
-            onPress={() => f.add(k)}
+            onPress={() => p.f.add(p.group)}
           />
-          <If when={!!error()}>
-            {() => (
-              <Label wrap color={colors().red}>
-                {error()}
-              </Label>
-            )}
-          </If>
         </View>
       )}
     </Section>
   );
 }
+
 function Rules(p: { f: HTTPForm; kind: "assertions" | "extract" }) {
   const f = p.f,
     k = p.kind,
@@ -408,7 +280,7 @@ function Rules(p: { f: HTTPForm; kind: "assertions" | "extract" }) {
     </Section>
   );
 }
-export function PlanHTTPFields(p: { f: HTTPForm }) {
+export function PlanHTTPFields(p: { w: Workspace; f: HTTPForm }) {
   const f = p.f;
   let editor: EditorRef | undefined;
   const field = (
@@ -443,7 +315,7 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
           ["cookies", "Cookie"],
         ]}
       >
-        {(v) => <Pairs f={f} group={v()[0]} label={v()[1]} />}
+        {(v) => <Pairs w={p.w} f={f} group={v()[0]} label={v()[1]} />}
       </Each>
       <Section label="请求体" open>
         {() => (
@@ -543,6 +415,7 @@ export function PlanHTTPFields(p: { f: HTTPForm }) {
                     )}
                   </Section>
                   <Pairs
+                    w={p.w}
                     f={f}
                     group="form"
                     label="表单字段（form-data / urlencoded）"

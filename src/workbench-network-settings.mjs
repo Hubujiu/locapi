@@ -55,10 +55,15 @@ function fileName(name) {
   return textValue(name, 255).split(/[/\\]/).at(-1);
 }
 function describe({ revision, proxy, ca, clients }) {
-  const { password, ...fields } = proxy;
+  const { password, system, ...fields } = proxy;
+  const { password: systemPassword, ...systemFields } = system ?? {};
   return {
     revision,
-    proxy: { ...fields, hasPassword: !!password },
+    proxy: {
+      ...fields,
+      hasPassword: !!password,
+      system: { ...systemFields, hasPassword: !!systemPassword },
+    },
     ca: { enabled: ca.enabled, name: ca.name },
     clients: clients.map(({ id, host, port, certName, keyName, pfxName }) => ({
       id,
@@ -73,6 +78,15 @@ function describe({ revision, proxy, ca, clients }) {
 function change(state, input) {
   if (input.revision !== state.revision)
     throw Error("网络设置已在其他窗口变更，请重新打开设置");
+  if (input.action === "resetProxy") {
+    state.proxy = defaults().proxy;
+    return;
+  }
+  if (input.action === "resetCertificates") {
+    state.ca = defaults().ca;
+    state.clients = [];
+    return;
+  }
   if (input.action === "reset") {
     Object.assign(state, defaults(), { revision: state.revision });
     return;
@@ -82,6 +96,24 @@ function change(state, input) {
     if (!["custom", "off", "system", "environment"].includes(mode))
       throw Error("代理模式无效");
     if (mode !== "custom") {
+      if (mode === "system" || mode === "environment") {
+        const saved = state.proxy.system ?? {};
+        if (input.preferEnvironment !== undefined)
+          saved.preferEnvironment = input.preferEnvironment === true;
+        if (input.auth !== undefined) {
+          const auth = input.auth === true;
+          const user = auth ? textValue(input.user) : "";
+          saved.password = !auth
+            ? ""
+            : input.password !== undefined
+              ? textValue(input.password)
+              : saved.user === user
+                ? saved.password
+                : "";
+          Object.assign(saved, { auth, user });
+        }
+        state.proxy.system = saved;
+      }
       state.proxy.mode = mode;
       return;
     }
@@ -99,7 +131,17 @@ function change(state, input) {
         : prior.host === host && prior.port === port && prior.user === user
           ? prior.password
           : "";
-    state.proxy = { mode, host, port, http, https, auth, user, password };
+    state.proxy = {
+      system: prior.system,
+      mode,
+      host,
+      port,
+      http,
+      https,
+      auth,
+      user,
+      password,
+    };
     return;
   }
   if (input.action === "ca") {
@@ -223,7 +265,7 @@ export class WorkbenchNetworkSettings {
   }
 }
 
-function environmentProxy(url) {
+function environmentProxy(url, fallback = "") {
   const env = process.env;
   const host = url.hostname,
     port = url.port || (url.protocol === "https:" ? "443" : "80");
@@ -248,7 +290,7 @@ function environmentProxy(url) {
       : (env.http_proxy ?? env.HTTP_PROXY)) ||
     env.all_proxy ||
     env.ALL_PROXY ||
-    ""
+    fallback
   );
 }
 async function systemProxy(url, resolveProxy) {
@@ -271,8 +313,21 @@ export async function applyWorkbenchNetwork(
 ) {
   const { proxy, ca, clients } = state;
   let address = request.proxy;
-  if (!address && proxy.mode === "system")
-    address = await systemProxy(target, resolveProxy);
+  if (!address && proxy.mode === "system") {
+    const system = proxy.system;
+    // Empty means NO_PROXY explicitly bypassed the proxy. Only null falls back.
+    address = system?.preferEnvironment ? environmentProxy(target, null) : null;
+    if (address === null) {
+      address = await systemProxy(target, resolveProxy);
+      // Never forward Windows credentials to environment or request overrides.
+      if (address && resolveProxy && system?.auth) {
+        const url = new URL(address);
+        url.username = encodeURIComponent(system.user);
+        url.password = encodeURIComponent(system.password || "");
+        address = url.href;
+      }
+    }
+  }
   if (!address && proxy.mode === "environment")
     address = environmentProxy(target);
   if (

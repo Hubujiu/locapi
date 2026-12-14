@@ -13,6 +13,7 @@ import {
   rename,
   rm,
   readdir,
+  stat,
 } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID, createHash } from "node:crypto";
@@ -510,11 +511,82 @@ export async function readProject(directory, expectedId, options = {}) {
   const sidecarEntries = Object.entries(allSidecars).filter(
     ([key]) => !(key === "loadRuns" && history.loadReportFormat !== 1),
   );
+  if (
+    !recovered &&
+    options.cache?.stats &&
+    history.literalQueryEditorFormat !== 1 &&
+    options.cache.files.get(metadataFile) === metadataText
+  ) {
+    const localHistFile = path.join(directory, localHistoryFile);
+    const histMatch =
+      !rawFiles?.has(localHistFile) ||
+      options.cache.files.get(localHistFile) === rawFiles.get(localHistFile);
+    if (histMatch) {
+      const expectedFiles = [];
+      if (history.requestDefinitionHistoryFormat === 1)
+        expectedFiles.push(path.join(directory, "history/definitions.json"));
+      for (const entry of groupDefs) expectedFiles.push(entry.file);
+      for (const [, file] of sidecarEntries) {
+        const full = path.join(directory, file);
+        if (options.cache.files.has(full)) expectedFiles.push(full);
+      }
+      const expectedTotal =
+        expectedFiles.length + (rawFiles?.size || 0);
+      if (expectedTotal === options.cache.files.size) {
+        const now = Date.now();
+        let allUnchanged = true;
+        await mapLimit(expectedFiles, 32, async (full) => {
+          if (!allUnchanged) return;
+          const prev = options.cache.stats.get(full);
+          if (!prev) {
+            allUnchanged = false;
+            return;
+          }
+          try {
+            const info = await stat(full);
+            if (
+              info.size !== prev.size ||
+              info.mtimeMs !== prev.mtimeMs ||
+              info.ctimeMs !== prev.ctimeMs ||
+              now - info.mtimeMs <= 50
+            )
+              allUnchanged = false;
+          } catch {
+            allUnchanged = false;
+          }
+        });
+        if (allUnchanged) {
+          if (rawFiles) {
+            for (const [k, v] of options.cache.files) rawFiles.set(k, v);
+          }
+          if (options.fileStats) {
+            for (const [k, v] of options.cache.stats) options.fileStats.set(k, v);
+          }
+          options.hit = true;
+          return options.cache.project;
+        }
+      }
+    }
+  }
+  const collectStat = async (full) => {
+    if (!options.fileStats) return;
+    try {
+      const info = await stat(full);
+      options.fileStats.set(full, {
+        size: info.size,
+        mtimeMs: info.mtimeMs,
+        ctimeMs: info.ctimeMs,
+      });
+    } catch {}
+  };
   const readDefinitionsPromise =
     history.requestDefinitionHistoryFormat === 1
       ? (async () => {
           const defFile = path.join(directory, "history/definitions.json");
-          const text = await readFile(defFile, "utf8");
+          const [text] = await Promise.all([
+            readFile(defFile, "utf8"),
+            collectStat(defFile),
+          ]);
           rawFiles?.set(defFile, text);
           return text;
         })()
@@ -522,7 +594,10 @@ export async function readProject(directory, expectedId, options = {}) {
   const [defText, collectionTexts, sidecarResults] = await Promise.all([
     readDefinitionsPromise,
     mapLimit(groupDefs, 32, async (entry) => {
-      const text = await readFile(entry.file, "utf8");
+      const [text] = await Promise.all([
+        readFile(entry.file, "utf8"),
+        collectStat(entry.file),
+      ]);
       rawFiles?.set(entry.file, text);
       return text;
     }),
@@ -530,7 +605,10 @@ export async function readProject(directory, expectedId, options = {}) {
       sidecarEntries.map(async ([key, file]) => {
         const full = path.join(directory, file);
         try {
-          const text = await readFile(full, "utf8");
+          const [text] = await Promise.all([
+            readFile(full, "utf8"),
+            collectStat(full),
+          ]);
           rawFiles?.set(full, text);
           return { key, text, missing: false };
         } catch (error) {

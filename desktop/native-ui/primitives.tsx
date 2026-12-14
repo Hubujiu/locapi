@@ -1,4 +1,4 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { View, colorScheme, signal, windowSize, type JSX, type ViewStyle } from "nsh";
 import {
   DiffView,
@@ -11,7 +11,7 @@ import {
   type DiffViewProps,
   type PaginationItemState,
 } from "nsh/base";
-import { OriginSpringSurface, pressSpring, reduceAppMotion, toggleSpring } from "./Motion";
+import { pressSpring, reduceAppMotion, toggleSpring } from "./Motion";
 import { httpMethodColor } from "./http-method-colors";
 import { codeFontFamily } from "./typography";
 import {
@@ -61,7 +61,7 @@ export function MenuDivider(p: { style?: ViewStyle } = {}) {
       style={{
         height: 1,
         marginVertical: 4,
-        marginHorizontal: 6,
+        marginHorizontal: 8,
         backgroundColor: colors().line,
         ...p.style,
       }}
@@ -89,7 +89,7 @@ export function Badge(p: {
         ...row,
         minHeight: sm() ? 20 : 24,
         paddingHorizontal: sm() ? 6 : 8,
-        paddingVertical: 1,
+        paddingVertical: 4,
         gap: 4,
         borderRadius: sm() ? 7 : 9,
         borderWidth: 1,
@@ -119,15 +119,16 @@ export function Badge(p: {
 export function protocolBadgeColor(kindOrMethod: string) {
   const key = (kindOrMethod || "").trim().toUpperCase();
   const dark = colorScheme() === "dark";
-  if (key === "SSE" || key === "EVENT STREAM") return dark ? "#22d3ee" : "#0891b2";
-  if (key === "WS" || key === "WEBSOCKET" || key === "GQL" || key === "GRAPHQL")
+  if (key === "SSE" || key === "EVENT STREAM") return dark ? "#67e8f9" : "#0e7490";
+  if (key === "GQL" || key === "GRAPHQL") return dark ? "#ff96bc" : "#a63068";
+  if (key === "WS" || key === "WEBSOCKET")
     return dark ? "#a78bfa" : "#7c3aed";
   if (key === "GRPC") return dark ? "#c084fc" : "#7e22ce";
   if (key === "IO" || key === "SIO" || key === "SOCKET.IO" || key === "SOCKETIO")
-    return colors().green;
+    return dark ? "#6ed6bd" : "#08735d";
   if (key === "TCP" || key === "目录") return colors().blue;
   if (key === "DOC" || key === "MD" || key === "MARKDOWN" || key === "DOCUMENT")
-    return dark ? "#60a5fa" : "#087ac9";
+    return dark ? "#91baff" : "#0968a6";
   return httpMethodColor(key);
 }
 
@@ -139,37 +140,31 @@ export function MethodBadge(p: {
   compact?: boolean;
   style?: ViewStyle;
 }) {
-  const ink = () => protocolBadgeColor(p.method);
-  const fill = () => ink() + (colorScheme() === "dark" ? "26" : "1a");
   const text = () => {
     if (p.label) return p.label;
     const raw = (p.method || "GET").trim().toUpperCase();
     return raw === "DELETE" && p.compact ? "DEL" : raw;
   };
-  const sm = () => p.size !== "md";
   return (
     <View
       testID={p.id}
       style={{
         ...row,
         justifyContent: "center",
-        height: sm() ? 19 : 22,
+        height: 24,
         minWidth: p.compact ? 36 : undefined,
-        paddingHorizontal: sm() ? 5 : 7,
-        borderRadius: 5,
-        backgroundColor: fill(),
         flexShrink: 0,
         ...p.style,
       }}
     >
-      <Label size={sm() ? 11 : 12} bold tabular color={ink()} style={{ letterSpacing: 0.15 }}>
+      <Label size={14} tabular color={protocolBadgeColor(p.method)} style={{ fontWeight: "500" }}>
         {text()}
       </Label>
     </View>
   );
 }
 
-export function RadioDot(p: { checked: boolean; size?: number }) {
+export function RadioDot(p: { hovered?: boolean; checked: boolean; size?: number }) {
   const s = () => p.size ?? 15, dot = () => Math.max(6, Math.round(s() * 0.48));
   return (
     <View
@@ -179,7 +174,7 @@ export function RadioDot(p: { checked: boolean; size?: number }) {
         height: s(),
         borderRadius: s() / 2,
         borderWidth: p.checked ? 1.5 : 1,
-        borderColor: p.checked ? colors().blue : colors().edge,
+        borderColor: p.checked || p.hovered ? colors().blue : colors().edge,
         backgroundColor: colors().bg,
         alignItems: "center",
         justifyContent: "center",
@@ -240,6 +235,7 @@ export function RadioOption(p: {
   style?: ViewStyle;
   children?: JSX.Element;
 }) {
+  const hovered=signal(false);
   const cardBg = (hover = false) =>
     p.checked
       ? colorScheme() === "dark"
@@ -252,6 +248,7 @@ export function RadioOption(p: {
       accessibilityLabel={caption(p.label)}
       checked={p.checked}
       disabled={p.disabled}
+      onMouseEnter={()=>hovered.set(true)} onMouseLeave={()=>hovered.set(false)}
       hitSlop={p.card ? 0 : 4}
       onChange={(e) => {
         if (e.checked && !p.disabled) p.onSelect();
@@ -261,7 +258,7 @@ export function RadioOption(p: {
         gap: 8,
         minHeight: p.card ? 44 : 28,
         paddingHorizontal: p.card ? 12 : 4,
-        paddingVertical: p.card ? 8 : 2,
+        paddingVertical: p.card ? 8 : 4,
         borderRadius: cornerRadius,
         borderWidth: p.card ? 1 : 0,
         borderColor: p.card ? (p.checked ? colors().blue : colors().line) : "transparent",
@@ -273,7 +270,7 @@ export function RadioOption(p: {
         ...p.style,
       }}
       hoverStyle={
-        p.disabled ? undefined : { backgroundColor: p.card ? cardBg(true) : colors().hover }
+        p.disabled || !p.card ? undefined : { backgroundColor: cardBg(true) }
       }
       focusVisibleStyle={{
         outlineWidth: 2,
@@ -282,13 +279,13 @@ export function RadioOption(p: {
         borderRadius: cornerRadius,
       }}
     >
-      <RadioDot checked={p.checked} />
+      <RadioDot hovered={!p.disabled && !p.card && hovered()} checked={p.checked} />
       <If
         when={Boolean(p.children)}
         else={
-          <View style={{ flexShrink: 1, minWidth: 0, gap: 2 }}>
+          <View style={{ flexShrink: 1, minWidth: 0, gap: 4 }}>
             <Label
-              size={13}
+              size={14}
               color={p.checked ? colors().text : colors().secondary}
               style={{ fontWeight: p.checked ? "500" : "400" }}
             >
@@ -319,6 +316,7 @@ export function PagePagination(p: {
   totalItems?: number;
   totalSuffix?: string;
   compact?: boolean;
+  currentPageOnly?: boolean;
   centered?: boolean;
   disabled?: boolean;
   trailing?: JSX.Element;
@@ -361,7 +359,7 @@ export function PagePagination(p: {
       <Pagination
         page={safePage()}
         totalPages={safeTotal()}
-        compact={p.compact}
+        compact={p.compact || p.currentPageOnly}
         disabled={p.disabled}
         accessibilityLabel={caption("分页导航")}
         previousAccessibilityLabel={caption("上一页")}
@@ -371,7 +369,7 @@ export function PagePagination(p: {
         itemStyle={{
           height: 28,
           minWidth: 28,
-          paddingHorizontal: 6,
+          paddingHorizontal: 8,
           borderRadius: cornerRadius,
           alignItems: "center",
           justifyContent: "center",
@@ -421,7 +419,7 @@ export function PagePagination(p: {
                 ...row,
                 height: 28,
                 minWidth: 28,
-                paddingHorizontal: 7,
+                paddingHorizontal: 8,
                 justifyContent: "center",
                 borderRadius: cornerRadius,
                 borderWidth: 1,
@@ -444,9 +442,17 @@ export function PagePagination(p: {
           );
         }}
       >
+        <If when={p.currentPageOnly}>
+          {() => (
+            <View style={{ minWidth: 32, height: 32, justifyContent: "center", alignItems: "center",
+              borderWidth: 1, borderRadius: cornerRadius, borderColor: colors().blue }}>
+              <Label size={13} tabular color={colors().blue}>{String(safePage())}</Label>
+            </View>
+          )}
+        </If>
         <If when={p.compact}>
           {() => (
-            <Label size={12} tabular color={colors().secondary} style={{ paddingHorizontal: 6 }}>
+            <Label size={12} tabular color={colors().secondary} style={{ paddingHorizontal: 8 }}>
               {safePage() + " / " + safeTotal()}
             </Label>
           )}
@@ -489,9 +495,9 @@ export function SearchField(p: {
       style={{
         ...row,
         height: h(),
-        paddingLeft: 9,
+        paddingLeft: 8,
         paddingRight: canClear() || p.trailing ? 4 : 8,
-        gap: 6,
+        gap: 8,
         borderWidth: 1,
         borderRadius: cornerRadius + 3,
         backgroundColor: colors().surface,
@@ -569,7 +575,6 @@ export function EmptyState(p: {
   style?: ViewStyle;
 }) {
   const compact = () => Boolean(p.compact);
-  const emblem = () => p.iconSize ?? (compact() ? 26 : 34);
   return (
     <View
       testID={p.id}
@@ -577,41 +582,23 @@ export function EmptyState(p: {
       style={{
         alignItems: "center",
         justifyContent: "center",
-        paddingVertical: compact() ? 18 : 28,
+        paddingVertical: compact() ? 16 : 32,
         paddingHorizontal: 20,
-        gap: compact() ? 6 : 9,
+        gap: compact() ? 8 : 12,
         ...p.style,
       }}
     >
       <If when={Boolean(p.icon)}>
         {() => (
-          <View accessibilityElementsHidden style={{ alignItems: "center" }}>
-            <OriginSpringSurface fromScale={0.88} offsetY={5}>
-              <View style={{
-                alignItems: "center", justifyContent: "center",
-                width: emblem() + (compact() ? 8 : 26),
-                height: emblem() + (compact() ? 8 : 26),
-                borderRadius: compact() ? 10 : 20,
-                backgroundImage: compact() ? undefined : colors().heroFill,
-                backgroundColor: compact() ? colors().subtle : undefined,
-              }}>
-                <Glyph
-                  name={p.icon!}
-                  variant="solid-tint"
-                  size={emblem()}
-                  color={p.iconColor ?? colors().link}
-                />
-              </View>
-            </OriginSpringSurface>
-          </View>
+          <Glyph name={p.icon!} size={p.iconSize ?? 18} color={p.iconColor ?? colors().secondary} />
         )}
       </If>
       <Label
         id={p.titleId}
-        size={compact() ? 13 : 14}
+        size={14}
         color={p.titleColor ?? colors().secondary}
         wrap
-        style={{ fontWeight: compact() ? "500" : "600", textAlign: "center" }}
+        style={{ fontWeight: "500", textAlign: "center" }}
       >
         {caption(p.title)}
       </Label>
@@ -647,9 +634,9 @@ export function Callout(p: {
       style={{
         ...row,
         alignItems: "flex-start",
-        gap: 9,
+        gap: 8,
         paddingHorizontal: 12,
-        paddingVertical: 9,
+        paddingVertical: 8,
         borderRadius: cornerRadius + 3,
         borderWidth: 1,
         borderColor: t().border,
@@ -659,7 +646,7 @@ export function Callout(p: {
     >
       <If when={p.icon !== ""}>
         {() => (
-          <View style={{ paddingTop: 2, flexShrink: 0 }}>
+          <View style={{ paddingTop: 4, flexShrink: 0 }}>
             <Glyph name={p.icon || "info"} size={14} color={t().ink} />
           </View>
         )}
@@ -767,7 +754,7 @@ export function NoticeToast(p: { message: string; onDismiss?: () => void }) {
                 width: "100%",
                 justifyContent: "center",
                 gap: 8,
-                paddingHorizontal: 14,
+                paddingHorizontal: 16,
                 paddingVertical: 8,
                 pointerEvents: "box-none",
                 backgroundColor: colors().surface,
@@ -781,7 +768,7 @@ export function NoticeToast(p: { message: string; onDismiss?: () => void }) {
               startingClass={reduceAppMotion() ? undefined : "opacity-0 translate-y-2 scale-95"}
               endingClass={reduceAppMotion() ? undefined : "opacity-0 translate-y-1 scale-95"}
             >
-              <View style={{ pointerEvents: "none", padding: 5, backgroundColor: t().bg, borderRadius: 12 }}>
+              <View style={{ pointerEvents: "none", padding: 4, backgroundColor: t().bg, borderRadius: 12 }}>
                 <Glyph name={tone() === "success" ? "check" : "info"} color={t().ink} size={13} />
               </View>
               <Label wrap style={{ flexShrink: 1, minWidth: 0, pointerEvents: "none" }}>{p.message}</Label>

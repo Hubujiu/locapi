@@ -1,5 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Scroll, View, effect, signal, windowSize, type ViewRef } from "nsh";
+import { Scroll, View, effect, signal, type ViewRef } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { reduceAppMotion } from "./Motion";
 import { Choice, Label, TooltipBubble, caption, colors, row } from "./controls";
@@ -112,6 +112,7 @@ export function DesignTabs(p: {
           <Each of={p.tabs} key={(tab) => tab[0]}>
             {(tab) => {
               const active = () => p.value === tab()[0];
+              const hovered = signal(false);
               return (
                 <Tab
                   testID={p.id + "-" + tab()[0]}
@@ -146,9 +147,8 @@ export function DesignTabs(p: {
                       : "background-color",
                     transitionDuration: reduceAppMotion() ? 0 : 140,
                   }}
-                  hoverStyle={{
-                    backgroundColor: active() ? colors().bg : colors().subtle,
-                  }}
+                  onMouseEnter={() => hovered.set(true)}
+                  onMouseLeave={() => hovered.set(false)}
                   focusVisibleStyle={{
                     outlineWidth: 2,
                     outlineOffset: -2,
@@ -158,7 +158,7 @@ export function DesignTabs(p: {
                 >
                   <Label
                     size={13}
-                    color={active() ? colors().text : colors().muted}
+                    color={active() ? colors().text : hovered() ? colors().link : colors().muted}
                     style={{ fontWeight: active() ? "500" : "400" }}
                   >
                     {tab()[1]}
@@ -178,7 +178,6 @@ export function DesignTabs(p: {
             options={p.tabs.map(([value, label]) => ({ value, label }))}
             change={p.change}
             valueTooltip={caption("更多响应状态")}
-            popupMinWidth={Math.min(290, windowSize().width - 32)}
             popupAlign="end"
             style={{
               width: 34,

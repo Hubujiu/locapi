@@ -334,3 +334,15 @@ test("DDL adjacent comment literals are preserved and missing DEFAULT values are
     /DEFAULT缺少值/,
   );
 });
+
+test("dictionary preview applies naming before collision and duplicate checks", () => {
+  const entries = parseParameterImport('{"user_name":"姓名","userName":"名称"}', "json");
+  for (const [mode, key] of [["camel", "userName"], ["pascal", "UserName"], ["snake", "user_name"]]) {
+    const rows = previewParameterImport(entries, [{ key, type: "string" }], mode);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].entry.key, key);
+    assert.equal(rows[0].duplicate, true);
+  }
+  assert.equal(previewParameterImport(entries).length, 2);
+  assert.equal(parseParameterImport("name：姓名", "kv")[0].description, "姓名");
+});

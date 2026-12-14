@@ -1,4 +1,4 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { View, signal } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
@@ -21,6 +21,7 @@ export function ProjectTopMenu(p: {
   importProject: (opener: any) => void;
 }) {
   const open = signal(false);
+  const hovered = signal(false);
   const hintDismissed = signal(false);
   let trigger: any, first: any;
   function setOpen(value: boolean) {
@@ -55,7 +56,11 @@ export function ProjectTopMenu(p: {
           focusable={!p.disabled}
           ref={(v) => (trigger = v)}
           captureKeys={["ArrowDown"]}
-          onMouseEnter={() => hintDismissed.set(false)}
+          onMouseEnter={() => {
+            hintDismissed.set(false);
+            hovered.set(true);
+          }}
+          onMouseLeave={() => hovered.set(false)}
           onFocus={() => hintDismissed.set(false)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" && !p.disabled) {
@@ -68,8 +73,8 @@ export function ProjectTopMenu(p: {
             width: 26,
             height: 26,
             justifyContent: "center",
-            borderRadius: cornerRadius,
-            backgroundColor: open() ? colors().blue : "transparent",
+            borderRadius: 6,
+            backgroundColor: open() ? colors().soft : hovered() ? colors().hover : "transparent",
             cursor: p.disabled ? "default" : "pointer",
             opacity: p.disabled ? 0.48 : 1,
             flexShrink: 0,
@@ -77,9 +82,6 @@ export function ProjectTopMenu(p: {
               ? "none"
               : "background-color, opacity, transform",
             transitionDuration: reduceAppMotion() ? 0 : 120,
-          }}
-          hoverStyle={{
-            backgroundColor: open() ? colors().blue : colors().hover,
           }}
           activeStyle={{
             backgroundColor: open() ? colors().blueDown : colors().soft,
@@ -93,8 +95,8 @@ export function ProjectTopMenu(p: {
         >
           <Glyph
             name="add"
-            size={14}
-            color={open() ? "#ffffff" : colors().secondary}
+            size={16}
+            color={open() || (hovered() && !p.disabled) ? colors().link : colors().secondary}
           />
         </View>
       }
@@ -123,9 +125,9 @@ export function ProjectTopMenu(p: {
             style={{
               ...row,
               height: 32,
-              gap: 9,
+              gap: 8,
               borderRadius: cornerRadius,
-              paddingHorizontal: 10,
+              paddingHorizontal: 12,
             }}
           >
             <Glyph name={item()[2]} size={14} color={colors().secondary} />

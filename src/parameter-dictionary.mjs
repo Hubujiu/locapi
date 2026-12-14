@@ -58,7 +58,7 @@ export function parseParameterImport(source, format, naming = "original") {
       .split(/\r?\n/)
       .filter((line) => line.trim() && !line.trim().startsWith("//"))
       .map((line) => {
-        const index = line.indexOf(":");
+        const index = line.search(/[:：]/);
         if (index < 1) throw Error("key-value每行需要 参数名:说明");
         return normalizeParameterEntry({
           key: formatFieldName(line.slice(0, index).trim(), naming),
@@ -197,7 +197,9 @@ export async function mysqlDictionaryMetadata(
   });
 }
 
-export function previewParameterImport(entries, existing = []) {
+export function previewParameterImport(entries, existing = [], naming = "original") {
+  if (!["original", "camel", "pascal", "snake"].includes(naming))
+    throw Error("未知字典字段命名方式");
   const selected = new Map(),
     score = (entry) =>
       ["description", "note", "default", "example", "enum"].reduce(
@@ -206,15 +208,16 @@ export function previewParameterImport(entries, existing = []) {
         0,
       );
   for (const input of entries) {
-    const entry = normalizeParameterEntry({ ...input, id: randomUUID() }),
+    const entry = normalizeParameterEntry({ ...input, key: formatFieldName(input.key, naming), id: randomUUID() }),
       identity = entry.key + "\0" + entry.type;
     if (!selected.has(identity) || score(entry) > score(selected.get(identity)))
       selected.set(identity, entry);
   }
+  const existingSet = new Set(
+    existing.map((old) => old.key + "\0" + old.type),
+  );
   return [...selected.values()].map((entry) => ({
     entry,
-    duplicate: existing.some(
-      (old) => old.key === entry.key && old.type === entry.type,
-    ),
+    duplicate: existingSet.has(entry.key + "\0" + entry.type),
   }));
 }

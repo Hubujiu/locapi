@@ -8,6 +8,9 @@
   },
   "scripts": {
     "start": "node desktop/native-start.mjs",
+    "dev": "node desktop/native-start.mjs",
+    "preview": "node desktop/native-cli.mjs preview",
+    "start:packaged": "node desktop/native-start.mjs --packaged",
     "start:server": "node src/server.mjs",
     "test": "node scripts/run-fast-tests.mjs",
     "test:fast": "node scripts/run-fast-tests.mjs",

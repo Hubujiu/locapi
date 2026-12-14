@@ -47,7 +47,7 @@ export function DictionaryParameter(p: {
   let firstField: { focus: () => void } | undefined;
   const suggestedDescription = () =>
     suggestions().find((entry) => entry.key === suggestion())?.description || "";
-  function save() {
+  function save(dismiss: () => void) {
     try {
       if (
         w.project()?.id !== project.id ||
@@ -105,7 +105,7 @@ export function DictionaryParameter(p: {
         w.edit({ [group]: next });
         if (capture) w.rememberParameter(capture);
       }
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     }
@@ -139,7 +139,7 @@ export function DictionaryParameter(p: {
                 <View style={{ ...row, flexWrap: "wrap", gap: 6 }}>
                   <Choice
                     id="parameter-description-library"
-                    label="参数说明库条目"
+                    customNames label="参数说明库条目"
                     value={suggestion()}
                     options={[
                       { value: "", label: "选择说明库条目" },
@@ -149,7 +149,6 @@ export function DictionaryParameter(p: {
                       })),
                     ]}
                     change={suggestion.set}
-                    popupMinWidth={280}
                     style={{ flex: 1, minWidth: 170 }}
                   />
                   <View style={{ ...row, flexShrink: 0, gap: 6 }}>
@@ -220,7 +219,7 @@ export function DictionaryParameter(p: {
             }>
               {() => (
                 <Choice
-                  label="选择字典参数"
+                  customNames label="选择字典参数"
                   options={visibleEntries().map((e) => ({
                     value: e.id,
                     label: e.key + " · " + e.type + (e.description ? " · " + e.description : ""),

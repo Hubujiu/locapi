@@ -7,6 +7,7 @@ export function SettingRow(p: {
   label: string;
   description?: string;
   compact?: boolean;
+  minHeight?: number;
   borderBottom?: boolean;
   children: JSX.Element;
 }) {
@@ -16,7 +17,8 @@ export function SettingRow(p: {
         ...row,
         justifyContent: "space-between",
         flexWrap: "wrap",
-        minHeight: p.compact ? 45 : 54,
+        alignContent: "center",
+        minHeight: p.minHeight ?? (p.compact ? 45 : 54),
         gap: 10,
         paddingHorizontal: p.compact ? 10 : undefined,
         paddingVertical: p.compact ? 6 : 10,

@@ -1,4 +1,0 @@
-Vendor original Apipost offline Linux 2.0.0 .deb digest 7c66b8963960dd22a384072ecb714c9d8ba1164bb2ecd8f2d90d325fa3d83942
-work.asar 1550.0381c5a8bb4d.js 145029 e3ebd9a4f65ffc2ef0fdb1efa228a198eac9334b23d3bb8e8dedbfdbaca30adb {'list_execution': 111542}
-send.asar index.js 59983892 5dabd6d0b85214084895a7044f9b045bb005cb010ecec156e98cf883a914ceff {'ssh2': 34786084, 'forwardOut': 13566306, 'getFinalRequestRawBody': 33995355, 'getExecution': 28205108}
-installed direct dependency 1.17.0 [{'type': 'MIT', 'url': 'http://github.com/mscdex/ssh2/raw/master/LICENSE'}]

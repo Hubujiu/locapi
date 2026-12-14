@@ -148,6 +148,8 @@ import {
 } from "./apipost-attributes.mjs";
 import { mergeApipostCodes } from "./apipost-codes.mjs";
 import { normalizeImportedScriptTasks } from "./shared/imported-script-source.js";
+import { parseApipostScriptTasks } from "./apipost-script-tasks.mjs";
+export { parseApipostScriptTasks };
 import { validateMockResponse } from "./shared/response-example.js";
 import { variableRows } from "./shared/variable-definitions.js";
 import { validateModelFolders } from "./shared/model-folders.js";
@@ -310,67 +312,6 @@ function responseHeaderMap(value) {
   const headers = Object.fromEntries(entries);
   validateMockResponse({ status: 200, body: "", headers });
   return headers;
-}
-export function parseApipostScriptTasks(value, phase, internalOrigins = false) {
-  if (empty(value)) return null;
-  const tasks = list(value, phase, 16);
-  const metadata = [];
-  for (const task of tasks) {
-    if (
-      !object(task) ||
-      Object.keys(task).some(
-        (k) =>
-          ![
-            "type",
-            "id",
-            "name",
-            "enabled",
-            "data",
-            ...(internalOrigins ? ["origin"] : []),
-          ].includes(k),
-      ) ||
-      task.type !== "customScript" ||
-      ![1, 0, -1].includes(task.enabled) ||
-      typeof task.data !== "string" ||
-      Buffer.byteLength(task.data, "utf8") > 65536
-    )
-      throw Error(
-        "Apipost " +
-          phase +
-          " 仅支持自定义脚本及明确启停状态；其他任务语义不会丢弃",
-      );
-    safe(task.id);
-    safe(task.name);
-    metadata.push({ id: task.id, name: task.name, enabled: task.enabled });
-  }
-  const source = normalizeImportedScriptTasks({
-    version: 1,
-    before: tasks,
-    after: [],
-  }).before;
-  const active = tasks.filter((task) => task.enabled === 1);
-  const provenance = JSON.stringify(metadata);
-  if (provenance.length > 1800)
-    throw Error("Apipost脚本任务标识/名称总长度超过导入说明上限");
-  // Preserve the existing one-block conversion exactly. Multiple blocks follow
-  // observed original order in a shared lexical scope, with newline boundaries.
-  const code =
-    active.length === 1
-      ? active[0].data
-      : active
-          .filter((task) => task.data && task.data !== "undefined")
-          .map((task) => "\n" + task.data.trim() + "\n")
-          .join("");
-  if (Buffer.byteLength(code, "utf8") > 65536)
-    throw Error("Apipost单阶段合并脚本超过64 KiB");
-  return {
-    code,
-    source,
-    note:
-      phase +
-      " 已启用脚本按原顺序转换；停用源码仅保留、不执行。原任务标识/名称/状态：" +
-      provenance,
-  };
 }
 export function importModernApipost(
   source,

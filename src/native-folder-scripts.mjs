@@ -1,4 +1,4 @@
-import { parseApipostScriptTasks } from "./apipost-modern.mjs";
+import { parseApipostScriptTasks } from "./apipost-script-tasks.mjs";
 
 // The desktop folder editor enables a script action independently in each
 // phase. A workbench directory has one shared switch for its two text editors.

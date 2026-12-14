@@ -6,6 +6,20 @@ import { supportsHTTPPreWait } from "../src/shared/http-pre-wait-model.js";
 
 const fixture = () => ({ before: [] });
 
+test("post wait edits and budget checks are independent from pre waits", () => {
+  const r = fixture();
+  addHTTPPreWait(r);
+  const op = { type: "project-wait", enabled: true, milliseconds: 10 };
+  r.after = [op, { ...op }];
+  const drafts = createHTTPPreWaitDrafts();
+  assert.equal(drafts.edit(r, op, "10000"), false);
+  assert.equal(drafts.pending([r]), true);
+  assert.equal(op.milliseconds, 10);
+  assert.equal(drafts.edit(r, op, "9990"), true);
+  assert.equal(drafts.pending([r]), false);
+  assert.equal(r.before[0].milliseconds, 1000);
+});
+
 test("invalid lexical draft never overwrites canonical data, remains linked across reorder, and can clear", () => {
   const r = fixture(),
     other = fixture();

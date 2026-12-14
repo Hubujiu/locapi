@@ -1,9 +1,9 @@
+import { createRowDragMotion, rowPanActivation } from "./row-drag";
 import { CodeField } from "./CodeEditor";
 import { SegmentedTabs } from "./SegmentedTabs";
 import {
   cleanup,
   computed,
-  createAnimatedValue,
   Scroll,
   signal,
   View,
@@ -470,16 +470,17 @@ export function ResponseSchemaTable(p: {
   const collapsed = (id: string) => folded()[id] ?? id !== "[]";
   const expand = (path: Path) =>
     folded.set({ ...folded(), [JSON.stringify(path)]: false });
-  const visible = () => {
-    const branches = new Set(rows().map(key));
-    return rows().filter(
+  const visible = computed(() => {
+    const list = rows();
+    const branches = new Set(list.map(key));
+    return list.filter(
       (entry) =>
         !entry.path.some((_, i) => {
           const parent = JSON.stringify(entry.path.slice(0, i));
           return branches.has(parent) && collapsed(parent);
         }),
     );
-  };
+  });
   const nameWidth = () =>
     Math.min(280, Math.floor(width() * (tight() ? 0.34 : p.designResponse ? 0.295 : 0.36)));
 
@@ -564,7 +565,7 @@ export function ResponseSchemaTable(p: {
         {(entry) => {
           const hovered = signal(false);
           const id = key(entry());
-          const offset = createAnimatedValue(0);
+          const motion = createRowDragMotion();
           let startScroll = 0;
           cleanup(() => bounds.delete(id));
           const node = () => entry().schema;
@@ -598,7 +599,7 @@ export function ResponseSchemaTable(p: {
                   .every((part, i) => candidate.path[i] === part),
             );
           const canDrag = () =>
-            !!p.change && property() && !pending() && siblings().length > 1;
+            !!p.change && property() && !pending();
           function drop(dy: number) {
             const source = bounds.get(id);
             if (!source) return;
@@ -621,10 +622,11 @@ export function ResponseSchemaTable(p: {
               }
               if (i > from && y >= mid) target = i;
             }
-            if (target !== from)
-              mutate(() =>
-                moveSchemaProperty(p.schema, entry().path, peers[target].name),
-              );
+            if (from < 0 || target === from) return false;
+            mutate(() =>
+              moveSchemaProperty(p.schema, entry().path, peers[target].name),
+            );
+            return true;
           }
           const canChange = () =>
             !!p.change &&
@@ -688,11 +690,10 @@ export function ResponseSchemaTable(p: {
                   height: 38,
                   borderBottomWidth: 1,
                   borderColor: dragging() === id ? colors().blue + "66" : colors().line,
-                  transform: [{ translateY: offset }],
+                  transform: motion.transform,
                   boxShadow: dragging() === id ? colors().cardShadow : undefined,
                   zIndex: dragging() === id ? 10 : 0,
-                  backgroundColor:
-                    dragging() === id ? colors().surface : colors().surface,
+                  backgroundColor: colors().surface,
                 }}
                 hoverStyle={{ backgroundColor: colors().tableHover }}
                 onMouseEnter={() => hovered.set(true)}
@@ -724,16 +725,16 @@ export function ResponseSchemaTable(p: {
                           testID={"mock-field-grip-" + id}
                           accessibilityLabel={caption("拖动同级字段")}
                           accessibilityState={{ disabled: !canDrag() }}
-                          pan={canDrag() ? { y: offset } : undefined}
-                          panActivation={{ activeOffsetY: 4, failOffsetX: 16 }}
+                          pan={canDrag() ? motion.pan : undefined}
+                          panActivation={rowPanActivation}
                           onPanStart={() => {
                             startScroll = scroll;
                             dragging.set(id);
                           }}
                           onPanEnd={(event) => {
-                            offset.set(0);
                             dragging.set("");
-                            if (!event.cancelled) drop(event.translation.y);
+                            const moved = !event.cancelled && canDrag() && drop(event.translation.y);
+                            void motion.reset(!moved);
                           }}
                           style={{
                             width: gripWidth(),
@@ -972,13 +973,7 @@ export function ResponseSchemaTable(p: {
                       <If when={entry().required}>
                         {() => (
                           <Marker active title="必需">
-                            <Label
-                              size={13}
-                              color={colors().amberInk}
-                              style={{ marginTop: 3, fontWeight: "600" }}
-                            >
-                              *
-                            </Label>
+                            <Glyph name="asterisk" size={13} color={colors().amberInk} />
                           </Marker>
                         )}
                       </If>
@@ -1034,7 +1029,7 @@ export function ResponseSchemaTable(p: {
                         when={property()}
                         else={p.designResponse && root() ? (
                           <Marker title="根节点" active>
-                            <Label size={13} color={colors().amberInk}>*</Label>
+                            <Glyph name="asterisk" size={13} color={colors().amberInk} />
                           </Marker>
                         ) : <View style={{ width: 22, flexShrink: 0 }} />}
                       >
@@ -1045,16 +1040,7 @@ export function ResponseSchemaTable(p: {
                             title={entry().required ? "取消必需" : "设为必需"}
                             action={() => setRequired(!entry().required)}
                           >
-                            <Label
-                              size={13}
-                              color={flagColor(entry().required)}
-                              style={{
-                                marginTop: 3,
-                                fontWeight: entry().required ? "600" : "400",
-                              }}
-                            >
-                              *
-                            </Label>
+                            <Glyph name="asterisk" size={13} color={flagColor(entry().required)} />
                           </Marker>
                         )}
                       </If>

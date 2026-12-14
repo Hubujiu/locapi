@@ -1,3 +1,4 @@
+import { codeFormatColor } from "./code-format-colors";
 import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
@@ -19,8 +20,15 @@ import { readGraphQLNamedQueries } from "../../src/shared/graphql-named-queries.
 import {
   detectedFormat,
   formats,
-  lineNumbers,
 } from "../../src/shared/http-response-presentation.js";
+
+function withinLineLimit(text: string, limit = 4096) {
+  let lines = 1;
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 10 && ++lines > limit) return false;
+  }
+  return true;
+}
 import {
   responseEncodings,
   textPreviewBase64,
@@ -199,7 +207,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           ...row,
           minHeight: 41,
           paddingVertical: 4,
-          gap: compact() ? (width() < 460 ? 3 : 4) : 8,
+          gap: compact() ? 4 : 8,
           rowGap: 4,
           flexWrap: "wrap",
           alignContent: "center",
@@ -214,11 +222,12 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             <Choice id="response-mode" label={caption("响应显示模式")}
               value={mode()} change={changeMode}
               options={modes.map(({ key, label }) => ({ value: key, label: caption(label) }))}
-              style={{ width: points(94), height: 30, borderWidth: 1, borderColor: colors().edge }} />
+              style={{ width: points(80), height: 30, paddingHorizontal: 4, gap: 4, borderWidth: 1, borderColor: colors().edge }} />
           )}
         </If>
         <Choice
           label={caption("响应格式")}
+          valueColor={codeFormatColor}
           value={format()}
           disabled={["raw", "visualize"].includes(mode())}
           options={formats.map(([value, label]) => ({ value, label }))}
@@ -228,8 +237,8 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           }}
           style={{
             height: 30,
-            width: compact() ? points(70) : 86,
-            ...(compact() ? { paddingHorizontal: 5, gap: 4 } : {}),
+            width: points(compact() ? 84 : 96),
+            ...(compact() ? { paddingHorizontal: 4, gap: 4 } : {}),
             borderWidth: 1,
             borderColor: colors().edge,
           }}
@@ -243,7 +252,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           style={{
             height: 30,
             width: compact() ? points(80) : 113,
-            ...(compact() ? { paddingHorizontal: 5, gap: 4 } : {}),
+            ...(compact() ? { paddingHorizontal: 4, gap: 4 } : {}),
             borderWidth: 1,
             borderColor: colors().edge,
           }}
@@ -273,7 +282,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
               label={compact() ? undefined : caption("复制转码正文")}
               icon={compact() ? "copy-request" : undefined}
               color={colors().blue}
-              style={{ height: 32, width: compact() ? 28 : undefined, paddingHorizontal: compact() ? 0 : 8 }}
+              style={{ height: 32, width: compact() ? 24 : undefined, paddingHorizontal: compact() ? 0 : 8 }}
               onPress={() => copyResponse(content(), "已复制转码正文")}
             />
           )}
@@ -290,14 +299,13 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             wrap.set(saved.wrap);
           }}
         />
-        <View style={{ flex: 1, minWidth: 0 }} />
         <Button
           id="response-inspection"
           title={caption("断言与校验")}
           icon="response-inspect"
           expanded={inspected()}
           selected={inspected()}
-          style={{ height: 30, width: 28, paddingHorizontal: 0 }}
+          style={{ marginLeft: "auto", height: 30, width: 28, paddingHorizontal: 0 }}
           onPress={toggleInspection}
         />
         <DropdownMenu
@@ -312,8 +320,8 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
               hasPopup
               style={{
                 height: 30,
-                width: compact() ? 30 : undefined,
-                paddingHorizontal: compact() ? 0 : 10,
+                width: compact() ? 28 : undefined,
+                paddingHorizontal: compact() ? 0 : 12,
                 backgroundColor: colors().subtle,
               }}
               hoverStyle={{ backgroundColor: colors().soft }}
@@ -429,7 +437,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             value={content()}
             language={language()}
             softWrap={wrap()}
-            lineNumbers={lineNumbers(content()) !== null}
+            lineNumbers={withinLineLimit(content())}
             folding={false}
             activeLine={false}
             indentGuides={false}

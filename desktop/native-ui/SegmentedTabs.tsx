@@ -1,15 +1,15 @@
 import { Scroll, View, signal, type ViewRef, type ViewStyle } from "nsh";
 import { Tab, Tabs } from "nsh/base";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { Label, caption, colors, points, row } from "./controls";
 import { reduceAppMotion } from "./Motion";
 
 const gap = 4;
-const inset = 3;
+const inset = 4;
 const labelWidth = (label: string) =>
   Math.ceil(
     Array.from(caption(label)).reduce(
-      (width, char) => width + points(/[^\x00-\x7f]/.test(char) ? 13 : 7.75),
+      (width, char) => width + points(/[^\x00-\x7f]/.test(char) ? 14 : 8),
       0,
     ),
   ) + 24;
@@ -33,8 +33,10 @@ export function SegmentedTabs(p: {
   onSelect: (key: string) => void;
   label: string;
   highlightId?: string;
+  stretch?: boolean;
   compact?: boolean;
   scrollable?: boolean;
+  onMeasure?: (width: number) => void;
   style?: ViewStyle;
 }) {
   const hover = signal("");
@@ -46,7 +48,7 @@ export function SegmentedTabs(p: {
     );
   const selected = () => p.items[index()] ?? p.items[0];
   const trackHeight = () =>
-    Math.max(p.compact ? 28 : 32, points(p.compact ? 12 : 13) + (p.compact ? 14 : 18));
+    Math.max(p.compact ? 32 : 36, points(14) + 16);
   const pillHeight = () => trackHeight() - inset * 2;
 
   function select(key: string) {
@@ -67,6 +69,7 @@ export function SegmentedTabs(p: {
   const tabsEl = () => (
     <Tabs
       testID={p.id}
+      onLayout={p.onMeasure ? (e) => p.onMeasure?.(e.bounds.size.width) : undefined}
       orientation="horizontal"
       accessibilityLabel={caption(p.label)}
       indicatorStyle={{
@@ -126,10 +129,11 @@ export function SegmentedTabs(p: {
               style={{
                 ...row,
                 height: pillHeight(),
-                paddingHorizontal: p.compact ? 9 : 11,
+                flex: p.stretch ? 1 : undefined,
+                paddingHorizontal: p.compact ? 8 : 12,
                 flexShrink: 0,
                 justifyContent: "center",
-                borderRadius: cornerRadius - 1,
+                borderRadius: cornerRadius,
                 backgroundColor: "transparent",
                 cursor: item().disabled ? "default" : "pointer",
                 opacity: item().disabled ? 0.48 : 1,
@@ -138,19 +142,19 @@ export function SegmentedTabs(p: {
                 outlineWidth: 2,
                 outlineColor: colors().blue,
                 outlineOffset: 1,
-                borderRadius: cornerRadius - 1,
+                borderRadius: cornerRadius,
                 zIndex: 2,
               }}
             >
               <Label
-                size={p.compact ? 12 : 13}
+                size={14}
                 color={
                   isSelected() ? colors().link : hover() === item().key
                     ? colors().text
                     : colors().muted
                 }
                 style={{
-                  fontWeight: isSelected() ? "600" : "400",
+                  fontWeight: isSelected() ? "500" : "400",
                   transitionProperty: reduceAppMotion() ? "none" : "color",
                   transitionDuration: reduceAppMotion() ? 0 : 140,
                 }}

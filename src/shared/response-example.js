@@ -111,6 +111,7 @@ export function editResponseExample(existing, values) {
     delayMs: values.delayMs,
   };
   if (typeof value.name !== "string") throw Error("响应示例名称无效");
+  if (value.body !== existing.body) delete value.bodyJsonc;
   validateMockResponse(value, { allowInformational: true });
   return value;
 }

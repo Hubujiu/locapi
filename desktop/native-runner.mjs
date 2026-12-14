@@ -9,19 +9,11 @@ import { nativeShellVersion } from "./native-sdk.mjs";
 export async function buildRunner(platform, output) {
   const crate = "nsh-" + platform + "-app";
   const name = crate + (platform === "windows" ? ".exe" : "");
-  const features = [
-    "js",
-    "crypto",
-    "editor",
-    "highlight",
-    "shader",
-    "svg",
-    "websocket",
-    "zlib",
-  ];
+  const features = ["js", "editor", "highlight", "svg"];
   if (platform !== "macos") features.push("net", "webp");
+  const buildProfile = "lto-thin-opt-s-strip";
   const featureKey = createHash("sha256")
-    .update([...features].sort().join(","))
+    .update([...features].sort().join(",") + ":" + buildProfile)
     .digest("hex")
     .slice(0, 8);
   const cache = fileURLToPath(new URL("./native-ui/.nsh/", import.meta.url));
@@ -50,6 +42,10 @@ export async function buildRunner(platform, output) {
         ...process.env,
         CARGO_TARGET_DIR:
           process.env.CARGO_TARGET_DIR || path.join(cache, "runner-build"),
+        CARGO_PROFILE_RELEASE_LTO: "thin",
+        CARGO_PROFILE_RELEASE_OPT_LEVEL: "s",
+        CARGO_PROFILE_RELEASE_STRIP: "symbols",
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1",
       },
     },
   );

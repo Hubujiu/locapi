@@ -5,7 +5,7 @@ import {
   interfaceStatusQualifier,
   resolveInterfaceStatus,
 } from "../../src/shared/interface-status-model.js";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import {
   Button,
   Choice,
@@ -18,6 +18,7 @@ import {
   StatusDot,
   caption,
   colors,
+  locale,
   row,
 } from "./controls";
 import { SegmentedTabs, segmentedTabsWidth } from "./SegmentedTabs";
@@ -40,7 +41,9 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
   const selected = () =>
     resolveInterfaceStatus(statuses(), p.w.current()?.statusId);
   const name = () => caption(selected()?.name || "未设置状态");
+  const shortName = () => locale() === "en" && selected()?.name === "开发中" ? "Dev" : name();
   const open = signal(false);
+  const hovered = signal(false);
   const items = new Map<string, any>();
   let trigger: any;
   effect(() => {
@@ -72,9 +75,9 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
           onKeyDown={() => open.set(true)}
           style={{
             ...row,
-            gap: 5,
+            gap: 4,
             height: 30,
-            paddingHorizontal: 7,
+            paddingHorizontal: 8,
             maxWidth: 126,
             borderRadius: cornerRadius,
             flexShrink: 0,
@@ -83,9 +86,8 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
             transitionProperty: reduceAppMotion() ? "none" : "background-color",
             transitionDuration: reduceAppMotion() ? 0 : 120,
           }}
-          hoverStyle={{
-            backgroundColor: open() ? colors().soft : colors().hover,
-          }}
+          onMouseEnter={() => hovered.set(true)}
+          onMouseLeave={() => hovered.set(false)}
           focusVisibleStyle={{
             outlineWidth: 2,
             outlineColor: colors().blue,
@@ -93,10 +95,10 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
           }}
         >
           <StatusDot color={selected()?.color} />
-          <Label color={colors().secondary} style={{ flexShrink: 1 }}>
-            {name()}
+          <Label color={hovered() ? colors().link : colors().secondary} style={{ flexShrink: 1 }}>
+            {shortName()}
           </Label>
-          <DropdownArrow open={open()} size={10} />
+          <DropdownArrow open={open()} size={10} color={hovered() ? colors().link : colors().muted} />
         </View>
       }
     >
@@ -140,7 +142,7 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
         testID="request-status-manage"
         accessibilityLabel={caption("接口状态管理")}
         onSelect={() => p.manage(trigger)}
-        style={{ ...row, height: 32, gap: 7, paddingHorizontal: 8 }}
+        style={{ ...row, height: 32, gap: 8, paddingHorizontal: 8 }}
       >
         <Glyph name="batch-status" size={14} />
         <Label>{caption("接口状态管理")}</Label>
@@ -149,7 +151,7 @@ function RequestStatus(p: { w: Workspace; manage: (opener: any) => void }) {
   );
 }
 
-export type RequestPanel = "statuses" | "description" | "versions" | "code";
+export type RequestPanel = "options" | "statuses" | "description" | "versions" | "code";
 
 export function RequestToolbar(p: {
   w: Workspace;
@@ -159,34 +161,33 @@ export function RequestToolbar(p: {
   share: () => void;
 }) {
   const w = p.w;
-  const nameFocused = signal(false);
   const refs: Partial<Record<RequestPanel, any>> = {};
   let overflow: any;
   const status = () => <RequestStatus w={w} manage={(ref) => p.open("statuses", ref)} />;
-  const requestName = () => <View
+  const requestName = () => (
+    <View
+      style={{
+        flex: !p.compact || p.inline ? 1 : undefined,
+        minWidth: p.compact ? 0 : 94,
+      }}
+    >
+      <Field
+        id="request-name"
+        label={caption("接口名称")}
+        value={w.current()?.name || ""}
+        change={(name) => w.edit({ name })}
+        inline
+        revealStart
         style={{
-          flex: !p.compact || p.inline ? 1 : undefined,
-          minWidth: p.compact ? 0 : 94,
-          borderBottomWidth: 1,
-          borderBottomColor: nameFocused() ? colors().blue : colors().line,
+          height: 33,
+          fontSize: 18,
+          fontWeight: "700",
+          paddingHorizontal: 4,
+          borderBottomColor: colors().line,
         }}
-      >
-        <Field
-          id="request-name"
-          label={caption("接口名称")}
-          value={w.current()?.name || ""}
-          change={(name) => w.edit({ name })}
-          focus={() => nameFocused.set(true)}
-          blur={() => nameFocused.set(false)}
-          style={{
-            height: 27,
-            fontWeight: "500",
-            paddingHorizontal: 2,
-            borderWidth: 0,
-            backgroundColor: "transparent",
-          }}
-        />
-      </View>
+      />
+    </View>
+  );
   const actions = () => [
     { id: "request-description", label: "接口说明", icon: "request-desc", run: () => p.open("description", overflow) },
     { id: "request-share", label: "分享接口", icon: "share", run: p.share },
@@ -248,15 +249,14 @@ export function RequestToolbar(p: {
       />
     </>}>
       {() => (
-        <View testID="compact-request-toolbar" style={{ flex: 1, minWidth: 0, gap: 5 }}>
-          <View style={{ ...row, gap: p.inline ? 8 : 5 }}>
+        <View testID="compact-request-toolbar" style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <View style={{ ...row, gap: 8 }}>
             <If when={p.inline}>{requestName}</If>
             {status()}
             <If when={!p.inline}>{() => <View style={{ flex: 1, minWidth: 0 }} />}</If>
             <Choice id="compact-request-mode" label={caption("接口工作模式")}
               value={w.mode()} change={(mode) => w.mode.set(mode as ReturnType<typeof w.mode>)}
               options={modes.map(({ key, label }) => ({ value: key, label: caption(label) }))}
-              popupMinWidth={120}
               style={{ borderWidth: 1, borderColor: colors().edge, maxWidth: 114 }} />
             <DropdownMenu align="end" popupStyle={{ width: 158 }}
               trigger={<Button id="compact-request-actions" title={caption("更多接口操作")} icon="more"
@@ -265,7 +265,7 @@ export function RequestToolbar(p: {
                 {(action) => (
                   <DropdownItem testID={action().id} accessibilityLabel={caption(action().label)}
                     disabled={action().disabled} onSelect={() => action().run()}
-                    style={{ ...row, gap: 8, height: 31, paddingHorizontal: 9 }}>
+                    style={{ ...row, gap: 8, height: 31, paddingHorizontal: 8 }}>
                     <Glyph name={action().icon} size={14} />
                     <Label>{caption(action().label)}</Label>
                   </DropdownItem>

@@ -1,8 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2425610 B in 335.1 ms)
-✓ tests\workbench.test.tsx › offline document image rejects truncated PNG after header validation (2.4s)
-✓ tests\workbench.test.tsx › offline document image rejects same-length corrupt PNG after header validation (1.9s)
-✓ tests\workbench.test.tsx › offline document image rejects excess inflated PNG data after header validation (1.9s)
-✓ tests\workbench.test.tsx › offline document image rejects truncated JPEG after header validation (1.9s)
-✓ tests\workbench.test.tsx › offline document image rejects same-length corrupt JPEG after header validation (1.9s)
-✓ tests\workbench.test.tsx › offline document image saves decoded PNG and JPEG at the editor selection (2.2s)
-✓ 6 tests: 6 passed, 0 failed (12.2s)

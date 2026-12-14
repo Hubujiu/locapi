@@ -78,7 +78,7 @@ export function DirectoryStructureDialog(p: {
           else={
             <MenuChoice
               id="directory-move-destination"
-              label={caption("目标目录")}
+              customNames label={caption("目标目录")}
               options={destinations}
               value={folder()}
               change={folder.set}

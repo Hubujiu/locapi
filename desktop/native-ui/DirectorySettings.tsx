@@ -180,7 +180,7 @@ export function DirectorySettings(p: {
           {label("服务（前置 URL）")}
           <MenuChoice
             id="directory-settings-service"
-            label={caption("服务（前置 URL）")}
+            customNames label={caption("服务（前置 URL）")}
             value={details().serviceId}
             options={services()}
             color={colors().muted}
@@ -193,7 +193,7 @@ export function DirectorySettings(p: {
           {label("上级目录")}
           <MenuChoice
             id="directory-settings-parent"
-            label={caption("上级目录")}
+            customNames label={caption("上级目录")}
             value={details().parent}
             options={parentOptions()}
             color={colors().muted}

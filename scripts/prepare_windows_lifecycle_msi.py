@@ -59,6 +59,11 @@ def prepare(payload, output, head, version, manifest_sha256, fixture_family=None
     element(product, 'Media', Id='1', Cabinet='payload.cab', EmbedCab='yes')
     for prop, value in [('ARPNOMODIFY', '1'), ('ARPNOREPAIR', '1')]:
         element(product, 'Property', Id=prop, Value=value)
+    icon_file = payload / 'resources/native/nsh/icon.ico'
+    has_icon = icon_file.is_file()
+    if has_icon:
+        element(product, 'Icon', Id='LocapiIcon.ico', SourceFile=str(icon_file))
+        element(product, 'Property', Id='ARPPRODUCTICON', Value='LocapiIcon.ico')
     guards = {'NOT ALLUSERS': 'Per-user installation only.',
               'NOT Installed OR REMOVE="ALL"': 'Repair and modify are not supported.',
               'Installed OR NOT SAMEORNEWERPRODUCTS': 'Same or newer version is already installed.',
@@ -88,8 +93,16 @@ def prepare(payload, output, head, version, manifest_sha256, fixture_family=None
         component = element(dirs[parent], 'Component', Id=cid, Guid=guid(family + ':component:' + name), Win64='yes')
         element(component, 'File', Id=identifier('F', name), Name=leaf, Source=str(payload / name))
         if release and name == 'LocalAPI.exe':
-            element(component, 'Shortcut', Id='WorkbenchStart', Directory='ProgramMenuFolder', Target='[#' + identifier('F', name) + ']',
-                    Name='Local API Workbench', WorkingDirectory='CandidateRoot')
+            shortcut_attrs = {
+                'Id': 'WorkbenchStart',
+                'Directory': 'ProgramMenuFolder',
+                'Target': '[#' + identifier('F', name) + ']',
+                'Name': 'Local API Workbench',
+                'WorkingDirectory': 'CandidateRoot',
+            }
+            if has_icon:
+                shortcut_attrs['Icon'] = 'LocapiIcon.ico'
+            element(component, 'Shortcut', **shortcut_attrs)
         element(component, 'RegistryValue', Id=identifier('R', name), Root='HKCU',
                 Key=registry_key(upgrade_code, release),
                 Name=cid, Type='integer', Value='1', KeyPath='yes')

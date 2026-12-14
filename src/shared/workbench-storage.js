@@ -38,6 +38,8 @@ const preferences = new Map([
   ["theme", choice("light", "dark")],
   ["send-recognize-mock", choice("off")],
   ["send-jsonify", switchValue],
+  ["notify-updates", switchValue],
+  ["redirect-limit", choice("1", "2", "3", "4", "5")],
   ["desktop-close-mode", choice("tray", "quit")],
   ["desktop-close-remember", boolean],
   ["response-layout", choice("stacked", "split")],

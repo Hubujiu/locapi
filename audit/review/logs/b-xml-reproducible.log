@@ -1,4 +1,0 @@
-node scripts/build-native-xml.mjs --check | exit=0; artifact digests:
-fad01b982388bd56c7980629d9fbecd7683c06fa54fe0c45b256c1e938fb8a51 native-xml-library.js
-c98c3e84a2659ad236bb512ef57a1342697754a9550bead0432d62c1d028eff3 native-xml-library.json
-e2f0a33678de478ab36d95596990e9d9482fc7f1c2c635ccccecf537a128208a NATIVE-XML-LICENSES.txt

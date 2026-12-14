@@ -1,3 +1,4 @@
+import { codeFormatColor } from "./code-format-colors";
 import { signal, View, type JSX, type ViewRef } from "nsh";
 import { CodeEditor, CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -236,19 +237,19 @@ export function ResponseSchemaToolDialog(p: {
     }
   }
 
-  function submit() {
+  function submit(dismiss: () => void) {
     if (p.tool === "raw") {
       p.onApplySchema?.(readResponseSchema(raw()));
-      p.close();
+      dismiss();
       return;
     }
     if (p.tool === "import") {
       if (inferred() === undefined) throw Error("请先生成导入预览");
       p.onApplySchema?.(inferred());
-      p.close();
+      dismiss();
       return;
     }
-    p.close();
+    dismiss();
   }
 
   const title = () =>
@@ -317,7 +318,7 @@ export function ResponseSchemaToolDialog(p: {
       locked={busy() || (!!p.previewBusy && !schemaPreview)}
       action={schemaPreview ? undefined : caption(readOnly ? "返回" : "确定")}
       close={p.close}
-      submit={schemaPreview ? undefined : () => guard(submit)}
+      submit={schemaPreview ? undefined : (dismiss) => guard(() => submit(dismiss))}
     >
       <If when={p.tool === "raw"}>
         {() => (
@@ -372,6 +373,7 @@ export function ResponseSchemaToolDialog(p: {
             <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
               <Choice
                 label="导入格式"
+                valueColor={codeFormatColor}
                 options={importFormats}
                 value={format()}
                 change={(type) => {

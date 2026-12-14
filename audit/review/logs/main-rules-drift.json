@@ -1,6 +1,0 @@
-{
-  "missing protection rule": "Effective rule types differ",
-  "disabled": "Ruleset drift in enforcement",
-  "unprotected": "main is unprotected",
-  "wrong source app": "Effective rule drift in required_status_checks.required_status_checks"
-}

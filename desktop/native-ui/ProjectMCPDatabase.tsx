@@ -152,9 +152,9 @@ export function ProjectMCPDatabase(p: {
       throw Error("端口须为 1 至 65535 的整数");
     data.name = name().trim();
     if (binding()) data.bindingId = binding();
-    clearDraft();
-    await mutate("POST", data);
-    return false;
+    // The parent tracks the pending grant and reconciles its receipt.
+    void mutate("POST", data);
+    return true;
   }
   return (
     <View
@@ -263,7 +263,7 @@ export function ProjectMCPDatabase(p: {
               {() => (
                 <SettingRow label="原生导入连接绑定">
                   <Choice
-                    label="原生导入连接绑定"
+                    customNames label="原生导入连接绑定"
                     value={binding()}
                     options={[
                       { value: "", label: "不绑定" },

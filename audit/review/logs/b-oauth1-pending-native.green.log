@@ -1,5 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2330224 B in 321.7 ms)
-✓ tests\workbench.test.tsx › native OAuth applies a requested grant to the current method and can cancel the pending PIN flow (1.8s)
-✓ tests\workbench.test.tsx › a delayed native OAuth grant cannot write into a changed authentication method (76ms)
-✓ tests\workbench.test.tsx › native OAuth opens only a currently pending authorization and drops a late reply after closing (174ms)
-✓ 3 tests: 3 passed, 0 failed (2.1s)

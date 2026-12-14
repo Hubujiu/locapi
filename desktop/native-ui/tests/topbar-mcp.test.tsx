@@ -220,7 +220,7 @@ test("top bar MCP switch toggles service directly while preserving permissions a
   await app.waitFor("text:MCP 已关闭，令牌已撤销");
 
   await app.press("id:mcp-status");
-  await app.waitFor("text:本机 MCP 服务");
+  await app.waitFor("text:开启 MCP 服务");
   expect(f.posts.length).toBe(2);
 });
 
@@ -263,5 +263,5 @@ test("top bar MCP switch stays truthful for running stdio tasks and unavailable 
   );
   expect(unavailableApp.enabled("id:mcp-toggle")).toBe(false);
   await unavailableApp.press("id:mcp-status");
-  await unavailableApp.waitFor("text:本机 MCP 服务");
+  await unavailableApp.waitFor("text:开启 MCP 服务");
 });

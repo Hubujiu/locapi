@@ -2,11 +2,16 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { nativeCLI } from "./native-sdk.mjs";
+import { devArgs } from "./native-dev.mjs";
 import { filterNativeTestOutput } from "./native-test-output.mjs";
 
 const cwd = fileURLToPath(new URL("./native-ui/", import.meta.url));
 const testing = process.argv[2] === "test";
-const child = spawn(await nativeCLI(), process.argv.slice(2), {
+const args =
+  process.argv[2] === "preview"
+    ? await devArgs(true, process.argv[3])
+    : process.argv.slice(2);
+const child = spawn(await nativeCLI(), args, {
   cwd,
   stdio: testing ? ["inherit", "pipe", "pipe"] : "inherit",
 });

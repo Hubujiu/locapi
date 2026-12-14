@@ -1,2 +1,0 @@
-archived adapter 88f70bb515c48b93536b28b7fe3ec780f2e150f3 received number 0.1234567890123456789, exposed 0.12345678901234568
-current adapter rejects the same unquoted decimal without fallback; two explicit calls, two HTTP exchanges

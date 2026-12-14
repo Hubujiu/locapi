@@ -41,6 +41,7 @@ import type { RecordData } from "./workspace";
 export type DirectoryFilter = {
   id: number;
   field: string;
+  operator?: "include" | "exclude";
   options: Set<string>;
 };
 
@@ -62,8 +63,7 @@ export function DirectoryColumnsMenu(p: {
     ),
   );
   const firstMovable = () => matches().findIndex(([key]) => !directoryPinnedColumns.has(key));
-  const canReorder = () => firstMovable() >= 0 && firstMovable() < matches().length - 1;
-  const drag = signal<{ key: string; from: number; to: number; translation: number } | null>(null);
+  const drag = signal<{ key: string; from: number; to: number; dx: number; dy: number } | null>(null);
   let scroll = 0, startScroll = 0;
   let trigger: any, field: any;
   function destination(from: number, delta: number) {
@@ -141,8 +141,8 @@ export function DirectoryColumnsMenu(p: {
             {(column, index) => {
               const key = column()[0], pinned = directoryPinnedColumns.has(key);
               const label = () => caption(column()[1]);
-              const movable = () => !pinned && canReorder();
-              const dragging = () => drag()?.key === key && !!drag()?.translation;
+              const movable = () => !pinned;
+              const dragging = () => drag()?.key === key;
               const focused = signal(false);
               let grip: ViewRef | undefined;
               function moveBy(delta: number) {
@@ -167,20 +167,20 @@ export function DirectoryColumnsMenu(p: {
                 onPanResponderGrant: () => {
                   startScroll = scroll;
                   const from = index();
-                  drag.set({ key, from, to: from, translation: 0 });
+                  drag.set({ key, from, to: from, dx: 0, dy: 0 });
                   grip?.focus();
                 },
                 onPanResponderMove: (_event, gesture) => {
                   const active = drag();
                   if (active?.key !== key) return;
-                  drag.set({ ...active, to: dropIndex(active.from, gesture.dy), translation: translated(gesture.dy) });
+                  drag.set({ ...active, to: dropIndex(active.from, gesture.dy), dx: gesture.dx, dy: translated(gesture.dy) });
                 },
                 onPanResponderRelease: (_event, gesture) => {
                   const active = drag();
                   if (active?.key !== key) return;
                   const next = matches()[dropIndex(active.from, gesture.dy)]?.[0];
                   drag.set(null);
-                  if (next) p.move(key, next);
+                  if (next && next !== key) p.move(key, next);
                 },
                 onPanResponderTerminate: () => drag.set(null),
               });
@@ -191,7 +191,10 @@ export function DirectoryColumnsMenu(p: {
                     height: columnHeight,
                     borderRadius: cornerRadius,
                     backgroundColor: dragging() ? colors().soft : colors().bg,
-                    transform: [{ translateY: dragging() ? drag()!.translation : shiftFor(index()) }],
+                    transform: [
+                      { translateX: dragging() ? drag()!.dx : 0 },
+                      { translateY: dragging() ? drag()!.dy : shiftFor(index()) },
+                    ],
                     transitionProperty: !reduceAppMotion() && drag() && !dragging() ? "transform" : "none",
                     transitionDuration: 140,
                     zIndex: dragging() ? 1 : 0,
@@ -258,6 +261,7 @@ export function DirectoryColumnsMenu(p: {
 
 function DirectoryFilterChoices(p: {
   filter: DirectoryFilter;
+  choices?: (field: string) => Map<string, string>;
   rows: RecordData[];
   settings?: RecordData;
   change: (values: Set<string>) => void;
@@ -265,7 +269,8 @@ function DirectoryFilterChoices(p: {
   const open = signal(false), search = signal("");
   const width = signal<number>();
   const selections = () => p.filter.options;
-  const values = () =>
+  const custom = computed(() => p.choices?.(p.filter.field));
+  const values = () => custom() ? [...custom()!.keys()] :
     directoryFilterOptions(p.rows, p.filter.field, p.settings) as string[];
   const statuses = computed(() => new Map(
     p.filter.field === "status"
@@ -273,6 +278,7 @@ function DirectoryFilterChoices(p: {
       : [],
   ));
   function label(value: string) {
+    if (custom()) return caption(custom()!.get(value) ?? value);
     if (p.filter.field === "folder")
       return directoryFolderCaption(folderDisplayPath(value, p.settings));
     if (p.filter.field === "status")
@@ -403,9 +409,16 @@ function DirectoryFilterChoices(p: {
 
 export function DirectoryFiltersMenu(p: {
   items: DirectoryFilter[];
+  triggerId?: string;
+  compact?: boolean;
+  triggerTitle?: string;
+  bindTrigger?: (v: any) => void;
+  onFocusChange?: (focused: boolean) => void;
+  fields?: Map<string, string>;
+  choices?: (field: string) => Map<string, string>;
   rows: RecordData[];
   settings?: RecordData;
-  resultCount: number;
+  resultCount?: number;
   update: (id: number, patch: Partial<DirectoryFilter>) => void;
   add: () => void;
   remove: (id: number) => void;
@@ -416,7 +429,7 @@ export function DirectoryFiltersMenu(p: {
     const count = p.items.filter(({ options }) => options.size).length;
     return caption("筛选") + (count ? " " + count : "");
   };
-  const fieldsFor = (id: number) => Array.from(directoryFilterFields)
+  const fieldsFor = (id: number) => Array.from(p.fields ?? directoryFilterFields)
     .filter(([value]) => !p.items.some((filter) => filter.id !== id && filter.field === value))
     .map(([value, label]) => ({ value, label: caption(label) }));
   let trigger: any, add: any;
@@ -425,6 +438,7 @@ export function DirectoryFiltersMenu(p: {
       align="start"
       margin={8}
       offset={4}
+      open={open()}
       onOpen={() => add?.focus()}
       onOpenChange={(event) => {
         open.set(event.open);
@@ -433,31 +447,44 @@ export function DirectoryFiltersMenu(p: {
       }}
       trigger={
         <Button
-          id="directory-filters"
-          title={triggerLabel()}
+          id={p.triggerId ?? "directory-filters"}
+          outline={!p.compact}
+          title={p.triggerTitle ?? triggerLabel()}
           icon="filter"
-          label={triggerLabel()}
-          bind={(v) => (trigger = v)}
+          label={p.compact ? undefined : triggerLabel()}
+          bind={(v) => {
+            trigger = v;
+            p.bindTrigger?.(v);
+          }}
+          keys={["ArrowDown", "ArrowUp"]}
+          onKey={(key) => {
+            if (key === "ArrowDown" || key === "ArrowUp") open.set(true);
+          }}
+          onFocusChange={p.onFocusChange}
           expanded={open()}
           selected={p.items.some(({ options }) => options.size > 0)}
-          style={{ height: 36 }}
+          style={p.compact ? { width: 26, height: 28, paddingHorizontal: 0 } : { height: 34 }}
         />
       }
       popupStyle={{
         ...surface(),
-        width: Math.min(446, windowSize().width - 24),
+        width: Math.min(508, windowSize().width - 24),
         padding: 12,
       }}
     >
       <View testID="directory-filter-menu" style={{ gap: 10 }}>
         <View style={{ ...row, justifyContent: "space-between", gap: 8 }}>
           <Label bold>{caption("筛选条件")}</Label>
-          <Label id="directory-filter-results" color={colors().muted}>
-            {caption("共")} {p.resultCount} {caption("条数据")}
-          </Label>
+          <If when={p.resultCount !== undefined}>
+            {() => (
+              <Label id="directory-filter-results" color={colors().muted}>
+                {caption("共")} {p.resultCount} {caption("条数据")}
+              </Label>
+            )}
+          </If>
         </View>
         <Label wrap color={colors().muted}>
-          {caption("同一条件内匹配任意选项，多个条件需同时满足。")}
+          {caption("包含任一所选项即匹配，不包含则排除这些项。多个条件需同时满足。")}
         </Label>
         <If when={p.items.length}>
           {() => (
@@ -473,7 +500,6 @@ export function DirectoryFiltersMenu(p: {
                         label={caption("筛选字段")}
                         value={f().field}
                         options={fieldsFor(f().id)}
-                        popupMinWidth={132}
                         change={(field) =>
                           p.update(f().id, { field, options: new Set() })
                         }
@@ -484,7 +510,21 @@ export function DirectoryFiltersMenu(p: {
                           borderColor: colors().line,
                         }}
                       />
+                      <MenuChoice
+                        id={"directory-filter-operator-" + f().id}
+                        label={caption("筛选方式")}
+                        value={f().operator ?? "include"}
+                        options={[
+                          { value: "include", label: caption("包含") },
+                          { value: "exclude", label: caption("不包含") },
+                        ]}
+                        change={(value) => p.update(f().id, {
+                          operator: value === "exclude" ? "exclude" : "include",
+                        })}
+                        style={{ width: 92, height: 32 }}
+                      />
                       <DirectoryFilterChoices
+                        choices={p.choices}
                         filter={f()}
                         rows={p.rows}
                         settings={p.settings}
@@ -511,14 +551,15 @@ export function DirectoryFiltersMenu(p: {
           <Button
             id="directory-filter-add"
             label={caption("添加条件")}
-            outline
+            icon="add"
             bind={(v) => (add = v)}
-            disabled={p.items.length >= directoryFilterFields.size}
+            disabled={p.items.length >= (p.fields ?? directoryFilterFields).size}
             onPress={p.add}
           />
           <Button
             id="directory-filter-clear"
             label={caption("清空条件")}
+            icon="delete"
             disabled={!p.items.length}
             onPress={() => {
               p.clear();

@@ -1,5 +1,0 @@
-✔ native append rejects semantic conflicts and unsupported policies without writes (249.761976ms)
-ℹ pass 1
-ℹ fail 1
-✖ failing tests:
-    code: 'MANUAL_IMPORT_TARGET_UNSUPPORTED'

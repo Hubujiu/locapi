@@ -1,7 +1,0 @@
-Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-    from pathlib import Path;from audit.claims import verify_local_reference as check;check(Path.cwd(),'tests/base64-phase-diagnostics-pure.test.mjs:80');check(Path.cwd(),'tests/base64-phase-diagnostics-pure.test.mjs:84')
-                                                                                                                                                          ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\Workspace\local-api-workbench\audit\claims.py", line 52, in verify_local_reference
-    raise ValueError(f"Invalid local source location: {reference}")
-ValueError: Invalid local source location: tests/base64-phase-diagnostics-pure.test.mjs:84

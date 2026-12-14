@@ -332,7 +332,6 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
                         ? caption(item.label)
                         : item.label,
                   }))}
-                  popupMinWidth={148}
                   fontSize={12}
                   style={{
                     width: 126,

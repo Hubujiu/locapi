@@ -41,10 +41,9 @@ export async function readMCPActivities(root, now = Date.now()) {
     await Promise.all(
       names.map(async (name) => {
         try {
-          return {
-            name,
-            modified: (await stat(path.join(folder(root), name))).mtimeMs,
-          };
+          const info = await stat(path.join(folder(root), name));
+          if (info.size > 4096) return null;
+          return { name, modified: info.mtimeMs };
         } catch {
           return null;
         }
@@ -54,31 +53,37 @@ export async function readMCPActivities(root, now = Date.now()) {
     .filter(Boolean)
     .sort((a, b) => b.modified - a.modified)
     .slice(0, 200);
-  const rows = [];
-  for (const { name } of sorted) {
-    try {
-      const file = path.join(folder(root), name);
-      if ((await stat(file)).size > 4096) continue;
-      const record = JSON.parse(await readFile(file, "utf8"));
-      if (
-        record.id + ".json" !== name ||
-        record.source !== "stdio" ||
-        !Number.isInteger(record.pid) ||
-        record.pid <= 0 ||
-        !["running", "completed", "failed", "cancelled"].includes(record.status)
-      )
-        continue;
-      const row = { ...record };
-      if (
-        row.status === "running" &&
-        (!Number.isFinite(Date.parse(row.updatedAt)) ||
-          now - Date.parse(row.updatedAt) > 10000 ||
-          !live(row.pid))
-      )
-        row.status = "interrupted";
-      rows.push(row);
-    } catch {}
-  }
+  const loaded = await Promise.all(
+    sorted.map(async ({ name }) => {
+      try {
+        const record = JSON.parse(
+          await readFile(path.join(folder(root), name), "utf8"),
+        );
+        if (
+          record.id + ".json" !== name ||
+          record.source !== "stdio" ||
+          !Number.isInteger(record.pid) ||
+          record.pid <= 0 ||
+          !["running", "completed", "failed", "cancelled"].includes(
+            record.status,
+          )
+        )
+          return null;
+        const row = { ...record };
+        if (
+          row.status === "running" &&
+          (!Number.isFinite(Date.parse(row.updatedAt)) ||
+            now - Date.parse(row.updatedAt) > 10000 ||
+            !live(row.pid))
+        )
+          row.status = "interrupted";
+        return row;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const rows = loaded.filter(Boolean);
   const running = rows.filter((row) => row.status === "running");
   const finished = rows.filter((row) => row.status !== "running").slice(0, 50);
   return [...running, ...finished];

@@ -1,5 +1,4 @@
 import sdk from "./vendor/url-sdk-host.js";
-import { queryRowAddsEqual } from "./shared/global-parameters.js";
 import {
   captureURLSnapshot,
   validateURLSnapshot,
@@ -240,7 +239,9 @@ export function initializeQueryRuntime(request) {
   }
   for (const row of request.query || []) {
     if (!row.key) continue;
-    const omitEmptyEqual = !queryRowAddsEqual(row, request.queryAddEqual);
+    // Keep the same per-row override as queryRowAddsEqual without importing
+    // the project editor and its dependencies into the isolated URL bundle.
+    const omitEmptyEqual = (row.queryAddEqual ?? request.queryAddEqual) === false;
     url.query.add({
       key: String(row.key),
       value:

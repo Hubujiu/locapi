@@ -75,7 +75,7 @@ export function RequestOptions(p: { w: Workspace }) {
       <Option label={caption("绑定服务")} narrow={narrow()}>
         <Choice
           id="request-option-service"
-          label={caption("绑定服务")}
+          customNames label={caption("绑定服务")}
           options={[
             { value: "", label: caption("完整 URL 直连 / 相对路径继承目录") },
             ...(w.project()?.servers || []).map((server: RecordData) => ({

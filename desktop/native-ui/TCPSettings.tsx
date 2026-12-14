@@ -48,7 +48,7 @@ export function TCPSettings(p: {
               <Label color={colors().muted}>{caption("目录")}</Label>
               <MenuChoice
                 id="tcp-folder"
-                label={caption("目录")}
+                customNames label={caption("目录")}
                 value={def().folder || ""}
                 options={directoryOptions(w.project()).map(
                   ([value, label]) => ({

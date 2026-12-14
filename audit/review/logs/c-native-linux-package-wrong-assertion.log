@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "/buildwork/red-async-assertion/tests/desktop-native-runtime.py", line 423, in <module>
-    run(args.package_root, args.evidence, args.crash, retained)
-  File "/buildwork/red-async-assertion/tests/desktop-native-runtime.py", line 338, in run
-    until(
-  File "/buildwork/red-async-assertion/tests/desktop-native-runtime.py", line 34, in until
-    raise RuntimeError("Timed out waiting for " + label)
-RuntimeError: Timed out waiting for one matching peer and storage receipt

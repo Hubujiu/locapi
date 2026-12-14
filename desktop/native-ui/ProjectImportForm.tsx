@@ -21,9 +21,7 @@ const apipostMethods = [
   { value: "apipost-file", label: "项目 JSON", icon: "json-file" },
   { value: "apipost-directory", label: "本地项目目录", icon: "folder" },
 ];
-const sourceCards = localImportFileModes.filter(
-  ({ value }) => value !== "apipost-directory",
-);
+const sourceCards = localImportFileModes.filter(({ value }) => value !== "apipost-directory");
 
 export function ProjectImportForm(p: {
   mode: string;
@@ -53,13 +51,12 @@ export function ProjectImportForm(p: {
   bindSubmit: (value: any) => void;
 }) {
   const help = signal(false);
-  const item = () =>
-    localImportFileModes.find((source) => source.value === p.mode)!;
+  const item = () => localImportFileModes.find((source) => source.value === p.mode)!;
   const url = () => p.mode === "openapi-url";
   const curl = () => p.mode === "curl-file";
   const restore = () => p.mode === "restore";
   const directory = () => p.mode === "apipost-directory";
-  const activeSource = () => directory() ? "apipost-file" : p.mode;
+  const activeSource = () => (directory() ? "apipost-file" : p.mode);
   const hasPathOptions = () => p.mode === "interfaces" || url();
   return (
     <View testID="settings-file-import">
@@ -80,9 +77,13 @@ export function ProjectImportForm(p: {
             <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
               <Each of={apipostMethods}>
                 {(method) => (
-                  <Button id={"import-method-" + method().value}
-                    label={caption(method().label)} icon={method().icon}
-                    outline selected={p.mode === method().value} disabled={p.locked}
+                  <Button
+                    id={"import-method-" + method().value}
+                    label={caption(method().label)}
+                    icon={method().icon}
+                    outline
+                    selected={p.mode === method().value}
+                    disabled={p.locked}
                     onPress={() => {
                       help.set(false);
                       p.chooseMode(method().value);
@@ -107,15 +108,12 @@ export function ProjectImportForm(p: {
         <If
           when={restore()}
           else={
-            <RadioOptionGroup label="导入位置" style={{ gap: 14 }}>
+            <RadioOptionGroup label="导入位置" style={{ gap: 16 }}>
               <Each of={destinationLabels}>
                 {(label, i) => (
                   <RadioOption
-                    id={
-                      i() === 0
-                        ? "import-destination-current"
-                        : "import-destination-new"
-                    }
+                    style={{ paddingHorizontal: 0 }}
+                    id={i() === 0 ? "import-destination-current" : "import-destination-new"}
                     label={label()}
                     checked={p.newProject === !!i()}
                     disabled={p.locked}
@@ -179,17 +177,16 @@ export function ProjectImportForm(p: {
               ...divider,
               borderColor: colors().line,
               flexWrap: "wrap",
-              gap: 14,
-              paddingBottom: 16,
+              gap: 20,
+              paddingTop: 20,
+              paddingBottom: 24,
             }}
           >
             <View
               style={{ ...row, gap: 7 }}
               tooltip={
                 <TooltipBubble
-                  text={caption(
-                    "仅对 Swagger 2 生效。OpenAPI 3 使用定义中的 servers。",
-                  )}
+                  text={caption("仅对 Swagger 2 生效。OpenAPI 3 使用定义中的 servers。")}
                 />
               }
             >
@@ -237,7 +234,7 @@ export function ProjectImportForm(p: {
           <Button
             id="settings-import-details"
             label={caption(help() ? "收起说明" : "查看详细说明")}
-            icon="info"
+            style={{ paddingHorizontal: 0, height: 24 }}
             onPress={() => help.set(!help())}
           />
         </View>
@@ -268,7 +265,7 @@ export function ProjectImportForm(p: {
                     change={p.editCurl}
                     language="bash"
                     disabled={p.locked}
-                    style={{ height: 94, }}
+                    style={{ height: 94 }}
                   />
                 )}
               </If>

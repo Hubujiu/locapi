@@ -102,16 +102,20 @@ export function directoryFilterOptions(rows, field, settings) {
   ];
 }
 
+export function matchesConditions(row, filters, values = directoryFilterValue) {
+  return filters.every(({ field, options, operator }) => {
+    if (!options.size) return true;
+    const match = values(row, field).some((value) => options.has(value));
+    return operator === "exclude" ? !match : match;
+  });
+}
+
 export function filterDirectoryRows(rows, search, filters, sort) {
   const query = search.trim().toLocaleLowerCase();
   const filtered = rows.filter(
     (row) =>
       (row.name + " " + (row.url || "")).toLocaleLowerCase().includes(query) &&
-      filters.every(
-        ({ field, options }) =>
-          !options.size ||
-          directoryFilterValue(row, field).some((value) => options.has(value)),
-      ),
+      matchesConditions(row, filters),
   );
   if (sort) {
     const key = sort.key === "folder" ? "folderLabel" : sort.key;

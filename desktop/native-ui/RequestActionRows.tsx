@@ -37,11 +37,9 @@ export function RequestActionRows(p: {
     items = (): RecordData[] => p.draft?.rows() ?? request()?.[p.phase] ?? [];
   const narrow = () => windowSize().width <= 760,
     isWait = (item: RecordData) =>
-      p.draft
+      p.draft || p.phase === "after"
         ? item.type === projectWaitType
-        : p.phase === "before" &&
-          supportsHTTPPreWait(request()) &&
-          isHTTPPreWait(item);
+        : supportsHTTPPreWait(request()) && isHTTPPreWait(item);
   const hasWait = () => items().some(isWait),
     small = { height: 25, paddingHorizontal: 5, borderRadius: cornerRadius };
   const owns = () =>
@@ -79,7 +77,7 @@ export function RequestActionRows(p: {
     }
     const r = request();
     const was = !!drafts.read(op);
-    if (drafts.edit(r, op, text)) w.edit({ before: items().slice() });
+    if (drafts.edit(r, op, text)) w.edit({ [p.phase]: items().slice() });
     if (was || drafts.read(op)) w.waitInputChanged();
   }
   function toggle(index: number) {
@@ -95,7 +93,7 @@ export function RequestActionRows(p: {
         return;
       }
       drafts.toggle(request(), op, !op.enabled);
-      w.edit({ before: items().slice() });
+      w.edit({ [p.phase]: items().slice() });
       return;
     }
     if (op.type !== "database") return;
@@ -126,7 +124,7 @@ export function RequestActionRows(p: {
       description: isWait(item)
         ? p.draft
           ? "删除此全局等待？"
-          : "删除此请求的前置等待？"
+          : p.phase === "before" ? "删除此请求的前置等待？" : "删除此请求的后置等待？"
         : p.draft
           ? "移除此全局操作？"
           : "移除当前请求中的这项操作？",
@@ -341,7 +339,7 @@ export function RequestActionRows(p: {
           </Each>
         )}
       </If>
-      <If when={hasWait() && !p.draft}>
+      <If when={hasWait() && !p.draft && p.phase === "before"}>
         {() => (
           <Label
             size={12}

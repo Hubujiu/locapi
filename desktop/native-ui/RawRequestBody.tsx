@@ -8,7 +8,7 @@ import {
   type JSX,
   type ViewRef,
 } from "nsh";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { assertModelSchema } from "../../src/shared/model-edit.js";
 import { BodyEditor } from "./BodyEditor";
 import { sourceCodeLanguage } from "./CodeEditor";
@@ -65,7 +65,7 @@ export function RawRequestBody(p: {
   const visual = signal<{ source: RecordData; schema: any } | null>(null);
   const generating = signal(false);
   const triggers = new Map<string, ViewRef>();
-  const compact = () => !!p.dense || (width() > 0 && width() < points(p.header ? 622 : 475));
+  const compact = () => !!p.dense || (width() > 0 && width() < points(p.header ? 704 : 608));
   const showTools = () => hovered() || menu() || !!focusTool();
   let mounted = true;
   let control:
@@ -195,7 +195,7 @@ export function RawRequestBody(p: {
   const trackFocus = (key: string, focused: boolean) => {
     if (focused || focusTool() === key) focusTool.set(focused ? key : "");
   };
-  const toolbarButton = { height: 27, paddingHorizontal: 7, gap: 4 };
+  const toolbarButton = { height: 32, paddingHorizontal: 8, gap: 4 };
   const generateButton = () => (
     <Button
       id="generate-raw-body"
@@ -206,14 +206,14 @@ export function RawRequestBody(p: {
           : caption("从设计请求参数生成")
       }
       icon="restart"
-      size={12}
+      size={14}
       disabled={invalidSchema() || generating()}
       style={{
         ...toolbarButton,
-        paddingHorizontal: 10,
+        paddingHorizontal: 12,
         backgroundColor: colors().subtle,
       }}
-      hoverStyle={{ backgroundColor: colors().hover }}
+      hoverColor={colors().link}
       onPress={() => w.act(generate)}
     />
   );
@@ -227,7 +227,7 @@ export function RawRequestBody(p: {
                 id={action().id}
                 icon={action().icon}
                 label={caption(action().label)}
-                size={12}
+                size={14}
                 disabled={action().id === visualAction.id && invalidSchema()}
                 revealOnKeyboardFocus
                 bind={(v) => triggers.set(action().id, v)}
@@ -249,7 +249,7 @@ export function RawRequestBody(p: {
             id="raw-body-more"
             label={caption("更多")}
             icon="more"
-            size={12}
+            size={14}
             expanded={menu()}
             revealOnKeyboardFocus
             bind={(v) => triggers.set("more", v)}
@@ -267,18 +267,18 @@ export function RawRequestBody(p: {
               onSelect={action().onPress}
               style={{
                 ...row,
-                gap: 7,
+                gap: 8,
                 minHeight: 30,
-                paddingHorizontal: 7,
+                paddingHorizontal: 8,
                 borderRadius: cornerRadius,
               }}
             >
               <Glyph
                 name={action().icon}
-                size={12}
+                size={14}
                 color={colors().secondary}
               />
-              <Label size={12}>{caption(action().label)}</Label>
+              <Label size={14}>{caption(action().label)}</Label>
             </DropdownItem>
           )}
         </Each>
@@ -303,7 +303,7 @@ export function RawRequestBody(p: {
           : { flex: 1 }),
         minHeight: 0,
         minWidth: 0,
-        borderWidth: p.header ? 0 : 1,
+        borderWidth: 0,
         borderColor: colors().line,
         borderRadius: p.header ? 0 : cornerRadius + 4,
         overflow: "hidden",
@@ -329,10 +329,10 @@ export function RawRequestBody(p: {
           style={{
             ...row,
             minHeight: p.dense ? 35 : 41,
-            backgroundImage: colors().headerFill,
+            backgroundColor: colors().subtle,
             flexWrap: "wrap",
-            paddingHorizontal: 6,
-            paddingVertical: p.dense ? 3 : 5,
+            paddingHorizontal: 8,
+            paddingVertical: p.dense ? 4 : 8,
             gap: 4,
             flexShrink: 0,
             borderBottomWidth: 1,
@@ -357,8 +357,8 @@ export function RawRequestBody(p: {
             value={body()}
             owner={owner}
             language={json() ? "json" : sourceCodeLanguage(body())}
-            font={p.dense ? 12 : 13}
-            line={16}
+            font={14}
+            line={20}
             search={find.search()}
             onSearchChange={(event) => find.showResult(event.result)}
             onFind={() => findOpen.set(true)}
@@ -373,14 +373,14 @@ export function RawRequestBody(p: {
               content: {
                 backgroundColor: colors().code,
                 color: colors().text,
-                paddingLeft: 14,
+                paddingLeft: 16,
                 paddingRight: 8,
-                paddingVertical: 8,
+                paddingVertical: 12,
               },
               gutter: {
                 width: compact() ? 42 : 58,
                 alignItems: "flex-end",
-                paddingRight: compact() ? 9 : 19,
+                paddingRight: compact() ? 8 : 20,
                 borderRightWidth: 1,
                 borderRightColor: colors().line,
                 backgroundColor: colors().code,
@@ -447,6 +447,7 @@ export function RawRequestBody(p: {
       <If when={descriptions()}>
         {() => (
           <RawBodyDescriptions
+            w={w}
             body={body}
             schema={() => request().schema}
             close={() => dismiss(descriptionsAction.id)}

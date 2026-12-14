@@ -59,6 +59,47 @@ export class DatabaseSessions {
     assertDatabaseBindingRequirements(matches[0], item.config);
   }
   register(projectId, input) {
+    if (input?.environmentConfigs === undefined)
+      return this.#registerSingle(projectId, input);
+    const { environmentConfigs, ...base } = input;
+    if (
+      !Array.isArray(environmentConfigs) ||
+      environmentConfigs.length > 200 ||
+      base.bindingId
+    )
+      throw Error("数据库环境配置无效");
+    // Validate every override with the same driver checks before publishing one grant.
+    const variants = new Map();
+    for (const entry of environmentConfigs) {
+      if (
+        !entry ||
+        typeof entry.environmentId !== "string" ||
+        !entry.environmentId ||
+        variants.has(entry.environmentId) ||
+        !entry.config ||
+        entry.config.type !== base.type ||
+        entry.config.bindingId !== undefined
+      )
+        throw Error("数据库环境配置无效");
+      const staging = new DatabaseSessions();
+      try {
+        const grant = staging.#registerSingle(projectId, {
+          ...entry.config,
+          name: base.name,
+        });
+        variants.set(
+          entry.environmentId,
+          staging.#connections.get(grant.id).config,
+        );
+      } finally {
+        staging.close();
+      }
+    }
+    const grant = this.#registerSingle(projectId, base);
+    this.#connections.get(grant.id).variants = variants;
+    return grant;
+  }
+  #registerSingle(projectId, input) {
     this.#expire();
     if (this.#connections.size >= 20)
       throw Error("会话数据库连接最多20个，请先撤销不用的连接");
@@ -73,6 +114,7 @@ export class DatabaseSessions {
             ![
               "type",
               "name",
+              "description",
               "bindingId",
               "host",
               "port",
@@ -108,6 +150,10 @@ export class DatabaseSessions {
       input.name.length > 100
     )
       throw Error("连接名称须为1至100字符");
+    const description =
+      typeof input.description === "string"
+        ? input.description.trim().slice(0, 240)
+        : "";
     const config = { type };
     const enterprise = type === "oracle" || type === "dameng";
     if (enterprise) {
@@ -173,6 +219,7 @@ export class DatabaseSessions {
     const item = {
       projectId,
       name: input.name.trim(),
+      ...(description ? { description } : {}),
       config,
       bindingId,
       generation: randomUUID(),
@@ -187,6 +234,7 @@ export class DatabaseSessions {
     return {
       id,
       name: input.name.trim(),
+      ...(description ? { description } : {}),
       type,
       ...(item.expiresAt && {
         expiresAt: item.expiresAt,
@@ -202,6 +250,7 @@ export class DatabaseSessions {
       .map(([id, item]) => ({
         id,
         name: item.name,
+        ...(item.description ? { description: item.description } : {}),
         type: item.config.type,
         ...(item.expiresAt && {
           expiresAt: item.expiresAt,
@@ -360,7 +409,7 @@ export class DatabaseSessions {
     }
     assertLive();
   }
-  async query(projectId, operation, signal) {
+  async query(projectId, operation, signal, environmentId) {
     if (signal?.aborted) throw Error("数据库操作已取消");
     const { resolvedId, item } = this.#resolveAuthorized(
       projectId,
@@ -375,7 +424,9 @@ export class DatabaseSessions {
     this.#expire();
     if (this.#connections.get(resolvedId) !== item)
       throw Error("数据库会话连接已撤销");
-    const config = structuredClone(item.config);
+    const config = structuredClone(
+      item.variants?.get(environmentId) ?? item.config,
+    );
     let result;
     try {
       result =

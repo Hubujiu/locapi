@@ -1,12 +1,11 @@
 import { OriginSpringSurface, reduceAppMotion } from "./Motion";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { httpMethodColor } from "./http-method-colors";
+import { cornerRadius } from "./theme";
 import { endpointMethods } from "../../src/shared/http-methods.js";
 import { httpTimingRows } from "../../src/shared/http-timing-view.js";
-import { httpMethodColor } from "./http-method-colors";
 import { requestParameterItems } from "../../src/shared/http-request-tab-model.js";
 import { BodySelector } from "./BodySelector";
 import { RequestForm } from "./RequestForm";
-import { CookiePairs } from "./CookiePairs";
 import { DebugExamples, GraphQLExamples } from "./RequestExamples";
 import { RequestAuth } from "./RequestAuth";
 import { ResponseBody } from "./ResponseBody";
@@ -14,13 +13,14 @@ import { ResponseEvidence, PendingResponse } from "./ResponseEvidence";
 import { isPopulatedHTTPResponse } from "../../src/shared/http-response-presentation.js";
 import { httpResponseCookieLines, httpResponseHeaderRows } from "../../src/shared/http-response-headers.js";
 import { usesDesignPathDraft } from "../../src/shared/design-path-model.js";
-import { Scroll, View, signal, windowSize, type JSX } from "nsh";
+import { Scroll, View, platform, signal, windowSize, type JSX } from "nsh";
+import { RequestURLField } from "./RequestURLField";
 import { BinaryBody, GraphQLBody } from "./BodyFields";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { RequestActions } from "./RequestActions";
 import { RawRequestBody } from "./RawRequestBody";
 import { EmptyState } from "./primitives";
-import { Button, Choice, DropdownArrow, DropdownItem, DropdownMenu, DropdownPopover, Field, Glyph, Label, TooltipBubble, caption, colors, options, points, row } from "./controls";
+import { Button, Choice, DropdownArrow, DropdownItem, DropdownMenu, DropdownPopover, Glyph, Label, TooltipBubble, caption, colors, options, points, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 const responses = [
@@ -53,8 +53,8 @@ export function Strip(p: {
       onChange={p.choose}
       prefix={p.prefix}
       label={p.label || (p.prefix === "param-" ? "请求参数" : "响应视图")}
-      height={p.height || 43}
-      gap={p.gap ?? 5}
+      height={p.height || 44}
+      gap={p.gap ?? 8}
       fontSize={14}
       tabPadding={8}
       overflow
@@ -69,11 +69,11 @@ function RequestFields(p: { w: Workspace; casePreview?: boolean }) {
   const kind = () => p.w.parameter();
   if (kind() === "headers") return <RequestForm w={p.w} group="headers" embedded={p.casePreview} />;
   if (kind() === "query") return <RequestForm w={p.w} group="query" embedded={p.casePreview} />;
-  if (kind() === "cookies") return <CookiePairs w={p.w} />;
+  if (kind() === "cookies") return <RequestForm w={p.w} group="cookies" embedded={p.casePreview} />;
   if (kind() === "auth")
     return (
       <Scroll style={{ flex: 1 }}>
-        <View style={{ paddingTop: 10, paddingBottom: 16 }}>
+        <View style={{ paddingTop: 12, paddingBottom: 16 }}>
           <RequestAuth w={p.w} />
         </View>
       </Scroll>
@@ -113,7 +113,7 @@ export function HTTPResponsePane(p: {
   const height = signal(0);
   const idle = () => !result() && !p.w.running();
   const compactIdle = () =>
-    idle() && height() > 0 && height() < 160 &&
+    idle() && height() > 0 && height() < (selected() === "Cookie" ? 224 : 160) &&
     ["实时响应", "响应头", "Cookie"].includes(selected());
   const tabs = () => responses.filter((tab) => !p.casePreview || tab !== "响应示例")
     .map((k) => ({
@@ -138,6 +138,8 @@ export function HTTPResponsePane(p: {
   const width = signal(850);
   const layoutMenu = signal(false);
   const timingOpen = signal(false);
+  const examplePane = () => active() === "响应示例" && !pending() &&
+    p.w.current()?.graphqlEditorVersion !== 1 && p.w.current()?.graphqlVariableTemplate === undefined;
   const layoutControl = () => (
     <DropdownMenu
       placement="bottom"
@@ -175,9 +177,9 @@ export function HTTPResponsePane(p: {
             onSelect={() => p.changeSplit?.(Boolean(i()))}
             style={{
               ...row,
-              gap: 5,
+              gap: 4,
               minHeight: 39,
-              paddingHorizontal: 5,
+              paddingHorizontal: 4,
               borderRadius: cornerRadius,
             }}
           >
@@ -206,7 +208,7 @@ export function HTTPResponsePane(p: {
         p.w.current()?.graphqlVariableTemplate !== undefined ? (
         <GraphQLExamples w={p.w} />
       ) : (
-        <DebugExamples w={p.w} />
+        <DebugExamples w={p.w} availableHeight={height() - 44} />
       );
     if (!res) return <PendingResponse w={p.w} section={section} compactLayout={compactIdle()} minimal={p.casePreview} />;
     if (section === "实时响应" && isPopulatedHTTPResponse(res))
@@ -215,20 +217,22 @@ export function HTTPResponsePane(p: {
   }
   return (
     <View
-      onLayout={(event) => height.set(event.bounds.size.height)}
+      onLayout={(event) => {
+        height.set(event.bounds.size.height);
+        width.set(event.bounds.size.width);
+      }}
       style={{
         flex: 1,
         minHeight: 0,
         minWidth: 0,
-        paddingHorizontal: 16,
+        paddingHorizontal: width() >= 720 ? 24 : 16,
         backgroundColor: colors().bg,
       }}
     >
       <View
-        onLayout={(e) => width.set(e.bounds.size.width)}
         style={{
           ...row,
-          borderBottomWidth: result() ? 1 : 0,
+          borderBottomWidth: result() || examplePane() ? 1 : 0,
           borderColor: colors().line,
         }}
       >
@@ -238,8 +242,8 @@ export function HTTPResponsePane(p: {
             current={active()}
             choose={p.w.responseTab.set}
             prefix="response-"
-            gap={9}
-            height={result() ? 44 : 43}
+            gap={8}
+            height={44}
           />
         </View>
         <DropdownMenu align="end" popupStyle={{ width: 148 }} trigger={
@@ -250,7 +254,7 @@ export function HTTPResponsePane(p: {
           <Each of={tools()}>{(section) => (
             <DropdownItem testID={"response-" + section()} accessibilityLabel={caption(section())}
               role="menuitemradio" checked={active() === section()} onSelect={() => p.w.responseTab.set(section())}>
-              <Label size={12} style={{ paddingVertical: 6, paddingHorizontal: 8 }}>{caption(section())}</Label>
+              <Label size={12} style={{ paddingVertical: 8, paddingHorizontal: 8 }}>{caption(section())}</Label>
             </DropdownItem>
           )}</Each>
         </DropdownMenu>
@@ -275,8 +279,8 @@ export function HTTPResponsePane(p: {
                     <TooltipBubble text={[statusLabel(), statusDescription()].join(" · ")} wrap maxWidth={320} />
                   ) : undefined}
                   style={{
-                    paddingHorizontal: 6,
-                    paddingVertical: 2,
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
                     maxWidth: width() < 320 ? 104 : 160,
                     borderWidth: 1,
                     borderRadius: cornerRadius,
@@ -295,7 +299,7 @@ export function HTTPResponsePane(p: {
                       align="end"
                       open={timingOpen()}
                       onOpenChange={(event) => timingOpen.set(event.open)}
-                      popupStyle={{ width: 270, padding: 10 }}
+                      popupStyle={{ width: 270, padding: 12 }}
                       trigger={
                         <Button
                           id="http-response-timing"
@@ -305,8 +309,8 @@ export function HTTPResponsePane(p: {
                           onPress={() => timingOpen.set(!timingOpen())}
                           style={{
                             height: 22,
-                            gap: 3,
-                            paddingHorizontal: 6,
+                            gap: 4,
+                            paddingHorizontal: 8,
                             paddingVertical: 0,
                           }}
                         >
@@ -316,12 +320,12 @@ export function HTTPResponsePane(p: {
                         </Button>
                       }
                     >
-                      <View testID="http-timing-breakdown" style={{ gap: 6 }}>
+                      <View testID="http-timing-breakdown" style={{ gap: 8 }}>
                         <View
                           style={{
                             ...row,
                             justifyContent: "space-between",
-                            paddingBottom: 5,
+                            paddingBottom: 4,
                             borderBottomWidth: 1,
                             borderColor: colors().line,
                           }}
@@ -365,7 +369,7 @@ export function HTTPResponsePane(p: {
                           style={{
                             ...row,
                             justifyContent: "space-between",
-                            paddingTop: 5,
+                            paddingTop: 4,
                             borderTopWidth: 1,
                             borderColor: colors().line,
                           }}
@@ -392,7 +396,7 @@ export function HTTPResponsePane(p: {
             </View>
           )}
         </If>
-        <If when={p.changeSplit}>{layoutControl}</If>
+        <If when={p.changeSplit && !examplePane()}>{layoutControl}</If>
       </View>
       <Each
         of={[
@@ -407,9 +411,27 @@ export function HTTPResponsePane(p: {
       >
         {() => <Each of={[result() || null]}>{() => panel()}</Each>}
       </Each>
+      <If when={p.changeSplit && examplePane()}>
+        {() => (
+          <View style={{
+            position: "absolute", right: 26, bottom: 20, backgroundColor: colors().bg,
+            borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius,
+          }}>
+            {layoutControl()}
+          </View>
+        )}
+      </If>
     </View>
   );
 }
+
+// Windows places UI text low in the row, especially the lowercase protocol label.
+export function requestLabelStyle(kind?: "version") {
+  return platform.os === "windows"
+    ? { transform: [{ translateY: kind === "version" ? -2 : -1 }] }
+    : undefined;
+}
+
 export function RequestButtonLabel(p: {
   label: string;
   pending?: boolean;
@@ -448,7 +470,7 @@ export function RequestButtonLabel(p: {
         color={
           p.primary ? colors().onPrimary : p.pending ? colors().amberInk : colors().text
         }
-        style={{ fontWeight: "600", flexShrink: 1 }}
+        style={{ fontWeight: "500", flexShrink: 1, ...requestLabelStyle() }}
       >
         {p.label}
       </Label>
@@ -470,7 +492,7 @@ export function RequestSplitButton(p: {
 }) {
   const open = signal(false);
   const compact = () => p.width < 76;
-  const arrowWidth = () => (compact() ? 22 : 26);
+  const arrowWidth = () => (compact() ? 24 : 28);
   const hoverBg = () =>
     p.primary
       ? colors().primaryHoverOverlay
@@ -516,16 +538,6 @@ export function RequestSplitButton(p: {
         overflow: "hidden",
         flexShrink: 0,
         backgroundColor: p.primary ? colors().blue : colors().surface,
-        backgroundImage: p.primary
-          ? colors().primarySurface
-          : p.pending
-            ? colors().amberSurface
-            : undefined,
-        boxShadow: p.primary
-          ? colors().primaryShadow
-          : p.pending
-            ? colors().amberShadow
-            : colors().chromeShadow,
       }}
     >
       <Button
@@ -538,7 +550,7 @@ export function RequestSplitButton(p: {
           flex: 1,
           height: 40,
           paddingHorizontal: 0,
-          gap: compact() ? 3 : 5,
+          gap: 4,
           borderRadius: 0,
           backgroundColor: "transparent",
         }}
@@ -681,7 +693,7 @@ export function RequestEndpoint(p: {
         boxShadow: focused() ? colors().focusGlow : colors().chromeShadow,
         transitionProperty: reduceAppMotion() ? "none" : "border-color",
         transitionDuration: reduceAppMotion() ? 0 : 150,
-        paddingHorizontal: 3,
+        paddingHorizontal: 4,
         height: 40,
         overflow: "hidden",
         ...(p.stacked
@@ -698,31 +710,19 @@ export function RequestEndpoint(p: {
         options={options(endpointMethods)}
         change={(v) => w.edit({ method: v })}
         valueColor={httpMethodColor}
+        labelStyle={requestLabelStyle()}
         style={{
-          width: tightEndpoint() ? Math.max(92, points(88)) : Math.max(112, points(108)),
+          width: tightEndpoint() ? Math.max(92, points(88)) : Math.max(128, points(124)),
           flexShrink: 0,
           height: 32,
-          backgroundColor: httpMethodColor(r().method || "GET") + "17",
+          backgroundColor: httpMethodColor(r().method || "GET") + "16",
         }}
       />
-      <Field
-        id="url"
+      <RequestURLField
         disabled={p.disabled}
-        revealStart
-        label={caption("请求 URL")}
         value={r().url || ""}
-        placeholder="输入请求地址，支持 {{变量}}"
-        mono
-        focus={() => focused.set(true)}
-        blur={() => focused.set(false)}
+        focusChange={focused.set}
         change={w.editURL}
-        style={{
-          flex: 1,
-          minWidth: 40,
-          height: 36,
-          borderWidth: 0,
-          backgroundColor: "transparent",
-        }}
       />
       <If when={showVersion()}>
         {() => (
@@ -735,7 +735,8 @@ export function RequestEndpoint(p: {
               { value: "2", label: "http/2" },
             ]}
             change={(v) => w.edit({ httpVersion: v })}
-            style={{ width: Math.max(94, points(92)), flexShrink: 0 }}
+            labelStyle={requestLabelStyle("version")}
+            style={{ width: Math.max(108, points(108)), height: 32, flexShrink: 0 }}
           />
         )}
       </If>

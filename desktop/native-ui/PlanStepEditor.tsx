@@ -26,6 +26,7 @@ import type { RecordData, Workspace } from "./workspace";
 const choices = (data: Record<string, string>) =>
   Object.entries(data).map(([value, label]) => ({ value, label }));
 export function PlanStepEditor(p: {
+  w: Workspace;
   step: RecordData;
   save: (step: RecordData) => Promise<void>;
   close: () => void;
@@ -66,12 +67,12 @@ export function PlanStepEditor(p: {
       error.set((e as Error).message);
     }
   }
-  async function save() {
+  async function save(dismiss: () => void) {
     if (pending()) return;
     pending.set(true);
     try {
       await p.save(candidate());
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -212,7 +213,7 @@ export function PlanStepEditor(p: {
       locked={pending()}
       close={p.close}
       action="保存"
-      submit={() => void save()}
+      submit={save}
     >
       <If when={control || http}>
         {() => (
@@ -231,7 +232,7 @@ export function PlanStepEditor(p: {
               when={control}
               else={
                 <If when={httpForm()}>
-                  {() => <PlanHTTPFields f={httpForm()!} />}
+                  {() => <PlanHTTPFields w={p.w} f={httpForm()!} />}
                 </If>
               }
             >
@@ -314,12 +315,12 @@ export function PlanStructure(p: {
       pending.set(false);
     }
   }
-  async function save() {
+  async function save(dismiss: () => void) {
     if (pending()) return;
     pending.set(true);
     try {
       await p.save(draft());
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -391,7 +392,7 @@ export function PlanStructure(p: {
       close={p.close}
       locked={pending()}
       action="保存结构"
-      submit={() => void save()}
+      submit={save}
     >
       <View style={{ gap: 6 }}>
         <Label>新建步骤</Label>
@@ -406,7 +407,7 @@ export function PlanStructure(p: {
           change={kind.set}
         />
         <Choice
-          label="来源接口"
+          customNames label="来源接口"
           value={selected()}
           options={p.w
             .requests()

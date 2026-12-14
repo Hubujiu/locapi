@@ -1,4 +1,4 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import {
   Scroll,
   Text,
@@ -73,8 +73,8 @@ export function UnderlineTabs(p: {
   const gap = () => p.gap ?? 4;
   const inset = () => p.inset ?? 0;
   const height = () => p.height ?? 42;
-  const fontSize = () => p.fontSize ?? 13;
-  const tabPadding = () => p.tabPadding ?? 10;
+  const fontSize = () => p.fontSize ?? 14;
+  const tabPadding = () => p.tabPadding ?? 8;
   const prefix = () => p.prefix ?? "";
 
   const itemTitle = (item: UnderlineTabItem) =>
@@ -185,7 +185,7 @@ export function UnderlineTabs(p: {
   }
 
   const idleColor = () => colors().muted;
-  const hoverColor = () => colors().text;
+  const hoverColor = () => colors().link;
   const activeColor = () => colors().link;
 
   return (
@@ -219,7 +219,7 @@ export function UnderlineTabs(p: {
           indicatorStyle={{
             bottom: 0,
             height: 3,
-            marginHorizontal: Math.min(6, Math.max(0, tabPadding() - 2)),
+            marginHorizontal: 4,
             backgroundColor: colors().blue,
             borderRadius: 2,
           }}
@@ -240,7 +240,7 @@ export function UnderlineTabs(p: {
               const ink = () =>
                 active()
                   ? activeColor()
-                  : hovered()
+                  : hovered() && !item().disabled
                     ? hoverColor()
                     : idleColor();
               const labelText = () => caption(item().label);
@@ -281,13 +281,11 @@ export function UnderlineTabs(p: {
                     ...row,
                     height: "100%",
                     paddingHorizontal: tabPadding(),
-                    gap: 6,
+                    gap: 8,
                     flexShrink: 0,
                     justifyContent: "center",
-                    backgroundColor: hovered() && !item().disabled ? colors().tableHover : "transparent",
+                    backgroundColor: "transparent",
                     borderRadius: cornerRadius,
-                    transitionProperty: reduceAppMotion() ? "none" : "background-color",
-                    transitionDuration: reduceAppMotion() ? 0 : 130,
                     cursor: item().disabled ? "default" : "pointer",
                     opacity: item().disabled ? 0.48 : isHidden() ? 0 : 1,
                     pointerEvents: isHidden() ? "none" : "auto",
@@ -306,7 +304,7 @@ export function UnderlineTabs(p: {
                         name={item().icon!}
                         selected={active()}
                         size={p.iconSize ?? 14}
-                        color={hovered() ? hoverColor() : idleColor()}
+                        color={ink()}
                         selectedColor={activeColor()}
                       />
                     )}
@@ -317,7 +315,7 @@ export function UnderlineTabs(p: {
                     style={{
                       flexShrink: 1,
                       minWidth: 0,
-                      fontWeight: active() ? "600" : "400",
+                      fontWeight: active() ? "500" : "400",
                       transitionProperty: reduceAppMotion() ? "none" : "color",
                       transitionDuration: reduceAppMotion() ? 0 : 150,
                     }}
@@ -328,7 +326,7 @@ export function UnderlineTabs(p: {
                         <Text
                           style={{
                             color: active() ? activeColor() : colors().green,
-                            fontSize: points(Math.max(11, fontSize() - 1)),
+                            fontSize: points(fontSize()),
                             fontWeight: "400",
                             fontVariant: ["tabular-nums"],
                           }}
@@ -392,7 +390,7 @@ export function UnderlineTabs(p: {
                   style={{
                     ...row,
                     height: 30,
-                    paddingHorizontal: 10,
+                    paddingHorizontal: 12,
                     gap: 8,
                     backgroundColor:
                       p.value === item().key ? colors().soft : "transparent",

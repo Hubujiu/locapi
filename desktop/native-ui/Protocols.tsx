@@ -906,7 +906,7 @@ export function ProtocolEditor(p: {
               <Button id="grpc-reflect-list" label="列出反射服务" disabled={t.pending() || !def().target}
                 onPress={() => w.act(() => exclusive(() => reflect()))} />
               <If when={reflected().length}>
-                {() => <Choice label="反射服务" value={reflectedService()} options={options(reflected())} change={reflectedService.set} />}
+                {() => <Choice customNames label="反射服务" value={reflectedService()} options={options(reflected())} change={reflectedService.set} />}
               </If>
               <Button id="grpc-reflect-schema" label="读取所选服务定义" disabled={t.pending() || !reflected().length}
                 onPress={() => w.act(() => exclusive(() => reflect(reflectedService())))} />
@@ -935,7 +935,7 @@ export function ProtocolEditor(p: {
               {() => (
                 <View style={{ ...row, gap: 8 }}>
                   <Choice
-                    label={caption("服务")}
+                    customNames label={caption("服务")}
                     value={def().service}
                     options={options(t.services().map((s) => s.name))}
                     change={(service) =>
@@ -953,7 +953,7 @@ export function ProtocolEditor(p: {
                     }}
                   />
                   <Choice
-                    label={caption("方法")}
+                    customNames label={caption("方法")}
                     value={def().method}
                     options={options(methods().map((m) => m.name))}
                     change={(method) => edit({ method })}

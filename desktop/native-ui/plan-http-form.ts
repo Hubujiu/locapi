@@ -66,7 +66,6 @@ export function createHTTPForm(initial: RecordData) {
       enabled: row.enabled !== false,
       type: row.type || "text",
       requiresFile: row.requiresFile ?? (row.type === "file" && !row.filename),
-      dynamic: dynamicFields(row.dynamic),
     };
   }
   groups.set(
@@ -96,10 +95,9 @@ export function createHTTPForm(initial: RecordData) {
       else
         pairs[key] = rows(key).map((r) => ({
           ...r,
-          dynamic: parseDynamicEdits(
-            r.dynamic,
-            request[key]?.[r.index]?.dynamic,
-          ),
+          enabled: r.enabled !== false,
+          type: r.type ?? "text",
+          dynamic: r.dynamic ?? null,
         }));
     }
     if (bodyChanged || Object.hasOwn(edits, "body")) {
@@ -116,6 +114,7 @@ export function createHTTPForm(initial: RecordData) {
     field,
     set,
     rows,
+    write,
     patch,
     body,
     bodyValues,

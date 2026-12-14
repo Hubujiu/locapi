@@ -1,5 +1,0 @@
-tests/workbench.test.tsx(8944,5): error TS2322: Type '{ [x: string]: { body: { token: string; instanceId: string; version: string; directory?: undefined; path?: undefined; enabled?: undefined; activities?: undefined; curl?: undefined; events?: undefined; state?: undefined; id?: undefined; status?: undefined; messages?: undefined; }; } | ... 9 more ... | ((req: { body: ...' is not assignable to type '"live" | Record<string, StubResponse | ((request: StubRequest) => Promise<StubResponse> | StubResponse)> | null | undefined'.
-tests/workbench.test.tsx(8969,24): error TS2339: Property 'socketioDefinitions' does not exist on type '{}'.
-tests/workbench.test.tsx(8989,24): error TS2339: Property 'socketioDefinitions' does not exist on type '{}'.
-error type check failed (exit code: 1)
-Native TypeScript check passed.

@@ -1,2 +1,0 @@
-dbus[15512]: Unable to set up transient service directory: XDG_RUNTIME_DIR "/mnt/wslg/runtime-dir" not available: No such file or directory
-NATIVE_SYSTEM_RUNTIME_PASS linux clean

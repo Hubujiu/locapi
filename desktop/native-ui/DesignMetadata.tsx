@@ -156,7 +156,7 @@ export function DesignMetadata(p: {
                 <Label color={colors().muted}>{caption("目录")}</Label>
                 <Choice
                   id="design-request-folder"
-                  label={caption("接口目录")}
+                  customNames label={caption("接口目录")}
                   options={folders()}
                   value={r().folder || ""}
                   change={(folder) => w.edit({ folder })}

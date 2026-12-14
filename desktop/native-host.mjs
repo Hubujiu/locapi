@@ -11,10 +11,8 @@ import {
   readDocumentShares,
   selectedShareProject,
 } from "../src/shared/document-share-model.js";
-import { exportDocumentation } from "../src/shared/document-export.js";
 import { systemPickers } from "./system-pickers.mjs";
 import { chooseImportDirectory } from "./native-import-directory.mjs";
-import { DOMParser } from "@xmldom/xmldom";
 import { inferSchemaFromXML } from "../src/shared/schema-inference.js";
 import { terminalLaunch } from "./terminal.mjs";
 
@@ -133,7 +131,10 @@ export async function openNativeHost({
         res.flushHeaders();
       }
       if (url.pathname === "/api/desktop/infer-xml") {
-        const { source } = await readArgs(req, 512 * 1024);
+        const [{ source }, { DOMParser }] = await Promise.all([
+          readArgs(req, 512 * 1024),
+          import("@xmldom/xmldom"),
+        ]);
         reply(res, 200, inferSchemaFromXML(source, DOMParser));
         return;
       }
@@ -168,6 +169,9 @@ export async function openNativeHost({
             !["html", "markdown"].includes(args.format)
           )
             throw Error("文档格式或接口无效");
+          const { exportDocumentation } = await import(
+            "../src/shared/document-export.js"
+          );
           const content = exportDocumentation(
             {
               ...project,
@@ -201,6 +205,9 @@ export async function openNativeHost({
             attributes.some((k) => typeof k !== "string")
           )
             throw Error("字段选择无效");
+          const { exportDocumentation } = await import(
+            "../src/shared/document-export.js"
+          );
           const content = exportDocumentation(project, args.format, {
             attributeKeys: attributes,
             language: args.language === "en" ? "en" : "zh-CN",

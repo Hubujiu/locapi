@@ -1,4 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2341258 B in 305.2 ms)
-✗ tests\workbench.test.tsx › offline document image insertion accepts decoded PNG bytes and refuses a truncated image with a valid header (7.4s)
-    the condition never held in 5000 ms; on screen: ["Local API", "单机版", "＋ 新建/导入项目", "默认项目", "打开位置", "保存项目", "AI执行计划", "MCP · 未开启", "设置", "最近", "APIs", "文档", "字典", "配置", "Git", "回收站", "全部", "全部接口", "MD", "pixel", "示例接口", "(1)", "POST", "创建用户", "＋ 新建", "POST", "创建用户", "MD", "pixel", "‹", "›", "默认环境", "分享", "文档设置", "预览", "保存项目", "字数: 0\u{3000}行数: 1", "同步滚动", "回到顶部"]
-error 1 test: 0 passed, 1 failed (7.6s)

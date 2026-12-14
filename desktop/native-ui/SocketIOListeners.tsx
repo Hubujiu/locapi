@@ -17,7 +17,12 @@ export function SocketIOListeners(p: {
   const narrow = () => p.width < 500;
   const handles = new Map<number, any>();
   const target = signal(-1);
-  let origin = 0;
+  const drag = signal<{ index: number; x: number; y: number } | null>(null);
+  let originX = 0, originY = 0;
+  function resetDrag() {
+    drag.set(null);
+    target.set(-1);
+  }
   function edit(index: number, patch: Partial<ListenerRow>, apply = false) {
     const rows = p.rows.slice();
     rows[index] = {
@@ -108,6 +113,7 @@ export function SocketIOListeners(p: {
             item = () => p.rows[i()];
           const height = () =>
             Math.max(narrow() ? 78 : 38, points(13) + (narrow() ? 60 : 24));
+          const moving = () => drag()?.index === i();
           return (
             <View
               style={{
@@ -115,8 +121,12 @@ export function SocketIOListeners(p: {
                 paddingHorizontal: 4,
                 justifyContent: "center",
                 height: height(),
+                transform: moving()
+                  ? [{ translateX: drag()!.x }, { translateY: drag()!.y }]
+                  : undefined,
+                zIndex: moving() ? 1 : 0,
                 backgroundColor:
-                  target() === i() ? colors().soft : "transparent",
+                  target() === i() ? colors().soft : moving() ? colors().bg : "transparent",
                 borderBottomWidth: 1,
                 borderColor: colors().line,
               }}
@@ -136,6 +146,7 @@ export function SocketIOListeners(p: {
                     width: 22,
                     height: 28,
                     opacity: exists() ? 1 : 0,
+                    cursor: !exists() || p.locked ? "default" : moving() ? "grabbing" : "grab",
                   }}
                   focusVisibleStyle={{
                     outlineWidth: 2,
@@ -149,25 +160,30 @@ export function SocketIOListeners(p: {
                   }}
                   onStartShouldSetResponder={() => exists() && !p.locked}
                   onResponderGrant={(e) => {
-                    origin = e.pageY;
+                    originX = e.pageX;
+                    originY = e.pageY;
+                    drag.set({ index: i(), x: 0, y: 0 });
                     target.set(i());
                   }}
-                  onResponderMove={(e) =>
+                  onResponderMove={(e) => {
+                    const y = e.pageY - originY;
+                    drag.set({ index: i(), x: e.pageX - originX, y });
                     target.set(
                       Math.max(
                         0,
                         Math.min(
                           p.rows.length - 1,
-                          i() + Math.round((e.pageY - origin) / height()),
+                          i() + Math.round(y / height()),
                         ),
                       ),
-                    )
-                  }
-                  onResponderRelease={() => {
-                    move(i(), target());
-                    target.set(-1);
+                    );
                   }}
-                  onResponderTerminate={() => target.set(-1)}
+                  onResponderRelease={() => {
+                    const to = target();
+                    resetDrag();
+                    move(i(), to);
+                  }}
+                  onResponderTerminate={resetDrag}
                 >
                   <DragHandle color={colors().muted} />
                 </View>

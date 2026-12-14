@@ -1,7 +1,0 @@
-Mutation: restore legacy unrelated dirty-tab rejection at the gRPC definition save entrypoint.
-✓ bundled tests\workbench-fixture.tsx (2426619 B in 385.4 ms)
-✗ tests\workbench.test.tsx › native gRPC saves only its definition and preserves both drafts after a rejected write (7.3s)
-    gRPC fixture diagnostics withheld
-error 1 test: 0 passed, 1 failed (7.4s)
-
-native gRPC saves only its definition and preserves both drafts after a rejected write: rejected the mutation; expected the gRPC CAS stale receipt before success and got no save attempt.

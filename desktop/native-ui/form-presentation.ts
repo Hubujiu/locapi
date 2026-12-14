@@ -1,19 +1,7 @@
 import { colorScheme } from "nsh";
 import { colors } from "./controls";
 
-export const formSchemaTypes = [
-  "string",
-  "number",
-  "integer",
-  "boolean",
-  "object",
-  "array",
-  "null",
-  "any",
-  "allOf",
-  "anyOf",
-  "oneOf",
-];
+export { designQueryTypes as formSchemaTypes } from "../../src/shared/design-query-model.js";
 
 const typeColors: Record<string, [light: string, dark: string]> = {
   file: ["#9b631d", "#e9b16b"],

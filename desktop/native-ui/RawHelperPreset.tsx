@@ -1,3 +1,4 @@
+import { uiFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
@@ -8,8 +9,7 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { reduceAppMotion } from "./Motion";
-import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog, Input } from "nsh/base";
 import {
   bodyDynamicToken,
@@ -103,17 +103,9 @@ export function RawHelperPreset(p: {
     (shifted() ? Math.min(windowSize().width * 0.15, 194) : 0);
   const top = () =>
     (windowSize().height - height()) / 2 - (shifted() ? 34 : 0);
-  const genie = createDialogGenie({
-    frame: () => ({
-      left: left(),
-      top: top(),
-      width: width(),
-      height: height(),
-    }),
-  });
-  const close = (applied?: boolean) => genie.dismiss(() => p.close(applied));
+  const close = (applied?: boolean) => p.close(applied);
   function submit() {
-    if (!can() || genie.closing()) return;
+    if (!can()) return;
     try {
       t.apply(variable ? undefined : spec()!.spec, name());
       close(true);
@@ -182,33 +174,30 @@ export function RawHelperPreset(p: {
     <Dialog
       testID="raw-helper-preset"
       accessibilityLabel={title}
-      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnEscape={false}
-      closeOnBackdropPress={!genie.active()}
-      onCancel={() => {
-        if (genie.active() && !confirmDialogOpen()) close();
-      }}
-      onOpen={() => setTimeout(() => { if (!genie.closing()) first?.focus(); }, 40)}
+      closeOnBackdropPress
+      onOpen={() => setTimeout(() => first?.focus(), 40)}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
       backdropStyle={dialogBackdrop({ transparent: true })}
       style={{
         position: "absolute",
-        width: width(),
-        height: height(),
         left: left(),
         top: top(),
-        ...(!genie.active() ? surfaceStyle() : {}),
+        width: width(),
+        height: height(),
+        ...surfaceStyle(),
       }}
     >
-      <GenieDialogSurface
-        genie={genie}
+      <OriginSpringSurface
         testID="raw-preset-frame"
+        fromScale={0.96}
+        offsetY={6}
         style={{
           flex: 1,
           minHeight: 0,
-          ...(genie.active() ? surfaceStyle() : {}),
         }}
       >
         <DialogHeader
@@ -253,6 +242,7 @@ export function RawHelperPreset(p: {
                 borderColor: colors().edge,
                 borderRadius: cornerRadius,
                 color: colors().text,
+                fontFamily: uiFontFamily,
                 fontSize: points(13),
                 backgroundColor: colors().bg,
               }}
@@ -478,7 +468,7 @@ export function RawHelperPreset(p: {
             onPress={submit}
           />
         </View>
-      </GenieDialogSurface>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

@@ -7,6 +7,7 @@ import type { RecordData, Workspace } from "./workspace";
 export function formFileControls(
   w: Workspace,
   draft?: { read: () => RecordData; write: (row: RecordData) => void },
+  scoped?: { bodyType: string; read: (index: number) => RecordData; write: (index: number, row: RecordData) => void },
 ) {
   let mounted = true;
   cleanup(() => {
@@ -15,6 +16,17 @@ export function formFileControls(
   const latest = new WeakMap<RecordData, object>();
 
   function target(index: number) {
+    if (scoped) {
+      const field = scoped.read(index);
+      if (!field) return;
+      const ticket = {};
+      latest.set(field, ticket);
+      return {
+        field, bodyType: scoped.bodyType,
+        current: () => mounted && latest.get(field) === ticket && scoped.read(index) === field,
+        apply: (row: RecordData) => scoped.write(index, row),
+      };
+    }
     const request = w.current();
     const isDraft = !!draft && index === (request?.form?.length || 0);
     const field = isDraft ? draft.read() : request?.form?.[index];

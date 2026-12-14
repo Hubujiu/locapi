@@ -19,6 +19,7 @@ const configHome = () => {
 export async function launchWorkbench(
   executable,
   helperDirectory = fileURLToPath(new URL("./pickers/", import.meta.url)),
+  { args = [], cwd } = {},
 ) {
   const data =
     process.env.LOCAL_API_DESKTOP_DATA ||
@@ -66,7 +67,7 @@ export async function launchWorkbench(
       LOCAL_API_NATIVE_SESSION: service.launchUrl,
       LOCAL_API_NATIVE_HOST: host.session,
     };
-    child = spawn(executable, [], { env, stdio: "inherit" });
+    child = spawn(executable, args, { cwd, env, stdio: "inherit" });
     await new Promise((resolve, reject) => {
       child.once("error", reject);
       child.once("exit", (code, signal) => {

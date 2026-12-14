@@ -1,5 +1,0 @@
-Started isolated MySQL on a random loopback port
-mysql real native import -> HTTP MCP+SDK -> SQL -> script -> HTTP -> persisted result -> revoke/restart PASS
-REAL_MCP_STDIO_NATIVE_MYSQL_GRANTS_HTTP_RESTART_PASS
-mysql real native import -> stdio owner file -> SQL -> script -> HTTP -> saved results PASS
-mysql explicit pinned SSH required, real forwarded SQL -> MCP SDK -> saved run PASS, forwarding attempts 3

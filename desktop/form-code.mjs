@@ -7,7 +7,6 @@ import {
   quicktype,
   quicktypeMultiFile,
 } from "quicktype-core";
-import * as referenceQuicktype from "quicktype-dart-legacy";
 import { nativeModelFormats } from "../src/shared/model-code-native-options.js";
 import {
   generateJavaScriptModel,
@@ -251,12 +250,16 @@ const targets = new Map(
 );
 // The existing compatibility dependency exposes the option names and choices
 // shown by the reference model dialog. Form conversion keeps the current renderer catalog.
-const schemaTargets = new Map(
-  referenceQuicktype.defaultTargetLanguages.map((target) => [
-    target.names[0],
-    target,
-  ]),
-);
+let referenceQuicktypePromise;
+let schemaTargetsCache;
+async function loadReferenceQuicktype() {
+  referenceQuicktypePromise ??= import("quicktype-dart-legacy");
+  const mod = await referenceQuicktypePromise;
+  schemaTargetsCache ??= new Map(
+    mod.defaultTargetLanguages.map((target) => [target.names[0], target]),
+  );
+  return { referenceQuicktype: mod, schemaTargets: schemaTargetsCache };
+}
 const targetOrder = [
   "cjson",
   "cs",
@@ -292,7 +295,7 @@ const titleCase = (value) =>
     .replace(/([a-z])([A-Z0-9])/g, "$1 $2")
     .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 
-function describeFormat(format, schemaMode = false) {
+function describeFormat(format, schemaMode = false, schemaTargets) {
   const target = (schemaMode ? schemaTargets : targets).get(format);
   const definitions = Object.values(target.getOptions()).map(
     ({ definition }) => definition,
@@ -434,8 +437,12 @@ const schemaFileGenerators = {
 
 export async function formCode(args) {
   const schemaMode = args.schemaMode === true;
+  const legacy = schemaMode ? await loadReferenceQuicktype() : null;
+  const schemaTargets = legacy?.schemaTargets;
   if (!args.format)
-    return targetOrder.map((format) => describeFormat(format, schemaMode));
+    return targetOrder.map((format) =>
+      describeFormat(format, schemaMode, schemaTargets),
+    );
   const { format, name, schema, samples, inferKeys, options = {} } = args;
   const target = targets.get(format);
   if (!target || typeof name !== "string" || !/^[A-Za-z_]\w{0,99}$/.test(name))
@@ -456,6 +463,7 @@ export async function formCode(args) {
   for (const { key, initial, choices, label } of describeFormat(
     format,
     schemaMode,
+    schemaTargets,
   ).options) {
     const value = options[key] ?? initial;
     if (
@@ -515,6 +523,7 @@ export async function formCode(args) {
     });
   }
   if (schemaMode && format === "cs") {
+    const { referenceQuicktype } = legacy;
     const inputs = new referenceQuicktype.InputData();
     await inputs.addSource(
       "schema",

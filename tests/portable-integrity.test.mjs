@@ -418,10 +418,10 @@ test("build validates before chmod/signing and manifest hashing; hidden upload r
   const read = (file) =>
     readFile(new URL(`../${file}`, import.meta.url), "utf8");
   const build = await read("scripts/build-desktop.mjs");
-  assert.match(
-    build,
-    /cp\("production\/node_modules",[\s\S]*?recursive: true,\s*verbatimSymlinks: true/,
-  );
+  assert.match(build, /await bundleDesktopBackend\(/);
+  const bundler = await read("scripts/bundle-desktop-backend.mjs");
+  assert.match(bundler, /verbatimSymlinks: true/);
+  assert.doesNotMatch(build, /cp\("production\/node_modules"/);
   assert(
     build.indexOf("await inspectPortableTree(layout.root)") <
       build.indexOf("await chmod("),

@@ -1,6 +1,0 @@
-database-integration	UNKNOWN STEP	2026-11-11T14:56:40.0067024Z REAL_TLS_POSTGRES_PASS
-database-integration	UNKNOWN STEP	2026-11-11T14:56:40.1581744Z REAL_TLS_MYSQL_PASS
-database-integration	UNKNOWN STEP	2026-11-11T14:56:40.2183335Z REAL_TLS_REDIS_PASS
-database-integration	UNKNOWN STEP	2026-11-11T14:56:40.2233483Z REAL_TLS_PRODUCT_READS_PASS
-database-integration	UNKNOWN STEP	2026-11-11T14:56:40.2372408Z ##[group]Run bash scripts/ci/database-real-tls.sh cleanup
-database-integration	UNKNOWN STEP	2026-11-11T14:56:40.2372988Z [36;1mbash scripts/ci/database-real-tls.sh cleanup[0m

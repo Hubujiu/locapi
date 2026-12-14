@@ -208,11 +208,12 @@ export function VisualSchema(p: {
     error.set("");
     focus(() => lastTrigger);
   }
+  let dismiss: () => void;
   function apply() {
     const schema = nextSchema();
     schemaRows(schema);
     p.apply(schema);
-    p.close();
+    dismiss();
   }
   async function runBodyTool(action: "generate" | "preview") {
     if (!p.bodyTools || busy()) return;
@@ -225,7 +226,7 @@ export function VisualSchema(p: {
       schemaRows(schema);
       if (action === "generate") {
         await p.bodyTools.generate(schema);
-        if (mounted) p.close();
+        if (mounted) dismiss();
       } else {
         const { w } = p.bodyTools;
         const output = await w.api(w.projectPath() + "/sample", "POST", { schema });
@@ -426,6 +427,7 @@ export function VisualSchema(p: {
       splitEditor
       focus={p.initialField ? () => first?.focus() : undefined}
       close={p.close}
+      bindDismiss={(close) => { dismiss = close; }}
       locked={busy()}
       action={p.bodyTools ? caption("保存并生成参数值") : "确定"}
       submit={p.bodyTools ? () => void runBodyTool("generate") : () => committed(apply)}
@@ -517,7 +519,7 @@ export function VisualSchema(p: {
                                 />
                                 <Choice
                                   id="schema-project-model"
-                                  label="项目数据模型"
+                                  customNames defaultLabel="选择模型" label="项目数据模型"
                                   value={
                                     filteredModels().some((model) => model.value === form()?.ref)
                                       ? form()!.ref
@@ -535,7 +537,6 @@ export function VisualSchema(p: {
                                   ]}
                                   change={(ref) => update({ ref })}
                                   disabled={!filteredModels().length}
-                                  popupMinWidth={220}
                                   valueTooltip={selectedModel()?.label}
                                   style={{
                                     flex: 1,

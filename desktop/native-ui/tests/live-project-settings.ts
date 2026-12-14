@@ -10,11 +10,12 @@ export async function exerciseProjectSettings(app: App, databaseFile: string) {
   await app.press("id:settings-nav-statuses");
   await app.press("id:new-interface-status");
   await app.type("id:interface-status-name", "已核对");
-  await app.press("id:interface-status-save");
+  await app.keyboard.press("Enter");
   const setDefault = "label:设为默认 · 已核对";
   await app.waitFor(setDefault);
   await app.press(setDefault);
   await app.waitUntil(() => !app.shows(setDefault));
+  await app.press("id:settings-nav-more");
   await app.press("id:settings-nav-env");
   await app.press("text:＋ 新建环境");
   await app.type("label:环境名称", "核对环境");

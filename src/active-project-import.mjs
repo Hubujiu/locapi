@@ -1,9 +1,13 @@
+import { stat } from "node:fs/promises";
+import path from "node:path";
 import { validateHeaderName, validateHeaderValue } from "node:http";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 let yamlMod;
 const loadYAML = () => (yamlMod ??= require("yaml"));
-import { syncMCPOpenAPI } from "./mcp-openapi-sync.mjs";
+let mcpOpenAPISyncMod;
+const loadMCPOpenAPISync = () =>
+  (mcpOpenAPISyncMod ??= import("./mcp-openapi-sync.mjs"));
 
 export function normalizeAutoImports(value = []) {
   if (!Array.isArray(value) || value.length > 10)
@@ -203,6 +207,36 @@ export class ActiveProjectImports {
     this.controller = null;
     this.closed = false;
     this.warning = "";
+    this.#diskStamp = "";
+  }
+  #diskStamp = "";
+  #canSkipUnchangedRead() {
+    return (
+      typeof this.store?.base === "function" &&
+      !Object.hasOwn(this.store, "get")
+    );
+  }
+  async #configStamp(projectId) {
+    if (!this.#canSkipUnchangedRead()) return null;
+    const base = this.store.base(projectId);
+    const dir = path.join(base, projectId);
+    const now = Date.now();
+    const probe = async (file) => {
+      try {
+        const info = await stat(file);
+        if (now - info.mtimeMs <= 50) return null;
+        return `${info.size}:${info.mtimeMs}:${info.ctimeMs}`;
+      } catch (e) {
+        return e.code === "ENOENT" ? "missing" : null;
+      }
+    };
+    const [meta, settings, legacy] = await Promise.all([
+      probe(path.join(dir, "project.json")),
+      probe(path.join(dir, "settings", "project.json")),
+      probe(path.join(base, projectId + ".json")),
+    ]);
+    if (meta === null || settings === null || legacy === null) return null;
+    return `${meta}|${settings}|${legacy}`;
   }
   async poll() {
     const projectId = this.active,
@@ -232,6 +266,7 @@ export class ActiveProjectImports {
   #reset(owner = null) {
     clearInterval(this.#timer);
     this.#timer = undefined;
+    this.#diskStamp = "";
     this.#owner = owner;
     this.epoch++;
     this.active = null;
@@ -259,7 +294,8 @@ export class ActiveProjectImports {
   #install(owner, sources, credentials) {
     this.credentials = credentials;
     this.active = owner.projectId;
-    // Active projects observe external config edits, including newly enabled sources.
+    this.#diskStamp = "";
+    // Active projects observe external config edits; unchanged polls skip full Store reads.
     this.#timer = setInterval(() => void this.poll(), 1000);
     this.#timer.unref();
     owner.phase = "active";
@@ -361,9 +397,32 @@ export class ActiveProjectImports {
     if (!this.active || this.running || this.closed) return;
     const projectId = this.active,
       epoch = this.epoch;
+    if (this.#diskStamp && this.#canSkipUnchangedRead()) {
+      const now = this.now();
+      let due = false;
+      for (const at of this.next.values()) {
+        if (at <= now) {
+          due = true;
+          break;
+        }
+      }
+      if (!due) {
+        const current = await this.#configStamp(projectId);
+        if (
+          this.active !== projectId ||
+          this.epoch !== epoch ||
+          this.running
+        )
+          return;
+        if (current && current === this.#diskStamp) return;
+      }
+    }
     const p = await this.#read(projectId);
     if (this.active !== projectId || this.epoch !== epoch || this.running)
       return;
+    const stamp = await this.#configStamp(projectId);
+    if (this.active === projectId && this.epoch === epoch && stamp)
+      this.#diskStamp = stamp;
     if (p.archived) {
       await this.deactivate(projectId);
       return;
@@ -457,6 +516,7 @@ export class ActiveProjectImports {
         signature(definitions(current).find((d) => d.id === sourceId)) !== key
       )
         throw Error("同步配置已变化，结果未写入");
+      const { syncMCPOpenAPI } = await loadMCPOpenAPISync();
       const imported = syncMCPOpenAPI(current, {
         document,
         folder: source.folder,

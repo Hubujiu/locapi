@@ -8,7 +8,7 @@ import {
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import { caption, colors, points } from "./controls";
-import { resolveCodeFontFamily } from "./typography";
+import { codeFontFamily } from "./typography";
 
 export function CodeEditor(p: EditorProps) {
   const controlled =
@@ -51,7 +51,7 @@ export function CodeEditor(p: EditorProps) {
       autoIndent={false}
       indentGuides={false}
       scrollBeyondLastLine={false}
-      fontFamily={resolveCodeFontFamily()}
+      fontFamily={codeFontFamily}
       {...p}
       styles={{
         selection: { backgroundColor: colors().blue + "36" },
@@ -133,6 +133,8 @@ export function CodePreview(p: {
 
 export function CodeField(p: {
   id?: string;
+  lineNumbers?: boolean;
+  selection?: (start: number, end: number) => void;
   label: string;
   value: string;
   language?: EditorProps["language"];
@@ -185,6 +187,13 @@ export function CodeField(p: {
   return (
     <CodeEditor
       ref={p.bind}
+      onSelectionChange={({ selections }) => {
+        const v = selections.at(-1);
+        if (!v || !p.selection) return;
+        const a = codeOffset(p.value, v.anchor),
+          b = codeOffset(p.value, v.head);
+        p.selection(Math.min(a, b), Math.max(a, b));
+      }}
       testID={p.id}
       accessibilityLabel={caption(p.label)}
       value={p.value}
@@ -197,7 +206,7 @@ export function CodeField(p: {
       focusable={!p.disabled}
       accessibilityState={{ disabled: p.disabled }}
       softWrap
-      lineNumbers={false}
+      lineNumbers={!!p.lineNumbers}
       folding={false}
       fontSize={points(13)}
       lineHeight={points(19)}
@@ -231,10 +240,15 @@ export function sourceCodeLanguage(value: string) {
 }
 
 export function codeOffset(value: string, point: EditorPosition) {
-  const lines = value.split("\n");
-  return lines
-    .slice(0, point.line)
-    .reduce((offset, line) => offset + line.length + 1, point.column);
+  let line = 0;
+  let index = 0;
+  while (line < point.line && index < value.length) {
+    const next = value.indexOf("\n", index);
+    if (next === -1) return value.length + point.column;
+    index = next + 1;
+    line++;
+  }
+  return index + point.column;
 }
 
 export function codeSelection(
@@ -244,8 +258,21 @@ export function codeSelection(
   end: number,
 ) {
   const point = (offset: number) => {
-    const lines = value.slice(0, offset).replace(/\r\n/g, "\n").split("\n");
-    return { line: lines.length - 1, column: lines.at(-1)!.length };
+    const limit = Math.min(Math.max(0, offset), value.length);
+    let line = 0;
+    let column = 0;
+    for (let i = 0; i < limit; i++) {
+      const ch = value.charCodeAt(i);
+      if (ch === 10) {
+        line++;
+        column = 0;
+      } else if (ch === 13 && i + 1 < limit && value.charCodeAt(i + 1) === 10) {
+        continue;
+      } else {
+        column++;
+      }
+    }
+    return { line, column };
   };
   editor.setSelections([{ anchor: point(start), head: point(end) }]);
 }

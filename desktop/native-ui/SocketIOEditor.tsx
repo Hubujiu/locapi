@@ -1,3 +1,4 @@
+import { createListFilters, ListFilters } from "./ListFilters";
 import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -7,7 +8,6 @@ import {
   Choice,
   Field,
   Label,
-  MenuChoice,
   StatusDot,
   caption,
   colors,
@@ -60,13 +60,18 @@ export function SocketIOEditor(p: {
     section = socket.panel;
   const session = () => s().session,
     events = (): RecordData[] => session()?.events || [];
-  const search = signal(""), direction = signal("all"), selectedMessage = signal("");
+  const search = signal(""), selectedMessage = signal("");
+  const filters = createListFilters([
+    {
+      key: "direction", label: "消息方向",
+      options: [["sent", "已发送"], ["received", "已接收"], ["ack", "Ack"]],
+      value: (event) => ackDirections.has(event.direction) ? "ack" : event.direction,
+    },
+    { key: "event", label: "事件名" },
+  ], events);
   const filteredEvents = computed(() => {
     const query = search().trim().toLowerCase();
-    const filter = direction();
-    return events().filter((event) => (
-      filter === "all" || (filter === "ack" ? ackDirections.has(event.direction) : event.direction === filter)
-    ) && (!query || [event.event, JSON.stringify(eventPayload(event))]
+    return events().filter((event) => filters.matches(event) && (!query || [event.event, JSON.stringify(eventPayload(event))]
       .join(" ").toLowerCase().includes(query)));
   });
   const selectedEvent = () => filteredEvents().find((entry) => entry.id === selectedMessage());
@@ -541,19 +546,7 @@ export function SocketIOEditor(p: {
                     change={search.set}
                     style={{ flexGrow: 1, minWidth: 120, maxWidth: 260 }}
                   />
-                  <MenuChoice
-                    id="socketio-event-direction"
-                    label={caption("消息方向")}
-                    value={direction()}
-                    change={direction.set}
-                    style={{ width: 108 }}
-                    options={[
-                      { value: "all", label: caption("全部消息") },
-                      { value: "sent", label: caption("已发送") },
-                      { value: "received", label: caption("已接收") },
-                      { value: "ack", label: "Ack" },
-                    ]}
-                  />
+                  <ListFilters id="socketio-event-direction" state={filters} count={filteredEvents().length} />
                   <Label size={11} tabular color={colors().muted} style={{ marginLeft: "auto" }}>
                     {filteredEvents().length} / {events().length}
                   </Label>
@@ -653,7 +646,7 @@ export function SocketIOEditor(p: {
                   onPress={() => act(controller.list)}
                 />
                 <Choice
-                  label="会话"
+                  customNames label="会话"
                   value={session()?.id || ""}
                   options={[
                     { value: "", label: "请选择" },
@@ -677,7 +670,7 @@ export function SocketIOEditor(p: {
               </View>
               <Label>收到的事件</Label>
               <Choice
-                label="收到的事件"
+                customNames label="收到的事件"
                 value={
                   incoming().some((e) => e.ackId === s().incomingAckId)
                     ? s().incomingAckId

@@ -1,8 +1,0 @@
-{
-  "changedBody": {
-    "domain-b-0023.jsonl.gz": 36,
-    "domain-c-052-final-domain-c-source-triage.jsonl.gz": 1
-  },
-  "changedSupplemental": 0,
-  "comparison": "isolated packaged pre-format and current lines"
-}

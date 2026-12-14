@@ -103,7 +103,7 @@ test("tab close and project switch dialogs place Cancel and Don't Save as neutra
   const discardStyle = app.viewStyle("id:confirm-dialog-action-close");
   const saveStyle = app.viewStyle("id:confirm-dialog-action-save");
   expect(discardStyle?.backgroundColor).toBe("#ffffffff");
-  expect(saveStyle?.backgroundColor).toBe("#3b5bdbff");
+  expect(saveStyle?.backgroundColor).toBe("#365da8ff");
 
   // Escape dismisses safely without losing the tab
   await app.keyboard.press("Escape");
@@ -125,7 +125,7 @@ test("tab close and project switch dialogs place Cancel and Don't Save as neutra
   expect(swCancel.x + swCancel.width).toBeLessThan(swDiscard.x);
   expect(swDiscard.x + swDiscard.width).toBeLessThan(swSave.x);
   expect(app.viewStyle("id:confirm-dialog-action-discard")?.backgroundColor).toBe("#ffffffff");
-  expect(app.viewStyle("id:confirm-dialog-action-save")?.backgroundColor).toBe("#3b5bdbff");
+  expect(app.viewStyle("id:confirm-dialog-action-save")?.backgroundColor).toBe("#365da8ff");
 
   await chooseConfirmAction(app, "cancel");
   expect(app.shows("id:confirm-dialog")).toBe(false);
@@ -145,8 +145,8 @@ test("confirm dialog adapts to dark theme cleanly", async () => {
   await app.press("text:默认项目");
   await app.press("text:第二个项目");
   await waitConfirmDialog(app);
-  expect(app.viewStyle("id:confirm-dialog-action-discard")?.backgroundColor).toBe("#141821ff");
-  expect(app.viewStyle("id:confirm-dialog-action-save")?.backgroundColor).toBe("#6380ffff");
+  expect(app.viewStyle("id:confirm-dialog-action-discard")?.backgroundColor).toBe("#191919ff");
+  expect(app.viewStyle("id:confirm-dialog-action-save")?.backgroundColor).toBe("#9cbaffff");
   await chooseConfirmAction(app, "cancel");
 });
 

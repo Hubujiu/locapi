@@ -1,3 +1,4 @@
+import { checkedProductVersion } from "../../src/shared/product-version.js";
 import { createProjectImportGuard } from "../../src/shared/project-import-guard.js";
 import { workspaceDocumentById } from "../../src/shared/workspace-document-model.js";
 import {
@@ -45,7 +46,7 @@ import {
   type DirectoryScopeDraft,
 } from "./directory-scopes";
 import type { readLocalGraphQLSchema } from "../../src/shared/graphql-schema-model.js";
-import { readWorkbenchSettings } from "../../src/shared/workbench-preference-model.js";
+import { defaultRequestBody, readWorkbenchSettings } from "../../src/shared/workbench-preference-model.js";
 import {
   captureAfterSendExample,
   captureOnceResponseExample,
@@ -115,7 +116,6 @@ export type Pane =
   | "interfaces"
   | "directory"
   | "recent"
-  | "protocols"
   | "plans"
   | "shares"
   | "docs"
@@ -273,8 +273,9 @@ export function createWorkspace(session: string, desktop?: any) {
   function publishMcp(data: RecordData) {
     ++mcpPoll;
     const { token, ...status } = data;
-    mcp.set(status);
-    mcpUnavailable.set(!isMCPActivityReceipt(data));
+    if (!sameProjectData(mcp(), status)) mcp.set(status);
+    const unavailable = !isMCPActivityReceipt(data);
+    if (mcpUnavailable() !== unavailable) mcpUnavailable.set(unavailable);
   }
   async function readMcpActivity() {
     if (appLifecycle() === "background" || mcpToggling()) {
@@ -343,6 +344,32 @@ export function createWorkspace(session: string, desktop?: any) {
     starting = signal(true),
     version = signal("");
   const preferences = signal<RecordData>({});
+  const updateStatus = signal<"idle" | "checking" | "current" | "unavailable" | "error" | "new">("idle");
+  const latestVersion = signal("");
+  async function checkUpdates(automatic = false) {
+    if (updateStatus() === "checking") return;
+    updateStatus.set("checking");
+    try {
+      const result = await api("/workbench/updates");
+      if (disposed) return;
+      if (result.version === null) {
+        updateStatus.set("unavailable");
+        return;
+      }
+      if (!checkedProductVersion(version()) || !checkedProductVersion(result.version))
+        throw Error("Invalid product version");
+      const current = version().split(".").map(Number);
+      const latest: number[] = result.version.split(".").map(Number);
+      const difference = latest.findIndex((v, i) => v !== current[i]);
+      latestVersion.set(result.version);
+      const newer = difference >= 0 && latest[difference] > current[difference];
+      updateStatus.set(newer ? "new" : "current");
+      if (automatic && newer && preferences()["notify-updates"] === "on")
+        say(caption("发现新版本") + " " + result.version);
+    } catch {
+      if (!disposed) updateStatus.set("error");
+    }
+  }
   const serviceInstance = signal("");
   const defaults = () =>
     readWorkbenchSettings({ getItem: (key: string) => preferences()[key] });
@@ -389,7 +416,7 @@ export function createWorkspace(session: string, desktop?: any) {
     waitRevision = signal(0);
   const scriptViews = new Map<
     string,
-    { scriptOpen?: boolean; advanced?: boolean; folded?: boolean }
+    { scriptOpen?: boolean; folded?: boolean }
   >();
   function waitInputChanged() {
     change++;
@@ -802,6 +829,10 @@ export function createWorkspace(session: string, desktop?: any) {
       request = current();
     if (!owner || !request) return;
     const next = { ...request, ...patch };
+    // Retire only an untouched default when leaving the raw body editor.
+    if (request.bodyType === "raw" && patch.bodyType && patch.bodyType !== "raw" && !patch.headers)
+      next.headers = (request.headers || []).filter((h: RecordData) =>
+        !h.defaultMedia || h.key !== "Content-Type" || h.value !== h.defaultMedia || !h.enabled);
     if (Array.isArray(patch.examples) && next.mockConfig && !Object.hasOwn(patch, "mockConfig") &&
         patch.examples.length !== (request.examples || []).length) {
       const refresh = (response: RecordData | undefined) => {
@@ -877,10 +908,11 @@ export function createWorkspace(session: string, desktop?: any) {
       dirty(),
     );
     const previous = item.body,
+      previousSource = item.bodyJsonc,
       wasInvalid = !!exampleDrafts.read(item);
     exampleDrafts.edit(draft, item, body);
     if (wasInvalid || exampleDrafts.read(item)) exampleInputChanged();
-    if (!row || item.body !== previous) {
+    if (!row || item.body !== previous || item.bodyJsonc !== previousSource) {
       edit({ examples: draft.examples });
       if (only) exampleDrafts.rememberSoleEdit(owner.id, item, change);
     }
@@ -943,6 +975,9 @@ export function createWorkspace(session: string, desktop?: any) {
     unsentSections.clear();
     responseEncodings.clear();
     designResponseViews.clear();
+    caseSessions.clear();
+    loadOptions.clear();
+    loadDrafts.clear();
     parameter.set("body");
     environment.set(
       data.environments?.find((e: RecordData) => e.id === lastEnv)?.id ||
@@ -997,6 +1032,7 @@ export function createWorkspace(session: string, desktop?: any) {
       }
       if (!disposed) {
         await choose(first.id);
+        if (preferences()["notify-updates"] === "on") void checkUpdates(true);
         void readMcpActivity();
       }
     } catch (error) {
@@ -1446,8 +1482,10 @@ export function createWorkspace(session: string, desktop?: any) {
     const prefs = defaults();
     if (protocol === "GraphQL") Object.assign(r, newGraphQLEditorRequest());
     else {
+      r.scriptDialect = "apipost8";
+      r.useApipostScriptURL = true;
       r.method = prefs.requestMethod;
-      r.bodyType = prefs.requestBody;
+      Object.assign(r, defaultRequestBody(prefs.requestBody));
       r.responses = defaultResponseExpectations();
       const maxHops = Number(preferences()["new-http-redirect"]);
       if (Number.isInteger(maxHops) && maxHops >= 1 && maxHops <= 5)
@@ -1501,7 +1539,8 @@ export function createWorkspace(session: string, desktop?: any) {
     batch(() => {
       if (asDraft) unlistedRequests.set([...unlistedRequests(), copy.id]);
       updateProject({ requests: [...owner.requests, copy] });
-      activate(copy.id);
+      if (defaults().activateClone) activate(copy.id);
+      else tabs.set([...tabs(), copy.id]);
     });
     say("已创建接口副本");
   }
@@ -2602,6 +2641,7 @@ export function createWorkspace(session: string, desktop?: any) {
     problem,
     starting,
     version,
+    updateStatus, latestVersion, checkUpdates,
     serviceInstance,
     preferences,
     defaults,

@@ -9,6 +9,7 @@ import {
   exportOpenAPI,
 } from "../src/core.mjs";
 import { runScript } from "../src/scripts.mjs";
+import { freezeServiceBinding } from "../src/environments.mjs";
 import { normalizeScriptURLMode } from "../src/shared/script-dialect-model.js";
 import {
   requestDocumentationHTML,
@@ -18,6 +19,54 @@ import {
   initializeQueryRuntime,
   validateQueryRuntime,
 } from "../src/script-url-runtime.mjs";
+
+test("new desktop HTTP scripts get the Apipost URL object without changing older definitions", async () => {
+  const project = { settings: {} };
+  const definition = {
+    url: "https://example.test/path",
+    scriptDialect: "apipost8",
+    useApipostScriptURL: true,
+  };
+  const request = normalizeRequest(definition);
+  assert.equal(freezeServiceBinding(project, request).scriptURLMode, undefined);
+  const beforeScript =
+    'apt.setVar("urlKind", typeof apt.request.url + ":" + typeof pm.request.url.query.add)';
+  const saved = normalizeRequest({ ...request, beforeScript });
+  const bound = freezeServiceBinding(project, saved);
+  assert.equal(bound.scriptURLMode, "sdk");
+  assert.equal(saved.scriptURLMode, undefined);
+  const result = await runScript(beforeScript, {
+    request: normalizeRequest(bound),
+  });
+  assert.equal(result.variables.urlKind, "object:function");
+  assert.equal(
+    freezeServiceBinding(project, {
+      ...saved,
+      useApipostScriptURL: undefined,
+    }).scriptURLMode,
+    undefined,
+  );
+  assert.equal(
+    freezeServiceBinding(project, {
+      ...saved,
+      before: [
+        { type: "wait", waitVersion: 1, milliseconds: 1, enabled: true },
+      ],
+    }).scriptURLMode,
+    undefined,
+  );
+  const shared = {
+    settings: { globalScripts: { afterScript: "console.log(1)" } },
+  };
+  assert.equal(freezeServiceBinding(shared, request).scriptURLMode, "sdk");
+  assert.equal(
+    freezeServiceBinding(shared, {
+      ...request,
+      inheritSharedScripts: false,
+    }).scriptURLMode,
+    undefined,
+  );
+});
 
 test("URL object mode is explicit and survives request/plan JSON snapshots without changing legacy defaults", async () => {
   assert.equal(normalizeScriptURLMode(), "string");

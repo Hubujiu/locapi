@@ -20,20 +20,27 @@ import {
 import { confirmDialogOpen } from "./ConfirmDialog";
 import { SettingRow, Toggle } from "./SettingRow";
 import { NetworkSettings } from "./NetworkSettings";
-import { RequestOptions } from "./RequestOptions";
+import { VersionSettings } from "./VersionSettings";
 import {
   motionPreference,
+  OriginSpringSurface,
   reduceAppMotion,
   SpringStage,
   SPRING_SNAPPY,
 } from "./Motion";
-import { GenieDialogSurface, createDialogGenie } from "./DialogGenie";
 import {
   preferences as extensionSettings,
   settingsKey,
 } from "../../src/shared/workbench-preference-model.js";
 import type { Workspace } from "./workspace";
 
+// Bundled for offline viewing in the native app. See LICENSE.
+const licenseParagraphs = [
+  "Copyright (c) 2026 Local API Workbench contributors",
+  "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:",
+  "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+  "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+];
 const tabs = [
   ["appearance", "外观", "appearance"],
   ["send", "发送设置", "send"],
@@ -42,23 +49,33 @@ const tabs = [
   ["after", "发送后设置", "after-send"],
   ["extension", "扩展设置", "extensions"],
   ["version", "版本信息", "info"],
+  ["license", "License 管理", "settings-license"],
 ] as const;
 const extensionEntries: [string, { label: string; options?: string[][] }][] =
   Object.entries(extensionSettings);
 export function Appearance(p: { w: Workspace; close: () => void }) {
   const w = p.w,
     tab = signal<string>("appearance"),
-    override = signal<string>(),
     sendFeedback = signal<{ message: string; error: boolean } | null>(null);
-  const requestKey = () => w.pane() === "apis" && w.current()
-    ? JSON.stringify([w.project()?.id, w.selected()])
-    : undefined;
-  let closeButton: any;
-  let timeoutInput: { focus(): void } | null = null;
-  const compact = () => windowSize().width < 620;
+  let resetNetwork: (() => void) | undefined;
   const pref = (key: string) => w.preferences()[key];
   const save = (key: string, value: string | null) =>
     w.act(() => w.prefer(key, value));
+  const redirectLimit = () => Number(pref("new-http-redirect") || pref("redirect-limit") || 5);
+  function stepRedirect(delta: number) {
+    const next = Math.min(5, Math.max(1, redirectLimit() + delta));
+    save(pref("new-http-redirect") ? "new-http-redirect" : "redirect-limit", String(next));
+  }
+  function toggleRedirect(enabled: boolean) {
+    const limit = String(redirectLimit());
+    w.act(async () => {
+      if (!enabled) await w.prefer("redirect-limit", limit);
+      await w.prefer("new-http-redirect", enabled ? limit : null);
+    });
+  }
+  let closeButton: any;
+
+  const compact = () => windowSize().width < 620;
   const timeout = signal(String(pref("new-http-request-timeout-ms") || 10000));
   function commitTimeout() {
     const value = timeout().trim(),
@@ -68,9 +85,9 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
         message: "请输入 100 至 60000 毫秒的整数",
         error: true,
       });
-      timeoutInput?.focus();
       return;
     }
+    if (String(ms) === String(pref("new-http-request-timeout-ms") || 10000)) return;
     sendFeedback.set(null);
     void w.act(async () => {
       await w.prefer(
@@ -91,7 +108,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
   }
   function toggleRow(label: string, key: string, on = "on", inverted = false) {
     return (
-      <SettingRow label={label}>
+      <SettingRow minHeight={60} label={label}>
         <Toggle
           label={label}
           checked={inverted ? pref(key) !== on : pref(key) === on}
@@ -100,6 +117,9 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
       </SettingRow>
     );
   }
+  const extensionWidths: Record<string, number> = {
+    requestBody: 180, folderClick: 154, cookieEncoding: 154,
+  };
   const selectStyle = (minWidth = 112) => ({
     minWidth: Math.min(minWidth, windowSize().width - (compact() ? 120 : 280)),
     borderWidth: 1,
@@ -108,7 +128,10 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
   });
   async function reset() {
     const id = tab();
+    if (id === "proxy" || id === "certificate") return resetNetwork?.();
+    if (id === "version") return w.prefer("notify-updates", null);
     if (id === "appearance") {
+      await w.prefer("workbench-language", null);
       if (w.theme() !== "light") await w.setTheme("light");
       await w.prefer("appearance-font-scale", null);
       await w.prefer(motionPreference, null);
@@ -119,6 +142,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
       keys = [
         "new-http-request-timeout-ms",
         "new-http-redirect",
+        "redirect-limit",
         "send-recognize-mock",
         "send-jsonify",
       ];
@@ -144,57 +168,39 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
   const dialogHeight = () => Math.min(600, windowSize().height - 24);
   const dialogLeft = () => Math.max(12, (windowSize().width - 880) / 2);
   const dialogTop = () => Math.max(12, (windowSize().height - 600) / 2);
-  const genie = createDialogGenie({
-    frame: () => ({
-      left: dialogLeft(),
-      top: dialogTop(),
-      width: dialogWidth(),
-      height: dialogHeight(),
-    }),
-  });
   const close = () => {
-    if (!confirmDialogOpen()) genie.dismiss(p.close);
+    if (!confirmDialogOpen()) p.close();
   };
   return (
     <Dialog
       testID="appearance-dialog"
       accessibilityLabel={caption("全局应用设置")}
-      animation={reduceAppMotion() || genie.active() ? "none" : "fade"}
-      closeOnBackdropPress={!genie.active()}
-      closeOnEscape={!genie.active()}
-      onCancel={() => {
-        if (genie.active()) close();
-      }}
-      onOpen={() => {
-        if (!genie.closing()) closeButton?.focus();
-      }}
+      animation={reduceAppMotion() ? "none" : "fade"}
+      closeOnBackdropPress
+      closeOnEscape
+      onOpen={() => closeButton?.focus()}
       onOpenChange={(e) => {
         if (!e.open && !confirmDialogOpen()) close();
       }}
-      backdropStyle={{
-        ...dialogBackdrop(),
-        ...(genie.active() ? { opacity: genie.backdropOpacity } : undefined),
-      }}
+      backdropStyle={dialogBackdrop()}
       style={{
         position: "absolute",
         left: dialogLeft(),
         top: dialogTop(),
         width: dialogWidth(),
         height: dialogHeight(),
-        ...(!genie.active() ? dialogSurfaceStyle() : {}),
+        ...dialogSurfaceStyle(),
       }}
     >
-      <GenieDialogSurface
-        genie={genie}
+      <OriginSpringSurface
         testID="appearance-frame"
-        fallbackOrigin="top right"
-        fallbackScale={0.92}
-        fallbackOffsetY={-10}
+        origin="top right"
+        fromScale={0.94}
+        offsetY={-8}
         style={{
           flex: 1,
           minHeight: 0,
           flexDirection: compact() ? "column" : "row",
-          ...(genie.active() ? dialogSurfaceStyle() : {}),
         }}
       >
         <If
@@ -211,10 +217,10 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
               }}
             >
               <Label bold size={18} style={{ marginLeft: 24, marginBottom: 6 }}>
-                {caption("全局设置")}
+                {caption("设置")}
               </Label>
               <Scroll scrollbar={false} style={{ flex: 1 }}>
-                <View style={{ gap: 2 }}>
+                <View style={{ gap: 8 }}>
                   <Each of={tabs} key={(t) => t[0]}>
                     {(t) => (
                       <Button
@@ -229,14 +235,8 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                   </Each>
                 </View>
               </Scroll>
-              <If when={!["version", "proxy", "certificate"].includes(tab())}>
-                {() => (
-                  <Button
-                    label={caption("恢复默认" + selected()[1])}
-                    onPress={() => w.act(reset)}
-                  />
-                )}
-              </If>
+              <Button disabled={tab() === "license"} label={caption("恢复默认设置")} icon="settings-back"
+                color={colors().secondary} onPress={() => w.act(reset)} />
             </View>
           }
         >
@@ -254,7 +254,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
               }}
             >
               <Label bold size={15} style={{ flex: 1, minWidth: 0 }}>
-                {caption("全局设置")}
+                {caption("设置")}
               </Label>
               <Choice
                 id="settings-category"
@@ -369,7 +369,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                     </Each>
                   </RadioGroup>
                 </View>
-                <SettingRow label="字体缩放">
+                <SettingRow minHeight={60} label="字体缩放">
                   <View style={{ ...row, gap: 4 }}>
                     <Button
                       label="−"
@@ -398,7 +398,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                     />
                   </View>
                 </SettingRow>
-                <SettingRow label="语言">
+                <SettingRow minHeight={60} label="语言">
                   <Choice
                     label={caption("语言")}
                     value={locale()}
@@ -410,7 +410,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                     style={selectStyle()}
                   />
                 </SettingRow>
-                <SettingRow label="动画效果">
+                <SettingRow minHeight={60} label="动画效果">
                   <Choice
                     id="settings-motion"
                     label="动画效果"
@@ -450,54 +450,33 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
               </View>
             )}
           </If>
-          <If when={tab() === "send" && requestKey() && override() === requestKey()}>
-            {() => (
-              <View testID="request-options-in-settings" style={{ gap: 12 }}>
-                <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
-                  <Button id="request-options-back" label={caption("返回发送设置")} icon="chevron-left"
-                    onPress={() => override.set(undefined)} />
-                  <Label bold style={{ flex: 1, minWidth: 0 }}>{w.current()?.name}</Label>
-                  <Button id="request-options-save" label={caption("保存接口")} outline disabled={w.saving()}
-                    onPress={() => w.act(w.save)} />
-                </View>
-                <RequestOptions w={w} />
-              </View>
-            )}
-          </If>
-          <If when={tab() === "send" && (!requestKey() || override() !== requestKey())}>
+          <If when={tab() === "send"}>
             {() => (
               <View>
-                <If when={requestKey()}>
-                  {() => <SettingRow label="当前接口">
-                    <Button id="request-options-open" label={caption("请求选项")} outline
-                      onPress={() => override.set(requestKey())} />
-                  </SettingRow>}
-                </If>
-                <SettingRow label="新建 HTTP 接口的默认超时">
-                  <View style={{ ...row, gap: 5 }}>
+                <SettingRow minHeight={60} label="默认请求超时时间">
+                  <View style={{ ...row, borderWidth: 1, borderColor: colors().edge,
+                    borderRadius: cornerRadius, overflow: "hidden" }}>
                     <Field
                       id="settings-timeout"
-                      label={caption("新建 HTTP 接口的默认超时")}
+                      label={caption("默认请求超时时间")}
                       value={timeout()}
                       change={(value) => {
                         timeout.set(value);
-                        if (!sendFeedback()?.error) sendFeedback.set(null);
+                        sendFeedback.set(null);
                       }}
-                      bind={(input) => (timeoutInput = input)}
+                      blur={commitTimeout}
                       submit={commitTimeout}
                       style={{
-                        width: 78,
+                        width: 72, borderWidth: 0,
                         backgroundColor: sendFeedback()?.error
                           ? colors().redSoft
                           : colors().bg,
                       }}
                     />
-                    <Label>ms</Label>
-                    <Button
-                      outline
-                      label={caption("应用")}
-                      onPress={commitTimeout}
-                    />
+                    <View style={{ paddingHorizontal: 11, height: 32, justifyContent: "center",
+                      borderLeftWidth: 1, borderColor: colors().edge, backgroundColor: colors().panel }}>
+                      <Label color={colors().secondary}>ms</Label>
+                    </View>
                   </View>
                 </SettingRow>
                 <If when={sendFeedback()}>
@@ -512,29 +491,32 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                     </Label>
                   )}
                 </If>
-                <SettingRow label="请求自动重定向（同源）">
+                <SettingRow minHeight={60} label="请求自动重定向">
                   <Toggle
-                    label="请求自动重定向（同源）"
+                    label="请求自动重定向"
                     checked={!!pref("new-http-redirect")}
-                    change={(on) => save("new-http-redirect", on ? "3" : null)}
+                    change={toggleRedirect}
                   />
                 </SettingRow>
-                <If when={pref("new-http-redirect")}>
-                  {() => (
-                    <SettingRow label="最大自动重定向次数">
-                      <Choice
-                        label={caption("最大自动重定向次数")}
-                        value={pref("new-http-redirect")}
-                        options={["1", "2", "3", "4", "5"].map((value) => ({
-                          value,
-                          label: value,
-                        }))}
-                        style={selectStyle()}
-                        change={(v) => save("new-http-redirect", v)}
-                      />
-                    </SettingRow>
-                  )}
-                </If>
+                <SettingRow minHeight={60} label="最大自动重定向次数">
+                  <View style={{ ...row, borderWidth: 1, borderColor: colors().edge, borderRadius: cornerRadius }}>
+                    <Label id="settings-redirect-limit" style={{ width: 62, paddingLeft: 10 }}>{String(redirectLimit())}</Label>
+                    <View style={{ borderLeftWidth: 1, borderColor: colors().edge }}>
+                      <Each of={[1, -1]}>
+                        {(delta) => (
+                          <Button title={caption(delta() > 0 ? "增加重定向次数" : "减少重定向次数")}
+                            disabled={delta() > 0 ? redirectLimit() >= 5 : redirectLimit() <= 1}
+                            style={{ height: 16, minHeight: 16, width: 24, paddingHorizontal: 0, paddingVertical: 0 }}
+                            onPress={() => stepRedirect(delta())}>
+                            <View style={{ transform: [{ rotate: delta() > 0 ? "180deg" : "0deg" }] }}>
+                              <Glyph name="chevron-down" size={10} color={colors().secondary} />
+                            </View>
+                          </Button>
+                        )}
+                      </Each>
+                    </View>
+                  </View>
+                </SettingRow>
                 {toggleRow(
                   "自动识别请求参数的 Mock 变量",
                   "send-recognize-mock",
@@ -548,7 +530,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
           <If when={tab() === "after"}>
             {() => (
               <View>
-                <SettingRow label="将响应保存为示例">
+                <SettingRow minHeight={60} label="将响应保存为示例">
                   <Choice
                     label={caption("将响应保存为示例")}
                     value={pref("after-send-example") || "off"}
@@ -583,7 +565,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
               <View>
                 <Each of={extensionEntries} key={([id]) => id}>
                   {(entry) => (
-                    <SettingRow label={entry()[1].label}>
+                    <SettingRow minHeight={60} label={entry()[1].label}>
                       <If
                         when={entry()[1].options}
                         else={
@@ -610,27 +592,22 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                                 ? httpMethodColor
                                 : undefined
                             }
-                            style={selectStyle()}
+                            style={selectStyle(points(extensionWidths[entry()[0]] || 90))}
                           />
                         )}
                       </If>
                     </SettingRow>
                   )}
                 </Each>
-                <SettingRow label="桌面端关闭按钮">
+                <SettingRow minHeight={60} label="客户端点击关闭按钮后">
                   <Choice
-                    label={caption("桌面端关闭按钮")}
+                    label={caption("客户端点击关闭按钮后")}
                     value={pref("desktop-close-mode") || "tray"}
                     options={[
                       { value: "tray", label: caption("最小化到托盘") },
-                      { value: "quit", label: caption("退出应用") },
+                      { value: "quit", label: caption("退出") },
                     ]}
-                    change={(v) =>
-                      w.act(async () => {
-                        await w.prefer("desktop-close-mode", v);
-                        await w.prefer("desktop-close-remember", "true");
-                      })
-                    }
+                    change={(v) => save("desktop-close-mode", v)}
                     style={selectStyle()}
                   />
                 </SettingRow>
@@ -638,39 +615,26 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
             )}
           </If>
           <If when={["proxy", "certificate"].includes(tab())}>
-            {() => <NetworkSettings w={w} page={tab()} />}
+            {() => <NetworkSettings w={w} page={tab()} height={dialogHeight() - (compact() ? 146 : 92)} bindReset={(reset) => { resetNetwork = reset; }} />}
           </If>
-          <If when={tab() === "version"}>
+          <If when={tab() === "license"}>
             {() => (
-              <View
-                style={{ gap: 9, alignItems: "flex-start", paddingTop: 24 }}
-              >
-                <Glyph
-                  name="brand-locapi"
-                  variant="solid-tint"
-                  color={colors().blue}
-                  size={36}
-                />
-                <Label bold size={16}>
-                  {caption("Locapi 单机版")}
-                </Label>
-                <Label color={colors().muted}>
-                  {caption("版本信息")} · {w.version() || "—"}
-                </Label>
+              <View style={{ gap: 14 }}>
+                <Label bold>MIT License</Label>
+                <Each of={licenseParagraphs}>
+                  {(paragraph) => <Label wrap color={colors().secondary}>{paragraph()}</Label>}
+                </Each>
               </View>
             )}
           </If>
-          <If
-            when={
-              compact() && !["version", "proxy", "certificate"].includes(tab())
-            }
-          >
+          <If when={tab() === "version"}>
+            {() => <VersionSettings w={w} height={dialogHeight() - (compact() ? 158 : 96)} />}
+          </If>
+          <If when={compact()}>
             {() => (
-              <Button
-                label={caption("恢复默认" + selected()[1])}
+              <Button disabled={tab() === "license"} label={caption("恢复默认设置")} icon="settings-back"
                 style={{ alignSelf: "flex-start", marginTop: 14 }}
-                onPress={() => w.act(reset)}
-              />
+                onPress={() => w.act(reset)} />
             )}
           </If>
           </SpringStage>
@@ -682,10 +646,10 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
           bind={(v) => {
             closeButton = v;
           }}
-          style={{ position: "absolute", top: 9, right: 9, width: 30 }}
+          style={{ position: "absolute", top: 13, right: 12, width: 30 }}
           onPress={close}
         />
-      </GenieDialogSurface>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

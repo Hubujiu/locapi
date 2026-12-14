@@ -62,6 +62,7 @@ test("Database SSH UI exposes combined password + private key option and submits
 
   await app.waitFor("id:page-settings");
   await app.press("id:page-settings");
+  await app.press("id:settings-nav-more");
   await app.waitFor("text:数据库连接");
   await app.press("text:数据库连接");
   await app.waitFor("label:数据库类型");

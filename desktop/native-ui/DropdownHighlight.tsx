@@ -13,7 +13,7 @@ import {
 } from "nsh";
 import { reduceAppMotion, SPRING_SNAPPY } from "./Motion";
 
-export const dropdownRowGap = 3;
+export const dropdownRowGap = 4;
 
 const highlightOpacity = (visible: boolean) => ({
   opacity: visible ? 1 : 0,

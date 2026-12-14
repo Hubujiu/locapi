@@ -3,6 +3,14 @@ import test from "node:test";
 import { lintUIForms } from "../scripts/lint-ui-forms.mjs";
 
 const mockFile = "desktop/native-ui/MockExpectation.tsx";
+test("field extraction requires the interactive table for blank and populated rows", () => {
+  const file = "desktop/native-ui/RawBodyDescriptions.tsx";
+  const source = "import { ParameterDraftTable } from './RequestForm'; const fields = <ParameterDraftTable />;";
+  assert.deepEqual(lintUIForms(file, source), []);
+  assert.match(lintUIForms(file, source + "const blank = <EmptyParameterRow />;").join("\n"), /已退役/);
+  assert.match(lintUIForms(file, "const fields = <View />;").join("\n"), /ParameterDraftTable/);
+});
+
 const shared = `
   import { MockHeaderForm as Header } from './RequestForm';
   import { ExpectationSettingsForm } from './ExpectationSettingsForm';

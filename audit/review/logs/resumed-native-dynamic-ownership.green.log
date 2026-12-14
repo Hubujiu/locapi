@@ -1,4 +1,0 @@
-✓ bundled tests\workbench-fixture.tsx (2426664 B in 309.0 ms)
-✓ tests\workbench.test.tsx › editing a dynamic draft discards an earlier preview receipt (200) (567ms)
-✓ tests\workbench.test.tsx › editing a dynamic draft discards an earlier preview receipt (400) (78ms)
-✓ 2 tests: 2 passed, 0 failed (728ms)

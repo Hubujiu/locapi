@@ -9,6 +9,13 @@ const schemaTable = "./ResponseSchemaTable";
 const editorColumns = "./EditorColumns";
 const httpRequestParts = "./HTTPRequestParts";
 const contracts = {
+  "ProjectParameters.tsx": [["ScopedRequestForm", requestForm]],
+  "DirectoryParameters.tsx": [["ScopedRequestForm", requestForm]],
+  "PlanHTTPFields.tsx": [["ScopedRequestForm", requestForm]],
+  "RawBodyDescriptions.tsx": [["ParameterDraftTable", requestForm]],
+  "PublicParameterTable.tsx": [],
+  "FormBulkEditor.tsx": [],
+  "RequestExamples.tsx": [["RawBodyDescriptions", "./RawBodyDescriptions"]],
   "DesignParameters.tsx": [
     ["RequestForm", requestForm, ["headers", "query", "path"]],
     ["RequestSchema", "./RequestSchema"],
@@ -25,7 +32,10 @@ const contracts = {
     ["FormCodeDialog", "./FormCodeDialog"],
   ],
   "FormCodeDialog.tsx": [["EditorColumns", editorColumns]],
-  "RawRequestBody.tsx": [["RawHelper", "./RawHelper"]],
+  "RawRequestBody.tsx": [
+    ["RawHelper", "./RawHelper"],
+    ["RawBodyDescriptions", "./RawBodyDescriptions"],
+  ],
   "HTTPRequestParts.tsx": [
     ["RequestForm", requestForm, ["headers", "query", "path"]],
   ],
@@ -55,6 +65,10 @@ const contracts = {
   "MockWorkspace.tsx": [],
 };
 const forbidden = new Set([
+  "EmptyParameterPreview",
+  "EmptyParameterRow",
+  "FormBulkPreview",
+  "ScopedParameterGrid",
   "DesignPairs",
   "DebugPairs",
   "DesignPathParameters",

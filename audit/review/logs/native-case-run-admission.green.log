@@ -1,3 +1,0 @@
-✓ tests\case-run-admission.test.ts › duplicate single-case clicks during a pending draft save send once (0ms)
-✓ tests\case-run-admission.test.ts › single-case dispatch rechecks the shared gate after preflight (0ms)
-✓ 2 tests: 2 passed, 0 failed (25ms)

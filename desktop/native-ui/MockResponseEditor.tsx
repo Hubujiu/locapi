@@ -166,7 +166,7 @@ export function MockResponseEditor(p: {
           locked={previewBusy()}
           action={caption("确定")}
           close={p.close}
-          submit={() => guard(submit)}
+          submit={(dismiss) => guard(() => { submit(); dismiss(); })}
         >
           <View testID="mock-response-editor" style={{ gap: 10 }}>
             <Label bold>

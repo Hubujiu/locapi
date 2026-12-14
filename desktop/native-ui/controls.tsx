@@ -1,10 +1,10 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
   context,
   effect,
   colorScheme,
   Image,
+  OffscreenCanvas,
   keymap,
   platform,
   setSnapToWindowMargin,
@@ -14,23 +14,17 @@ import {
   View,
   windowSize,
   type JSX,
+  type InputHostProps,
   type PressEvent,
   type TextProps,
   type ViewProps,
   type ViewStyle,
 } from "nsh";
-import { colors, dialogRadius } from "./theme";
+import { colors, cornerRadius, dialogRadius } from "./theme";
 import { easeOut, pressSpring, reduceAppMotion, toggleSpring } from "./Motion";
-import {
-  recordGenieFocusAnchor,
-  recordGenieTrigger,
-  refreshGenieTrigger,
-} from "./DialogGenie";
 import {
   codeFontFamily,
   codeFontFeatures,
-  resolveCodeFontFamily,
-  resolveUiFontFamily,
   safeLineHeight,
   uiFontFamily,
   uiFontSmoothing,
@@ -38,8 +32,6 @@ import {
 export {
   codeFontFamily,
   codeFontFeatures,
-  resolveCodeFontFamily,
-  resolveUiFontFamily,
   safeLineHeight,
   uiFontFamily,
   uiFontSmoothing,
@@ -86,15 +78,13 @@ export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
 
 export function configureGlobalChrome() {
   setSnapToWindowMargin(8);
-  effect(() => {
-    setTheme({
-      cssVars: {
-        theme: {
-          "font-sans": resolveUiFontFamily(),
-          "font-mono": resolveCodeFontFamily(),
-        },
+  setTheme({
+    cssVars: {
+      theme: {
+        "font-sans": uiFontFamily,
+        "font-mono": codeFontFamily,
       },
-    });
+    },
   });
   effect(() => {
     const isDark = colorScheme() === "dark";
@@ -114,8 +104,8 @@ export function configureGlobalChrome() {
           top: 0,
           bottom: 0,
           right: 0,
-          width: 10,
-          padding: 2,
+          width: 12,
+          padding: 4,
         },
         thumbStyle: {
           width: "100%",
@@ -129,8 +119,8 @@ export function configureGlobalChrome() {
           left: 0,
           right: 0,
           bottom: 0,
-          height: 10,
-          padding: 2,
+          height: 12,
+          padding: 4,
         },
         thumbStyle: {
           height: "100%",
@@ -142,6 +132,7 @@ export function configureGlobalChrome() {
   });
 }
 const assets = new Map<string, string>();
+const MAX_GLYPH_ASSETS = 512;
 function parseHexColor(value: string): [number, number, number] | null {
   const raw = value.trim();
   if (!raw.startsWith("#")) return null;
@@ -171,8 +162,13 @@ function mixHex(fg: string, bg: string, weight: number): string {
   return `#${ch(0)}${ch(1)}${ch(2)}`;
 }
 export type GlyphVariant = "outline" | "fill" | "solid-tint" | "line-duo";
+export const compactIcons = context(false);
+const iconSlot = (size: number | undefined, compact: boolean) =>
+  Math.max(compact ? 16 : 24, size ?? 0);
+
 export function Glyph(p: {
   name: string;
+  exactSize?: boolean;
   size?: number;
   color?: string;
   variant?: GlyphVariant;
@@ -201,19 +197,22 @@ export function Glyph(p: {
           .replace(/__KUBAI_LIGHT__/g, mixHex(tone, surface, lightWeight));
       }
       src = "data:image/svg+xml;base64," + btoa(svg);
+      if (assets.size >= MAX_GLYPH_ASSETS) {
+        const oldest = assets.keys().next().value;
+        if (oldest !== undefined) assets.delete(oldest);
+      }
       assets.set(key, src);
     }
     return src;
   };
+  const compact = compactIcons();
+  const minimum = compact ? 14 : 18;
+  const body = () => p.exactSize && p.size ? p.size : Math.max(minimum, p.size ?? minimum);
+  const slot = () => p.exactSize ? body() : iconSlot(p.size, compact);
   return (
-    <Image
-      src={source()}
-      style={{
-        width: p.size || 16,
-        height: p.size || 16,
-        flexShrink: 0,
-      }}
-    />
+    <View style={{ width: slot(), height: slot(), flexShrink: 0, alignItems: "center", justifyContent: "center" }}>
+      <Image src={source()} style={{ width: body(), height: body() }} />
+    </View>
   );
 }
 export function TileGlyph(p: {
@@ -229,7 +228,7 @@ export function TileGlyph(p: {
       style={{
         width: tile(),
         height: tile(),
-        borderRadius: 7,
+        borderRadius: cornerRadius,
         alignItems: "center",
         justifyContent: "center",
         // A tenth of the colour reads as pastel on a light surface and all but vanishes on a dark one.
@@ -244,17 +243,15 @@ const dropdownEasing = easeOut;
 const dropdownDuration = 180;
 const dropdownPopupRadius = cornerRadius + 5;
 const dropdownItemRadius = cornerRadius + 1;
-const choiceSelectedBg = () =>
-  colors().bg === "#ffffff"
-    ? "rgba(59,91,219,0.085)"
-    : "rgba(99,128,255,0.16)";
+const choiceSelectedBg = () => colors().soft;
 
 export function DragHandle(p: {
   size?: "sm" | "md";
   color?: string;
 }) {
-  const dot = p.size === "md" ? 3 : 2.5;
-  const gap = p.size === "md" ? 2.5 : 2;
+  const compact = compactIcons();
+  const dot = compact ? 2 : p.size === "md" ? 3 : 2.5;
+  const gap = compact ? 3 : 4;
   const dotStyle = () => ({
     width: dot,
     height: dot,
@@ -309,7 +306,7 @@ export function DropdownArrow(p: {
   );
 }
 
-export const dropdownGap = 6;
+export const dropdownGap = 8;
 const dropdownTransform = (
   placement: NonNullable<MenuProps["placement"]> = "bottom",
   travel = 0,
@@ -398,8 +395,8 @@ export function TooltipBubble(p: {
     <Tooltip
       delay={p.delay}
       style={{
-        paddingHorizontal: p.wrap ? 9 : 10,
-        paddingVertical: p.wrap ? 7 : 5,
+        paddingHorizontal: 12,
+        paddingVertical: p.wrap ? 8 : 4,
         maxWidth: p.maxWidth,
         borderRadius: cornerRadius,
         backgroundColor: colors().text,
@@ -411,7 +408,7 @@ export function TooltipBubble(p: {
       startingStyle={reduceAppMotion() ? undefined : { opacity: 0, transform: [{ scale: 0.9 }] }}
       endingStyle={reduceAppMotion() ? undefined : { opacity: 0, transform: [{ scale: 0.94 }] }}
     >
-      <Label size={12} wrap={p.wrap} color={colors().bg}>
+      <Label size={14} wrap={p.wrap} color={colors().bg}>
         {p.text}
       </Label>
     </Tooltip>
@@ -446,6 +443,7 @@ export function DialogHeader(p: {
   closeStyle?: ViewStyle;
   height?: number;
   titleSize?: number;
+  titleWeight?: "500" | "600";
   paddingHorizontal?: number;
   paddingLeft?: number;
   paddingRight?: number;
@@ -465,7 +463,7 @@ export function DialogHeader(p: {
         paddingHorizontal:
           p.paddingLeft !== undefined || p.paddingRight !== undefined
             ? undefined
-            : (p.paddingHorizontal ?? 18),
+            : (p.paddingHorizontal ?? 24),
         paddingLeft: p.paddingLeft,
         paddingRight: p.paddingRight,
         justifyContent: "space-between",
@@ -477,7 +475,13 @@ export function DialogHeader(p: {
     >
       <View style={{ ...row, gap: 8, flex: 1, minWidth: 0 }}>
         {p.leading}
-        <Label size={p.titleSize ?? 16} bold style={{ flexShrink: 1 }}>
+        <Label
+          size={p.titleSize ?? 18}
+          style={{
+            flexShrink: 1,
+            fontWeight: p.titleWeight ?? "600",
+          }}
+        >
           {p.title}
         </Label>
       </View>
@@ -515,7 +519,7 @@ export function Check(p: {
   const layout = (): ViewStyle => {
     switch (p.layout) {
       case "row": return { minWidth: 24 };
-      case "detail": return { gap: 8, paddingHorizontal: 6 };
+      case "detail": return { gap: 8, paddingHorizontal: 8 };
       case "cell":
         return {
           justifyContent: p.children ? "flex-start" : "center",
@@ -546,12 +550,12 @@ export function Check(p: {
       onChange={(event) => p.onChange(event.checked)}
       style={{
         ...row,
-        gap: 6,
+        gap: 8,
         minHeight: 28,
         borderRadius: cornerRadius,
         cursor: p.disabled ? "default" : "pointer",
         opacity: p.disabled ? 0.56 : 1,
-        ...(hoverable() ? { paddingHorizontal: 5 } : undefined),
+        ...(hoverable() ? { paddingHorizontal: 4 } : undefined),
         ...layout(),
         ...p.style,
       }}
@@ -593,7 +597,8 @@ export function Check(p: {
             {() => (
               <Glyph
                 name="check"
-                size={Math.max(9, boxSize() - 4)}
+                exactSize
+                size={Math.max(1, boxSize() - 2)}
                 color={colors().onPrimary}
               />
             )}
@@ -628,7 +633,7 @@ export function Toggle(p: {
   const trackW = () => (p.compact ? 28 : 34);
   const trackH = () => (p.compact ? 16 : 20);
   const thumb = () => (p.compact ? 12 : 16);
-  const travel = () => trackW() - thumb() - 4;
+  const travel = () => trackW() - thumb() - 8;
   return (
     <Switch
       testID={p.id}
@@ -653,7 +658,7 @@ export function Toggle(p: {
         height: trackH(),
         borderRadius: trackH() / 2,
         justifyContent: "center",
-        paddingHorizontal: 2,
+        paddingHorizontal: 4,
         alignItems: "flex-start",
         backgroundColor: p.checked
           ? p.activeColor || colors().blue
@@ -666,7 +671,6 @@ export function Toggle(p: {
         height: thumb(),
         borderRadius: thumb() / 2,
         backgroundColor: "#ffffff",
-        boxShadow: "0 1px 2px rgba(15,23,42,0.22)",
         transform: [{ translateX: p.checked ? travel() : 0 }],
         transitionProperty: reduceAppMotion() ? "none" : "transform",
         transitionTimingFunction: toggleSpring,
@@ -700,15 +704,11 @@ function useDropdownMenu(p: {
   const placement = signal<NonNullable<MenuProps["placement"]>>(p.placement || "bottom"),
     localOpen = signal(Boolean(p.defaultOpen)),
     skipExit = signal(false);
-  let popupAnchor: { x: number; y: number } | null = null;
   const controlled = () => p.open !== undefined && p.open !== null;
   const open = () => (controlled() ? p.open : localOpen());
-  const keepTrigger = () => {
-    refreshGenieTrigger(popupAnchor);
-  };
+  const keepTrigger = () => {};
   const markSelected = () => {
     skipExit.set(true);
-    keepTrigger();
   };
   effect(() => {
     if (open()) skipExit.set(false);
@@ -727,16 +727,10 @@ function useDropdownMenu(p: {
     },
     onPosition: (e: any) => {
       placement.set(e.placement);
-      if (e?.bounds) {
-        popupAnchor = {
-          x: e.bounds.origin.x + e.bounds.size.width / 2,
-          y: e.bounds.origin.y + Math.min(24, e.bounds.size.height / 2),
-        };
-      }
       p.onPosition?.(e);
     },
     popupStyle: (extra: MenuProps["popupStyle"]) => [
-      { padding: 5 },
+      { padding: 4 },
       extra,
       dropdownSurface(),
       dropdownSurfaceMotion(),
@@ -754,16 +748,6 @@ export function DropdownMenu(p: MenuProps) {
       offset={Math.max(dropdownGap, p.offset ?? 0)}
       onOpenChange={m.onOpenChange}
       onPosition={m.onPosition}
-      onMouseUp={(e) => {
-        if (e?.pagePosition)
-          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
-        p.onMouseUp?.(e);
-      }}
-      onContextMenu={(e) => {
-        if (e?.pagePosition)
-          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
-        p.onContextMenu?.(e);
-      }}
       popupStyle={m.popupStyle(p.popupStyle)}
       popupStartingStyle={dropdownStartingStyle(m.placement())}
       popupEndingStyle={m.skipExit() ? undefined : dropdownEndingStyle(m.placement())}
@@ -786,16 +770,6 @@ export function DropdownContextMenu(p: ContextMenuProps) {
       offset={Math.max(4, p.offset ?? 0)}
       onOpenChange={m.onOpenChange}
       onPosition={m.onPosition}
-      onMouseUp={(e) => {
-        if (e?.pagePosition)
-          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
-        p.onMouseUp?.(e);
-      }}
-      onContextMenu={(e) => {
-        if (e?.pagePosition)
-          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
-        p.onContextMenu?.(e);
-      }}
       popupStyle={m.popupStyle(p.popupStyle)}
       popupStartingStyle={dropdownStartingStyle(m.placement())}
       popupEndingStyle={m.skipExit() ? undefined : dropdownEndingStyle(m.placement())}
@@ -820,16 +794,6 @@ export function DropdownPopover(
       onPosition={(e) => {
         placement.set(e.placement);
         p.onPosition?.(e);
-      }}
-      onMouseUp={(e) => {
-        if (e?.pagePosition)
-          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
-        p.onMouseUp?.(e);
-      }}
-      onContextMenu={(e) => {
-        if (e?.pagePosition)
-          recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
-        p.onContextMenu?.(e);
       }}
       popupStyle={[
         p.popupStyle,
@@ -877,7 +841,8 @@ export function DualGlyph(p: {
   color?: string;
   selectedColor?: string;
 }) {
-  const size = () => p.size || 16;
+  const compact = compactIcons();
+  const size = () => iconSlot(p.size, compact);
   const dual = () => !p.name.startsWith("markdown/") && hasFillVariant(p.name);
   const layer = (visible: boolean, hiddenScale: number): ViewStyle => ({
     opacity: visible ? 1 : 0,
@@ -891,7 +856,7 @@ export function DualGlyph(p: {
       else={
         <Glyph
           name={p.name}
-          size={size()}
+          size={p.size}
           color={p.selected ? p.selectedColor || p.color : p.color}
         />
       }
@@ -905,7 +870,7 @@ export function DualGlyph(p: {
             <Glyph
               name={p.name}
               variant="outline"
-              size={size()}
+              size={p.size}
               color={p.color}
             />
           </View>
@@ -920,7 +885,7 @@ export function DualGlyph(p: {
             <Glyph
               name={p.name}
               variant="fill"
-              size={size()}
+              size={p.size}
               color={p.selectedColor || p.color || colors().blue}
             />
           </View>
@@ -941,13 +906,13 @@ export function Label(p: {
   onTextLayout?: TextProps["onTextLayout"];
   style?: any;
 }) {
-  const fontSize = () => points(p.style?.fontSize || p.size || 13);
+  const fontSize = () => points(p.style?.fontSize || p.size || 14);
   return (
     <Text
       testID={p.id}
       onTextLayout={p.onTextLayout}
       style={{
-        fontFamily: p.mono ? resolveCodeFontFamily() : resolveUiFontFamily(),
+        fontFamily: p.mono ? codeFontFamily : uiFontFamily,
         fontSmoothing: uiFontSmoothing,
         ...(p.mono ? { fontFeatureSettings: codeFontFeatures } : undefined),
         fontWeight: p.bold ? "700" : "400",
@@ -990,6 +955,8 @@ export function Button(p: {
   onPress?: (event: PressEvent) => void;
   revealOnKeyboardFocus?: boolean;
   pointerHighlight?: boolean;
+  hoverColor?: string;
+  onHoverChange?: (hovered: boolean) => void;
   onFocusChange?: (focused: boolean) => void;
   onKey?: (key: string) => void;
   keys?: readonly string[];
@@ -1005,7 +972,30 @@ export function Button(p: {
   onLayout?: ViewProps["onLayout"];
   desktop?: ViewProps["desktop"];
 }) {
+  const hintDismissed = signal(false);
+  const hasInk = "hoverColor" in p || "icon" in p || "label" in p;
+  const hovered = hasInk ? signal(false) : undefined;
+  const hoverColor = () => {
+    if (p.hoverColor) return p.hoverColor;
+    // Keep surface feedback for filled actions, rows and custom content.
+    if (!hasInk || p.primary || p.danger || p.gradient || p.outline || p.listItem ||
+        p.children || p.hoverStyle || p.pointerHighlight === false || p.color ||
+        p.labelStyle?.color || (p.style?.backgroundColor && p.style.backgroundColor !== "transparent"))
+      return undefined;
+    return colors().link;
+  };
+  const hoverInk = () => !p.disabled && hovered?.() ? hoverColor() : undefined;
+  const enter = () => {
+    hintDismissed.set(false);
+    hovered?.set(true);
+    p.onHoverChange?.(true);
+  };
+  const leave = () => {
+    hovered?.set(false);
+    p.onHoverChange?.(false);
+  };
   const ink = () =>
+    hoverInk() ||
     p.color ||
     (p.primary || p.danger
       ? p.danger ? colors().onDanger : colors().onPrimary
@@ -1016,7 +1006,6 @@ export function Button(p: {
     p.tooltip === false
       ? undefined
       : p.tooltip || p.description || (p.icon ? p.title : undefined);
-  const hintDismissed = signal(false);
   const pointerHighlight = () => !p.current && p.pointerHighlight !== false;
   const iconOnly = () => Boolean(p.icon && !p.label && !p.children);
   const resolvedHitSlop = () => p.hitSlop ?? (iconOnly() ? 4 : undefined);
@@ -1030,14 +1019,11 @@ export function Button(p: {
     "tabStop" in p ||
     "description" in p ||
     Boolean(p.onPress && p.onPress.length > 0);
-  const raised = () => Boolean(
-    !p.disabled && (p.gradient || ((p.primary || p.danger) && p.style?.backgroundColor === undefined)),
-  );
   const baseStyle = (): ViewStyle => ({
     ...row,
-    height: 30,
-    paddingHorizontal: 8,
-    gap: 5,
+    height: 32,
+    paddingHorizontal: iconOnly() ? 4 : 8,
+    gap: 4,
     borderRadius: p.primary || p.outline || p.danger ? cornerRadius + 2 : cornerRadius,
     justifyContent: "center",
     flexShrink: 0,
@@ -1054,14 +1040,6 @@ export function Button(p: {
         : p.selected
           ? colors().soft
           : "transparent",
-    backgroundImage: raised()
-      ? p.danger ? "linear-gradient(165deg,rgba(255,255,255,0.12),rgba(255,255,255,0))" : colors().primarySurface
-      : undefined,
-    boxShadow: raised()
-      ? p.danger
-        ? colors().redShadow
-        : colors().primaryShadow
-      : undefined,
     opacity: p.disabled ? 0.48 : 1,
     transitionProperty: reduceAppMotion()
       ? "none"
@@ -1071,16 +1049,19 @@ export function Button(p: {
     cursor: p.disabled ? "default" : "pointer",
     ...p.style,
   });
-  const hover = (): ViewStyle => ({
-    backgroundColor: !pointerHighlight()
-      ? "transparent"
-      : p.danger
-        ? colors().redHover
-        : p.primary
-          ? colors().blueHover
-          : colors().hover,
-    ...p.hoverStyle,
-  });
+  const hover = (): ViewStyle => {
+    if (hoverColor()) return p.hoverStyle ?? {};
+    return {
+      backgroundColor: !pointerHighlight()
+        ? "transparent"
+        : p.danger
+          ? colors().redHover
+          : p.primary
+            ? colors().blueHover
+            : colors().hover,
+      ...p.hoverStyle,
+    };
+  };
   const active = (): ViewStyle => ({
     backgroundColor: !pointerHighlight()
       ? "transparent"
@@ -1135,7 +1116,7 @@ export function Button(p: {
                   p.selected || p.pressed || p.current || p.expanded,
                 )}
                 color={
-                  p.color || (p.primary ? colors().onPrimary : colors().secondary)
+                  hoverInk() || p.color || (p.primary ? colors().onPrimary : colors().secondary)
                 }
                 selectedColor={ink()}
                 size={p.size}
@@ -1147,9 +1128,9 @@ export function Button(p: {
       <If when={p.label}>
         {() => (
           <Label
-            size={p.size || 13}
+            size={p.size || 14}
             color={ink()}
-            style={{ flexShrink: 1, minWidth: 0, fontWeight: p.primary || p.danger ? "600" : "400", ...p.labelStyle }}
+            style={{ flexShrink: 1, minWidth: 0, fontWeight: p.primary || p.danger ? "500" : "400", ...p.labelStyle }}
           >
             {p.label}
           </Label>
@@ -1158,23 +1139,10 @@ export function Button(p: {
       {p.children}
     </>
   );
-  let buttonNode: any;
-  const rememberFocusedBounds = () => {
-    void buttonNode?.measure?.()?.then((m: any) => {
-      if (!m) return;
-      recordGenieFocusAnchor(
-        m.pagePosition.x + m.bounds.size.width / 2,
-        m.pagePosition.y + m.bounds.size.height / 2,
-      );
-    });
-  };
   if (!needsHostView) {
     return (
       <BaseButton
-        ref={(v) => {
-          buttonNode = v;
-          p.bind?.(v);
-        }}
+        ref={(v) => p.bind?.(v)}
         onLayout={p.onLayout}
         testID={p.id}
         accessibilityLabel={p.title || p.label}
@@ -1186,21 +1154,16 @@ export function Button(p: {
         hasPopup={p.hasPopup}
         hitSlop={resolvedHitSlop()}
         disabled={p.disabled}
-        onPressDown={rememberFocusedBounds}
-        onMouseUp={(e) => {
-          if (e?.pagePosition)
-            recordGenieTrigger(e.pagePosition.x, e.pagePosition.y);
-        }}
         onPress={
           p.onPress
             ? () => {
                 hintDismissed.set(true);
-                rememberFocusedBounds();
                 (p.onPress as () => void)();
               }
             : undefined
         }
-        onMouseEnter={() => hintDismissed.set(false)}
+        onMouseEnter={enter}
+        onMouseLeave={hovered || p.onHoverChange ? leave : undefined}
         style={baseStyle()}
         hoverStyle={hover()}
         activeStyle={active()}
@@ -1212,10 +1175,7 @@ export function Button(p: {
   }
   return (
     <View
-      ref={(v) => {
-        buttonNode = v;
-        p.bind?.(v);
-      }}
+      ref={(v) => p.bind?.(v)}
       onLayout={p.onLayout}
       testID={p.id}
       desktop={p.desktop}
@@ -1248,16 +1208,13 @@ export function Button(p: {
         p.onPress &&
         ((event) => {
           hintDismissed.set(true);
-          if (event?.pagePosition) {
-            recordGenieTrigger(event.pagePosition.x, event.pagePosition.y);
-          }
           p.onPress?.(event);
         })
       }
-      onMouseEnter={() => hintDismissed.set(false)}
+      onMouseEnter={enter}
+      onMouseLeave={hovered || p.onHoverChange ? leave : undefined}
       onFocus={() => {
         hintDismissed.set(false);
-        rememberFocusedBounds();
         p.onFocusChange?.(true);
       }}
       onBlur={p.onFocusChange ? () => p.onFocusChange!(false) : undefined}
@@ -1296,6 +1253,8 @@ export function Field(p: {
   inline?: boolean;
   mono?: boolean;
   selection?: (start: number, end: number) => void;
+  onCaretMove?: InputHostProps["onCaretMove"];
+  onContentSizeChange?: InputHostProps["onContentSizeChange"];
   press?: () => void;
   focus?: () => void;
   blur?: () => void;
@@ -1367,6 +1326,8 @@ export function Field(p: {
       }}
       testID={p.id}
       onSubmit={p.submit}
+      onCaretMove={p.onCaretMove}
+      onContentSizeChange={p.onContentSizeChange}
       onSelectionChange={
         p.selection ? (e) => p.selection!(e.start, e.end) : undefined
       }
@@ -1381,7 +1342,7 @@ export function Field(p: {
       autoCapitalize="none"
       autoCorrect={false}
       style={{
-        fontFamily: p.mono ? resolveCodeFontFamily() : resolveUiFontFamily(),
+        fontFamily: p.mono ? codeFontFamily : uiFontFamily,
         fontSmoothing: uiFontSmoothing,
         ...(p.mono ? { fontFeatureSettings: codeFontFeatures } : undefined),
         height: 32,
@@ -1398,7 +1359,7 @@ export function Field(p: {
         color: colors().text,
         backgroundColor: p.inline ? "transparent" : colors().bg,
         ...p.style,
-        fontSize: points(p.style?.fontSize || 13),
+        fontSize: points(p.style?.fontSize || 14),
       }}
       hoverStyle={p.cell ? tableInputHover() : p.disabled || p.inline ? undefined : { borderColor: colors().mark }}
       focusStyle={
@@ -1419,12 +1380,15 @@ type ChoiceProps = {
   options: { value: string; label: string; disabled?: boolean; help?: string }[];
   change: (v: string) => void;
   style?: any;
+  labelStyle?: ViewStyle;
   color?: string;
   valueColor?: (value: string) => string;
   disabled?: boolean;
   leading?: JSX.Element;
   fontSize?: number;
-  popupMinWidth?: number;
+  // Custom names use the empty-value option or an explicit default label.
+  customNames?: boolean;
+  defaultLabel?: string;
   popupAlign?: "start" | "end";
   valueTooltip?: string;
   displayValue?: string;
@@ -1432,6 +1396,45 @@ type ChoiceProps = {
   cell?: boolean;
   bind?: (v: any) => void;
 };
+let choiceMeasure: ReturnType<OffscreenCanvas["getContext"]> | undefined;
+const choiceWidths = new Map<string, number>();
+function choicePopupWidth(p: ChoiceProps, triggerWidth: number) {
+  const fontSize = points(14);
+  const maxWidth = Math.max(1, windowSize().width - 24);
+  const fit = (width: number) => Math.min(maxWidth, Math.max(triggerWidth, width));
+  const defaultLabel = p.customNames
+    ? p.defaultLabel ?? p.options.find((item) => item.value === "")?.label
+    : undefined;
+  const entries = p.customNames
+    ? (defaultLabel ? [{ label: defaultLabel }] : [])
+    : p.options;
+  if (!entries.length) return fit(160);
+  if (choiceMeasure === undefined) {
+    try {
+      choiceMeasure = new OffscreenCanvas(1, 1).getContext("2d");
+    } catch {
+      choiceMeasure = null;
+    }
+  }
+  if (choiceMeasure) choiceMeasure.font = "500 " + fontSize + "px " + uiFontFamily;
+  let longest = 0;
+  for (const { label } of entries) {
+    const key = fontSize + ":" + label;
+    let width = choiceWidths.get(key);
+    if (width === undefined) {
+      width = choiceMeasure?.measureText(label).width || Array.from(label).reduce(
+        (sum, char) => sum + (/^[ -~]$/.test(char) ? 0.62 : 1) * fontSize, 0,
+      );
+      if (choiceWidths.size >= 512) choiceWidths.clear();
+      choiceWidths.set(key, width);
+    }
+    longest = Math.max(longest, width);
+  }
+  // Border and popup padding (10), row padding (12), check and gap (20).
+  const help = p.options.some((item) => item.help) ? 20 : 0;
+  return fit(Math.ceil(longest) + 42 + help + 2);
+}
+
 function ChoiceOptionLabel(p: {
   title: string;
   color: string;
@@ -1442,15 +1445,7 @@ function ChoiceOptionLabel(p: {
   const hovered = signal(false);
   const overflow = () => Math.max(0, textWidth() - viewportWidth());
   const scrolled = () => hovered() && overflow() > 0;
-  const fade = () => Math.min(12, viewportWidth() / 3);
   const duration = () => Math.max(160, overflow() * 22);
-  const mask = () => {
-    if (!overflow()) return undefined;
-    const left = scrolled() ? "transparent" : "black";
-    const right = scrolled() ? "black" : "transparent";
-    return `linear-gradient(90deg, ${left}, black ${fade()}px, black ${viewportWidth() - fade()}px, ${right})`;
-  };
-
   return (
     <View
       onLayout={(e) => viewportWidth.set(e.bounds.size.width)}
@@ -1459,10 +1454,6 @@ function ChoiceOptionLabel(p: {
         flex: 1,
         minWidth: 0,
         overflow: "hidden",
-        maskImage: mask(),
-        transitionProperty: reduceAppMotion() ? "none" : "mask-image",
-        transitionDuration: duration(),
-        transitionTimingFunction: "linear",
       }}
     >
       {/* The native Select owns the option's hover state. */}
@@ -1476,7 +1467,7 @@ function ChoiceOptionLabel(p: {
         style={{
           width: "max-content",
           flexShrink: 0,
-          fontWeight: p.selected ? "600" : "400",
+          fontWeight: p.selected ? "500" : "400",
           transform: [{ translateX: scrolled() ? -overflow() : 0 }],
           transitionProperty: reduceAppMotion() ? "none" : "transform",
           transitionDuration: duration(),
@@ -1496,23 +1487,16 @@ function ChoiceOptionLabel(p: {
 export function Choice(p: ChoiceProps) {
   const open = signal(false);
   const skipExit = signal(false);
-  const width = signal<number>();
-  const itemHeight = () => points(17) + 13;
+  const itemHeight = () => safeLineHeight(points(14)) + 6;
   const highlight = createSelectHighlight(itemHeight);
   const selected = () =>
     p.displayValue ?? (p.options.find((x) => x.value === p.value)?.label || p.value);
   const bordered = () => Boolean(p.bordered || p.style?.borderWidth);
-  const popupWidth = () =>
-    p.popupMinWidth
-      ? Math.min(
-          Math.max(120, windowSize().width - 24),
-          Math.max(p.popupMinWidth, width() || 0),
-        )
-      : width();
+  const triggerWidth = signal(0);
+  const popupWidth = () => choicePopupWidth(p, triggerWidth());
   return (
     <Select
       ref={p.bind}
-      onLayout={(e) => width.set(e.bounds.size.width)}
       testID={p.id}
       disabled={p.disabled}
       cover={false}
@@ -1564,8 +1548,8 @@ export function Choice(p: ChoiceProps) {
       }}
       popupStyle={{
         width: popupWidth(),
-        maxHeight: Math.min(268, windowSize().height * 0.54),
-        padding: 6,
+        maxHeight: Math.min(itemHeight() * 12 + 10, windowSize().height * 0.54),
+        padding: 4,
         transformOrigin: "top center",
         ...dropdownSurface(),
         ...dropdownSurfaceMotion(),
@@ -1596,8 +1580,8 @@ export function Choice(p: ChoiceProps) {
               ...row,
               width: "100%",
               height: itemHeight(),
-              paddingHorizontal: 10,
-              gap: 8,
+              paddingHorizontal: 6,
+              gap: 4,
               borderRadius: dropdownItemRadius,
               justifyContent: "space-between",
               overflow: "hidden",
@@ -1635,25 +1619,28 @@ export function Choice(p: ChoiceProps) {
               color={itemInk()}
               selected={isSelected()}
             />
-            <View style={{ ...row, gap: 6, flexShrink: 0 }}>
-              <If when={p.options[item.index]?.help}>
-                {() => <Glyph name="info" size={13} color={colors().muted} />}
-              </If>
-              <If when={isSelected()}>
-                {() => (
-                  <Glyph
-                    name="check"
-                    size={12}
-                    color={p.valueColor?.(p.value) ?? colors().blue}
-                  />
-                )}
-              </If>
-            </View>
+            <compactIcons.Provider value={true}>
+              <View style={{ ...row, gap: 4, flexShrink: 0 }}>
+                <If when={p.options[item.index]?.help}>
+                  {() => <Glyph name="info" size={13} color={colors().muted} />}
+                </If>
+                <If when={isSelected()}>
+                  {() => (
+                    <Glyph
+                      name="check"
+                      size={12}
+                      color={p.valueColor?.(p.value) ?? colors().blue}
+                    />
+                  )}
+                </If>
+              </View>
+            </compactIcons.Provider>
           </View>
         );
       }}
       trigger={
         <View
+          onLayout={(e) => triggerWidth.set(e.bounds.size.width)}
           accessibilityState={{ expanded: open(), hasPopup: true }}
           focusVisibleStyle={{
             outlineWidth: 2,
@@ -1670,7 +1657,7 @@ export function Choice(p: ChoiceProps) {
             justifyContent: "space-between",
             width: "100%",
             height: "100%",
-            gap: 6,
+            gap: p.style?.gap ?? 8,
             paddingHorizontal: p.style?.paddingHorizontal ?? 8,
             borderWidth: p.bordered ? 1 : p.style?.borderWidth,
             borderColor:
@@ -1685,7 +1672,7 @@ export function Choice(p: ChoiceProps) {
           {p.leading}
           <Label
             size={p.fontSize}
-            style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, fontWeight: p.valueColor ? "600" : "400" }}
+            style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, fontWeight: p.valueColor ? "500" : "400", ...p.labelStyle }}
             color={p.valueColor?.(p.value) ?? p.color ?? colors().secondary}
           >
             {selected()}
@@ -1702,13 +1689,13 @@ export function Choice(p: ChoiceProps) {
 }
 export function MenuChoice(
   p: ChoiceProps & {
+    emptyContent?: JSX.Element;
     onFocusChange?: (focused: boolean) => void;
     fontSize?: number;
     triggerStyle?: ViewStyle;
   },
 ) {
-  const open = signal(false),
-    width = signal<number>();
+  const open = signal(false);
   const entries = new Map<string, any>();
   let trigger: any;
   effect(() => {
@@ -1720,13 +1707,8 @@ export function MenuChoice(
   });
   const ink = () => p.valueColor?.(p.value) ?? p.color ?? colors().secondary;
   const bordered = () => Boolean(p.bordered || p.style?.borderWidth || p.triggerStyle?.borderWidth);
-  const popupWidth = () =>
-    p.popupMinWidth
-      ? Math.min(
-          Math.max(120, windowSize().width - 24),
-          Math.max(p.popupMinWidth, width() || 0),
-        )
-      : width();
+  const triggerWidth = signal(0);
+  const popupWidth = () => choicePopupWidth(p, triggerWidth());
   return (
     <DropdownMenu
       align={p.popupAlign ?? "start"}
@@ -1740,6 +1722,7 @@ export function MenuChoice(
       trigger={
         <View
           testID={p.id}
+          onLayout={(e) => triggerWidth.set(e.bounds.size.width)}
           role="button"
           focusable={!p.disabled}
           disabled={p.disabled}
@@ -1747,7 +1730,6 @@ export function MenuChoice(
             trigger = v;
             p.bind?.(v);
           }}
-          onLayout={(e) => width.set(e.bounds.size.width)}
           accessibilityLabel={p.label}
           accessibilityState={{ expanded: open(), hasPopup: true }}
           captureKeys={["ArrowDown", "ArrowUp"]}
@@ -1764,7 +1746,7 @@ export function MenuChoice(
             ...row,
             height: 30,
             paddingHorizontal: 8,
-            gap: 6,
+            gap: 8,
             borderRadius: p.cell ? 0 : cornerRadius + 2,
             cursor: p.disabled ? "default" : "pointer",
             transitionProperty: reduceAppMotion()
@@ -1803,10 +1785,10 @@ export function MenuChoice(
         >
           <Label
             style={{ flex: 1, minWidth: 0 }}
-            size={p.fontSize || 13}
+            size={p.fontSize || 14}
             color={ink()}
           >
-            {p.options.find((item) => item.value === p.value)?.label || p.value}
+            {p.displayValue ?? (p.options.find((item) => item.value === p.value)?.label || p.value)}
           </Label>
           <DropdownArrow open={open()} size={11} color={p.valueColor?.(p.value) ?? colors().muted} />
         </View>
@@ -1814,10 +1796,11 @@ export function MenuChoice(
       popupStyle={{
         width: popupWidth(),
         maxHeight: Math.min(268, windowSize().height * 0.54),
-        padding: 5,
+        padding: 4,
       }}
     >
-      <View style={{ gap: dropdownRowGap }}>
+      <View style={{ gap: 3 }}>
+        <If when={!p.options.length}>{() => p.emptyContent}</If>
         <Each of={p.options} key={(option) => option.value}>
           {(option) => {
             const key = option().value;
@@ -1840,17 +1823,17 @@ export function MenuChoice(
                 }}
                 style={{
                   ...row,
-                  minHeight: 30,
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  gap: 8,
+                  minHeight: safeLineHeight(points(14)) + 2,
+                  paddingHorizontal: 6,
+                  paddingVertical: 1,
+                  gap: 4,
                   backgroundColor: isSelected() ? choiceSelectedBg() : "transparent",
                   opacity: option().disabled ? 0.45 : 1,
                 }}
               >
                 <Label
                   wrap
-                  size={13}
+                  size={14}
                   color={
                     p.valueColor?.(key) ??
                     (isSelected() ? colors().blue : colors().text)
@@ -1858,18 +1841,20 @@ export function MenuChoice(
                   style={{
                     flex: 1,
                     minWidth: 0,
-                    fontWeight: isSelected() ? "600" : "400",
+                    fontWeight: isSelected() ? "500" : "400",
                   }}
                 >
                   {option().label}
                 </Label>
                 <If when={isSelected()}>
                   {() => (
-                    <Glyph
-                      name="check"
-                      size={12}
-                      color={p.valueColor?.(key) ?? colors().blue}
-                    />
+                    <compactIcons.Provider value={true}>
+                      <Glyph
+                        name="check"
+                        size={12}
+                        color={p.valueColor?.(key) ?? colors().blue}
+                      />
+                    </compactIcons.Provider>
                   )}
                 </If>
               </DropdownItem>

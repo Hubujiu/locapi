@@ -13,6 +13,7 @@ import type { RecordData, Workspace } from "./workspace";
 type Props = {
   w: Workspace;
   sidebarWidth: number;
+  unsaved: () => boolean;
   saveDirectory: () => Promise<void>;
   directoryControls: DirectoryResourceControls;
   protocolBusy?: () => boolean;
@@ -91,7 +92,7 @@ export function Resources(p: Props) {
               }
             >
               {() => (
-                <DictionaryWorkspace w={w} sidebarWidth={p.sidebarWidth} />
+                <DictionaryWorkspace w={w} sidebarWidth={p.sidebarWidth} unsaved={p.unsaved} />
               )}
             </If>
           )}

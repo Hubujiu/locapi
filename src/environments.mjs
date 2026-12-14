@@ -9,6 +9,10 @@ import {
   variableName as checkedKey,
 } from "./shared/variable-definitions.js";
 import { applySharedScripts } from "./shared-scripts.mjs";
+import {
+  canUseHTTPPreWait,
+  containsHTTPPreWaitMarker,
+} from "./shared/http-pre-wait-contract.js";
 import { applySharedAuth } from "./shared-auth.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";
 import { resolveNativeInheritance } from "./native-inheritance.mjs";
@@ -70,7 +74,7 @@ export function freezeServiceBinding(
     allowFrozen: allowNativeSnapshot,
     includeSharedScripts,
   });
-  return {
+  const bound = {
     ...applySharedAuth(
       project,
       applyGlobalParameters(
@@ -84,6 +88,22 @@ export function freezeServiceBinding(
     serviceId: effectiveServiceId(project, request),
     serviceSnapshot: true,
   };
+  // Resolve the new editor default only for script execution. Stored definitions
+  // without scripts must keep their normal URL serialization and export path.
+  if (
+    bound.useApipostScriptURL === true &&
+    bound.scriptDialect === "apipost8" &&
+    bound.scriptURLMode === undefined &&
+    (bound.beforeScript ||
+      bound.afterScript ||
+      bound.sharedBeforeScripts?.length ||
+      bound.sharedAfterScripts?.length) &&
+    canUseHTTPPreWait(bound) &&
+    !containsHTTPPreWaitMarker(bound.before)
+  ) {
+    bound.scriptURLMode = "sdk";
+  }
+  return bound;
 }
 export function resolveServiceRequest(project, request, environmentId) {
   const serviceId = effectiveServiceId(project, request);

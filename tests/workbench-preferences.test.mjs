@@ -51,9 +51,11 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
     settings.setItem("after-send-open-response", "on");
     settings.removeItem("after-send-open-response");
     settings.setItem("new-http-redirect", "100");
+    settings.setItem("redirect-limit", "4");
+    settings.setItem("notify-updates", "on");
     settings.setItem(
       "local-api-workbench-defaults",
-      JSON.stringify({ requestMethod: "GET", extra: "fixture" }),
+      JSON.stringify({ requestMethod: "GET", activateClone: true, requestBody: "xml", extra: "fixture" }),
     );
     assert.equal(settings.getItem("theme"), "dark");
     await disk.close();
@@ -66,6 +68,11 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
     assert.equal(restored.read()["api-sidebar-width"], "336");
     assert.equal(restored.read()["after-send-open-response"], undefined);
     assert.equal(restored.read()["new-http-redirect"], undefined);
+    assert.equal(restored.read()["redirect-limit"], "4");
+    assert.equal(restored.read()["notify-updates"], "on");
+    const defaults = JSON.parse(restored.read()["local-api-workbench-defaults"]);
+    assert.equal(defaults.activateClone, true);
+    assert.equal(defaults.requestBody, "xml");
     assert.equal(
       JSON.parse(restored.read()["local-api-workbench-defaults"]).requestMethod,
       "GET",

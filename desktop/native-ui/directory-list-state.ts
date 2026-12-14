@@ -6,26 +6,14 @@ import {
 } from "../../src/shared/directory-list-model.js";
 import type { DirectoryFilter } from "./DirectoryListMenus";
 
-export function createDirectoryListState() {
+export function createTableState(initialColumns: string[][]) {
   const search = signal(""),
     size = signal(10),
     page = signal(1);
   const sort = signal<{ key: string; direction: number } | null>(null);
-  const columns = signal(directoryColumns);
+  const columns = signal(initialColumns);
   const hidden = signal(new Set<string>()),
     selected = signal(new Set<string>());
-  const filters = signal<DirectoryFilter[]>([]);
-  const activePanel = signal("description"),
-    parameter = signal("headers"),
-    descriptionMode = signal<"source" | "both" | "preview">("both"),
-    descriptionExpanded = signal(false),
-    descriptionLinked = signal(true);
-  const descriptionPosition = {
-    source: 0,
-    preview: 0,
-    selection: { start: 0, end: 0 },
-  };
-  let sequence = 0;
   function chooseRows(keys: string[], on: boolean) {
     const next = new Set(selected());
     for (const key of keys) {
@@ -50,6 +38,37 @@ export function createDirectoryListState() {
     next.splice(to, 0, next.splice(from, 1)[0]);
     columns.set(next);
   }
+  return { search, size, page, sort, columns, hidden, selected, chooseRows, showColumn, moveColumn };
+}
+
+export function createDirectoryListState() {
+  const table = createTableState(directoryColumns);
+  const activePanel = signal("description"),
+    parameter = signal("headers"),
+    descriptionMode = signal<"source" | "both" | "preview">("both"),
+    descriptionExpanded = signal(false),
+    descriptionLinked = signal(true);
+  const descriptionPosition = {
+    source: 0,
+    preview: 0,
+    selection: { start: 0, end: 0 },
+  };
+  return {
+    ...table,
+    ...createFilterState(directoryFilterFields, () => table.page.set(1)),
+    activePanel,
+    parameter,
+    descriptionMode,
+    descriptionExpanded,
+    descriptionLinked,
+    descriptionPosition,
+  };
+}
+export type DirectoryListState = ReturnType<typeof createDirectoryListState>;
+
+export function createFilterState(fields: Map<string, string>, reset: () => void = () => {}) {
+  const filters = signal<DirectoryFilter[]>([]);
+  let sequence = 0;
   function updateFilter(id: number, patch: Partial<DirectoryFilter>) {
     if (
       patch.field &&
@@ -61,11 +80,11 @@ export function createDirectoryListState() {
         filter.id === id ? { ...filter, ...patch } : filter,
       ),
     );
-    page.set(1);
+    reset();
   }
   function addFilter() {
     const used = new Set(filters().map(({ field }) => field));
-    const field = [...directoryFilterFields.keys()].find((key) => !used.has(key));
+    const field = [...fields.keys()].find((key) => !used.has(key));
     if (!field) return;
     filters.set([
       ...filters(),
@@ -74,34 +93,11 @@ export function createDirectoryListState() {
   }
   function removeFilter(id: number) {
     filters.set(filters().filter((filter) => filter.id !== id));
-    page.set(1);
+    reset();
   }
   function clearFilters() {
     filters.set([]);
-    page.set(1);
+    reset();
   }
-  return {
-    search,
-    size,
-    page,
-    sort,
-    columns,
-    hidden,
-    selected,
-    filters,
-    activePanel,
-    parameter,
-    descriptionMode,
-    descriptionExpanded,
-    descriptionLinked,
-    descriptionPosition,
-    chooseRows,
-    showColumn,
-    moveColumn,
-    updateFilter,
-    addFilter,
-    removeFilter,
-    clearFilters,
-  };
+  return { filters, updateFilter, addFilter, removeFilter, clearFilters };
 }
-export type DirectoryListState = ReturnType<typeof createDirectoryListState>;
