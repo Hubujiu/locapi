@@ -336,9 +336,20 @@ test("DDL adjacent comment literals are preserved and missing DEFAULT values are
 });
 
 test("dictionary preview applies naming before collision and duplicate checks", () => {
-  const entries = parseParameterImport('{"user_name":"姓名","userName":"名称"}', "json");
-  for (const [mode, key] of [["camel", "userName"], ["pascal", "UserName"], ["snake", "user_name"]]) {
-    const rows = previewParameterImport(entries, [{ key, type: "string" }], mode);
+  const entries = parseParameterImport(
+    '{"user_name":"姓名","userName":"名称"}',
+    "json",
+  );
+  for (const [mode, key] of [
+    ["camel", "userName"],
+    ["pascal", "UserName"],
+    ["snake", "user_name"],
+  ]) {
+    const rows = previewParameterImport(
+      entries,
+      [{ key, type: "string" }],
+      mode,
+    );
     assert.equal(rows.length, 1);
     assert.equal(rows[0].entry.key, key);
     assert.equal(rows[0].duplicate, true);

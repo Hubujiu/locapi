@@ -316,7 +316,10 @@ export async function listCaseBatchReports(root, projectId, options = {}) {
   const toMs = parseTimeBound(options.to, "截止");
 
   const sourceRequestId = cleanText(options.sourceRequestId || "", 200).trim();
-  const excludedRequest = cleanText(options.excludeSourceRequestId || "", 200).trim();
+  const excludedRequest = cleanText(
+    options.excludeSourceRequestId || "",
+    200,
+  ).trim();
   function values(input, length) {
     return (Array.isArray(input) ? input : [input])
       .map((value) => cleanText(value || "", length).trim())
@@ -327,16 +330,20 @@ export async function listCaseBatchReports(root, projectId, options = {}) {
   const results = values(options.result, 40);
   if (!results.length) results.push(...values(options.status, 40));
   const allowed = new Set(results.map((value) => value.toLowerCase()));
-  const excluded = new Set(values(options.excludeResult, 40).map((value) => value.toLowerCase()));
+  const excluded = new Set(
+    values(options.excludeResult, 40).map((value) => value.toLowerCase()),
+  );
   if (allowed.has("all")) allowed.clear();
   function matchesSource(report, source) {
     if (source === "all") return true;
     if (source === "case-batch" || source === "case-single")
       return report.source === source;
     const lower = source.toLowerCase();
-    return report.sourceRequestId === source ||
+    return (
+      report.sourceRequestId === source ||
       (report.sourceRequestName || "").toLowerCase().includes(lower) ||
-      (report.source || "").toLowerCase().includes(lower);
+      (report.source || "").toLowerCase().includes(lower)
+    );
   }
   const itemOutcome = cleanText(options.itemOutcome || "", 40)
     .trim()
@@ -345,7 +352,9 @@ export async function listCaseBatchReports(root, projectId, options = {}) {
     .trim()
     .toLowerCase();
 
-  if ([...allowed, ...excluded].some((value) => !VALID_BATCH_STATUSES.has(value)))
+  if (
+    [...allowed, ...excluded].some((value) => !VALID_BATCH_STATUSES.has(value))
+  )
     throw Error("结果筛选参数无效");
   if (itemOutcome && itemOutcome !== "all" && !VALID_OUTCOMES.has(itemOutcome))
     throw Error("用例结果筛选参数无效");
@@ -358,10 +367,15 @@ export async function listCaseBatchReports(root, projectId, options = {}) {
       return false;
     if (sourceRequestId && report.sourceRequestId !== sourceRequestId)
       return false;
-    if (excludedRequest && report.sourceRequestId === excludedRequest) return false;
-    if (sources.length && !sources.some((source) => matchesSource(report, source)))
+    if (excludedRequest && report.sourceRequestId === excludedRequest)
       return false;
-    if (excludedSources.some((source) => matchesSource(report, source))) return false;
+    if (
+      sources.length &&
+      !sources.some((source) => matchesSource(report, source))
+    )
+      return false;
+    if (excludedSources.some((source) => matchesSource(report, source)))
+      return false;
     if (allowed.size && !allowed.has(report.status)) return false;
     if (excluded.has(report.status)) return false;
     if (itemOutcome && itemOutcome !== "all") {

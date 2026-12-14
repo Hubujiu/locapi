@@ -1,49 +1,165 @@
-# Locapi
+<p align="center">
+  <img src="desktop/native-ui/icon.png" alt="Locapi Logo" width="84" height="84" />
+</p>
 
-本地优先的 API 工作台，提供原生桌面界面、回环 HTTP API 和 MCP 服务。
+<h1 align="center">Locapi</h1>
 
-## 启动桌面版
+<p align="center">
+  <strong>Local-first, offline-capable native desktop API workbench, multi-protocol client &amp; MCP server.</strong>
+</p>
 
-从源码启动需要 Node.js 24。Linux 还需要 GTK 4.14 开发包和 libclang。构建打包版还需要 Rust 1.97 或更高版本。
+<p align="center">
+  <a href="https://github.com/Hubujiu/locapi/actions/workflows/ci.yml"><img src="https://github.com/Hubujiu/locapi/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI Status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D24-339933.svg" alt="Node.js >= 24" />
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="Windows | macOS | Linux" />
+  <img src="https://img.shields.io/badge/MCP-ready-6f42c1.svg" alt="Model Context Protocol Ready" />
+</p>
+
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="llms.txt">llms.txt (For AI &amp; LLMs)</a>
+</p>
+
+---
+
+**Locapi** is a local-first API workbench and open-source desktop alternative to Postman, Apipost, Apifox, and Insomnia. Built with a native cross-platform UI (**NSH**, no Electron browser wrapper), an isolated **QuickJS** scripting sandbox, a loopback HTTP API, and a project-scoped **Model Context Protocol (MCP)** server, Locapi keeps all API definitions, environments, mock rules, test plans, and execution history strictly on your machine — with zero mandatory cloud account or vendor lock-in.
+
+## Key Capabilities
+
+| Area | What Locapi Supports |
+| --- | --- |
+| **Multi-Protocol Client** | **HTTP / HTTPS (REST)**, **SSE (Server-Sent Events)** with multi-provider streaming aggregation, **GraphQL** (schema introspection & variables), **gRPC** (server reflection, `.proto`, unary/streaming/bidirectional live sessions), **WebSocket**, **Socket.IO** (v2 legacy & v4 modern), **Raw Wire / TCP / UDP**, and **ISO 8583 / Protobuf / MessagePack** codecs |
+| **Authentication** | Bearer, Basic, API Key, **OAuth 2.0**, **OAuth 1.0**, **AWS Signature v4** (including query presigning), **Digest**, **NTLMv2**, **JWT**, **Hawk**, **Akamai EdgeGrid**, **Atlassian ASAP**, plus folder & project-level inherited auth |
+| **Built-in Databases & SSH** | **MySQL**, **PostgreSQL**, **SQLite**, **MongoDB**, **Redis**, **ClickHouse**, plus opt-in read-only **Enterprise Preview** for **SQL Server**, **Oracle (Thin/TCPS)**, and **Dameng DM8** (compiled Rust native helper with TLS/mTLS), with **SSH tunneling** and explicit TLS/CA verification |
+| **Sandboxed Scripting & Assertions** | Isolated **QuickJS-Emscripten** worker sandbox with tracked heap accounting and execution budgets; built-in `chai`, `crypto-js`, `lodash`, `moment`, `uuid`, `ajv` (JSON Schema), `xml2json`, `json5`, `faker`, Handlebars response visualizer, and Mock.js-compatible templates; Postman & Apipost script dialect compatibility |
+| **API Design, Mock & Docs** | Visual **Data Models / JSON Schema**, **Parameter Description Library**, conditional local **Mock Server**, versioned **Markdown** docs, offline HTML export, standalone share reader, and multi-language request code generation |
+| **Test Plans & Load Runs** | Multi-step execution plans across HTTP, gRPC, Socket.IO, Wire/TCP, and Database operations with `if` branches, loops/repeat intervals, CSV/runtime data rows, failure policies, batch case reports, and staged load execution |
+| **Universal Migration** | Import **OpenAPI 3 / Swagger 2** (file or HTTP/HTTPS URL), **Postman** (Collection & Environment), **Apipost** (JSON & local project directory), **Apifox**, **YApi**, **Insomnia** (v4/v5), **HAR 1.2**, **Apidoc**, **Apizza**, **Eolink**, **cURL**, **Markdown**, and **Locapi** full project backups; export scoped resources with dependency preview or full JSON backups |
+| **AI Agent Ready (MCP)** | Native **stdio MCP server** (`src/mcp.mjs`) with explicit per-project scoping and progressive capability flags: read-only by default, `--write` for edits, `--write --execute` for running saved test plans |
+| **Native & Bilingual UX** | Cross-platform native desktop interface (Windows, macOS, Linux) with **English & Simplified Chinese (`zh-CN`)** UI, light/dark themes, and Git-friendly local project directories |
+
+## Why Locapi?
+
+| Capability | Locapi | Typical Cloud-First Clients (e.g., Postman / Apifox) | Minimal File-Only HTTP Clients |
+| --- | --- | --- | --- |
+| **Offline & Account-Free** | 100% local-first, no sign-in required | Cloud sync / account increasingly required | Local-first |
+| **Desktop Architecture** | Native UI via NSH (Windows / macOS / Linux) | Electron / WebView | Electron or CLI-only |
+| **Protocols Beyond REST** | HTTP, SSE, GraphQL, gRPC, WebSocket, Socket.IO, TCP/Wire | Varies by tier | Mostly HTTP / GraphQL |
+| **Database & SSH Tooling** | Built-in MySQL, Postgres, SQLite, MongoDB, Redis, ClickHouse + SQL Server/Oracle/DM8 preview | Paid tier or unavailable | Unavailable |
+| **Script Isolation** | Tracked QuickJS-Emscripten sandbox with heap & time budgets | Node VM / host runtime | Host Node runtime |
+| **AI Coding Agent MCP** | Built-in stdio MCP server with scoped read / write / execute grants | External plugin or cloud API | Usually unavailable |
+
+## Quick Start
+
+### Prerequisites
+
+- **Running from source**: [Node.js 24+](https://nodejs.org/). On **Linux**, GTK 4.14 development libraries (`libgtk-4-dev`) and `libclang` (`libclang-dev`) are also required.
+- **Building packaged binaries**: [Rust 1.97+](https://www.rust-lang.org/) in addition to the above.
+
+### Run the Native Desktop Workbench
 
 ```sh
+git clone https://github.com/Hubujiu/locapi.git
+cd locapi
 npm ci
 npm ci --prefix desktop
 npm start
 ```
 
-Windows 可双击 `scripts/start.cmd`。默认数据位于应用数据目录的 `local-api-desktop-nsh` 下。设置 `LOCAL_API_DESKTOP_DATA` 可在独立目录试用。
+- **Windows shortcut**: Double-click `scripts/start.cmd`.
+- **Data directory**: Defaults to `local-api-desktop-nsh` inside your OS application data directory. Set `LOCAL_API_DESKTOP_DATA` to run in an isolated trial directory without touching existing projects.
+- **Hot reload**: `npm start` and `npm run dev` enable NSH hot reload (`127.0.0.1:8790`). Saving UI source files automatically refreshes the development window (save important edits first, as refreshes may reset unsaved temporary UI state). Restart the app after modifying Node backend or desktop host code.
+- **Packaged verification**: Use `npm run start:packaged` when verifying packaged output.
+- **Standalone UI preview**: `npm run preview` opens `desktop/native-ui/Preview.tsx` (`127.0.0.1:8791`) with in-memory fixture data without starting the workbench server. You can also pass a custom entry relative to `desktop/native-ui`, e.g.:
+  ```sh
+  npm run preview -- tests/project-environment-fixture.tsx
+  ```
 
-`npm start` 和 `npm run dev` 默认使用 NSH 热更新（127.0.0.1:8790）。保存界面源码后，开发窗口会自动刷新。刷新可能重置临时界面状态，重要编辑请先保存。改动 Node 服务或桌面宿主后，需要退出应用并重新运行开发命令。仅在验证打包效果时使用 `npm run start:packaged`。
+### Portable Builds & Enterprise Guides
 
-`npm run preview` 在独立窗口预览 `desktop/native-ui/Preview.tsx`（127.0.0.1:8791），默认展示使用内存示例数据的变量表。也可以指定相对于 `desktop/native-ui` 的独立入口，例如 `npm run preview -- tests/project-environment-fixture.tsx`。预览入口需要自行调用 `mount`，无需启动工作台服务。
+Run `node scripts/delivery-index.mjs` to query the latest verified `main` portable download URLs, expiration timestamps, and SHA-256 digests across Windows, macOS, and Linux (reports the reason if no passing build exists or artifacts have expired).
 
-运行 `node scripts/delivery-index.mjs` 可查询当前 main 的便携包下载链接、到期时间和 SHA-256。当前提交没有通过的构建或产物已过期时，命令会报告原因。[便携包校验与启动](docs/PORTABLE-QUICKSTART.md) · [Windows 安装与恢复](docs/WINDOWS-RELEASE.md) · [企业数据库连接](docs/ENTERPRISE-DATABASE-PREVIEW.md)
+- [Portable Package Verification & Quickstart](docs/PORTABLE-QUICKSTART.md)
+- [Windows Installer, Signing & Recovery](docs/WINDOWS-RELEASE.md)
+- [Enterprise Database Read-Only Preview (SQL Server / Oracle / Dameng DM8)](docs/ENTERPRISE-DATABASE-PREVIEW.md)
 
-## 保存与共享项目
+## Saving, Sharing & Backing Up Projects
 
-在项目中选择「打开位置」可查看项目文件。共享定义时，将项目目录纳入 Git，接收方克隆到数据目录下与项目 ID 同名的空目录。定义可能含 URL、凭据或环境变量，提交前先检查。
+- **Git Collaboration**: Choose **Open Location** inside a project to view its files on disk. Put the project directory under Git to share API definitions; teammates clone it into an empty directory named after the project ID under their data directory. Review URLs, credentials, and environment variables before committing.
+- **Import & Scoped Export**: Confirm the target project and format before importing. To share a subset of saved definitions, open **Export**, pick resources, review the scope and resolved dependencies, and download.
+- **Full Backup with History**: To preserve local execution history, choose **Locapi** under **Export Project** to save a complete backup JSON, and restore via **Import Project → Locapi**.
+- Reference docs: [Scoped Definition Export](docs/ADR-SCOPED-DEFINITION-EXPORT.md) · [Native Project Export Scope](docs/ADR-NATIVE-PROJECT-EXPORT.md)
 
-导入前先确认目标项目和文件格式。共享部分已保存的定义时，在「导出」中选择资源，检查范围和依赖后确认下载。要保留本地历史，在「导出项目」中选择「Locapi」，点击「确定导出」保存完整备份，再通过「导入项目 → Locapi」恢复。[选择资源导出](docs/ADR-SCOPED-DEFINITION-EXPORT.md) · [原生格式的支持范围](docs/ADR-NATIVE-PROJECT-EXPORT.md)
+## Loopback HTTP API & MCP Server (For AI Agents)
 
-## HTTP API 与 MCP
+### Loopback HTTP Server
 
-`npm run start:server` 启动回环服务。终端会打印会话地址。调用本地 API 时将地址片段 `#token=` 后面的值作为 `x-local-token` 请求头，例如请求 `GET /api/projects`。此模式的数据目录默认为 `.local-api/`，可用 `LOCAL_API_DATA` 指定。
-
-通过标准输入输出连接 MCP 时，显式指定允许访问的项目。默认只读，`--write` 开启写入，`--write --execute` 开启已保存计划的执行权。
+Start the headless loopback API server:
 
 ```sh
-node src/mcp.mjs --project <project-id>
+npm run start:server
 ```
 
-## 检查
+The terminal prints the local session URL. Pass the fragment value after `#token=` in the `x-local-token` HTTP header (for example, when calling `GET /api/projects`). Data is stored in `.local-api/` by default and can be overridden with `LOCAL_API_DATA`.
 
-服务、原生界面和依赖检查的说明见[当前架构边界](docs/ADR-ARCHITECTURE-BOUNDARIES.md)。
+### Model Context Protocol (MCP) Server
+
+Connect AI coding assistants (Claude Desktop, Cursor, Windsurf, Antigravity, VS Code, etc.) to Locapi over stdio with explicit project-level access control:
+
+```sh
+# Read-only access (default)
+node src/mcp.mjs --project <project-id>
+
+# Enable creating/updating project definitions
+node src/mcp.mjs --project <project-id> --write
+
+# Enable executing saved test plans
+node src/mcp.mjs --project <project-id> --write --execute
+```
+
+Example MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "locapi": {
+      "command": "node",
+      "args": ["/absolute/path/to/locapi/src/mcp.mjs", "--project", "<project-id>"]
+    }
+  }
+}
+```
+
+## Development, Testing & Architecture Checks
+
+See [Architecture Boundaries](docs/ADR-ARCHITECTURE-BOUNDARIES.md) for the service, native UI, dependency graph, and TLA+ host shutdown verification details.
 
 ```sh
 npm run check
 npm test
+npm run check:architecture
 npm ci --prefix desktop
 npm run check --prefix desktop
 npm test --prefix desktop
 ```
+
+## Frequently Asked Questions (FAQ)
+
+**Does Locapi require an account, telemetry, or cloud sync?**
+No. Locapi runs completely offline by default and stores project definitions and execution history locally on disk.
+
+**Can I migrate existing collections from Postman, Apipost, Apifox, Insomnia, or Swagger/OpenAPI?**
+Yes. Locapi supports importing OpenAPI 3 / Swagger 2 (local JSON/YAML or URL), Postman Collections & Environments, Apipost JSON & local project directories, Apifox, YApi, Insomnia v4/v5, HAR 1.2, Apidoc, Apizza, Eolink, cURL, and Markdown — with pre-import previews of endpoints, servers, models, and environments.
+
+**How does Locapi isolate pre-request and post-response scripts?**
+Scripts execute inside an isolated QuickJS-Emscripten worker sandbox with explicit heap accounting and time/activity budgets rather than running directly in your host Node.js process.
+
+**How do AI agents safely interact with Locapi via MCP?**
+`src/mcp.mjs` enforces explicit `--project <project-id>` scoping and defaults to read-only mode. Writing definitions requires `--write`, and running saved execution plans requires `--write --execute`. Database, WebSocket, and gRPC sessions use dedicated opt-in grants.
+
+**Why does Locapi use NSH instead of Electron?**
+NSH renders a native desktop interface directly across Windows, macOS, and Linux, avoiding bundled Chromium overhead while keeping fast startup, low idle memory, and deterministic lifecycle shutdown.
+
+## License
+
+[MIT](LICENSE) © Local API Workbench / Locapi contributors.

@@ -188,19 +188,33 @@ const lazy = (load) => {
 };
 const loadCore = lazy(() => import("./core.mjs"));
 const loadMcp = lazy(() => import("./mcp.mjs"));
-const loadLivePlanMaterialize = lazy(() => import("./live-plan-materialize.mjs"));
+const loadLivePlanMaterialize = lazy(
+  () => import("./live-plan-materialize.mjs"),
+);
 const loadStagedLoadPlan = lazy(() => import("./staged-load-plan.mjs"));
-const loadScopedDefinitionExport = lazy(() => import("./scoped-definition-export.mjs"));
+const loadScopedDefinitionExport = lazy(
+  () => import("./scoped-definition-export.mjs"),
+);
 const loadManualImport = lazy(() => import("./manual-import.mjs"));
-const loadImportDocumentParser = lazy(() => import("./import-document-parser.mjs"));
+const loadImportDocumentParser = lazy(
+  () => import("./import-document-parser.mjs"),
+);
 const loadOpenAPIServer = lazy(() => import("./openapi-server.mjs"));
 const loadDirectoryClipboard = lazy(() => import("./directory-clipboard.mjs"));
-const loadGraphQLClipboard = lazy(() => import("./apipost-graphql-clipboard.mjs"));
+const loadGraphQLClipboard = lazy(
+  () => import("./apipost-graphql-clipboard.mjs"),
+);
 const loadApipostModels = lazy(() => import("./apipost-models.mjs"));
-const loadApipostDirectoryExport = lazy(() => import("./apipost-directory-export.mjs"));
+const loadApipostDirectoryExport = lazy(
+  () => import("./apipost-directory-export.mjs"),
+);
 const loadApipostExport = lazy(() => import("./apipost-export.mjs"));
-const loadImportedExecutionHistory = lazy(() => import("./imported-execution-history.mjs"));
-const loadProjectArchiveGrants = lazy(() => import("./project-archive-grants.mjs"));
+const loadImportedExecutionHistory = lazy(
+  () => import("./imported-execution-history.mjs"),
+);
+const loadProjectArchiveGrants = lazy(
+  () => import("./project-archive-grants.mjs"),
+);
 const loadWirePlan = lazy(() => import("./wire-plan.mjs"));
 const loadWireTabScripts = lazy(() => import("./wire-tab-scripts.mjs"));
 const loadSocketIOPlan = lazy(() => import("./socketio-plan.mjs"));
@@ -211,7 +225,9 @@ const loadScriptUrlExport = lazy(() => import("./script-url-export.mjs"));
 const loadLoadRunner = lazy(() => import("./load-runner.mjs"));
 const loadCustomFunctions = lazy(() => import("./custom-functions.mjs"));
 const loadErrorCodes = lazy(() => import("./error-codes.mjs"));
-const loadParameterDictionary = lazy(() => import("./parameter-dictionary.mjs"));
+const loadParameterDictionary = lazy(
+  () => import("./parameter-dictionary.mjs"),
+);
 const loadCaseReports = lazy(() => import("./case-reports.mjs"));
 const loadRemoteDatabase = lazy(() => import("./remote-database.mjs"));
 const loadPostgresWrite = lazy(() => import("./postgres-write.mjs"));
@@ -220,8 +236,12 @@ const loadRedis = lazy(() => import("./redis.mjs"));
 const loadProtocols = lazy(() => import("./protocols.mjs"));
 const loadDatabase = lazy(() => import("./database.mjs"));
 const loadWorkbenchUpdates = lazy(() => import("./workbench-updates.mjs"));
-const loadGraphQLIntrospection = lazy(() => import("./graphql-schema-introspection.mjs"));
-const loadPostmanEnvImport = lazy(() => import("./postman-environment-import.mjs"));
+const loadGraphQLIntrospection = lazy(
+  () => import("./graphql-schema-introspection.mjs"),
+);
+const loadPostmanEnvImport = lazy(
+  () => import("./postman-environment-import.mjs"),
+);
 const readerFontFiles = new Map(
   readerFonts.map(([name]) => [
     `/fonts/${name}.woff2`,
@@ -234,7 +254,9 @@ const shareReaderAssets = new Map([
     [
       "text/css",
       new URL("./share-reader/document-share-reader.css", import.meta.url),
-      Buffer.from(`${readerFontStyles}\n:root { --workbench-corner-radius: ${cornerRadius}px; }\n`),
+      Buffer.from(
+        `${readerFontStyles}\n:root { --workbench-corner-radius: ${cornerRadius}px; }\n`,
+      ),
     ],
   ],
   [
@@ -331,7 +353,12 @@ export async function createApp({
           nativeWrite: capability,
           signal,
           databaseQuery: (operation, querySignal) =>
-            databaseSessions.query(handle.projectId, operation, querySignal, frozen.environmentId),
+            databaseSessions.query(
+              handle.projectId,
+              operation,
+              querySignal,
+              frozen.environmentId,
+            ),
           cookieSession: projectCookieSession(
             store,
             project,
@@ -562,7 +589,9 @@ export async function createApp({
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.setHeader("Access-Control-Allow-Origin", "*");
         res.setHeader("Cache-Control", "public, max-age=86400");
-        return res.end(req.method === "HEAD" ? undefined : await readFile(font));
+        return res.end(
+          req.method === "HEAD" ? undefined : await readFile(font),
+        );
       }
       const u = new URL(req.url, base),
         parts = u.pathname.split("/").filter(Boolean);
@@ -1869,7 +1898,10 @@ export async function createApp({
               else if (b.operation === "set")
                 await jar.setCookie(b.url, b.cookie, b);
               else if (b.operation === "remove") await jar.remove(b);
-              else if (b.operation === "add-domain" || b.operation === "remove-domain")
+              else if (
+                b.operation === "add-domain" ||
+                b.operation === "remove-domain"
+              )
                 await jar.setDomain(b, b.operation === "remove-domain");
               else if (b.operation === "clear") await jar.clear(b);
               else throw Error("未知Cookie操作");
@@ -1919,7 +1951,9 @@ export async function createApp({
                 range: u.searchParams.get("range") || undefined,
                 source: u.searchParams.getAll("source"),
                 excludeSource: u.searchParams.getAll("excludeSource"),
-                excludeSourceRequestId: u.searchParams.get("excludeSourceRequestId"),
+                excludeSourceRequestId: u.searchParams.get(
+                  "excludeSourceRequestId",
+                ),
                 sourceRequestId:
                   u.searchParams.get("sourceRequestId") || undefined,
                 result: u.searchParams.getAll("result"),
@@ -2171,12 +2205,7 @@ export async function createApp({
               (p.plans || []).map((plan) => [plan.id, plan]),
             );
             b.plans = b.plans.map((plan) =>
-              versionPlan(
-                prevPlanById.get(plan.id),
-                plan,
-                "manual",
-                b,
-              ),
+              versionPlan(prevPlanById.get(plan.id), plan, "manual", b),
             );
             b.runs = p.runs;
             b.history = p.history;
@@ -3183,11 +3212,9 @@ export async function createApp({
               return json(
                 res,
                 200,
-                await (await loadDatabase()).mutateSQLiteBounded(
-                  b.filename,
-                  b.sql,
-                  b.parameters || [],
-                ),
+                await (
+                  await loadDatabase()
+                ).mutateSQLiteBounded(b.filename, b.sql, b.parameters || []),
               );
             }
 
@@ -3346,13 +3373,15 @@ export async function createApp({
             req.method === "POST"
           ) {
             const data = await body(req);
-            const [{ assertSDKCurlDefinition, sdkCurlDefinition }, codeGeneration] =
-              await Promise.all([
-                loadScriptUrlExport(),
-                action === "code-generation"
-                  ? import("./request-code-generation.mjs")
-                  : null,
-              ]);
+            const [
+              { assertSDKCurlDefinition, sdkCurlDefinition },
+              codeGeneration,
+            ] = await Promise.all([
+              loadScriptUrlExport(),
+              action === "code-generation"
+                ? import("./request-code-generation.mjs")
+                : null,
+            ]);
             codeGeneration?.assertCodeTarget(data.target, data.client);
             rejectHTTPPreWait(data.request, "cURL／代码导出");
             const inheritedRequest = resolveNativeInheritance(p, data.request);
@@ -3455,7 +3484,12 @@ export async function createApp({
                   ...scoped,
                   preWaitAdmission: manualHTTPPreWait,
                   databaseQuery: (operation, signal) =>
-                    databaseSessions.query(p.id, operation, signal, context.environment.id),
+                    databaseSessions.query(
+                      p.id,
+                      operation,
+                      signal,
+                      context.environment.id,
+                    ),
                   cookieSession: projectCookieSession(
                     store,
                     p,
@@ -3683,7 +3717,12 @@ export async function createApp({
                 databasePreflight: (ids, signal) =>
                   databaseSessions.assertAuthorizedMany(p.id, ids, signal),
                 databaseQuery: (operation, signal) =>
-                  databaseSessions.query(p.id, operation, signal, environmentId),
+                  databaseSessions.query(
+                    p.id,
+                    operation,
+                    signal,
+                    environmentId,
+                  ),
                 cookieSession: projectCookieSession(
                   store,
                   executionProject,

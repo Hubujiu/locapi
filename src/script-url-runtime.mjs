@@ -241,7 +241,8 @@ export function initializeQueryRuntime(request) {
     if (!row.key) continue;
     // Keep the same per-row override as queryRowAddsEqual without importing
     // the project editor and its dependencies into the isolated URL bundle.
-    const omitEmptyEqual = (row.queryAddEqual ?? request.queryAddEqual) === false;
+    const omitEmptyEqual =
+      (row.queryAddEqual ?? request.queryAddEqual) === false;
     url.query.add({
       key: String(row.key),
       value:

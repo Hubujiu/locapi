@@ -207,7 +207,11 @@ export function writeDesignResponseHeaderRows(definition, rows) {
         const original = row.responseHeader ?? { schema: { type: "string" } };
         if (!record(original) || original.$ref) return [row.key, original];
         const header = { ...original };
-        if (!original.content && row.schema !== original.schema && (row.responseHeader || row.schema))
+        if (
+          !original.content &&
+          row.schema !== original.schema &&
+          (row.responseHeader || row.schema)
+        )
           header.schema = row.schema;
         if (row.required !== original.required) header.required = row.required;
         if (row.description !== (original.description ?? "")) {

@@ -1,0 +1,59 @@
+# Locapi
+
+> Locapi is an open-source, local-first, offline-capable native desktop API workbench, multi-protocol API client, and Model Context Protocol (MCP) server for Windows, macOS, and Linux.
+
+Repository: https://github.com/Hubujiu/locapi
+License: MIT
+Runtime: Node.js >= 24, Native UI via NSH (Rust 1.97+ required for packaged builds and Dameng native helper; GTK 4.14 dev + libclang on Linux)
+Languages (UI): English (`en`), Simplified Chinese (`zh-CN`)
+
+## Core Identity & Positioning
+
+Locapi serves as a local-first, account-free alternative to Postman, Apipost, Apifox, and Insomnia. Instead of wrapping a Chromium browser in Electron or requiring cloud sync, Locapi pairs a native cross-platform NSH desktop interface with a local Node.js core, an isolated QuickJS-Emscripten scripting sandbox, a loopback HTTP API, and a project-scoped stdio MCP server for AI coding agents.
+
+## Verified Feature Matrix
+
+- **Protocols**: HTTP/HTTPS (REST), Server-Sent Events (SSE with multi-provider aggregation), GraphQL (introspection, variable templates), gRPC (server reflection, `.proto`, unary/streaming/bidirectional live sessions, metadata), WebSocket, Socket.IO (v2 legacy & v4 modern, polling/websocket handshake, ACK recovery), Raw Wire / TCP / UDP (TCP delimiter completion), ISO 8583, Protobuf, MessagePack.
+- **Authentication**: Bearer, Basic, API Key, OAuth 2.0, OAuth 1.0, AWS Signature v4 (including query presigning), Digest, NTLMv2, JWT, Hawk, Akamai EdgeGrid, Atlassian ASAP, plus folder/project shared auth inheritance.
+- **Databases & Tunneling**: MySQL, PostgreSQL, SQLite, MongoDB, Redis, ClickHouse, plus opt-in read-only Enterprise Preview for SQL Server (`LOCALAPI_SQLSERVER_PREVIEW=read-only`), Oracle Thin/TCPS (`LOCALAPI_ORACLE_PREVIEW=read-only`), and Dameng DM8 (`LOCALAPI_DAMENG_PREVIEW=read-only`, compiled Rust native helper with full-session TLS and optional mTLS). Supports SSH tunneling and explicit CA/TLS validation.
+- **Sandboxed Scripting**: Isolated QuickJS-Emscripten worker sandbox with tracked heap accounting and activity/time budgets. Built-in utility libraries: `chai`, `crypto-js`, `lodash`, `moment`, `uuid`, `ajv`, `xml2json`, `json5`, `faker`, Handlebars visualizer, Mock.js-compatible templates. Compatible with Postman and Apipost script dialects.
+- **API Design, Mock & Docs**: Visual Data Models / JSON Schema, Parameter Description Library, conditional local Mock Server, Markdown documents with version history, offline HTML export, standalone share reader (`src/share-reader`), multi-language request code generation (`@scalar/snippetz`, `quicktype-core`).
+- **Automated Test Plans & Load Runs**: Multi-step execution plans supporting HTTP, gRPC, Socket.IO, Wire/TCP, Database operations, `if` conditions, repeat intervals, CSV/runtime data rows, failure policies, batch case reports, and staged load runs.
+- **Import / Export Formats**:
+  - Import: OpenAPI 3 / Swagger 2 (JSON/YAML file or HTTP/HTTPS URL), Postman Collection & Environment, Apipost (JSON & local project directory), Apifox, YApi, Insomnia (v4/v5 JSON/YAML), HAR 1.2, Apidoc (`api_data.json`), Apizza, Eolink, cURL, Markdown (`.md`), Locapi full project backup JSON.
+  - Export: Scoped definition export with dependency preview, OpenAPI / Markdown / offline HTML docs, Locapi full project backup JSON (preserving local history).
+- **Interfaces**:
+  - Native Desktop App: `npm start` / `npm run dev` (NSH hot reload on `127.0.0.1:8790`), `npm run preview` (`127.0.0.1:8791`), `npm run start:packaged`, `scripts/start.cmd` (Windows). Default data dir: `<OS AppData>/local-api-desktop-nsh` (overridable via `LOCAL_API_DESKTOP_DATA`).
+  - Loopback HTTP API: `npm run start:server` (token auth via `x-local-token` header; default data dir `.local-api/`, overridable via `LOCAL_API_DATA`).
+  - MCP Server (stdio): `node src/mcp.mjs --project <project-id>` (read-only by default; `--write` enables edits; `--write --execute` enables running saved execution plans).
+
+## Documentation
+
+- [README (English)](https://github.com/Hubujiu/locapi/blob/main/README.md): Project overview, feature matrix, quick start, MCP configuration, and FAQ.
+- [README (Simplified Chinese)](https://github.com/Hubujiu/locapi/blob/main/README.zh-CN.md): Full Simplified Chinese documentation.
+- [Architecture Boundaries](https://github.com/Hubujiu/locapi/blob/main/docs/ADR-ARCHITECTURE-BOUNDARIES.md): Module boundaries, runtime dependency graph, and TLA+ host shutdown verification.
+- [Portable Package Quickstart](https://github.com/Hubujiu/locapi/blob/main/docs/PORTABLE-QUICKSTART.md): Downloading, SHA-256 verification, and isolated trial launch for Windows, macOS, and Linux portable packages.
+- [Windows Release & Recovery](https://github.com/Hubujiu/locapi/blob/main/docs/WINDOWS-RELEASE.md): Signed per-user MSI release pipeline and upgrade rollback recovery.
+- [Enterprise Database Preview](https://github.com/Hubujiu/locapi/blob/main/docs/ENTERPRISE-DATABASE-PREVIEW.md): Opt-in read-only configuration and TLS/mTLS verification for SQL Server, Oracle, and Dameng DM8.
+- [Scoped Definition Export](https://github.com/Hubujiu/locapi/blob/main/docs/ADR-SCOPED-DEFINITION-EXPORT.md): Selective export scope and dependency resolution.
+- [Native Project Export Scope](https://github.com/Hubujiu/locapi/blob/main/docs/ADR-NATIVE-PROJECT-EXPORT.md): Full backup export/restore boundaries.
+- [Main Branch Protection](https://github.com/Hubujiu/locapi/blob/main/docs/MAIN-PROTECTION.md): Repository ruleset and required CI gates.
+
+## Key Source Entry Points
+
+- `desktop/native-ui/`: NSH native desktop UI components and tests.
+- `desktop/native-start.mjs`, `desktop/native-host.mjs`: Desktop host lifecycle and NSH dev/packaged runner.
+- `src/server.mjs`: Loopback HTTP server.
+- `src/mcp.mjs`: Project-scoped stdio Model Context Protocol server.
+- `src/core.mjs`, `src/runtime.mjs`: Core request/plan normalization, execution, and transactional project storage.
+- `src/http-transport.mjs`: HTTP/SSE execution and wire evidence.
+- `src/workbench-updates.mjs`: GitHub release version checker (`https://api.github.com/repos/Hubujiu/locapi/releases/latest`).
+- `native/dameng/`: Rust native TLS/mTLS read-only helper for Dameng DM8.
+- `scripts/delivery-index.mjs`: Verified portable build artifact index resolver.
+
+## Verification Commands
+
+- `npm run check`: Syntax checks and UI form linting.
+- `npm test`: Fast test suite.
+- `npm run check:architecture`: Module dependency boundary and TLA+ host shutdown checks.
+- `npm run check --prefix desktop` & `npm test --prefix desktop`: Native desktop UI checks and tests.

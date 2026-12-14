@@ -67,7 +67,7 @@ CI 中适配 dialog 返回值的测试不能替代这个步骤。
 
 ```yaml
 candidate:
-  source_repository: Hubujiu/local-api-workbench
+  source_repository: Hubujiu/locapi
   head: REQUIRED_FULL_SHA
   tree: REQUIRED_FULL_SHA
   build_run_and_attempt: REQUIRED

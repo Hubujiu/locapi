@@ -19,7 +19,8 @@ test("JSON example comments survive project round trips without changing respons
   const row = { name: "成功", status: 200, headers, body: "{}" };
   const request = { examples: [row] };
   const drafts = createDebugExampleDrafts();
-  const source = '{\n  "id": 9007199254740993, // 用户编号\n  "url": "https://demo.test/*ok*/" /* 地址 */\n}';
+  const source =
+    '{\n  "id": 9007199254740993, // 用户编号\n  "url": "https://demo.test/*ok*/" /* 地址 */\n}';
   drafts.edit(request, row, source);
   assert.equal(drafts.pending([request]), false);
   const saved = JSON.parse(JSON.stringify(request));
@@ -36,15 +37,27 @@ test("JSON example comments survive project round trips without changing respons
   assert.equal(exampleEditorBody({ ...example, body: "{}" }), "{}");
   const renamed = prepareDebugExampleMetadata(saved, example, "更新", "201");
   assert.equal(exampleEditorBody(renamed), source);
-  const captured = editResponseExample(example, { ...example, body: '{"updated":true}' });
+  const captured = editResponseExample(example, {
+    ...example,
+    body: '{"updated":true}',
+  });
   assert.equal(Object.hasOwn(captured, "bodyJsonc"), false);
   const designed = prepareDesignExampleBody(
     { status: "200", content: { "application/json": {} } },
-    "application/json", false, example, source,
+    "application/json",
+    false,
+    example,
+    source,
   );
   assert.equal(exampleEditorBody(designed), source);
   assert.equal(designed.body, example.body);
-  for (const bad of ["// only", "{} /*", "[1/**/2]", '{"bad": // missing\n}', '{"id":1,}']) {
+  for (const bad of [
+    "// only",
+    "{} /*",
+    "[1/**/2]",
+    '{"bad": // missing\n}',
+    '{"id":1,}',
+  ]) {
     drafts.edit(saved, example, bad);
     assert.equal(drafts.read(example).body, bad);
     assert.equal(exampleEditorBody(example), source);

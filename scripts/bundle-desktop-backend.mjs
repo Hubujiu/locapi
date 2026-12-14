@@ -68,7 +68,9 @@ async function collectThirdPartyNotices(prodNodeModules, outFile) {
       /^licen[cs]e(\.(txt|md))?$/i.test(name),
     );
     if (!licenseFile) return;
-    const text = (await readFile(path.join(pkgDir, licenseFile), "utf8")).trim();
+    const text = (
+      await readFile(path.join(pkgDir, licenseFile), "utf8")
+    ).trim();
     if (!text) return;
     let version = "";
     try {
@@ -112,7 +114,9 @@ export async function bundleDesktopBackend({
   );
   const allowedRootProdPaths = new Set(
     Object.entries(lockfile.packages || {})
-      .filter(([key, meta]) => key.startsWith("node_modules/") && meta && !meta.dev)
+      .filter(
+        ([key, meta]) => key.startsWith("node_modules/") && meta && !meta.dev,
+      )
       .map(([key]) => path.resolve(repoRoot, key)),
   );
   const isAllowedProdPath = (resolvedPath) => {
@@ -149,10 +153,13 @@ export async function bundleDesktopBackend({
           namespace: "locapi-stub",
         }),
       );
-      pluginBuild.onLoad({ filter: /.*/, namespace: "locapi-stub" }, (args) => ({
-        contents: `export default function () { throw new Error("Stubbed optional module: " + ${JSON.stringify(args.path)}); }`,
-        loader: "js",
-      }));
+      pluginBuild.onLoad(
+        { filter: /.*/, namespace: "locapi-stub" },
+        (args) => ({
+          contents: `export default function () { throw new Error("Stubbed optional module: " + ${JSON.stringify(args.path)}); }`,
+          loader: "js",
+        }),
+      );
 
       // Resolve socket.io-client-v2's nested Engine.IO 3 explicitly.
       pluginBuild.onResolve(
@@ -216,14 +223,15 @@ export async function bundleDesktopBackend({
       // so esbuild statically bundles all lazy require("pkg") calls.
       pluginBuild.onLoad({ filter: /\.mjs$/ }, async (args) => {
         const resolved = path.resolve(args.path);
-        if (!resolved.startsWith(srcRoot) && !resolved.startsWith(desktopRoot)) {
+        if (
+          !resolved.startsWith(srcRoot) &&
+          !resolved.startsWith(desktopRoot)
+        ) {
           return null;
         }
         let text = await readFile(resolved, "utf8");
         let changed = false;
-        if (
-          text.includes("const require = createRequire(import.meta.url);")
-        ) {
+        if (text.includes("const require = createRequire(import.meta.url);")) {
           text = text.replace(
             "const require = createRequire(import.meta.url);",
             "/* bundled createRequire */",
@@ -274,7 +282,9 @@ export async function bundleDesktopBackend({
 
   // Safety check: ensure desktop/system-pickers.mjs (which resolves `./pickers/`) stays under desktop/.
   for (const [output, info] of Object.entries(result.metafile.outputs)) {
-    const rel = path.relative(appDir, path.resolve(repoRoot, output)).replaceAll("\\", "/");
+    const rel = path
+      .relative(appDir, path.resolve(repoRoot, output))
+      .replaceAll("\\", "/");
     if (
       !rel.startsWith("desktop/") &&
       Object.keys(info.inputs).some((input) =>
@@ -304,37 +314,44 @@ export async function bundleDesktopBackend({
     path.resolve(repoRoot, "src/vendor/url-sdk-host.js"),
     path.resolve(repoRoot, "src/vendor/url-sdk-manifest.json"),
   ]);
-  await cp(
-    path.join(repoRoot, "src/vendor"),
-    path.join(appDir, "src/vendor"),
-    {
-      recursive: true,
-      verbatimSymlinks: true,
-      filter: (source) => {
-        const abs = path.resolve(source);
-        if (vendorExcluded.has(abs)) return false;
-        if (/\.patch$/i.test(source)) return false;
-        if (path.basename(source) === "__pycache__" || /\.py[co]$/i.test(source))
-          return false;
-        return true;
-      },
+  await cp(path.join(repoRoot, "src/vendor"), path.join(appDir, "src/vendor"), {
+    recursive: true,
+    verbatimSymlinks: true,
+    filter: (source) => {
+      const abs = path.resolve(source);
+      if (vendorExcluded.has(abs)) return false;
+      if (/\.patch$/i.test(source)) return false;
+      if (path.basename(source) === "__pycache__" || /\.py[co]$/i.test(source))
+        return false;
+      return true;
     },
-  );
+  });
 
   // Stage platform-specific dameng helper + its required notice file.
   const nativeDirectory = path.resolve(repoRoot, "src/vendor/dameng-native");
   const nativeTarget = path.join(appDir, "src/vendor/dameng-native");
   await mkdir(nativeTarget, { recursive: true });
   for (const file of [
-    platform === "win32" ? "workbench-dameng-read.exe" : "workbench-dameng-read",
+    platform === "win32"
+      ? "workbench-dameng-read.exe"
+      : "workbench-dameng-read",
     "THIRD-PARTY-NOTICES.txt",
   ]) {
     await cp(path.join(nativeDirectory, file), path.join(nativeTarget, file));
   }
 
   // Retain MCP SDK package metadata + LICENSE for production smoke verification and compliance.
-  const mcpSdkSource = path.join(prodNodeModules, "@modelcontextprotocol", "sdk");
-  const mcpSdkTarget = path.join(appDir, "node_modules", "@modelcontextprotocol", "sdk");
+  const mcpSdkSource = path.join(
+    prodNodeModules,
+    "@modelcontextprotocol",
+    "sdk",
+  );
+  const mcpSdkTarget = path.join(
+    appDir,
+    "node_modules",
+    "@modelcontextprotocol",
+    "sdk",
+  );
   await mkdir(mcpSdkTarget, { recursive: true });
   for (const file of ["package.json", "LICENSE"]) {
     await cp(path.join(mcpSdkSource, file), path.join(mcpSdkTarget, file));

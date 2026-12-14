@@ -408,11 +408,7 @@ export class ActiveProjectImports {
       }
       if (!due) {
         const current = await this.#configStamp(projectId);
-        if (
-          this.active !== projectId ||
-          this.epoch !== epoch ||
-          this.running
-        )
+        if (this.active !== projectId || this.epoch !== epoch || this.running)
           return;
         if (current && current === this.#diskStamp) return;
       }

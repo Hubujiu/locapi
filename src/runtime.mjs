@@ -153,7 +153,10 @@ import {
   validateGlobalParameters,
   validateFolderParameters,
 } from "./global-parameters.mjs";
-import { validateGlobalQueryAddEqual, validateSystemHeaders } from "./shared/global-parameters.js";
+import {
+  validateGlobalQueryAddEqual,
+  validateSystemHeaders,
+} from "./shared/global-parameters.js";
 import { validateProjectOperations } from "./shared/project-operations.js";
 
 import { validateAuth } from "./shared/auth-model.js";
@@ -1156,8 +1159,10 @@ export class Store {
     validateGlobalQueryAddEqual(p.settings?.globalQueryAddEqual);
     validateSystemHeaders(p.settings?.systemHeaders);
     validateProjectOperations(p.settings?.globalOperations);
-    if (p.settings?.defaultServerId !== undefined &&
-        !p.servers?.some((server) => server.id === p.settings.defaultServerId))
+    if (
+      p.settings?.defaultServerId !== undefined &&
+      !p.servers?.some((server) => server.id === p.settings.defaultServerId)
+    )
       throw Error("默认服务不存在");
     validateFolderParameters(p.settings?.folderParameters);
     for (const record of [...(p.requests || []), ...p.documents]) {

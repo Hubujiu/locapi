@@ -4,7 +4,7 @@
 
 ## 下载当前 main 的便携包
 
-打开 main 的最新提交，记下完整 SHA，再打开同一提交的成功构建。该运行的 Artifacts 区提供三个便携包，下载时 GitHub 可能要求登录。[main 最新提交](https://github.com/Hubujiu/local-api-workbench/commits/main/) · [main 构建记录](https://github.com/Hubujiu/local-api-workbench/actions/workflows/ci.yml?query=branch%3Amain)
+打开 main 的最新提交，记下完整 SHA，再打开同一提交的成功构建。该运行的 Artifacts 区提供三个便携包，下载时 GitHub 可能要求登录。[main 最新提交](https://github.com/Hubujiu/locapi/commits/main/) · [main 构建记录](https://github.com/Hubujiu/locapi/actions/workflows/ci.yml?query=branch%3Amain)
 
 | 平台 | 下载项 | 完整展开后的入口 |
 | --- | --- | --- |

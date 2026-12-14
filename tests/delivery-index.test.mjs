@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { deliveryIndex } from "../scripts/delivery-index.mjs";
 
-const repository = "Hubujiu/local-api-workbench";
+const repository = "Hubujiu/locapi";
 const head = "a".repeat(40);
 const tree = "b".repeat(40);
 const digest = "c".repeat(64);

@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   source:
-    if: github.ref == 'refs/heads/main' && github.repository == 'Hubujiu/local-api-workbench'
+    if: github.ref == 'refs/heads/main' && github.repository == 'Hubujiu/locapi'
     runs-on: ubuntu-latest
     outputs:
       ci: ${{ steps.source.outputs.ci }}

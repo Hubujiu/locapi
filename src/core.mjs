@@ -1,4 +1,4 @@
-import {runInNewContext} from "node:vm";
+import { runInNewContext } from "node:vm";
 import { interpolate } from "./builtin-variables.mjs";
 import {
   normalizeRequest,
@@ -49,7 +49,10 @@ import { analyzePlanRequirements } from "./plan-requirements.mjs";
 import { liveRequestId } from "./live-plan-reference.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";
 import { applySharedScripts } from "./shared-scripts.mjs";
-import { projectWaitType, validateProjectWaits } from "./shared/project-operations.js";
+import {
+  projectWaitType,
+  validateProjectWaits,
+} from "./shared/project-operations.js";
 import {
   importPostmanRawBody,
   postmanRawBodyPolicy,
@@ -523,7 +526,10 @@ import { activeFolderPaths, folderDisplayName } from "./shared/folder-tree.js";
 import { apipostDocument, importApipost } from "./apipost-import.mjs";
 
 import { validateAuth } from "./shared/auth-model.js";
-import { resolveDynamicRequest,resolveDynamicValue } from "./dynamic-values.mjs";
+import {
+  resolveDynamicRequest,
+  resolveDynamicValue,
+} from "./dynamic-values.mjs";
 import { extractXML } from "./xml-extraction.mjs";
 import {
   createScopes,
@@ -1418,14 +1424,17 @@ export async function runPlan(
         validateProjectWaits(step.request.after);
         const isBeforeWait = (operation) =>
           operation.type === "wait" || operation.type === projectWaitType;
-        const beforeControls = (hasEnabledHTTPPreWait(step.request) ||
-          step.request.before?.some((operation) => isBeforeWait(operation) && operation.enabled))
-          ? {
-              signal,
-              deadline:
-                performance.now() + normalizeRequest(step.request).timeout,
-            }
-          : undefined;
+        const beforeControls =
+          hasEnabledHTTPPreWait(step.request) ||
+          step.request.before?.some(
+            (operation) => isBeforeWait(operation) && operation.enabled,
+          )
+            ? {
+                signal,
+                deadline:
+                  performance.now() + normalizeRequest(step.request).timeout,
+              }
+            : undefined;
         const beforeSignal = beforeControls
           ? AbortSignal.any([
               ...(signal ? [signal] : []),
@@ -2890,7 +2899,9 @@ export function exportOpenAPI(project) {
       );
     if (
       r.queryAddEqual === false ||
-      (r.query || []).some((row) => row.enabled !== false && row.queryAddEqual === false)
+      (r.query || []).some(
+        (row) => row.enabled !== false && row.queryAddEqual === false,
+      )
     )
       throw Error(
         "OpenAPI不能无损表达空Query省略等号配置，请使用项目备份或cURL导出",

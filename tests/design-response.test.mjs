@@ -56,11 +56,20 @@ test("bulk Header edits retain metadata and reject duplicate or reserved names",
     { ...rows[0], description: "追踪编号" },
     { key: "X-New", value: "abc" },
   ]);
-  assert.deepEqual(next.headers["X-Trace"], { ...trace, description: "追踪编号" });
-  assert.deepEqual(next.headers["X-New"], { schema: { type: "string" }, example: "abc" });
+  assert.deepEqual(next.headers["X-Trace"], {
+    ...trace,
+    description: "追踪编号",
+  });
+  assert.deepEqual(next.headers["X-New"], {
+    schema: { type: "string" },
+    example: "abc",
+  });
   assert.equal(trace.description, undefined);
   for (const key of ["x-TRACE", "content-TYPE", "bad key", ""])
-    assert.throws(() => writeDesignResponseHeaderRows(original, [...rows, { key }]), /响应头|Content-Type/);
+    assert.throws(
+      () => writeDesignResponseHeaderRows(original, [...rows, { key }]),
+      /响应头|Content-Type/,
+    );
 });
 
 test("response Header edits preserve other header identities, media and raw contract data", () => {

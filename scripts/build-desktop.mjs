@@ -1,11 +1,4 @@
-import {
-  mkdir,
-  mkdtemp,
-  rename,
-  rm,
-  writeFile,
-  chmod,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm, writeFile, chmod } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { stageNativeDesktop } from "../desktop/native-package.mjs";

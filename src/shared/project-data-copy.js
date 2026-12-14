@@ -7,7 +7,8 @@ export function copyProjectData(value) {
 
 function normalizedPrimitive(value) {
   if (typeof value === "number" && !Number.isFinite(value)) return null;
-  if (typeof value === "function" || typeof value === "symbol") return undefined;
+  if (typeof value === "function" || typeof value === "symbol")
+    return undefined;
   return value;
 }
 
@@ -32,7 +33,9 @@ function sameValue(left, right) {
     for (let i = 0; i < a.length; i++) {
       const av = normalizedPrimitive(a[i]);
       const bv = normalizedPrimitive(b[i]);
-      if (!sameValue(av === undefined ? null : av, bv === undefined ? null : bv))
+      if (
+        !sameValue(av === undefined ? null : av, bv === undefined ? null : bv)
+      )
         return false;
     }
     return true;

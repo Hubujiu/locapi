@@ -197,7 +197,11 @@ export async function mysqlDictionaryMetadata(
   });
 }
 
-export function previewParameterImport(entries, existing = [], naming = "original") {
+export function previewParameterImport(
+  entries,
+  existing = [],
+  naming = "original",
+) {
   if (!["original", "camel", "pascal", "snake"].includes(naming))
     throw Error("未知字典字段命名方式");
   const selected = new Map(),
@@ -208,14 +212,16 @@ export function previewParameterImport(entries, existing = [], naming = "origina
         0,
       );
   for (const input of entries) {
-    const entry = normalizeParameterEntry({ ...input, key: formatFieldName(input.key, naming), id: randomUUID() }),
+    const entry = normalizeParameterEntry({
+        ...input,
+        key: formatFieldName(input.key, naming),
+        id: randomUUID(),
+      }),
       identity = entry.key + "\0" + entry.type;
     if (!selected.has(identity) || score(entry) > score(selected.get(identity)))
       selected.set(identity, entry);
   }
-  const existingSet = new Set(
-    existing.map((old) => old.key + "\0" + old.type),
-  );
+  const existingSet = new Set(existing.map((old) => old.key + "\0" + old.type));
   return [...selected.values()].map((entry) => ({
     entry,
     duplicate: existingSet.has(entry.key + "\0" + entry.type),

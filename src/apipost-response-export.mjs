@@ -79,7 +79,15 @@ export function exportApipostResponses(request, { rewriteSchema } = {}) {
     if (
       !object(example) ||
       Object.keys(example).some(
-        (k) => !["name", "status", "headers", "body", "bodyJsonc", "delayMs"].includes(k),
+        (k) =>
+          ![
+            "name",
+            "status",
+            "headers",
+            "body",
+            "bodyJsonc",
+            "delayMs",
+          ].includes(k),
       ) ||
       typeof example.name !== "string" ||
       !example.name.trim() ||

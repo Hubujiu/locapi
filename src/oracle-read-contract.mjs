@@ -17,8 +17,12 @@ export function compileOracleRead(input) {
     fail,
   );
   if (
-    !/^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$/.test(readBoundedText(c.host, fail, 253)) ||
-    !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(readBoundedText(c.database, fail, 128)) ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$/.test(
+      readBoundedText(c.host, fail, 253),
+    ) ||
+    !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(
+      readBoundedText(c.database, fail, 128),
+    ) ||
     c.ssl !== true
   )
     fail();

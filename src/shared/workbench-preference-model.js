@@ -31,7 +31,10 @@ export const preferences = {
       ["html", "text/html"],
     ],
   },
-  queryAddEqual: { label: "新建接口默认 Query 值为空时添加等号", fallback: true },
+  queryAddEqual: {
+    label: "新建接口默认 Query 值为空时添加等号",
+    fallback: true,
+  },
   cookieEncoding: {
     label: "新增接口请求时默认的 Cookie 值处理方式",
     fallback: "apipost",
@@ -53,9 +56,21 @@ export const preferences = {
 };
 
 export function defaultRequestBody(format) {
-  const media = preferences.requestBody.options.find(([key]) => key === format)?.[1];
+  const media = preferences.requestBody.options.find(
+    ([key]) => key === format,
+  )?.[1];
   if (["xml", "javascript", "raw", "html"].includes(format) && media)
-    return { bodyType: "raw", headers: [{ key: "Content-Type", value: media, enabled: true, defaultMedia: media }] };
+    return {
+      bodyType: "raw",
+      headers: [
+        {
+          key: "Content-Type",
+          value: media,
+          enabled: true,
+          defaultMedia: media,
+        },
+      ],
+    };
   return { bodyType: format };
 }
 

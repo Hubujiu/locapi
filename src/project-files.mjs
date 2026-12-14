@@ -530,8 +530,7 @@ export async function readProject(directory, expectedId, options = {}) {
         const full = path.join(directory, file);
         if (options.cache.files.has(full)) expectedFiles.push(full);
       }
-      const expectedTotal =
-        expectedFiles.length + (rawFiles?.size || 0);
+      const expectedTotal = expectedFiles.length + (rawFiles?.size || 0);
       if (expectedTotal === options.cache.files.size) {
         const now = Date.now();
         let allUnchanged = true;
@@ -560,7 +559,8 @@ export async function readProject(directory, expectedId, options = {}) {
             for (const [k, v] of options.cache.files) rawFiles.set(k, v);
           }
           if (options.fileStats) {
-            for (const [k, v] of options.cache.stats) options.fileStats.set(k, v);
+            for (const [k, v] of options.cache.stats)
+              options.fileStats.set(k, v);
           }
           options.hit = true;
           return options.cache.project;

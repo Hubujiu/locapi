@@ -187,7 +187,10 @@ export function editableDebugExample(request, row) {
     !ordinaryExampleDraft(request) ||
     !row ||
     Object.keys(row).some(
-      (key) => !["name", "status", "body", "bodyJsonc", "headers", "delayMs"].includes(key),
+      (key) =>
+        !["name", "status", "body", "bodyJsonc", "headers", "delayMs"].includes(
+          key,
+        ),
     ) ||
     typeof row.body !== "string" ||
     encoder.encode(row.body).length > editableLimit ||

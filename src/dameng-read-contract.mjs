@@ -30,12 +30,17 @@ export function compileDamengRead(input) {
     fail,
   );
   if (
-    !/^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$/.test(readBoundedText(c.host, fail, 253)) ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$/.test(
+      readBoundedText(c.host, fail, 253),
+    ) ||
     c.ssl !== true
   )
     fail();
   if (readBoundedText(c.serverName, fail, 253) !== c.host) fail();
-  if (!readBoundedText(c.user, fail).trim() || !readBoundedText(c.ca, fail).trim())
+  if (
+    !readBoundedText(c.user, fail).trim() ||
+    !readBoundedText(c.ca, fail).trim()
+  )
     fail();
   let identity = {};
   if (c.clientCert !== undefined || c.clientKey !== undefined) {

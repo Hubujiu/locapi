@@ -34,7 +34,7 @@ export function VersionSettings(p: { w: Workspace; height: number }) {
       </If>
       <If when={w.updateStatus() === "new"}>
         {() => <Button outline label={caption("查看新版本")} onPress={() => w.act(async () => {
-          const url = "https://github.com/Hubujiu/local-api-workbench/releases/tag/v" + w.latestVersion();
+          const url = "https://github.com/Hubujiu/locapi/releases/tag/v" + w.latestVersion();
           if (!(await openUrl(url)).opened) throw Error(caption("未能打开链接"));
         })} />}
       </If>

@@ -168,7 +168,10 @@ export function createIsolatedProcessRunner({
           if (signal?.aborted) cause = `${prefix}_CANCELLED`;
           if (cause || code !== 0 || !candidate) {
             settle(
-              Object.assign(makeError(cause || `${prefix}_PROCESS_FAILED`), detail),
+              Object.assign(
+                makeError(cause || `${prefix}_PROCESS_FAILED`),
+                detail,
+              ),
             );
             return;
           }

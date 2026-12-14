@@ -39,7 +39,10 @@ body {
     var(--base);
   color: var(--ink);
   font:
-    16px/1.6 "Inter", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC",
+    16px/1.6 "Inter",
+    "PingFang SC",
+    "Microsoft YaHei UI",
+    "Noto Sans CJK SC",
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }

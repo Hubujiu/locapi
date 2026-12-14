@@ -96,10 +96,14 @@ test("local documentation shares publish only their selected saved definitions",
     const font = await fetch(app.url + path, { headers: { origin: "null" } });
     assert.equal(font.status, 200);
     assert.equal(font.headers.get("content-type"), "font/woff2");
-    assert.equal(Buffer.from(await font.arrayBuffer()).toString("ascii", 0, 4), "wOF2");
+    assert.equal(
+      Buffer.from(await font.arrayBuffer()).toString("ascii", 0, 4),
+      "wOF2",
+    );
   }
   assert.equal(
-    (await fetch(app.url + "/api/session", { headers: { origin: "null" } })).status,
+    (await fetch(app.url + "/api/session", { headers: { origin: "null" } }))
+      .status,
     403,
   );
   assert.match(html, /Selected request/);
