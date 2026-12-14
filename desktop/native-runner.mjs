@@ -9,7 +9,7 @@ import { nativeShellVersion } from "./native-sdk.mjs";
 export async function buildRunner(platform, output) {
   const crate = "nsh-" + platform + "-app";
   const name = crate + (platform === "windows" ? ".exe" : "");
-  const features = ["js", "editor", "highlight", "svg"];
+  const features = ["js", "crypto", "editor", "highlight", "svg"];
   if (platform !== "macos") features.push("net", "webp");
   const buildProfile = "lto-thin-opt-s-strip";
   const featureKey = createHash("sha256")

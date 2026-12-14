@@ -3053,6 +3053,7 @@ test("before and after actions keep their own scripts, preserve waits and send o
   expect(app.value("id:wait-ms-0")).toBe("1000");
   await app.press("text:＋ 添加操作项");
   await app.press("text:自定义脚本");
+  await app.waitFor("label:前置脚本");
   await app.type("label:前置脚本", "// 本地预处理");
   await app.press("id:param-after");
   await app.press("id:add-request-operation");
@@ -3061,6 +3062,7 @@ test("before and after actions keep their own scripts, preserve waits and send o
   await app.type("id:wait-ms-0", "25");
   await app.press("text:＋ 添加操作项");
   await app.press("text:自定义脚本");
+  await app.waitFor("label:展开脚本编辑器");
   await app.press("label:展开脚本编辑器");
   await app.type("id:expanded-script-code", "// 响应备注");
   await app.press("label:应用到接口");
@@ -8597,6 +8599,7 @@ test("native script snippets insert after the selected line with Unicode and CRL
   await app.press("id:param-after");
   await app.press("id:add-request-operation");
   await app.press("label:自定义脚本");
+  await app.waitFor("label:展开脚本编辑器");
   await app.press("label:展开脚本编辑器");
   await app.type("id:expanded-script-code", "// result");
   await app.keyboard.press("mod+s");

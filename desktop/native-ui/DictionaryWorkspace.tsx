@@ -323,6 +323,7 @@ export function DictionaryWorkspace(p: {
     ? modelKey(w.modelState.active()) : section();
   function focusActiveResource() {
     const key = activeResourceKey();
+    (key === "home" ? homeButton : resourceTabs.get(key))?.focus();
     requestAnimationFrame(() => {
       if (!owns() || key !== activeResourceKey()) return;
       if (key === "home") homeButton?.focus();

@@ -85,8 +85,11 @@ export async function stageNativeDesktop(layout, scratch, version) {
     const target = path.join(resources, "native");
     await cp(bundle, target, { recursive: true, verbatimSymlinks: true });
     windowPath = path.join(target, path.relative(bundle, executable));
-    if (layout.platform === "win32") {
-      const installedPath = path.join(target, "Local API.exe");
+    const installedPath = path.join(
+      target,
+      layout.platform === "win32" ? "Local API.exe" : "LocalAPI",
+    );
+    if (windowPath !== installedPath) {
       await rename(windowPath, installedPath);
       windowPath = installedPath;
     }
