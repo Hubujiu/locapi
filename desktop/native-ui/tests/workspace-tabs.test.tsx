@@ -128,7 +128,6 @@ test("hover highlights navigation text without changing backgrounds or the activ
     for (const [target, text] of [
       ["id:page-recent", "最近"],
       ["id:param-path", "Path"],
-      ["id:project-search-trigger", "默认项目"],
       ["id:top-plans", "AI执行计划"],
       ["id:tree-request-first", "示例 · 创建用户"],
       ["id:workspace-tab-http/first", "示例 · 创建用户"],
@@ -143,6 +142,12 @@ test("hover highlights navigation text without changing backgrounds or the activ
       await app.hover("id:theme");
       expect(ink()).toBe(initial);
     }
+    const projectFill = app.viewStyle("id:project-search-trigger")?.backgroundColor;
+    await app.hover("id:project-search-trigger");
+    expect(app.viewStyle("id:project-search-trigger")?.backgroundColor).not.toBe(projectFill);
+    expect(app.viewStyle(active)?.backgroundColor).toBe(activeFill);
+    await app.hover("id:theme");
+    expect(app.viewStyle("id:project-search-trigger")?.backgroundColor).toBe(projectFill);
   }
 });
 

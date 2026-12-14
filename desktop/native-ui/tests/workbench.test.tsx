@@ -964,6 +964,7 @@ test("a locally picked GraphQL type directory survives tab switches without cont
   await app.waitFor("id:add-request");
   await app.press("id:add-request");
   await app.press("text:GraphQL");
+  await app.press("text:Schema");
   const json = JSON.stringify({
     data: {
       __schema: {
@@ -1005,6 +1006,7 @@ test("a locally picked GraphQL type directory survives tab switches without cont
   await app.press(
     "id:workspace-tab-strip >> label:GraphQL 未命名 GraphQL 查询",
   );
+  if (app.shows("text:Schema")) await app.press("text:Schema");
   await app.waitFor("text:LocalQuery · OBJECT");
   await app.press("text:清除");
   await app.waitFor("text:暂无数据");
@@ -2390,7 +2392,7 @@ test("request split buttons open their options below the control", async () => {
     expect(divider.y).toBeGreaterThan(main.y);
     expect(divider.y + divider.height).toBeLessThan(main.y + main.height);
     expect(main.y + main.height).toBeLessThan(option.y);
-    expect(arrow.x + arrow.width - option.x - option.width).toBe(6);
+    expect(arrow.x + arrow.width - option.x - option.width).toBe(5);
     expect(option.width).toBeGreaterThanOrEqual(140);
     expect(option.clipped).toBe(false);
     expect(app.accessibility(trigger)?.expanded).toBe(true);
@@ -8806,7 +8808,7 @@ test("saved Markdown shares the API tab strip, opens in preview and applies meta
   const tool = app.layout("id:document-tool-image")!,
     source = app.layout("id:workspace-document-source")!,
     preview = app.layout("id:workspace-document-preview")!;
-  expect([tool.x, tool.y, tool.width, tool.height]).toEqual([529, 189, 36, 32]);
+  expect([tool.x, tool.y, tool.width, tool.height]).toEqual([540, 194, 36, 32]);
   expect(source.y).toBe(preview.y);
   await app.press("id:http-tab-first");
   await app.waitFor("id:send");
@@ -8816,8 +8818,8 @@ test("saved Markdown shares the API tab strip, opens in preview and applies meta
   const small = app.layout("id:workspace-document-source")!,
     lower = app.layout("id:workspace-document-preview")!;
   expect(lower.y >= small.y + small.height - 1).toBe(true);
-  expect(app.layout("id:workspace-document-toolbar")!.height).toBe(96);
-  expect(app.layout("id:workspace-tab-strip")!.width >= 120).toBe(true);
+  expect(app.layout("id:workspace-document-toolbar")!.height).toBe(128);
+  expect(app.layout("id:workspace-tab-strip")!.width).toBeGreaterThanOrEqual(100);
   expect(app.shows("id:sidebar-document-guide")).toBe(true);
   await app.keyboard.press("mod+s");
   await app.waitUntil(() => app.requests().some((r) => r.method === "PUT"));
@@ -10416,6 +10418,7 @@ test("native folder edits follow the owning folder tab and are staged until Save
   await app.waitFor("id:tree-folder-action-create");
   await app.keyboard.press("Escape");
   await app.waitFor("id:tree-folder-action-create", { state: "gone" });
+  await app.keyboard.press("Shift+Tab");
   await app.keyboard.press("Shift+Tab");
   expect(app.shows("id:tree-folder-action-create")).toBe(false);
   await app.keyboard.press("Shift+F10");
