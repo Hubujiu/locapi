@@ -27,7 +27,7 @@ class BaselineTests(unittest.TestCase):
         files = package()
         self.portable = self.zip('portable.zip', {'LocalAPI/' + k: v for k, v in files.items()})
         self.metadata = self.zip('metadata.zip', {'dist/LocalAPI/build-manifest.json': files['build-manifest.json']})
-        self.lock = dict(schemaVersion=1, repository='Hubujiu/local-api-workbench', runId=123, head=HEAD,
+        self.lock = dict(schemaVersion=1, repository='Hubujiu/locapi', runId=123, head=HEAD,
                          manifestSha256=sha(files['build-manifest.json']),
                          portable=dict(id=1, name='portable', sha256=sha(self.portable.read_bytes())),
                          metadata=dict(id=2, name='metadata', sha256=sha(self.metadata.read_bytes())))

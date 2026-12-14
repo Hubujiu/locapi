@@ -42,7 +42,7 @@ async function fixture(t, timer = false) {
     request: executeRequest,
     now: () => 1000,
   });
-  if (!timer) clearInterval(manager.timer);
+  if (!timer) t.mock.timers.enable({ apis: ["setInterval"] });
   const unblock = deferred();
   const pending = [];
   const readUnlocked = store.readUnlocked.bind(store);
@@ -166,4 +166,29 @@ test("actual interval poll remains owned by shutdown until its Store guard is re
   assert.equal(closed, true);
   assert.equal(f.requests(), 0);
   assert.deepEqual(await new Store(f.root).get(f.project.id), f.before);
+});
+
+test("only an active project owns a periodic configuration read", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const manager = new ActiveProjectImports({
+    store: { get: async () => ({}) },
+  });
+  const polls = t.mock.method(manager, "poll", async () => {});
+  const callsAfter = (ms) => {
+    t.mock.timers.tick(ms);
+    return polls.mock.callCount();
+  };
+  assert.equal(callsAfter(1000), 0);
+  await manager.activate("project");
+  assert.equal(callsAfter(1000), 1);
+  const lease = await manager.suspend("project");
+  assert.equal(callsAfter(1000), 1);
+  await manager.reactivate(lease);
+  await manager.reactivate(lease);
+  assert.equal(callsAfter(1000), 2);
+  await manager.deactivate();
+  assert.equal(callsAfter(1000), 2);
+  await manager.activate("another");
+  await manager.close();
+  assert.equal(callsAfter(1000), 2);
 });

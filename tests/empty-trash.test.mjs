@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { recycleBinEntries } from "../public/empty-trash.js";
+import { recycleBinEntries } from "../src/shared/recycle-bin-model.js";
 
 test("the workspace recycle bin combines legacy rows and active batches without double-counting their members", () => {
   const active = { requests: [{ id: "r" }] };

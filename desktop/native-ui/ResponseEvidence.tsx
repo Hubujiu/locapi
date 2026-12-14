@@ -1,295 +1,163 @@
-import { Scroll, Text, View, signal, windowSize } from "nsh";
-import { httpResponseHeaderRows } from "../../public/http-response-headers.js";
-import { prettyResponseJSON } from "../../public/response-json.js";
-import { assertionCounts } from "../../public/assertion-state.js";
+import { ParameterDraftTable } from "./RequestForm";
+import { codeFontFamily } from "./typography";
+import { cornerRadius } from "./theme";
+import { httpMethodColor } from "./http-method-colors";
+import { Scroll, View, signal, windowSize, type ScrollRef } from "nsh";
+import {
+  httpRequestHeaderRows,
+  httpResponseCookieFields,
+  httpResponseCookieLines,
+  httpResponseHeaderRows,
+} from "../../src/shared/http-response-headers.js";
+import { httpTimingRows } from "../../src/shared/http-timing-view.js";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
+import {
+  assertionCounts,
+  assertionOperatorLabels,
+  assertionState,
+} from "../../src/shared/assertion-state.js";
 import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
-import { adjacentTab } from "./DesignTabs";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { StaticResponse } from "./StaticResponse";
+import { CodePreview } from "./CodeEditor";
+import { SkeletonStatusPill } from "./Skeleton";
+import { EmptyState, MethodBadge } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 const cookieHeadings = [
-  "Name",
-  "Value",
-  "Domain",
-  "Path",
-  "Expires",
-  "HttpOnly",
-  "Secure",
-];
+  ["Name", 1.1, 132],
+  ["Value", 2.2, 0],
+  ["Domain", 1.1, 0],
+  ["Path", 0.75, 70],
+  ["Expires", 1.6, 136],
+  ["HttpOnly", 0.72, 88],
+  ["Secure", 0.65, 80],
+] as const;
+const cookieScrollKeys = ["ArrowLeft", "ArrowRight", "Home", "End"];
 const unsentSections = [
   ["header", "Header", "未定义请求头"],
   ["query", "Query", "未定义 URL 参数"],
   ["path", "Path", "未定义路径参数"],
   ["body", "Body", "未定义请求体"],
 ];
-export function ResultLiteral(p: { value: unknown }) {
+export function ResultLiteral(p: { value: unknown; id?: string; label?: string }) {
   return (
-    <Text
-      style={{
-        fontFamily: "monospace",
-        color: colors().text,
-        fontSize: points(13),
-        lineHeight: points(20),
-        userSelect: "text",
-      }}
-    >
-      {typeof p.value === "string"
-        ? p.value
-        : (JSON.stringify(p.value, null, 2) ?? "")}
-    </Text>
+    <CodePreview
+      id={p.id}
+      label={p.label ?? "详情"}
+      value={typeof p.value === "string" ? p.value : (JSON.stringify(p.value, null, 2) ?? "")}
+      styles={{ content: { padding: 0 } }}
+    />
   );
 }
-function EmptyData(p: { message?: string }) {
+export function EmptyData(p: { message?: string }) {
   return (
-    <View
-      style={{
-        minHeight: 178,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-        paddingBottom: 18,
-      }}
-    >
-      <View style={{ opacity: 0.5 }}>
-        <Glyph name="body-empty" size={50} />
-      </View>
-      <Label color={colors().muted}>{caption(p.message || "暂无数据")}</Label>
+    <EmptyState
+      icon="body-empty"
+      title={p.message || "暂无数据"}
+      style={{ minHeight: 180, paddingBottom: 24 }}
+    />
+  );
+}
+export function EmptyEvidence(p: { message?: string }) {
+  return (
+    <View style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}>
+      <EmptyData message={p.message} />
     </View>
   );
 }
+
 function UnsentActual(p: { w: Workspace }) {
   const w = p.w,
     request = w.current()!,
     key = w.project()!.id + "/" + request.id,
     active = signal(w.unsentSections.get(key) || "header");
-  const refs = new Map<string, any>(),
-    narrow = () => windowSize().width <= 760;
-  function choose(id: string, focus = false) {
-    w.unsentSections.set(key, id);
-    active.set(id);
-    if (focus) {
-      refs.get(id)?.focus();
-      refs.get(id)?.reveal({
-        horizontal: "nearest",
-        vertical: "nearest",
-        animated: false,
-      });
-    }
-  }
+  const narrow = () => windowSize().width <= 760;
+  const current = () => unsentSections.find(([id]) => id === active()) ?? unsentSections[0];
   return (
     <Scroll style={{ flex: 1 }}>
-      <View style={{ paddingTop: narrow() ? 10 : 16 }}>
-        <Label
-          bold
-          size={14}
-          style={{ lineHeight: points(narrow() ? 18 : 22) }}
-        >
-          {caption("请求URL")}
-        </Label>
-        <View
-          style={{
-            ...row,
-            gap: 8,
-            minHeight: narrow() ? 18 : 22,
-            marginTop: narrow() ? 4 : 10,
-            marginBottom: narrow() ? 10 : 39,
+      <View style={{ paddingTop: narrow() ? 12 : 16 }}>
+        <Label size={14}>{caption("请求URL")}</Label>
+        <MethodBadge
+          method={w.current()?.method || request.method}
+          size="md"
+          style={{ alignSelf: "flex-start", height: 24, marginTop: narrow() ? 8 : 20, marginBottom: narrow() ? 12 : 28 }}
+        />
+        <Label size={14}>{caption("请求参数")}</Label>
+        <SegmentedTabs
+          label="实际请求参数"
+          items={unsentSections.map(([key, label]) => ({ key, label, id: "unsent-" + key }))}
+          selected={current()[0]}
+          onSelect={(id) => {
+            w.unsentSections.set(key, id);
+            active.set(id);
           }}
-        >
-          <If
-            when={[
-              "GET",
-              "POST",
-              "PUT",
-              "PATCH",
-              "DELETE",
-              "HEAD",
-              "OPTIONS",
-            ].includes(w.current()?.method)}
-          >
-            {() => (
-              <Label
-                bold
-                size={11}
-                color={
-                  w.current()!.method === "POST"
-                    ? colors().amber
-                    : colors().blue
-                }
-              >
-                {w.current()!.method}
-              </Label>
-            )}
-          </If>
-          <Label size={12} color={colors().muted}>
-            {caption("未发送")}
-          </Label>
-        </View>
-        <Label
-          bold
-          size={14}
-          style={{ lineHeight: points(narrow() ? 18 : 22) }}
-        >
-          {caption("请求参数")}
-        </Label>
-        <Scroll
-          horizontal
-          scrollbar={false}
-          style={{ height: narrow() ? 36 : 43, marginTop: 2 }}
-        >
-          <View
-            role="tablist"
-            accessibilityLabel="实际请求参数"
-            style={{ ...row, height: "100%", gap: narrow() ? 4 : 12 }}
-          >
-            <Each of={unsentSections} key={(v) => v[0]}>
-              {(tab) => (
-                <Button
-                  id={"unsent-" + tab()[0]}
-                  role="tab"
-                  label={tab()[1]}
-                  selected={active() === tab()[0]}
-                  tabStop={active() === tab()[0]}
-                  bind={(v) => refs.set(tab()[0], v)}
-                  onPress={() => choose(tab()[0], true)}
-                  onKey={(k) => {
-                    const id = adjacentTab(
-                      unsentSections.map((v) => v[0]),
-                      tab()[0],
-                      k,
-                    );
-                    if (id) choose(id, true);
-                  }}
-                  style={{
-                    height: "100%",
-                    minWidth: narrow() ? 42 : 48,
-                    paddingHorizontal: narrow() ? 5 : 7,
-                    borderRadius: 0,
-                    backgroundColor: "transparent",
-                    borderBottomWidth: 2,
-                    borderBottomColor:
-                      active() === tab()[0] ? colors().blue : "transparent",
-                  }}
-                />
-              )}
-            </Each>
-          </View>
-        </Scroll>
+          style={{ alignSelf: "flex-start", marginTop: 8, marginBottom: 12 }}
+        />
         <View
           role="tabpanel"
           focusable
-          accessibilityLabel={unsentSections.find((v) => v[0] === active())![1]}
-          style={{
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: 3,
-          }}
+          accessibilityLabel={current()[1]}
           focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
         >
-          <EmptyData
-            message={unsentSections.find((v) => v[0] === active())![2]}
-          />
-          <If when={active() === "body"}>
-            {() => (
-              <Label
-                color={colors().muted}
-                style={{ position: "absolute", left: 10, top: 8 }}
-              >
-                {caption("类型:")}
-              </Label>
-            )}
-          </If>
+          <EmptyEvidence message={current()[2]} />
         </View>
       </View>
     </Scroll>
   );
 }
-function UnsentTable(p: { cookie: boolean }) {
-  const width = signal(600);
-  return (
-    <Scroll style={{ flex: 1 }}>
-      <View
-        onLayout={(e) => width.set(e.bounds.size.width)}
-        style={{
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: 3,
-          marginTop: 12,
-        }}
-      >
-        <If when={p.cookie} else={<EmptyData />}>
-          {() => (
-            <Scroll
-              horizontal
-              focusable
-              accessibilityLabel="响应 Cookie 表格滚动区"
-            >
-              <View
-                role="table"
-                accessibilityLabel="响应 Cookie"
-                style={{ width: Math.max(560, width() - 2) }}
-              >
-                <View
-                  role="row"
-                  style={{
-                    ...row,
-                    height: 37,
-                    borderBottomWidth: 1,
-                    borderColor: colors().line,
-                  }}
-                >
-                  <Each of={cookieHeadings}>
-                    {(item) => (
-                      <View
-                        role="columnheader"
-                        style={{
-                          flex: item() === "Secure" ? 2 : 3,
-                          paddingHorizontal: 8,
-                        }}
-                      >
-                        <Label color={colors().muted}>{item()}</Label>
-                      </View>
-                    )}
-                  </Each>
-                </View>
-                <EmptyData />
-              </View>
-            </Scroll>
-          )}
-        </If>
-      </View>
-    </Scroll>
-  );
-}
-function Headers(p: { rows: string[][] }) {
-  const width = () => (windowSize().width <= 760 ? "38%" : "25%");
-  function pair(v: string[], heading = false) {
+export function CookieTable(p: { lines: string[] }) {
+  const width = signal(0);
+  const raw = signal(false);
+  const scrollFocused = signal(false);
+  const tableWidth = () => Math.max(points(756), width());
+  let viewport: ScrollRef | undefined;
+  let offset = 0;
+  function moveTable(key: string) {
+    const last = tableWidth() - width();
+    const next = {
+      Home: 0,
+      End: last,
+      ArrowLeft: offset - 64,
+      ArrowRight: offset + 64,
+    }[key];
+    if (next === undefined) return;
+    offset = Math.min(last, Math.max(0, next));
+    viewport?.scrollTo({ x: offset, animated: false });
+  }
+  function cells(values: (string | null)[], heading = false) {
     return (
       <View
         role="row"
         style={{
           ...row,
+          alignItems: "stretch",
           minHeight: 37,
-          paddingVertical: 7,
+          paddingVertical: 8,
+          backgroundColor: heading ? colors().panel : colors().surface,
           borderBottomWidth: 1,
           borderColor: colors().line,
         }}
       >
-        <Each of={v}>
-          {(t, i) => (
+        <Each of={values}>
+          {(value, index) => (
             <View
               role={heading ? "columnheader" : "cell"}
               style={{
-                ...(i() === 0 ? { width: width() } : { flex: 1 }),
+                flex: cookieHeadings[index()][1],
+                minWidth: points(cookieHeadings[index()][2]),
                 paddingHorizontal: 8,
-                minWidth: 0,
+                justifyContent: "center",
+                alignItems: index() >= 5 ? "center" : "stretch",
               }}
             >
               <Label
                 wrap
-                color={heading ? colors().muted : colors().text}
-                style={{ userSelect: "text" }}
+                size={14}
+                color={heading || value() === null ? colors().muted : colors().text}
+                style={heading ? { fontWeight: "500" } : { userSelect: "text" }}
               >
-                {t()}
+                {value() ?? "—"}
               </Label>
             </View>
           )}
@@ -298,71 +166,520 @@ function Headers(p: { rows: string[][] }) {
     );
   }
   return (
+    <View style={{ gap: 8 }}>
+      <If when={p.lines.length > 0}>
+        {() => (
+          <Button
+            id="response-cookie-view"
+            label={caption(raw() ? "显示 Cookie 表格" : "显示原始值")}
+            outline
+            style={{ alignSelf: "flex-end" }}
+            onPress={() => raw.set(!raw())}
+          />
+        )}
+      </If>
+      <If when={raw()} else={
+        <View
+          style={{
+            overflow: "hidden",
+          }}
+        >
+          <Scroll
+            testID="response-cookie-table"
+            horizontal
+            focusable
+            accessibilityLabel={caption("响应 Cookie 表格滚动区")}
+            ref={(view) => {
+              viewport = view;
+              offset = 0;
+            }}
+            onLayout={(e) => width.set(e.bounds.size.width)}
+            captureKeys={
+              scrollFocused() && tableWidth() > width() ? cookieScrollKeys : undefined
+            }
+            onFocus={() => scrollFocused.set(true)}
+            onBlur={() => scrollFocused.set(false)}
+            onScroll={(e) => {
+              offset = e.offset.x;
+            }}
+            onKeyDown={(e) => {
+              if (scrollFocused()) moveTable(e.key);
+            }}
+            focusVisibleStyle={{
+              outlineWidth: 2,
+              outlineOffset: -2,
+              outlineColor: colors().blue,
+            }}
+          >
+            <View
+              role="table"
+              accessibilityLabel={caption("响应 Cookie")}
+              style={{ width: tableWidth() }}
+            >
+              {cells(cookieHeadings.map(([label]) => label), true)}
+              <Each of={p.lines}>
+                {(line) => cells(httpResponseCookieFields(line()))}
+              </Each>
+            </View>
+          </Scroll>
+          <If when={!p.lines.length}>
+            {() => <EmptyData message="暂无 Cookie" />}
+          </If>
+        </View>
+      }>
+        {() => <ResultLiteral id="response-cookie-raw" label="原始 Cookie 值" value={p.lines} />}
+      </If>
+    </View>
+  );
+}
+function UnsentTable(p: { cookie: boolean }) {
+  return (
+    <Scroll style={{ flex: 1, paddingTop: 12 }}>
+      <If when={p.cookie} else={<EmptyEvidence />}>
+        {() => <CookieTable lines={[]} />}
+      </If>
+    </Scroll>
+  );
+}
+function Headers(p: { w: Workspace; rows: string[][]; request?: boolean }) {
+  if (!p.rows.length)
+    return <EmptyEvidence message={p.request ? unsentSections[0][2] : undefined} />;
+  return (
+    <ParameterDraftTable
+      w={p.w}
+      prefix={p.request ? "actual-header" : "wire-header"}
+      initial={p.rows.map(([key, value]) => ({ key, value }))}
+    />
+  );
+}
+
+type RedirectHop = { url: string; method: string; status: number };
+
+function ActualRedirectTrace(p: { hops: RedirectHop[] }) {
+  const expanded = signal(false);
+  const summary = p.hops.map(({ status }) => status).join(" → ");
+  return (
     <View
-      role="table"
-      accessibilityLabel="网络响应头"
       style={{
         borderWidth: 1,
-        borderBottomWidth: 0,
         borderColor: colors().line,
-        borderRadius: 3,
-        marginTop: 12,
+        borderRadius: cornerRadius,
+        backgroundColor: colors().subtle,
       }}
     >
-      {pair([caption("参数名"), caption("参数值")], true)}
-      <Each of={p.rows}>{(v) => pair(v())}</Each>
-      <If when={!p.rows.length}>
+      <Button
+        id="response-redirect-trace"
+        title={caption("重定向链")}
+        description={summary}
+        tooltip={caption(expanded() ? "收起重定向链" : "展开重定向链")}
+        expanded={expanded()}
+        icon={expanded() ? "chevron-down" : "chevron-right"}
+        style={{ justifyContent: "flex-start", gap: 8, minHeight: 36, height: undefined, padding: 8 }}
+        onPress={() => expanded.set(!expanded())}
+      >
+        <Label bold wrap style={{ flex: 1 }}>
+          {caption("重定向链")}
+        </Label>
+        <Label wrap size={11} color={colors().muted} style={{ fontFamily: codeFontFamily }}>
+          {summary}
+        </Label>
+      </Button>
+      <If when={expanded()}>
         {() => (
-          <Label color={colors().muted} style={{ padding: 8 }}>
-            {caption("暂无响应头")}
-          </Label>
+          <Each of={p.hops}>
+            {(hop) => {
+              const statusInk = () =>
+                hop().status >= 400
+                  ? colors().red
+                  : hop().status >= 300
+                    ? colors().amberInk
+                    : colors().green;
+              return (
+                <View
+                  style={{
+                    ...row,
+                    alignItems: "flex-start",
+                    borderTopWidth: 1,
+                    borderColor: colors().line,
+                    padding: 8,
+                    gap: 12,
+                  }}
+                >
+                  <Label
+                    bold
+                    size={11}
+                    color={statusInk()}
+                    style={{
+                      minWidth: 28,
+                      paddingVertical: 4,
+                      textAlign: "center",
+                      borderRadius: cornerRadius,
+                      backgroundColor: statusInk() + "17",
+                    }}
+                  >
+                    {hop().status}
+                  </Label>
+                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                    <Label bold size={11} color={httpMethodColor(hop().method)}>
+                      {hop().method}
+                    </Label>
+                    <Label wrap size={12} style={{ fontFamily: codeFontFamily, userSelect: "text" }}>
+                      {hop().url}
+                    </Label>
+                  </View>
+                </View>
+              );
+            }}
+          </Each>
         )}
       </If>
     </View>
   );
 }
-export function PendingResponse(p: { w: Workspace; section: string }) {
+
+function SentActual(p: { w: Workspace; request: RecordData; timing?: RecordData }) {
+  const raw = signal(false);
+  const details = p.request;
+  const headerRows = httpRequestHeaderRows(details);
+  const timingRows = httpTimingRows(p.timing);
+  const method = typeof details.method === "string" ? details.method : "";
+  const accent = () => httpMethodColor(method);
+  const hasBody = details.body != null && details.body !== "";
+  return (
+    <View style={{ gap: 12 }}>
+      <View
+        style={{ ...row, flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}
+      >
+        <Label bold size={13}>{caption("请求详情")}</Label>
+        <Button
+          id="response-actual-view"
+          label={caption(raw() ? "请求详情" : "原始 JSON")}
+          pressed={raw()}
+          outline
+          size={12}
+          onPress={() => raw.set(!raw())}
+        />
+      </View>
+      <If when={raw()} else={
+        <View style={{ gap: 8 }}>
+          <View
+            style={{
+              gap: 4,
+              padding: 8,
+              borderWidth: 1,
+              borderColor: colors().line,
+              borderRadius: cornerRadius,
+              backgroundColor: colors().panel,
+            }}
+          >
+            <View style={{ ...row, gap: 8 }}>
+              <If when={!!method}>
+                {() => (
+                  <Label
+                    bold
+                    size={11}
+                    color={accent()}
+                    style={{
+                      paddingHorizontal: 4,
+                      paddingVertical: 4,
+                      borderRadius: cornerRadius,
+                      backgroundColor: accent() + "18",
+                    }}
+                  >
+                    {method}
+                  </Label>
+                )}
+              </If>
+              <Label size={12} color={colors().secondary}>{caption("请求URL")}</Label>
+            </View>
+            <Label mono wrap style={{ userSelect: "text" }}>{details.url}</Label>
+          </View>
+          <If when={timingRows.length > 0}>
+            {() => (
+              <View
+                testID="http-actual-timing"
+                style={{
+                  gap: 4,
+                  padding: 8,
+                  borderWidth: 1,
+                  borderColor: colors().line,
+                  borderRadius: cornerRadius,
+                }}
+              >
+                <View style={{ ...row, justifyContent: "space-between", gap: 8 }}>
+                  <Label bold size={12}>
+                    {caption("网络耗时阶段")}
+                  </Label>
+                  <Label size={11} color={colors().muted}>
+                    {caption(
+                      p.timing?.reusedConnection ? "复用连接" : "新建连接",
+                    ) +
+                      " · " +
+                      p.timing?.totalMs +
+                      " ms"}
+                  </Label>
+                </View>
+                <Each of={timingRows} key={(item) => item.key}>
+                  {(item) => (
+                    <View
+                      style={{ ...row, justifyContent: "space-between", gap: 8 }}
+                    >
+                      <Label size={12} color={colors().secondary}>
+                        {caption(item().label)}
+                      </Label>
+                      <Label
+                        size={12}
+                        color={
+                          item().status === "measured"
+                            ? colors().text
+                            : colors().muted
+                        }
+                      >
+                        {caption(item().valueText)}
+                      </Label>
+                    </View>
+                  )}
+                </Each>
+              </View>
+            )}
+          </If>
+          <If when={headerRows === null && details.headers != null} else={
+            <Headers w={p.w} rows={headerRows || []} request />
+          }>
+            {() => <ResultLiteral value={details.headers} />}
+          </If>
+          <View
+            style={{
+              gap: 4,
+              padding: 8,
+              borderWidth: 1,
+              borderColor: colors().line,
+              borderRadius: cornerRadius,
+            }}
+          >
+            <Label bold size={12}>{caption("请求体")}</Label>
+            <If when={hasBody} else={
+              <Label size={12} color={colors().muted}>{caption("未定义请求体")}</Label>
+            }>
+              {() => <ResultLiteral value={details.body} />}
+            </If>
+          </View>
+        </View>
+      }>
+        {() => <ResultLiteral id="response-actual-raw" label="实际请求 JSON" value={details} />}
+      </If>
+    </View>
+  );
+}
+
+function RequestShortcuts() {
+  const modifier = globalThis.process?.platform === "darwin" ? "⌘" : "Ctrl";
+  return (
+    <View style={{ ...row, gap: 16 }}>
+      <Each of={[["Enter", "发送请求"], ["S", "保存接口"]]}>
+        {(shortcut) => (
+          <View style={{ ...row, gap: 4 }}>
+            <View style={{
+              paddingHorizontal: 8, paddingVertical: 4, borderRadius: cornerRadius,
+              backgroundColor: colors().panel,
+            }}>
+              <Label size={14} color={colors().secondary}>{modifier + " + " + shortcut()[0]}</Label>
+            </View>
+            <Label color={colors().muted} size={14}>{caption(shortcut()[1])}</Label>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+export function PendingResponse(p: { w: Workspace; section: string; compactLayout?: boolean; minimal?: boolean }) {
   const w = p.w;
-  if (!w.running()) {
-    if (p.section === "实际请求" && w.current()?.graphqlEditorVersion !== 1)
-      return <UnsentActual w={w} />;
-    if (p.section === "响应头" || p.section === "Cookie")
-      return <UnsentTable cookie={p.section === "Cookie"} />;
-  }
+  if (w.sendingCurrent()) return (
+    <View testID="http-response-pending" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
+      <View accessibilityLiveRegion="polite" style={{ alignItems: "center" }}>
+        <SkeletonStatusPill label="等待响应" />
+      </View>
+      <Button label={caption("取消发送")} outline onPress={() => w.act(w.cancelRun)} />
+    </View>
+  );
+  if (p.section === "实际请求" && w.current()?.graphqlEditorVersion !== 1)
+    return <UnsentActual w={w} />;
+  if (p.section === "响应头" || p.section === "Cookie")
+    return (
+      <If when={!p.compactLayout} else={
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <Label color={colors().secondary}>{caption(p.section === "Cookie" ? "暂无 Cookie" : "暂无数据")}</Label>
+        </View>
+      }>
+        {() => <UnsentTable cookie={p.section === "Cookie"} />}
+      </If>
+    );
+  const height = signal(0);
+  const width = signal(0);
+  const spacious = () => height() >= points(150) && width() >= points(260);
   return (
     <View
+      testID="http-response-empty"
+      onLayout={(event) => { height.set(event.bounds.size.height); width.set(event.bounds.size.width); }}
       style={{
         flex: 1,
+        minHeight: 0,
+        overflow: "hidden",
         alignItems: "center",
         justifyContent: "center",
-        gap: 13,
+        paddingRight: 0,
       }}
     >
+      <If
+        when={spacious()}
+        else={<Label wrap color={colors().secondary}>{caption("发送请求后查看响应")}</Label>}
+      >
+        {() => (
+          <View style={{ alignItems: "center", gap: 8 }}>
+            <View testID="http-response-empty-art">
+              <Glyph name="body-empty" color={colors().secondary} />
+            </View>
+            <Label wrap color={colors().secondary} style={{ fontWeight: "500", textAlign: "center" }}>
+              {caption("发送请求后查看响应")}
+            </Label>
+            <If when={!p.minimal && width() >= points(360)}>{() => <RequestShortcuts />}</If>
+          </View>
+        )}
+      </If>
+    </View>
+  );
+}
+const assertionTargetLabels: Record<string, string> = {
+  status: "状态码",
+  duration: "响应时间 (ms)",
+  body: "响应正文",
+};
+const assertionOutcomes = {
+  passed: "通过",
+  failed: "失败",
+  skipped: "跳过",
+};
+function assertionValue(value: unknown) {
+  const text = JSON.stringify(value) ?? "";
+  return text.length > 180 ? text.slice(0, 179) + "…" : text;
+}
+export function AssertionResults(p: { checks: RecordData[] }) {
+  const raw = signal(false);
+  const counts = () => assertionCounts(p.checks);
+  return (
+    <View style={{ gap: 8 }}>
       <View
         style={{
-          width: 88,
-          height: 88,
-          borderRadius: 44,
-          backgroundImage:
-            "radial-gradient(circle, " +
-            colors().blue +
-            "20 0%, " +
-            colors().blue +
-            "0b 52%, transparent 74%)",
-          justifyContent: "center",
-          alignItems: "center",
+          ...row,
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          gap: 8,
         }}
       >
-        <Glyph name="rocket" size={52} color={colors().blue} />
+        <Label wrap bold size={12}>
+          {caption("通过")} {counts().passed} · {caption("失败")}{" "}
+          {counts().failed} · {caption("跳过")} {counts().skipped}
+        </Label>
+        <Button
+          id="response-assertions-view"
+          label={caption(raw() ? "结果列表" : "原始 JSON")}
+          pressed={raw()}
+          outline
+          size={12}
+          onPress={() => raw.set(!raw())}
+        />
       </View>
-      <Label color={colors().secondary}>
-        {caption("输入 URL 后点击发送获取响应结果")}
-      </Label>
-      <Label color={colors().muted} size={11}>
-        {globalThis.process?.platform === "darwin"
-          ? "⌘ + Enter 发送请求 · ⌘ + S 保存接口"
-          : caption("Ctrl + Enter 发送请求 · Ctrl + S 保存接口")}
-      </Label>
+      <If when={raw()} else={
+        <View style={{ gap: 8 }}>
+          <Each of={p.checks}>
+            {(check) => {
+              const result = () =>
+                assertionState(check()) as keyof typeof assertionOutcomes;
+              const tone = () =>
+                result() === "passed"
+                  ? colors().green
+                  : result() === "failed"
+                    ? colors().red
+                    : colors().secondary;
+              const title = () => {
+                const { name, target, op } = check();
+                if (name) return name;
+                const part = Object.hasOwn(assertionTargetLabels, target)
+                  ? caption(assertionTargetLabels[target])
+                  : target;
+                const operator = Object.hasOwn(assertionOperatorLabels, op)
+                  ? caption(assertionOperatorLabels[op as keyof typeof assertionOperatorLabels])
+                  : op;
+                return (
+                  [part, operator].filter(Boolean).join(" · ") || caption("断言")
+                );
+              };
+              const values = () =>
+                [
+                  { label: "期望值", value: check().value },
+                  { label: "实际值", value: check().actual },
+                ].filter(({ value }) => value !== undefined);
+              return (
+                <View
+                  style={{
+                    gap: 4,
+                    padding: 8,
+                    borderWidth: 1,
+                    borderColor: colors().line,
+                    borderRadius: cornerRadius,
+                  }}
+                >
+                  <View style={{ ...row, gap: 8 }}>
+                    <Label
+                      size={11}
+                      bold
+                      color={tone()}
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        borderRadius: cornerRadius,
+                        backgroundColor: tone() + "16",
+                      }}
+                    >
+                      {caption(assertionOutcomes[result()])}
+                    </Label>
+                    <Label wrap bold size={12} style={{ flex: 1, minWidth: 0 }}>
+                      {title()}
+                    </Label>
+                  </View>
+                  <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+                    <Each of={values()}>
+                      {(item) => (
+                        <Label
+                          wrap
+                          size={12}
+                          color={colors().secondary}
+                          style={{ userSelect: "text", flexShrink: 1 }}
+                        >
+                          {caption(item().label)} {assertionValue(item().value)}
+                        </Label>
+                      )}
+                    </Each>
+                  </View>
+                  <If when={check().error || result() === "skipped"}>
+                    {() => (
+                      <Label wrap size={12} color={tone()}>
+                        {check().error || caption("跳过项未执行")}
+                      </Label>
+                    )}
+                  </If>
+                </View>
+              );
+            }}
+          </Each>
+          <If when={!p.checks.length}>
+            {() => <EmptyData message="无断言记录" />}
+          </If>
+        </View>
+      }>
+        {() => <ResultLiteral id="response-assertions-raw" label="原始断言结果" value={p.checks} />}
+      </If>
     </View>
   );
 }
@@ -375,16 +692,32 @@ export function ResponseEvidence(p: {
     r = p.result,
     section = p.section,
     headers = httpResponseHeaderRows(r);
+  const liveBinary = section === "实时响应" && r.binaryDownload === true;
+  const error = r.redirectFailure?.reason === "hops"
+    ? caption("已达到自动重定向次数上限")
+    : r.error;
+  const savingBinary = signal(false);
   async function download() {
-    if (w.activeResult() !== r || typeof r.rawBodyBase64 !== "string") return;
-    const bytes = Uint8Array.from(atob(r.rawBodyBase64), (ch) =>
-      ch.charCodeAt(0),
-    );
+    if (
+      savingBinary() ||
+      w.activeResult() !== r ||
+      typeof r.rawBodyBase64 !== "string"
+    )
+      return;
     if (!w.desktop?.saveFile) throw Error("桌面保存服务不可用");
-    await w.desktop.saveFile(
-      "response.bin",
-      new Blob([bytes], { type: "application/octet-stream" }),
-    );
+    savingBinary.set(true);
+    try {
+      const bytes = Uint8Array.from(atob(r.rawBodyBase64), (ch) =>
+        ch.charCodeAt(0),
+      );
+      const saved = await w.desktop.saveFile(
+        "response.bin",
+        new Blob([bytes], { type: "application/octet-stream" }),
+      );
+      if (saved && w.activeResult() === r) w.say("已保存到本地");
+    } finally {
+      savingBinary.set(false);
+    }
   }
   const data = () =>
     (
@@ -397,20 +730,68 @@ export function ResponseEvidence(p: {
         脚本子请求: r.subrequests,
       }) as RecordData
     )[section];
-  const counts = () => assertionCounts(r.assertions);
   function content() {
-    if (section === "响应头" && headers) return <Headers rows={headers} />;
-    if (section === "断言结果")
+    if (liveBinary)
       return (
-        <View style={{ gap: 10 }}>
-          <Label wrap>
-            {caption("通过")} {counts().passed} · {caption("失败")}{" "}
-            {counts().failed} · {caption("跳过")} {counts().skipped}
-            （跳过项未执行，不计为通过）
-          </Label>
-          <ResultLiteral value={r.assertions || []} />
+        <View
+          style={{
+            alignSelf: "flex-start",
+            maxWidth: "100%",
+            gap: 12,
+            backgroundColor: colors().subtle,
+            borderColor: colors().line,
+            borderWidth: 1,
+            borderRadius: cornerRadius,
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+          }}
+        >
+          <View style={{ gap: 4 }}>
+            <Label bold>{caption("二进制响应")}</Label>
+            <Label wrap size={12} color={colors().muted}>
+              {r.headers?.["content-type"]}
+            </Label>
+          </View>
+          <Button
+            outline
+            icon="export-project"
+            label="下载原始二进制响应"
+            tooltip="按服务器返回的字节保存"
+            color={colors().blue}
+            disabled={savingBinary()}
+            style={{ alignSelf: "flex-start" }}
+            onPress={() => w.act(download)}
+          />
         </View>
       );
+    if (section === "响应头" && (headers || r.headers == null))
+      return <Headers w={w} rows={headers ?? []} />;
+    if (section === "实际请求" && typeof r.request?.url === "string") {
+      const trace = r.redirectTrace ?? r.redirectFailure?.trace;
+      const hops: RedirectHop[] = Array.isArray(trace)
+        ? trace.filter(
+            (hop) => typeof hop?.url === "string" && typeof hop.method === "string" && Number.isFinite(hop.status),
+          )
+        : [];
+      if (hops.length <= 1 && !(hops.length && r.redirectFailure))
+        return <SentActual w={w} request={r.request} timing={r.timing} />;
+      return (
+        <View style={{ gap: 12 }}>
+          <ActualRedirectTrace hops={hops} />
+          <SentActual w={w} request={r.request} timing={r.timing} />
+        </View>
+      );
+    }
+    if (section === "Cookie") {
+      const lines = httpResponseCookieLines(r);
+      if (lines) return <CookieTable lines={lines} />;
+    }
+    if (
+      section === "控制台" &&
+      (r.logs == null || (Array.isArray(r.logs) && !r.logs.length))
+    )
+      return <EmptyData message="暂无脚本日志" />;
+    if (section === "断言结果") return <AssertionResults checks={r.assertions || []} />;
     if (section === "可视化")
       return typeof r.visualization === "string" ? (
         <View style={{ gap: 8 }}>
@@ -446,6 +827,8 @@ export function ResponseEvidence(p: {
       );
     return (
       <ResultLiteral
+        id={"response-evidence-" + section}
+        label={section}
         value={
           section === "实时响应"
             ? typeof r.body === "string"
@@ -460,23 +843,30 @@ export function ResponseEvidence(p: {
     <Scroll style={{ flex: 1 }}>
       <View
         style={{
-          gap: 10,
-          paddingTop: section === "响应头" ? 0 : 12,
-          paddingBottom: 12,
+          gap: 12,
+          paddingTop: 12,
+          paddingBottom: 16,
         }}
       >
-        <If when={!!r.error}>
+        <If when={r.cancelled || !!error}>
           {() => (
-            <Label wrap color={colors().red}>
-              {r.error}
+            <Label
+              wrap
+              color={r.cancelled ? colors().muted : colors().red}
+              style={{ userSelect: "text" }}
+            >
+              {r.cancelled ? caption("请求已取消") : error}
             </Label>
           )}
         </If>
-        <If when={typeof r.rawBodyBase64 === "string"}>
+        <If
+          when={r.binaryDownload !== true && typeof r.rawBodyBase64 === "string"}
+        >
           {() => (
             <Button
               outline
               label="下载原始二进制响应"
+              disabled={savingBinary()}
               style={{ alignSelf: "flex-start" }}
               onPress={() => w.act(download)}
             />

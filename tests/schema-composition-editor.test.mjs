@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import * as editor from "../public/schema-editor.js";
+import * as editor from "../src/shared/schema-edit-model.js";
 
 test("visual composition rows expose nested branches without changing sibling constraints", () => {
   const schema = {

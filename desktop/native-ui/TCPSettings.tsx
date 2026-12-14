@@ -1,5 +1,6 @@
+import { codeFontFamily } from "./typography";
 import { View, windowSize } from "nsh";
-import { directoryOptions } from "../../public/folder-tree.js";
+import { directoryOptions } from "../../src/shared/folder-tree.js";
 import {
   Button,
   Field,
@@ -47,7 +48,7 @@ export function TCPSettings(p: {
               <Label color={colors().muted}>{caption("目录")}</Label>
               <MenuChoice
                 id="tcp-folder"
-                label={caption("目录")}
+                customNames label={caption("目录")}
                 value={def().folder || ""}
                 options={directoryOptions(w.project()).map(
                   ([value, label]) => ({
@@ -99,7 +100,7 @@ export function TCPSettings(p: {
                 value={def().delimiterHex || ""}
                 change={(delimiterHex) => p.edit({ delimiterHex })}
                 disabled={busy()}
-                style={{ ...control(), fontFamily: "monospace" }}
+                style={{ ...control(), fontFamily: codeFontFamily }}
               />
             </View>
           )}
@@ -119,7 +120,7 @@ export function TCPSettings(p: {
               style={{
                 ...control(),
                 height: compact() ? 90 : 118,
-                fontFamily: "monospace",
+                fontFamily: codeFontFamily,
               }}
             />
             <Each of={p.methods} key={(entry) => entry.id}>

@@ -1,10 +1,10 @@
-import { literalQueryEffectiveURL } from "../public/literal-query-rows.js";
+import { literalQueryEffectiveURL } from "./shared/literal-query-rows.js";
 export { literalQueryEffectiveURL };
 import { isDeepStrictEqual } from "node:util";
 import {
   canEditDebugURLQuery,
   inspectDebugURLQuery,
-} from "../public/debug-url-query.js";
+} from "./shared/debug-url-query-model.js";
 import { projectHistoryProjection } from "./request-definition-history.mjs";
 
 const fail = () => {

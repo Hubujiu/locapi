@@ -1,23 +1,35 @@
-import { Picker, View, cleanup, signal, windowSize } from "nsh";
-import { Button, Label, caption, colors, points, row } from "./controls";
+import { Picker, cleanup, signal } from "nsh";
+import { caption } from "./controls";
 import { ManualImportForm } from "./ManualImportForm";
-import { ImportSources, ImportChooser } from "./ImportSources";
-import { localImportFileModes } from "../../public/local-import-modes.js";
+import { ProjectImportForm } from "./ProjectImportForm";
+import { localImportFileModes } from "../../src/shared/local-import-modes.js";
 import { ImportReview } from "./ImportReview";
 import {
   assertOpenAPIReview,
   assertOpenAPIApplyReceipt,
   readDefinitionFileReviewInput,
-} from "../../public/import-review-model.js";
+} from "../../src/shared/import-review-model.js";
 import {
   apipostFileSelectionScope,
   openAPISelectionScope,
   scopedOpenAPIInput,
   assertOpenAPISubsetPlan,
-} from "../../public/import-selection-model.js";
+} from "../../src/shared/import-selection-model.js";
 import type { Workspace, RecordData } from "./workspace";
 
 type Source = { name: string; file?: File; document?: RecordData };
+const previewFileFormat: Record<string, string> = {
+  "apipost-file": "apipost",
+  "apifox-file": "apifox",
+  "yapi-file": "yapi",
+  "har-file": "har",
+  "insomnia-file": "insomnia",
+  "apidoc-file": "apidoc",
+  "apizza-file": "apizza",
+  "eolink-file": "eolink",
+  "postman-file": "postman",
+};
+
 export function ProjectImport(p: {
   w: Workspace;
   prepare: () => Promise<boolean>;
@@ -32,13 +44,24 @@ export function ProjectImport(p: {
     route = w.projectPath();
   const mode = signal("interfaces"),
     paste = signal(""),
+    openAPIUrl = signal(""),
+    curlText = signal(""),
+    newProject = signal(false),
+    projectName = signal(""),
+    projectDirectory = signal(""),
+    swaggerPath = signal({ basePath: false, host: false }),
     directorySource = signal<Source | null>(null),
     format = signal("openapi"),
-    picked = signal<Source | null>(null),
+    files = signal<Record<string, Source | null>>({}),
+    reviewLabel = signal(""),
     review = signal<RecordData | null>(null),
     scope = signal<any>(null),
     keys = signal<string[]>([]),
-    fresh = signal(false),
+    serverCandidates = signal<RecordData[]>([]),
+    serverMode = signal<"inline" | "services" | "environments">("inline"),
+    selectedServers = signal<number[]>([]),
+    defaultServer = signal<number>(0),
+    reviewState = signal<"stale" | "current" | "applicable">("stale"),
     busy = signal(""),
     problem = signal("");
   let live = true,
@@ -46,7 +69,7 @@ export function ProjectImport(p: {
     base: any,
     pending: any,
     diskVersion = "",
-    previewButton: any,
+    appliedServerKey = "",
     settingsPicker: any,
     settingsSubmit: any;
   cleanup(() => {
@@ -75,14 +98,38 @@ export function ProjectImport(p: {
   const directory = () => mode() === "apipost-directory";
   const sourceMode = () =>
     localImportFileModes.find((item) => item.value === mode())!;
+  const fileMode = () => (p.manual ? "manual" : mode());
+  const picked = () => files()[fileMode()];
+  const setPicked = (file: Source | null) =>
+    files.set({ ...files(), [fileMode()]: file });
   const source = () => (directory() ? directorySource() : picked());
+  const creating = () => !p.manual && newProject() && mode() !== "restore";
+  const importName = (label: string) =>
+    projectName().trim() ||
+    label
+      .replace(/\.(json|ya?ml|export|har|md|markdown|curl|txt|sh)$/i, "")
+      .trim()
+      .slice(0, 100) ||
+    "导入项目";
+  function updateSetting<T>(state: { (): T; set(value: T): void }, value: T) {
+    if (inputLocked() || state() === value) return;
+    clearReview();
+    problem.set("");
+    state.set(value);
+  }
   function clearReview() {
     seq++;
     review.set(null);
+    reviewLabel.set("");
     scope.set(null);
+    serverCandidates.set([]);
+    serverMode.set("inline");
+    selectedServers.set([]);
+    defaultServer.set(0);
+    appliedServerKey = "";
     pending = null;
     base = null;
-    fresh.set(false);
+    reviewState.set("stale");
     busy.set("");
   }
   function changeMode(name: string) {
@@ -96,6 +143,43 @@ export function ProjectImport(p: {
     clearReview();
     problem.set("");
     paste.set(text);
+  }
+  function editOpenAPIUrl(text: string) {
+    if (inputLocked() || openAPIUrl() === text) return;
+    clearReview();
+    problem.set("");
+    openAPIUrl.set(text);
+  }
+  async function pickProjectDirectory() {
+    if (busy()) return;
+    const ticket = ++seq;
+    busy.set("pick");
+    problem.set("");
+    try {
+      const path = await w.desktop?.chooseDirectory?.();
+      if (own(ticket) && typeof path === "string") projectDirectory.set(path);
+    } catch (e) {
+      if (own(ticket)) problem.set((e as Error).message);
+    } finally {
+      if (own(ticket)) busy.set("");
+    }
+  }
+  function buildOpenAPIServerOption() {
+    if (format() !== "openapi" || !serverCandidates().length) return undefined;
+    const modeValue = serverMode();
+    const chosen = selectedServers().slice();
+    const def = defaultServer();
+    if (modeValue === "inline" && chosen.length === 1 && chosen[0] === 0 && def === 0)
+      return undefined;
+    if (!chosen.length) return undefined;
+    return {
+      mode: modeValue,
+      selectedIndices: chosen,
+      defaultIndex: chosen.includes(def) ? def : chosen[0],
+    };
+  }
+  function currentServerKey() {
+    return JSON.stringify(buildOpenAPIServerOption() ?? null);
   }
   async function pick() {
     if (inputLocked()) return;
@@ -113,7 +197,7 @@ export function ProjectImport(p: {
         const limit =
           (mode() === "restore"
             ? 64
-            : ["apipost-file", "curl-file", "markdown-file"].includes(mode())
+            : !p.manual && mode() !== "postman-file"
               ? 1
               : 12) *
           1024 *
@@ -125,11 +209,11 @@ export function ProjectImport(p: {
             p.manual
               ? {
                   name:
-                    mode() === "restore" ? "Workbench 备份" : "本地定义文件",
+                    mode() === "restore" ? "Locapi" : "本地定义文件",
                   extensions:
                     mode() === "restore"
                       ? ["json"]
-                      : ["json", "yaml", "yml", "txt"],
+                      : ["json", "yaml", "yml", "har", "txt"],
                 }
               : {
                   name: sourceMode().title,
@@ -142,8 +226,10 @@ export function ProjectImport(p: {
         if (chosen && !chosen.file) throw Error("所选文件超过可导入大小");
         if (chosen?.file) next = { name: chosen.name, file: chosen.file };
       }
-      if (own(ticket) && next)
-        (directory() ? directorySource : picked).set(next);
+      if (own(ticket) && next) {
+        if (directory()) directorySource.set(next);
+        else setPicked(next);
+      }
     } catch (e) {
       if (own(ticket)) problem.set((e as Error).message);
     } finally {
@@ -154,64 +240,185 @@ export function ProjectImport(p: {
     if (!own(ticket) || fingerprint() !== diskVersion || !projectReady())
       throw Error("项目、文件或草稿已变化，请重新预览");
   }
+  async function runPreview(
+    ticket: number,
+    kind: string,
+    subset: boolean,
+    label: string,
+  ) {
+    const broadKinds = kind !== "openapi";
+    assertCurrent(ticket);
+    const serverOpt = buildOpenAPIServerOption();
+    const serverKey = JSON.stringify(serverOpt ?? null);
+    const optionsChanged = subset && serverKey !== appliedServerKey;
+    const chosen = keys().slice();
+    const options = {
+      ...(!p.manual && kind === "openapi"
+        ? { swaggerPath: swaggerPath() }
+        : {}),
+      ...(serverOpt ? { openAPIServers: serverOpt } : {}),
+    };
+    const baseWithOptions = Object.keys(options).length
+      ? { ...base, options }
+      : base;
+    const useSubset = subset && !optionsChanged && !!scope();
+    const input = useSubset
+      ? scopedOpenAPIInput(baseWithOptions, chosen)
+      : baseWithOptions;
+    const destination = creating()
+      ? {
+          name: importName(label),
+          directory: projectDirectory().trim(),
+        }
+      : null;
+    const plan = await w.api(
+      route + (destination ? "/import-new-preview" : "/import-preview"),
+      "POST",
+      destination ? { ...destination, input } : input,
+    );
+    assertCurrent(ticket);
+    const excluded = useSubset
+      ? assertOpenAPISubsetPlan(scope(), chosen, plan)
+      : undefined;
+    const allowed = assertOpenAPIReview(
+      plan,
+      destination ? 0 : (w.project()?.configRevision ?? w.project()?.revision),
+      excluded,
+      broadKinds,
+    );
+    if (!subset) {
+      const candidates = Array.isArray(plan.serverCandidates)
+        ? plan.serverCandidates
+        : [];
+      serverCandidates.set(candidates);
+      serverMode.set("inline");
+      selectedServers.set(candidates.length ? [candidates[0].index] : []);
+      defaultServer.set(candidates.length ? candidates[0].index : 0);
+      appliedServerKey = JSON.stringify(null);
+      reviewLabel.set(label);
+    } else if (optionsChanged) {
+      appliedServerKey = serverKey;
+    }
+    if (!useSubset) {
+      const inventory = broadKinds
+        ? apipostFileSelectionScope(plan, caption)
+        : allowed
+          ? openAPISelectionScope(input.document, plan)
+          : null;
+      scope.set(inventory);
+      keys.set(
+        inventory ? (Array.from(inventory.labels.keys()) as string[]) : [],
+      );
+    }
+    review.set(plan);
+    const complete =
+      useSubset ||
+      !scope() ||
+      scope().selectedClosure(keys()).size === scope().inventory.size;
+    if (complete) {
+      if (allowed) pending = { input, plan, destination };
+      reviewState.set(allowed ? "applicable" : "current");
+    }
+  }
   async function preview(subset = false, kind = subset ? format() : mode()) {
-    const source = picked();
-    if (!source?.file || busy()) return;
-    const ticket = ++seq,
-      apiPost = kind === "apipost";
+    if (!subset) {
+      if ((!source() && !(kind === "curl" && curlText().trim())) || busy())
+        return;
+    } else if (!base || busy()) return;
+    const ticket = ++seq;
     format.set(kind);
     pending = null;
-    fresh.set(false);
+    reviewState.set("stale");
     busy.set("preview");
     problem.set("");
     try {
       w.importGuard.assertCanStart(owner, "interfaces");
+      let label = reviewLabel();
       if (!subset) {
+        const src = source();
         if (!(await p.prepare()) || !own(ticket)) return;
         const version = fingerprint();
-        const definition = await readDefinitionFileReviewInput(
-          source.file,
-          kind,
-        );
+        let definition;
+        if (kind === "apipost-directory") {
+          definition = {
+            format: kind,
+            document: src!.document,
+            selection: { mode: "all" },
+          };
+        } else if (kind === "curl") {
+          const command = (
+            curlText().trim() || (await src!.file!.text())
+          ).trim();
+          definition = {
+            format: kind,
+            document: command,
+            selection: { mode: "all" },
+          };
+        } else {
+          definition = await readDefinitionFileReviewInput(src!.file!, kind);
+          if (kind === "postman") {
+            try {
+              JSON.parse(
+                (definition.document as string).replace(/^\uFEFF/, ""),
+              );
+            } catch {
+              throw Error(
+                caption("Postman 文件的 JSON 格式无效，请检查后重新选择。"),
+              );
+            }
+          }
+        }
         if (!own(ticket)) return;
         diskVersion = version;
         assertCurrent(ticket);
         base = definition;
+        label = src?.name || (kind === "curl" ? "cURL" : "导入项目");
       }
+      await runPreview(ticket, kind, subset, label);
+    } catch (e) {
+      if (own(ticket)) {
+        problem.set((e as Error).message);
+      }
+    } finally {
+      if (own(ticket)) busy.set("");
+    }
+  }
+  async function previewUrl() {
+    if (busy()) return;
+    const urlText = openAPIUrl().trim();
+    if (!urlText) {
+      problem.set("请输入 OpenAPI URL");
+      return;
+    }
+    const ticket = ++seq;
+    format.set("openapi");
+    pending = null;
+    reviewState.set("stale");
+    busy.set("preview");
+    problem.set("");
+    try {
+      w.importGuard.assertCanStart(owner, "interfaces");
+      if (!(await p.prepare()) || !own(ticket)) return;
+      const version = fingerprint();
+      const fetched = await w.api(route + "/import-url", "POST", {
+        url: urlText,
+      });
+      if (!own(ticket)) return;
+      if (typeof fetched?.document !== "string" || !fetched.document.trim())
+        throw Error("URL 返回的 OpenAPI 内容无效");
+      diskVersion = version;
       assertCurrent(ticket);
-      const chosen = keys().slice(),
-        input = subset ? scopedOpenAPIInput(base, chosen) : base;
-      const plan = await w.api(route + "/import-preview", "POST", input);
-      assertCurrent(ticket);
-      const excluded = subset
-        ? assertOpenAPISubsetPlan(scope(), chosen, plan)
-        : undefined;
-      const allowed = assertOpenAPIReview(
-        plan,
-        w.project()?.configRevision ?? w.project()?.revision,
-        excluded,
-        apiPost,
+      base = Object.freeze({
+        format: "openapi",
+        document: fetched.document,
+        selection: Object.freeze({ mode: "all" }),
+      });
+      await runPreview(
+        ticket,
+        "openapi",
+        false,
+        fetched.name || fetched.url || urlText,
       );
-      if (!subset) {
-        const inventory = apiPost
-          ? apipostFileSelectionScope(plan, caption)
-          : allowed
-            ? openAPISelectionScope(input.document, plan)
-            : null;
-        scope.set(inventory);
-        keys.set(
-          inventory ? (Array.from(inventory.labels.keys()) as string[]) : [],
-        );
-      }
-      review.set(plan);
-      const complete =
-        subset ||
-        !scope() ||
-        scope().selectedClosure(keys()).size === scope().inventory.size;
-      if (allowed && complete) {
-        pending = { input, plan };
-        fresh.set(true);
-      }
     } catch (e) {
       if (own(ticket)) {
         problem.set((e as Error).message);
@@ -223,20 +430,63 @@ export function ProjectImport(p: {
   function toggle(next: string[]) {
     keys.set(next);
     pending = null;
-    fresh.set(false);
+    reviewState.set("stale");
     problem.set("");
   }
+  function changeServerConfig(next: {
+    mode?: "inline" | "services" | "environments";
+    selected?: number[];
+    defaultIndex?: number;
+  }) {
+    const candidates = serverCandidates();
+    const bindable = candidates
+      .filter((item) => item.bindable)
+      .map((item) => item.index as number);
+    let nextMode = next.mode ?? serverMode();
+    let nextSelected = next.selected ?? selectedServers();
+    let nextDefault = next.defaultIndex ?? defaultServer();
+    if (next.mode && next.mode !== serverMode()) {
+      if (nextMode === "inline") {
+        const pickOne = nextSelected[0] ?? candidates[0]?.index ?? 0;
+        nextSelected = [pickOne];
+        nextDefault = pickOne;
+      } else {
+        const valid =
+          serverMode() === "inline"
+            ? bindable.slice()
+            : nextSelected.filter((idx) => bindable.includes(idx));
+        nextSelected = valid.length ? valid : bindable.slice();
+        nextDefault = nextSelected.includes(nextDefault)
+          ? nextDefault
+          : (nextSelected[0] ?? 0);
+      }
+    } else if (nextMode === "inline" && nextSelected.length > 1) {
+      const pickOne = nextSelected.at(-1)!;
+      nextSelected = [pickOne];
+      nextDefault = pickOne;
+    } else if (nextSelected.length && !nextSelected.includes(nextDefault)) {
+      nextDefault = nextSelected[0];
+    }
+    serverMode.set(nextMode);
+    selectedServers.set(nextSelected);
+    defaultServer.set(nextDefault);
+    pending = null;
+    reviewState.set("stale");
+    problem.set("");
+  }
+  let revealAfterReview: string | undefined;
   function close() {
     clearReview();
     problem.set("");
-    if (p.manual) p.manual.close();
+    if (p.manual) {
+      p.manual.close(!revealAfterReview);
+      if (revealAfterReview) p.manual.reveal(revealAfterReview);
+    }
     else
       setTimeout(
         () =>
-          (picked()
-            ? format() === "apipost"
-              ? settingsSubmit
-              : previewButton
+          (mode() === "openapi-url" || source() || curlText()
+            ? settingsSubmit
             : settingsPicker
           )?.focus(),
         0,
@@ -249,16 +499,47 @@ export function ProjectImport(p: {
     if (!accept || accept.plan.expiresAt <= Date.now())
       throw Error("预览已失效，请重新预览");
     pending = null;
-    fresh.set(false);
+    reviewState.set("stale");
     const operation = w.importGuard.begin(owner, "interfaces");
     busy.set("apply");
     try {
-      const receipt = await w.api(route + "/import-apply", "POST", {
+      const payload = {
         input: accept.input,
         token: accept.plan.token,
-      });
+      };
+      const receipt = await w.api(
+        route + (accept.destination ? "/import-new-apply" : "/import-apply"),
+        "POST",
+        accept.destination ? { ...accept.destination, ...payload } : payload,
+      );
       assertOpenAPIApplyReceipt(receipt, accept.plan);
       assertCurrent(ticket);
+      if (accept.destination) {
+        const saved = receipt.project;
+        if (
+          !saved?.id ||
+          saved.id === owner ||
+          saved.name !== accept.destination.name ||
+          !Array.isArray(saved.requests) ||
+          saved.revision !== receipt.revision ||
+          saved.configRevision !== receipt.configRevision
+        )
+          throw Error("新项目导入回执不完整");
+        const list = await w.api("/projects");
+        assertCurrent(ticket);
+        if (
+          !Array.isArray(list) ||
+          !list.some((project) => project.id === saved.id)
+        )
+          throw Error("新项目尚未出现在项目列表中");
+        operation.finish();
+        await w.choose(saved.id, {
+          current: () => own(ticket),
+          registry: list,
+        });
+        w.say("已导入为新项目");
+        return;
+      }
       const latest = await w.api(route);
       assertCurrent(ticket);
       if (
@@ -269,16 +550,14 @@ export function ProjectImport(p: {
         typeof latest._diskFingerprint !== "string"
       )
         throw Error("导入后的项目版本不匹配");
-      w.project.set(latest);
-      picked.set(null);
+      w.acceptSavedProject(latest);
+      setPicked(null);
+      if (directory()) directorySource.set(null);
       if (p.manual && w.pane() === "apis" && !w.current()) {
         const first = latest.requests.find(
           (item: RecordData) => !item.deletedAt,
         );
-        if (first) {
-          p.manual.close(false);
-          p.manual.reveal(first.id);
-        }
+        revealAfterReview = first?.id;
       }
       w.say("已导入项目");
     } catch (e) {
@@ -290,10 +569,16 @@ export function ProjectImport(p: {
       if (own(ticket)) busy.set("");
     }
   }
-  async function importFile() {
+  async function importFile(dismiss?: (complete: () => void) => void) {
     if (busy()) return;
+    if (!p.manual && mode() === "openapi-url") return previewUrl();
     const inputSource = source();
-    if (!inputSource && (!p.manual || directory() || !paste().trim())) {
+    const pastedCurl = !p.manual && mode() === "curl-file" && curlText().trim();
+    if (
+      !inputSource &&
+      !pastedCurl &&
+      (!p.manual || directory() || !paste().trim())
+    ) {
       problem.set(
         directory()
           ? "请先选择项目目录"
@@ -303,7 +588,15 @@ export function ProjectImport(p: {
       );
       return;
     }
-    if (mode() === "apipost-file") return preview(false, "apipost");
+    const mappedPreview =
+      previewFileFormat[mode()] ??
+      (!p.manual && mode() === "interfaces" ? "openapi" : undefined);
+    if (mappedPreview) return preview(false, mappedPreview);
+    if (creating()) {
+      if (directory()) return preview(false, "apipost-directory");
+      if (mode() === "curl-file") return preview(false, "curl");
+      if (mode() === "markdown-file") return preview(false, "markdown");
+    }
     const ticket = ++seq,
       restore = mode() === "restore";
     let operation: ReturnType<typeof w.importGuard.begin> | undefined;
@@ -312,7 +605,11 @@ export function ProjectImport(p: {
     problem.set("");
     try {
       const local = ["curl-file", "markdown-file"].includes(mode());
-      if (local && (!inputSource?.file || inputSource.file.size > 1024 * 1024))
+      if (
+        local &&
+        !pastedCurl &&
+        (!inputSource?.file || inputSource.file.size > 1024 * 1024)
+      )
         throw Error("请选择不超过 1 MiB 的本地文本文件");
       if (!local) {
         operation = w.importGuard.begin(
@@ -322,9 +619,11 @@ export function ProjectImport(p: {
         if (!(await operation.saveDraft(p.prepare)) || !own(ticket)) return;
       }
       diskVersion = fingerprint();
-      const content = inputSource?.file
-        ? await inputSource.file.text()
-        : (inputSource?.document ?? paste());
+      const content =
+        pastedCurl ||
+        (inputSource?.file
+          ? await inputSource.file.text()
+          : (inputSource?.document ?? paste()));
       if (!own(ticket)) return;
       if (mode() === "curl-file") {
         if (
@@ -371,17 +670,20 @@ export function ProjectImport(p: {
         operation!.finish();
         w.projects.set(list);
         await w.choose(saved.id);
-        p.manual?.close(false);
+        dismiss?.(() => p.manual?.close(false));
         w.say("恢复完成");
       } else {
-        w.project.set(saved);
-        picked.set(null);
+        w.acceptSavedProject(saved);
+        if (directory()) directorySource.set(null);
+        else setPicked(null);
         const last = saved.requests
           .filter((r: RecordData) => !r.deletedAt)
           .at(-1);
         if (p.manual) {
-          p.manual.close(false);
-          if (last) p.manual.reveal(last.id);
+          dismiss?.(() => {
+            p.manual!.close(false);
+            if (last) p.manual!.reveal(last.id);
+          });
         } else if (last) {
           w.select(last.id, !last.importNotes?.length);
           if (last.importNotes?.length) w.mode.set("设计");
@@ -410,94 +712,42 @@ export function ProjectImport(p: {
       <If
         when={!!p.manual}
         else={
-          <View testID="settings-file-import">
-            <ImportSources
-              items={localImportFileModes}
-              mode={mode()}
-              choose={changeMode}
-              busy={inputLocked()}
-              settings
-            />
-            <If when={!directory()}>
-              {() => (
-                <Label
-                  style={{
-                    marginTop: 4,
-                    marginBottom: 12,
-                    lineHeight: points(19),
-                  }}
-                >
-                  {caption("上传文件")}
-                </Label>
-              )}
-            </If>
-            <ImportChooser
-              label={
-                directory()
-                  ? "选择本地项目目录"
-                  : sourceMode().fileLabel || "选择本地文件"
-              }
-              filename={source()?.name || ""}
-              height={windowSize().width <= 640 ? 145 : 220}
-              directory={directory()}
-              busy={inputLocked()}
-              pick={pick}
-              bind={(v) => (settingsPicker = v)}
-              settings
-            />
-            <If when={mode() === "interfaces" && picked()}>
-              {() => (
-                <Button
-                  id="manual-preview-openapi"
-                  outline
-                  label={caption("预览 Swagger / OpenAPI")}
-                  style={{ alignSelf: "flex-start", marginTop: 8, height: 32 }}
-                  disabled={!!busy()}
-                  bind={(v) => (previewButton = v)}
-                  onPress={() => void preview(false, "openapi")}
-                />
-              )}
-            </If>
-            <Label
-              wrap
-              size={12}
-              color={colors().muted}
-              style={{ marginTop: 14, lineHeight: points(16) }}
-            >
-              {caption("仅从本机选择或粘贴内容，不发送其中的请求。")}
-            </Label>
-            <If when={problem() && !review()}>
-              {() => (
-                <View accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>
-                  <Label id="settings-import-error" wrap color={colors().red}>
-                    {problem()}
-                  </Label>
-                </View>
-              )}
-            </If>
-            <View
-              style={{
-                ...row,
-                justifyContent: "flex-end",
-                marginTop: 17,
-                paddingTop: 12,
-                borderTopWidth: 1,
-                borderColor: colors().line,
-              }}
-            >
-              <Button
-                id="manual-import-submit"
-                primary
-                label={caption(
-                  mode() === "apipost-file" ? "预览 Apipost" : "导入",
-                )}
-                bind={(v) => (settingsSubmit = v)}
-                style={{ height: 35, minWidth: 52, paddingHorizontal: 13 }}
-                disabled={!!busy()}
-                onPress={() => void importFile()}
-              />
-            </View>
-          </View>
+          <ProjectImportForm
+            mode={mode()}
+            chooseMode={changeMode}
+            newProject={newProject()}
+            changeDestination={(value) => updateSetting(newProject, value)}
+            name={projectName()}
+            changeName={(value) => updateSetting(projectName, value)}
+            path={projectDirectory()}
+            changePath={(value) => updateSetting(projectDirectory, value)}
+            pickPath={() => void pickProjectDirectory()}
+            basePath={swaggerPath().basePath}
+            host={swaggerPath().host}
+            changePathOption={(key, value) =>
+              updateSetting(swaggerPath, { ...swaggerPath(), [key]: value })
+            }
+            url={openAPIUrl()}
+            editUrl={editOpenAPIUrl}
+            curl={curlText()}
+            editCurl={(value) => updateSetting(curlText, value)}
+            filename={source()?.name || ""}
+            pick={pick}
+            locked={inputLocked()}
+            busy={!!busy()}
+            error={review() ? "" : problem()}
+            submitLabel={
+              mode() === "restore" ||
+              (!creating() &&
+                (directory() ||
+                  ["curl-file", "markdown-file"].includes(mode())))
+                ? "导入"
+                : "继续"
+            }
+            submit={() => void importFile()}
+            bindPicker={(value) => (settingsPicker = value)}
+            bindSubmit={(value) => (settingsSubmit = value)}
+          />
         }
       >
         {() => (
@@ -511,12 +761,15 @@ export function ProjectImport(p: {
                 pick={pick}
                 paste={paste()}
                 edit={editPaste}
+                url={openAPIUrl()}
+                editUrl={editOpenAPIUrl}
+                previewUrl={() => void previewUrl()}
                 busy={inputLocked()}
                 previewing={busy() === "preview"}
                 error={problem()}
                 preview={(kind) => void preview(false, kind)}
                 close={() => p.manual!.close()}
-                submit={() => void importFile()}
+                submit={importFile}
               />
             )}
           </If>
@@ -528,11 +781,26 @@ export function ProjectImport(p: {
             plan={review()!}
             document={base?.document || ""}
             format={format()}
-            owner={w.project()?.name || ""}
-            filename={picked()?.name || ""}
+            owner={
+              creating() ? importName(reviewLabel()) : w.project()?.name || ""
+            }
+            filename={reviewLabel() || picked()?.name || ""}
             scope={scope()}
             keys={keys()}
-            ready={fresh()}
+            serverCandidates={serverCandidates()}
+            serverMode={serverMode()}
+            selectedServers={selectedServers()}
+            defaultServer={defaultServer()}
+            changeServers={changeServerConfig}
+            canRefresh={
+              !busy() &&
+              reviewState() === "stale" &&
+              (currentServerKey() !== appliedServerKey
+                ? selectedServers().length > 0
+                : keys().length > 0)
+            }
+            current={reviewState() !== "stale"}
+            ready={reviewState() === "applicable"}
             busy={!!busy()}
             problem={problem()}
             change={toggle}

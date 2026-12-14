@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Locapi</title>
+  <defs>
+    <linearGradient id="locapi-arm" x1="80" y1="76" x2="436" y2="436" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="0.52" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="locapi-orb" x1="278" y1="92" x2="436" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <path d="M132 76C167.346 76 196 104.654 196 140V284C196 303.882 212.118 320 232 320H376C411.346 320 440 348.654 440 384C440 419.346 411.346 448 376 448H204C128.889 448 68 387.111 68 312V140C68 104.654 96.654 76 132 76Z" fill="url(#locapi-arm)"/>
+  <circle cx="358" cy="164" r="82" fill="url(#locapi-orb)"/>
+</svg>

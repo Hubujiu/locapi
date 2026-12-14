@@ -118,6 +118,15 @@ test("MCP covers project/environment/service/global lifecycle and plan CRUD with
     (await call("get_execution_flow", { projectId: p.id, planId: plan.id })).id,
     plan.id,
   );
+  await call("update_execution_flow", {
+    projectId: p.id,
+    plan: { id: plan.id, name: "Revised flow", steps: [] },
+  });
+  assert.equal(
+    (await call("get_execution_flow", { projectId: p.id, planId: plan.id }))
+      .name,
+    "Revised flow",
+  );
   await call("delete_execution_flow", {
     projectId: p.id,
     planId: plan.id,
@@ -126,6 +135,65 @@ test("MCP covers project/environment/service/global lifecycle and plan CRUD with
   assert.equal(
     (await call("list_execution_flows", { projectId: p.id })).length,
     0,
+  );
+  const selected = { projectId: p.id, environmentId: env.id };
+  await call("update_environment", { ...selected, name: "Revised QA" });
+  const environments = await call("list_environments", { projectId: p.id });
+  assert.equal(environments.currentEnvironmentId, env.id);
+  assert.equal(
+    environments.environments.find((entry) => entry.id === env.id).name,
+    "Revised QA",
+  );
+  await call("update_environment_server", {
+    ...selected,
+    serverId: service.id,
+    name: "Revised service",
+    url: "http://127.0.0.1:23456",
+  });
+  const servers = (await call("list_environment_servers", selected)).servers;
+  const updated = servers.find((entry) => entry.id === service.id);
+  assert.equal(updated.name, "Revised service");
+  assert.equal(updated.url, "http://127.0.0.1:23456");
+  await call("delete_environment_server", {
+    projectId: p.id,
+    serverId: service.id,
+    confirm: true,
+  });
+  assert(
+    !(await call("list_environment_servers", selected)).servers.some(
+      (entry) => entry.id === service.id,
+    ),
+  );
+  assert.equal(
+    (await call("get_global_variables", { projectId: p.id })).variables.token,
+    "fixture",
+  );
+  await call("delete_environment_variable", {
+    ...selected,
+    key: "token",
+    confirm: true,
+  });
+  assert.equal(
+    (await call("get_environment_variables", selected)).effectiveVariables
+      .token,
+    "fixture",
+  );
+  await call("delete_global_variable", {
+    projectId: p.id,
+    key: "token",
+    confirm: true,
+  });
+  assert(
+    !Object.hasOwn(
+      (await call("get_global_variables", { projectId: p.id })).variables,
+      "token",
+    ),
+  );
+  await call("delete_environment", { ...selected, confirm: true });
+  assert(
+    !(await call("list_environments", { projectId: p.id })).environments.some(
+      (entry) => entry.id === env.id,
+    ),
   );
   const denied = createMCP({ store, projects, write: false });
   const result = await denied({
@@ -283,6 +351,11 @@ test("MCP plan execution reports ordered progress and preserves final evidence",
   assert.equal(summaries[0].id, result.id);
   assert(Number.isFinite(summaries[0].durationMs));
   assert.equal(summaries[0].failedStepCount, 0);
+  const receipt = await call("get_execution_result", {
+    projectId: p.id,
+    runId: result.id,
+  });
+  assert.equal(receipt.id, result.id);
   assert.deepEqual(
     events.map((event) => event.completed),
     [1, 2],

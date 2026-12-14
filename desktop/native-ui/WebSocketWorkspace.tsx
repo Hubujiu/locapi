@@ -1,19 +1,25 @@
-import { List, Scroll, View, windowSize } from "nsh";
+import { createListFilters, ListFilters } from "./ListFilters";
+import { codeFontFamily } from "./typography";
+import { CodeField, CodePreview } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { List, Scroll, View, computed, signal } from "nsh";
 import {
   formatProtocolEventTime,
   wireEventName,
-} from "../../public/protocol-tab-model.js";
+} from "../../src/shared/protocol-tab-model.js";
 import {
   Button,
   Field,
   Glyph,
   Label,
   MenuChoice,
+  StatusDot,
   caption,
   colors,
   options,
   row,
 } from "./controls";
+import { EmptyState } from "./primitives";
 import { openSavedShare } from "./share-data";
 import { WirePanelTabs } from "./WirePanelTabs";
 import {
@@ -47,6 +53,7 @@ const fieldLabels = {
 export function WebSocketWorkspace(p: {
   w: Workspace;
   tab: Wire;
+  width: number;
   current: () => boolean;
   connect: () => void;
   send: () => void;
@@ -58,6 +65,18 @@ export function WebSocketWorkspace(p: {
   const message = () => messages()[activeMessage()];
   const result = tab.output;
   const events = () => (result()?.events || []) as RecordData[];
+  const messageSearch = signal("");
+  const filters = createListFilters([{
+    key: "direction", label: "消息方向",
+    options: [["sent", "已发送"], ["received", "已接收"]],
+  }]);
+  const visibleEvents = computed(() => {
+    const search = messageSearch().trim().toLowerCase();
+    return events().filter(
+      (event) => filters.matches(event) &&
+        (!search || String(event.data ?? "").toLowerCase().includes(search)),
+    );
+  });
   const connected = () =>
     !state.refreshError() && result()?.state === "open" && !!tab.session();
   const status = () => {
@@ -70,9 +89,9 @@ export function WebSocketWorkspace(p: {
     return tab.session() ? "正在连接" : "未连接";
   };
   const def = tab.def;
-  const compact = () => windowSize().width <= 650;
-  const stacked = () => windowSize().width <= 500;
-  const fieldStyle = () => ({ height: 36, borderColor: colors().line });
+  const compact = () => p.width < 535;
+  const stacked = () => p.width < 380;
+  const fieldStyle = () => ({ height: 36, borderColor: colors().edge });
   const saved = () =>
     w
       .project()
@@ -118,8 +137,11 @@ export function WebSocketWorkspace(p: {
           minWidth: 0,
         }}
       >
-        <View style={{ width: compact() ? undefined : 152, gap: 3 }}>
-          <Scroll style={{ maxHeight: compact() ? 105 : 164 }}>
+        <View style={{ width: compact() ? undefined : 152, gap: 6,
+          flexDirection: compact() ? "row" : "column" }}>
+          <Scroll horizontal={compact()} style={{ flex: compact() ? 1 : undefined,
+            minWidth: 0, maxHeight: compact() ? 33 : 164 }}>
+            <View style={{ flexDirection: compact() ? "row" : "column", gap: 3 }}>
             <Each
               of={messages().map((_, index) => index)}
               key={(index) => index}
@@ -136,6 +158,7 @@ export function WebSocketWorkspace(p: {
                 />
               )}
             </Each>
+            </View>
           </Scroll>
           <Button
             id="ws-message-add"
@@ -146,16 +169,14 @@ export function WebSocketWorkspace(p: {
           />
         </View>
         <View style={{ flex: compact() ? undefined : 1, minWidth: 0, gap: 7 }}>
-          <Field
+          <CodeField
             id="ws-message-text"
             label={caption("消息")}
             value={message().body}
             change={(body) => changeMessage({ body })}
-            multiline
             disabled={tab.pending()}
             style={{
               height: compact() ? 117 : 152,
-              fontFamily: "monospace",
               borderColor: colors().line,
             }}
           />
@@ -167,7 +188,7 @@ export function WebSocketWorkspace(p: {
               options={options([...websocketFormats])}
               change={(format) => changeMessage({ format })}
               disabled={tab.pending()}
-              style={{ ...fieldStyle(), width: 85 }}
+              style={{ ...fieldStyle(), width: 104 }}
             />
             <Button
               id="protocol-send"
@@ -175,7 +196,7 @@ export function WebSocketWorkspace(p: {
               outline
               onPress={p.send}
               disabled={!connected() || tab.pending()}
-              style={{ height: 35 }}
+              style={{ height: 36, paddingHorizontal: 14 }}
             />
           </View>
         </View>
@@ -200,26 +221,20 @@ export function WebSocketWorkspace(p: {
         style={{
           ...fieldStyle(),
           height: key === "subprotocols" ? 36 : 145,
-          fontFamily: "monospace",
+          fontFamily: codeFontFamily,
         }}
       />
     );
   }
   const empty = (message = "暂无数据") => (
-    <View
-      style={{
-        minHeight: 135,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        padding: 9,
-      }}
-    >
-      <Glyph name="protocol-ws" size={22} color={colors().muted} />
-      <Label wrap color={colors().muted}>
-        {caption(message)}
-      </Label>
-    </View>
+    <EmptyState
+      compact
+      icon="protocol-ws"
+      iconSize={24}
+      title={message}
+      titleColor={colors().muted}
+      style={{ minHeight: 135, paddingVertical: 9 }}
+    />
   );
   function responsePanel() {
     if (response() === "actual")
@@ -227,13 +242,12 @@ export function WebSocketWorkspace(p: {
         <If when={state.actual()} else={empty()}>
           {(actual) => (
             <Scroll style={{ maxHeight: 290, padding: 9 }}>
-              <Label
+              <CodePreview
                 id="ws-actual"
-                wrap
-                style={{ fontFamily: "monospace", userSelect: "text" }}
-              >
-                {JSON.stringify(actual(), null, 2)}
-              </Label>
+                label="实际请求"
+                language="json"
+                value={JSON.stringify(actual(), null, 2)}
+              />
             </Scroll>
           )}
         </If>
@@ -285,54 +299,81 @@ export function WebSocketWorkspace(p: {
         )}
       >
         {() => (
-          <List
-            testID="websocket-events"
-            each={events()}
-            keyExtractor={(event) => event.id || event.direction + event.data}
-            style={{ height: Math.min(events().length * 55, 290) }}
-          >
-            {(event) => (
-              <View
-                style={{
-                  gap: 4,
-                  padding: 7,
-                  borderBottomWidth: 1,
-                  borderColor: colors().line,
-                  minHeight: 47,
-                }}
-              >
-                <View style={{ ...row, gap: 8 }}>
-                  <Label
-                    bold
-                    size={11}
-                    color={
-                      event().direction === "error"
-                        ? colors().red
-                        : colors().blue
-                    }
-                  >
-                    {caption(wireEventName(event()))}
-                  </Label>
-                  <If when={event().encoding === "base64"}>
-                    {() => (
-                      <Label size={11} color={colors().muted}>
-                        Base64
-                      </Label>
-                    )}
-                  </If>
-                  <Label color={colors().muted} size={11}>
-                    {formatProtocolEventTime(event().at)}
-                  </Label>
-                </View>
-                <Label
-                  wrap
-                  style={{ fontFamily: "monospace", userSelect: "text" }}
+          <View>
+            <View
+              style={{
+                ...row,
+                flexWrap: "wrap",
+                gap: 8,
+                padding: 8,
+                borderBottomWidth: 1,
+                borderColor: colors().line,
+              }}
+            >
+              <Field
+                id="ws-event-search"
+                label={caption("搜索消息")}
+                placeholder={caption("搜索消息")}
+                value={messageSearch()}
+                change={messageSearch.set}
+                style={{ flexGrow: 1, minWidth: 126, maxWidth: 272 }}
+              />
+              <ListFilters id="ws-event-direction" state={filters} count={visibleEvents().length} />
+              <Label size={11} color={colors().muted} style={{ marginLeft: "auto" }}>
+                {visibleEvents().length} / {events().length}
+              </Label>
+            </View>
+            <If when={visibleEvents().length} else={empty("没有匹配的消息")}>
+              {() => (
+                <List
+                  testID="websocket-events"
+                  each={visibleEvents()}
+                  keyExtractor={(event) => event.id || event.direction + event.data}
+                  style={{ height: Math.min(visibleEvents().length * 55, 290) }}
                 >
-                  {event().data}
-                </Label>
-              </View>
-            )}
-          </List>
+                  {(event) => (
+                    <View
+                      style={{
+                        gap: 4,
+                        padding: 7,
+                        borderBottomWidth: 1,
+                        borderColor: colors().line,
+                        minHeight: 47,
+                      }}
+                    >
+                      <View style={{ ...row, gap: 8 }}>
+                        <Label
+                          bold
+                          size={11}
+                          color={
+                            event().direction === "error"
+                              ? colors().red
+                              : colors().blue
+                          }
+                        >
+                          {caption(wireEventName(event()))}
+                        </Label>
+                        <If when={event().encoding === "base64"}>
+                          {() => (
+                            <Label size={11} color={colors().muted}>
+                              Base64
+                            </Label>
+                          )}
+                        </If>
+                        <Label color={colors().muted} size={11} tabular>
+                          {formatProtocolEventTime(event().at)}
+                        </Label>
+                      </View>
+                      <CodePreview
+                        label="消息正文"
+                        value={event().data}
+                      />
+                    </View>
+                  )}
+                </List>
+              )}
+            </If>
+          </View>
         )}
       </If>
     );
@@ -343,7 +384,7 @@ export function WebSocketWorkspace(p: {
       style={{
         flex: 1,
         minHeight: 0,
-        padding: 13,
+        padding: 16,
         backgroundColor: colors().bg,
       }}
     >
@@ -388,6 +429,7 @@ export function WebSocketWorkspace(p: {
                   label={caption("分享")}
                   outline
                   disabled={tab.pending()}
+                  style={{ height: 36 }}
                   onPress={() =>
                     w.act(() =>
                       openSavedShare(w, "websocket", tab.id, p.current),
@@ -399,11 +441,15 @@ export function WebSocketWorkspace(p: {
             <Button
               id="ws-save"
               label={caption("保存")}
-              primary
-              gradient
+              outline
+              style={{ height: 36, paddingHorizontal: 12 }}
               onPress={p.save}
               disabled={tab.pending()}
-            />
+            >
+              <If when={tab.dirty()}>
+                {() => <StatusDot color={colors().amber} size={6} />}
+              </If>
+            </Button>
           </View>
         </View>
         <View style={{ ...row, gap: 7 }}>
@@ -450,7 +496,7 @@ export function WebSocketWorkspace(p: {
         <View
           style={{
             borderWidth: 1,
-            borderRadius: 7,
+            borderRadius: cornerRadius,
             borderColor: colors().line,
             overflow: "hidden",
           }}
@@ -482,11 +528,13 @@ export function WebSocketWorkspace(p: {
               <Label
                 id="ws-state"
                 color={
-                  state.refreshError()
-                    ? colors().amber
-                    : connected()
-                      ? colors().green
-                      : colors().muted
+                  result()?.error
+                    ? colors().red
+                    : state.refreshError()
+                      ? colors().amber
+                      : connected()
+                        ? colors().green
+                        : colors().muted
                 }
                 size={12}
               >

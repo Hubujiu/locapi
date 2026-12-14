@@ -1,10 +1,10 @@
 # 便携候选试用：先核版本，再用独立数据目录启动
 
-本指南适用于开发候选的便携 ZIP，下载后手动校验和解压。每用户 MSI 的升级、卸载、回滚和签名流程见 [Windows 安装与发行](WINDOWS-RELEASE.md)。各平台与版本的实测范围见[交付矩阵](DELIVERY-STATUS.md)。
+本指南适用于开发候选的便携 ZIP，下载后手动校验和解压。每用户 MSI 的升级、卸载、回滚和签名流程见 [Windows 安装与发行](WINDOWS-RELEASE.md)。
 
 ## 下载当前 main 的便携包
 
-打开 main 的最新提交，记下完整 SHA，再打开同一提交的成功构建。该运行的 Artifacts 区提供三个便携包，下载时 GitHub 可能要求登录。[main 最新提交](https://github.com/Hubujiu/local-api-workbench/commits/main/) · [main 构建记录](https://github.com/Hubujiu/local-api-workbench/actions/workflows/ci.yml?query=branch%3Amain)
+打开 main 的最新提交，记下完整 SHA，再打开同一提交的成功构建。该运行的 Artifacts 区提供三个便携包，下载时 GitHub 可能要求登录。[main 最新提交](https://github.com/Hubujiu/locapi/commits/main/) · [main 构建记录](https://github.com/Hubujiu/locapi/actions/workflows/ci.yml?query=branch%3Amain)
 
 | 平台 | 下载项 | 完整展开后的入口 |
 | --- | --- | --- |
@@ -12,7 +12,7 @@
 | macOS arm64 | `LocalAPI-macOS-portable` | `LocalAPI/LocalAPI.app` |
 | Linux x64 | `LocalAPI-Linux-portable` | `LocalAPI/LocalAPI` |
 
-在源码目录运行 `node scripts/delivery-index.mjs` 可直接取得三个下载链接。保存此次输出，后面的校验都使用其中同一个 `head`。索引同时给出源码树、成功的构建编号、各平台外层 ZIP 的 SHA-256 和到期时间。主线正在构建或包已过期时，命令会报告原因。[验收索引](DELIVERY-STATUS.md)
+在源码目录运行 `node scripts/delivery-index.mjs`。当前 main 的同一次构建通过且三个包均有效时，保存返回的下载地址、源码树、构建编号、各平台外层 ZIP 的 SHA-256 和到期时间。后续校验使用同一个 `head`。构建尚未通过或包已过期时，命令会报告原因。
 
 便携包使用 NSH。CI 通过实机窗口输入验证发送请求、正常重启和崩溃恢复。正式签名的安装介质走独立的发行流程。
 
@@ -72,7 +72,12 @@ LOCAL_API_DESKTOP_DATA="$HOME/LocalAPI-Trial-Data" "$HOME/LocalAPI-Trial/LocalAP
 
 这些路径是示例，目录应由你选择且保持独立。不要删除既有数据来排除问题。项目界面另选目录会改变该项目实际位置；使用空白试用项目而非直接迁移真实数据。
 
-## 一条可以检查的使用路径
+<details>
+<summary>审计中待核实的原始说明</summary>
+
+以下是原版本的操作说明和历史记录。当前版本的核实结果见仓库审计清单。
+
+各平台与版本的实测范围见[交付矩阵](DELIVERY-STATUS.md)。
 
 - 新建项目，导入一份不含秘密的 OpenAPI 文档，确认请求内容后再主动执行。不要默认向生产系统发送请求。
 - 编辑并保存，创建执行计划并核对执行顺序；运行结果未知时先只读核对，不重复发送。
@@ -81,3 +86,5 @@ LOCAL_API_DESKTOP_DATA="$HOME/LocalAPI-Trial-Data" "$HOME/LocalAPI-Trial/LocalAP
 - 正常退出后再次启动，核对保存的项目与历史。不要在自己的真实数据上人为制造崩溃；崩溃恢复证据来自隔离 CI fixture。
 
 遇到问题记录平台、manifest 中的 head、原运行链接和错误步骤。分享日志或导出前先检查秘密。此候选不承诺原生自动化全兼容、未实现数据库 provider 或远端业务恰好一次，也不授权合并、部署或正式发行。
+
+</details>

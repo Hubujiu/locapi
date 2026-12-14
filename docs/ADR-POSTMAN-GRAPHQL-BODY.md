@@ -8,7 +8,7 @@ This original adapter uses the public [Postman collection v2.1 schema](https://s
 
 ## Original static contract
 
-The later [bounded variables-string extension](ADR-GRAPHQL-VARIABLE-STRINGS.md)
+The later [bounded variables-string extension](../src/graphql-variable-template.mjs)
 adds explicit, safely encoded complete string placeholders only in variables.
 The following describes the original static subset; its non-template behavior
 and limits remain unchanged.

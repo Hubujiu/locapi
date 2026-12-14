@@ -153,7 +153,7 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
 
     def window():
         tree = command(["xwininfo", "-root", "-tree"], capture_output=True, text=True).stdout
-        windows = re.findall(r'^\s*(0x\w+) "Local API · 本地接口工作台"', tree, re.MULTILINE)
+        windows = re.findall(r'^\s*(0x\w+) "Locapi · 本地接口工作台"', tree, re.MULTILINE)
         if len(windows) != 1:
             return None
         # GTK can name its X11 window before mapping it. XSetInputFocus

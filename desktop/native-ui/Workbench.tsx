@@ -1,56 +1,76 @@
+import { TreeActions } from "./TreeActions";
+import { createListFilters, ListFilters } from "./ListFilters";
+import { codeFontFamily } from "./typography";
+import { CodeField, CodePreview } from "./CodeEditor";
+import { sidebarRowGap } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "./theme";
 import { WorkspaceTree } from "./WorkspaceTree";
 import { directoryDetails, saveDirectoryScopes } from "./directory-scopes";
-import { directoryResourceList } from "../../public/protocol-organization.js";
+import { directoryResourceList } from "../../src/shared/protocol-organization.js";
 import type { DirectorySelection } from "./directory-batch";
-import type { DirectoryStructureAction } from "./directory-structure";
-import { ScopedExport } from "./ScopedExport";
-import { workspaceTreeTypes } from "../../public/workspace-tree-items.js";
+import { directoryStructureIssue, moveDirectorySelection, type DirectoryStructureAction } from "./directory-structure";
+import { moveTreeFolder, moveTreeResources, placeTreeSibling, treeResourceMove, type WorkspaceTreeDrop, type WorkspaceTreeEntry } from "./workspace-tree-move";
+import { workspaceTreeItems, workspaceTreeTypes } from "../../src/shared/workspace-tree-items.js";
 import {
   FolderActionDialog,
   insideFolder,
   pasteFolder,
+  saveInheritedFolderLocation,
   type FolderIntent,
 } from "./FolderActions";
 import { openSavedShare } from "./share-data";
-import { isDirectoryClipboard } from "../../public/directory-clipboard.js";
+import { isDirectoryClipboard } from "../../src/shared/directory-clipboard.js";
 import {
-  WorkspaceTabItem,
-  WorkspaceTabMenu,
+  EnvironmentCapsule,
+  WorkspaceTabBar,
+  WorkspaceTabAdd,
+  type WorkspaceTabNavigation,
   type WorkspaceTab,
 } from "./WorkspaceTabs";
 import { ProjectCreation } from "./ProjectCreation";
 import { projectCreationState } from "./project-creation";
-import { ProjectTopMenu } from "./ProjectTopMenu";
+import { TopBar } from "./TopBar";
 import { ProjectImport } from "./ProjectImport";
 import { WorkspaceWelcome } from "./WorkspaceWelcome";
 import { adjacentTab } from "./DesignTabs";
-import { wireTabBadges, wireTabTitles } from "../../public/protocol-tab-model.js";
+import { wireTabBadges, wireTabTitles } from "../../src/shared/protocol-tab-model.js";
 import {
+  Animated,
   Clipboard,
   Scroll,
   View,
   cleanup,
   computed,
+  createAnimatedValue,
   effect,
   keymap,
   platform,
-  reduceMotion,
   setColorScheme,
   signal,
   windowSize,
+  type ViewRef,
+  type ScrollRef,
+  type ViewStyle,
 } from "nsh";
-import { AlertDialog, TextView } from "nsh/base";
+import { DocumentPreview } from "./DocumentPreview";
+import {
+  ConfirmDialogHost,
+  confirmDialog,
+  confirmDialogOpen,
+} from "./ConfirmDialog";
 import { createWorkspace, type Pane, type RecordData } from "./workspace";
 import {
   Button,
   Choice,
   Field,
   Glyph,
+  TileGlyph,
   Label,
-  MenuChoice,
   caption,
   colors,
+  configureGlobalChrome,
   locale,
+  points,
   row,
   textScale,
 } from "./controls";
@@ -64,6 +84,7 @@ import {
 import { ShareEditor } from "./ShareEditor";
 import { Appearance } from "./Appearance";
 import { RequestEditor } from "./RequestEditor";
+import { GraphQLDesignPreview } from "./GraphQLWorkspace";
 import {
   ProtocolEditor,
   createWireTab,
@@ -71,30 +92,33 @@ import {
   saveWire,
   type Wire,
 } from "./Protocols";
-import { mcpTopStatus } from "../../public/mcp-activity-model.js";
 import { ProjectSettings } from "./ProjectSettings";
-import {
-  ProtocolTools,
-  ProtocolToolsMenu,
-  protocolCaptureDraft,
-  type ProtocolCaptureDraft,
-  type ProtocolTool,
-} from "./ProtocolTools";
-import { createNativeProtocolSession } from "./native-protocol-session";
-import { createProtocolCapture } from "./protocol-capture";
+import { EnvironmentManager } from "./EnvironmentManager";
 import { Resources } from "./Resources";
 import { RecycleBin } from "./RecycleBin";
-import { activeFolderPaths } from "../../public/folder-tree.js";
+import { CodeBlockSkeleton, WorkbenchShellSkeleton } from "./Skeleton";
+import { NoticeToast, SearchField } from "./primitives";
+import {
+  reduceAppMotion,
+  OriginSpringSurface,
+  SPRING_BOUNCY,
+  setAppMotionMode,
+  motionPreference,
+  SPRING_SMOOTH,
+  SpringStage,
+} from "./Motion";
+import { activeFolderPaths, folderDisplayName } from "../../src/shared/folder-tree.js";
 
-const pages: [Pane, string, string][] = [
-  ["recent", "最近", "◷"],
-  ["apis", "APIs", "▤"],
-  ["docs", "文档", "▧"],
-  ["dictionary", "字典", "♧"],
-  ["settings", "配置", "⚙"],
-  ["git", "Git", "⑂"],
-  ["trash", "回收站", "♲"],
+const pages: [Pane, string][] = [
+  ["recent", "最近"],
+  ["apis", "APIs"],
+  ["docs", "文档"],
+  ["dictionary", "字典"],
+  ["settings", "配置"],
+  ["git", "Git"],
+  ["trash", "回收站"],
 ];
+
 const createItems = [
   ["HTTP", "protocol-http"],
   ["Event Stream Request", "protocol-sse"],
@@ -114,20 +138,17 @@ function CreateTile(p: {
   bind?: (ref: any) => void;
   onPress: () => void;
 }) {
-  const hue = () =>
-    p.name === "Event Stream Request"
-      ? colors().bg === "#ffffff"
-        ? "#0891b2"
-        : "#22d3ee"
-      : ["WebSocket", "目录"].includes(p.name)
-        ? colors().amber
-        : ["Socket.IO", "TCP客户端"].includes(p.name)
-          ? colors().green
-          : ["gRPC", "GraphQL"].includes(p.name)
-            ? colors().bg === "#ffffff"
-              ? "#7846cb"
-              : "#bba0ff"
-            : colors().blue;
+  const hue = () => {
+    if (p.name === "Event Stream Request") {
+      return colors().bg === "#ffffff" ? "#0891b2" : "#22d3ee";
+    }
+    if (["WebSocket", "目录"].includes(p.name)) return colors().amber;
+    if (["Socket.IO", "TCP客户端"].includes(p.name)) return colors().green;
+    if (["gRPC", "GraphQL"].includes(p.name)) {
+      return colors().bg === "#ffffff" ? "#7846cb" : "#bba0ff";
+    }
+    return colors().blue;
+  };
   return (
     <Button
       id={
@@ -144,57 +165,36 @@ function CreateTile(p: {
         width: p.wide ? "100%" : "49%",
         height: 40,
         justifyContent: "flex-start",
-        paddingHorizontal: 9,
-        gap: 9,
-        backgroundColor: p.import ? colors().subtle : colors().bg,
+        paddingHorizontal: 8,
+        gap: 8,
+        backgroundColor: p.import ? colors().subtle : colors().surface,
+        borderColor: colors().line,
+        borderRadius: cornerRadius + 4,
+      }}
+      hoverStyle={{
+        backgroundColor: hue() + "0d",
+        borderColor: hue() + "80",
+        transform: reduceAppMotion() ? undefined : [{ translateY: -1 }],
       }}
       onPress={p.onPress}
     >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 6,
-          backgroundColor: hue() + "20",
-        }}
-      >
-        <Glyph name={p.icon} size={15} color={hue()} />
-      </View>
-      <Label>{p.name}</Label>
+      <TileGlyph name={p.icon} size={28} color={hue()} />
+      <Label style={{ flexShrink: 1, minWidth: 0 }}>{p.name}</Label>
     </Button>
   );
 }
-export function Workbench(p: { session?: string; desktop?: any } = {}) {
+export function Workbench(
+  p: {
+    session?: string;
+    desktop?: any;
+    onWindowClose?: () => void;
+  } = {},
+) {
+  configureGlobalChrome();
   const w = createWorkspace(
     p.session || globalThis.process?.env?.LOCAL_API_NATIVE_SESSION || "",
     p.desktop,
   );
-  const globalProtocolSession = createNativeProtocolSession(w);
-  const protocolCapture = createProtocolCapture(w);
-  const protocolTool = signal<ProtocolTool>("capture");
-  const protocolCaptureDrafts = new Map<string, ProtocolCaptureDraft>();
-  cleanup(globalProtocolSession.dispose);
-  function captureDraft() {
-    const owner = w.project()!;
-    let draft = protocolCaptureDrafts.get(owner.id);
-    if (!draft) {
-      const definition = owner.protocols?.find((entry: RecordData) => !entry.deletedAt && entry.id === activeWire()?.id);
-      draft = protocolCaptureDraft(definition);
-      protocolCaptureDrafts.set(owner.id, draft);
-    }
-    return draft;
-  }
-  function openProtocolTool(tool: ProtocolTool) {
-    if (!w.project()) return;
-    protocolTool.set(tool);
-    if (tool === "capture") {
-      captureDraft();
-      void globalProtocolSession.initialize();
-    }
-    w.pane.set("protocols");
-  }
   const planWorkspaces = new Map<string, NativePlans>();
   const planSeed = signal<RecordData | null>(null),
     seedName = signal("业务流程验证");
@@ -202,6 +202,11 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     const owner = w.project()!.id;
     let state = planWorkspaces.get(owner);
     if (!state) {
+      if (planWorkspaces.size >= 4) {
+        for (const key of planWorkspaces.keys()) {
+          if (key !== owner) planWorkspaces.delete(key);
+        }
+      }
       state = createPlanState(w, owner);
       planWorkspaces.set(owner, state);
     }
@@ -221,8 +226,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   const planState = () => planWorkspaces.get(w.project()?.id);
   const width = () => windowSize().width,
     expanded = signal(false),
-    split = signal(false),
-    compact = signal(false);
+    split = signal(false);
   const manualImport = signal<{
     project: string;
     pane: Pane;
@@ -230,36 +234,100 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   } | null>(null);
   const creation = projectCreationState();
   const createDialog = signal<{ owner?: string; opener?: any } | null>(null);
-  let importButton: any, exportButton: any, exportOpener: any;
-  const scopedExport = signal<{
-    owner: RecordData;
-    pane: Pane;
-    opener: any;
-  } | null>(null);
+  const environmentManager = signal<{ owner: string; opener?: ViewRef; create: boolean } | null>(null);
+  function openEnvironmentManager(opener?: ViewRef, create = false) {
+    const owner = w.project()?.id;
+    if (owner) environmentManager.set({ owner, opener, create });
+  }
+  const exportReview = signal<null | (() => import("nsh").JSX.Element)>(null);
   const topMenuOpen = signal(false);
   const popup = signal(""),
     search = signal(""),
     treeSearchFocused = signal(false),
     projectSearch = signal(""),
-    filter = signal("all"),
     input = signal("");
+  const treeFilters = createListFilters([
+    { key: "kind", label: "内容类型", options: workspaceTreeTypes.slice(1) },
+  ]);
+  const textImportOpen = () => popup() === "curl" || popup() === "paste";
+  const matchingProjects = computed(() => {
+    const query = projectSearch().trim().toLowerCase();
+    const active = w.projects().flatMap(({ archived, id, name, description }) =>
+      !archived && typeof id === "string" && typeof name === "string"
+        ? [{ id, name, description }]
+        : [],
+    );
+    const nameCounts = new Map<string, number>();
+    const prefixCounts = new Map<string, number>();
+    for (const project of active) {
+      const name = project.name.trim().toLowerCase();
+      const prefix = project.id.slice(0, 8).toLowerCase();
+      nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+      prefixCounts.set(prefix, (prefixCounts.get(prefix) ?? 0) + 1);
+    }
+    return active.flatMap((project) => {
+      const name = project.name.trim().toLowerCase();
+      const description =
+        typeof project.description === "string"
+          ? project.description.replace(/\s+/g, " ").trim()
+          : "";
+      const matchesName = name.includes(query);
+      if (
+        !matchesName &&
+        !description.toLowerCase().includes(query) &&
+        !project.id.toLowerCase().includes(query)
+      )
+        return [];
+      const showDetails = (nameCounts.get(name) ?? 0) > 1 || !matchesName;
+      const prefix = project.id.slice(0, 8);
+      const pickerId = prefixCounts.get(prefix.toLowerCase()) === 1 ? prefix : project.id;
+      return [
+        {
+          id: project.id,
+          name: project.name,
+          pickerDescription: showDetails ? description : "",
+          pickerId: showDetails ? pickerId : "",
+        },
+      ];
+    });
+  });
+  const projectPickerRows = new Map<string, ViewRef>();
+  function focusAdjacentProject(currentId: string, key: string) {
+    const projects = matchingProjects().map(({ id }) => id);
+    const direction =
+      key === "ArrowUp" ? "ArrowLeft" : key === "ArrowDown" ? "ArrowRight" : key;
+    const target = adjacentTab(projects, currentId, direction);
+    const button = target ? projectPickerRows.get(target) : undefined;
+    button?.focus();
+    button?.reveal({
+      horizontal: "nearest",
+      vertical: "nearest",
+      animated: false,
+    });
+  }
   const curlCode = signal(""),
-    curlError = signal(""),
-    tabScroll = signal({ x: 0, width: 0, total: 0 });
+    curlError = signal("");
   const collapsedByProject = signal<Record<string, string[]>>({}),
     folderTarget = signal(""),
     side = signal(0),
-    menuAnchor = signal<{ x: number; y: number; pointer?: number } | null>(
-      null,
-    );
+    menuAnchor = signal<{
+      x: number;
+      y: number;
+      pointer?: number;
+      width?: number;
+    } | null>(null);
   const createHeight = signal(412);
   const closed = () => collapsedByProject()[w.project()?.id || ""] || [];
+  const treeFolders = computed(() => w.project() ? activeFolderPaths(w.project()!) : new Set<string>());
+  const allTreeFoldersOpen = () => !closed().some((path) => treeFolders().has(path));
+  const treeScrollY = signal(0);
+  let treeViewport: ScrollRef | undefined;
   function setClosed(paths: string[]) {
     const owner = w.project()?.id;
     if (owner)
       collapsedByProject.set({ ...collapsedByProject(), [owner]: paths });
   }
-  let locateTreeRow: ((id: string) => void) | undefined;
+  let locateTreeRow: ((kind: string, id: string) => void) | undefined;
   let focusTreeFolder: ((path: string) => void) | undefined;
   const folderAction = signal<FolderIntent | null>(null);
   let folderCommandSequence = 0,
@@ -270,7 +338,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     if (id !== searchOwner) {
       searchOwner = id;
       search.set("");
-      filter.set("all");
+      treeFilters.clearFilters();
     }
   });
   let createOpener: any,
@@ -289,48 +357,56 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   let drag = 0,
     startWidth = 0,
     originalSide = 0,
-    refProject: any,
+    refProject: ViewRef | undefined,
     refAdd: any,
     refSearch: any,
-    refStrip: any,
     refSeparator: any,
     refTabAdd: any,
     refTrash: any,
+    refProjectInterfaces: ViewRef | undefined,
     refAppearance: any,
     refPanelClose: any,
     panelSequence = 0;
-  const welcome = () =>
-    w.pane() === "apis" && !!w.project() && !w.current() && !activeWire();
-  const documentOrWelcome = () => w.pane() === "docs" || welcome();
-  const treePane = () => ["apis", "docs", "directory"].includes(w.pane());
-  const narrowWorkspace = () => treePane() && width() <= 650;
-  const railWidth = () =>
-    narrowWorkspace() || (w.pane() === "settings" && width() <= 650) ? 44 : 50;
-  const visibleSide = () => width() >= 610 || treePane();
-  const narrowChrome = () => width() < (610 * textScale()) / 100;
+  const treePane = () => ["apis", "docs", "directory", "interfaces"].includes(w.pane());
+  const cardGap = 8;
+  const railButtonWidth = () => width() <= 650 ? 40 : locale() === "en" ? points(60) : 52;
+  const railButtonHeight = () => windowSize().height < 640 ? 48 : 56;
+  const railButtonGap = () => windowSize().height < 640 ? 4 : 12;
+  const railWidth = () => railButtonWidth() + 16;
+  const cardWidth = () => width() - railWidth() - cardGap;
+  const sideMin = () =>
+    width() <= 650
+      ? 155
+      : width() < 860
+        ? 200
+        : Math.max(220, Math.round(points(204)));
   const sideLimit = () =>
-    Math.min(370, Math.max(124, Math.floor(width() * 0.42)));
+    Math.min(
+      370,
+      Math.max(
+        sideMin(),
+        width() <= 650
+          ? Math.floor(width() * 0.42)
+          : Math.min(Math.floor(width() * 0.36), cardWidth() - 520),
+      ),
+    );
   const boundedSide = (n: number) =>
-    Math.round(Math.max(124, Math.min(sideLimit(), n)));
+    Math.round(Math.max(sideMin(), Math.min(sideLimit(), n)));
   const sideWidth = () =>
     boundedSide(
       side() ||
         (width() <= 650
           ? 155
           : width() <= 900
-            ? 210
-            : width() >= 1240 &&
-                (w.pane() === "docs" ||
-                  (w.pane() === "apis" &&
-                    !activeWire() &&
-                    !!w.current() &&
-                    w.mode() === "调试" &&
-                    !split()))
+            ? 220
+            : width() >= 1360
               ? 305
-              : activeWire() || documentOrWelcome() || w.pane() === "directory"
-                ? 286
-                : 263),
+              : 263),
     );
+  const compactSide = () => sideWidth() < Math.max(214, Math.round(points(204)));
+  const sideInset = () => sideWidth() < 240 ? 8 : 12;
+  const contentWidth = () => cardWidth() - (treePane() ? sideWidth() : 0);
+  const compactTabs = () => contentWidth() < points(480);
   const storeSide = (n: number) => {
     side.set(boundedSide(n));
     w.act(() => w.prefer("api-sidebar-width", String(side())));
@@ -363,8 +439,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     if (name === "file") {
       const id = w.project()?.id;
       if (!id) return;
-      const opener =
-        anchor || (popup() === "create" ? createOpener : importButton);
+      const opener = anchor || createOpener;
       popup.set("");
       manualImport.set({ project: id, pane: w.pane(), opener });
       return;
@@ -424,10 +499,6 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           y: m.pagePosition.y + m.bounds.size.height + 5,
         });
       });
-    if (name === "projects")
-      setTimeout(() => {
-        if (popup() === name) refSearch?.focus();
-      }, 0);
     if (name === "curl-preview") {
       const request = current(),
         env = w.environment(),
@@ -461,28 +532,98 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     if (name === "trash" && w.lifecycle()) return;
     ++panelSequence;
     popup.set("");
-    if (name === "projects") refProject?.focus();
-    if (name === "create") createOpener?.focus();
-    if (name === "trash") refTrash?.focus();
-    if (name === "appearance") refAppearance?.focus();
+    if (name === "curl" || name === "paste") {
+      requestAnimationFrame(() => createOpener?.focus());
+      return;
+    }
+    const focusers: Record<string, () => void> = {
+      projects: () => refProject?.focus(),
+      create: () => createOpener?.focus(),
+      trash: () => refTrash?.focus(),
+      appearance: () => refAppearance?.focus(),
+    };
+    focusers[name]?.();
   };
-  function openExport(opener?: any) {
-    exportOpener = opener;
-    show("export");
+  async function positionProjectPicker(seq: number) {
+    const layout = await refProject?.measure();
+    if (!layout || seq !== panelSequence) return false;
+    const available = width() - 24;
+    const panelWidth = Math.min(available, Math.max(layout.bounds.size.width, 344));
+    menuAnchor.set({
+      x: Math.min(Math.max(12, layout.pagePosition.x), available + 12 - panelWidth),
+      y: layout.pagePosition.y + layout.bounds.size.height + 6,
+      width: panelWidth,
+    });
+    return true;
   }
-  function openScopedExport() {
-    const owner = w.project();
-    if (!owner) return;
-    popup.set("");
-    scopedExport.set({ owner, pane: w.pane(), opener: exportOpener });
+  async function openProjects() {
+    if (!(await positionProjectPicker(++panelSequence))) return;
+    projectSearch.set("");
+    popup.set("projects");
+    requestAnimationFrame(() => {
+      if (popup() === "projects") refSearch?.focus();
+    });
   }
-  function closeScopedExport() {
-    const current = scopedExport();
-    scopedExport.set(null);
-    if (current?.owner.id === w.project()?.id && current?.pane === w.pane())
-      requestAnimationFrame(() => current?.opener?.focus());
-  }
+  effect(() => {
+    if (popup() !== "projects") return;
+    windowSize();
+    const seq = panelSequence;
+    const frame = requestAnimationFrame(() => void positionProjectPicker(seq));
+    cleanup(() => cancelAnimationFrame(frame));
+  });
   const settingsPage = w.settingsSection;
+  const railOrder: Record<string, number> = {
+    plans: -1,
+    recent: 0,
+    apis: 1,
+    docs: 1,
+    directory: 1,
+    interfaces: 1,
+    shares: 2,
+    dictionary: 3,
+    settings: 4,
+  };
+  const paneDirection = signal<-1 | 0 | 1>(1);
+  let lastPaneOrder = railOrder[w.pane()] ?? 1;
+  effect(() => {
+    const nextOrder = railOrder[w.pane()] ?? 1;
+    if (nextOrder !== lastPaneOrder) {
+      paneDirection.set(nextOrder > lastPaneOrder ? 1 : -1);
+      lastPaneOrder = nextOrder;
+    }
+  });
+  const activeRailIndex = () =>
+    pages.findIndex(([id]) => requestRail(id));
+  const hoveredPage = signal<Pane | null>(null);
+  const railInk = (page: Pane) => {
+    if (requestRail(page)) return colors().link;
+    if (hoveredPage() === page || (page === "trash" && popup() === "trash"))
+      return colors().link;
+    return colors().secondary;
+  };
+  const railPillY = createAnimatedValue(8);
+  const railPillOpacity = createAnimatedValue(0);
+  let railPillInit = false;
+  effect(() => {
+    const idx = activeRailIndex();
+    const step = railButtonHeight() + railButtonGap();
+    if (idx < 0 || idx >= 5) {
+      railPillOpacity.set(0);
+      return;
+    }
+    const targetY = 8 + idx * step;
+    if (!railPillInit || reduceAppMotion()) {
+      railPillInit = true;
+      railPillY.set(targetY);
+      railPillOpacity.set(1);
+      return;
+    }
+    railPillOpacity.set(1);
+    void Animated.spring(railPillY, {
+      toValue: targetY,
+      ...SPRING_BOUNCY,
+    }).start();
+  });
   function enterPage(page: Pane, section = "basic") {
     if (page === "git") {
       w.act(() => w.openLocation(true));
@@ -504,7 +645,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     w.select(id);
   }
   const requestRail = (page: Pane) =>
-    (["docs", "directory", "protocols"].includes(w.pane())
+    (["docs", "directory", "interfaces"].includes(w.pane())
       ? "apis"
       : w.pane() === "shares"
         ? "docs"
@@ -521,6 +662,11 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     expanded.set(false);
     w.openFolder(path);
   }
+  function openProjectInterfaces() {
+    protocol.set("");
+    expanded.set(false);
+    w.openProjectInterfaces();
+  }
   function pressFolder(path: string) {
     const behavior = w.defaults().folderClick;
     if (behavior !== "open") toggleFolder(path);
@@ -535,39 +681,39 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
       if (popup() === "create") createFirst?.focus();
     }, 0);
   }
-  const popupWidth = () =>
-    Math.min(
-      popup() === "trash" ? 800 : popup() === "create" ? 446 : 390,
-      width() - 24,
-    );
-  const panelTop = () =>
-    menuAnchor()?.y ??
-    (popup() === "trash"
-      ? Math.max(12, (windowSize().height - 459) / 2)
-      : popup() === "create"
-        ? 100
-        : 44);
+  const popupWidth = () => Math.min(
+    popup() === "trash" ? 800 : popup() === "create" ? 446 : menuAnchor()?.width ?? 390,
+    width() - 24,
+  );
+  const panelTop = () => Math.max(12, Math.min(
+    menuAnchor()?.y ?? (popup() === "trash"
+      ? (windowSize().height - 459) / 2
+      : popup() === "create" ? 100 : 44),
+    windowSize().height - 156,
+  ));
   const panelLeft = () =>
-    menuAnchor()?.x ??
-    (popup() === "create"
-      ? visibleSide()
-        ? 61
-        : 10
-      : Math.max(8, (width() - popupWidth()) / 2));
+    Math.max(12, Math.min(
+      menuAnchor()?.x ?? (popup() === "create" ? railWidth() : (width() - popupWidth()) / 2),
+      width() - popupWidth() - 12,
+    ));
   effect(() => {
     if (popup() !== "create" || !createOpener) return;
     const trigger = createOpener,
       seq = panelSequence,
-      beside = placeBesideFolder;
+      beside = placeBesideFolder,
+      inFolder = beside && !!folderTarget();
     const viewport = windowSize(),
       panelWidth = popupWidth(),
       panelHeight = createHeight();
     const sidebarRight = railWidth() + sideWidth();
+    let cancelled = false;
+    cleanup(() => { cancelled = true; });
     void trigger.measure().then((bounds: any) => {
-      if (!bounds || seq !== panelSequence || popup() !== "create") return;
+      if (cancelled || !bounds || seq !== panelSequence || popup() !== "create") return;
       const center = bounds.pagePosition.x + bounds.bounds.size.width / 2;
+      const leftInset = viewport.width >= 800 ? railWidth() : 12;
       const x = Math.max(
-        12,
+        leftInset,
         Math.min(
           beside ? sidebarRight - 3 : center - panelWidth / 2,
           viewport.width - panelWidth - 12,
@@ -577,13 +723,16 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
         ? Math.max(
             12,
             Math.min(
-              bounds.pagePosition.y +
-                (bounds.bounds.size.height - panelHeight) / 2,
+              inFolder
+                ? bounds.pagePosition.y - 6
+                : bounds.pagePosition.y + (bounds.bounds.size.height - panelHeight) / 2,
               viewport.height - panelHeight - 12,
             ),
           )
         : bounds.pagePosition.y + bounds.bounds.size.height + 12;
-      menuAnchor.set({ x, y, ...(beside ? {} : { pointer: center - x }) });
+      menuAnchor.set({ x, y, ...(beside ? {} : {
+        pointer: Math.max(10, Math.min(panelWidth - 10, center - x)),
+      }) });
     });
   });
   function openProtocol(name: string, saved?: RecordData, session?: string) {
@@ -626,21 +775,29 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   function newTCPMethod(parent: Wire) {
     const editor = parent.tcp;
     if (!editor || editor.method || w.project()?.id !== parent.project || parent.pending() || w.lifecycle()) return;
-    const child = createWireTab(parent.project, protocolNames.tcp, undefined, parent.def().folder || "", undefined, undefined, {
-      id: parent.id,
-      definition: parent.def,
-      details: editor.details,
-      timeout: editor.timeout,
-      persisted: editor.persisted,
-      busy: parent.pending,
-      accept: (before, saved) => {
-        if (parent.def() === before && !parent.pending()) {
-          parent.def.set(saved);
-          editor.persisted.set(true);
-          parent.dirty.set(false);
-        }
+    const child = createWireTab(
+      parent.project,
+      protocolNames.tcp,
+      undefined,
+      parent.def().folder || "",
+      undefined,
+      undefined,
+      {
+        id: parent.id,
+        definition: parent.def,
+        details: editor.details,
+        timeout: editor.timeout,
+        persisted: editor.persisted,
+        busy: parent.pending,
+        accept: (before, saved) => {
+          if (parent.def() === before && !parent.pending()) {
+            parent.def.set(saved);
+            editor.persisted.set(true);
+            parent.dirty.set(false);
+          }
+        },
       },
-    });
+    );
     wires.set([...wires(), child]);
     protocol.set(child.tabId);
     w.pane.set("apis");
@@ -683,7 +840,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     else if (expanded()) expanded.set(false);
   }
   effect(() => {
-    if (popup() || expanded())
+    if (!textImportOpen() && (popup() || expanded()))
       cleanup(
         keymap.bind(
           { escape: escape },
@@ -701,7 +858,9 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                   ? wireActions?.save()
                   : w.pane() === "directory"
                     ? w.act(saveActiveDirectory)
-                    : w.act(w.save),
+                    : w.pane() === "dictionary"
+                      ? w.act(saveAll)
+                      : w.act(w.save),
           },
           { when: "always", scope: "app", overFocused: true },
         ),
@@ -723,25 +882,23 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   });
   effect(() => {
     const prefs = w.preferences();
+    setAppMotionMode(prefs[motionPreference]);
     const scale = Number(prefs["appearance-font-scale"]);
     textScale.set([80, 90, 100, 110, 120].includes(scale) ? scale : 100);
     locale.set(prefs["workbench-language"] === "en" ? "en" : "zh-CN");
     split.set(prefs["response-layout"] === "split");
-    compact.set(prefs["compact-ui"] === "true");
     const saved = Number(prefs["api-sidebar-width"]);
     if (saved >= 124 && saved <= 420) side.set(Math.min(370, saved));
   });
   const changeSplit = (value: boolean) =>
     w.act(() => w.prefer("response-layout", value ? "split" : "stacked"));
-  const changeCompact = () =>
-    w.act(() => w.prefer("compact-ui", String(!compact())));
   const projectWires = () =>
     wires().filter((t) => t.project === w.project()?.id);
   const unsaved = () =>
     w.dirty() ||
     Object.keys(w.directoryScopeDrafts()).length > 0 ||
     !!planState()?.changed() ||
-    !!w.modelState.draft()?.changed ||
+    w.modelState.hasChanges() ||
     Boolean(Object.keys(w.graphqlDrafts()).length) ||
     Boolean(Object.keys(w.schemaInputs()).length) ||
     Boolean(Object.keys(w.designInputs()).length) ||
@@ -766,7 +923,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   }
   async function saveAll() {
     const id = w.project()?.id;
-    if (w.modelState.draft()?.changed) w.modelState.apply(w);
+    w.modelState.applyAll(w);
     if (!(await saveDirectories())) await w.save();
     for (const t of projectWires())
       if (t.dirty() && id === w.project()?.id) await saveWire(w, t);
@@ -779,8 +936,11 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   }
   async function closeWorkspaceTabs(
     targets: WorkspaceTab[],
-    force = false,
-    bulk = false,
+    {
+      force = false,
+      bulk = false,
+      restoreFocus,
+    }: { force?: boolean; bulk?: boolean; restoreFocus?: () => void } = {},
   ) {
     if (!targets.length) return;
     const owner = w.project()?.id,
@@ -808,8 +968,20 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     if (changedDirectories.length && w.savingDirectoryScopes())
       throw Error("请等待当前目录保存完成");
     const unlisted = targets.filter(
-      (t) => t.draft && (t.kind === "doc" || t.kind === "http"),
+      (t) =>
+        (t.kind === "doc" && w.unlistedDocuments().includes(t.id)) ||
+        (t.kind === "http" && w.unlistedRequests().includes(t.id)),
     );
+    const singleTarget = !bulk && targets.length === 1 ? targets[0] : null;
+    const newHttpDraft = singleTarget?.kind === "http" && unlisted.includes(singleTarget)
+      ? w.requests().find((request) => request.id === singleTarget.id && request.graphqlEditorVersion !== 1)
+      : undefined;
+    const refocusOrigin = () => {
+      if (restoreFocus)
+        setTimeout(() => {
+          if (owner === w.project()?.id && !confirmDialogOpen()) restoreFocus();
+        }, 0);
+    };
     if (w.saving() && (http.length || targets.some((t) => t.kind === "doc")))
       throw Error("请等待当前保存完成");
     for (const t of http) {
@@ -833,42 +1005,80 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
       (!force &&
         (unlisted.length || changed.length || changedDirectories.length))
     ) {
-      const choice = await AlertDialog.show({
+      const canSaveSingle =
+        !bulk && (newHttpDraft || changed.length || changedDirectories.length);
+      const hasUnsaved = !!(
+        changed.length ||
+        unlisted.length ||
+        changedDirectories.length
+      );
+      const choice = await confirmDialog.show({
+        tone: "warning",
         title: "关闭标签",
-        description: [
-          unlisted.length
-            ? bulk
-              ? "关闭并丢弃这些标签中的未保存草稿？"
-              : unlisted[0].kind === "doc"
-                ? "关闭并丢弃此 Markdown 草稿？"
-                : "关闭并丢弃此接口草稿？"
-            : "",
-          changed.length ? "选中的标签有未保存的协议修改。" : "",
-          changedDirectories.length ? "选中的目录有未保存的修改。" : "",
-          sessions.length ? "关闭标签将断开正在使用的连接。" : "",
-        ].join(""),
-        actions: [
-          { id: "cancel", label: "取消", role: "cancel" },
-          ...(!bulk && (changed.length || changedDirectories.length)
-            ? [{ id: "save", label: "保存并关闭" }]
-            : []),
-          {
-            id: "close",
-            label:
-              changed.length || unlisted.length || changedDirectories.length
-                ? "放弃并关闭"
-                : "关闭连接",
-            role: "destructive",
-          },
-        ],
+        initialAction: newHttpDraft ? "cancel" : undefined,
+        description:
+          newHttpDraft
+            ? `「${newHttpDraft.name || "未命名接口"}」有未保存的修改。关闭前保存这份草稿？`
+            : singleTarget && hasUnsaved
+            ? [
+                `当前「${singleTarget.name}」有未保存的修改，是否确认关闭？如果您选择不保存，这些更改将丢失。`,
+                sessions.length ? "关闭标签将同时断开正在使用的连接。" : "",
+              ]
+                .filter(Boolean)
+                .join("\n")
+            : [
+                unlisted.length
+                  ? bulk
+                    ? "关闭并丢弃这些标签中的未保存草稿？"
+                    : unlisted[0].kind === "doc"
+                      ? "关闭并丢弃此 Markdown 草稿？"
+                      : "关闭并丢弃此接口草稿？"
+                  : "",
+                changed.length ? "选中的标签有未保存的协议修改。" : "",
+                changedDirectories.length ? "选中的目录有未保存的修改。" : "",
+                sessions.length ? "关闭标签将断开正在使用的连接。" : "",
+              ]
+                .filter(Boolean)
+                .join(""),
+        actions: canSaveSingle
+          ? [
+              { id: "cancel", label: "取消", role: "cancel", tone: "secondary" },
+              { id: "close", label: "不保存", tone: "secondary" },
+              { id: "save", label: "保存并关闭", tone: "primary" },
+            ]
+          : [
+              { id: "cancel", label: "取消", role: "cancel", tone: "secondary" },
+              {
+                id: "close",
+                label: hasUnsaved ? "放弃并关闭" : "关闭连接",
+                tone: "secondary",
+              },
+            ],
       });
-      if (
-        !choice.action ||
-        choice.action === "cancel" ||
-        owner !== w.project()?.id
-      )
+      if (owner !== w.project()?.id) return;
+      if (!choice.action || choice.action === "cancel") {
+        refocusOrigin();
         return;
+      }
       if (choice.action === "save") {
+        if (newHttpDraft) {
+          try {
+            if (!(await w.saveRequestDraft(newHttpDraft.id))) {
+              refocusOrigin();
+              return;
+            }
+          } catch (error) {
+            if (owner !== w.project()?.id) return;
+            await confirmDialog.show({
+              tone: "danger",
+              title: "未能保存接口",
+              description: `${(error as Error).message}\n当前草稿仍可编辑。`,
+              actions: [{ id: "edit", label: "返回编辑", role: "cancel", tone: "primary" }],
+            });
+            refocusOrigin();
+            return;
+          }
+        }
         if (changedDirectories.length) {
           const saved = await saveDirectories(changedDirectories);
           if (saved) directoryPath = saved;
@@ -883,6 +1093,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
       if (t.kind === "doc") w.closeDocument(t.id, bulk || force);
       else if (t.kind === "http") w.closeTab(t.id, true, force);
       else if (t.kind === "folder") w.closeFolder(directoryPath(t.id));
+      else if (t.kind === "interfaces") w.closeProjectInterfaces();
     }
     if (wiresToClose.length)
       wires.set(wires().filter((t) => !wiresToClose.includes(t)));
@@ -932,6 +1143,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
       const key = kind + "/" + id;
       live.set(key, { key, kind, id, name, badge, draft });
     }
+    if (w.projectInterfacesOpen()) add("interfaces", "all", caption("全部接口"), "");
     const requests = new Map(w.requests().map((r) => [r.id, r]));
     for (const id of w.tabs()) {
       const r = requests.get(id);
@@ -941,7 +1153,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           id,
           r.name,
           r.graphqlEditorVersion === 1 ? "GQL" : r.method,
-          w.unlistedRequests().includes(id),
+          w.requestUnsaved(id),
         );
     }
     for (const id of w.documentTabs()) {
@@ -952,7 +1164,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           id,
           d.title || "未命名文档",
           "MD",
-          w.unlistedDocuments().includes(id),
+          w.documentUnsaved(id),
         );
     }
     for (const t of projectWires())
@@ -977,18 +1189,21 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
   const tabSwitches = new Map<string, any>();
   function activateWorkspaceTab(t: WorkspaceTab) {
     if (!workspaceTabs().some((v) => v.key === t.key)) return;
-    if (t.kind === "http") chooseRequest(t.id);
-    if (t.kind === "doc") chooseDocument(t.id);
-    if (t.kind === "folder") openFolder(t.id);
-    if (t.kind === "wire") {
-      protocol.set(t.id);
-      w.pane.set("apis");
-    }
+    const activators: Record<WorkspaceTab["kind"], (tab: WorkspaceTab) => void> = {
+      http: (tab) => chooseRequest(tab.id),
+      doc: (tab) => chooseDocument(tab.id),
+      folder: (tab) => openFolder(tab.id),
+      interfaces: () => openProjectInterfaces(),
+      wire: (tab) => {
+        protocol.set(tab.id);
+        w.pane.set("apis");
+      },
+    };
+    activators[t.kind](t);
   }
   function focusWorkspaceTab() {
     setTimeout(() => {
       (tabSwitches.get(selectedTabKey()) || refTabAdd)?.focus();
-      revealTab();
     }, 0);
   }
   function moveWorkspaceTab(key: string, from: string) {
@@ -1025,65 +1240,20 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
         current = selectedTabKey();
       await closeWorkspaceTabs(
         workspaceTabs().filter((t) => !onlyOthers || t.key !== current),
-        action.startsWith("force"),
-        true,
+        { force: action.startsWith("force"), bulk: true },
       );
     });
   }
-  const tabNodes = new Map<string, any>();
-  const selectedTabKey = () =>
-    w.pane() === "docs"
-      ? "doc/" + w.documentId()
-      : w.pane() === "directory"
-        ? "folder/" + w.activeFolder()
-        : w.pane() === "apis"
-          ? activeWire()
-            ? "wire/" + activeWire()!.tabId
-            : "http/" + w.selected()
-          : "";
-  let revealTimer: ReturnType<typeof setTimeout> | undefined;
-  const stripWidth = signal(0);
-  let tabContentWidth = 0;
-  function revealTab() {
-    if (revealTimer) clearTimeout(revealTimer);
-    revealTimer = setTimeout(() => {
-      if (tabContentWidth > 0 && tabContentWidth <= stripWidth()) {
-        refStrip?.scrollTo({ x: 0, animated: false });
-        return;
-      }
-      tabNodes.get(selectedTabKey())?.reveal({
-        horizontal: "nearest",
-        vertical: "nearest",
-        animated: !reduceMotion(),
-      });
-    }, 0);
-  }
-  effect(() => {
-    void selectedTabKey();
-    void width();
-    void sideWidth();
-    revealTab();
-  });
-  cleanup(() => {
-    if (revealTimer) clearTimeout(revealTimer);
-    tabNodes.clear();
-    tabSwitches.clear();
-  });
-  function bindTab(key: string, node: any) {
-    if (!node) {
-      tabNodes.delete(key);
-      return;
+  const selectedTabKey = () => {
+    if (w.pane() === "interfaces") return "interfaces/all";
+    if (w.pane() === "docs") return "doc/" + w.documentId();
+    if (w.pane() === "directory") return "folder/" + w.activeFolder();
+    if (w.pane() === "apis") {
+      return activeWire() ? "wire/" + activeWire()!.tabId : "http/" + w.selected();
     }
-    tabNodes.set(key, node);
-    if (key === selectedTabKey()) revealTab();
-  }
-  const scrollTabs = (direction: number) => {
-    const pos = tabScroll();
-    refStrip?.scrollTo({
-      x: Math.max(0, pos.x + direction * Math.max(100, pos.width * 0.7)),
-      animated: !reduceMotion(),
-    });
+    return "";
   };
+  cleanup(() => tabSwitches.clear());
   async function prepareImport() {
     if (
       w.lifecycle() ||
@@ -1094,12 +1264,13 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
       throw Error("请等待当前项目操作完成");
     if (!unsaved()) return true;
     const id = w.project()?.id;
-    const reply = await AlertDialog.show({
+    const reply = await confirmDialog.show({
+      tone: "info",
       title: "保存当前修改",
       description: "先保存当前项目和协议草稿，再导入？",
       actions: [
-        { id: "cancel", label: "取消", role: "cancel" },
-        { id: "save", label: "保存并继续" },
+        { id: "cancel", label: "取消", role: "cancel", tone: "secondary" },
+        { id: "save", label: "保存并继续", tone: "primary" },
       ],
     });
     if (reply.action !== "save" || id !== w.project()?.id) return false;
@@ -1121,7 +1292,8 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     const sessions = tabs.filter(
       (t) => t.session() || (t.stream || t.socket)?.needsClosure(),
     );
-    const reply = await AlertDialog.show({
+    const reply = await confirmDialog.show({
+      tone: "warning",
       title: "归档项目",
       description: [
         w.project()?.name,
@@ -1132,8 +1304,8 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
         .filter(Boolean)
         .join("\n"),
       actions: [
-        { id: "cancel", label: "取消", role: "cancel" },
-        { id: "archive", label: "归档项目", role: "destructive" },
+        { id: "cancel", label: "取消", role: "cancel", tone: "secondary" },
+        { id: "archive", label: "归档项目", role: "destructive", tone: "danger" },
       ],
     });
     if (reply.action !== "archive" || owner !== w.project()?.id) return;
@@ -1156,13 +1328,14 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     if (w.lifecycle() || w.savingDirectoryScopes())
       throw Error("请等待当前项目操作完成");
     if (unsaved()) {
-      const decision = await AlertDialog.show({
+      const decision = await confirmDialog.show({
+        tone: "warning",
         title: "切换项目",
-        description: "当前项目有未保存的修改。",
+        description: "当前项目有未保存的修改。如果您选择不保存，这些更改将丢失。",
         actions: [
-          { id: "cancel", label: "取消", role: "cancel" },
-          { id: "save", label: "保存并切换" },
-          { id: "discard", label: "放弃修改", role: "destructive" },
+          { id: "cancel", label: "取消", role: "cancel", tone: "secondary" },
+          { id: "discard", label: "不保存", tone: "secondary" },
+          { id: "save", label: "保存并切换", tone: "primary" },
         ],
       });
       if (decision.action === "cancel" || !decision.action) return false;
@@ -1179,15 +1352,19 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
         )
           throw Error("请先断开正在使用的协议连接");
         planState()?.discard();
-        w.modelState.draft.set(null);
+        w.modelState.reset();
         wires.set(wires().filter((t) => !drafts.includes(t)));
       }
     }
     return true;
   }
   async function switchProject(id: string) {
+    if (w.exampleDrafts.pending(w.project()?.requests || []))
+      throw Error("请先修正或撤回无效的响应示例正文，再切换或重新加载项目");
     if (await allowLeave()) {
+      const before = w.project()?.id;
       await w.choose(id);
+      if (w.project()?.id !== before) w.modelState.reset();
       protocol.set("");
       dismiss();
     }
@@ -1214,8 +1391,10 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     ) => {
       const tabs = wiresForDirectoryRows(items);
       if (action === "trash") {
-        for (const item of items)
+        for (const item of items) {
           if (item.kind === "http") w.closeTab(item.id, true, false);
+          if (item.kind === "document") w.closeDocument(item.id, true);
+        }
         wires.set(wires().filter((tab) => !tabs.includes(tab)));
         if (tabs.some((tab) => tab.tabId === protocol())) protocol.set("");
         return;
@@ -1297,6 +1476,54 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
       focusTreeFolder?.(next);
     else requestAnimationFrame(() => refAdd?.focus());
   }
+  const canDragTree = () => !w.saving() && !w.lifecycle() && !w.running() && !popup() && !projectFormDepth();
+  async function dropTreeRow(owner: RecordData, source: WorkspaceTreeEntry, drop: WorkspaceTreeDrop) {
+    const current = () => treePane() && w.project() === owner;
+    if (!current() || !canDragTree()) return;
+    if (drop.position !== "inside") {
+      const next = placeTreeSibling(owner, source, drop);
+      if (next === owner) return;
+      w.checkDraft();
+      w.updateProject({ settings: next.settings });
+      w.say(caption("已调整顺序，请保存项目"));
+      return;
+    }
+    const destination = drop.path;
+    if (destination === source.parent || (destination && !activeFolderPaths(owner).has(destination))) return;
+    const ready = () => current() && !unsaved() && !planState()?.activeRun() && !planState()?.pending();
+    let saved = false;
+    if (source.item) {
+      const { intent, affected } = treeResourceMove(owner, source);
+      const issue = directoryStructureIssue(intent);
+      if (issue) throw Error(caption(issue));
+      if (!directoryControls.canChange(affected))
+        throw Error(caption("请先保存目录中的协议草稿，并结束该目录的活动连接"));
+      if (intent.items[0].nativeInheritance) {
+        await moveDirectorySelection(w, intent, affected, destination, ready);
+        saved = true;
+      } else {
+        w.checkDraft();
+        w.updateProject(moveTreeResources(owner, affected, destination));
+      }
+      directoryControls.changed("move", affected);
+    } else {
+      if (insideFolder(destination, source.path)) return;
+      if (!canRebaseFolder(source.path))
+        throw Error(caption("请先保存目录中的协议草稿，并结束该目录的活动连接"));
+      const moved = moveTreeFolder(owner, source, destination);
+      if (owner.settings?.nativeInheritance) {
+        await saveInheritedFolderLocation(w, owner, source.path, moved.destination,
+          folderDisplayName(moved.destination, moved.project.settings), ready);
+        saved = true;
+      } else {
+        w.checkDraft();
+        w.updateProject(moved.project);
+      }
+      folderChanged(source.path, moved.destination, false, false);
+    }
+    revealFolderPath(destination);
+    w.say(caption(saved ? "已保存到本地" : "已移动，请保存项目"));
+  }
   function folderCommand(path: string, action: string, opener: any) {
     const owner = w.project(),
       seq = ++folderCommandSequence;
@@ -1363,43 +1590,31 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     });
   }
   w.desktop?.onCloseRequested?.(async ({ quit = false } = {}) => {
-    if (
-      !unsaved() &&
-      (quit || w.preferences()["desktop-close-remember"] === "true")
-    ) {
-      const action = quit ? "quit" : w.preferences()["desktop-close-mode"];
-      if (action === "quit" || action === "tray") {
-        await w.desktop.completeClose(action, false, "zh");
-        return;
-      }
+    const action = quit || w.preferences()["desktop-close-mode"] === "quit" ? "quit" : "tray";
+    if (action === "tray" || !unsaved()) {
+      await w.desktop.completeClose(action, false, locale());
+      return;
     }
-    const choice = await AlertDialog.show({
+    const choice = await confirmDialog.show({
+      tone: "warning",
       title: "关闭工作台",
-      description: unsaved()
-        ? "当前项目有未保存的修改。"
-        : "选择关闭窗口后的操作。",
-      actions: unsaved()
-        ? [
-            { id: "cancel", label: "取消", role: "cancel" },
-            { id: "save", label: "保存并退出" },
-            { id: "quit", label: "放弃并退出", role: "destructive" },
-          ]
-        : [
-            { id: "cancel", label: "取消", role: "cancel" },
-            { id: "tray", label: "最小化到托盘" },
-            { id: "quit", label: "退出应用" },
-          ],
+      description: "当前项目有未保存的修改。如果您选择不保存，这些更改将丢失。",
+      actions: [
+        { id: "cancel", label: "取消", role: "cancel", tone: "secondary" },
+        { id: "quit", label: "不保存", tone: "secondary" },
+        { id: "save", label: "保存并退出", tone: "primary" },
+      ],
     });
     try {
       if (choice.action === "save") await saveAll();
       await w.desktop.completeClose(
         choice.action === "save" ? "quit" : choice.action || "cancel",
         choice.action === "quit",
-        "zh",
+        locale(),
       );
     } catch (e) {
       w.say((e as Error).message);
-      await w.desktop.completeClose("cancel", false, "zh");
+      await w.desktop.completeClose("cancel", false, locale());
     }
   });
   function chooseDocument(id: string) {
@@ -1423,132 +1638,124 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     );
     if (saved && protocolNames[kind]) openProtocol(protocolNames[kind], saved);
   }
-  function locateRequest() {
-    const req = current();
-    if (!req) {
-      w.say("请先选择接口");
-      return;
-    }
-    if (!w.listedRequests().some((r) => r.id === req.id)) {
-      w.say("请先保存接口再定位");
-      return;
-    }
-    search.set("");
-    filter.set("all");
-    const folder = String(req.folder || "");
-    setClosed(
-      closed().filter(
-        (path) => path !== folder && !folder.startsWith(path + "/"),
-      ),
-    );
-    chooseRequest(req.id);
-    locateTreeRow?.(req.id);
+  function revealFolderPath(folder: string) {
+    setClosed(closed().filter((path) =>
+      path !== folder && !folder.startsWith(path + "/"),
+    ));
   }
-  function tabTools() {
+  function locateCurrentResource() {
+    const pane = w.pane();
+    if (pane === "interfaces") {
+      refProjectInterfaces?.focus();
+      return;
+    }
+    if (pane === "directory") {
+      const folder = w.activeFolder();
+      if (!folder) return;
+      search.set("");
+      treeFilters.clearFilters();
+      revealFolderPath(folder);
+      focusTreeFolder?.(folder);
+      return;
+    }
+    const wire = activeWire();
+    const kind = pane === "docs" ? "document" : wire?.type || "http";
+    const id = pane === "docs" ? w.documentId() : wire?.id || w.selected();
+    const project = w.project();
+    if (!id || !project) {
+      w.say(caption("请先选择资源"));
+      return;
+    }
+    const treeProject = { ...project, requests: w.listedRequests(), documents: w.visibleDocuments() };
+    const matches = (item: RecordData) => item.kind === kind && item.id === id && !item.deletedAt;
+    const visible = workspaceTreeItems(treeProject, search(), "all").find((item) => matches(item) && treeFilters.matches(item));
+    const resource = visible || workspaceTreeItems(treeProject, "", "all").find(matches);
+    if (!resource) {
+      w.say(caption("请先保存资源再定位"));
+      return;
+    }
+    if (!visible) {
+      search.set("");
+      treeFilters.clearFilters();
+    }
+    revealFolderPath(String(resource.folder || ""));
+    locateTreeRow?.(kind, id);
+  }
+  function addWorkspaceTab(compact: boolean) {
+    return (
+      <WorkspaceTabAdd
+        title={caption("新建接口标签页")}
+        compact={compact}
+        bind={(v) => { refTabAdd = v; }}
+        onPress={() => openCreate("", refTabAdd)}
+      />
+    );
+  }
+  function rightTabUtilities(navigation: WorkspaceTabNavigation) {
     return (
       <View
+        testID="workspace-tab-right-tools"
         style={{
           ...row,
-          height: 27,
-          backgroundColor: colors().bg,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: 5,
+          flexShrink: 0,
+          gap: 8,
+          paddingLeft: 8,
         }}
       >
-        <WorkspaceTabMenu
-          list
-          tabs={workspaceTabs()}
-          selected={selectedTabKey()}
-          choose={(t) => {
-            activateWorkspaceTab(t);
-            focusWorkspaceTab();
-          }}
-          action={tabAction}
-        />
-        <Button
-          title={caption("新建接口标签页")}
-          icon="add"
-          size={13}
-          style={{ width: 24, height: 24, paddingHorizontal: 0 }}
-          bind={(v) => {
-            refTabAdd = v;
-          }}
-          onPress={() => openCreate("", refTabAdd)}
-        />
-        <WorkspaceTabMenu
-          tabs={workspaceTabs()}
-          selected={selectedTabKey()}
-          choose={activateWorkspaceTab}
-          action={tabAction}
-        />
-        <If when={w.project()}>
-          {() => <ProtocolToolsMenu select={openProtocolTool} />}
-        </If>
-        <If when={width() > 800}>
+        <If when={contentWidth() > points(580)}>
           {() => (
-            <View style={row}>
+            <View style={{ ...row, gap: 4 }}>
               <Button
                 title={caption("向左滚动标签")}
-                label="‹"
-                disabled={tabScroll().x <= 1}
+                hoverColor={colors().link}
+                icon="chevron-left"
+                size={13}
+                disabled={!navigation.canScrollLeft()}
                 style={{
-                  width: 23,
+                  width: 22,
                   height: 24,
                   paddingHorizontal: 0,
                 }}
-                onPress={() => scrollTabs(-1)}
+                onPress={() => navigation.scroll(-1)}
               />
               <Button
                 title={caption("向右滚动标签")}
-                label="›"
-                disabled={
-                  tabScroll().x + tabScroll().width >= tabScroll().total - 1
-                }
+                hoverColor={colors().link}
+                icon="chevron-right"
+                size={13}
+                disabled={!navigation.canScrollRight()}
                 style={{
-                  width: 23,
+                  width: 22,
                   height: 24,
                   paddingHorizontal: 0,
                 }}
-                onPress={() => scrollTabs(1)}
-              />
-              <Button
-                title={caption("精简模式")}
-                icon="▤"
-                size={12}
-                style={{
-                  width: 24,
-                  height: 24,
-                  paddingHorizontal: 0,
-                }}
-                onPress={changeCompact}
+                onPress={() => navigation.scroll(1)}
               />
             </View>
           )}
         </If>
-        <If when={w.project()?.environments?.length}>
-          {() => (
-            <Choice
-              id="environment"
-              label="环境"
-              value={w.environment()}
-              options={w.project()!.environments.map((e: any) => ({
-                label: e.name,
-                value: e.id,
-              }))}
-              change={w.chooseEnvironment}
-              style={{ width: 121, height: 24 }}
-            />
-          )}
-        </If>
-        <Button
-          icon="env-settings"
-          title={caption("环境管理")}
-          size={14}
-          style={{ width: 24, height: 24, paddingHorizontal: 0 }}
-          onPress={() => enterPage("settings", "env")}
+        <EnvironmentCapsule
+          compact={contentWidth() < points(600)}
+          environments={w.project()?.environments || []}
+          value={w.environment()}
+          onChange={w.chooseEnvironment}
+          onOpenSettings={openEnvironmentManager}
         />
       </View>
+    );
+  }
+  function workspaceTabUtilities(compact: boolean, navigation: WorkspaceTabNavigation) {
+    if (!compact) return rightTabUtilities(navigation);
+    return (
+      <>
+        <EnvironmentCapsule
+          compact
+          environments={w.project()?.environments || []}
+          value={w.environment()}
+          onChange={w.chooseEnvironment}
+          onOpenSettings={openEnvironmentManager}
+        />
+      </>
     );
   }
   const popupTitle = () =>
@@ -1557,14 +1764,9 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
         share: "分享接口",
         trash: "回收站",
         "design-preview": "接口预览",
-        send: "发送选项",
-        save: "保存选项",
         "curl-preview": "生成 cURL",
         env: "环境管理",
         status: "本地 MCP",
-        curl: "从 cURL 导入接口",
-        paste: "粘贴接口 / 文本",
-        export: "导出项目",
         helpers: "参数助手",
       }) as Record<string, string>
     )[popup()] || popup();
@@ -1572,188 +1774,78 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
     <View
       style={{
         flex: 1,
-        backgroundColor: colors().bg,
+        // Let the native blur surround the workspace, including its rounded corners.
+        backgroundColor: platform.os === "windows" || platform.os === "macos"
+          ? colors().glass
+          : colors().panel,
         // GTK paints overlays in a separate layer and supports filters on their source.
         filter:
           platform.os === "linux" && blurredDialogs() ? "blur(3px)" : undefined,
       }}
     >
-      <View
-        style={{
-          ...row,
-          height: 44,
-          borderBottomWidth: 1,
-          borderColor: colors().line,
-          backgroundImage: colors().topGradient,
-          paddingHorizontal: 14,
+      <TopBar
+        onWindowClose={p.onWindowClose}
+        projectName={w.project()?.name}
+        projectsOpen={popup() === "projects"}
+        hasProject={Boolean(w.project())}
+        projectMenuDisabled={
+          !w.project() || !!w.running() || w.saving() || !!w.lifecycle()
+        }
+        unsaved={unsaved()}
+        plansActive={w.pane() === "plans"}
+        appearanceOpen={popup() === "appearance"}
+        theme={w.theme()}
+        mcp={w.mcp()}
+        mcpUnavailable={w.mcpUnavailable()}
+        mcpToggling={w.mcpToggling()}
+        onTopMenuOpen={topMenuOpen.set}
+        onCreateProject={(opener) => show("newProject", opener)}
+        onImportProject={() => enterPage("settings", "import")}
+        onOpenProjects={openProjects}
+        onOpenLocation={() => w.act(() => w.openLocation())}
+        onReloadProject={() => w.act(() => switchProject(w.project()!.id))}
+        onSaveProject={() => w.act(saveAll)}
+        onOpenPlans={() => enterPage("plans")}
+        onOpenMcpSettings={() => enterPage("settings", "mcp")}
+        onToggleMcp={(next) => w.act(() => w.toggleMcp(next))}
+        onToggleTheme={() => w.act(w.setTheme)}
+        onOpenAppearance={() => show("appearance")}
+        bindProject={(v) => {
+          refProject = v;
         }}
-      >
-        <View
-          style={{
-            ...row,
-            ...(narrowChrome() ? { flexShrink: 0 } : { flex: 1 }),
-            minWidth: 0,
-            gap: 8,
-          }}
-        >
-          <View
-            style={{
-              width: 27,
-              height: 27,
-              borderRadius: 8,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundImage: "linear-gradient(145deg,#6380ff,#3b5bdb)",
-              boxShadow: "0 2px 6px rgba(59,91,219,0.3)",
-            }}
-          >
-            <Glyph name="brand" size={19} color="#ffffff" />
-          </View>
-          <If when={!narrowChrome()}>
-            {() => (
-              <Label size={16} bold>
-                Local API
-              </Label>
-            )}
-          </If>
-          <If when={width() >= 830}>
-            {() => (
-              <View
-                style={{
-                  backgroundColor: colors().soft,
-                  paddingHorizontal: 7,
-                  borderRadius: 10,
-                }}
-              >
-                <Label color={colors().blue} size={11} bold>
-                  {caption("单机版")}
-                </Label>
-              </View>
-            )}
-          </If>
-          <ProjectTopMenu
-            expanded={topMenuOpen.set}
-            disabled={
-              !w.project() || !!w.running() || w.saving() || !!w.lifecycle()
-            }
-            create={(opener) => show("newProject", opener)}
-            importProject={(opener) => show("file", opener)}
-          />
-        </View>
-        <View
-          style={{
-            ...row,
-            gap: narrowChrome() ? 3 : 8,
-            ...(narrowChrome() ? { flex: 1, minWidth: 0 } : {}),
-          }}
-        >
-          <Button
-            id="project-search-trigger"
-            title={caption("选择项目")}
-            icon="folder"
-            style={
-              narrowChrome()
-                ? { flex: 1, minWidth: 0 }
-                : { maxWidth: Math.min(228, width() * 0.22) }
-            }
-            bind={(v) => {
-              refProject = v;
-            }}
-            onPress={() => show("projects")}
-          >
-            <Label
-              color={colors().secondary}
-              style={{ flexShrink: 1, minWidth: 0 }}
-            >
-              {w.project()?.name || "选择项目"}
-            </Label>
-            <Glyph name="chevron-down" size={12} />
-          </Button>
-          <If when={width() >= 840}>
-            {() => (
-              <Button
-                label={caption("打开位置")}
-                style={{ width: 78 }}
-                onPress={() => w.act(() => w.openLocation())}
-              />
-            )}
-          </If>
-          <Button
-            title="重新加载项目"
-            icon="restart"
-            onPress={() => w.act(() => switchProject(w.project()!.id))}
-          />
-          <Button
-            id="save-project"
-            title={caption("保存项目")}
-            label={narrowChrome() ? undefined : caption("保存项目")}
-            icon={narrowChrome() ? "save" : undefined}
-            style={{ width: narrowChrome() ? 32 : 78 }}
-            onPress={() => w.act(saveAll)}
-          />
-        </View>
-        <View
-          style={{
-            ...row,
-            ...(narrowChrome() ? { flexShrink: 0 } : { flex: 1 }),
-            justifyContent: "flex-end",
-            gap: 5,
-          }}
-        >
-          <Button
-            id="top-plans"
-            title={caption("AI执行计划")}
-            label={width() >= 1000 ? caption("AI执行计划") : undefined}
-            icon="plan-play"
-            size={width() >= 1000 ? 12 : 15}
-            selected={w.pane() === "plans"}
-            style={
-              width() < 1000 ? { width: 28, paddingHorizontal: 0 } : undefined
-            }
-            disabled={!w.project()}
-            onPress={() => enterPage("plans")}
-          />
-          <If when={width() >= 860}>
-            {() => (
-              <Button
-                id="mcp-status"
-                title={caption("打开 MCP 连接设置")}
-                label={caption(mcpTopStatus(w.mcp(), w.mcpUnavailable()).text)}
-                size={12}
-                onPress={() => enterPage("settings", "mcp")}
-              />
-            )}
-          </If>
-          <Button
-            id="theme"
-            title={caption("切换主题")}
-            icon={w.theme() === "dark" ? "theme-sun" : "theme-moon"}
-            onPress={() => w.act(w.setTheme)}
-          />
-        </View>
-      </View>
+        bindAppearance={(v) => {
+          refAppearance = v;
+        }}
+      />
       <View style={{ ...row, alignItems: "stretch", flex: 1, minHeight: 0 }}>
         <View
           style={{
             width: railWidth(),
             alignItems: "center",
             paddingVertical: 8,
-            borderRightWidth: 1,
-            borderColor: colors().line,
-            backgroundImage: colors().rail,
           }}
         >
+          <View
+            accessibilityElementsHidden
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 8,
+              width: railWidth() - 16,
+              height: railButtonHeight(),
+              borderRadius: 10,
+              backgroundColor: colors().soft,
+              opacity: railPillOpacity,
+              pointerEvents: "none",
+              transform: [{ translateY: railPillY }],
+            }}
+          />
           <Each of={pages} key={(v) => v[0]}>
             {(page) => (
               <View
                 style={{
                   marginTop: page()[0] === "trash" ? "auto" : 0,
-                  marginBottom:
-                    page()[0] === "trash"
-                      ? 0
-                      : windowSize().height >= 580
-                        ? 16
-                        : 1,
+                  marginBottom: page()[0] === "trash" ? 0 : railButtonGap(),
                 }}
               >
                 <Button
@@ -1766,75 +1858,63 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                       : undefined
                   }
                   title={caption(page()[1])}
-                  selected={requestRail(page()[0])}
+                  tooltip={
+                    page()[0] === "git"
+                      ? caption("在项目位置打开终端")
+                      : undefined
+                  }
+                  current={requestRail(page()[0]) ? "page" : undefined}
                   style={{
-                    width: railWidth() - 4,
-                    height: windowSize().height >= 580 ? 48 : 43,
+                    width: railButtonWidth(),
+                    height: railButtonHeight(),
                     flexDirection: "column",
                     paddingHorizontal: 0,
-                    gap: 2,
+                    gap: 4,
                   }}
+                  onHoverChange={(over) => {
+                    if (over) hoveredPage.set(page()[0]);
+                    else if (hoveredPage() === page()[0]) hoveredPage.set(null);
+                  }}
+                  hoverStyle={{ backgroundColor: "transparent" }}
+                  activeStyle={{ backgroundColor: "#ffffff28" }}
+                  focusVisibleStyle={{ outlineColor: colors().link, outlineOffset: -2 }}
                   onPress={() => enterPage(page()[0])}
                 >
                   <Glyph
-                    name={page()[2]}
-                    size={18}
-                    color={
-                      requestRail(page()[0]) ? colors().blue : colors().muted
-                    }
+                    name={"nav-" + page()[0]}
+                    color={railInk(page()[0])}
                   />
-                  <Label
-                    size={12}
-                    bold={requestRail(page()[0])}
-                    color={
-                      requestRail(page()[0]) ? colors().blue : colors().muted
-                    }
-                  >
-                    {caption(page()[1])}
+                  <Label size={14} color={railInk(page()[0])}>
+                    {locale() === "en" && page()[0] === "dictionary" ? "Dict" : caption(page()[1])}
                   </Label>
                 </Button>
-                <If when={requestRail(page()[0])}>
-                  {() => (
-                    <View
-                      style={{
-                        position: "absolute",
-                        left: -1,
-                        top: 10,
-                        bottom: 10,
-                        width: 3,
-                        borderRadius: 2,
-                        backgroundColor: colors().blue,
-                        pointerEvents: "none",
-                      }}
-                    />
-                  )}
-                </If>
               </View>
             )}
           </Each>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View
-            style={{ ...row, alignItems: "stretch", flex: 1, minHeight: 0 }}
+            testID="workspace-card"
+            style={{
+              ...row,
+              alignItems: "stretch",
+              flex: 1,
+              minHeight: 0,
+              marginTop: 4,
+              marginRight: cardGap,
+              marginBottom: cardGap,
+              borderRadius: cornerRadius,
+              backgroundColor: colors().bg,
+              overflow: "hidden",
+            }}
           >
-            <If
-              when={
-                visibleSide() &&
-                !compact() &&
-                ![
-                  "recent",
-                  "settings",
-                  "shares",
-                  "plans",
-                  "dictionary",
-                  "protocols",
-                ].includes(w.pane())
-              }
-            >
+            <If when={treePane()}>
               {() => (
                 <View
+                  testID="workspace-tree-sidebar"
                   style={{
                     width: sideWidth(),
+                    flexShrink: 0,
                     backgroundColor: colors().panel,
                     borderRightWidth: 1,
                     borderColor: colors().line,
@@ -1843,70 +1923,41 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                   <View
                     style={{
                       ...row,
-                      height: narrowWorkspace() ? 54 : 58,
-                      paddingHorizontal: narrowWorkspace() ? 8 : 12,
-                      paddingBottom: 2,
-                      gap: 4,
+                      height: compactSide() ? 56 : 64,
+                      paddingHorizontal: sideInset(),
+                      paddingBottom: 0,
+                      gap: compactSide() ? 4 : 8,
                     }}
                   >
-                    <View
+                    <SearchField
+                      id="tree-search"
+                      label="搜索接口"
+                      placeholder={compactSide() && locale() === "en" ? "Find" : "搜索"}
+                      fontSize={14}
+                      iconSize={compactSide() ? 12 : 14}
+                      value={search()}
+                      change={search.set}
+                      focused={treeSearchFocused()}
+                      onFocusChange={treeSearchFocused.set}
                       style={{
-                        ...row,
                         flex: 1,
                         minWidth: 0,
-                        height: 32,
-                        borderWidth: 1,
-                        borderColor: treeSearchFocused()
-                          ? colors().blue
-                          : colors().line,
-                        borderRadius: 7,
+                        paddingLeft: compactSide() ? 0 : 8,
+                        paddingRight: compactSide() ? 0 : 4,
+                        gap: compactSide() ? 0 : 4,
                         backgroundColor: colors().bg,
-                        boxShadow: treeSearchFocused()
-                          ? "0 0 0 3px " + colors().blue + "38"
-                          : "0 1px 2px #0f172a0d",
-                        paddingLeft: 9,
+                        borderRadius: cornerRadius + 3,
                       }}
-                    >
-                      <Glyph
-                        name="search"
-                        size={14}
-                        color={
-                          treeSearchFocused() ? colors().blue : colors().muted
-                        }
-                      />
-                      <Field
-                        id="tree-search"
-                        label={caption("搜索接口")}
-                        placeholder={caption("关键字 / URL")}
-                        value={search()}
-                        change={search.set}
-                        focus={() => treeSearchFocused.set(true)}
-                        blur={() => treeSearchFocused.set(false)}
-                        style={{
-                          flex: 1,
-                          paddingHorizontal: 4,
-                          borderWidth: 0,
-                          backgroundColor: "transparent",
-                          height: 30,
-                          fontSize: 12,
-                        }}
-                      />
-                      <MenuChoice
-                        id="tree-type"
-                        label={caption("内容类型")}
-                        value={filter()}
-                        change={filter.set}
-                        onFocusChange={treeSearchFocused.set}
-                        fontSize={12}
-                        menuWidth={125}
-                        color={colors().muted}
-                        style={{ width: 72, paddingLeft: 8, paddingRight: 4 }}
-                        options={workspaceTreeTypes.map(([value, label]) => ({
-                          value,
-                          label: caption(label),
-                        }))}
-                      />
-                    </View>
+                      trailing={
+                        <ListFilters
+                          id="tree-type"
+                          title={caption("内容类型")}
+                          compact
+                          state={treeFilters}
+                          onFocusChange={treeSearchFocused.set}
+                        />
+                      }
+                    />
                     <Button
                       id="add-request"
                       title={caption("新建接口")}
@@ -1921,56 +1972,75 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                         width: 32,
                         height: 32,
                         paddingHorizontal: 0,
-                        borderRadius: 7,
-                        boxShadow: "0 1px 3px #324cb236",
+                        borderRadius: cornerRadius + 3,
                       }}
                     />
                   </View>
-                  <View style={{ ...row, paddingHorizontal: 14, height: 28 }}>
-                    <Label size={12} color={colors().muted}>
-                      {caption("全部接口")}
-                    </Label>
-                    <View style={{ flex: 1 }} />
+                  <View
+                    style={{
+                      ...row,
+                      paddingHorizontal: sideInset(),
+                      height: 28,
+                      gap: 4,
+                    }}
+                  >
                     <Button
-                      icon="search"
-                      title={caption("定位当前接口")}
-                      size={14}
-                      style={{ width: 22, paddingHorizontal: 0 }}
-                      id="locate-request"
-                      onPress={locateRequest}
-                    />
-                    <Button
-                      id="sidebar-import"
-                      bind={(v) => (importButton = v)}
-                      icon="arrow-up"
-                      title={caption("导入项目")}
+                      id="open-all-interfaces"
+                      hoverColor={colors().link}
+                      label={caption("全部接口")}
+                      title={caption("打开全部接口列表")}
+                      icon="nav-apis"
                       size={13}
-                      style={{ width: 24, paddingHorizontal: 0 }}
-                      onPress={() => show("file")}
+                      bind={(v) => (refProjectInterfaces = v)}
+                      disabled={!w.project()}
+                      onPress={() => {
+                        openProjectInterfaces();
+                        focusWorkspaceTab();
+                      }}
+                      selected={w.pane() === "interfaces"}
+                      style={{
+                        height: 26,
+                        paddingHorizontal: compactSide() ? 0 : 4,
+                        flexShrink: 1,
+                        minWidth: 0,
+                        gap: 4,
+                        justifyContent: "flex-start",
+                      }}
                     />
-                    <Button
-                      id="sidebar-export"
-                      bind={(v) => (exportButton = v)}
-                      icon="arrow-down"
-                      title={caption("导出项目")}
-                      size={13}
-                      style={{ width: 24, paddingHorizontal: 0 }}
-                      onPress={() => openExport(exportButton)}
+                    <View style={{ flex: 1, minWidth: 0 }} />
+                    <TreeActions
+                      w={w}
+                      unsaved={unsaved}
+                      locate={locateCurrentResource}
+                      hasFolders={!!treeFolders().size}
+                      expanded={allTreeFoldersOpen()}
+                      toggle={() => setClosed(allTreeFoldersOpen() ? [...treeFolders()] : [])}
                     />
                   </View>
                   <Scroll
+                    ref={(v) => {
+                      treeViewport = v;
+                      if (!v) treeScrollY.set(0);
+                    }}
+                    onScroll={(e) => treeScrollY.set(e.offset.y)}
                     style={{
                       flex: 1,
-                      paddingHorizontal: narrowWorkspace() ? 8 : 12,
+                      minHeight: 0,
+                      paddingHorizontal: sideInset(),
                     }}
                   >
                     <WorkspaceTree
-                      indent={width() <= 900 ? 18 : 24}
+                      indent={sideWidth() < 240 ? 16 : 24}
                       sidebarWidth={sideWidth()}
+                      compact={compactSide()}
                       w={w}
                       search={search()}
-                      type={filter()}
+                      filters={treeFilters}
                       closed={closed()}
+                      viewport={() => treeViewport}
+                      scrollY={treeScrollY}
+                      canDrag={canDragTree}
+                      drop={(owner, source, target) => w.act(() => dropTreeRow(owner, source, target))}
                       activeWire={
                         activeWire()
                           ? { id: activeWire()!.id, kind: activeWire()!.type }
@@ -1990,13 +2060,12 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                     />
                     <Button
                       id="sidebar-new"
-                      label={caption("＋ 新建")}
-                      outline
+                      hoverColor={colors().link}
+                      icon="add"
+                      label={caption("新建")}
                       style={{
-                        height: 32,
-                        marginTop: 4,
-                        borderStyle: "dashed",
-                        borderColor: colors().line,
+                        height: 36,
+                        marginVertical: 2 * sidebarRowGap,
                       }}
                       bind={(v) => {
                         sidebarNew = v;
@@ -2014,19 +2083,25 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                     onPress={() => refSeparator?.focus()}
                     accessibilityLabel="调整侧栏宽度"
                     accessibilityValue={{
-                      min: 124,
+                      min: sideMin(),
                       max: sideLimit(),
                       now: sideWidth(),
                       text: sideWidth() + " 像素",
                     }}
                     style={{
                       position: "absolute",
-                      right: -2,
+                      right: 0,
                       top: 0,
                       bottom: 0,
                       width: 5,
                       cursor: "col-resize",
+                      transitionProperty: reduceAppMotion()
+                        ? "none"
+                        : "background-color",
+                      transitionDuration: reduceAppMotion() ? 0 : 120,
                     }}
+                    hitSlop={{ left: 3, right: 3 }}
+                    hoverStyle={{ backgroundColor: colors().blue + "40" }}
                     focusVisibleStyle={{ backgroundColor: colors().blue }}
                     captureKeys={["ArrowLeft", "ArrowRight", "Home", "End"]}
                     onKeyDown={(e) => {
@@ -2034,7 +2109,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                       const next: Record<string, number> = {
                         ArrowLeft: sideWidth() - step,
                         ArrowRight: sideWidth() + step,
-                        Home: 124,
+                        Home: sideMin(),
                         End: sideLimit(),
                       };
                       if (e.key in next) storeSide(next[e.key]);
@@ -2059,105 +2134,39 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                 </View>
               )}
             </If>
-            <View
-              style={{ flex: 1, minWidth: 0, backgroundColor: colors().bg }}
-            >
-              <View
-                style={{
-                  ...row,
-                  display: [
-                    "recent",
-                    "settings",
-                    "shares",
-                    "plans",
-                    "dictionary",
-                    "protocols",
-                  ].includes(w.pane())
-                    ? "none"
-                    : "flex",
-                  height: activeWire() || documentOrWelcome() ? 43 : 38,
-                  paddingRight: narrowWorkspace() ? 8 : 16,
-                  backgroundColor: colors().panel,
-                  borderBottomWidth: 1,
-                  borderColor: colors().line,
+            <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+              <WorkspaceTabBar
+                id="workspace-tabs-frame"
+                label="工作区标签"
+                visible={treePane()}
+                compact={compactTabs()}
+                tabs={workspaceTabs()}
+                active={selectedTabKey()}
+                bindSwitch={(key, node) => {
+                  if (node) tabSwitches.set(key, node);
+                  else tabSwitches.delete(key);
                 }}
+                select={(tab) => {
+                  activateWorkspaceTab(tab);
+                  focusWorkspaceTab();
+                }}
+                move={(key, tab) => moveWorkspaceTab(key, tab.key)}
+                close={(tab, restoreFocus) =>
+                  w.act(() => closeWorkspaceTabs([tab], { restoreFocus }))
+                }
+                add={addWorkspaceTab}
+                action={tabAction}
+                utilities={workspaceTabUtilities}
+              />
+              <SpringStage
+                stageKey={() => w.pane() + "::" + selectedTabKey()}
+                direction={paneDirection}
+                axis="y"
+                distance={10}
+                scale={0.996}
+                origin={paneDirection() >= 0 ? "top center" : "bottom center"}
+                spring={SPRING_SMOOTH}
               >
-                <Scroll
-                  testID="workspace-tab-strip"
-                  onLayout={(event) => {
-                    stripWidth.set(event.bounds.size.width);
-                    revealTab();
-                  }}
-                  horizontal
-                  ref={(s) => {
-                    refStrip = s;
-                  }}
-                  onScroll={(e) =>
-                    tabScroll.set({
-                      x: e.offset.x,
-                      width: e.size.width,
-                      total: e.contentSize.width,
-                    })
-                  }
-                  scrollbar={false}
-                  style={{ flex: 1, minWidth: 0 }}
-                >
-                  <View
-                    role="tablist"
-                    accessibilityLabel="工作区标签"
-                    onLayout={(event) => {
-                      tabContentWidth = event.bounds.size.width;
-                      revealTab();
-                    }}
-                    style={{
-                      ...row,
-                      height: activeWire() || documentOrWelcome() ? 42 : 37,
-                      alignItems: "flex-end",
-                      gap: 2,
-                    }}
-                  >
-                    <Each of={workspaceTabs()} key={(t) => t.key}>
-                      {(tab) => (
-                        <WorkspaceTabItem
-                          tab={tab()}
-                          active={selectedTabKey() === tab().key}
-                          availableWidth={stripWidth()}
-                          bind={(v) => bindTab(tab().key, v)}
-                          bindSwitch={(v) =>
-                            v
-                              ? tabSwitches.set(tab().key, v)
-                              : tabSwitches.delete(tab().key)
-                          }
-                          select={() => {
-                            activateWorkspaceTab(tab());
-                            focusWorkspaceTab();
-                          }}
-                          move={(key) => moveWorkspaceTab(key, tab().key)}
-                          close={() => w.act(() => closeWorkspaceTabs([tab()]))}
-                        />
-                      )}
-                    </Each>
-                  </View>
-                </Scroll>
-                <If when={narrowWorkspace()} else={tabTools()}>
-                  {() => (
-                    <Scroll
-                      horizontal
-                      scrollbar={false}
-                      accessibilityLabel="标签工具"
-                      style={{
-                        width: "35%",
-                        minWidth: 94,
-                        height: 27,
-                        flexGrow: 0,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {tabTools()}
-                    </Scroll>
-                  )}
-                </If>
-              </View>
               <If
                 when={w.pane() === "apis"}
                 else={
@@ -2167,59 +2176,27 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                       <If
                         when={w.pane() === "plans"}
                         else={
-                          <If
-                            when={w.pane() === "protocols"}
-                            else={
-                              <Resources
-                                w={w}
-                                saveDirectory={saveActiveDirectory}
-                                directoryControls={directoryControls}
-                                openProtocol={(kind, item) => {
-                                  const owner = w.project()!;
-                                  const saved = directoryResourceList(
-                                    owner,
-                                    kind,
-                                  ).find(
-                                    (entry: RecordData) =>
-                                      entry.id === item.id && !entry.deletedAt,
-                                  );
-                                  if (saved && protocolNames[kind])
-                                    openProtocol(protocolNames[kind], saved);
-                                }}
-                                protocolBusy={() =>
-                                  projectWires().some((t) => t.pending())
-                                }
-                              />
+                          <Resources
+                            unsaved={unsaved}
+                            w={w}
+                            sidebarWidth={sideWidth()}
+                            saveDirectory={saveActiveDirectory}
+                            directoryControls={directoryControls}
+                            openDebug={(id) => {
+                              chooseRequest(id);
+                              w.mode.set("调试");
+                              focusWorkspaceTab();
+                            }}
+                            openDirectoryResource={(item) => {
+                              if (item.kind === "http") chooseRequest(item.id);
+                              else if (item.kind === "document") chooseDocument(item.id);
+                              else chooseTreeWire(item.kind, item.id);
+                              focusWorkspaceTab();
+                            }}
+                            protocolBusy={() =>
+                              projectWires().some((t) => t.pending())
                             }
-                          >
-                            {() => (
-                              <Each
-                                of={w.project() ? [w.project()!.id] : []}
-                                key={(id) => id}
-                              >
-                                {() => (
-                                  <ProtocolTools
-                                    w={w}
-                                    tool={protocolTool()}
-                                    draft={captureDraft}
-                                    session={globalProtocolSession}
-                                    capture={protocolCapture}
-                                    known={projectWires().flatMap((tab) => {
-                                      const id = tab.stream?.snapshot().sessionId;
-                                      return id ? [{ id, definitionId: tab.id, label: tab.def().name || id }] : [];
-                                    })}
-                                    close={() => {
-                                      w.pane.set("apis");
-                                      focusWorkspaceTab();
-                                    }}
-                                    open={(type, definition, session) =>
-                                      openProtocol(protocolNames[type], definition, session)
-                                    }
-                                  />
-                                )}
-                              </Each>
-                            )}
-                          </If>
+                          />
                         }
                       >
                         {() => (
@@ -2241,9 +2218,11 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                         {() => (
                           <ProjectSettings
                             w={w}
+                            sidebarWidth={sideWidth()}
                             section={settingsPage}
                             archive={archive}
-                            exportProject={openExport}
+                            exportReview={exportReview}
+                            exportReady={() => !unsaved() && !w.lifecycle() && !w.saving()}
                             prepareImport={prepareImport}
                           />
                         )}
@@ -2262,37 +2241,44 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                           <If
                             when={w.project() && !w.problem()}
                             else={
-                              <View
-                                style={{
-                                  flex: 1,
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  gap: 12,
-                                }}
+                              <If
+                                when={!w.problem() && !w.project() && w.starting()}
+                                else={
+                                  <View
+                                    style={{
+                                      flex: 1,
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      gap: 12,
+                                    }}
+                                  >
+                                    <Label color={colors().muted}>
+                                      {w.problem() ||
+                                        (w.project()
+                                          ? "选择或新建接口"
+                                          : "打开本地项目")}
+                                    </Label>
+                                    <Button
+                                      label={w.problem() ? "重试" : "＋ 新建"}
+                                      onPress={() =>
+                                        w.problem()
+                                          ? void w.start()
+                                          : w.project()
+                                            ? openCreate()
+                                            : show("newProject")
+                                      }
+                                    />
+                                  </View>
+                                }
                               >
-                                <Label color={colors().muted}>
-                                  {w.problem() ||
-                                    (w.project()
-                                      ? "选择或新建接口"
-                                      : "打开本地项目")}
-                                </Label>
-                                <Button
-                                  label={w.problem() ? "重试" : "＋ 新建"}
-                                  onPress={() =>
-                                    w.problem()
-                                      ? void w.start()
-                                      : w.project()
-                                        ? openCreate()
-                                        : show("newProject")
-                                  }
-                                />
-                              </View>
+                                {() => <WorkbenchShellSkeleton />}
+                              </If>
                             }
                           >
                             {() => (
                               <WorkspaceWelcome
                                 settings={() => enterPage("settings", "mcp")}
-                                importProject={(opener) => show("file", opener)}
+                                importProject={() => enterPage("settings", "import")}
                                 create={() => {
                                   folderTarget.set("");
                                   make("HTTP");
@@ -2305,7 +2291,9 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                         {() => (
                           <RequestEditor
                             createPlan={createRequestPlan}
+                            saveAll={saveAll}
                             w={w}
+                            width={contentWidth()}
                             expanded={expanded()}
                             expand={expanded.set}
                             split={split()}
@@ -2325,6 +2313,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                           <ProtocolEditor
                             w={w}
                             tab={tab()}
+                            width={contentWidth()}
                             tcpMethods={tcpMethods(tab())}
                             newTCPMethod={() => newTCPMethod(tab())}
                             openTCP={openTCP}
@@ -2338,94 +2327,15 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                   </If>
                 )}
               </If>
+              </SpringStage>
             </View>
-          </View>
-          <View
-            style={{
-              ...row,
-              height: 26,
-              paddingHorizontal: 8,
-              borderTopWidth: 1,
-              borderColor: colors().line,
-              backgroundColor: colors().panel,
-            }}
-          >
-            <If when={visibleSide()}>
-              {() => (
-                <Button
-                  label={compact() ? "完整模式" : "‹ 精简模式"}
-                  size={10}
-                  style={{ height: 22 }}
-                  onPress={changeCompact}
-                />
-              )}
-            </If>
-            <If when={!narrowChrome()}>
-              {() => (
-                <Label
-                  size={10}
-                  color={colors().muted}
-                  style={{
-                    minWidth: 0,
-                    flexShrink: 1,
-                    maxWidth: width() * 0.35,
-                  }}
-                >
-                  ◈ 本地工作空间　/　{w.project()?.name}　
-                </Label>
-              )}
-            </If>
-            <Label
-              size={10}
-              color={unsaved() ? colors().amber : colors().green}
-            >
-              {unsaved() ? "● 有未保存修改" : "✓ 已保存"}
-            </Label>
-            <View style={{ flex: 1 }} />
-            <If
-              when={
-                ![
-                  "recent",
-                  "settings",
-                  "shares",
-                  "plans",
-                  "dictionary",
-                  "protocols",
-                ].includes(w.pane())
-              }
-            >
-              {() => (
-                <Button
-                  label={split() ? "上下布局" : "左右布局"}
-                  size={10}
-                  onPress={() => changeSplit(!split())}
-                />
-              )}
-            </If>
-            <If when={!narrowChrome()}>
-              {() => (
-                <Label size={10} color={colors().muted}>
-                  Local API {w.version()}
-                </Label>
-              )}
-            </If>
-            <Button
-              id="appearance-settings"
-              label={caption("设置")}
-              icon="appearance"
-              size={10}
-              bind={(v) => {
-                refAppearance = v;
-              }}
-              onPress={() => show("appearance")}
-            />
           </View>
         </View>
       </View>
       <If when={popup() === "appearance"}>
         {() => <Appearance w={w} close={dismiss} />}
       </If>
-      <If when={popup() && popup() !== "appearance"}>
+      <If when={popup() && popup() !== "appearance" && !textImportOpen()}>
         {() => (
           <View
             style={{
@@ -2448,13 +2358,31 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
               }}
               onPress={dismiss}
             />
-            <View
+            <OriginSpringSurface
               testID={
                 popup() === "create"
                   ? "api-create-menu"
                   : popup() === "projects"
                     ? "project-search-popup"
                     : "native-panel"
+              }
+              origin={
+                popup() === "create"
+                  ? "top left"
+                  : popup() === "trash"
+                    ? "bottom left"
+                    : popup() === "projects"
+                      ? "top center"
+                      : "top right"
+              }
+              fromScale={
+                popup() === "create" && placeBesideFolder ? 0.97
+                  : popup() === "projects" ? 0.94 : popup() === "trash" ? 0.92 : 0.9
+              }
+              offsetX={popup() === "create" && placeBesideFolder ? -8 : 0}
+              offsetY={
+                popup() === "create" && placeBesideFolder ? 0
+                  : popup() === "trash" ? 14 : popup() === "projects" ? -4 : -8
               }
               onLayout={(e) => {
                 if (popup() === "create")
@@ -2477,7 +2405,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                 backgroundColor: colors().surface,
                 borderWidth: popup() === "trash" ? 0 : 1,
                 borderColor: colors().edge,
-                borderRadius: popup() === "create" ? 6 : 7,
+                borderRadius: cornerRadius + 8,
                 boxShadow: colors().shadow,
               }}
             >
@@ -2512,7 +2440,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                     else={
                       <View
                         style={{
-                          gap: popup() === "trash" ? 0 : 9,
+                          gap: popup() === "trash" ? 0 : 8,
                           flex: popup() === "trash" ? 1 : undefined,
                           minHeight: 0,
                         }}
@@ -2542,43 +2470,36 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                         <If when={popup() === "design-preview"}>
                           {() => (
                             <Scroll style={{ maxHeight: 350 }}>
-                              <View style={{ gap: 10 }}>
+                              <View style={{ gap: 12 }}>
                                 <Label size={17} bold>
                                   {current()?.name}
                                 </Label>
                                 <Label
                                   wrap
                                   style={{
-                                    fontFamily: "monospace",
+                                    fontFamily: codeFontFamily,
                                     userSelect: "text",
                                   }}
                                 >
                                   {current()?.method} {current()?.url}
                                 </Label>
-                                <TextView
-                                  markdown={
+                                <DocumentPreview
+                                  source={
                                     current()?.description || "暂无详细说明"
                                   }
-                                  options={{ html: false }}
-                                  selectable
+                                  compact
+                                  error={w.say}
                                 />
+                                <GraphQLDesignPreview w={w} />
                                 <Each
                                   of={
                                     (current()?.examples || []) as RecordData[]
                                   }
                                 >
                                   {(ex) => (
-                                    <View style={{ gap: 5 }}>
+                                    <View style={{ gap: 4 }}>
                                       <Label bold>{ex().name}</Label>
-                                      <Label
-                                        wrap
-                                        style={{
-                                          fontFamily: "monospace",
-                                          userSelect: "text",
-                                        }}
-                                      >
-                                        {ex().body}
-                                      </Label>
+                                       <CodePreview label="响应示例" value={String(ex().body ?? "")} />
                                     </View>
                                   )}
                                 </Each>
@@ -2588,7 +2509,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                         </If>
                         <If when={popup() === "share"}>
                           {() => (
-                            <View style={{ gap: 7 }}>
+                            <View style={{ gap: 8 }}>
                               <Label wrap color={colors().muted}>
                                 离线文档包含接口参数和响应示例。
                               </Label>
@@ -2631,57 +2552,19 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                             </View>
                           )}
                         </If>
-                        <If when={popup() === "save"}>
-                          {() => (
-                            <View style={{ gap: 5 }}>
-                              <Button
-                                label={caption("创建接口副本")}
-                                onPress={() =>
-                                  w.act(() => {
-                                    w.clone(w.selected());
-                                    dismiss();
-                                  })
-                                }
-                              />
-                              <Button
-                                label={caption("保存整个项目")}
-                                onPress={() =>
-                                  w.act(async () => {
-                                    await saveAll();
-                                    dismiss();
-                                  })
-                                }
-                              />
-                            </View>
-                          )}
-                        </If>
-                        <If when={popup() === "send"}>
-                          {() => (
-                            <View>
-                              <Button
-                                label={caption("生成 cURL")}
-                                onPress={() => show("curl-preview")}
-                              />
-                              <Button
-                                label={caption("创建执行计划")}
-                                onPress={createRequestPlan}
-                              />
-                            </View>
-                          )}
-                        </If>
                         <If when={popup() === "curl-preview"}>
                           {() => (
-                            <View style={{ gap: 10 }}>
-                              <Scroll style={{ height: 140, padding: 6 }}>
-                                <Label
-                                  wrap
-                                  style={{
-                                    fontFamily: "monospace",
-                                    userSelect: "text",
-                                  }}
+                            <View style={{ gap: 12 }}>
+                              <Scroll style={{ height: 140, padding: 8 }}>
+                                <If
+                                  when={curlError() || curlCode()}
+                                  else={<CodeBlockSkeleton label="正在生成…" />}
                                 >
-                                  {curlError() || curlCode() || "正在生成…"}
-                                </Label>
+                                  {() => (
+                                    curlError() ? <Label wrap>{curlError()}</Label> :
+                                      <CodePreview label="cURL 预览" language="bash" value={curlCode()} />
+                                  )}
+                                </If>
                               </Scroll>
                               <Button
                                 label="复制 cURL"
@@ -2697,129 +2580,109 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                             </View>
                           )}
                         </If>
-                        <If when={popup() === "export"}>
-                          {() => (
-                            <View style={{ gap: 6 }}>
-                              <Button
-                                id="scoped-export-open"
-                                label={caption(
-                                  "选择资源导出定义（预览范围和依赖）",
-                                )}
-                                outline
-                                onPress={openScopedExport}
-                              />
-                              <Each
-                                of={[
-                                  ["backup", "项目备份"],
-                                  ["openapi", "OpenAPI"],
-                                  ["apipost", "Apipost"],
-                                ]}
-                              >
-                                {(fmt) => (
-                                  <Button
-                                    label={fmt()[1]}
-                                    outline
-                                    onPress={() =>
-                                      w.act(async () => {
-                                        if (w.dirty()) await w.save();
-                                        const id = w.project()?.id;
-                                        const out = await w.api(
-                                          w.projectPath() +
-                                            "/export?format=" +
-                                            fmt()[0],
-                                        );
-                                        if (
-                                          id === w.project()?.id &&
-                                          (await w.desktop?.saveFile(
-                                            w.project()?.name +
-                                              "-" +
-                                              fmt()[0] +
-                                              ".json",
-                                            new Blob(
-                                              [JSON.stringify(out, null, 2)],
-                                              { type: "application/json" },
-                                            ),
-                                          ))
-                                        ) {
-                                          dismiss();
-                                          w.say("项目已导出");
-                                        }
-                                      })
-                                    }
-                                  />
-                                )}
-                              </Each>
-                            </View>
-                          )}
-                        </If>
-                        <If when={popup() === "curl" || popup() === "paste"}>
-                          {() => (
-                            <View style={{ gap: 8 }}>
-                              <Field
-                                label="导入内容"
-                                placeholder={
-                                  popup() === "curl"
-                                    ? "curl …"
-                                    : "粘贴接口或 URL"
-                                }
-                                multiline
-                                value={input()}
-                                change={input.set}
-                                style={{ height: 145, fontFamily: "monospace" }}
-                              />
-                              <Button
-                                label={caption("导入")}
-                                primary
-                                disabled={!input().trim()}
-                                onPress={() =>
-                                  w.act(async () => {
-                                    await w.importText(input(), folderTarget());
-                                    dismiss();
-                                  })
-                                }
-                              />
-                            </View>
-                          )}
-                        </If>
                       </View>
                     }
                   >
                     {() => (
-                      <View style={{ gap: 7 }}>
+                      <View style={{ gap: 8 }}>
                         <Field
                           id="project-name-search"
                           label={caption("搜索项目")}
-                          placeholder={caption("搜索项目")}
+                          placeholder={caption("搜索名称、描述或 ID")}
                           value={projectSearch()}
                           change={projectSearch.set}
                           bind={(v) => {
                             refSearch = v;
                           }}
                         />
-                        <Each
-                          of={w
-                            .projects()
-                            .filter(
-                              (x) =>
-                                !x.archived &&
-                                x.name
-                                  .toLowerCase()
-                                  .includes(projectSearch().toLowerCase()),
-                            )}
-                          key={(x) => x.id}
+                        <Scroll
+                          contentStyle={{ gap: sidebarRowGap }}
+                          style={{
+                            maxHeight: Math.max(
+                              0,
+                              Math.min(300, windowSize().height - panelTop() - 75),
+                            ),
+                          }}
                         >
-                          {(item) => (
-                            <Button
-                              label={item().name}
-                              icon="folder"
-                              selected={w.project()?.id === item().id}
-                              onPress={() =>
-                                w.act(() => switchProject(item().id))
-                              }
-                              style={{ justifyContent: "flex-start" }}
-                            />
-                          )}
-                        </Each>
+                          <If when={!matchingProjects().length}>
+                            {() => (
+                              <Label
+                                id="project-search-empty"
+                                wrap
+                                color={colors().muted}
+                                style={{ padding: 12 }}
+                              >
+                                {caption("没有匹配的项目")}
+                              </Label>
+                            )}
+                          </If>
+                          <Each of={matchingProjects()} key={(x) => x.id}>
+                            {(item) => (
+                              <Button
+                                id={"project-picker-row-" + item().id}
+                                title={item().name}
+                                description={
+                                  item().pickerId
+                                    ? [item().pickerDescription, `ID ${item().id}`]
+                                        .filter(Boolean)
+                                        .join(" · ")
+                                    : undefined
+                                }
+                                tooltip={false}
+                                icon="folder"
+                                selected={w.project()?.id === item().id}
+                                bind={(ref) => {
+                                  const id = item().id;
+                                  if (ref) projectPickerRows.set(id, ref);
+                                  else projectPickerRows.delete(id);
+                                }}
+                                keys={["ArrowUp", "ArrowDown", "Home", "End"]}
+                                onKey={(key) =>
+                                  focusAdjacentProject(item().id, key)
+                                }
+                                onPress={() =>
+                                  w.act(() => switchProject(item().id))
+                                }
+                                style={{
+                                  justifyContent: "flex-start",
+                                  height: "auto",
+                                  minHeight: item().pickerId ? 46 : 30,
+                                  paddingVertical: 8,
+                                }}
+                              >
+                                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                                  <Label wrap bold={!!item().pickerId}>
+                                    {item().name}
+                                  </Label>
+                                  <If when={item().pickerId}>
+                                    {() => (
+                                      <View style={{ ...row, gap: 8 }}>
+                                        <If when={item().pickerDescription}>
+                                          {() => (
+                                            <Label
+                                              size={11}
+                                              color={colors().muted}
+                                              style={{ flex: 1, minWidth: 0 }}
+                                            >
+                                              {item().pickerDescription}
+                                            </Label>
+                                          )}
+                                        </If>
+                                        <Label
+                                          size={11}
+                                          color={colors().muted}
+                                          style={{ fontFamily: codeFontFamily, flexShrink: 1 }}
+                                        >
+                                          {`ID ${item().pickerId}`}
+                                        </Label>
+                                      </View>
+                                    )}
+                                  </If>
+                                </View>
+                              </Button>
+                            )}
+                          </Each>
+                        </Scroll>
                       </View>
                     )}
                   </If>
@@ -2829,10 +2692,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                   <Scroll
                     scrollbar={false}
                     style={{
-                      maxHeight: Math.max(
-                        120,
-                        windowSize().height - panelTop() - 38,
-                      ),
+                      maxHeight: Math.min(554, windowSize().height - panelTop() - 38),
                     }}
                   >
                     <View style={{ gap: 8 }}>
@@ -2878,7 +2738,14 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                       >
                         {caption("导入")}
                       </Label>
-                      <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          rowGap: 8,
+                        }}
+                      >
                         <CreateTile
                           name="cURL导入"
                           icon="import-curl"
@@ -2891,9 +2758,10 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                           import
                           onPress={() => {
                             show("paste");
+                            const seq = panelSequence;
                             w.act(async () => {
                               const text = await Clipboard.readText();
-                              if (popup() === "paste" && !input())
+                              if (seq === panelSequence && popup() === "paste" && !input())
                                 input.set(text || "");
                             });
                           }}
@@ -2910,9 +2778,71 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
                   </Scroll>
                 )}
               </If>
-            </View>
+            </OriginSpringSurface>
           </View>
         )}
+      </If>
+      <If when={textImportOpen()}>
+        {() => {
+          const curl = popup() === "curl";
+          const seq = panelSequence;
+          const owner = w.project()?.id;
+          const folder = folderTarget();
+          const title = curl ? "从 cURL 导入接口" : "粘贴接口/文本";
+          const fieldLabel = curl ? "cURL 命令" : "导入内容";
+          const active = () =>
+            seq === panelSequence && w.project()?.id === owner && textImportOpen();
+          let editor: ViewRef | undefined;
+          return (
+            <ProjectDialog
+              title={title}
+              width={704}
+              height={460}
+              focus={() => editor?.focus()}
+              close={() => {
+                if (active()) dismiss();
+              }}
+              canSave={!!input().trim()}
+              errorKey={input()}
+              stableErrorLayout
+              submitLabel="导入"
+              pendingLabel="正在导入…"
+              submitOnSaveShortcut={false}
+              blurBackdrop={false}
+              footerHeight={56}
+              save={async () => {
+                const text = input();
+                const imported = await w.importText(
+                  text,
+                  folder,
+                  () => active() && text === input(),
+                );
+                if (imported) protocol.set("");
+                if (!imported && active())
+                  throw Error(caption("导入内容或项目已变化，请重试。"));
+                return imported;
+              }}
+            >
+              <Label bold>{caption(fieldLabel)}</Label>
+              <CodeField
+                id="text-import-content"
+                label={caption(fieldLabel)}
+                placeholder={
+                  curl ? "curl https://example.com/api" : caption("粘贴接口或 URL")
+                }
+                language={curl ? "bash" : undefined}
+                value={input()}
+                change={input.set}
+                bind={(v) => (editor = v.node)}
+                style={{
+                  height: Math.max(90, Math.min(256, windowSize().height - 226)),
+                  padding: 12,
+                  backgroundColor: colors().panel,
+                }}
+              />
+            </ProjectDialog>
+          );
+        }}
       </If>
       <If when={createDialog()}>
         {() => {
@@ -2990,21 +2920,7 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           </ProjectDialog>
         )}
       </If>
-      <If when={scopedExport() && scopedExport()?.owner.id === w.project()?.id}>
-        {() => (
-          <ScopedExport
-            w={w}
-            owner={scopedExport()!.owner}
-            ready={() =>
-              scopedExport()?.pane === w.pane() &&
-              !unsaved() &&
-              !w.lifecycle() &&
-              !w.saving()
-            }
-            close={closeScopedExport}
-          />
-        )}
-      </If>
+      <If when={exportReview()}>{() => exportReview()!()}</If>
       <If when={folderAction() && folderAction()?.owner.id === w.project()?.id}>
         {() => (
           <FolderActionDialog
@@ -3023,11 +2939,16 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
           />
         )}
       </If>
-      <If
-        when={w.shareEditor() && w.shareEditor()?.project === w.project()?.id}
+      <Each
+        of={
+          w.shareEditor() && w.shareEditor()?.project === w.project()?.id
+            ? [w.shareEditor()!]
+            : []
+        }
+        key={(seed) => seed.ref || seed.id || seed.kind || "custom"}
       >
-        {() => {
-          const seed = w.shareEditor()!;
+        {(item) => {
+          const seed = item();
           return (
             <ShareEditor
               w={w}
@@ -3040,28 +2961,25 @@ export function Workbench(p: { session?: string; desktop?: any } = {}) {
             />
           );
         }}
+      </Each>
+      <If when={environmentManager()?.owner === w.project()?.id && !!environmentManager()}>
+        {() => {
+          const opened = environmentManager()!;
+          return (
+            <EnvironmentManager
+              create={opened.create}
+              w={w}
+              close={() => {
+                if (environmentManager() !== opened) return;
+                environmentManager.set(null);
+                setTimeout(() => opened.opener?.focus(), 0);
+              }}
+            />
+          );
+        }}
       </If>
-      <If when={w.notice()}>
-        {() => (
-          <View
-            accessibilityLiveRegion="polite"
-            style={{
-              position: "absolute",
-              bottom: 42,
-              alignSelf: "center",
-              paddingHorizontal: 14,
-              paddingVertical: 8,
-              backgroundColor: colors().surface,
-              borderWidth: 1,
-              borderColor: colors().line,
-              borderRadius: 6,
-              boxShadow: colors().shadow,
-            }}
-          >
-            <Label>{w.notice()}</Label>
-          </View>
-        )}
-      </If>
+      <NoticeToast message={w.notice()} onDismiss={() => w.notice.set("")} />
+      <ConfirmDialogHost />
     </View>
   );
 }

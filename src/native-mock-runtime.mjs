@@ -5,7 +5,7 @@ import {
 } from "./native-mock.mjs";
 import { jsonPathSegments } from "./json-path.mjs";
 import { sampleProjectSchema } from "./mock-fields.mjs";
-import { validateMockResponse } from "../public/response-example.js";
+import { validateMockResponse } from "./shared/response-example.js";
 import { runScript } from "./scripts.mjs";
 let activeRegex = 0;
 const read = (value, path) => {
@@ -83,6 +83,11 @@ export async function nativeMockResponse(project, request, input) {
       body: JSON.stringify({ error: "Mock service is disabled" }),
       headers: { "content-type": "application/json" },
     });
+  const selected = await matchNativeMockRules(mock.rules, input);
+  return renderNativeMockResponse(project, selected?.response || mock.fallback);
+}
+
+export async function matchNativeMockRules(rules, input, matchesLegacy) {
   const source = {
     query: input.query || {},
     headers: input.headers || {},
@@ -93,8 +98,13 @@ export async function nativeMockResponse(project, request, input) {
   const candidates = [],
     patterns = [];
   let work = 0;
-  for (const rule of mock.rules) {
+  for (const rule of rules) {
     if (!rule.enabled) continue;
+    if (rule.kind === "legacy") {
+      if (!matchesLegacy(rule.conditions)) continue;
+      candidates.push({ rule, indices: [] });
+      break;
+    }
     const checks = [];
     let matches = true;
     for (const condition of rule.conditions) {
@@ -137,10 +147,12 @@ export async function nativeMockResponse(project, request, input) {
       activeRegex--;
     }
   }
-  const selected =
-    candidates.find((candidate) =>
-      candidate.indices.every((index) => results[index] === true),
-    )?.rule.response || mock.fallback;
+  return candidates.find((candidate) =>
+    candidate.indices.every((index) => results[index] === true),
+  )?.rule;
+}
+
+export function renderNativeMockResponse(project, selected) {
   const headers = { ...selected.headers };
   if (!Object.keys(headers).some((key) => key.toLowerCase() === "content-type"))
     headers["content-type"] =
@@ -162,6 +174,9 @@ export async function nativeMockResponse(project, request, input) {
     headers,
     delayMs: selected.delayMs ?? 0,
     body,
+    ...(selected.bodyEncoding === undefined
+      ? {}
+      : { bodyEncoding: selected.bodyEncoding }),
   };
   return validateMockResponse(response);
 }

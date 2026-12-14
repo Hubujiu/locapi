@@ -1,19 +1,24 @@
+import { codeFontFamily } from "./typography";
 import { View, windowSize } from "nsh";
+import { httpMethodColor } from "./http-method-colors";
 import {
   sseBodyHints,
   sseBodyTypes,
   sseMethods,
   sseRequestPanels,
-} from "../../public/wire-http-model.js";
+} from "../../src/shared/wire-http-model.js";
 import { WirePanelTabs } from "./WirePanelTabs";
+import { CodeField } from "./CodeEditor";
 import {
   Button,
   Field,
   Label,
   MenuChoice,
+  StatusDot,
   caption,
   colors,
   options,
+  points,
   row,
 } from "./controls";
 import { openSavedShare } from "./share-data";
@@ -39,6 +44,7 @@ const textFields = {
 export function SSERequestEditor(p: {
   w: Workspace;
   tab: Wire;
+  width: number;
   current: () => boolean;
   connect: () => void;
   save: () => void;
@@ -47,8 +53,8 @@ export function SSERequestEditor(p: {
   const state = tab.sse!;
   const fields = state.draft;
   const panel = state.panel;
-  const compact = () => windowSize().width <= 650;
-  const stacked = () => windowSize().width <= 500;
+  const compact = () => p.width < points(500);
+  const stacked = () => p.width < points(370);
   const def = tab.def;
   const method = () => def().method || "GET";
   const allowsBody = () => !["GET", "HEAD"].includes(method());
@@ -63,7 +69,7 @@ export function SSERequestEditor(p: {
   const choiceStyle = () => ({
     height: 36,
     borderWidth: 1,
-    borderColor: colors().line,
+    borderColor: colors().edge,
     backgroundColor: colors().bg,
   });
   function edit(patch: RecordData) {
@@ -77,23 +83,38 @@ export function SSERequestEditor(p: {
     if (!["headers", "cookies", "authType", "authValue"].includes(key))
       tab.dirty.set(true);
   }
-  const editor = (key: keyof SSEFields, label: string, hint = "") => (
-    <Field
-      id={"sse-" + key}
-      label={caption(label)}
-      placeholder={hint}
-      value={fields()[key]}
-      change={(value) => change(key, value)}
-      disabled={tab.pending()}
-      multiline
-      style={{
-        height: compact() ? 128 : 147,
-        borderColor: colors().line,
-        fontFamily: "monospace",
-        textAlignVertical: "top",
-      }}
-    />
-  );
+  function editor(key: keyof SSEFields, label: string, hint = "") {
+    const size = () => ({ height: compact() ? 128 : 147, borderColor: colors().line });
+    const bodyLanguage = () => {
+      const type = fields().bodyType;
+      return type === "json" || type === "xml" ? type : "text";
+    };
+    if (key === "body" || key === "before" || key === "after")
+      return (
+        <CodeField
+          id={"sse-" + key}
+          label={caption(label)}
+          placeholder={hint}
+          value={fields()[key]}
+          language={key === "body" ? bodyLanguage() : "javascript"}
+          change={(value) => change(key, value)}
+          disabled={tab.pending()}
+          style={size()}
+        />
+      );
+    return (
+      <Field
+        id={"sse-" + key}
+        label={caption(label)}
+        placeholder={hint}
+        value={fields()[key]}
+        change={(value) => change(key, value)}
+        disabled={tab.pending()}
+        multiline
+        style={{ ...size(), fontFamily: codeFontFamily, textAlignVertical: "top" }}
+      />
+    );
+  }
   function renderPanel() {
     switch (panel()) {
       case "auth":
@@ -213,6 +234,7 @@ export function SSERequestEditor(p: {
                 label={caption("分享")}
                 outline
                 disabled={tab.pending()}
+                style={{ height: 36 }}
                 onPress={() =>
                   w.act(() => openSavedShare(w, "sse", tab.id, p.current))
                 }
@@ -222,11 +244,15 @@ export function SSERequestEditor(p: {
           <Button
             id="sse-save"
             label={caption("保存")}
-            primary
-            gradient
+            outline
             disabled={tab.pending()}
+            style={{ height: 36, paddingHorizontal: 12 }}
             onPress={p.save}
-          />
+          >
+            <If when={tab.dirty()}>
+              {() => <StatusDot color={colors().amber} size={6} />}
+            </If>
+          </Button>
         </View>
       </View>
       <View style={{ ...row, gap: 7, flexWrap: stacked() ? "wrap" : "nowrap" }}>
@@ -234,10 +260,11 @@ export function SSERequestEditor(p: {
           id="sse-method"
           label={caption("方法")}
           options={options(sseMethods)}
+          valueColor={httpMethodColor}
           value={method()}
           change={(method) => edit({ method })}
           disabled={tab.pending() || activeConnection()}
-          style={{ ...choiceStyle(), width: stacked() ? 66 : 84 }}
+          style={{ ...choiceStyle(), width: stacked() ? 78 : 92 }}
         />
         <Field
           id="protocol-url"
@@ -274,7 +301,7 @@ export function SSERequestEditor(p: {
           />
         </View>
       </View>
-      <View style={{ gap: 9, minHeight: 210 }}>
+      <View style={{ gap: 9, minHeight: windowSize().height >= 680 && !compact() ? 210 : undefined }}>
         <WirePanelTabs
           id="sse-panel"
           label="请求参数"

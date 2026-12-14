@@ -1,4 +1,4 @@
-import { renameSharedScriptScopes } from "../public/shared-scripts.js";
+import { renameSharedScriptScopes } from "../src/shared/shared-scripts.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -10,7 +10,7 @@ import { freezeServiceBinding } from "../src/environments.mjs";
 import { normalizeRequest, snapshotPlan, runPlan } from "../src/core.mjs";
 import { versionPlan } from "../src/plan-version.mjs";
 import { executeRequest } from "../src/runtime.mjs";
-import { snapshotInterfaceForPlan } from "../public/plan-snapshots.js";
+import { snapshotInterfaceForPlan } from "../src/shared/plan-snapshots.js";
 
 test("shared script sources are frozen for debug/cases but never implicitly added to plans", () => {
   const p = {

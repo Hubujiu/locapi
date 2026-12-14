@@ -9,7 +9,6 @@ on:
       - "tests/**"
       - "src/**"
       - "desktop/**"
-      - "public/**"
       - "package*.json"
   workflow_dispatch:
     inputs:
@@ -21,7 +20,7 @@ permissions:
   contents: read
 jobs:
   build-product:
-    if: github.repository == 'Hubujiu/local-api-workbench' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'run-windows-product-journey')))
+    if: github.repository == 'Hubujiu/locapi' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'run-windows-product-journey')))
     runs-on: windows-latest
     timeout-minutes: 25
     outputs:

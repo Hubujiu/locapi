@@ -1,7 +1,43 @@
-import { reduceMotion, View, windowSize } from "nsh";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Image, signal, View, windowSize } from "nsh";
+import { Radio, RadioGroup } from "nsh/base";
+import { reduceAppMotion } from "./Motion";
 import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
+import { RadioDot } from "./primitives";
+import locapi from "./icon.png";
+import swagger from "./import-icons/swagger.png";
+import postman from "./import-icons/postman.png";
+import apifox from "./import-icons/apifox.png";
+import apipost from "./import-icons/apipost.png";
+import yapi from "./import-icons/yapi.png";
+import curl from "./import-icons/curl.png";
+import markdown from "./import-icons/markdown.png";
+import har from "./import-icons/har.png";
+import insomnia from "./import-icons/insomnia.png";
+import apidoc from "./import-icons/apidoc.png";
+import apizza from "./import-icons/apizza.png";
+import eolink from "./import-icons/eolink.png";
 
-import type { LocalImportSource } from "../../public/local-import-modes.js";
+import type { LocalImportSource } from "../../src/shared/local-import-modes.js";
+
+const cardGap = 16;
+const settingsCardWidth = 178;
+const icons: Partial<Record<string, typeof locapi>> = {
+  "openapi-url": swagger,
+  "postman-file": postman,
+  "apifox-file": apifox,
+  "apipost-file": apipost,
+  "apipost-directory": apipost,
+  "yapi-file": yapi,
+  "curl-file": curl,
+  "markdown-file": markdown,
+  "har-file": har,
+  "insomnia-file": insomnia,
+  "apidoc-file": apidoc,
+  "apizza-file": apizza,
+  "eolink-file": eolink,
+  restore: locapi,
+};
 
 export function ImportSources(p: {
   items: LocalImportSource[];
@@ -13,8 +49,23 @@ export function ImportSources(p: {
 }) {
   const smallWindow = () => windowSize().width <= 640;
   const narrow = () => !p.settings && smallWindow();
-  const relaxed = () => (p.settings && windowSize().width < 900) || narrow();
+  const gridWidth = signal(0);
+  const columns = () =>
+    gridWidth() ? Math.max(1, Math.min(4, Math.floor((gridWidth() + cardGap) / 154))) : 4;
+  const stacked = () => (p.settings ? columns() === 1 : smallWindow());
+  const relaxed = () => (p.settings && stacked()) || narrow();
+  const cardWidth = () => {
+    if (stacked()) return "100%";
+    return gridWidth()
+      ? Math.min(
+          settingsCardWidth,
+          Math.floor((gridWidth() - cardGap * (columns() - 1)) / columns()),
+        )
+      : settingsCardWidth;
+  };
   const active = () => p.items.find((v) => v.value === p.mode)!;
+  const sourceIcon = (value: string) =>
+    p.settings && value === "interfaces" ? swagger : icons[value];
   const refs = new Map<string, any>();
   p.bindFocus?.(() => refs.get(p.mode)?.focus());
   function select(value: string) {
@@ -22,85 +73,58 @@ export function ImportSources(p: {
     p.choose(value);
     setTimeout(() => refs.get(value)?.focus(), 0);
   }
-  function step(key: string, from: string) {
-    const i = p.items.findIndex((item) => item.value === from);
-    const n = p.items.length;
-    const target =
-      key === "Home"
-        ? 0
-        : key === "End"
-          ? n - 1
-          : ["ArrowRight", "ArrowDown"].includes(key)
-            ? (i + 1) % n
-            : ["ArrowLeft", "ArrowUp"].includes(key)
-              ? (i + n - 1) % n
-              : -1;
-    if (target < 0 || p.busy) return;
-    const next = p.items[target].value;
-    select(next);
-  }
   return (
     <>
       <Label style={{ lineHeight: points(19) }}>{caption("数据来源")}</Label>
-      <View
+      <RadioGroup
         testID="import-source-grid"
-        role="radiogroup"
         accessibilityLabel={caption("数据来源")}
+        onLayout={(event) => gridWidth.set(event.bounds.size.width)}
         style={{
-          flexDirection: smallWindow() ? "column" : "row",
-          flexWrap: p.settings && !smallWindow() ? "wrap" : "nowrap",
-          columnGap: 16,
-          rowGap: p.settings ? (smallWindow() ? 6 : 10) : narrow() ? 21 : 16,
-          marginTop: p.settings ? 14 : 24,
-          marginBottom: p.settings ? 16 : 21,
+          flexDirection: stacked() ? "column" : "row",
+          flexWrap: stacked() ? "nowrap" : "wrap",
+          maxWidth: p.settings ? 760 : undefined,
+          columnGap: cardGap,
+          rowGap: p.settings ? (stacked() ? 8 : 20) : narrow() ? 21 : 16,
+          marginTop: p.settings ? 16 : 24,
+          marginBottom: p.settings ? 20 : 21,
         }}
       >
         <Each of={p.items} key={(v) => v.value}>
           {(item) => (
-            <View
+            <Radio
               ref={(v) => {
                 if (v) refs.set(item().value, v);
                 else refs.delete(item().value);
               }}
               testID={"import-source-" + item().value}
-              role="radio"
               accessibilityLabel={caption(item().title)}
-              accessibilityState={{ checked: p.mode === item().value }}
-              focusable={!p.busy && p.mode === item().value}
+              checked={p.mode === item().value}
               disabled={p.busy}
-              onPress={() => select(item().value)}
-              captureKeys={[
-                "ArrowLeft",
-                "ArrowRight",
-                "ArrowDown",
-                "ArrowUp",
-                "Home",
-                "End",
-              ]}
-              onKeyDown={(e) => step(e.key, item().value)}
+              onChange={(e) => {
+                if (e.checked) select(item().value);
+              }}
               style={{
-                width: smallWindow() ? "100%" : p.settings ? 192 : 178,
+                width: cardWidth(),
                 maxWidth: "100%",
-                minHeight: narrow()
-                  ? 92
-                  : smallWindow() && p.settings
-                    ? 44
-                    : 52,
-                paddingHorizontal: relaxed() ? 12 : 9,
+                minHeight: narrow() ? 92 : stacked() && p.settings ? 44 : 52,
+                paddingHorizontal: p.settings && cardWidth() === 178 ? 16 : relaxed() ? 12 : 9,
                 paddingVertical: relaxed() ? 6 : 5,
                 flexDirection: narrow() ? "column" : "row",
                 alignItems: narrow() ? "flex-start" : "center",
                 justifyContent: "center",
                 gap: narrow() ? 0 : relaxed() ? 8 : 6,
                 borderWidth: 1,
-                borderRadius: 4,
-                borderColor:
-                  p.mode === item().value ? colors().blue : colors().line,
+                borderRadius: cornerRadius + 4,
+                backgroundColor:
+                  !p.settings && p.mode === item().value ? colors().tableHover : colors().surface,
+                boxShadow: !p.settings && p.mode === item().value ? colors().focusGlow : undefined,
+                borderColor: p.mode === item().value ? colors().blue : colors().line,
                 cursor: "pointer",
-                transitionProperty: "background-color",
-                transitionDuration: reduceMotion() ? 0 : 110,
+                transitionProperty: reduceAppMotion() ? "none" : "background-color, border-color",
+                transitionDuration: reduceAppMotion() ? 0 : 110,
               }}
-              hoverStyle={{ backgroundColor: colors().subtle }}
+              hoverStyle={{ backgroundColor: colors().tableHover, borderColor: colors().mark }}
               activeStyle={{ backgroundColor: colors().soft }}
               focusVisibleStyle={{
                 outlineWidth: 2,
@@ -108,93 +132,90 @@ export function ImportSources(p: {
                 outlineColor: colors().blue,
               }}
             >
-              <View
-                style={{
-                  width: relaxed() ? 24 : 20,
-                  height: relaxed() ? 24 : 20,
-                  borderRadius: 6,
-                  backgroundColor: colors().hover,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+              <If
+                when={sourceIcon(item().value)}
+                else={
+                  <Glyph
+                    name={item().glyph}
+                    variant="solid-tint"
+                    color={colors().blue}
+                    size={p.settings || relaxed() ? 22 : 19}
+                  />
+                }
               >
-                <Glyph name={item().glyph} color={colors().text} size={16} />
-              </View>
+                {() => (
+                  <Image
+                    src={sourceIcon(item().value)!}
+                    style={{
+                      width: p.settings ? 20 : 22,
+                      height: p.settings ? 20 : 22,
+                      flexShrink: 0,
+                    }}
+                  />
+                )}
+              </If>
               <View style={{ minWidth: 0, flex: narrow() ? undefined : 1 }}>
                 <Label
-                  bold
-                  wrap={!!p.settings && relaxed()}
-                  style={{ lineHeight: points(relaxed() ? 19 : 16) }}
+                  bold={!p.settings}
+                  wrap={p.settings}
+                  style={{
+                    lineHeight: points(relaxed() ? 20 : 19),
+                  }}
                 >
                   {caption(item().title)}
                 </Label>
-                <Label
-                  size={relaxed() ? 12 : 11}
-                  wrap={!!p.settings && relaxed()}
-                  style={{ lineHeight: points(relaxed() ? 16 : 14) }}
-                  color={colors().muted}
-                >
-                  {caption(item().hint)}
-                </Label>
-              </View>
-              <View
-                style={{
-                  width: 14,
-                  height: 14,
-                  borderRadius: 7,
-                  alignSelf: "center",
-                  marginTop: 1,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderWidth: 1,
-                  borderColor:
-                    p.mode === item().value ? colors().blue : colors().muted,
-                  backgroundColor: colors().bg,
-                }}
-              >
-                <If when={p.mode === item().value}>
+                <If when={!p.settings}>
                   {() => (
-                    <View
+                    <Label
+                      size={relaxed() ? 12 : 11}
+                      wrap={p.settings}
                       style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: colors().blue,
+                        lineHeight: points(relaxed() ? 18 : 17),
                       }}
-                    />
+                      color={colors().muted}
+                    >
+                      {caption(item().hint)}
+                    </Label>
                   )}
                 </If>
               </View>
-            </View>
+              <RadioDot checked={p.mode === item().value} size={16} />
+            </Radio>
           )}
         </Each>
-      </View>
-      <View
-        testID="import-destination"
-        style={{
-          ...row,
-          minHeight: 45,
-          flexWrap: "wrap",
-          alignContent: "center",
-          gap: 16,
-          borderTopWidth: 1,
-          borderBottomWidth: 1,
-          borderColor: colors().line,
-        }}
-      >
-        <Label>{caption("导入位置")}</Label>
-        <Label bold wrap>
-          {caption(active().target)}
-        </Label>
-      </View>
-      <Label
-        id="manual-import-help"
-        wrap
-        color={colors().muted}
-        style={{ marginVertical: 12, lineHeight: points(20) }}
-      >
-        {caption(active().help)}
-      </Label>
+      </RadioGroup>
+      <If when={!p.settings}>
+        {() => (
+          <>
+            <View
+              testID="import-destination"
+              style={{
+                ...row,
+                minHeight: 45,
+                flexWrap: "wrap",
+                alignContent: "center",
+                gap: 16,
+                borderTopWidth: 1,
+                borderBottomWidth: 1,
+                borderColor: colors().line,
+              }}
+            >
+              <Label>{caption("导入位置")}</Label>
+              <Label bold wrap>
+                {caption(active().target)}
+              </Label>
+            </View>
+            <Label
+              id="manual-import-help"
+              wrap
+              color={colors().muted}
+              style={{ marginVertical: 12, lineHeight: points(20) }}
+            >
+              {caption(active().help)}
+            </Label>
+          </>
+        )}
+      </If>
     </>
   );
 }
@@ -202,6 +223,7 @@ export function ImportSources(p: {
 export function ImportChooser(p: {
   label: string;
   filename: string;
+  help?: string;
   height: number;
   directory: boolean;
   busy: boolean;
@@ -223,7 +245,8 @@ export function ImportChooser(p: {
         borderWidth: 1,
         borderColor: colors().line,
         borderStyle: "dashed",
-        borderRadius: 4,
+        borderRadius: cornerRadius,
+        paddingHorizontal: 16,
       }}
       bind={(v) => {
         picker = v;
@@ -235,19 +258,25 @@ export function ImportChooser(p: {
       }}
     >
       <View
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 10,
-          backgroundColor: colors().hover,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
+        style={
+          p.settings
+            ? {
+                width: 46,
+                height: 46,
+                borderRadius: 12,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors().soft,
+                marginBottom: 10,
+              }
+            : {}
+        }
       >
         <Glyph
-          name={p.directory ? "▧" : "upload-body"}
-          size={16}
-          color={colors().text}
+          name={p.directory ? "import-directory" : "upload-body"}
+          variant="solid-tint"
+          size={p.settings ? 20 : 28}
+          color={p.settings ? colors().secondary : colors().blue}
         />
       </View>
       <View
@@ -259,15 +288,21 @@ export function ImportChooser(p: {
           gap: p.settings ? 9 : 4,
         }}
       >
-        <Label bold>{caption(p.label)}</Label>
-        <Label
-          id="manual-import-filename"
-          wrap
-          size={12}
-          color={colors().muted}
-        >
-          {p.filename || caption(p.directory ? "未选择目录" : "未选择文件")}
-        </Label>
+        <Label bold={!p.settings}>{caption(p.label)}</Label>
+        <If when={p.filename || p.directory || !p.help}>
+          {() => (
+            <Label id="manual-import-filename" wrap size={12} color={colors().muted}>
+              {p.filename || caption(p.directory ? "未选择目录" : "未选择文件")}
+            </Label>
+          )}
+        </If>
+        <If when={!!p.help}>
+          {() => (
+            <Label wrap size={12} color={colors().muted} style={{ textAlign: "center" }}>
+              {caption(p.help!)}
+            </Label>
+          )}
+        </If>
       </View>
     </Button>
   );

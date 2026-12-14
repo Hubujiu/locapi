@@ -58,7 +58,7 @@ def button_painted(png):
             length = 0
             for x in range(width // 2, width, 3):
                 r, g, b = image.getpixel((x, y))
-                length = length + 3 if b > 160 and b - r > 100 and b - g > 80 else 0
+                length = length + 3 if b > 150 and b - r > 90 and b - g > 60 else 0
                 if length >= 42:
                     return True
     return False
@@ -144,9 +144,20 @@ def run(package, evidence, requested_crash, retained_data=None):
     evidence.mkdir(parents=True, exist_ok=True)
     marker = str(uuid4())
     received = []
+    script_reads = []
     proxy_connections = []
 
     class Peer(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != "/script-response":
+                self.send_error(404)
+                return
+            script_reads.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"marker": marker}).encode())
+
         def do_CONNECT(self):
             proxy_connections.append(True)
             self.send_error(502)
@@ -221,6 +232,15 @@ def run(package, evidence, requested_crash, retained_data=None):
             return sum(
                 r.get("request", {}).get("id") == identifiers["request"]
                 and r.get("response", {}).get("status") == 200
+                and r.get("visualization") == "<p>packaged &amp; private</p>"
+                and {
+                    ("before", "packaged async HTTP"),
+                    ("after", "packaged selected context"),
+                }.issubset({
+                    (entry.get("phase"), entry.get("name"))
+                    for entry in r.get("assertions", [])
+                    if entry.get("passed") is True
+                })
                 for r in rows
             )
 
@@ -304,6 +324,7 @@ def run(package, evidence, requested_crash, retained_data=None):
                         assert (
                             receipt_count() == generation - 1
                             and len(received) == generation - 1
+                            and len(script_reads) == generation - 1
                         ), "Unrequested dispatch on launch"
                         if sys.platform == "win32":
                             # Send using the actual window so driver-specific capture
@@ -368,7 +389,7 @@ def run(package, evidence, requested_crash, retained_data=None):
                     encoding="utf-8", errors="replace"
                 )
                 assert saved != crash, "Incorrect native shutdown receipt"
-            assert len(received) == receipt_count() == 2
+            assert len(received) == len(script_reads) == receipt_count() == 2
             assert not proxy_connections, "The window routed its loopback service through a proxy"
             (evidence / "runtime.json").write_text(
                 json.dumps(
@@ -377,6 +398,7 @@ def run(package, evidence, requested_crash, retained_data=None):
                         "crash": requested_crash,
                         "uiDispatches": 2,
                         "peerReceipts": len(received),
+                        "scriptHTTPReceipts": len(script_reads),
                         "diskReceipts": receipt_count(),
                         "generations": runtime,
                         "drainedProtocolSessions": int(closed_session is not None),

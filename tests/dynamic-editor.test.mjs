@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dynamicEditor, parseDynamicEdits } from "../public/dynamic-editor.js";
-import { applyStepEdits } from "../public/step-editor.js";
+import { parseDynamicEdits } from "../src/shared/dynamic-value-model.js";
+import { applyStepEdits } from "../src/shared/step-snapshot-model.js";
 test("step dynamic edits preserve typed values and metadata with explicit removal", () => {
   const previous = {
     source: "mock",
@@ -68,47 +68,6 @@ test("step dynamic edits preserve typed values and metadata with explicit remova
   );
   assert.equal(removed.request.query[0].dynamic, undefined);
   assert.equal(step.request.query[0].dynamic.value, "@integer(1,2)");
-});
-test("step dynamic editor rejects invalid values and file combinations without source mutation", () => {
-  const base = { enabled: true, source: "fixed", value: "null" };
-  for (const fields of [
-    { ...base, value: "{" },
-    { ...base, value: "1e999" },
-    { ...base, source: "variable", value: "" },
-    { ...base, functions: Array(11).fill("x").join(",") },
-    {
-      ...base,
-      source: "mock",
-      type: "number",
-      value: "@integer(1,2)",
-      seed: "1.5",
-    },
-  ])
-    assert.throws(() => parseDynamicEdits(fields));
-  assert.throws(
-    () =>
-      applyStepEdits(
-        { name: "s", request: {} },
-        { name: "s" },
-        {
-          form: [
-            {
-              key: "file",
-              value: "",
-              enabled: true,
-              type: "file",
-              dynamic: { source: "fixed", value: 1 },
-            },
-          ],
-        },
-      ),
-    /文件/,
-  );
-  assert(
-    !dynamicEditor({ source: "fixed", value: "</textarea><script>" }).includes(
-      "<script>",
-    ),
-  );
 });
 
 test("dynamic Mock seed follows the runtime unsigned32-bit contract", () => {

@@ -1,10 +1,13 @@
 import { selectedEnvironment } from "./environments.mjs";
-import { Cookie, CookieJar } from "tough-cookie";
+import { createRequire } from "node:module";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { acquireFileLock } from "./file-lock.mjs";
 import { throwIfInactive } from "./request-control.mjs";
+const require = createRequire(import.meta.url);
+let toughCookieMod;
+const loadToughCookie = () => (toughCookieMod ??= require("tough-cookie"));
 const maximum = 500;
 function httpURL(value) {
   const u = new URL(value);
@@ -12,7 +15,22 @@ function httpURL(value) {
     throw Error("Cookie仅支持无内联凭据的HTTP/HTTPS URL");
   return u.href;
 }
+function cookieDomain(value) {
+  if (
+    typeof value !== "string" ||
+    !value ||
+    value.length > 253 ||
+    /[\s/@?#\\]/.test(value)
+  )
+    throw Error("Cookie 域名无效");
+  const source =
+    value.includes(":") && !value.startsWith("[") ? "[" + value + "]" : value;
+  const parsed = URL.parse("https://" + source);
+  if (!parsed || parsed.port) throw Error("Cookie 域名无效");
+  return parsed.hostname.replace(/^\[|\]$/g, "");
+}
 function freshJar() {
+  const { CookieJar } = loadToughCookie();
   return new CookieJar(undefined, {
     prefixSecurity: "strict",
     allowSecureOnLocal: false,
@@ -39,7 +57,7 @@ function restore(cookies) {
   if (!Array.isArray(cookies) || cookies.length > maximum)
     throw Error("Cookie存储格式无效或超过500项");
   for (const row of cookies) {
-    const cookie = Cookie.fromJSON(row);
+    const cookie = loadToughCookie().Cookie.fromJSON(row);
     if (
       !cookie ||
       !cookie.domain ||
@@ -74,8 +92,16 @@ function restore(cookies) {
 function entries(jar) {
   return jar
     .serializeSync()
-    .cookies.filter((row) => Cookie.fromJSON(row).expiryTime() > Date.now());
+    .cookies.filter(
+      (row) => loadToughCookie().Cookie.fromJSON(row).expiryTime() > Date.now(),
+    );
 }
+function effectiveCaptureEnabled(state) {
+  return typeof state?.captureEnabled === "boolean"
+    ? state.captureEnabled
+    : Boolean(state?.enabled);
+}
+
 /** Local-only cookie data, intentionally outside shareable project files/backups. */
 export class ProjectCookieJar {
   constructor(root, projectId, environmentId = "") {
@@ -119,7 +145,13 @@ export class ProjectCookieJar {
         state.version !== 1 ||
         !Number.isSafeInteger(state.revision) ||
         state.revision < 0 ||
-        typeof state.enabled !== "boolean"
+        typeof state.enabled !== "boolean" ||
+        (state.domains !== undefined &&
+          (!Array.isArray(state.domains) ||
+            state.domains.length > maximum ||
+            state.domains.some((domain) => cookieDomain(domain) !== domain))) ||
+        (state.captureEnabled !== undefined &&
+          typeof state.captureEnabled !== "boolean")
       )
         throw Error("Cookie存储元数据无效");
       if (expectedRevision !== undefined && expectedRevision !== state.revision)
@@ -158,16 +190,24 @@ export class ProjectCookieJar {
   inspect() {
     return this.transact((state, jar) => ({
       enabled: state.enabled,
+      captureEnabled: effectiveCaptureEnabled(state),
       revision: state.revision,
+      ...(state.domains?.length ? { domains: state.domains } : {}),
       cookies: entries(jar),
     }));
   }
-  async configure({ enabled, expectedRevision }) {
-    if (typeof enabled !== "boolean" || !Number.isSafeInteger(expectedRevision))
+  async configure({ enabled, captureEnabled, expectedRevision }) {
+    if (
+      !Number.isSafeInteger(expectedRevision) ||
+      (enabled === undefined && captureEnabled === undefined) ||
+      (enabled !== undefined && typeof enabled !== "boolean") ||
+      (captureEnabled !== undefined && typeof captureEnabled !== "boolean")
+    )
       throw Error("Cookie设置需要开关及版本");
     return this.transact(
       (state) => {
-        state.enabled = enabled;
+        if (enabled !== undefined) state.enabled = enabled;
+        if (captureEnabled !== undefined) state.captureEnabled = captureEnabled;
       },
       { write: true, expectedRevision },
     );
@@ -187,7 +227,7 @@ export class ProjectCookieJar {
     if (rows.length > 100) return Promise.resolve();
     return this.transact(
       (state, jar) => {
-        if (!state.enabled) return false;
+        if (!effectiveCaptureEnabled(state)) return false;
         for (const line of rows) {
           if (typeof line !== "string" || Buffer.byteLength(line) > 4096)
             continue;
@@ -232,6 +272,27 @@ export class ProjectCookieJar {
       { write: true, expectedRevision },
     );
   }
+  async setDomain({ domain, expectedRevision }, remove = false) {
+    if (!Number.isSafeInteger(expectedRevision))
+      throw Error("Cookie 域名操作需要版本");
+    domain = cookieDomain(domain);
+    return this.transact(
+      async (state, jar) => {
+        const domains = new Set(state.domains || []);
+        if (remove) {
+          domains.delete(domain);
+          await new Promise((resolve, reject) =>
+            jar.store.removeCookies(domain, undefined, (error) =>
+              error ? reject(error) : resolve(),
+            ),
+          );
+        } else domains.add(domain);
+        if (domains.size > maximum) throw Error("Cookie 域名最多 500 项");
+        state.domains = [...domains];
+      },
+      { write: true, expectedRevision },
+    );
+  }
   async clear({ expectedRevision }) {
     if (!Number.isSafeInteger(expectedRevision))
       throw Error("Cookie清空需要版本");
@@ -253,7 +314,7 @@ export function projectCookieSession(store, project, environmentId) {
 /** Per-iteration copy for load tests; never writes the user's persistent jar. */
 export function memoryCookieSession(state) {
   if (!state) return undefined;
-  const jar = restore(structuredClone(state.cookies));
+  let jar = restore(structuredClone(state.cookies));
   return {
     async header(url, controls = {}) {
       throwIfInactive(controls);
@@ -261,18 +322,20 @@ export function memoryCookieSession(state) {
     },
     async capture(url, headers, controls = {}) {
       throwIfInactive(controls);
-      if (!state.enabled || headers === undefined) return;
+      if (!effectiveCaptureEnabled(state) || headers === undefined) return;
       url = httpURL(url);
       const rows = Array.isArray(headers) ? headers : [headers];
       if (rows.length > 100) return;
+      const next = restore(entries(jar));
       for (const line of rows) {
         if (typeof line !== "string" || Buffer.byteLength(line) > 4096)
           continue;
         try {
-          storeCookie(jar, line, url);
+          storeCookie(next, line, url);
         } catch {}
       }
-      if (entries(jar).length > maximum) throw Error("Cookie最多500项");
+      if (entries(next).length > maximum) throw Error("Cookie最多500项");
+      jar = next;
     },
   };
 }

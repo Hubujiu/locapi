@@ -1,4 +1,6 @@
-import { cleanup, computed, Scroll, signal, View } from "nsh";
+import { uiFontFamily } from "./typography";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cleanup, computed, effect, keymap, Scroll, signal, View } from "nsh";
 import { Input } from "nsh/base";
 import { ProjectDialog } from "./ProjectDialog";
 import {
@@ -25,7 +27,9 @@ export function DirectoryBatchMetadata(p: {
   const choices = batchMetadataChoices(intent);
   const query = signal(""),
     open = signal(false),
-    selected = signal<string[]>([]);
+    selected = signal<string[]>([]),
+    fieldFocused = signal(false),
+    composing = signal(false);
   const chipHeight = signal(26);
   const refs = new Map<string, any>();
   let field: any;
@@ -99,9 +103,20 @@ export function DirectoryBatchMetadata(p: {
     requestAnimationFrame(() => {
       if (!mounted) return;
       if (target === undefined) field?.focus();
-      else refs.get(target)?.focus();
+      else {
+        const option = refs.get(target);
+        option?.focus();
+        option?.reveal({ vertical: "nearest", animated: false });
+      }
     });
   }
+  effect(() => {
+    if (!fieldFocused() || composing() || pending()) return;
+    cleanup(keymap.bind({
+      down: () => focusChoice("ArrowDown"),
+      up: () => focusChoice("ArrowUp"),
+    }, { scope: "app", when: "always", overFocused: true }));
+  });
   function pickFirst() {
     interacted = true;
     if (!open()) {
@@ -194,8 +209,12 @@ export function DirectoryBatchMetadata(p: {
           placeholder={caption(creates ? "搜索或输入标签" : "请选择")}
           ref={(v) => (field = v)}
           disabled={pending()}
-          captureKeys={["ArrowDown", "ArrowUp"]}
-          onKeyDown={(event) => focusChoice(event.key)}
+          onFocus={() => fieldFocused.set(true)}
+          onBlur={() => {
+            fieldFocused.set(false);
+            composing.set(false);
+          }}
+          onCompositionChange={(event) => composing.set(event.composing)}
           onPress={() => {
             if (!pending()) {
               interacted = true;
@@ -212,10 +231,11 @@ export function DirectoryBatchMetadata(p: {
             height: 36,
             paddingHorizontal: 9,
             borderWidth: 1,
-            borderRadius: 5,
+            borderRadius: cornerRadius,
             borderColor: open() ? colors().blue : colors().line,
             backgroundColor: colors().bg,
             color: colors().text,
+            fontFamily: uiFontFamily,
             fontSize: points(13),
           }}
           focusStyle={{ borderColor: colors().blue }}
@@ -229,7 +249,7 @@ export function DirectoryBatchMetadata(p: {
               style={{
                 height: optionHeight(),
                 borderWidth: 1,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
                 borderColor: colors().line,
                 backgroundColor: colors().surface,
                 padding: 3,

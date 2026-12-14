@@ -1,5 +1,5 @@
 import { signal } from "nsh";
-import { wireMessage, wireTabTitles } from "../../public/protocol-tab-model.js";
+import { wireMessage, wireTabTitles } from "../../src/shared/protocol-tab-model.js";
 import type { RecordData } from "./workspace";
 
 export type TCPMetadata = { parentId?: string; description?: string };

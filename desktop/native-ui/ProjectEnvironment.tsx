@@ -1,13 +1,17 @@
+import { CodeField, CodePreview } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, signal } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   variableRows,
   variableMapsFromRows,
-} from "../../public/variable-definitions.js";
+} from "../../src/shared/variable-definitions.js";
 import { Button, Field, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { CookieLibrary } from "./CookieLibrary";
+import { PagePagination } from "./primitives";
 import { Toggle } from "./SettingRow";
+import { VariableTable, type Variable } from "./VariableTable";
 import type { Workspace, RecordData } from "./workspace";
 
 export function ProjectEnvironment(p: { w: Workspace }) {
@@ -21,10 +25,13 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     source = signal(""),
     addresses = signal<Record<string, string>>({}),
     drafts = signal<RecordData[]>([]),
+    variableDraft = signal<Variable[]>([]),
+    variableJSON = signal(false),
     page = signal(0);
   const envs = (): RecordData[] => w.project()?.environments || [],
     services = (): RecordData[] => w.project()?.servers || [];
   let snapshot = "",
+    definitionRevision: unknown,
     context: RecordData = {},
     generation = 0,
     alive = true,
@@ -35,6 +42,8 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     generation++;
   });
   const owns = () => alive && w.project()?.id === owner;
+  const projectRevision = () =>
+    w.project()?.configRevision ?? w.project()?.revision;
   const dataStamp = () =>
     JSON.stringify([
       envs(),
@@ -48,11 +57,13 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     gap: 7,
     padding: 12,
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: cornerRadius,
     borderColor: colors().line,
   });
-  const editRow = (i: number, k: string, v: any) =>
-    drafts.set(drafts().map((r, n) => (n === i ? { ...r, [k]: v } : r)));
+  const editRow = (index: number, patch: RecordData) =>
+    drafts.set(
+      drafts().map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    );
   async function open(mode: string, key = "", ref?: any) {
     const seq = ++generation;
     const env = envs().find((e) => e.id === key),
@@ -62,6 +73,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     opener = ref;
     first = null;
     page.set(0);
+    variableJSON.set(false);
     if (mode === "runtime") {
       const answer = await w.api(
         w.projectPath() +
@@ -79,6 +91,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         ),
       );
     } else if (mode === "definitions") {
+      definitionRevision = projectRevision();
       const defs = env
         ? env.variableDefinitions
         : w.project()?.globalVariableDefinitions;
@@ -93,12 +106,15 @@ export function ProjectEnvironment(p: { w: Workspace }) {
       );
     } else {
       name.set(env?.name || "");
-      source.set(
-        JSON.stringify(
-          mode === "environment" && !env ? {} : variables(env) || {},
-          null,
-          2,
-        ),
+      variableDraft.set(
+        mode === "environment" && !env
+          ? []
+          : variableRows(
+              variables(env) || {},
+              (env
+                ? env.variableDefinitions
+                : w.project()?.globalVariableDefinitions) || {},
+            ),
       );
     }
     kind.set(mode);
@@ -111,7 +127,12 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     }, 0);
   }
   function check() {
-    if (!owns() || dataStamp() !== snapshot || !kind())
+    if (
+      !owns() ||
+      !kind() ||
+      dataStamp() !== snapshot ||
+      (kind() === "definitions" && projectRevision() !== definitionRevision)
+    )
       throw Error("项目内容已变化，请重新打开设置");
   }
   function parseObject() {
@@ -120,6 +141,28 @@ export function ProjectEnvironment(p: { w: Workspace }) {
       throw Error("变量须为 JSON 对象");
     variableRows(value, {});
     return value;
+  }
+  function rowsFromJSON() {
+    const { definitions } = variableMapsFromRows(variableDraft());
+    return variableRows(
+      parseObject(),
+      Object.fromEntries(
+        variableDraft()
+          .filter(
+            ({ initialExplicit, description }) =>
+              initialExplicit || description,
+          )
+          .map(({ key }) => [key, (definitions as RecordData)[key]]),
+      ),
+    );
+  }
+  function switchVariableEditor() {
+    if (variableJSON()) variableDraft.set(rowsFromJSON());
+    else
+      source.set(
+        JSON.stringify(variableMapsFromRows(variableDraft()).values, null, 2),
+      );
+    variableJSON.set(!variableJSON());
   }
   async function apply() {
     check();
@@ -187,14 +230,19 @@ export function ProjectEnvironment(p: { w: Workspace }) {
       );
       return;
     }
-    const values = parseObject();
-    if (kind() === "globals") w.updateProject({ globalVariables: values });
+    const { values, definitions } = variableMapsFromRows(
+      variableJSON() ? rowsFromJSON() : variableDraft(),
+    );
+    const patch = { variables: values, variableDefinitions: definitions };
+    if (kind() === "globals")
+      w.updateProject({
+        globalVariables: values,
+        globalVariableDefinitions: definitions,
+      });
     else if (id())
       w.updateProject({
         environments: envs().map((e) =>
-          e.id === id()
-            ? { ...e, name: name().trim() || e.name, variables: values }
-            : e,
+          e.id === id() ? { ...e, name: name().trim() || e.name, ...patch } : e,
         ),
       });
     else
@@ -204,15 +252,17 @@ export function ProjectEnvironment(p: { w: Workspace }) {
           {
             id: crypto.randomUUID(),
             name: name().trim() || "新环境",
-            variables: values,
+            ...patch,
           },
         ],
       });
   }
   async function remove(key: string, service = false) {
+    if (service && w.project()?.settings?.defaultServerId === key)
+      throw Error("默认服务不能删除，请清空环境地址");
     if (!service && envs().length < 2) throw Error("至少保留一个环境");
     const stamp = dataStamp();
-    const reply = await AlertDialog.show({
+    const reply = await confirmDialog.show({
       title: service ? "删除共享服务" : "删除环境",
       description: service
         ? "绑定该服务的接口需要重新配置。"
@@ -269,6 +319,13 @@ export function ProjectEnvironment(p: { w: Workspace }) {
     flexWrap: "wrap" as const,
     justifyContent: "space-between" as const,
   });
+  const actions = {
+    ...row,
+    flexWrap: "wrap" as const,
+    maxWidth: "100%" as const,
+    minWidth: 0,
+    gap: 5,
+  };
   const title = () =>
     ({
       runtime: "调试运行时变量",
@@ -283,7 +340,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         <Label bold size={16}>
           环境管理
         </Label>
-        <View style={{ ...row, gap: 4, flexWrap: "wrap" }}>
+        <View style={actions}>
           <Button
             label="清空调试临时变量"
             onPress={() =>
@@ -300,8 +357,10 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         {(env) => (
           <View style={card()}>
             <View style={header()}>
-              <Label bold>{env().name}</Label>
-              <View style={{ ...row, flexWrap: "wrap", gap: 5 }}>
+              <Label bold wrap style={{ maxWidth: "100%" }}>
+                {env().name}
+              </Label>
+              <View testID={"environment-actions-" + env().id} style={actions}>
                 {action("运行时变量", "runtime", env().id)}
                 {action("初始值 / 当前值", "definitions", env().id)}
                 {action("编辑变量", "environment", env().id)}
@@ -312,7 +371,6 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                   bind={(v) => cookieButtons.set(env().id, v)}
                   onPress={() => cookieEnv.set(env().id)}
                 />
-
                 <Button
                   label="删除"
                   color={colors().red}
@@ -320,9 +378,11 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                 />
               </View>
             </View>
-            <Label wrap style={{ fontFamily: "monospace" }}>
-              {JSON.stringify(env().variables || {}, null, 2)}
-            </Label>
+            <CodePreview
+              label="环境变量 JSON"
+              language="json"
+              value={JSON.stringify(env().variables || {}, null, 2)}
+            />
           </View>
         )}
       </Each>
@@ -330,7 +390,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         <Label bold size={16}>
           全局变量
         </Label>
-        <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
+        <View style={actions}>
           {action("初始值 / 当前值", "definitions")}
           {action("编辑全局变量", "globals")}
         </View>
@@ -339,9 +399,11 @@ export function ProjectEnvironment(p: { w: Workspace }) {
         <Label wrap color={colors().muted}>
           同名值优先级依次为全局、环境和本次调试运行时。
         </Label>
-        <Label wrap style={{ fontFamily: "monospace" }}>
-          {JSON.stringify(w.project()?.globalVariables || {}, null, 2)}
-        </Label>
+        <CodePreview
+          label="全局变量 JSON"
+          language="json"
+          value={JSON.stringify(w.project()?.globalVariables || {}, null, 2)}
+        />
       </View>
       <View style={header()}>
         <Label bold size={16}>
@@ -369,7 +431,11 @@ export function ProjectEnvironment(p: { w: Workspace }) {
             save={apply}
             close={close}
             focus={() => first?.focus()}
-            height={kind() === "definitions" ? 525 : 425}
+            height={
+              ["definitions", "environment", "globals"].includes(kind())
+                ? 525
+                : 425
+            }
           >
             <If when={kind() === "environment" || kind() === "service"}>
               {() => (
@@ -407,7 +473,31 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                 </Each>
               )}
             </If>
-            <If when={["globals", "environment", "runtime"].includes(kind())}>
+            <If when={kind() === "globals" || kind() === "environment"}>
+              {() => (
+                <>
+                  <View style={{ ...row, justifyContent: "flex-end" }}>
+                    <Button
+                      label={variableJSON() ? "表格编辑" : "JSON 编辑"}
+                      outline
+                      onPress={() => w.act(switchVariableEditor)}
+                    />
+                  </View>
+                  <If when={!variableJSON()}>
+                    {() => (
+                      <VariableTable
+                        rows={variableDraft()}
+                        change={variableDraft.set}
+                        bindSearch={(ref) => {
+                          if (kind() === "globals") first = ref;
+                        }}
+                      />
+                    )}
+                  </If>
+                </>
+              )}
+            </If>
+            <If when={kind() === "runtime" || variableJSON()}>
               {() => (
                 <>
                   <Label>
@@ -415,16 +505,16 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                       ? "运行时变量（JSON）"
                       : "变量（JSON）"}
                   </Label>
-                  <Field
+                  <CodeField
                     id="environment-variables"
                     label="变量 JSON"
-                    multiline
+                    language="json"
                     value={source()}
                     change={source.set}
                     bind={(v) => {
                       if (kind() !== "environment") first = v;
                     }}
-                    style={{ height: 175, fontFamily: "monospace", padding: 8 }}
+                    style={{ height: 175, padding: 8 }}
                   />
                 </>
               )}
@@ -451,6 +541,17 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                       page.set(Math.floor(i / 30));
                     }}
                   />
+                  <If when={drafts().length > 30}>
+                    {() => (
+                      <PagePagination
+                        page={page() + 1}
+                        totalPages={Math.ceil(drafts().length / 30)}
+                        totalItems={drafts().length}
+                        compact
+                        onChange={(next) => page.set(next - 1)}
+                      />
+                    )}
+                  </If>
                   <Each
                     of={Array.from(
                       {
@@ -469,7 +570,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                           label="变量名"
                           placeholder="变量名"
                           value={drafts()[idx()].key}
-                          change={(v) => editRow(idx(), "key", v)}
+                          change={(v) => editRow(idx(), { key: v })}
                         />
                         <Each
                           of={[
@@ -488,7 +589,7 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                                   f()[0] === "current" &&
                                   !drafts()[idx()].currentSet
                                 }
-                                change={(v) => editRow(idx(), f()[0], v)}
+                                change={(v) => editRow(idx(), { [f()[0]]: v })}
                                 style={{ flex: 1 }}
                               />
                             </View>
@@ -499,7 +600,16 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                           <Toggle
                             label="设置当前值"
                             checked={drafts()[idx()].currentSet}
-                            change={(v) => editRow(idx(), "currentSet", v)}
+                            change={(v) => editRow(idx(), { currentSet: v })}
+                          />
+                          <Button
+                            label="从初始值恢复"
+                            onPress={() =>
+                              editRow(idx(), {
+                                current: drafts()[idx()].initial,
+                                currentSet: true,
+                              })
+                            }
                           />
                           <Button
                             label="删除"
@@ -521,25 +631,6 @@ export function ProjectEnvironment(p: { w: Workspace }) {
                       </View>
                     )}
                   </Each>
-                  <If when={drafts().length > 30}>
-                    {() => (
-                      <View style={header()}>
-                        <Button
-                          label="上一页"
-                          disabled={!page()}
-                          onPress={() => page.set(page() - 1)}
-                        />
-                        <Label>
-                          {page() + 1 + " / " + Math.ceil(drafts().length / 30)}
-                        </Label>
-                        <Button
-                          label="下一页"
-                          disabled={(page() + 1) * 30 >= drafts().length}
-                          onPress={() => page.set(page() + 1)}
-                        />
-                      </View>
-                    )}
-                  </If>
                 </View>
               )}
             </If>

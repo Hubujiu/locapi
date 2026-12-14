@@ -1,8 +1,24 @@
-import * as protoLoader from "@grpc/proto-loader";
-import protobuf from "protobufjs";
-import descriptor from "protobufjs/ext/descriptor/index.js";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { createHash } from "node:crypto";
+const require = createRequire(import.meta.url);
+let grpcLibs;
+function loadGrpcLibs() {
+  if (!grpcLibs) {
+    const protoLoader = require("@grpc/proto-loader");
+    const protobuf = require("protobufjs");
+    const descriptor = require("protobufjs/ext/descriptor/index.js");
+    grpcLibs = {
+      protoLoader,
+      protobuf,
+      common: {
+        ...protobuf.common,
+        "google/protobuf/descriptor.proto": descriptor.root.toJSON(),
+      },
+    };
+  }
+  return grpcLibs;
+}
 const cache = new Map(),
   unsafe = new Set(["__proto__", "prototype", "constructor"]);
 const plain = (value) =>
@@ -10,10 +26,6 @@ const plain = (value) =>
   typeof value === "object" &&
   !Array.isArray(value) &&
   [Object.prototype, null].includes(Object.getPrototypeOf(value));
-const common = {
-  ...protobuf.common,
-  "google/protobuf/descriptor.proto": descriptor.root.toJSON(),
-};
 export const grpcSource = (input) =>
   Object.fromEntries(
     ["proto", "files", "protoName", "schema"]
@@ -103,7 +115,7 @@ export function normalizeGrpcSource(input) {
   const normalized = {};
   for (const key of Object.keys(files).sort()) {
     filename(key);
-    if (key === name || Object.hasOwn(common, key))
+    if (key === name || Object.hasOwn(loadGrpcLibs().common, key))
       throw Error("gRPC文件包不能覆盖入口或内置proto");
     normalized[key] = sourceText(files[key]);
     bytes += Buffer.byteLength(normalized[key]);
@@ -119,6 +131,7 @@ export function compileGrpcSchema(input) {
   const source = normalizeGrpcSource(input),
     key = JSON.stringify(source);
   if (cache.has(key)) return cache.get(key);
+  const { protoLoader, protobuf, common } = loadGrpcLibs();
   let root;
   const loaded = [],
     unused = [];

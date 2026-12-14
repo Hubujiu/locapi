@@ -24,7 +24,8 @@ export async function hardStopDesktopProcess(child) {
   );
   if (process.platform === "win32") {
     // Only the freshly launched, still-live test-owned PID and its descendants.
-    // Killing just Electron's main process can leave inherited stdio handles open.
+    // Killing only the desktop host's main process (legacy Electron or the NSH
+    // launcher) can leave inherited stdio handles in children open.
     await runFile("taskkill.exe", windowsHardStopArgs(child.pid), {
       timeout: 10000,
       windowsHide: true,

@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  appearanceFontScaleHTML,
-  applyFontScale,
   fontScaleKey,
   readFontScale,
   validatedFontScale,
-} from "../public/appearance-font-scale.js";
+} from "../src/shared/appearance-font-scale.js";
 
 test("font scale accepts only the locally supported ten-point grid", () => {
   assert.deepEqual(
@@ -29,18 +27,9 @@ test("font scale accepts only the locally supported ten-point grid", () => {
     assert.equal(validatedFontScale(value), null, String(value));
   }
   assert.equal(validatedFontScale(" 110 "), 110);
-  assert.match(
-    appearanceFontScaleHTML(),
-    /type="number" min="80" max="120" step="10"/,
-  );
-  assert.equal(
-    (appearanceFontScaleHTML().match(/data-font-scale-step/g) || []).length,
-    2,
-  );
 });
 
-test("font scale restores the existing CSS baseline for 100 or invalid storage", () => {
-  const root = { dataset: {} };
+test("font scale reads the default for 100 or invalid storage", () => {
   let stored;
   const storage = {
     getItem(key) {
@@ -50,10 +39,6 @@ test("font scale restores the existing CSS baseline for 100 or invalid storage",
   };
   for (const input of [undefined, "99", "110", "100", "bad"]) {
     stored = input;
-    applyFontScale(root, readFontScale(storage));
-    assert.deepEqual(
-      root.dataset,
-      input === "110" ? { appFontScale: "110" } : {},
-    );
+    assert.equal(readFontScale(storage), input === "110" ? 110 : 100);
   }
 });

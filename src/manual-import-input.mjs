@@ -1,6 +1,22 @@
 import { requirePostmanEnvironmentText } from "./postman-environment-import.mjs";
 import { manualImportDigest } from "./manual-import-token.mjs";
 import { validateResourceFolder } from "./api-resource-lifecycle.mjs";
+import { EXTRA_IMPORT_FORMATS } from "./extra-format-import.mjs";
+import {
+  normalizeOpenAPIServerImportOptions,
+  normalizeSwaggerPathOptions,
+} from "./openapi-server.mjs";
+
+export const manualImportFormats = [
+  "auto",
+  "apipost",
+  "apipost-directory",
+  "openapi",
+  "postman",
+  "markdown",
+  "curl",
+  ...EXTRA_IMPORT_FORMATS,
+];
 
 const fail = () => {
   throw Object.assign(Error("手动导入参数无效；请检查明确的格式、选择与策略"), {
@@ -68,13 +84,11 @@ export function normalizeManualImportInput(raw) {
     ["format", "document", "selection"],
     ["policies", "folderMap", "bindings", "options", "clearScope"],
   );
-  if (
-    !["auto", "apipost", "apipost-directory", "openapi"].includes(value.format)
-  )
-    fail();
+  if (!manualImportFormats.includes(value.format)) fail();
   if (
     !(typeof value.document === "string" && value.document.trim()) &&
-    !object(value.document)
+    !object(value.document) &&
+    !(Array.isArray(value.document) && value.document.length > 0)
   )
     fail();
   if (value.selection?.mode === "all") exact(value.selection, ["mode"]);
@@ -109,7 +123,11 @@ export function normalizeManualImportInput(raw) {
     }
   }
   if (!Object.hasOwn(value, "options")) value.options = {};
-  exact(value.options, [], ["modelNameMode", "postmanVariableMode"]);
+  exact(
+    value.options,
+    [],
+    ["modelNameMode", "postmanVariableMode", "openAPIServers", "swaggerPath"],
+  );
   if (
     (Object.hasOwn(value.options, "modelNameMode") &&
       !["namespaced", "preserve"].includes(value.options.modelNameMode)) ||
@@ -119,6 +137,27 @@ export function normalizeManualImportInput(raw) {
       ))
   )
     fail();
+  if (Object.hasOwn(value.options, "openAPIServers")) {
+    if (!["auto", "openapi"].includes(value.format)) fail();
+    try {
+      value.options.openAPIServers = normalizeOpenAPIServerImportOptions(
+        value.options.openAPIServers,
+      );
+    } catch {
+      fail();
+    }
+    if (!value.options.openAPIServers) fail();
+  }
+  if (Object.hasOwn(value.options, "swaggerPath")) {
+    if (value.format !== "openapi") fail();
+    try {
+      value.options.swaggerPath = normalizeSwaggerPathOptions(
+        value.options.swaggerPath,
+      );
+    } catch {
+      fail();
+    }
+  }
   if (value.policies.api === "clear") {
     exact(value.clearScope, ["folder"]);
     folder(value.clearScope.folder, true);

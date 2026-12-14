@@ -23,9 +23,14 @@ class HistoryProjectionByteLimitError extends Error {
     super("接口定义历史无效：JSON体积超过" + maxBytes + "字节限制");
   }
 }
+const simpleJSONString = /^[\x20-\x21\x23-\x5b\x5d-\x7e]*$/;
+const jsonStringBytes = (value) =>
+  simpleJSONString.test(value)
+    ? value.length + 2
+    : Buffer.byteLength(JSON.stringify(value));
 function validateHistoryQuota(value, maxBytes, projectId, single = false) {
   try {
-    projectHistoryProjection(value, { maxBytes });
+    measureHistoryProjection(value, { maxBytes });
   } catch (error) {
     if (!(error instanceof HistoryProjectionByteLimitError)) throw error;
     const base = "/api/projects/" + encodeURIComponent(projectId);
@@ -48,15 +53,14 @@ function validateHistoryQuota(value, maxBytes, projectId, single = false) {
   }
 }
 
-// Inspect descriptors before reading data. In particular, neither Proxy traps,
-// getters nor toJSON methods are part of this persistence projection.
-export function projectHistoryProjection(
+function walkHistoryProjection(
   value,
   {
     maxBytes = REQUEST_DEFINITION_HISTORY_MAX_BYTES,
     maxDepth = 64,
     maxNodes = 300000,
   } = {},
+  clone = true,
 ) {
   if (
     ![maxBytes, maxDepth, maxNodes].every(
@@ -74,76 +78,108 @@ export function projectHistoryProjection(
   function visit(item, depth, root = false) {
     if (++nodes > maxNodes || depth > maxDepth) fail("JSON结构超限");
     if (item === undefined && root) return undefined;
-    if (
-      item === null ||
-      typeof item === "boolean" ||
-      typeof item === "string"
-    ) {
-      charge(Buffer.byteLength(JSON.stringify(item)));
+    if (item === null) {
+      charge(4);
+      return null;
+    }
+    const kind = typeof item;
+    if (kind === "boolean") {
+      charge(item ? 4 : 5);
       return item;
     }
-    if (typeof item === "number" && Number.isFinite(item)) {
-      charge(JSON.stringify(item).length);
-      return Object.is(item, -0) ? 0 : item;
+    if (kind === "string") {
+      charge(jsonStringBytes(item));
+      return item;
+    }
+    if (kind === "number" && Number.isFinite(item)) {
+      const normalized = Object.is(item, -0) ? 0 : item;
+      charge(String(normalized).length);
+      return normalized;
     }
     if (
       !item ||
-      typeof item !== "object" ||
+      kind !== "object" ||
       types.isProxy(item) ||
       ancestors.has(item)
     )
       fail("仅接受无代理、无环的有限JSON数据");
     const array = Array.isArray(item);
+    const proto = Object.getPrototypeOf(item);
     if (
-      !(array ? [Array.prototype] : [Object.prototype, null]).includes(
-        Object.getPrototypeOf(item),
-      )
+      array
+        ? proto !== Array.prototype
+        : proto !== Object.prototype && proto !== null
     )
       fail("JSON对象原型无效");
-    const descriptors = Object.getOwnPropertyDescriptors(item);
-    const keys = Reflect.ownKeys(descriptors);
-    const length = array ? descriptors.length?.value : 0;
-    if (
-      array &&
-      (!Number.isSafeInteger(length) ||
+    const keys = Reflect.ownKeys(item);
+    if (array) {
+      const lenDesc = Object.getOwnPropertyDescriptor(item, "length");
+      const length = lenDesc?.value;
+      if (
+        !Number.isSafeInteger(length) ||
         length < 0 ||
         length > 100000 ||
-        keys.length !== length + 1)
-    )
-      fail("JSON数组超限、稀疏或含附加属性");
-    const result = array ? [] : {};
+        keys.length !== length + 1
+      )
+        fail("JSON数组超限、稀疏或含附加属性");
+      const result = clone ? new Array(length) : undefined;
+      ancestors.add(item);
+      charge(2);
+      for (let i = 0; i < length; i++) {
+        const descriptor = Object.getOwnPropertyDescriptor(item, i);
+        if (!descriptor) fail("JSON数组含附加属性");
+        if (!own(descriptor, "value") || !descriptor.enumerable)
+          fail("JSON含访问器、符号或不可序列化字段");
+        if (i > 0) charge(1);
+        const projected = visit(descriptor.value, depth + 1);
+        if (clone) result[i] = projected;
+      }
+      ancestors.delete(item);
+      return result;
+    }
+    const result = clone ? {} : undefined;
     ancestors.add(item);
     charge(2);
     let fields = 0;
-    for (const key of keys) {
-      if (array && key === "length") continue;
-      const descriptor = descriptors[key];
-      if (
-        typeof key !== "string" ||
-        !own(descriptor, "value") ||
-        !descriptor.enumerable
-      )
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      if (typeof key !== "string") fail("JSON含访问器、符号或不可序列化字段");
+      const descriptor = Object.getOwnPropertyDescriptor(item, key);
+      if (!own(descriptor, "value") || !descriptor.enumerable)
         fail("JSON含访问器、符号或不可序列化字段");
-      if (array && (!/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= length))
-        fail("JSON数组含附加属性");
-      if (!array && descriptor.value === undefined) {
+      if (descriptor.value === undefined) {
         if (++nodes > maxNodes) fail("JSON结构超限");
         continue;
       }
       if (fields++) charge(1);
-      if (!array) charge(Buffer.byteLength(JSON.stringify(key)) + 1);
-      // defineProperty, rather than assignment, preserves literal __proto__ keys.
-      Object.defineProperty(result, key, {
-        value: visit(descriptor.value, depth + 1),
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
+      charge(jsonStringBytes(key) + 1);
+      const projected = visit(descriptor.value, depth + 1);
+      if (clone) {
+        // defineProperty preserves literal __proto__ keys without prototype mutation.
+        if (key === "__proto__")
+          Object.defineProperty(result, key, {
+            value: projected,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+        else result[key] = projected;
+      }
     }
     ancestors.delete(item);
     return result;
   }
   return visit(value, 0, true);
+}
+
+function measureHistoryProjection(value, options) {
+  return walkHistoryProjection(value, options, false);
+}
+
+// Inspect descriptors before reading data. In particular, neither Proxy traps,
+// getters nor toJSON methods are part of this persistence projection.
+export function projectHistoryProjection(value, options) {
+  return walkHistoryProjection(value, options, true);
 }
 
 // Optional backup-size utility, independent of definition-history save quotas.
@@ -163,17 +199,23 @@ export function assertRequestDefinitionProjectBudget(project) {
     const frame = frames.at(-1);
     if (!frame.descriptors) {
       const item = frame.value;
-      if (
-        item === null ||
-        typeof item === "boolean" ||
-        typeof item === "string"
-      ) {
-        charge(Buffer.byteLength(JSON.stringify(item)));
+      if (item === null) {
+        charge(4);
+        frames.pop();
+        continue;
+      }
+      if (typeof item === "boolean") {
+        charge(item ? 4 : 5);
+        frames.pop();
+        continue;
+      }
+      if (typeof item === "string") {
+        charge(jsonStringBytes(item));
         frames.pop();
         continue;
       }
       if (typeof item === "number" && Number.isFinite(item)) {
-        charge(JSON.stringify(item).length);
+        charge(String(Object.is(item, -0) ? 0 : item).length);
         frames.pop();
         continue;
       }
@@ -233,7 +275,7 @@ export function assertRequestDefinitionProjectBudget(project) {
       fail("JSON数组含附加属性");
     if (!frame.array && descriptor.value === undefined) continue;
     if (frame.fields++) charge(1);
-    if (!frame.array) charge(Buffer.byteLength(JSON.stringify(key)) + 1);
+    if (!frame.array) charge(jsonStringBytes(key) + 1);
     frames.push({ value: descriptor.value });
   }
   return bytes;
@@ -433,17 +475,19 @@ export function validateRequestDefinitionHistory(project) {
   if (projectField(project, "requestDefinitionHistory") === undefined) return;
   validateHistory(historyProjectProjection(project));
 }
-function definition(request) {
-  const result = projectHistoryProjection(request, {
-    maxBytes: Number.MAX_SAFE_INTEGER,
-  });
+function projectedDefinition(request) {
+  const result = structuredClone(request);
   delete result.deletedAt;
-  // Equality has no snapshot admission budget: an unchanged preexisting large
-  // definition must not prevent reads, activity or metadata-only saves.
   return result;
 }
-function sameDefinition(a, b) {
-  return isDeepStrictEqual(definition(a), definition(b));
+function sameProjectedDefinition(a, b) {
+  if (!own(a, "deletedAt") && !own(b, "deletedAt"))
+    return isDeepStrictEqual(a, b);
+  const ca = own(a, "deletedAt") ? { ...a } : a;
+  if (own(ca, "deletedAt")) delete ca.deletedAt;
+  const cb = own(b, "deletedAt") ? { ...b } : b;
+  if (own(cb, "deletedAt")) delete cb.deletedAt;
+  return isDeepStrictEqual(ca, cb);
 }
 function makeHistory(project) {
   return { version: 1, projectId: project.id, entries: [] };
@@ -461,7 +505,7 @@ function saveSnapshot(entry, request, makeId, used, projectId) {
     version: entry.currentVersion,
     createdAt: entry.currentCreatedAt,
     tag: entry.currentTag,
-    definition: definition(request),
+    definition: projectedDefinition(request),
   };
   validateHistoryQuota(
     version,
@@ -539,7 +583,7 @@ export function reconcileRequestDefinitionHistory(
   const changedRequestIds = new Set();
   for (const [requestId, request] of nextRequests) {
     const oldRequest = previousRequests.get(requestId);
-    if (!oldRequest || !sameDefinition(oldRequest, request)) {
+    if (!oldRequest || !sameProjectedDefinition(oldRequest, request)) {
       changedRequestIds.add(requestId);
     }
   }

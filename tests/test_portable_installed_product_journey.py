@@ -128,5 +128,5 @@ class InstalledProductBundleTests(unittest.TestCase):
         new = self.build('new', '0.2.0', real_compile=True)
         result = self.invoke(old, new)
         self.assertFalse(result['nativeProductVerified'])
-        # Source binaries are synthetic PE-shaped bytes, not a runnable Electron app.
+        # Source binaries are synthetic PE-shaped bytes, not a runnable desktop app.
         self.assertTrue(Path(result['plan']).is_file())

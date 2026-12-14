@@ -1,4 +1,5 @@
 import { expect, type App } from "nsh/test";
+import { chooseConfirmAction } from "./confirm-dialog-helper";
 
 type Peers = {
   ws: string;
@@ -9,41 +10,42 @@ type Peers = {
   graphql: string;
   databaseFile: string;
 };
-export async function exerciseLocalTransports(app: App, peers: Peers) {
-  async function start(name: string, address: string) {
-    await app.waitFor("id:add-request");
-    await app.press("id:add-request");
-    await app.press("id:api-create-menu >> label:" + name);
-    await app.type("id:protocol-url", address);
+async function start(app: App, name: string, address: string) {
+  await app.waitFor("id:add-request");
+  await app.press("id:add-request");
+  await app.press("id:api-create-menu >> label:" + name);
+  await app.type("id:protocol-url", address);
+}
+async function exchange(app: App, value?: string) {
+  const sse = app.shows("id:sse-workspace");
+  const websocket = app.shows("id:websocket-workspace");
+  await app.press("id:protocol-connect");
+  await app.waitFor(sse ? "text:接收中" : websocket ? "text:已连接" : "text:open", { timeout: 7000 });
+  if (value !== undefined) {
+    await app.type("label:消息", value);
+    await app.press("id:protocol-send");
   }
-  async function exchange(value?: string) {
-    const sse = app.shows("id:sse-workspace");
-    const websocket = app.shows("id:websocket-workspace");
-    await app.press("id:protocol-connect");
-    await app.waitFor(sse ? "text:接收中" : websocket ? "text:已连接" : "text:open", { timeout: 7000 });
-    if (value !== undefined) {
-      await app.type("label:消息", value);
-      await app.press("id:protocol-send");
-    }
-    await app.press("id:protocol-connect");
-    await app.waitFor(sse || websocket ? "text:已结束" : "text:closed", { timeout: 7000 });
-  }
-  await start("WebSocket", peers.ws);
-  await exchange("native-ws");
-  await start("TCP客户端", "127.0.0.1");
+  await app.press("id:protocol-connect");
+  await app.waitFor(sse || websocket ? "text:已结束" : "text:closed", { timeout: 7000 });
+}
+
+export async function exerciseMessaging(app: App, peers: Peers) {
+  await start(app, "WebSocket", peers.ws);
+  await exchange(app, "native-ws");
+  await start(app, "TCP客户端", "127.0.0.1");
   await app.type("label:端口", String(peers.tcp));
-  await exchange("native-tcp");
-  await start("Event Stream Request", peers.sse);
+  await exchange(app, "native-tcp");
+  await start(app, "Event Stream Request", peers.sse);
   await app.press("id:sse-method");
   await app.press("id:sse-method-GET");
-  await exchange();
-  await start("Socket.IO", peers.socketio);
+  await exchange(app);
+  await start(app, "Socket.IO", peers.socketio);
   await app.clear("label:定义名称");
   await app.type("label:定义名称", "原生事件调试");
   await app.press("id:socketio-save");
   await app.waitUntil(() => app.enabled("id:socketio-save"));
   await app.press("id:protocol-connect");
-  await app.waitFor("text:open", { timeout: 7000 });
+  await app.waitFor("text:已连接", { timeout: 7000 });
   await app.type("label:消息", "native-io");
   await app.waitUntil(() => app.enabled("id:protocol-send"));
   await app.press("id:protocol-send");
@@ -73,23 +75,15 @@ export async function exerciseLocalTransports(app: App, peers: Peers) {
   await app.waitFor("text:/本地已提交确认/", { timeout: 7000 });
   expect(app.enabled("id:socketio-ack")).toBe(false);
   await app.press("id:protocol-connect");
-  await app.waitFor("text:closed", { timeout: 7000 });
-  await app.press("id:protocol-tools-menu");
-  await app.press("id:protocol-tool-socketio");
-  await app.press("id:manager-session-list");
-  await app.waitFor("id:manager-session-select");
-  await app.press("id:manager-session-select");
-  await app.press("text:原生事件调试 · 已结束");
-  await app.press("id:manager-session-check");
-  await app.waitFor("id:manager-session-receipt");
-  const socketReceipt = JSON.parse(app.value("id:manager-session-receipt")!);
-  expect(socketReceipt.state).toBe("closed");
-  expect(socketReceipt.definition.name).toBe("原生事件调试");
-  await app.press("id:manager-refresh-runs");
-  await app.waitUntil(() => app.enabled("id:manager-refresh-runs"));
-  await app.press("id:manager-session-open");
+  await app.waitFor("text:已断开", { timeout: 7000 });
+  await app.press("label:列出已有会话");
   await app.waitFor("id:socketio-refresh");
-  await start("gRPC", peers.grpc);
+  await app.press("id:socketio-refresh");
+  await app.waitUntil(() => app.enabled("id:socketio-refresh"), { timeout: 7000 });
+}
+
+export async function exerciseGrpc(app: App, peers: Peers) {
+  await start(app, "gRPC", peers.grpc);
   await app.paste("label:Proto 定义", {
     text: 'syntax="proto3"; package demo; service Echo {rpc Say(Note) returns(Note);} message Note {string text=1;}',
   });
@@ -103,8 +97,25 @@ export async function exerciseLocalTransports(app: App, peers: Peers) {
   await app.clear("label:消息");
   await app.type("label:消息", '{"text":"native-grpc"}');
   await app.press("id:protocol-connect");
-  await app.waitFor("text:0", { timeout: 7000 });
+  await app.waitFor("text:/^gRPC 0\\b/", { timeout: 7000 });
   expect(app.shows("text:调用")).toBe(true);
+  await app.press("id:grpc-reflect-list");
+  await app.waitUntil(() => app.enabled("id:grpc-reflect-schema"));
+  await app.press("id:grpc-reflect-schema");
+  await app.waitUntil(() => app.enabled("id:protocol-save"));
+  await app.press("id:protocol-save");
+  await app.waitFor("text:已保存到本地");
+  await app.clear("label:消息");
+  await app.type("label:消息", '{"text":"expect-denial"}');
+  await app.press("id:protocol-connect");
+  await app.waitFor("text:/^gRPC 7\\b/");
+  await app.clear("label:消息");
+  await app.type("label:消息", '{"text":"wait-for-cancel"}');
+  await app.press("id:protocol-connect");
+  await app.waitFor("id:grpc-unary-cancel");
+  await app.waitUntil(() => app.storage()["fixture.rpc.admitted"] === "yes");
+  await app.press("id:grpc-unary-cancel");
+  await app.waitFor("text:/^gRPC 1\\b/");
   await exerciseGrpcStreams(app);
   await app.press("id:page-recent");
   await app.press("id:recent-sent-tab");
@@ -116,39 +127,43 @@ export async function exerciseLocalTransports(app: App, peers: Peers) {
   await app.waitFor("id:recent-preview-close");
   expect(app.shows("text:/双向一/")).toBe(true);
   await app.keyboard.press("escape");
-  await app.press("id:page-apis");
+}
+
+export async function exerciseHttpAndDatabase(app: App, peers: Peers) {
+  await app.waitFor("text:带环境的事件流");
   await app.press("text:带环境的事件流");
   await app.press("id:sse-panel-headers");
   await app.type("id:sse-headers", "x-local-demo: fixture");
-  await exchange();
+  await exchange(app);
   await app.press("id:add-request");
   await app.press("text:GraphQL");
   await app.type("id:url", peers.graphql);
+  await app.press("text:Schema");
   await app.press("text:获取 Schema");
   await app.waitFor("text:hello · String");
   await app.press("text:hello · String");
   await app.press("text:应用所选字段");
+  await app.press("label:GraphQL 面板 >> text:Query");
   expect(app.value("label:GraphQL query")).toContain("hello");
   await app.press("id:send");
   await app.waitFor("text:200");
-  await app.press("id:page-dictionary");
-  await app.press("text:数据库管理");
-  await app.waitFor("text:暂无已授权连接");
-  await app.press("text:配置连接");
+  await app.press("id:page-settings");
+  await app.press("id:settings-nav-more");
+  await app.press("text:数据库连接");
   await app.type("id:db-filename", peers.databaseFile);
   await app.clear("id:db-sql");
   await app.type("id:db-sql", "SELECT value FROM native_entry");
   await app.press("id:db-query");
   await app.waitFor("text:/临时会话验证/", { timeout: 7000 });
   await app.press("text:授权为本项目会话连接");
-  app.onDialog(() => "确认授权");
   await app.press("text:确认授权");
+  await chooseConfirmAction(app, "grant");
   await app.waitFor("text:已授权本项目会话连接，重启后失效");
   await app.press("text:管理会话连接");
   await app.waitFor("text:调试数据库");
-  app.onDialog(() => "撤销");
   await app.press("label:撤销 调试数据库");
-  await app.waitFor("text:暂无已授权连接");
+  await chooseConfirmAction(app, "revoke");
+  await app.waitFor("text:暂无数据");
 }
 
 async function exerciseGrpcStreams(app: App) {
@@ -196,18 +211,6 @@ async function exerciseGrpcStreams(app: App) {
   await app.press("text:恢复会话");
   const knownSession = app.value(control("id"));
   expect(typeof knownSession).toBe("string");
-  await app.press("id:protocol-tools-menu");
-  await app.press("id:protocol-tool-grpc");
-  await app.press("id:manager-session-select");
-  await app.press("id:manager-session-select-" + knownSession);
-  await app.press("id:manager-session-check");
-  await app.waitFor("id:manager-session-receipt");
-  const grpcReceipt = JSON.parse(app.value("id:manager-session-receipt")!);
-  expect(grpcReceipt.lifecycle).toBe("active");
-  expect(grpcReceipt.method).toBe("Chat");
-  await app.press("id:manager-session-open");
-  await app.waitFor(control("id"));
-  expect(app.value(control("id"))).toBe(grpcReceipt.id);
   await app.press("id:grpc-mode-call");
   await app.press("id:grpc-mode-stream");
   await app.press("text:连接设置");

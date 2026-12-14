@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  normalizeImportedScriptTasks,
-  importedScriptTasksHTML,
-} from "../public/imported-script-tasks.js";
+import { normalizeImportedScriptTasks } from "../src/shared/imported-script-source.js";
 import { normalizeRequest } from "../src/core.mjs";
 const task = {
   type: "customScript",
@@ -25,15 +22,6 @@ test("task provenance is preserved as inert source, independently of the editabl
   assert.deepEqual(request.importedScriptTasks, original);
   request.importedScriptTasks.before[0].data = "changed-copy";
   assert.equal(original.before[0].data, task.data);
-  const html = importedScriptTasksHTML({
-    version: 1,
-    before: [{ ...task, data: "</pre><img src=x onerror=alert(1)>" }],
-    after: [],
-  });
-  assert.match(html, /只读/);
-  assert.match(html, /不参与执行/);
-  assert.ok(!html.includes("<img"));
-  assert.match(html, /&lt;img/);
 });
 
 test("task provenance validates states, total source size and array/object shapes without invoking accessors", () => {
@@ -70,11 +58,22 @@ test("task provenance validates states, total source size and array/object shape
   assert.equal(called, false);
 });
 
+test("serialized imported task provenance is bounded after JSON escaping", () => {
+  const make = (length) => ({
+    ...source(),
+    before: [{ ...task, data: "\u0000".repeat(length) }],
+  });
+  assert.equal(
+    normalizeImportedScriptTasks(make(43000)).before[0].data.length,
+    43000,
+  );
+  assert.throws(() => normalizeImportedScriptTasks(make(44000)), /256KiB/);
+});
+
 test("inert task scope origins survive validation and render escaped without accessor execution", () => {
   const value = source();
   value.before[0].origin = { scope: "folder", id: "<source>" };
   assert.deepEqual(normalizeImportedScriptTasks(value), value);
-  assert.match(importedScriptTasksHTML(value), /目录:&lt;source&gt;/);
   for (const origin of [
     { scope: "unknown", id: "x" },
     { scope: "folder", id: "" },

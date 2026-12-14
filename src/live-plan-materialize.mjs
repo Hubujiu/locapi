@@ -1,11 +1,11 @@
-import { snapshotPlan } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 import { rejectHTTPPreWait } from "./http-pre-wait.mjs";
-import { activeGraphQLRequest } from "../public/graphql-named-queries.js";
+import { activeGraphQLRequest } from "./shared/graphql-named-queries.js";
 import { freezeServiceBinding } from "./environments.mjs";
 import { liveRequestId } from "./live-plan-reference.mjs";
 import { mapPlanLeaves, planLeaves } from "./plan-repeat.mjs";
 import { validatePostmanCollections } from "./postman-collection-scopes.mjs";
-import { isApipostFunctionSource } from "../public/apipost-function-template.js";
+import { isApipostFunctionSource } from "./shared/apipost-function-template.js";
 
 const taskFields = [
   "assertions",

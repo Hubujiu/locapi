@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createApp } from "../src/server.mjs";
 import { normalizeRequest } from "../src/core.mjs";
 import { recentSavedDefinitions } from "../src/recent-saved-definitions.mjs";
-import { validateSavedVersionSummary } from "../public/recent-saved-versions.js";
+import { validateSavedVersionSummary } from "../src/shared/recent-saved-versions.js";
 
 test("saved definition projection bounds, orders and returns only active owner metadata", () => {
   const requests = Array.from({ length: 52 }, (_, i) => ({

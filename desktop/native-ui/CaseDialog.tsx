@@ -1,18 +1,30 @@
-import { signal, View, windowSize } from "nsh";
+import { CodeField } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cleanup, signal, View, windowSize } from "nsh";
 import {
   caseFolderPath,
   saveCaseFolder,
-} from "../../public/case-folder-model.js";
-import { moveSelectedCases } from "../../public/case-selection.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
-import { Choice, Field, Label, colors, row } from "./controls";
+} from "../../src/shared/case-folder-model.js";
+import { moveSelectedCases } from "../../src/shared/case-selection.js";
+import { sameProjectData } from "../../src/shared/project-data-copy.js";
+import { Button, Choice, Field, Label, TooltipBubble, caption, colors, row } from "./controls";
+import { activeGraphQLRequest } from "../../src/shared/graphql-named-queries.js";
+import { createHTTPEditorDraft } from "./http-editor-draft";
+import {
+  HTTPRequestParameters,
+  HTTPResponsePane,
+  RequestEndpoint,
+  RequestSplitButton,
+} from "./HTTPRequestParts";
 import { ShareWindow } from "./ShareWindow";
+import { SidePanel } from "./SidePanel";
 import type { CaseActions } from "./case-actions";
 import type { Workspace, RecordData } from "./workspace";
 
 export type CaseForm = {
   kind: "case" | "folder" | "move";
   item?: RecordData;
+  folderId?: string;
   cases?: RecordData[];
 };
 export function CaseDialog(p: {
@@ -29,18 +41,22 @@ export function CaseDialog(p: {
     source = w.selected(),
     id = previous?.id || crypto.randomUUID(),
     owner = w.project()!.id,
-    name = signal(previous?.name || (form.kind === "case" ? "新用例" : "")),
+    snapshot = form.kind === "case" ? previous?.request || w.current() : null,
+    name = signal(
+      previous?.name || (form.kind === "case" ? "新建接口用例" : ""),
+    ),
     family = signal(
       String(
-        (form.kind === "folder" ? previous?.parentId : previous?.folderId) ||
-          "",
+        (form.kind === "folder"
+          ? previous?.parentId
+          : (previous?.folderId ?? form.folderId)) || "",
       ),
     ),
-    raw = signal(
-      form.kind === "case"
-        ? JSON.stringify(previous?.request || w.current(), null, 2)
-        : "",
-    ),
+    requestDraft = signal<RecordData | undefined>(snapshot || undefined),
+    raw = signal(""),
+    rawOpen = signal(false),
+    result = signal<RecordData>(),
+    sending = signal(""),
     writing = signal(false),
     error = signal(""),
     reconcile = signal(false),
@@ -54,27 +70,111 @@ export function CaseDialog(p: {
         label: caseFolderPath(folders(), v.id),
       })),
   ];
+  const editor =
+    form.kind === "case"
+      ? createHTTPEditorDraft(w, requestDraft, {
+          available: () => p.live() && !writing() && !reconcile() && !sending(),
+          parameter: signal("headers"),
+        })
+      : undefined;
+  const draft: Workspace | undefined = editor
+    ? {
+        ...editor.draft,
+        mode: signal("调试"),
+        responseTab: signal("实时响应"),
+        responseFormats: signal<Record<string, string>>({}),
+        scriptViews: new Map(),
+        responseEncodings: new Map(),
+        activeResult: () => result()!,
+        sendingCurrent: () => !!sending(),
+      }
+    : undefined;
   let first: any;
+  let dismissEditor: () => void;
+  function validatedSnapshot() {
+    const issue = editor?.issue();
+    if (issue) throw Error(issue);
+    let request = requestDraft();
+    if (rawOpen()) {
+      try {
+        request = JSON.parse(raw());
+      } catch {
+        throw Error("独立请求快照须为有效 JSON");
+      }
+    }
+    if (!request || typeof request !== "object" || Array.isArray(request))
+      throw Error("独立请求快照须为 JSON 对象");
+    return request;
+  }
+  function toggleRaw() {
+    try {
+      if (!rawOpen()) raw.set(JSON.stringify(validatedSnapshot(), null, 2));
+      else {
+        requestDraft.set(validatedSnapshot());
+        editor?.reset();
+      }
+      rawOpen.set(!rawOpen());
+      error.set("");
+    } catch (failure) {
+      error.set((failure as Error).message);
+    }
+  }
+  async function send() {
+    if (sending()) return w.cancelRun();
+    if (!p.live() || writing() || reconcile() || w.running() || w.lifecycle())
+      return;
+    error.set("");
+    try {
+      const target = validatedSnapshot();
+      if (!target.url?.trim()) throw Error("请先输入 URL");
+      const id = crypto.randomUUID();
+      const path = w.projectPath();
+      sending.set(id);
+      w.running.set(id);
+      draft?.responseTab.set("实时响应");
+      result.set(undefined);
+      try {
+        const response = await w.api(path + "/execute", "POST", {
+          request: activeGraphQLRequest({ ...target, name: name().trim() }),
+          functions: previous?.functions,
+          environmentId: w.environment(),
+          runId: id,
+        });
+        if (p.live()) result.set(response);
+        await w.refreshCaseRun(owner, response);
+      } finally {
+        if (w.running() === id) w.running.set("");
+        sending.set("");
+      }
+    } catch (failure) {
+      if (p.live()) error.set((failure as Error).message);
+    }
+  }
+  cleanup(() => {
+    if (sending() && w.running() === sending())
+      void w.cancelRun().catch(() => {});
+  });
   async function save() {
-    if (writing() || reconcile() || !p.live()) return;
+    if (writing() || sending() || reconcile() || !p.live()) return;
     writing.set(true);
     error.set("");
     let posted = false;
+    let closing = false;
     try {
       if (form.kind === "case") {
         const n = name().trim(),
           folder = family(),
-          text = raw(),
-          request = JSON.parse(text);
+          request = validatedSnapshot(),
+          thisDraft = requestDraft(),
+          sourceText = rawOpen() ? raw() : null;
         if (!n || n.length > 200) throw Error("用例名称须为 1 至 200 个字符");
-        if (!request || typeof request !== "object" || Array.isArray(request))
-          throw Error("独立请求快照须为 JSON 对象");
         const currentForm = () =>
           p.live() &&
           w.project()?.id === owner &&
           name().trim() === n &&
           family() === folder &&
-          raw() === text;
+          requestDraft() === thisDraft &&
+          (rawOpen() ? raw() : null) === sourceText;
         await a.prepare(true);
         if (!currentForm()) throw Error("用例草稿已变化，请重新确认");
         await w.saveCase(
@@ -94,6 +194,9 @@ export function CaseDialog(p: {
           },
         );
       } else if (form.kind === "folder") {
+        const groupName = name().trim();
+        if (!groupName || groupName.length > 200)
+          throw Error(caption("分组名称须为 1 至 200 个字符"));
         await a.changeList("caseFolders", (project) => {
           if (
             !sameProjectData(
@@ -105,7 +208,7 @@ export function CaseDialog(p: {
           saveCaseFolder(
             project,
             previous?.id,
-            { name: name(), sourceRequestId: source, parentId: family() },
+            { name: groupName, sourceRequestId: source, parentId: family() },
             id,
           );
         });
@@ -130,7 +233,10 @@ export function CaseDialog(p: {
           );
         });
       }
-      if (p.live()) p.close();
+      if (p.live()) {
+        closing = true;
+        dismissEditor();
+      }
     } catch (e) {
       if (p.live()) {
         reconcile.set(posted);
@@ -140,7 +246,7 @@ export function CaseDialog(p: {
         );
       }
     } finally {
-      writing.set(false);
+      if (!closing) writing.set(false);
     }
   }
   async function read() {
@@ -169,147 +275,215 @@ export function CaseDialog(p: {
       ? "批量移动用例"
       : form.kind === "folder"
         ? previous
-          ? "编辑用例分组"
-          : "新建用例分组"
-        : previous
-          ? "编辑接口用例"
-          : "新建接口用例";
-  return (
-    <ShareWindow
-      title={title}
-      width={form.kind === "case" ? 720 : 525}
-      height={form.kind === "case" ? 600 : 328}
-      form
-      drawer={form.kind === "case"}
-      notice={
-        form.kind === "case" && error() ? (
-          <View
-            style={{
-              paddingVertical: 8,
-              paddingHorizontal: 16,
-              borderTopWidth: 1,
-              borderColor: colors().line,
-              backgroundColor: colors().panel,
-            }}
-          >
-            <Label wrap color={colors().red}>
-              {error()}
-            </Label>
-          </View>
-        ) : undefined
-      }
-      locked={writing()}
-      close={p.close}
-      focus={form.kind === "move" ? undefined : () => first?.focus()}
-      action={
-        reconcile() ? "读取本地项目" : form.kind === "case" ? "保存" : "确定"
-      }
-      submit={() => {
-        void (reconcile() ? read() : save());
+          ? "编辑分组"
+          : "添加分组"
+        : "接口用例";
+  const blocked = () => writing() || reconcile() || !!sending();
+  const groupOnlyName = () =>
+    form.kind === "folder" && !previous && choices().length === 1;
+  const nameField = (isCase: boolean) => (
+    <Field
+      id="case-name"
+      label={isCase ? "用例名称" : "分组名称"}
+      placeholder={caption(isCase ? "请输入用例名称" : "请输入分组名称")}
+      value={name()}
+      change={(value) => {
+        name.set(value);
+        error.set("");
       }}
-    >
+      disabled={blocked()}
+      bind={(v) => (first = v)}
+      style={
+        isCase
+          ? {
+              height: 32,
+              flex: 1,
+              minWidth: 0,
+              borderWidth: 0,
+              backgroundColor: "transparent",
+            }
+          : { height: 34 }
+      }
+    />
+  );
+  const folderField = () => (
+    <Choice
+      id="case-folder"
+      customNames label={form.kind === "folder" ? "父分组" : "目标分组"}
+      value={family()}
+      change={family.set}
+      options={choices()}
+      disabled={blocked()}
+      style={{
+        height: 34,
+        minWidth: 120,
+        maxWidth: 170,
+        flexShrink: 1,
+        borderWidth: 1,
+        borderColor: colors().edge,
+      }}
+    />
+  );
+  const notice = () =>
+    error() ? (
       <View
         style={{
-          ...row,
-          alignItems: windowSize().width <= 460 ? "stretch" : "flex-end",
-          flexDirection: windowSize().width <= 460 ? "column" : "row",
-          gap: 10,
-          flexWrap: "wrap",
+          paddingVertical: 6,
+          paddingHorizontal: 16,
+          borderTopWidth: 1,
+          borderColor: colors().line,
         }}
       >
-        <If when={form.kind !== "move"}>
-          {() => (
-            <View
-              style={{
-                flexGrow: 1,
-                flexBasis: windowSize().width <= 460 ? "auto" : 0,
-                minWidth: 140,
-                gap: 5,
-              }}
-            >
-              <Label>{form.kind === "case" ? "用例名称" : "名称"}</Label>
-              <Field
-                id="case-name"
-                style={{ height: 37 }}
-                label={form.kind === "case" ? "用例名称" : "分组名称"}
-                value={name()}
-                change={name.set}
-                disabled={writing() || reconcile()}
-                bind={(v) => (first = v)}
-              />
-            </View>
-          )}
-        </If>
-        <View
-          style={{
-            flexGrow: 1,
-            flexBasis: windowSize().width <= 460 ? "auto" : 0,
-            minWidth: 135,
-            gap: 5,
-          }}
-        >
-          <Label>
-            {form.kind === "move"
-              ? "目标分组"
-              : form.kind === "folder"
-                ? "父分组"
-                : "分组"}
-          </Label>
-          <Choice
-            id="case-folder"
-            label={form.kind === "folder" ? "父分组" : "目标分组"}
-            value={family()}
-            change={family.set}
-            options={choices()}
-            disabled={writing() || reconcile()}
-            style={{
-              height: 37,
-              borderWidth: 1,
-              borderColor: colors().edge,
-              borderRadius: 5,
-            }}
+        <Label wrap color={colors().red}>
+          {error()}
+        </Label>
+      </View>
+    ) : undefined;
+  const submit = () => void (reconcile() ? read() : save());
+  if (!draft) {
+    return (
+      <ShareWindow
+        bindDismiss={(dismiss) => { dismissEditor = dismiss; }}
+        title={title}
+        width={400}
+        height={groupOnlyName() ? (error() ? 191 : 158) : 224}
+        form
+        notice={notice()}
+        locked={writing()}
+        close={p.close}
+        focus={form.kind === "move" ? undefined : () => first?.focus()}
+        action="确定"
+        submit={submit}
+      >
+        <View style={{ gap: 8 }}>
+          <If when={form.kind === "folder"}>{() => nameField(false)}</If>
+          <If
+            when={
+              form.kind === "move" ||
+              (form.kind === "folder" && !groupOnlyName())
+            }
+          >
+            {folderField}
+          </If>
+        </View>
+      </ShareWindow>
+    );
+  }
+  return (
+    <SidePanel
+      id="case-editor-drawer"
+      title={title}
+      width={Math.min(
+        Math.max(540, Math.round(windowSize().width * 0.62)),
+        windowSize().width - 24,
+      )}
+      modal
+      closePlacement="leading"
+      closeOnOutsidePress
+      locked={writing()}
+      close={p.close}
+      bindDismiss={(dismiss) => {
+        dismissEditor = dismiss;
+      }}
+      focus={() => first?.focus()}
+      submit={submit}
+    >
+      <View
+        testID="case-request-editor"
+        style={{ flex: 1, minHeight: 0, gap: 6, padding: 16, paddingBottom: 0 }}
+      >
+        <View style={{ ...row, gap: 5 }}>
+          <View
+            tooltip={
+              snapshot?.name ? (
+                <TooltipBubble text={snapshot.name} />
+              ) : undefined
+            }
+            style={{ maxWidth: 128 }}
+          >
+            <Label size={12} color={colors().muted}>
+              {snapshot?.name || caption("接口用例")}
+            </Label>
+          </View>
+          {nameField(true)}
+          <If when={choices().length > 1}>{folderField}</If>
+          <Button
+            id="case-snapshot-toggle"
+            icon="edit"
+            title={caption("编辑快照 JSON")}
+            pressed={rawOpen()}
+            onPress={toggleRaw}
+            disabled={blocked()}
           />
         </View>
+        <View style={{ ...row, gap: 7 }}>
+          <RequestEndpoint
+            w={draft!}
+            disabled={blocked() || rawOpen()}
+            showVersion={undefined}
+          />
+          <RequestSplitButton
+            id="send"
+            label={caption(sending() ? "取消" : "发送")}
+            title="发送选项"
+            primary
+            width={80}
+            disabled={writing() || reconcile()}
+            onPress={() => w.act(send)}
+            actions={[
+              {
+                label: caption("编辑快照 JSON"),
+                disabled: blocked(),
+                run: toggleRaw,
+              },
+            ]}
+          />
+          <Button
+            id="case-save"
+            label={caption(reconcile() ? "读取本地项目" : "保存")}
+            outline
+            disabled={writing() || !!sending()}
+            style={{ height: 40, minWidth: 61 }}
+            onPress={() => void (reconcile() ? read() : save())}
+          />
+        </View>
+        <View style={{ flex: 0.85, minHeight: 116 }}>
+          <If
+            when={rawOpen()}
+            else={
+              <HTTPRequestParameters w={draft!} split={false} casePreview />
+            }
+          >
+            {() => (
+              <CodeField
+                id="case-snapshot"
+                label="独立请求快照"
+                language="json"
+                value={raw()}
+                change={raw.set}
+                disabled={blocked()}
+                style={{
+                  flex: 1,
+                  minHeight: 100,
+                  padding: 10,
+                }}
+              />
+            )}
+          </If>
+        </View>
+        <View
+          style={{
+            flex: 1.4,
+            minHeight: 0,
+            borderTopWidth: 1,
+            borderColor: colors().line,
+            marginHorizontal: -16,
+          }}
+        >
+          <HTTPResponsePane w={draft!} split={false} casePreview />
+        </View>
       </View>
-      <If
-        when={form.kind === "case"}
-        else={
-          <Label wrap color={colors().muted}>
-            {form.kind === "move"
-              ? "移动 " + form.cases!.length + " 个用例，不改变请求快照。"
-              : "仅组织用例，不改变请求快照。只能删除空分组。"}
-          </Label>
-        }
-      >
-        {() => (
-          <View style={{ gap: 5 }}>
-            <Label>独立请求快照</Label>
-            <Field
-              id="case-snapshot"
-              label="独立请求快照"
-              multiline
-              value={raw()}
-              change={raw.set}
-              disabled={writing() || reconcile()}
-              style={{
-                height: Math.min(
-                  440,
-                  Math.max(170, windowSize().height * 0.42),
-                ),
-                fontFamily: "monospace",
-                padding: 10,
-              }}
-            />
-          </View>
-        )}
-      </If>
-      <If when={form.kind !== "case" && !!error()}>
-        {() => (
-          <Label wrap color={colors().red}>
-            {error()}
-          </Label>
-        )}
-      </If>
-    </ShareWindow>
+      {notice()}
+    </SidePanel>
   );
 }

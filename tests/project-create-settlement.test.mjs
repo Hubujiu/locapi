@@ -1,33 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  createProjectCreationFlow,
-  projectCreateCheckpoint,
-  validateCreatedProject,
-  validateProjectRegistry,
-} from "../public/project-create-settlement.js";
 
-test("ambiguous create survives reload and never starts another attempt implicitly", () => {
-  const state = new Map();
-  const storage = {
-    getItem: (key) => state.get(key),
-    setItem: (key, value) => state.set(key, value),
-    removeItem: (key) => state.delete(key),
-  };
-  const first = createProjectCreationFlow(storage);
-  const attempt = first.begin();
-  assert.deepEqual([...state], [[projectCreateCheckpoint, "1"]]);
-  assert.equal(first.begin(), null);
-  first.phase(attempt, "checking");
-  assert.equal(first.current.phase, "checking");
-  const afterReload = createProjectCreationFlow(storage);
-  assert.equal(afterReload.current.phase, "review");
-  assert.equal(afterReload.begin(), null);
-  assert.equal(afterReload.release(attempt), false);
-  assert.equal(afterReload.release(afterReload.current), true);
-  assert.equal(state.size, 0);
-  assert(afterReload.begin());
-});
+import { validateCreatedProject } from "../src/shared/project-creation-model.js";
+import { validateProjectRegistry } from "../src/shared/project-creation-model.js";
 
 test("creation requires a new identified receipt and a healthy registry match", () => {
   const value = {

@@ -42,8 +42,14 @@ test("verified compiled WASM is shareable while runtime globals and rejection st
   }
   assert.equal(a.unhandledCount(), 0);
   assert.equal(b.unhandledCount(), 0);
-  await assert.rejects(
-    engineLoader.trackedQuickJS({ ...compiled, wasmSha256: "wrong" }),
-    /完整性/,
-  );
+  for (const mismatch of [
+    { wasmSha256: "wrong" },
+    { glueSha256: "wrong" },
+    { module: {} },
+  ]) {
+    await assert.rejects(
+      engineLoader.trackedQuickJS({ ...compiled, ...mismatch }),
+      /完整性/,
+    );
+  }
 });

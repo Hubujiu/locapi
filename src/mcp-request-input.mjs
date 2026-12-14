@@ -14,7 +14,7 @@ import {
 import {
   validatePostmanOAuth2Project,
   preflightPostmanOAuth2Input,
-} from "../public/postman-oauth2-model.js";
+} from "./shared/postman-oauth2-model.js";
 import { assertPathValue } from "./path-serialization.mjs";
 import {
   validateQueryRuntime,

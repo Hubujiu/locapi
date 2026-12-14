@@ -12,8 +12,8 @@
 - legacy 完全保留 apt.response.json 属性、Header/Cookie 值视图及 apt.variables 环境别名。
 - apipost8 子集让 apt.response、apt.variables、apt.info 使用已经实现的 pm 对应对象。JSON 使用 json()，Header/Cookie 使用集合读取接口，variables 写入只属于当前请求；前后阶段共享局部变量，不回写环境。前置 eventName 为 prerequest。
 - pm API、旧全局 response、apt.setVar/getVar 和已有扩展不改变。不是把所有 apt 扩展声明为原版 API，也不是完整 runtime8 实现。
-- 接口脚本页显式选择并确认切换；取消恢复原模式。计划步骤编辑器显示同一选择和语义警告，保存时校验；快照保留模式，源接口后续改变不影响快照。
-- 本请求继承的共享脚本使用同一模式，界面明确警告；不自动推断或改写代码/导入数据。
+- 桌面端新建 HTTP 接口写入 `scriptDialect: "apipost8"` 和 `useApipostScriptURL: true`。预执行和后执行页均通过「添加操作项 → 自定义脚本」进入编辑器。已保存的接口和导入数据保留原配置，缺少模式的旧接口继续使用 legacy。计划步骤编辑器保留原有选择。
+- 共享脚本与接口脚本使用同一模式。调试默认继承已启用的项目和目录脚本，已有的 `inheritSharedScripts: false` 继续有效。URL 对象的适用范围见 ADR-SCRIPT-URL-MODE.md。
 - 不扩大 VM、时间、网络、文件或凭据权限。
 
 ## 验证

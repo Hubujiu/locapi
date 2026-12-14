@@ -113,6 +113,21 @@ test("OAuth1 RSA requires inline RSA private keys and handles encrypted PEM with
     /RSA/,
   );
 });
+
+test("the RSA signer measures the inline PEM limit in UTF-8 bytes", () => {
+  const limit = 32 * 1024;
+  const fixture =
+    privateKey +
+    "\u2003".repeat(Math.floor((limit - Buffer.byteLength(privateKey)) / 3));
+  const atLimit = fixture + " ".repeat(limit - Buffer.byteLength(fixture));
+  const signFixture = (pem) =>
+    oauth1Authorization("https://example.test/rsa?x=one", "GET", {}, null, {
+      ...auth,
+      privateKey: pem,
+    });
+  assert.equal(signFixture(atLimit).signature, vector.signature);
+  assert.throws(() => signFixture(atLimit + " "), /32KiB/);
+});
 test("real HTTP OAuth1 RSA signature validates independently against received query and form", async (t) => {
   let captured;
   const server = http.createServer(async (req, res) => {
@@ -183,4 +198,25 @@ test("Postman RSA import retains only explicit inline key material", async () =>
   assert.equal(request.auth.privateKeyPassphrase, "fixture");
   assert.equal(request.auth.signatureMethod, "RSA-SHA1");
   assert.throws(() => toCurl(request), /OAuth1/);
+});
+
+test("OAuth1 accepts both ordinary RSA PEM encodings and rejects a restricted RSA-PSS signing key", () => {
+  const sign = (key) =>
+    oauth1Authorization("https://example.test/rsa?x=one", "GET", {}, null, {
+      ...auth,
+      privateKey: key,
+    });
+  const key = createPrivateKey(privateKey);
+  for (const type of ["pkcs1", "pkcs8"])
+    assert.equal(
+      sign(key.export({ type, format: "pem" })).signature,
+      vector.signature,
+    );
+  const restricted = generateKeyPairSync("rsa-pss", {
+    modulusLength: 1024,
+  }).privateKey;
+  assert.throws(
+    () => sign(restricted.export({ type: "pkcs8", format: "pem" })),
+    /RSA/,
+  );
 });

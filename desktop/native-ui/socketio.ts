@@ -8,8 +8,8 @@ import {
   readSocketIOEvidence,
   selectSocketIO,
   socketIODefinitionFields,
-} from "../../public/socketio-session-model.js";
-import { socketIOListenerRows } from "../../public/socketio-listener-model.js";
+} from "../../src/shared/socketio-session-model.js";
+import { socketIOListenerRows } from "../../src/shared/socketio-listener-model.js";
 import type { RecordData, Workspace } from "./workspace";
 
 export type ListenerRow = {

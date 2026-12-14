@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { importExtendedApipostAuth } from "../src/apipost-auth-import.mjs";
 import { exportExtendedApipostAuth } from "../src/apipost-auth-export.mjs";
-import { asapAlgorithms } from "../public/asap-auth-model.js";
+import { asapAlgorithms } from "../src/shared/asap-auth-model.js";
 
 const algorithms = [
   "RS256",

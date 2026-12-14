@@ -1,15 +1,72 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { importDocument } from "../src/core.mjs";
-import {
-  captureAfterSendExample,
-  createDebugExampleDrafts,
-  debugExampleChoices,
-  editableDebugExample,
-  editableDebugExamplePreset,
-  prepareDebugExampleMetadata,
-  validateDebugExampleBody,
-} from "../public/http-debug-examples.js";
+import { captureAfterSendExample } from "../src/shared/http-debug-example-model.js";
+import { createDebugExampleDrafts } from "../src/shared/http-debug-example-model.js";
+import { debugExampleChoices } from "../src/shared/http-debug-example-model.js";
+import { editableDebugExample } from "../src/shared/http-debug-example-model.js";
+import { editableDebugExamplePreset } from "../src/shared/http-debug-example-model.js";
+import { prepareDebugExampleMetadata } from "../src/shared/http-debug-example-model.js";
+import { validateDebugExampleBody } from "../src/shared/http-debug-example-model.js";
+import { exampleEditorBody } from "../src/shared/response-example-json.js";
+import { prepareDesignExampleBody } from "../src/shared/design-response-model.js";
+import { editResponseExample } from "../src/shared/response-example.js";
+import { selectMockResponse } from "../src/mock.mjs";
+import { exportApipostResponses } from "../src/apipost-response-export.mjs";
+
+test("JSON example comments survive project round trips without changing response tokens", () => {
+  const headers = { "Content-Type": "application/json" };
+  const row = { name: "成功", status: 200, headers, body: "{}" };
+  const request = { examples: [row] };
+  const drafts = createDebugExampleDrafts();
+  const source =
+    '{\n  "id": 9007199254740993, // 用户编号\n  "url": "https://demo.test/*ok*/" /* 地址 */\n}';
+  drafts.edit(request, row, source);
+  assert.equal(drafts.pending([request]), false);
+  const saved = JSON.parse(JSON.stringify(request));
+  const [example] = saved.examples;
+  assert.equal(editableDebugExample(saved, example), true);
+  assert.equal(exampleEditorBody(example), source);
+  assert.match(example.body, /9007199254740993/);
+  assert.equal(JSON.parse(example.body).url, "https://demo.test/*ok*/");
+  assert.doesNotMatch(example.body, /用户编号|地址/);
+  const response = selectMockResponse(saved, {});
+  assert.equal(response.body, example.body);
+  assert.equal(Object.hasOwn(response, "bodyJsonc"), false);
+  assert.equal(exportApipostResponses(saved).example[0].raw, example.body);
+  assert.equal(exampleEditorBody({ ...example, body: "{}" }), "{}");
+  const renamed = prepareDebugExampleMetadata(saved, example, "更新", "201");
+  assert.equal(exampleEditorBody(renamed), source);
+  const captured = editResponseExample(example, {
+    ...example,
+    body: '{"updated":true}',
+  });
+  assert.equal(Object.hasOwn(captured, "bodyJsonc"), false);
+  const designed = prepareDesignExampleBody(
+    { status: "200", content: { "application/json": {} } },
+    "application/json",
+    false,
+    example,
+    source,
+  );
+  assert.equal(exampleEditorBody(designed), source);
+  assert.equal(designed.body, example.body);
+  for (const bad of [
+    "// only",
+    "{} /*",
+    "[1/**/2]",
+    '{"bad": // missing\n}',
+    '{"id":1,}',
+  ]) {
+    drafts.edit(saved, example, bad);
+    assert.equal(drafts.read(example).body, bad);
+    assert.equal(exampleEditorBody(example), source);
+  }
+  drafts.edit(saved, example, '{"id":2}');
+  assert.equal(drafts.pending([saved]), false);
+  assert.equal(Object.hasOwn(example, "bodyJsonc"), false);
+  assert.equal(exampleEditorBody(example), '{"id":2}');
+});
 
 test("presets remain virtual and current does not move when a real row of the same status appears", () => {
   const r = { examples: [] };

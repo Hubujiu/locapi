@@ -17,5 +17,6 @@ export function createCaseSession() {
       stoppedOnError: boolean;
       currentName?: string;
     } | null>(null),
+    reportVersion: signal(0),
   };
 }

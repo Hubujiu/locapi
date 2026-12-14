@@ -52,6 +52,7 @@ export function VerticalResizeGrip(p: {
         justifyContent: "flex-end",
         cursor: "ns-resize",
       }}
+      hoverStyle={{ backgroundColor: colors().soft, borderRadius: 4 }}
       focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
     >
       <View

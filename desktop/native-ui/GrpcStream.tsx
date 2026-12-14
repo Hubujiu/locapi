@@ -1,3 +1,6 @@
+import { codeFontFamily } from "./typography";
+import { CodeField, CodePreview } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, effect, signal } from "nsh";
 import { Button, Field, Label, colors, row } from "./controls";
 import type { Wire } from "./Protocols";
@@ -5,7 +8,7 @@ import type { RecordData, Workspace } from "./workspace";
 import {
   grpcSchemaServices,
   grpcSchemaSource,
-} from "../../public/grpc-schema-model.js";
+} from "../../src/shared/grpc-schema-model.js";
 
 export function GrpcStream(p: {
   w: Workspace;
@@ -21,7 +24,6 @@ export function GrpcStream(p: {
   const method = signal<RecordData | undefined>(undefined);
   const schemaError = signal(""),
     error = signal("");
-  const code = { fontFamily: "monospace", userSelect: "text" } as const;
   const toolbar = { ...row, flexWrap: "wrap", gap: 6 } as const;
   const states: Record<string, string> = {
     writable: "可写",
@@ -210,7 +212,7 @@ export function GrpcStream(p: {
               style={{
                 width: 7,
                 height: 7,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
                 backgroundColor:
                   session() && !terminal() ? colors().green : colors().muted,
               }}
@@ -278,13 +280,14 @@ export function GrpcStream(p: {
               style={{
                 padding: 10,
                 gap: 7,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
                 backgroundColor: colors().subtle,
               }}
             >
               <Label color={colors().secondary}>
                 临时凭据 · 离开面板时清除
               </Label>
+              <Label wrap color={colors().muted}>请求、响应和错误详情会写入执行记录。</Label>
               <Each of={["metadata", "ca", "cert", "key"] as const}>
                 {(field) => (
                   <View style={{ gap: 3 }}>
@@ -306,7 +309,7 @@ export function GrpcStream(p: {
                       secret={field() === "key"}
                       value={s()[field()]}
                       change={(v) => edit(field(), v)}
-                      style={{ height: 46, fontFamily: "monospace" }}
+                      style={{ height: 46, fontFamily: codeFontFamily }}
                     />
                   </View>
                 )}
@@ -329,14 +332,14 @@ export function GrpcStream(p: {
               )}
             </If>
           </View>
-          <Field
+          <CodeField
             id="grpc-stream-message"
             label={serverOnly() ? "初始请求 JSON" : "发送消息 JSON"}
-            multiline
+            language="json"
             disabled={pending()}
             value={serverOnly() ? s().initialMessage : s().message}
             change={(v) => edit(serverOnly() ? "initialMessage" : "message", v)}
-            style={{ height: 72, fontFamily: "monospace" }}
+            style={{ height: 72, }}
           />
           <If when={!serverOnly()}>
             {() => (
@@ -417,7 +420,7 @@ export function GrpcStream(p: {
                           gap: 3,
                           padding: 8,
                           backgroundColor: colors().subtle,
-                          borderRadius: 4,
+                          borderRadius: cornerRadius,
                         }}
                       >
                         <Label size={12} color={colors().muted}>
@@ -428,13 +431,15 @@ export function GrpcStream(p: {
                               ? " · " + entry().sendState
                               : "")}
                         </Label>
-                        <Label wrap style={code}>
-                          {JSON.stringify(
+                        <CodePreview
+                          label="消息内容"
+                          language="json"
+                          value={JSON.stringify(
                             detail() === "发送" ? entry().message : entry(),
                             null,
                             2,
                           )}
-                        </Label>
+                        />
                       </View>
                     )}
                   </Each>
@@ -443,11 +448,12 @@ export function GrpcStream(p: {
             }
           >
             {() => (
-              <Label wrap style={code} color={colors().secondary}>
-                {session()
+              <CodePreview
+                label="会话回执"
+                value={session()
                   ? JSON.stringify(session(), null, 2)
                   : "暂无会话回执"}
-              </Label>
+              />
             )}
           </If>
           <If when={terminal() && !session()?.recordSaved}>
@@ -463,9 +469,11 @@ export function GrpcStream(p: {
             {() => (
               <View style={{ gap: 4 }}>
                 <Label bold>迟到回执</Label>
-                <Label wrap style={code}>
-                  {JSON.stringify(s().lateResult, null, 2)}
-                </Label>
+                <CodePreview
+                  label="迟到回执"
+                  language="json"
+                  value={JSON.stringify(s().lateResult, null, 2)}
+                />
               </View>
             )}
           </If>

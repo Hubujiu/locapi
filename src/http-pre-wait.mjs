@@ -1,9 +1,13 @@
 import { isProxy } from "node:util/types";
 import {
+  projectWaitType,
+  validateProjectWaits,
+} from "./shared/project-operations.js";
+import {
   assertHTTPPreWaitEligible,
   httpPreWaitUnsupported,
   maxHTTPPreWaitMilliseconds,
-} from "../public/http-pre-wait-contract.js";
+} from "./shared/http-pre-wait-contract.js";
 import { jsonPathSegments } from "./json-path.mjs";
 import {
   validateDatabaseOperationBinding,
@@ -61,7 +65,17 @@ export function validateHTTPPreWait(request) {
   let total = 0;
   let databases = 0;
   for (const { operation, type, marker } of rowsForWait(request, "before")) {
-    if (marker) {
+    if (type === projectWaitType && !marker) {
+      const wait = {
+        type,
+        enabled: ownData(operation, "enabled")?.value,
+        milliseconds: ownData(operation, "milliseconds")?.value,
+      };
+      validateProjectWaits([wait]);
+      if (wait.enabled) total += wait.milliseconds;
+      if (total > maxHTTPPreWaitMilliseconds)
+        throw Error("每个请求已启用的前置等待合计最多 10000 毫秒");
+    } else if (marker) {
       if (
         !operation ||
         Array.isArray(operation) ||

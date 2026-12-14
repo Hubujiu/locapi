@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveApipostFunctionTemplate } from "../src/apipost-function-templates.mjs";
-import { parseApipostFunctionTemplate } from "../public/apipost-function-template.js";
+import { parseApipostFunctionTemplate } from "../src/shared/apipost-function-template.js";
 import { withWorkerPhaseDiagnostics } from "./helpers/worker-phase-diagnostics.mjs";
 
 test("source Base64 text stages match independent Unicode and URL-safe vectors", async () => {

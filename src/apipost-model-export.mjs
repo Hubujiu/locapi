@@ -1,12 +1,12 @@
+import { isDeepStrictEqual } from "node:util";
+import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
+import { validateModelFolders } from "./shared/model-folders.js";
+import { schemaChildMode } from "./shared/schema-positions.js";
 import {
   modelNameMode as resolveModelNameMode,
   validatePreservedModelName,
-} from "./apipost-model-name-mode.mjs";
-import { isDeepStrictEqual } from "node:util";
-import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
-import { validateModelFolders } from "../public/model-folders.js";
-import { schemaChildMode } from "../public/schema-positions.js";
-import { prepareApipostModels } from "./apipost-models.mjs";
+  prepareApipostModels,
+} from "./apipost-models.mjs";
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const fail = (message) => {
   throw Error("原生模型导出：" + message + "；请使用项目备份");

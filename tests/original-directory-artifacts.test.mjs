@@ -5,7 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import { importIntoProject, restoreProject } from "../src/core.mjs";
 import { Store } from "../src/runtime.mjs";
-import { selectedDirectoryDocument } from "../public/apipost-directory-input.js";
+import { selectedDirectoryDocument } from "../src/shared/apipost-directory-input.js";
 async function fixture() {
   const root = new URL(
     "./fixtures/original-offline2/directory/",
@@ -109,4 +109,55 @@ test("directory artifact validation preserves existing project atomically and re
   ];
   await assert.rejects(store.save(big), /4MiB/);
   assert.throws(() => restoreProject(big), /4MiB/);
+});
+
+test("directory selection and retained catalogs use inclusive byte, file and project limits", async () => {
+  const { assembleApipostDirectory } = await import(
+    "../src/apipost-directory.mjs"
+  );
+  const { normalizeDirectoryArtifacts } = await import(
+    "../src/apipost-directory-artifacts.mjs"
+  );
+  const doc = await fixture();
+  const limit = 4 * 1024 * 1024;
+  const bytes = doc.files.reduce(
+    (n, f) => n + f.path.length + Buffer.byteLength(f.text),
+    0,
+  );
+  doc.files[0].text += " ".repeat(limit - bytes);
+  assert.doesNotThrow(() => assembleApipostDirectory(doc));
+  doc.files[0].text += " ";
+  assert.throws(() => assembleApipostDirectory(doc), /4MiB/);
+  // Malformed JSON reaches file validation only while the manifest fits.
+  doc.files = Array.from({ length: 5000 }, () => ({
+    path: "project.json",
+    text: "{",
+  }));
+  assert.throws(() => assembleApipostDirectory(doc), /JSON损坏/);
+  doc.files.push({ path: "project.json", text: "{" });
+  assert.throws(() => assembleApipostDirectory(doc), /5000/);
+
+  const entries = Array.from({ length: 20 }, (_, i) => ({
+    sourceProjectId: "project-" + i,
+    files: [{ path: "settings/mock_inner_rules.json", text: "[]" }],
+  }));
+  const original = structuredClone(entries);
+  assert.deepEqual(normalizeDirectoryArtifacts(entries), original);
+  assert.throws(
+    () =>
+      normalizeDirectoryArtifacts([
+        ...entries,
+        { ...entries[0], sourceProjectId: "extra" },
+      ]),
+    /20/,
+  );
+  const catalogBytes = entries.reduce(
+    (n, { sourceProjectId, files: [f] }) =>
+      n + sourceProjectId.length + f.path.length + Buffer.byteLength(f.text),
+    0,
+  );
+  entries[0].files[0].text += " ".repeat(limit - catalogBytes);
+  assert.deepEqual(normalizeDirectoryArtifacts(entries), entries);
+  entries[0].files[0].text += " ";
+  assert.throws(() => normalizeDirectoryArtifacts(entries), /4MiB/);
 });

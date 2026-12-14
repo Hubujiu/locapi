@@ -33,6 +33,26 @@ test("temporary input clones saved rows and preserves request configuration", ()
   assert.deepEqual(JSON.parse(result.body), { hello: true });
   assert.equal(result.url, saved.url);
 });
+
+test("temporary parameter overrides enable every matching row and preserve other rows", () => {
+  const saved = fixture();
+  saved.query.push({ key: "q", value: "second", enabled: false });
+  saved.query.push({ key: "keep", value: "retained", enabled: false });
+  const before = structuredClone(saved);
+  for (const [input, value] of [
+    [null, ""],
+    [false, "false"],
+    [{ n: 1 }, '{"n":1}'],
+  ]) {
+    const effective = applyMCPInput(saved, { query: { q: input } });
+    assert.deepEqual(effective.query, [
+      { key: "q", value, enabled: true },
+      { key: "q", value, enabled: true },
+      before.query[2],
+    ]);
+  }
+  assert.deepEqual(saved, before);
+});
 test("unknown overrides and auth type changes fail without mutating saved data", () => {
   for (const input of [
     { url: "http://evil" },

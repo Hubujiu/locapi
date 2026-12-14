@@ -1,7 +1,6 @@
 // Serialized into the existing isolated VM; no host module references.
 function installResponseCompatibility({ response, pm, apt }) {
   const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
-  const { toPath, isEqual, isPlainObject } = globalThis._;
   const headers = response?.headers || Object.create(null);
   const headerView = new Proxy(headers, {
     get(target, key) {
@@ -54,17 +53,24 @@ function installResponseCompatibility({ response, pm, apt }) {
     [pm.response, responseJSON],
     [apt.response, responseJSON],
   ]);
-  globalThis.chai.Assertion.addMethod("jsonSchema", function (schema, options) {
-    let data = globalThis.chai.util.flag(this, "object");
-    const read = schemaReaders.get(data);
-    if (read) data = read();
-    const result = globalThis.__validateJSONSchema(schema, data, options);
-    this.assert(
-      result.valid,
-      result.message,
-      "expected data to not satisfy JSON Schema",
+  const installJsonSchemaMethod = (chai) => {
+    chai.Assertion.addMethod("jsonSchema", function (schema, options) {
+      let data = chai.util.flag(this, "object");
+      const read = schemaReaders.get(data);
+      if (read) data = read();
+      const result = globalThis.__validateJSONSchema(schema, data, options);
+      this.assert(
+        result.valid,
+        result.message,
+        "expected data to not satisfy JSON Schema",
+      );
+    });
+  };
+  if (Array.isArray(globalThis.__onTrustedLibsLoaded))
+    globalThis.__onTrustedLibsLoaded.push(() =>
+      installJsonSchemaMethod(globalThis.chai),
     );
-  });
+  else installJsonSchemaMethod(globalThis.chai);
   function chain(negative = false) {
     let proxy;
     const check = (condition, label) => {
@@ -119,7 +125,7 @@ function installResponseCompatibility({ response, pm, apt }) {
           const parts =
             path === "" || (data != null && own(data, path))
               ? [path]
-              : toPath(path);
+              : globalThis._.toPath(path);
           if (!parts.length || parts.length > 32)
             throw Error("jsonBody路径最多32层");
           let found = true,
@@ -132,15 +138,16 @@ function installResponseCompatibility({ response, pm, apt }) {
             current = current[part];
           }
           return check(
-            found && (arguments.length < 2 || isEqual(current, value)),
+            found &&
+              (arguments.length < 2 || globalThis._.isEqual(current, value)),
             "响应JSON路径 " + path,
           );
         }
         if (
           arguments.length === 1 &&
-          (isPlainObject(path) || Array.isArray(path))
+          (globalThis._.isPlainObject(path) || Array.isArray(path))
         )
-          return check(isEqual(data, path), "响应JSON整体值");
+          return check(globalThis._.isEqual(data, path), "响应JSON整体值");
         throw Error("jsonBody需要字符串路径或JSON对象/数组");
       },
       body(value) {

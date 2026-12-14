@@ -257,3 +257,97 @@ test("workbench proxy and TLS settings apply to manual HTTP transports and stay 
       /private-fixture-secret|BEGIN (RSA |EC )?PRIVATE KEY|BEGIN CERTIFICATE/,
     );
 });
+
+test("resetting proxy and certificates is scoped to the current settings page", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "network-reset-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const settings = new WorkbenchNetworkSettings(root);
+  await settings.update({ action: "ca", enabled: true, revision: 0 });
+  await settings.update({ action: "proxy", mode: "system", revision: 1 });
+  const reset = await settings.update({ action: "resetProxy", revision: 2 });
+  assert.equal(reset.proxy.mode, "off");
+  assert.equal(reset.ca.enabled, true);
+  await settings.update({ action: "proxy", mode: "system", revision: 3 });
+  const next = await settings.update({
+    action: "resetCertificates",
+    revision: 4,
+  });
+  assert.equal(next.proxy.mode, "system");
+  assert.equal(next.ca.enabled, false);
+  await assert.rejects(
+    settings.update({ action: "resetProxy", revision: 4 }),
+    /已在其他窗口变更/,
+  );
+});
+
+test("system proxy preference honors explicit bypass and keeps credentials isolated", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "system-network-settings-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const env = process.env;
+  process.env = {
+    HTTP_PROXY: "http://env.example:3128",
+    NO_PROXY: "direct.example",
+  };
+  t.after(() => {
+    process.env = env;
+  });
+  const settings = new WorkbenchNetworkSettings(root);
+  const summary = await settings.update({
+    revision: 0,
+    action: "proxy",
+    mode: "system",
+    preferEnvironment: true,
+    auth: true,
+    user: "user",
+    password: "test@secret",
+  });
+  assert.equal(summary.proxy.system.hasPassword, true);
+  assert.equal(JSON.stringify(summary).includes("secret"), false);
+  const resolve = t.mock.fn(async () => "PROXY windows.example:8080");
+  const route = async (url, request = {}) =>
+    (
+      await applyWorkbenchNetwork(
+        request,
+        new URL(url),
+        await settings.read(),
+        resolve,
+      )
+    ).proxy;
+  assert.equal(await route("http://api.example"), "http://env.example:3128");
+  assert.equal(await route("https://direct.example"), "");
+  assert.equal(
+    await route("https://api.example", { proxy: "http://override.example" }),
+    "http://override.example",
+  );
+  assert.equal(resolve.mock.callCount(), 0);
+  assert.equal(
+    await route("https://api.example"),
+    "http://user:test%40secret@windows.example:8080/",
+  );
+  await settings.update({
+    revision: 1,
+    action: "proxy",
+    mode: "custom",
+    host: "local.example",
+    port: "8081",
+    http: true,
+    auth: true,
+    user: "user",
+  });
+  assert.equal(
+    await route("http://api.example"),
+    "http://user@local.example:8081/",
+  );
+  await settings.update({
+    revision: 2,
+    action: "proxy",
+    mode: "system",
+    auth: false,
+    preferEnvironment: false,
+  });
+  assert.equal(
+    await route("http://api.example"),
+    "http://windows.example:8080",
+  );
+  assert.equal((await settings.summary()).proxy.system.hasPassword, false);
+});

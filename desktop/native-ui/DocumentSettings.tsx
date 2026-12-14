@@ -3,10 +3,10 @@ import {
   attributeOptions,
   validateAttributeDefinitions,
   validateAttributeValues,
-} from "../../public/attribute-model.js";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
+} from "../../src/shared/attribute-model.js";
+import { Check, Button, Choice, Field, Label, colors, row } from "./controls";
+import { BodyEditor } from "./BodyEditor";
 import { ProjectDialog } from "./ProjectDialog";
-import { ShareCheck } from "./SharePicker";
 import { DocumentPreview } from "./DocumentPreview";
 import { documentTextEditor } from "./document-edit";
 import type { RecordData, Workspace } from "./workspace";
@@ -145,10 +145,11 @@ export function DocumentSettings(p: {
                                   );
                                 return (
                                   <View style={row}>
-                                    <ShareCheck
+                                    <Check
+                                      layout="cell"
                                       label={opt().label}
-                                      on={on()}
-                                      change={toggle}
+                                      checked={on()}
+                                      onChange={toggle}
                                     />
                                     <Button
                                       label={opt().label}
@@ -177,10 +178,11 @@ export function DocumentSettings(p: {
                   }
                 >
                   {() => (
-                    <ShareCheck
+                    <Check
+                      layout="cell"
                       label={f.label}
-                      on={value() === true}
-                      change={() => setAttr(f.key, !value())}
+                      checked={value() === true}
+                      onChange={() => setAttr(f.key, !value())}
                     />
                   )}
                 </If>
@@ -189,16 +191,24 @@ export function DocumentSettings(p: {
           }}
         </Each>
         <Label>Markdown 正文</Label>
-        <Field
+        <BodyEditor
+          id="document-settings-markdown"
           label="设置中的 Markdown 正文"
-          multiline
-          bind={editor.bind}
+          owner={() => p.doc.id}
+          language="markdown"
+          lineNumbers={false}
+          wrap
+          font={13}
+          line={19}
+          bind={() => {}}
+          bindNative={editor.bind}
           value={String(draft().content ?? "")}
-          change={editor.change}
-          selection={editor.select}
-          focus={() => editor.focused.set(true)}
-          blur={() => editor.focused.set(false)}
-          style={{ height: 148, fontFamily: "monospace" }}
+          onInput={editor.change}
+          onSelection={editor.select}
+          onFocus={() => editor.focused.set(true)}
+          onBlur={() => editor.focused.set(false)}
+          style={{ height: 148, backgroundColor: colors().bg }}
+          styles={{ content: { padding: 8 } }}
         />
         <Label wrap>插入本地图片（PNG/JPEG，最多128KiB，随文档离线保存）</Label>
         <Button

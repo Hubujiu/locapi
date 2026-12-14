@@ -1,9 +1,24 @@
-import { cleanup, keymap, reduceMotion, Scroll, View, windowSize } from "nsh";
+import { CodeField } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cleanup, keymap, Scroll, View, windowSize } from "nsh";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog } from "nsh/base";
-import { localImportModes } from "../../public/local-import-modes.js";
-import { Button, Field, Label, caption, colors, points, row } from "./controls";
+import { localImportModes } from "../../src/shared/local-import-modes.js";
+import {
+  Button,
+  DialogHeader,
+  Field,
+  Label,
+  caption,
+  colors,
+  dialogBackdrop,
+  dialogSurfaceStyle,
+  mountProjectDialog,
+  points,
+  row,
+} from "./controls";
+import { confirmDialogOpen } from "./ConfirmDialog";
 import { ImportSources, ImportChooser } from "./ImportSources";
-import { mountProjectDialog } from "./ProjectDialog";
 
 export function ManualImportForm(p: {
   mode: string;
@@ -13,12 +28,15 @@ export function ManualImportForm(p: {
   pick: () => Promise<void>;
   paste: string;
   edit: (input: string) => void;
+  url: string;
+  editUrl: (input: string) => void;
+  previewUrl: () => void;
   busy: boolean;
   previewing: boolean;
   error: string;
   preview: (format: string) => void;
   close: () => void;
-  submit: () => void;
+  submit: (dismiss: (complete: () => void) => void) => void;
 }) {
   const source = () => localImportModes.find((item) => item.value === p.mode)!;
   const directory = () => p.mode === "apipost-directory";
@@ -38,9 +56,11 @@ export function ManualImportForm(p: {
         (mayPreview() ? 41 : 0) +
         (p.error ? 32 : 0),
     );
+  const left = () => (size().width - width()) / 2;
+  const top = () => (size().height - height()) / 2;
   let focusSource: (() => void) | undefined;
   const close = () => {
-    if (!p.busy) p.close();
+    if (!p.busy && !confirmDialogOpen()) p.close();
   };
   mountProjectDialog();
   cleanup(
@@ -53,56 +73,37 @@ export function ManualImportForm(p: {
     <Dialog
       testID="manual-import-dialog"
       accessibilityLabel={caption("导入项目（手动）")}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnEscape={false}
       closeOnBackdropPress={!p.busy}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
       onOpen={() => setTimeout(() => focusSource?.(), 0)}
-      backdropStyle={{
-        backgroundColor:
-          colors().bg === "#ffffff"
-            ? "rgba(15,23,42,0.36)"
-            : "rgba(5,8,15,0.64)",
-        backdropFilter: "blur(3px)",
-      }}
+      backdropStyle={dialogBackdrop()}
       style={{
         position: "absolute",
-        left: (size().width - width()) / 2,
-        top: (size().height - height()) / 2,
+        left: left(),
+        top: top(),
         width: width(),
         height: height(),
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: 10,
-        overflow: "hidden",
-        backgroundColor: colors().surface,
-        boxShadow: colors().shadow,
       }}
     >
-      <View
-        testID="manual-import-header"
-        style={{
-          ...row,
-          height: 50,
-          paddingLeft: 20,
-          paddingRight: 12,
-          borderBottomWidth: 1,
-          borderColor: colors().line,
-          justifyContent: "space-between",
-        }}
+      <OriginSpringSurface
+        origin="center center"
+        fromScale={0.95}
+        offsetY={8}
+        style={{ flex: 1, minHeight: 0, ...dialogSurfaceStyle() }}
       >
-        <Label bold size={16}>
-          {caption("导入项目（手动）")}
-        </Label>
-        <Button
-          icon="close"
-          title={caption("关闭")}
-          disabled={p.busy}
-          onPress={close}
-        />
-      </View>
+      <DialogHeader
+        id="manual-import-header"
+        title={caption("导入项目（手动）")}
+        height={50}
+        paddingLeft={20}
+        paddingRight={12}
+        closeDisabled={p.busy}
+        onClose={close}
+      />
       <Scroll
         testID="manual-import-scroll"
         style={{
@@ -149,6 +150,41 @@ export function ManualImportForm(p: {
                     />
                   )}
                 </If>
+                <Button
+                  id="manual-preview-auto"
+                  outline
+                  label={caption("预览导入")}
+                  disabled={p.busy || p.previewing}
+                  onPress={() => p.preview("auto")}
+                />
+              </View>
+            )}
+          </If>
+          <If when={p.mode === "interfaces"}>
+            {() => (
+              <View style={{ gap: 5, marginTop: 10 }}>
+                <Label style={{ lineHeight: points(19) }}>
+                  {caption("或从 OpenAPI URL 导入")}
+                </Label>
+                <View style={{ ...row, gap: 8 }}>
+                  <Field
+                    id="manual-import-url"
+                    label={caption("OpenAPI URL")}
+                    placeholder="http://127.0.0.1:8080/openapi.json"
+                    value={p.url}
+                    change={p.editUrl}
+                    disabled={p.busy}
+                    style={{ flex: 1, minWidth: 0, height: 32 }}
+                  />
+                  <Button
+                    id="manual-preview-openapi-url"
+                    outline
+                    label={caption("从 URL 预览")}
+                    style={{ height: 32, paddingHorizontal: 12 }}
+                    disabled={p.busy || p.previewing || !p.url.trim()}
+                    onPress={p.previewUrl}
+                  />
+                </View>
               </View>
             )}
           </If>
@@ -162,20 +198,18 @@ export function ManualImportForm(p: {
                       : "或粘贴 JSON、YAML 或 cURL",
                   )}
                 </Label>
-                <Field
+                <CodeField
                   id="manual-import-text"
                   label={pasteLabel()}
                   placeholder={pasteLabel()}
                   value={p.paste}
                   change={p.edit}
                   disabled={p.busy}
-                  multiline
                   style={{
                     height: 86,
                     padding: 9,
                     borderColor: colors().line,
                     backgroundColor: colors().bg,
-                    fontFamily: "monospace",
                   }}
                 />
                 <Label wrap size={12} color={colors().muted}>
@@ -234,9 +268,10 @@ export function ManualImportForm(p: {
           disabled={p.busy || p.previewing}
           label={caption("导入")}
           style={{ height: 35, paddingHorizontal: 13 }}
-          onPress={p.submit}
+          onPress={() => p.submit((complete) => complete())}
         />
       </View>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

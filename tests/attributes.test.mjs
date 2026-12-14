@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   validateAttributeDefinitions,
   validateAttributeValues,
-} from "../public/attribute-model.js";
-import { exportDocumentation } from "../public/document-export.js";
+} from "../src/shared/attribute-model.js";
+import { exportDocumentation } from "../src/shared/document-export.js";
 const fields = [
   { key: "owner", label: "负责人", type: "string" },
   { key: "count", label: "数量", type: "number" },

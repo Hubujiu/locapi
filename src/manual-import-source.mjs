@@ -1,6 +1,8 @@
 import { isPostmanEnvironmentDocument } from "./postman-environment-import.mjs";
 import { isDeepStrictEqual, types } from "node:util";
 import { manualImportDigest, manualImportID } from "./manual-import-token.mjs";
+import { manualImportFormats } from "./manual-import-input.mjs";
+import { validateResourceDocument } from "./api-resource-lifecycle.mjs";
 import {
   referenceChildMode,
   referenceModeIsAllowed,
@@ -8,7 +10,17 @@ import {
 import {
   socketIOCombinations,
   socketIOReferenceModelId,
-} from "../public/socketio-example-schema.js";
+} from "./shared/socketio-example-schema.js";
+import {
+  EXTRA_IMPORT_FORMATS,
+  detectExtraImportFormat,
+} from "./extra-format-import.mjs";
+import {
+  openAPIServerCandidates,
+  normalizeOpenAPIServerImportOptions,
+  normalizeSwaggerPathOptions,
+  openAPIServerStableId,
+} from "./openapi-server.mjs";
 
 const fail = (reason) => {
   throw Error("手动导入来源无效: " + reason);
@@ -834,6 +846,18 @@ export function buildManualImportSourceGraph(input, context) {
       values.some((value) => value?.functions?.length)
     )
       for (const environment of environments) depend(node, environment);
+    for (const value of values) {
+      if (value?.serviceId) {
+        for (const environment of environments) {
+          const envObj = at(project, environment.paths[0]);
+          if (
+            envObj?.serverUrls &&
+            Object.hasOwn(envObj.serverUrls, value.serviceId)
+          )
+            depend(node, environment);
+        }
+      }
+    }
   }
   for (const node of nodes) {
     node.dependencies.sort();
@@ -913,12 +937,11 @@ function requestSchemaPositions(value, path, emit) {
   for (const [index] of (value.examples || []).entries())
     emit([...path, "examples", index, "schema"], "schema");
   emit([...path, "openapiOperation"], "operation");
-  emit([...path, "nativeMock", "fallback", "schema"], "schema");
-  for (const [index] of (value.nativeMock?.rules || []).entries())
-    emit(
-      [...path, "nativeMock", "rules", index, "response", "schema"],
-      "schema",
-    );
+  for (const key of ["nativeMock", "mockConfig"]) {
+    emit([...path, key, "fallback", "schema"], "schema");
+    for (const [index] of (value[key]?.rules || []).entries())
+      emit([...path, key, "rules", index, "response", "schema"], "schema");
+  }
 }
 
 // Reverse-reference guard for the planner. Only current definitions are scanned:
@@ -1044,14 +1067,17 @@ export async function prepareManualImportSource(
   const checked = ordinaryCopy(input);
   exact(checked, ["format", "document", "options"]);
   if (
-    !["auto", "apipost", "apipost-directory", "openapi"].includes(
-      checked.format,
-    ) ||
+    !manualImportFormats.includes(checked.format) ||
     !Object.hasOwn(checked, "document")
   )
     fail("format/document");
   const options = checked.options ?? {};
-  exact(options, ["modelNameMode", "postmanVariableMode"]);
+  exact(options, [
+    "modelNameMode",
+    "postmanVariableMode",
+    "openAPIServers",
+    "swaggerPath",
+  ]);
   if (
     options.modelNameMode !== undefined &&
     !["namespaced", "preserve"].includes(options.modelNameMode)
@@ -1062,32 +1088,69 @@ export async function prepareManualImportSource(
     !["environment", "collection"].includes(options.postmanVariableMode)
   )
     fail("postmanVariableMode");
+  const openAPIServers =
+    options.openAPIServers !== undefined
+      ? normalizeOpenAPIServerImportOptions(options.openAPIServers)
+      : undefined;
+  const swaggerPath = normalizeSwaggerPathOptions(options.swaggerPath);
+  if (swaggerPath && checked.format !== "openapi") fail("swaggerPath");
   manualImportID(context, "source-context-validation");
   let document = checked.document;
+  if (checked.format === "markdown" || checked.format === "curl") {
+    if (preserveNative || Object.keys(options).length) fail("文本导入选项");
+    if (checked.format === "markdown") {
+      exact(document, ["title", "content"]);
+      const markdown = { ...document, id: "markdown", folder: "" };
+      validateResourceDocument(markdown);
+      return buildManualImportSourceGraph({ documents: [markdown] }, context);
+    }
+    if (typeof document !== "string") fail("cURL 命令");
+    const { importCurl } = await import("./core.mjs");
+    return buildManualImportSourceGraph(
+      { requests: [importCurl(document.trim())] },
+      context,
+    );
+  }
   if (typeof document === "string") {
     const { parseImportDocumentText } = await import(
       "./import-document-parser.mjs"
     );
     document = ordinaryCopy(parseImportDocumentText(document));
   }
-  if (!object(document)) fail("文档须为JSON/YAML对象");
-  const postmanEnvironment = isPostmanEnvironmentDocument(document);
-  const directory = document.format === "apipost-offline-directory-v1";
-  const openapi = Boolean(document.openapi || document.swagger);
+  const extraDetected = detectExtraImportFormat(document);
+  if (!object(document) && !extraDetected) fail("文档须为JSON/YAML对象");
+  const postmanEnvironment =
+    object(document) && isPostmanEnvironmentDocument(document);
+  const postmanCollection =
+    object(document) &&
+    !document.openapi &&
+    !document.swagger &&
+    object(document.info) &&
+    Array.isArray(document.item);
+  const directory =
+    object(document) && document.format === "apipost-offline-directory-v1";
+  const openapi =
+    object(document) && Boolean(document.openapi || document.swagger);
   const apipost =
+    object(document) &&
     !openapi &&
     !directory &&
     (Array.isArray(document.apis) ||
       (document.status === "success" && Array.isArray(document.data?.apis)));
+  const isDeclaredExtra = EXTRA_IMPORT_FORMATS.includes(checked.format);
   if (
     (checked.format === "apipost-directory" && !directory) ||
     (checked.format === "openapi" && !openapi) ||
-    (checked.format === "apipost" && !apipost)
+    (checked.format === "apipost" && !apipost) ||
+    (checked.format === "postman" &&
+      !postmanEnvironment &&
+      !postmanCollection) ||
+    (isDeclaredExtra && extraDetected !== checked.format)
   )
     fail("声明格式与文档不一致");
   const payload =
     apipost && document.status === "success" ? document.data : document;
-  if (populated(payload.automated_testings))
+  if (object(payload) && populated(payload.automated_testings))
     fail("不支持非空automated_testings");
   const modern =
     apipost &&
@@ -1097,7 +1160,8 @@ export async function prepareManualImportSource(
       ));
   // Modern unknown test_cases remains the converter's fail-closed decision. Do
   // not reinterpret it as samples. Other converters would ignore the field.
-  if (!modern && populated(payload.test_cases)) fail("未知非空test_cases");
+  if (object(payload) && !modern && populated(payload.test_cases))
+    fail("未知非空test_cases");
   if (apipost) {
     if (document !== payload) exact(document, ["status", "message", "data"]);
     exact(
@@ -1122,11 +1186,30 @@ export async function prepareManualImportSource(
     !openapi &&
     !apipost &&
     !postmanEnvironment &&
-    !(document.info && Array.isArray(document.item)) &&
-    !Array.isArray(document.requests)
+    !extraDetected &&
+    !postmanCollection &&
+    !(object(document) && Array.isArray(document.requests))
   )
     fail("无法识别文档格式");
-  if (Array.isArray(document.requests)) exact(document, ["requests"]);
+  if (object(document) && Array.isArray(document.requests))
+    exact(document, ["requests"]);
+  const serverCandidates = openapi
+    ? openAPIServerCandidates(document, swaggerPath)
+    : [];
+  let openAPIServiceUrls;
+  if (openapi && openAPIServers?.mode === "services") {
+    openAPIServiceUrls = {};
+    for (const idx of openAPIServers.selectedIndices) {
+      const candidate = serverCandidates[idx];
+      if (!candidate || !candidate.bindable)
+        fail("所选 OpenAPI 服务地址无效或不可绑定");
+      const srvId = openAPIServerStableId(
+        "srv",
+        `${candidate.url}\0${candidate.name}`,
+      );
+      openAPIServiceUrls[srvId] = candidate.url;
+    }
+  }
   const { importIntoProject } = await import("./core.mjs");
   const source = {
     requests: [],
@@ -1142,11 +1225,11 @@ export async function prepareManualImportSource(
   };
   if (preserveNative && !directory && !modern)
     fail("原生追加仅支持现代JSON和目录");
-  importIntoProject(
-    source,
-    document,
-    preserveNative ? { ...options, inheritanceMode: "preserve" } : options,
-  );
+  importIntoProject(source, document, {
+    ...options,
+    ...(isDeclaredExtra ? { format: checked.format } : {}),
+    ...(preserveNative ? { inheritanceMode: "preserve" } : {}),
+  });
   if (preserveNative) {
     for (const request of source.requests) {
       const binding = source.settings.nativeInheritance.bindings.find(
@@ -1159,5 +1242,8 @@ export async function prepareManualImportSource(
   }
   const graph = buildManualImportSourceGraph(source, context);
   if (postmanEnvironment) graph.postmanEnvironment = true;
+  if (serverCandidates.length) graph.serverCandidates = serverCandidates;
+  if (openAPIServiceUrls && Object.keys(openAPIServiceUrls).length)
+    graph.openAPIServiceUrls = openAPIServiceUrls;
   return graph;
 }

@@ -5,7 +5,7 @@ import {
   createManualResponseView,
   readAfterSendResponse,
   saveAfterSendResponse,
-} from "../public/after-send-settings.js";
+} from "../src/shared/after-send-settings.js";
 
 test("post-send response preference is local, opt-in, independent and resettable", () => {
   const saved = new Map([["theme", "dark"]]);

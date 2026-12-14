@@ -327,3 +327,16 @@ test("chunk-only storage failures are fixed short errors, without changing legac
     privateError,
   );
 });
+
+test("the stored result ceiling admits exactly 32 MiB of serialized UTF-8", () => {
+  const record = { id: "record", value: "" };
+  const available =
+    32 * 1024 * 1024 - Buffer.byteLength(JSON.stringify(record));
+  record.value =
+    "中".repeat(Math.floor(available / 3)) + "x".repeat(available % 3);
+  const chunk = read(record, { maxBytes: 1 });
+  assert.equal(chunk.totalBytes, 32 * 1024 * 1024);
+  assert.equal(chunk.data, Buffer.from("{").toString("base64"));
+  record.value += "x";
+  assert.throws(() => read(record, { maxBytes: 1 }), /分块读取上限/);
+});

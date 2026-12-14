@@ -17,9 +17,11 @@ test("offline Markdown embeds bounded PNG images without enabling remote or acti
     assert.doesNotMatch(renderMarkdown(`![no](${uri})`), /<img/);
 });
 
-import { inlineImageURI, validInlineImage } from "../public/inline-image.js";
-import { exportDocumentation } from "../public/document-export.js";
-import { renderMarkdown as bundled } from "../public/vendor/markdown-renderer.js";
+import {
+  inlineImageURI,
+  validInlineImage,
+} from "../src/shared/inline-image.js";
+import { exportDocumentation } from "../src/shared/document-export.js";
 test("inline images enforce byte and pixel ceilings and offline export enables data images only", () => {
   const bytes = Uint8Array.from(Buffer.from(png, "base64"));
   assert.equal(
@@ -40,7 +42,6 @@ test("inline images enforce byte and pixel ceilings and offline export enables d
     false,
   );
   const md = `![pixel](data:image/png;base64,${png})`;
-  assert.equal(renderMarkdown(md), bundled(md));
   const html = exportDocumentation(
     {
       name: "images",

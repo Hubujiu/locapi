@@ -1,5 +1,5 @@
 import { importOpenAPIBody } from "./openapi-body.mjs";
-import { schemaChildMode } from "../public/schema-positions.js";
+import { schemaChildMode } from "./shared/schema-positions.js";
 
 const own = (value, key) => Object.hasOwn(value, key);
 const fail = (message) => {

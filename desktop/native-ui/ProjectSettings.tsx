@@ -1,139 +1,121 @@
-import {
-  type Signal,
-  Scroll,
-  View,
-  signal,
-  windowSize,
-  reduceMotion,
-} from "nsh";
-import {
-  Button,
-  Choice,
-  Glyph,
-  Label,
-  Field,
-  caption,
-  colors,
-  points,
-  row,
-} from "./controls";
+import { cornerRadius } from "./theme";
+import { RadioOptionGroup, RadioOption } from "./primitives";
+import { projectDefaults } from "./MockWorkspace";
+import { ScopedExport } from "./ScopedExport";
+
+import { type Signal, effect, untracked, Scroll, View, signal, windowSize } from "nsh";
+import { Button, Choice, Glyph, Label, caption, colors, points, row } from "./controls";
 import { ProjectBasics } from "./ProjectBasics";
 import {
   ProjectResources,
   resourceDefinitions,
   type ResourceKey,
+  type StatusCodeDraft,
 } from "./ProjectResources";
 import { InterfaceStatuses } from "./InterfaceStatuses";
 import { ProjectEnvironment } from "./ProjectEnvironment";
 import { ProjectParameters } from "./ProjectParameters";
 import { ProjectMCP } from "./ProjectMCP";
 import { ProjectImport } from "./ProjectImport";
-import { DatabaseConnection, DatabaseManager } from "./Database";
-import { Toggle, SettingRow } from "./SettingRow";
+import { DatabaseConnection } from "./Database";
+import { DatabaseManager } from "./DatabaseManager";
+import { Toggle } from "./SettingRow";
+import { reduceAppMotion, SpringStage, SPRING_SNAPPY } from "./Motion";
 import type { Workspace } from "./workspace";
 
 const groups = [
-  { id: "basic", name: "基本设置", icon: "⚙", links: [] },
+  { id: "basic", name: "基本设置", icon: "project-basic", links: [] },
   {
     id: "mock-group",
-    name: "Mock 服务",
-    icon: "helper-mock",
+    name: "Mock服务",
+    icon: "project-mock",
     links: [
-      ["mock", "Mock 设置"],
-      ["mockFieldRules", "智能 Mock 匹配"],
+      ["mock", "Mock设置"],
+      ["mockFieldRules", "智能Mock匹配"],
     ],
   },
   {
     id: "resources",
     name: "公共资源维护",
-    icon: "dictionary",
+    icon: "project-resources",
     links: [
       ["functions", "自定义函数"],
       ["statusCodes", "状态码字典"],
       ["attributes", "接口属性"],
       ["statuses", "接口状态"],
-      ["parameterDescriptions", "参数说明库"],
     ],
   },
   {
     id: "transfer",
-    name: "导入 / 导出",
-    icon: "import-file",
+    name: "导入/导出",
+    icon: "transfer",
     links: [
       ["import", "导入项目（手动）"],
       ["export", "导出项目"],
     ],
   },
-  { id: "mcp", name: "MCP 连接", icon: "⇄", links: [] },
+  { id: "mcp", name: "MCP 连接", icon: "mcp", links: [] },
   {
     id: "more",
     name: "更多配置",
-    icon: "more",
+    icon: "more-settings",
     links: [
+      ["parameterDescriptions", "参数说明库"],
       ["env", "环境与服务"],
       ["parameters", "全局请求参数"],
       ["database", "数据库连接"],
     ],
   },
 ];
-const links = groups.flatMap((g) =>
-  g.links.length ? g.links : [[g.id, g.name]],
-);
+const links = groups.flatMap((g) => (g.links.length ? g.links : [[g.id, g.name]]));
 export function ProjectSettings(p: {
   w: Workspace;
+  sidebarWidth: number;
   archive: () => Promise<void>;
-  exportProject: (anchor?: any) => void;
+  exportReview: Signal<null | (() => import("nsh").JSX.Element)>;
+  exportReady: () => boolean;
   section: Signal<string>;
   prepareImport: () => Promise<boolean>;
 }) {
   const w = p.w,
     section = p.section,
-    collapsed = signal<string[]>([]);
-  const compact = () =>
-    (windowSize().width < 675 && section() !== "import") ||
-    w.preferences()["compact-ui"] === "true";
-  const sidebar = () =>
-    windowSize().width >= 901
-      ? 280
-      : windowSize().width <= 650
-        ? Math.min(155, windowSize().width * 0.42)
-        : 210;
-  const smallPadding = () => (windowSize().width < 610 ? 14 : 24);
+    collapsed = signal<string[]>(["more"]);
+  effect(() => {
+    const group = groups.find((g) => g.links.some(([id]) => id === section()));
+    if (group) {
+      const hidden = untracked(() => collapsed());
+      if (hidden.includes(group.id)) collapsed.set(hidden.filter((id) => id !== group.id));
+    }
+  });
+  const statusDraft = signal<StatusCodeDraft | null>(null);
+  const layoutWidth = signal(0);
+  const compact = () => layoutWidth() - p.sidebarWidth < points(510);
+  const smallPadding = () => (layoutWidth() < 550 ? 14 : 24);
+  const narrowSidebar = () => p.sidebarWidth < points(180);
   const navStyle = () => ({
     justifyContent: "flex-start" as const,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
+    paddingVertical: narrowSidebar() ? 5 : undefined,
     gap: 8,
-    minHeight: 32,
-    height: 32,
-    borderRadius: 6,
+    borderRadius: cornerRadius,
+    minHeight: 30,
+    height: narrowSidebar() ? ("auto" as const) : 30,
   });
-  let exportTrigger: any;
   function go(id: string) {
-    if (id === "export") {
-      p.exportProject(exportTrigger);
-      return;
-    }
     section.set(id);
   }
-  let saveParameters: (() => Promise<void>) | undefined,
-    checkSeed: (() => void) | undefined;
+  let saveParameters: (() => Promise<void>) | undefined;
   function saveSection() {
     if (section() === "parameters" && saveParameters) return saveParameters();
-    if (section() === "mockFieldRules") checkSeed?.();
+
     return w.save();
   }
-  const title = () =>
-    section() === "mock"
-      ? "Mock 服务"
-      : links.find(([key]) => key === section())?.[1] || "";
+  const title = () => links.find(([key]) => key === section())?.[1] || "";
   const general = () =>
-    !["basic", "statuses", "database", "database-manager"].includes(section());
-  const core = () => w.project()?.settings || {};
-  function update(key: string, value: any) {
-    w.updateProject({ settings: { ...core(), [key]: value } });
-  }
+    ["mock", "import", "export", "mcp", "parameters", "env"].includes(section());
   return (
     <View
+      onLayout={(event) => layoutWidth.set(event.bounds.size.width)}
       style={{
         flex: 1,
         minHeight: 0,
@@ -146,7 +128,8 @@ export function ProjectSettings(p: {
           <View
             testID="project-settings-sidebar"
             style={{
-              width: sidebar(),
+              width: p.sidebarWidth,
+              flexShrink: 0,
               backgroundColor: colors().panel,
               borderRightWidth: 1,
               borderColor: colors().line,
@@ -160,28 +143,31 @@ export function ProjectSettings(p: {
                 paddingVertical: windowSize().width <= 650 ? 16 : 20,
               }}
             >
-              <View style={{ gap: 3 }}>
+              <View style={{ gap: 4 }}>
                 <Each of={groups} key={(g) => g.id}>
                   {(g) => (
-                    <View>
+                    <View
+                      style={{
+                        gap: 4,
+                        marginBottom: g().links.length && !collapsed().includes(g().id) ? 4 : 0,
+                      }}
+                    >
                       <Button
                         id={"settings-nav-" + g().id}
-                        bind={(v) => {
-                          if (g().id === "export") exportTrigger = v;
-                        }}
                         title={caption(g().name)}
-                        selected={!g().links.length && section() === g().id}
+                        selected={
+                          !g().links.length
+                            ? section() === g().id
+                            : g().links.some((l) => l[0] === section())
+                        }
+                        color={colors().secondary}
                         icon={g().icon}
+                        size={14}
                         style={{
                           ...navStyle(),
-                          ...(windowSize().width <= 650
-                            ? { height: "auto", paddingVertical: 5 }
-                            : {}),
-                          backgroundColor:
-                            section() === g().id
-                              ? colors().hover
-                              : "transparent",
+                          backgroundColor: section() === g().id ? colors().soft : "transparent",
                         }}
+                        hoverStyle={{ backgroundColor: colors().hover }}
                         onPress={() =>
                           g().links.length
                             ? collapsed.set(
@@ -193,13 +179,9 @@ export function ProjectSettings(p: {
                         }
                       >
                         <Label
-                          color={
-                            section() === g().id
-                              ? colors().blue
-                              : colors().secondary
-                          }
-                          bold={section() === g().id}
-                          wrap={windowSize().width <= 650}
+                          color={colors().secondary}
+                          size={14}
+                          wrap={narrowSidebar()}
                           style={{ flex: 1, minWidth: 0 }}
                         >
                           {caption(g().name)}
@@ -208,38 +190,45 @@ export function ProjectSettings(p: {
                           {() => (
                             <View
                               style={{
-                                rotate: collapsed().includes(g().id)
-                                  ? "0deg"
-                                  : "180deg",
+                                rotate: collapsed().includes(g().id) ? "0deg" : "180deg",
                                 transitionProperty: "transform",
-                                transitionDuration: reduceMotion() ? 0 : 140,
+                                transitionDuration: reduceAppMotion() ? 0 : 140,
                               }}
                             >
-                              <Glyph name="chevron-down" size={16} />
+                              <Glyph name="chevron-down" size={12} />
                             </View>
                           )}
                         </If>
                       </Button>
-                      <If
-                        when={g().links.length && !collapsed().includes(g().id)}
-                      >
+                      <If when={g().links.length && !collapsed().includes(g().id)}>
                         {() => (
                           <Each of={g().links} key={(l) => l[0]}>
                             {(link) => (
                               <Button
                                 id={"settings-nav-" + link()[0]}
-                                label={caption(link()[1])}
+                                title={caption(link()[1])}
+                                color={colors().secondary}
                                 selected={section() === link()[0]}
                                 style={{
                                   ...navStyle(),
-                                  paddingLeft: 36,
+                                  marginLeft: 4,
+                                  marginTop: link()[0] === g().links[0][0] ? 4 : 0,
+                                  paddingLeft: narrowSidebar() ? 24 : 36,
                                   backgroundColor:
-                                    section() === link()[0]
-                                      ? colors().hover
-                                      : "transparent",
+                                    section() === link()[0] ? colors().soft : "transparent",
                                 }}
+                                hoverStyle={{ backgroundColor: colors().hover }}
                                 onPress={() => go(link()[0])}
-                              />
+                              >
+                                <Label
+                                  size={14}
+                                  wrap={narrowSidebar()}
+                                  color={colors().secondary}
+                                  style={{ flex: 1, minWidth: 0 }}
+                                >
+                                  {caption(link()[1])}
+                                </Label>
+                              </Button>
                             )}
                           </Each>
                         )}
@@ -258,9 +247,9 @@ export function ProjectSettings(p: {
               ...row,
               paddingHorizontal: smallPadding(),
               height: 42,
+              backgroundColor: colors().panel,
               borderBottomWidth: 1,
               borderColor: colors().line,
-              backgroundColor: colors().panel,
             }}
           >
             <Choice
@@ -277,202 +266,195 @@ export function ProjectSettings(p: {
           </View>
         )}
       </If>
-      <Each of={[section()]} key={(v) => v}>
-        {() => (
-          <Scroll
-            style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: 0,
-              backgroundColor: colors().bg,
-              paddingHorizontal: section() === "import" ? 25 : smallPadding(),
-              paddingVertical:
-                section() === "import" ? 25 : section() === "basic" ? 26 : 22,
-            }}
-          >
-            <If when={section() === "basic"}>
-              {() => <ProjectBasics w={w} archive={p.archive} />}
-            </If>
-            <If when={general()}>
-              {() => (
-                <View
-                  style={{
-                    ...row,
-                    flexWrap: "wrap",
-                    gap: 8,
-                    justifyContent: "space-between",
-                    marginBottom: section() === "import" ? 7 : 18,
-                  }}
-                >
-                  <View style={{ gap: 4 }}>
-                    <Label
-                      id="project-section-heading"
-                      size={section() === "import" ? 23 : 20}
-                      style={
-                        section() === "import"
-                          ? { lineHeight: points(34) }
-                          : undefined
-                      }
-                      bold
-                    >
+      <SpringStage stageKey={() => section()} distance={10} scale={0.992} spring={SPRING_SNAPPY}>
+        <Each of={[section()]} key={(v) => v}>
+          {() => (
+            <Scroll
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 0,
+                paddingLeft: smallPadding(),
+                paddingRight: compact() ? smallPadding() : 32,
+                paddingVertical: 24,
+              }}
+            >
+              <If when={section() === "basic"}>
+                {() => <ProjectBasics w={w} archive={p.archive} />}
+              </If>
+              <If when={general()}>
+                {() => (
+                  <View
+                    style={{
+                      ...row,
+                      flexWrap: "wrap",
+                      gap: 8,
+                      justifyContent: "space-between",
+                      minHeight: 32,
+                      marginBottom: section() === "mcp" ? 6 : 16,
+                    }}
+                  >
+                    <Label id="project-section-heading" size={18} bold>
                       {caption(title())}
                     </Label>
-                    <If when={!["mcp", "import"].includes(section())}>
+                    <If when={["mock", "parameters", "env"].includes(section())}>
                       {() => (
-                        <Label size={12} color={colors().muted}>
-                          {caption("项目配置") + " · " + w.project()?.name}
-                        </Label>
+                        <Button
+                          id="save-project-settings"
+                          label={caption(section() === "mock" ? "保存" : "保存配置")}
+                          title={caption("保存配置")}
+                          primary
+                          style={{ minWidth: 66, height: 32 }}
+                          disabled={
+                            w.saving() || w.lifecycle() || (section() === "mock" && !w.dirty())
+                          }
+                          onPress={() => w.act(saveSection)}
+                        />
                       )}
                     </If>
                   </View>
-                  <If when={!["mcp", "import"].includes(section())}>
-                    {() => (
-                      <View style={{ ...row, gap: 6 }}>
-                        <Button
-                          label={caption("归档项目")}
-                          outline
-                          color={colors().red}
-                          onPress={() => w.act(p.archive)}
-                        />
-                        <Button
-                          label={caption("保存配置")}
-                          primary
-                          disabled={w.saving() || w.lifecycle()}
-                          onPress={() => w.act(saveSection)}
-                        />
-                      </View>
+                )}
+              </If>
+              <If when={section() === "export"}>
+                {() => (
+                  <Each
+                    of={[w.project()!]}
+                    key={(v) =>
+                      JSON.stringify([v.id, v.configRevision, v.revision, v._diskFingerprint])
+                    }
+                  >
+                    {(owner) => (
+                      <ScopedExport
+                        reviewHost={p.exportReview}
+                        w={w}
+                        owner={owner()}
+                        ready={p.exportReady}
+                        close={() => go("basic")}
+                      />
                     )}
-                  </If>
-                </View>
-              )}
-            </If>
-            <If when={section() === "mock"}>
-              {() => (
-                <View
-                  style={{
-                    gap: 12,
-                    padding: 14,
-                    borderWidth: 1,
-                    borderColor: colors().line,
-                    borderRadius: 7,
-                  }}
-                >
-                  <SettingRow label="启用本项目本地 Mock">
-                    <Toggle
-                      label="启用本项目本地 Mock"
-                      checked={core().mockEnabled !== false}
-                      change={(v) => update("mockEnabled", v)}
-                    />
-                  </SettingRow>
-                  <Label wrap color={colors().muted}>
-                    在接口的 Mock
-                    页维护响应示例与条件响应期望。规则从上到下匹配，一条规则内所有条件必须满足。
-                  </Label>
-                </View>
-              )}
-            </If>
-            <If when={section() === "mockFieldRules"}>
-              {() => (
-                <MockGeneration
-                  w={w}
-                  bindValidate={(fn) => {
-                    checkSeed = fn;
-                  }}
-                />
-              )}
-            </If>
-            <If when={Object.hasOwn(resourceDefinitions, section())}>
-              {() => (
-                <ProjectResources w={w} section={section() as ResourceKey} />
-              )}
-            </If>
-            <If when={section() === "statuses"}>
-              {() => <InterfaceStatuses w={w} />}
-            </If>
-            <If when={section() === "env"}>
-              {() => <ProjectEnvironment w={w} />}
-            </If>
-            <If when={section() === "parameters"}>
-              {() => (
-                <ProjectParameters
-                  w={w}
-                  bindSave={(fn) => {
-                    saveParameters = fn;
-                  }}
-                />
-              )}
-            </If>
-            <If when={section() === "mcp"}>{() => <ProjectMCP w={w} />}</If>
-            <If when={section() === "import"}>
-              {() => <ProjectImport w={w} prepare={p.prepareImport} />}
-            </If>
-            <If when={section() === "database"}>
-              {() => (
-                <DatabaseConnection
-                  w={w}
-                  manage={() => go("database-manager")}
-                />
-              )}
-            </If>
-            <If when={section() === "database-manager"}>
-              {() => (
-                <DatabaseManager
-                  w={w}
-                  back={() => go("basic")}
-                  configure={() => go("database")}
-                />
-              )}
-            </If>
-          </Scroll>
-        )}
-      </Each>
+                  </Each>
+                )}
+              </If>
+              <If when={section() === "mock"}>{() => <MockPolicy w={w} />}</If>
+              <If when={Object.hasOwn(resourceDefinitions, section())}>
+                {() => (
+                  <ProjectResources
+                    w={w}
+                    statusDraft={section() === "statusCodes" ? statusDraft : undefined}
+                    section={section() as ResourceKey}
+                  />
+                )}
+              </If>
+              <If when={section() === "statuses"}>{() => <InterfaceStatuses w={w} />}</If>
+              <If when={section() === "env"}>{() => <ProjectEnvironment w={w} />}</If>
+              <If when={section() === "parameters"}>
+                {() => (
+                  <ProjectParameters
+                    w={w}
+                    bindSave={(fn) => {
+                      saveParameters = fn;
+                    }}
+                  />
+                )}
+              </If>
+              <If when={section() === "mcp"}>{() => <ProjectMCP w={w} />}</If>
+              <If when={section() === "import"}>
+                {() => <ProjectImport w={w} prepare={p.prepareImport} />}
+              </If>
+              <If when={section() === "database"}>
+                {() => <DatabaseConnection w={w} manage={() => go("database-manager")} />}
+              </If>
+              <If when={section() === "database-manager"}>
+                {() => <DatabaseManager w={w} back={() => go("database")} />}
+              </If>
+            </Scroll>
+          )}
+        </Each>
+      </SpringStage>
     </View>
   );
 }
-function MockGeneration(p: {
-  w: Workspace;
-  bindValidate: (fn: () => void) => void;
-}) {
-  const w = p.w,
-    seed = signal(String(w.project()?.settings?.mockSeed ?? 0)),
-    problem = signal("");
-  p.bindValidate(() => {
-    if (problem()) throw Error(problem());
+function MockPolicy(p: { w: Workspace }) {
+  const w = p.w;
+  const settings = () => w.project()?.settings || {};
+  const policy = () => ({ ...projectDefaults, ...settings().mockWorkspace });
+  const update = (key: string, value: any) =>
+    w.updateProject({ settings: { ...settings(), [key]: value } });
+  const set = (key: string, value: any) => update("mockWorkspace", { ...policy(), [key]: value });
+  const line = () => ({
+    ...row,
+    flexWrap: "wrap" as const,
+    justifyContent: "space-between" as const,
+    gap: 12,
+    minHeight: 72,
+    paddingVertical: 18,
+    borderBottomWidth: 1,
+    borderColor: colors().line,
   });
   return (
-    <View style={{ gap: 5, marginBottom: 10 }}>
-      <SettingRow label="启用内置姓名、邮箱、电话、URL、整数 ID 与离线头像规则">
+    <View>
+      <View style={line()}>
+        <Label>Mock引擎库</Label>
+        <Choice
+          label="Mock 引擎"
+          bordered
+          value={policy().engine}
+          options={[{ value: "mockjs", label: "Mock.js" }]}
+          change={(v) => set("engine", v)}
+          style={{ width: 240, height: 32 }}
+        />
+      </View>
+      <View style={{ ...line(), minHeight: 85 }}>
+        <View style={{ gap: 8, flex: 1, minWidth: 140 }}>
+          <Label>Mock地址中显示接口ID</Label>
+          <Label wrap size={12} color={colors().muted}>
+            开启后，Mock地址包含接口ID，通过ID匹配响应期望。关闭时，则通过接口路径匹配响应期望。
+          </Label>
+        </View>
         <Toggle
-          label="启用内置规则"
-          checked={!!w.project()?.settings?.smartMockBuiltins}
-          change={(v) =>
-            w.updateProject({
-              settings: { ...w.project()?.settings, smartMockBuiltins: v },
-            })
-          }
+          label="Mock 地址中显示接口 ID"
+          checked={policy().includeId}
+          change={(v) => set("includeId", v)}
         />
-      </SettingRow>
-      <SettingRow label="固定种子">
-        <Field
-          label="固定种子"
-          value={seed()}
-          change={(v) => {
-            seed.set(v);
-            if (!/^\d+$/.test(v) || Number(v) > 4294967295) {
-              problem.set("种子须为 0 至 4294967295 的整数");
-              return;
-            }
-            problem.set("");
-            w.updateProject({
-              settings: { ...w.project()?.settings, mockSeed: Number(v) },
-            });
-          }}
-          style={{ width: 125 }}
-        />
-      </SettingRow>
-      <If when={problem()}>
-        {() => <Label color={colors().red}>{problem()}</Label>}
-      </If>
+      </View>
+      <Each
+        of={[
+          {
+            key: "priority",
+            label: "默认Mock方式",
+            choices: [
+              ["schema", "数据结构优先"],
+              ["example", "响应示例值优先"],
+            ],
+          },
+          {
+            key: "status",
+            label: "状态码返回方式",
+            choices: [
+              ["fixed", "默认200"],
+              ["expected", "跟随期望状态码"],
+            ],
+          },
+        ]}
+      >
+        {(item) => (
+          <View style={line()}>
+            <Label>{item().label}</Label>
+            <RadioOptionGroup label={item().label} style={{ gap: 16, marginRight: 16 }}>
+              <Each of={item().choices}>
+                {(choice) => (
+                  <RadioOption
+                    style={{ paddingHorizontal: 0 }}
+                    label={choice()[1]}
+                    checked={policy()[item().key] === choice()[0]}
+                    onSelect={() => set(item().key, choice()[0])}
+                  />
+                )}
+              </Each>
+            </RadioOptionGroup>
+          </View>
+        )}
+      </Each>
     </View>
   );
 }

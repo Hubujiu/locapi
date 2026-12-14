@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runCaseBatch } from "../public/case-batch.js";
+import { runCaseBatch } from "../src/shared/case-batch.js";
 const items = () =>
   [1, 2, 3].map((i) => ({
     id: String(i),
@@ -65,7 +65,7 @@ test("invalid batches make no calls and transport errors stop without retry", as
 });
 
 test("batch order follows the visible root and nested group ordering", async () => {
-  const { caseRunOrder } = await import("../public/case-folders.js");
+  const { caseRunOrder } = await import("../src/shared/case-folders.js");
   const p = {
     requests: [{ id: "api" }],
     caseFolders: [
@@ -86,31 +86,8 @@ test("batch order follows the visible root and nested group ordering", async () 
   );
 });
 
-test("case result evidence is isolated across copied projects with identical case IDs", async () => {
-  const { createCaseResultStore } = await import(
-    "../public/case-result-store.js"
-  );
-  const store = createCaseResultStore();
-  store.set(
-    "source",
-    "same-case",
-    { outcome: "passed", body: "source evidence" },
-    { collapsed: true },
-  );
-  assert.equal(store.results("copy").size, 0);
-  assert.equal(store.collapsed("copy").size, 0);
-  store.set("copy", "same-case", { outcome: "failed", body: "copy evidence" });
-  assert.equal(
-    store.results("source").get("same-case").body,
-    "source evidence",
-  );
-  assert.equal(store.results("copy").get("same-case").body, "copy evidence");
-  assert(store.collapsed("source").has("same-case"));
-  assert.equal(store.collapsed("copy").has("same-case"), false);
-});
-
 test("batch input and displayed evidence have aggregate and UTF-8 limits without hiding outcomes", async () => {
-  const { caseEvidence } = await import("../public/case-batch.js");
+  const { caseEvidence } = await import("../src/shared/case-batch.js");
   let calls = 0;
   await assert.rejects(
     () =>
@@ -146,7 +123,7 @@ test("batch input and displayed evidence have aggregate and UTF-8 limits without
 });
 
 test("batch evidence budgets include JSON escaping for control characters", async () => {
-  const { caseEvidence } = await import("../public/case-batch.js");
+  const { caseEvidence } = await import("../src/shared/case-batch.js");
   const result = {
     outcome: "failed",
     body: "\0".repeat(70000),
@@ -164,19 +141,4 @@ test("batch evidence budgets include JSON escaping for control characters", asyn
   assert(
     new TextEncoder().encode(JSON.stringify(evidence)).byteLength <= 65536,
   );
-});
-
-test("starting a batch clears only selected evidence in its own project", async () => {
-  const { createCaseResultStore } = await import(
-    "../public/case-result-store.js"
-  );
-  const store = createCaseResultStore();
-  for (const project of ["a", "b"])
-    for (const id of ["selected", "other"])
-      store.set(project, id, { outcome: "passed" }, { collapsed: true });
-  store.clear("a", ["selected"]);
-  assert.equal(store.results("a").has("selected"), false);
-  assert.equal(store.collapsed("a").has("selected"), false);
-  assert.equal(store.results("a").has("other"), true);
-  assert.equal(store.results("b").has("selected"), true);
 });

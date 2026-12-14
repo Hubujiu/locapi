@@ -4,24 +4,30 @@ import { CaseWorkspace } from "./CaseWorkspace";
 import { DesignResponses } from "./DesignResponses";
 import { DesignParameters } from "./DesignParameters";
 import { DesignMetadata } from "./DesignMetadata";
-import { LoadWorkspace } from "./LoadWorkspace";
 import { MockWorkspace } from "./MockWorkspace";
-import { RequestOptions } from "./RequestOptions";
-import { RequestSchema } from "./RequestSchema";
 import type { Workspace } from "./workspace";
 
-export function RequestModes(p: { w: Workspace; createPlan: () => void }) {
+type Props = {
+  w: Workspace;
+  createPlan: () => void;
+  expanded?: boolean;
+  expand?: (expanded: boolean) => void;
+};
+
+export function RequestModes(p: Props) {
   const w = p.w;
   return (
     <Each
       of={[JSON.stringify([w.project()?.id, w.selected(), w.mode()])]}
       key={(owner) => owner}
     >
-      {() => <ModeCanvas w={w} createPlan={p.createPlan} />}
+      {() => (
+        <ModeCanvas w={w} createPlan={p.createPlan} expanded={p.expanded} expand={p.expand} />
+      )}
     </Each>
   );
 }
-function ModeCanvas(p: { w: Workspace; createPlan: () => void }) {
+function ModeCanvas(p: Props) {
   const w = p.w;
   let canvas: any,
     y = 0,
@@ -32,6 +38,7 @@ function ModeCanvas(p: { w: Workspace; createPlan: () => void }) {
   }
   if (w.mode() === "接口用例")
     return <CaseWorkspace w={w} createPlan={p.createPlan} />;
+  if (w.mode() === "Mock") return <MockWorkspace w={w} />;
   return (
     <Scroll
       ref={(v) => (canvas = v)}
@@ -50,16 +57,14 @@ function ModeCanvas(p: { w: Workspace; createPlan: () => void }) {
       <If when={w.mode() === "设计"}>
         {() => (
           <View style={{ gap: 24 }}>
-            <DesignMetadata w={w} scrollCanvas={scrollCanvas} />
-            <DesignParameters w={w} />
-            <DesignResponses w={w} />
-            <RequestSchema w={w} />
-            <RequestOptions w={w} />
+            <If when={!p.expanded}>
+              {() => <DesignMetadata w={w} scrollCanvas={scrollCanvas} />}
+            </If>
+            <DesignParameters w={w} expanded={p.expanded} expand={p.expand} />
+            <If when={!p.expanded}>{() => <DesignResponses w={w} />}</If>
           </View>
         )}
       </If>
-      <If when={w.mode() === "一键压测"}>{() => <LoadWorkspace w={w} />}</If>
-      <If when={w.mode() === "Mock"}>{() => <MockWorkspace w={w} />}</If>
     </Scroll>
   );
 }

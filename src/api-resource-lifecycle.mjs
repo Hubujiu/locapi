@@ -4,14 +4,14 @@ import {
   validateTrashedProtocol,
 } from "./protocol-trash.mjs";
 import { randomUUID } from "node:crypto";
-import { validateFolderParameters } from "../public/global-parameters.js";
-import { validateSharedAuthSettings } from "../public/shared-auth.js";
-import { validateSharedScriptSettings } from "../public/shared-scripts.js";
+import { validateFolderParameters } from "./shared/global-parameters.js";
+import { validateSharedAuthSettings } from "./shared/shared-auth.js";
+import { validateSharedScriptSettings } from "./shared/shared-scripts.js";
 import {
   activeFolderPaths,
   folderSettingMaps as folderSettingKeys,
   validateFolderDisplayName,
-} from "../public/folder-tree.js";
+} from "./shared/folder-tree.js";
 
 export { folderSettingKeys };
 const own = (value, key) => Object.hasOwn(value, key);
@@ -141,6 +141,8 @@ export function validateResourceDocument(document) {
     fail("文档ID占用保留命名空间");
   text(document.title, "文档标题", 500, true);
   text(document.content, "文档正文", 1024 * 1024, true);
+  if (Buffer.byteLength(document.content) > 1024 * 1024)
+    fail("文档正文超过1MiB");
   if (document.folder) validateResourceFolder(document.folder);
   else if (document.folder !== undefined && document.folder !== "")
     fail("文档目录");

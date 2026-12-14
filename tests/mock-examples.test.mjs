@@ -41,7 +41,7 @@ test("Mock example final responses reject informational status, malformed values
 
 test("example edits preserve metadata and validate all changes before replacing an example", async () => {
   const { editResponseExample, validateMockResponse } = await import(
-    "../public/response-example.js"
+    "../src/shared/response-example.js"
   );
   const previous = {
     id: "stable",
@@ -101,7 +101,7 @@ test("example edits preserve metadata and validate all changes before replacing 
 });
 test("shared literal header validation agrees with the HTTP engine for allowed values", async () => {
   const { validateMockResponse } = await import(
-    "../public/response-example.js"
+    "../src/shared/response-example.js"
   );
   const { validateHeaderName, validateHeaderValue } = await import("node:http");
   for (const [name, value] of [
@@ -261,7 +261,9 @@ test("explicit example selection bypasses conditional rules but ordinary Mock re
   );
 });
 test("Mock debug targets preserve unrelated query values and do not mutate source rows", async () => {
-  const { mockURL, mockDebugTarget } = await import("../public/mock-target.js");
+  const { mockURL, mockDebugTarget } = await import(
+    "../src/shared/mock-target.js"
+  );
   const request = {
     id: "r",
     examples: [{ status: 200 }],

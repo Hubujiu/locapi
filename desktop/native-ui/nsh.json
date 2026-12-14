@@ -1,19 +1,29 @@
 {
-  "name": "Local API",
+  "name": "Locapi",
   "id": "io.localapi.workbench",
   "version": "0.1.1",
   "build": 1,
   "icon": "icon.png",
   "singleInstance": true,
+  "theme": {
+    "cssVars": {
+      "theme": {
+        "font-sans": "Geist, 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif",
+        "font-mono": "'Geist Mono', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', monospace"
+      }
+    }
+  },
   "window": {
-    "title": "Local API · 本地接口工作台",
+    "title": "Locapi · 本地接口工作台",
+    "titleBar": { "style": "hidden", "height": 48 },
+    "backdrop": "popover",
     "defaultSize": {
       "width": 1440,
       "height": 960
     },
     "minSize": {
-      "width": 400,
-      "height": 420
+      "width": 800,
+      "height": 540
     }
   },
   "capabilities": {

@@ -1,13 +1,11 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, signal, windowSize } from "nsh";
-import { Popover } from "nsh/base";
-import { Button, Field, Glyph, Label, caption, colors, row } from "./controls";
+import { DropdownPopover, Button, Field, Glyph, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
+import { InlineSkeleton } from "./Skeleton";
 import type { Workspace } from "./workspace";
 
-export function ProjectBasics(p: {
-  w: Workspace;
-  archive: () => Promise<void>;
-}) {
+export function ProjectBasics(p: { w: Workspace; archive: () => Promise<void> }) {
   const w = p.w,
     owner = w.project()?.id;
   const path = signal(""),
@@ -18,7 +16,6 @@ export function ProjectBasics(p: {
   let nameButton: any,
     descButton: any,
     moreButton: any,
-    input: any,
     submit: (() => void) | undefined,
     live = true;
   cleanup(() => {
@@ -57,25 +54,25 @@ export function ProjectBasics(p: {
   const detailStyle = () => ({
     ...row,
     gap: windowSize().width < 610 ? 8 : 16,
-    minHeight: 74,
-    paddingVertical: 19,
+    minHeight: 73,
+    paddingVertical: 20,
     borderBottomWidth: 1,
     borderColor: colors().line,
   });
   return (
-    <View>
+    <View style={{ width: "100%" }}>
       <View
         style={{
           ...row,
-          height: 30,
-          marginBottom: 24,
+          height: 32,
+          marginBottom: 32,
           justifyContent: "space-between",
         }}
       >
-        <Label id="project-basic-heading" size={20} bold>
+        <Label id="project-basic-heading" size={18} bold>
           {caption("基本设置")}
         </Label>
-        <Popover
+        <DropdownPopover
           open={menu()}
           onOpenChange={(e) => menu.set(e.open)}
           placement="bottom"
@@ -84,12 +81,7 @@ export function ProjectBasics(p: {
           closeOnEscape
           closeOnPressOutside
           popupStyle={{
-            backgroundColor: colors().surface,
-            borderRadius: 6,
-            borderWidth: 1,
-            borderColor: colors().line,
-            boxShadow: colors().shadow,
-            padding: 3,
+            padding: 5,
           }}
           trigger={
             <Button
@@ -115,40 +107,29 @@ export function ProjectBasics(p: {
               });
             }}
           />
-        </Popover>
+        </DropdownPopover>
       </View>
-      <View
-        testID="project-identity"
-        style={{ ...row, gap: 12, minHeight: 48, marginBottom: 16 }}
-      >
+      <View testID="project-identity" style={{ ...row, gap: 12, minHeight: 48, marginBottom: 16 }}>
         <View
           style={{
             width: 48,
             height: 48,
             borderRadius: 8,
-            backgroundColor:
-              colors().bg === "#ffffff"
-                ? "rgba(59,91,219,0.10)"
-                : "rgba(99,128,255,0.16)",
             alignItems: "center",
             justifyContent: "center",
-            flexShrink: 0,
+            backgroundColor: colors().soft,
           }}
         >
-          <Glyph name="folder-badge" size={32} color={colors().blue} />
+          <Glyph name="folder" size={32} color={colors().muted} />
         </View>
-        <Label
-          size={17}
-          color={colors().secondary}
-          wrap
-          style={{ fontWeight: "600", minWidth: 0, flexShrink: 1 }}
-        >
+        <Label size={18} color={colors().text} wrap style={{ minWidth: 0, flexShrink: 1 }}>
           {w.project()?.name}
         </Label>
         <Button
           id="project-edit-name"
           title={caption("编辑项目名称")}
-          icon="protocol-markdown"
+          icon="edit"
+          size={16}
           style={{ width: 30, paddingHorizontal: 0 }}
           bind={(v) => {
             nameButton = v;
@@ -158,9 +139,7 @@ export function ProjectBasics(p: {
       </View>
       <View testID="project-description-row" style={detailStyle()}>
         <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-          <Label bold color={colors().secondary}>
-            {caption("项目描述")}
-          </Label>
+          <Label color={colors().secondary}>{caption("项目描述")}</Label>
           <If when={w.project()?.description}>
             {() => <Label wrap>{w.project()?.description}</Label>}
           </If>
@@ -170,7 +149,7 @@ export function ProjectBasics(p: {
           title={caption("编辑项目描述")}
           outline
           label={caption("编辑")}
-          style={{ height: 34, paddingHorizontal: 12 }}
+          style={{ height: 32, minWidth: 84, paddingHorizontal: 4 }}
           bind={(v) => {
             descButton = v;
           }}
@@ -179,17 +158,22 @@ export function ProjectBasics(p: {
       </View>
       <View style={detailStyle()}>
         <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-          <Label bold color={colors().secondary}>
-            {caption("存储位置")}
-          </Label>
-          <Label
-            id="project-storage-path"
-            wrap
-            color={colors().muted}
-            style={{ lineHeight: 20, minHeight: 22 }}
+          <Label color={colors().secondary}>{caption("存储位置")}</Label>
+          <If
+            when={locationError() || path()}
+            else={<InlineSkeleton id="project-storage-path" width={220} label="正在读取位置…" />}
           >
-            {locationError() || path() || caption("正在读取位置…")}
-          </Label>
+            {() => (
+              <Label
+                id="project-storage-path"
+                wrap
+                color={colors().muted}
+                style={{ lineHeight: 20, minHeight: 22 }}
+              >
+                {locationError() || path()}
+              </Label>
+            )}
+          </If>
           <If when={locationError()}>
             {() => (
               <Button
@@ -205,19 +189,16 @@ export function ProjectBasics(p: {
           label={caption("打开位置")}
           outline
           icon="folder"
-          style={{ height: 34, paddingHorizontal: 12 }}
+          style={{ height: 32, minWidth: 84 }}
           onPress={() => w.act(() => w.openLocation())}
         />
       </View>
       <If when={field()}>
         {() => (
           <ProjectDialog
+            settingsForm
             title={field() === "name" ? "项目名称" : "项目描述"}
-            height={field() === "name" ? 174 : 288}
-            focus={() => {
-              input?.focus();
-              if (field() === "name") input?.setSelection(0, value().length);
-            }}
+            height={field() === "name" ? 158 : 278}
             bindSubmit={(fn) => {
               submit = fn;
             }}
@@ -232,19 +213,18 @@ export function ProjectBasics(p: {
             <Field
               id="project-metadata-input"
               label={caption(field() === "name" ? "项目名称" : "项目描述")}
-              placeholder={caption(
-                field() === "name" ? "请输入项目名称" : "请输入项目描述",
-              )}
+              placeholder={caption(field() === "name" ? "请输入项目名称" : "请输入项目描述")}
               value={value()}
               change={value.set}
               multiline={field() === "description"}
-              bind={(v) => {
-                input = v;
-              }}
               submit={() => {
                 if (field() === "name") submit?.();
               }}
-              style={{ height: field() === "name" ? 36 : 154, padding: 8 }}
+              style={{
+                height: field() === "name" ? 34 : 154,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+              }}
             />
           </ProjectDialog>
         )}

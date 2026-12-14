@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mysqlPortInput } from "../public/mysql-port-input.js";
+import { mysqlPortInput } from "../src/shared/mysql-port-input.js";
 
 test("MySQL UI validates raw decimal spelling before number coercion", () => {
   for (const raw of [

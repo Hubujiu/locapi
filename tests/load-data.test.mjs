@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { parseLoadCSV } from "../public/load-data.js";
+import { parseLoadCSV } from "../src/shared/load-data.js";
 import { runLoad } from "../src/load-runner.mjs";
 
 test("CSV data supports BOM, quoted commas, doubled quotes and multiline strings", () => {
@@ -14,6 +14,11 @@ test("CSV data supports BOM, quoted commas, doubled quotes and multiline strings
   );
   assert.deepEqual(parseLoadCSV(""), []);
   assert.deepEqual(parseLoadCSV("id,note\n1,"), [{ id: "1", note: "" }]);
+  const longestName = "x".repeat(200);
+  assert.deepEqual(parseLoadCSV(longestName + "\n=1+1"), [
+    { [longestName]: "=1+1" },
+  ]);
+  assert.throws(() => parseLoadCSV(longestName + "x\n1"), /变量名/);
 });
 test("CSV rejects invalid shape, ambiguous syntax, dangerous keys and oversized input", () => {
   for (const text of [

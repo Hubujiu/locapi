@@ -1,5 +1,9 @@
 # Portable package integrity
 
+> Host note: the audited artifacts and the Electron copy referenced below belong
+> to the Electron era. Current NSH packages do not include Electron. The generic
+> link, checksum, and relocation rules still apply to the shipped package.
+
 ## Observed delivery defects
 
 Read-only inspection of the actual three portable artifacts from root run

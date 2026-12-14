@@ -1,39 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  addHTTPPreWait,
-  createHTTPPreWaitDrafts,
-  supportsHTTPPreWait,
-  validateHTTPPreWaits,
-} from "../public/http-pre-wait.js";
-import { httpPreActionsHTML } from "../public/http-pre-actions.js";
+import { addHTTPPreWait } from "../src/shared/http-pre-wait-model.js";
+import { createHTTPPreWaitDrafts } from "../src/shared/http-pre-wait-model.js";
+import { supportsHTTPPreWait } from "../src/shared/http-pre-wait-model.js";
 
 const fixture = () => ({ before: [] });
-test("ordinary draft addition is genuine, exact and bounded", () => {
+
+test("post wait edits and budget checks are independent from pre waits", () => {
   const r = fixture();
-  assert.equal(addHTTPPreWait(r), 0);
-  assert.deepEqual(r.before, [
-    { type: "wait", waitVersion: 1, milliseconds: 1000, enabled: true },
-  ]);
-  assert.throws(
-    () => validateHTTPPreWaits(r, [{ ...r.before[0], milliseconds: "1000" }]),
-    /整数/,
-  );
-  assert.throws(
-    () => validateHTTPPreWaits(r, [{ ...r.before[0], extra: "bad" }]),
-    /整数/,
-  );
-  r.before[0].milliseconds = 10000;
-  assert.throws(() => addHTTPPreWait(r), /累计/);
-  assert.equal(r.before.length, 1);
-  assert.match(
-    httpPreActionsHTML({ canWait: true }),
-    /data-pre-action="wait">等待/,
-  );
-  assert.doesNotMatch(
-    httpPreActionsHTML({ canWait: false }),
-    /data-pre-action="wait"/,
-  );
+  addHTTPPreWait(r);
+  const op = { type: "project-wait", enabled: true, milliseconds: 10 };
+  r.after = [op, { ...op }];
+  const drafts = createHTTPPreWaitDrafts();
+  assert.equal(drafts.edit(r, op, "10000"), false);
+  assert.equal(drafts.pending([r]), true);
+  assert.equal(op.milliseconds, 10);
+  assert.equal(drafts.edit(r, op, "9990"), true);
+  assert.equal(drafts.pending([r]), false);
+  assert.equal(r.before[0].milliseconds, 1000);
 });
 
 test("invalid lexical draft never overwrites canonical data, remains linked across reorder, and can clear", () => {
@@ -82,4 +66,15 @@ test("native/imported, GraphQL and SDK requests never acquire an ordinary wait",
     assert.throws(() => addHTTPPreWait(r), /不支持普通前置等待/);
     assert.deepEqual(r.before, []);
   }
+});
+
+test("ordinary draft addition is genuine, exact and bounded", () => {
+  const r = fixture();
+  assert.equal(addHTTPPreWait(r), 0);
+  assert.deepEqual(r.before, [
+    { type: "wait", waitVersion: 1, milliseconds: 1000, enabled: true },
+  ]);
+  r.before[0].milliseconds = 10000;
+  assert.throws(() => addHTTPPreWait(r), /累计/);
+  assert.equal(r.before.length, 1);
 });

@@ -5,11 +5,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { Server } from "socket.io";
 import { createApp } from "../src/server.mjs";
-import {
-  createSocketIOState,
-  selectSocketIO,
-  createSocketIOController,
-} from "../public/socketio-workbench.js";
+import { createSocketIOState } from "../src/shared/socketio-session-model.js";
+import { selectSocketIO } from "../src/shared/socketio-session-model.js";
+import { createSocketIOController } from "../src/shared/socketio-session-model.js";
 const wait = async (fn) => {
   for (let i = 0; i < 200; i++) {
     const result = await fn();

@@ -24,7 +24,7 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { applyMCPInput } from "./mcp-request-input.mjs";
 import { freezeServiceBinding, selectedEnvironment } from "./environments.mjs";
-import { snapshotInterfaceForPlan } from "../public/plan-snapshots.js";
+import { snapshotInterfaceForPlan } from "./shared/plan-snapshots.js";
 const own = (o, k) => Object.hasOwn(o, k);
 function plain(v, keys, label) {
   if (

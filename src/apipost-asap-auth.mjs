@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { asapAlgorithms } from "../public/asap-auth-model.js";
+import { asapAlgorithms } from "./shared/asap-auth-model.js";
 
 const names = ["alg", "iss", "aud", "kid", "privateKey", "sub", "claims"];
 function fail(field) {

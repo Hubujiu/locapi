@@ -6,7 +6,7 @@ import {
   attributeFields,
   attributeChooser,
   attributeHTML,
-} from "../public/attribute-view.js";
+} from "../src/shared/attribute-view.js";
 const project = () => ({
   requests: [],
   folders: [],
@@ -142,7 +142,7 @@ test("attribute import rejects unresolved, lossy and conflicting metadata atomic
 
 test("disabled attribute settings remain validated and help is safely escaped", async () => {
   const { validateAttributeDefinitions } = await import(
-    "../public/attribute-model.js"
+    "../src/shared/attribute-model.js"
   );
   for (const field of [
     { key: "a", label: "A", type: "string", enabled: 1 },
@@ -215,5 +215,33 @@ test("HTTP import and restart preserve attribute definitions and disabled values
   assert.deepEqual(
     original.requests[0].attributes,
     exported.requests[0].attributes,
+  );
+});
+
+test("attribute ties follow source order and an omitted sort uses the original position", () => {
+  const data = modernApipostFixture();
+  const first = { ...definition("late", 1), sort: 8 };
+  const automatic = definition("auto", 1);
+  delete automatic.sort;
+  data.global.attributes = [
+    first,
+    automatic,
+    definition("tied", 1),
+    { ...definition("early", 1), sort: 0 },
+  ];
+  data.apis[1].attribute_info = {};
+  const target = project();
+  importIntoProject(target, data);
+  assert.deepEqual(
+    target.settings.attributes.map(({ apipostSource }) => [
+      apipostSource.attributeId,
+      apipostSource.sort,
+    ]),
+    [
+      ["early", 0],
+      ["auto", 1],
+      ["tied", 1],
+      ["late", 8],
+    ],
   );
 });

@@ -3,7 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { exportExtendedApipostAuth } from "../src/apipost-auth-export.mjs";
 import { importExtendedApipostAuth } from "../src/apipost-auth-import.mjs";
-import { importJwtConfig, jwtAlgorithms } from "../public/jwt-auth-model.js";
+import {
+  importJwtConfig,
+  jwtAlgorithms,
+} from "../src/shared/jwt-auth-model.js";
 
 const fields = [
   "algorithm",

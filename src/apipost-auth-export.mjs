@@ -5,7 +5,7 @@ import { exportApipostDigest } from "./apipost-digest-auth.mjs";
 import { exportApipostAsap } from "./apipost-asap-auth.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { importExtendedApipostAuth } from "./apipost-auth-import.mjs";
-import { importJwtConfig } from "../public/jwt-auth-model.js";
+import { importJwtConfig } from "./shared/jwt-auth-model.js";
 
 const jwtFields = new Set([
   "type",

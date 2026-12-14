@@ -11,7 +11,7 @@ import {
 } from "./native-folder-lifecycle.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { nativeFolderScripts } from "./native-folder-scripts.mjs";
-import { moveFolderTree, setFolderDisplayName } from "../public/folder-tree.js";
+import { moveFolderTree, setFolderDisplayName } from "./shared/folder-tree.js";
 import {
   validateResourceJSON,
   deleteAPIResources,
@@ -20,12 +20,13 @@ import { importApipostAuth, importApipostRows } from "./apipost-import.mjs";
 import {
   directoryParameterTypes,
   validateGlobalParameters,
-} from "../public/global-parameters.js";
-import { validateSharedAuthSettings } from "../public/shared-auth.js";
+} from "./shared/global-parameters.js";
+import { validateSharedAuthSettings } from "./shared/shared-auth.js";
+import { mergeParameterLayers } from "./shared/parameter-inheritance.js";
 import {
   validateSharedScriptSettings,
   scriptStages,
-} from "../public/shared-scripts.js";
+} from "./shared/shared-scripts.js";
 
 const kinds = ["headers", "query", "cookies", "form"];
 const sourceKinds = {
@@ -748,18 +749,14 @@ export function resolveNativeInheritance(
   }
   result.auth = structuredClone(effectiveAuth);
   for (const kind of kinds) {
-    const key = (row) => (kind === "headers" ? row.key.toLowerCase() : row.key);
-    let merged = [];
-    for (const current of layers) {
-      const active = new Set(
-        (current[kind] || []).filter((row) => row.enabled !== false).map(key),
-      );
-      merged = [
-        ...merged.filter((row) => !active.has(key(row))),
-        ...(current[kind] || []),
-      ];
-    }
-    result[kind] = structuredClone(merged);
+    const merged = mergeParameterLayers(
+      kind,
+      layers.map((layer) => ({
+        rows: layer[kind] || [],
+        activeOverrides: true,
+      })),
+    );
+    result[kind] = structuredClone(merged.map(({ row }) => row));
   }
   delete result.nativeInheritance;
   result.inheritAuth =
@@ -777,6 +774,7 @@ export function resolveNativeInheritance(
         .filter(
           (folder) =>
             folder.layer.scripts?.enabled !== false &&
+            folder.layer.scripts?.[phase + "Enabled"] !== false &&
             folder.layer.scripts?.[codeField]?.trim(),
         )
         .map((folder, index) => ({

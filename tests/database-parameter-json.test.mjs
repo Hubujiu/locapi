@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { parseDatabaseParameterJSON as parse } from "../public/database-parameter-json.js";
+import { parseDatabaseParameterJSON as parse } from "../src/shared/database-parameter-json.js";
 import { mutateSQLite, querySQLite } from "../src/database.mjs";
 
 test("database parameter parser rejects nonfinite and unsafe numbers at every nesting position", () => {

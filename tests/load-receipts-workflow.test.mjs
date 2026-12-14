@@ -469,6 +469,12 @@ test("owner report reads require token and stay within project identity", async 
   );
   const withoutToken = await fetch(f.app.url + f.route + "/load-reports");
   assert.equal(withoutToken.status, 403);
+  for (const suffix of ["", "/" + result.recordId]) {
+    const response = await f.owner(f.route + "/load-reports" + suffix);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    await response.json();
+  }
   const other = await f.app.store.create("other");
   assert.equal(
     (await f.owner(`/api/projects/${other.id}/load-reports/${result.recordId}`))

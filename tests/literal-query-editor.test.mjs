@@ -537,3 +537,56 @@ test("degraded owner reads diagnose without disclosing private bytes; incomplete
   assert(!def.includes("literalQueryEditorIssue"));
   assert(!def.includes(secret));
 });
+
+test("Git clone keeps the effective URL while prior active values stay in local history", async (t) => {
+  const { root, store, p, dir } = await fixture(t);
+  const candidate = await store.get(p.id);
+  candidate.requests[0].url = full;
+  delete candidate.literalQueryEditor;
+  await store.save(candidate);
+  const updated = await store.get(p.id);
+  updated.requests[0].url = effective;
+  updated.literalQueryEditor = projectWithCandidate(p.id).literalQueryEditor;
+  await store.save(updated);
+
+  const local = await new Store(root).get(p.id);
+  assert.equal(local.requests[0].url, effective);
+  assert.deepEqual(local.literalQueryEditor.entries[0].rows, rows);
+  assert(JSON.stringify(local.requestDefinitionHistory).includes(full));
+
+  const git = (cwd, args) =>
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "core.hooksPath=.git/no-hooks",
+        "-c",
+        "core.autocrlf=false",
+        ...args,
+      ],
+      { cwd, encoding: "utf8" },
+    ).trim();
+  git(dir, ["init", "-q"]);
+  git(dir, ["add", "--all"]);
+  git(dir, [
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.invalid",
+    "-c",
+    "commit.gpgSign=false",
+    "commit",
+    "-qm",
+    "synthetic project",
+  ]);
+  const clone = join(root, "cloned-definition");
+  git(root, ["clone", "-q", "--local", "--no-hardlinks", "--", dir, clone]);
+  assert.equal(
+    git(clone, ["ls-files", "--", "history", ".local-history.json"]),
+    "",
+  );
+  const clean = await readProject(clone, p.id);
+  assert.equal(clean.requests[0].url, effective);
+  assert.equal(clean.literalQueryEditor, undefined);
+  assert.equal(clean.requestDefinitionHistory, undefined);
+});

@@ -63,9 +63,9 @@ async function fixture(t) {
     selection: { mode: "all" },
     policies: { api: "both" },
   };
-  async function post(action, body, authenticated = true) {
+  async function post(action, body, authenticated = true, target = project.id) {
     const response = await fetch(
-      `${app.url}/api/projects/${project.id}/${action}`,
+      `${app.url}/api/projects/${target}/${action}`,
       {
         method: "POST",
         headers: {
@@ -375,6 +375,21 @@ test("owner Postman registry survives final mapped IDs and explicit sample-only 
   );
   const saved = await f.app.store.get(f.project.id);
   assert.equal(saved.cases.length, 1);
+  const automatic = p.data.items.filter(
+    (item) =>
+      item.key !== selected && ["create", "reuse"].includes(item.action),
+  );
+  assert.ok(automatic.some((item) => item.kind === "api"));
+  assert.ok(automatic.every((item) => item.reason === "required_dependency"));
+  assert.equal(
+    p.data.items.find((item) => item.key === selected).reason,
+    undefined,
+  );
+  assert.ok(
+    p.data.items.some(
+      (item) => item.action === "skip" && item.reason === "not_selected",
+    ),
+  );
   assert.ok(
     saved.requests.some((r) => r.id === saved.cases[0].sourceRequestId),
   );
@@ -476,5 +491,31 @@ test("owner OpenAPI schema cycles resolve after final IDs, while unsupported dis
   assert.equal(refused.status, 400);
   assert.equal(refused.data.token, undefined);
   assert.deepEqual(await snapshot(f.root), before);
+  assert.equal(f.hits(), 0);
+});
+
+test("owner import refuses a missing or unreadable project without creating a replacement", async (t) => {
+  const f = await fixture(t);
+  const preview = await f.post("import-preview", f.input);
+  assert.equal(preview.status, 200);
+  const token = preview.data.token;
+  assert.equal(typeof token, "string");
+  const file = path.join(f.app.store.directory(f.project.id), "project.json");
+  await fs.promises.writeFile(file, "{unreadable");
+  const before = await snapshot(f.root);
+  for (const target of [f.project.id, "never-created"]) {
+    for (const [action, body] of [
+      ["import-preview", f.input],
+      ["import-apply", { token, input: f.input }],
+    ]) {
+      const refused = await f.post(action, body, true, target);
+      assert.ok(
+        [400, 404].includes(refused.status),
+        `${action} returned ${refused.status}`,
+      );
+      assert.equal(refused.data.token, undefined);
+      assert.deepEqual(await snapshot(f.root), before);
+    }
+  }
   assert.equal(f.hits(), 0);
 });

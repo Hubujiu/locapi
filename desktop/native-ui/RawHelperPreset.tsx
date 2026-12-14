@@ -1,22 +1,35 @@
+import { uiFontFamily } from "./typography";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   cleanup,
   effect,
   keymap,
-  reduceMotion,
   Scroll,
   signal,
   View,
   windowSize,
 } from "nsh";
+import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { Dialog, Input } from "nsh/base";
 import {
   bodyDynamicToken,
   rawHelperFixedValue,
   rawHelperMockGroups,
   rawHelperMockPreset,
-} from "../../public/raw-helper-model.js";
-import { Button, Field, Label, colors, points, row } from "./controls";
-import { mountProjectDialog } from "./ProjectDialog";
+} from "../../src/shared/raw-helper-model.js";
+import {
+  Button,
+  DialogHeader,
+  Field,
+  Label,
+  colors,
+  dialogBackdrop,
+  dialogSurfaceStyle,
+  mountProjectDialog,
+  points,
+  row,
+} from "./controls";
+import { confirmDialogOpen } from "./ConfirmDialog";
 import type { RecordData } from "./workspace";
 
 export type HelperKind = "variable" | "fixed" | "mock" | "dynamic";
@@ -81,11 +94,21 @@ export function RawHelperPreset(p: {
     )
       name.set("");
   }
+  const height = () => Math.min(536, windowSize().height - 36),
+    width = () => Math.min(360, windowSize().width - 24);
+  const shifted = () =>
+    windowSize().width >= 1000 && windowSize().height >= 720;
+  const left = () =>
+    (windowSize().width - width()) / 2 +
+    (shifted() ? Math.min(windowSize().width * 0.15, 194) : 0);
+  const top = () =>
+    (windowSize().height - height()) / 2 - (shifted() ? 34 : 0);
+  const close = (applied?: boolean) => p.close(applied);
   function submit() {
     if (!can()) return;
     try {
       t.apply(variable ? undefined : spec()!.spec, name());
-      p.close(true);
+      close(true);
     } catch (e) {
       error.set((e as Error).message);
     }
@@ -134,65 +157,59 @@ export function RawHelperPreset(p: {
   mountProjectDialog();
   cleanup(
     keymap.bind(
-      { escape: () => p.close(), "mod+s": submit },
+      {
+        escape: () => {
+          if (!confirmDialogOpen()) close();
+        },
+        "mod+s": () => {
+          if (!confirmDialogOpen()) submit();
+        },
+      },
       { when: "always", scope: "app", overFocused: true },
     ),
   );
-  const height = () => Math.min(536, windowSize().height - 36),
-    width = () => Math.min(360, windowSize().width - 24);
-  const shifted = () =>
-    windowSize().width >= 1000 && windowSize().height >= 720;
+  const surfaceStyle = () =>
+    dialogSurfaceStyle({ shadow: "0 8px 21px rgba(0,0,0,0.13)" });
   return (
     <Dialog
       testID="raw-helper-preset"
       accessibilityLabel={title}
-      animation={reduceMotion() ? "none" : "fade"}
+      animation={reduceAppMotion() ? "none" : "fade"}
       closeOnEscape={false}
       closeOnBackdropPress
       onOpen={() => setTimeout(() => first?.focus(), 40)}
       onOpenChange={(e) => {
-        if (!e.open) p.close();
+        if (!e.open) close();
       }}
-      backdropStyle={{
-        backgroundColor: "transparent",
-        backdropFilter: "blur(3px)",
-      }}
+      backdropStyle={dialogBackdrop({ transparent: true })}
       style={{
         position: "absolute",
+        left: left(),
+        top: top(),
         width: width(),
         height: height(),
-        left:
-          (windowSize().width - width()) / 2 +
-          (shifted() ? Math.min(windowSize().width * 0.15, 194) : 0),
-        top: (windowSize().height - height()) / 2 - (shifted() ? 34 : 0),
-        borderWidth: 1,
-        borderRadius: 4,
-        borderColor: colors().line,
-        boxShadow: "0 8px 21px rgba(0,0,0,0.13)",
-        backgroundColor: colors().surface,
-        overflow: "hidden",
+        ...surfaceStyle(),
       }}
     >
-      <View testID="raw-preset-frame" style={{ flex: 1, minHeight: 0 }}>
-        <View
-          style={{
-            ...row,
-            justifyContent: "space-between",
-            height: 47,
-            paddingHorizontal: 18,
-          }}
-        >
-          <Label size={16} bold>
-            {title}
-          </Label>
-          <Button
-            title="关闭"
-            icon="close"
-            size={14}
-            style={{ width: 26, paddingHorizontal: 0 }}
-            onPress={() => p.close()}
-          />
-        </View>
+      <OriginSpringSurface
+        testID="raw-preset-frame"
+        fromScale={0.96}
+        offsetY={6}
+        style={{
+          flex: 1,
+          minHeight: 0,
+        }}
+      >
+        <DialogHeader
+          title={title}
+          height={47}
+          paddingHorizontal={18}
+          borderBottom={false}
+          closeTitle="关闭"
+          closeSize={14}
+          closeStyle={{ width: 26, paddingHorizontal: 0 }}
+          onClose={() => close()}
+        />
         <Scroll style={{ flex: 1, minHeight: 0, paddingHorizontal: 18 }}>
           <View style={{ gap: 5, minHeight: Math.max(170, height() - 112) }}>
             <Label color={colors().muted}>
@@ -223,8 +240,9 @@ export function RawHelperPreset(p: {
                 paddingHorizontal: 9,
                 borderWidth: 1,
                 borderColor: colors().edge,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
                 color: colors().text,
+                fontFamily: uiFontFamily,
                 fontSize: points(13),
                 backgroundColor: colors().bg,
               }}
@@ -239,7 +257,7 @@ export function RawHelperPreset(p: {
                       maxHeight: 218,
                       borderWidth: 1,
                       borderColor: colors().line,
-                      borderRadius: 4,
+                      borderRadius: cornerRadius,
                     }}
                   >
                     <Each of={variables()} key={(v) => v.name}>
@@ -313,7 +331,7 @@ export function RawHelperPreset(p: {
                     maxHeight: 278,
                     borderWidth: 1,
                     borderColor: colors().line,
-                    borderRadius: 6,
+                    borderRadius: cornerRadius,
                     padding: 7,
                   }}
                 >
@@ -441,7 +459,7 @@ export function RawHelperPreset(p: {
             justifyContent: "flex-end",
           }}
         >
-          <Button label="取消" outline onPress={() => p.close()} />
+          <Button label="取消" outline onPress={() => close()} />
           <Button
             id="raw-preset-confirm"
             label="确定"
@@ -450,7 +468,7 @@ export function RawHelperPreset(p: {
             onPress={submit}
           />
         </View>
-      </View>
+      </OriginSpringSurface>
     </Dialog>
   );
 }

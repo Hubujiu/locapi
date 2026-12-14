@@ -1,3 +1,6 @@
+import { codeFormatColor } from "./code-format-colors";
+import { codeFontFamily } from "./typography";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
   Scroll,
@@ -7,27 +10,35 @@ import {
   signal,
   windowSize,
 } from "nsh";
-import { Editor, Menu, MenuItem } from "nsh/base";
+import { CodeEditor, CodePreview } from "./CodeEditor";
 import {
   assertionCounts,
   assertionState,
-} from "../../public/assertion-state.js";
-import { debugExampleChoices } from "../../public/http-debug-example-model.js";
-import { readGraphQLNamedQueries } from "../../public/graphql-named-queries.js";
+} from "../../src/shared/assertion-state.js";
+import { debugExampleChoices } from "../../src/shared/http-debug-example-model.js";
+import { readGraphQLNamedQueries } from "../../src/shared/graphql-named-queries.js";
 import {
   detectedFormat,
   formats,
-  lineNumbers,
-} from "../../public/http-response-presentation.js";
+} from "../../src/shared/http-response-presentation.js";
+
+function withinLineLimit(text: string, limit = 4096) {
+  let lines = 1;
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 10 && ++lines > limit) return false;
+  }
+  return true;
+}
 import {
   responseEncodings,
   textPreviewBase64,
-} from "../../public/http-response-encodings.js";
-import { prettyResponseJSON, parseLimit } from "../../public/response-json.js";
+} from "../../src/shared/http-response-encodings.js";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import {
   Button,
+  DropdownItem,
+  DropdownMenu,
   Choice,
-  Glyph,
   Label,
   caption,
   colors,
@@ -36,16 +47,16 @@ import {
   row,
 } from "./controls";
 import { ResponseCapture } from "./ResponseCapture";
-import { codeMarks } from "./code-colors";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { StaticResponse } from "./StaticResponse";
 import type { RecordData, Workspace } from "./workspace";
 
 const modes = [
-  ["pretty", "美化"],
-  ["raw", "原生"],
-  ["preview", "预览"],
-  ["visualize", "可视化"],
-];
+  { key: "pretty", id: "response-view-pretty", label: "美化" },
+  { key: "raw", id: "response-view-raw", label: "原生" },
+  { key: "preview", id: "response-view-preview", label: "预览" },
+  { key: "visualize", id: "response-view-visualize", label: "可视化" },
+] as const;
 const viewMemory = new WeakMap<
   RecordData,
   {
@@ -88,18 +99,10 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
     mode() === "raw" || !["json", "auto"].includes(format())
       ? raw()
       : (pretty() ?? raw());
-  const marks = computed(() =>
-    mode() === "raw" || content().length > parseLimit
-      ? []
-      : language() === "json" && pretty() !== null
-        ? codeMarks(content(), "response")
-        : ["html", "xml"].includes(language())
-          ? codeMarks(content(), "response", true)
-          : [],
-  );
   const width = signal(850),
     height = signal(253),
-    compact = () => windowSize().width <= 650 || width() < 470;
+    compact = () => width() < points(620),
+    stackedInspection = () => compact() || height() < 150;
   const target = signal<{
     key: string;
     name: string;
@@ -181,6 +184,20 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
         : item,
     );
   }
+  function copyResponse(text: string, status: string) {
+    w.act(async () => {
+      if (!owns()) return;
+      await Clipboard.write({ text });
+      if (owns()) w.say(status);
+    });
+  }
+  function toggleInspection() {
+    saved.inspection = !inspected();
+    inspected.set(saved.inspection);
+  }
+  function changeMode(key: string) {
+    w.responseFormats.set({ ...w.responseFormats(), [id]: key });
+  }
   function toolbar() {
     return (
       <View
@@ -188,47 +205,29 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
         accessibilityLabel="响应显示格式"
         style={{
           ...row,
-          minHeight: 56,
-          paddingVertical: 5,
-          gap: 8,
+          minHeight: 41,
+          paddingVertical: 4,
+          gap: compact() ? 4 : 8,
           rowGap: 4,
           flexWrap: "wrap",
           alignContent: "center",
+          flexShrink: 0,
         }}
       >
-        <View
-          style={{
-            ...row,
-            padding: 2,
-            borderRadius: 6,
-            backgroundColor: colors().subtle,
-          }}
-        >
-          <Each of={modes}>
-            {(m) => (
-              <Button
-                id={"response-view-" + m()[0]}
-                label={caption(m()[1])}
-                selected={mode() === m()[0]}
-                style={{
-                  height: 28,
-                  paddingHorizontal: 9,
-                  backgroundColor:
-                    mode() === m()[0] ? colors().hover : "transparent",
-                }}
-                color={mode() === m()[0] ? colors().text : colors().muted}
-                onPress={() =>
-                  w.responseFormats.set({
-                    ...w.responseFormats(),
-                    [id]: m()[0],
-                  })
-                }
-              />
-            )}
-          </Each>
-        </View>
+        <If when={compact()} else={
+          <SegmentedTabs compact label="响应显示模式" items={modes}
+            selected={mode()} onSelect={changeMode} />
+        }>
+          {() => (
+            <Choice id="response-mode" label={caption("响应显示模式")}
+              value={mode()} change={changeMode}
+              options={modes.map(({ key, label }) => ({ value: key, label: caption(label) }))}
+              style={{ width: points(80), height: 30, paddingHorizontal: 4, gap: 4, borderWidth: 1, borderColor: colors().edge }} />
+          )}
+        </If>
         <Choice
           label={caption("响应格式")}
+          valueColor={codeFormatColor}
           value={format()}
           disabled={["raw", "visualize"].includes(mode())}
           options={formats.map(([value, label]) => ({ value, label }))}
@@ -237,8 +236,9 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             format.set(v);
           }}
           style={{
-            height: 32,
-            width: 86,
+            height: 30,
+            width: points(compact() ? 84 : 96),
+            ...(compact() ? { paddingHorizontal: 4, gap: 4 } : {}),
             borderWidth: 1,
             borderColor: colors().edge,
           }}
@@ -250,32 +250,47 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           disabled={!canDecode()}
           change={(v) => void decode(v)}
           style={{
-            height: 32,
-            width: 113,
+            height: 30,
+            width: compact() ? points(80) : 113,
+            ...(compact() ? { paddingHorizontal: 4, gap: 4 } : {}),
             borderWidth: 1,
             borderColor: colors().edge,
           }}
         />
         <Button
           title={caption("复制响应正文")}
+          description={
+            encoding() === "UTF-8" ? undefined : caption("复制初始响应正文")
+          }
           icon="copy-request"
           disabled={mode() === "visualize"}
           style={{ height: 32, width: 28, paddingHorizontal: 0 }}
           onPress={() =>
-            w.act(async () => {
-              if (owns()) {
-                await Clipboard.write({
-                  text: encoding() === "UTF-8" ? content() : r.body,
-                });
-                w.say("已复制响应正文");
-              }
-            })
+            copyResponse(
+              encoding() === "UTF-8" ? content() : r.body,
+              "已复制响应正文",
+            )
           }
         />
+        <If
+          when={encoding() !== "UTF-8" && raw() !== r.body && mode() !== "visualize"}
+        >
+          {() => (
+            <Button
+              id="response-copy-decoded"
+              title={caption("复制转码正文")}
+              label={compact() ? undefined : caption("复制转码正文")}
+              icon={compact() ? "copy-request" : undefined}
+              color={colors().blue}
+              style={{ height: 32, width: compact() ? 24 : undefined, paddingHorizontal: compact() ? 0 : 8 }}
+              onPress={() => copyResponse(content(), "已复制转码正文")}
+            />
+          )}
+        </If>
         <Button
           id="response-wrap"
           title={caption("自动换行")}
-          icon="⇄"
+          icon="wrap-text"
           disabled={graphical()}
           selected={wrap()}
           style={{ height: 32, width: 28, paddingHorizontal: 0 }}
@@ -284,42 +299,43 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             wrap.set(saved.wrap);
           }}
         />
-        <View style={{ flex: 1 }} />
-        <Menu
+        <Button
+          id="response-inspection"
+          title={caption("断言与校验")}
+          icon="response-inspect"
+          expanded={inspected()}
+          selected={inspected()}
+          style={{ marginLeft: "auto", height: 30, width: 28, paddingHorizontal: 0 }}
+          onPress={toggleInspection}
+        />
+        <DropdownMenu
           align="end"
           offset={4}
           trigger={
-            <View
-              testID="response-capture"
-              accessibilityLabel={caption("保存为响应示例")}
+            <Button
+              id="response-capture"
+              title={caption("保存为响应示例")}
+              label={compact() ? undefined : caption("保存为响应示例")}
+              icon={compact() ? "save" : undefined}
+              hasPopup
               style={{
-                ...row,
                 height: 30,
-                paddingHorizontal: 10,
-                borderRadius: 5,
+                width: compact() ? 28 : undefined,
+                paddingHorizontal: compact() ? 0 : 12,
                 backgroundColor: colors().subtle,
               }}
               hoverStyle={{ backgroundColor: colors().soft }}
-            >
-              <Label color={colors().secondary}>
-                {caption("保存为响应示例")}
-              </Label>
-            </View>
+            />
           }
           popupStyle={{
             width: Math.min(236, windowSize().width * 0.76),
             maxHeight: Math.min(244, windowSize().height * 0.4),
             padding: 7,
-            borderWidth: 1,
-            borderColor: colors().line,
-            borderRadius: 8,
-            backgroundColor: colors().surface,
-            boxShadow: colors().shadow,
           }}
         >
           <Each of={choices()} key={(item) => item.key}>
             {(item) => (
-              <MenuItem
+              <DropdownItem
                 testID={"capture-choice-" + item().key}
                 accessibilityLabel={item().name}
                 onSelect={() => w.act(() => capture(item().key))}
@@ -338,112 +354,75 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
                 </Label>
                 <If when={item().status != null}>
                   {() => (
-                    <Label size={12} color={colors().muted}>
+                    <Label size={12} tabular color={colors().muted}>
                       ({item().status})
                     </Label>
                   )}
                 </If>
-              </MenuItem>
+              </DropdownItem>
             )}
           </Each>
-        </Menu>
+        </DropdownMenu>
       </View>
     );
   }
   function inspection() {
     return (
-      <View
+      <Scroll
         style={{
-          flexDirection: compact() ? "column" : "row",
-          maxWidth: compact() ? "100%" : Math.min(300, width() * 0.45),
-          marginVertical: compact() ? 2 : 7,
+          width: stackedInspection() ? "100%" : Math.min(270, width() * 0.33),
+          maxHeight: stackedInspection() ? Math.max(55, Math.min(156, height() - 42)) : undefined,
+          flexShrink: 0,
           backgroundColor: colors().subtle,
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 7,
+          borderRadius: cornerRadius,
         }}
       >
-        <Button
-          id="response-inspection"
-          title={caption("断言与校验")}
-          expanded={inspected()}
-          style={{
-            flexDirection: compact() ? "row" : "column",
-            width: compact() ? 110 : 35,
-            height: compact() ? 28 : "100%",
-            gap: 4,
-            paddingHorizontal: 2,
-          }}
-          onPress={() => {
-            saved.inspection = !inspected();
-            inspected.set(saved.inspection);
-          }}
-        >
-          <Glyph name="helper-rail-left" size={15} />
-          <Label wrap color={colors().muted}>
-            {compact()
-              ? caption("断言与校验")
-              : [...caption("断言与校验")].join("\n")}
+        <View style={{ padding: 11, gap: 8 }}>
+          <Label bold>{caption("断言与校验")}</Label>
+          <Label wrap tabular color={colors().muted}>
+            {caption("通过")} {counts().passed} · {caption("失败")}{" "}
+            {counts().failed} · {caption("跳过")} {counts().skipped}
           </Label>
-        </Button>
-        <If when={inspected()}>
-          {() => (
-            <Scroll
-              style={{
-                width: compact() ? "100%" : Math.min(230, width() * 0.29),
-                maxHeight: compact() ? 160 : undefined,
-                borderLeftWidth: compact() ? 0 : 1,
-                borderTopWidth: compact() ? 1 : 0,
-                borderColor: colors().line,
-              }}
-            >
-              <View style={{ padding: 11, gap: 8 }}>
-                <Label bold>{caption("断言与校验")}</Label>
-                <Label wrap color={colors().muted}>
-                  {caption("通过")} {counts().passed} · {caption("失败")}{" "}
-                  {counts().failed} · {caption("跳过")} {counts().skipped}
-                </Label>
-                <If when={!r.assertions?.length}>
-                  {() => (
-                    <Label wrap color={colors().muted}>
-                      {caption("当前响应没有断言结果")}
-                    </Label>
-                  )}
-                </If>
-                <Each of={(r.assertions || []) as RecordData[]}>
-                  {(a) => {
-                    const state = assertionState(a());
-                    return (
-                      <View style={{ ...row, gap: 4 }}>
-                        <Label
-                          color={
-                            state === "passed"
-                              ? colors().green
-                              : state === "failed"
-                                ? colors().red
-                                : colors().muted
-                          }
-                        >
-                          {caption(
-                            { passed: "通过", failed: "失败", skipped: "跳过" }[
-                              state
-                            ],
-                          )}
-                        </Label>
-                        <Label wrap style={{ flex: 1 }}>
-                          {String(
-                            a().name || a().message || a().target || "断言",
-                          )}
-                        </Label>
-                      </View>
-                    );
-                  }}
-                </Each>
-              </View>
-            </Scroll>
-          )}
-        </If>
-      </View>
+          <If when={!r.assertions?.length}>
+            {() => (
+              <Label wrap color={colors().muted}>
+                {caption("当前响应没有断言结果")}
+              </Label>
+            )}
+          </If>
+          <Each of={(r.assertions || []) as RecordData[]}>
+            {(a) => {
+              const state = assertionState(a());
+              return (
+                <View style={{ ...row, gap: 4 }}>
+                  <Label
+                    color={
+                      state === "passed"
+                        ? colors().green
+                        : state === "failed"
+                          ? colors().red
+                          : colors().muted
+                    }
+                  >
+                    {caption(
+                      { passed: "通过", failed: "失败", skipped: "跳过" }[
+                        state
+                      ],
+                    )}
+                  </Label>
+                  <Label wrap style={{ flex: 1 }}>
+                    {String(
+                      a().name || a().message || a().target || "断言",
+                    )}
+                  </Label>
+                </View>
+              );
+            }}
+          </Each>
+        </View>
+      </Scroll>
     );
   }
   function canvas() {
@@ -451,25 +430,23 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
       <If
         when={graphical()}
         else={
-          <Editor
+          <CodeEditor
             testID="response-code"
             accessibilityLabel={caption("响应正文")}
             readOnly
             value={content()}
-            language={mode() === "raw" ? "text" : language()}
-            decorations={marks()}
-            highlighting={false}
+            language={language()}
             softWrap={wrap()}
-            lineNumbers={lineNumbers(content()) !== null}
+            lineNumbers={withinLineLimit(content())}
             folding={false}
             activeLine={false}
             indentGuides={false}
             completion={false}
             scrollBeyondLastLine={false}
-            fontFamily="monospace"
+            fontFamily={codeFontFamily}
             fontSize={points(12)}
             lineHeight={points(16)}
-            style={{ flex: 1, minHeight: 100, backgroundColor: colors().bg }}
+            style={{ flex: 1, minHeight: 0, backgroundColor: colors().bg }}
             styles={{
               line: { color: colors().text },
               gutter: {
@@ -481,8 +458,8 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
               },
               lineNumber: { color: colors().muted },
               content: {
-                paddingHorizontal: wrap() ? 8 : 0,
-                paddingVertical: 0,
+                paddingHorizontal: 10,
+                paddingVertical: 8,
               },
             }}
           />
@@ -492,11 +469,11 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           <Scroll
             style={{
               flex: 1,
-              minHeight: 100,
+              minHeight: 0,
               borderWidth: 1,
               borderColor: colors().line,
               padding: 10,
-              borderRadius: 6,
+              borderRadius: cornerRadius,
               backgroundColor: colors().subtle,
             }}
           >
@@ -506,20 +483,11 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
                   ? typeof r.visualization === "string"
                   : language() === "html"
               }
-              else={
-                <Label
-                  wrap
-                  style={{
-                    fontFamily:
-                      mode() === "visualize" ? "sans-serif" : "monospace",
-                    userSelect: "text",
-                  }}
-                >
-                  {mode() === "visualize"
-                    ? caption("当前响应暂无可视化内容")
-                    : (pretty() ?? raw())}
-                </Label>
-              }
+              else={mode() === "visualize" ? (
+                <Label wrap>{caption("当前响应暂无可视化内容")}</Label>
+              ) : (
+                <CodePreview label="响应正文" value={pretty() ?? raw()} language={language()} />
+              )}
             >
               {() => (
                 <StaticResponse
@@ -540,33 +508,21 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
       }}
       style={{ flex: 1, minHeight: 0 }}
     >
+      {toolbar()}
       <If
-        when={compact()}
+        when={inspected() && stackedInspection()}
         else={
           <View style={{ flex: 1, minHeight: 0, flexDirection: "row", gap: 7 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              {toolbar()}
-              {canvas()}
-            </View>
-            {inspection()}
+            <View style={{ flex: 1, minHeight: 0, minWidth: 0 }}>{canvas()}</View>
+            <If when={inspected()}>{inspection}</If>
           </View>
         }
       >
         {() => (
-          <Scroll style={{ flex: 1 }}>
-            <View
-              style={{ minHeight: Math.max(300, height()), paddingBottom: 4 }}
-            >
-              {toolbar()}
+          <Scroll style={{ flex: 1, minHeight: 0 }}>
+            <View style={{ gap: 6 }}>
               {inspection()}
-              <View
-                style={{
-                  minHeight: 170,
-                  height: Math.max(180, height() - 145),
-                }}
-              >
-                {canvas()}
-              </View>
+              <View style={{ height: Math.max(112, height() - 42) }}>{canvas()}</View>
             </View>
           </Scroll>
         )}

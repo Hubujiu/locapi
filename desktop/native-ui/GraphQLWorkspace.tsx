@@ -1,33 +1,45 @@
-import { Picker, Scroll, View, cleanup, effect, signal, windowSize } from "nsh";
-import { AlertDialog } from "nsh/base";
-import { caption, Button, Choice, Field, Label, colors, row } from "./controls";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Picker, Scroll, View, cleanup, computed, effect, signal, windowSize } from "nsh";
+import { confirmDialog } from "./ConfirmDialog";
+import { CodeField, CodePreview } from "./CodeEditor";
+import {
+  Button,
+  Choice,
+  DropdownItem,
+  DropdownMenu,
+  Field,
+  Label,
+  caption,
+  colors,
+  row,
+} from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 import {
   defaultNamedQuery,
   prepareGraphQLNamedQueryChange,
   readGraphQLNamedQueries,
   readGraphQLNamedResponse,
-} from "../../public/graphql-named-queries.js";
+} from "../../src/shared/graphql-named-queries.js";
 import {
   prepareGraphQLEdit,
   readGraphQLEditor,
-} from "../../public/graphql-editor.js";
+} from "../../src/shared/graphql-editor.js";
 import {
   LOCAL_SCHEMA_LIMIT,
   readCachedGraphQLSchema,
   readLocalGraphQLSchema,
-} from "../../public/graphql-schema-model.js";
+} from "../../src/shared/graphql-schema-model.js";
 import {
   buildGraphQLFieldQuery,
   pathKey,
   selectedLeaves,
-} from "../../public/graphql-field-selection.js";
+} from "../../src/shared/graphql-field-selection.js";
 
-export function NamedQueries(p: { w: Workspace }) {
+export function NamedQueries(p: { w: Workspace; compact?: boolean }) {
   const w = p.w,
     request = () => w.current()!,
     data = () => readGraphQLNamedQueries(request());
-  const menu = signal(""),
+  const formQuery = signal(""),
     value = signal(""),
     form = signal(""),
     format = signal("JSON");
@@ -43,7 +55,7 @@ export function NamedQueries(p: { w: Workspace }) {
         w.clearResult(current.id);
       w.edit(patch);
     }
-    menu.set("");
+    formQuery.set("");
     form.set("");
   }
   function editResponse(id: string) {
@@ -54,7 +66,7 @@ export function NamedQueries(p: { w: Workspace }) {
   }
   async function remove(id: string) {
     const current = request();
-    const answer = await AlertDialog.show({
+    const answer = await confirmDialog.show({
       title: "删除查询",
       description: "删除此条查询？",
       actions: [
@@ -65,7 +77,70 @@ export function NamedQueries(p: { w: Workspace }) {
     if (answer.action === "delete" && request() === current)
       apply({ type: "delete", id });
   }
-  const compact = () => windowSize().width < 790;
+  function queryMenu(id: () => string, title: () => string) {
+    return (
+      <DropdownMenu
+        align="end"
+        onOpen={() => form.set("")}
+        trigger={
+          <Button
+            title={title()}
+            icon="more"
+            size={13}
+            style={{ width: 24, paddingHorizontal: 0 }}
+          />
+        }
+        popupStyle={{
+          minWidth: 144,
+        }}
+      >
+        <Each
+          of={[
+            [
+              "重命名",
+              () => {
+                formQuery.set(id());
+                value.set(data()?.items.find((i) => i.id === id())?.name || "");
+                form.set("rename");
+              },
+            ],
+            ...((data()?.items.length || 0) > 1
+              ? [["删除", () => w.act(() => remove(id()))] as const]
+              : []),
+            [
+              "编辑响应示例",
+              () => {
+                formQuery.set(id());
+                editResponse(id());
+              },
+            ],
+          ] as const}
+          key={(action) => action[0]}
+        >
+          {(action) => (
+            <DropdownItem
+              accessibilityLabel={caption(action()[0])}
+              onSelect={() => action()[1]()}
+              style={{ padding: 6, borderRadius: cornerRadius }}
+              hoverStyle={{ backgroundColor: colors().hover }}
+              focusVisibleStyle={{ backgroundColor: colors().soft }}
+            >
+              <Label>{caption(action()[0])}</Label>
+            </DropdownItem>
+          )}
+        </Each>
+      </DropdownMenu>
+    );
+  }
+  const compact = () => p.compact ?? windowSize().width < 790;
+  const addQuery = () =>
+    w.act(() =>
+      apply({
+        type: "add",
+        id: crypto.randomUUID(),
+        name: defaultNamedQuery(data()!.items),
+      }),
+    );
   return (
     <If when={data()}>
       {() => (
@@ -93,7 +168,7 @@ export function NamedQueries(p: { w: Workspace }) {
                           i().id === data()?.activeId
                             ? colors().hover
                             : "transparent",
-                        borderRadius: 4,
+                        borderRadius: cornerRadius,
                       }}
                     >
                       <Button
@@ -110,16 +185,7 @@ export function NamedQueries(p: { w: Workspace }) {
                           w.act(() => apply({ type: "select", id: i().id }))
                         }
                       />
-                      <Button
-                        title={"查询操作 " + i().name}
-                        icon="more"
-                        size={13}
-                        style={{ width: 24, paddingHorizontal: 0 }}
-                        onPress={() => {
-                          form.set("");
-                          menu.set(menu() === i().id ? "" : i().id);
-                        }}
-                      />
+                      {queryMenu(() => i().id, () => "查询操作 " + i().name)}
                     </View>
                   )}
                 </Each>
@@ -129,7 +195,7 @@ export function NamedQueries(p: { w: Workspace }) {
             {() => (
               <View style={row}>
                 <Choice
-                  label={caption("GraphQL 查询列表")}
+                  customNames label={caption("GraphQL 查询列表")}
                   value={data()?.activeId || ""}
                   options={(data()?.items || []).map((i) => ({
                     value: i.id,
@@ -139,40 +205,12 @@ export function NamedQueries(p: { w: Workspace }) {
                   style={{ flex: 1 }}
                 />
                 <Button
-                  title={caption("查询操作")}
-                  icon="more"
-                  onPress={() => {
-                    form.set("");
-                    menu.set(menu() ? "" : data()!.activeId);
-                  }}
+                  title={caption("＋ 新建查询")}
+                  icon="add"
+                  disabled={!available()}
+                  onPress={addQuery}
                 />
-              </View>
-            )}
-          </If>
-          <If when={menu() && !form()}>
-            {() => (
-              <View style={{ ...row, flexWrap: "wrap" }}>
-                <Button
-                  label={caption("重命名")}
-                  onPress={() => {
-                    value.set(
-                      data()?.items.find((i) => i.id === menu())?.name || "",
-                    );
-                    form.set("rename");
-                  }}
-                />
-                <If when={(data()?.items.length || 0) > 1}>
-                  {() => (
-                    <Button
-                      label={caption("删除")}
-                      onPress={() => w.act(() => remove(menu()))}
-                    />
-                  )}
-                </If>
-                <Button
-                  label={caption("编辑响应示例")}
-                  onPress={() => editResponse(menu())}
-                />
+                {queryMenu(() => data()!.activeId, () => caption("查询操作"))}
               </View>
             )}
           </If>
@@ -192,18 +230,25 @@ export function NamedQueries(p: { w: Workspace }) {
                     />
                   )}
                 </If>
-                <Field
-                  label={form() === "rename" ? "查询名称" : "响应示例正文"}
-                  multiline={form() === "response"}
-                  value={value()}
-                  change={value.set}
-                  style={{ height: form() === "response" ? 55 : 30 }}
-                />
+                <If
+                  when={form() === "response"}
+                  else={<Field label="查询名称" value={value()} change={value.set} style={{ height: 30 }} />}
+                >
+                  {() => (
+                    <CodeField
+                      label="响应示例正文"
+                      language={format() === "JSON" ? "json" : "text"}
+                      value={value()}
+                      change={value.set}
+                      style={{ height: 55 }}
+                    />
+                  )}
+                </If>
                 <View style={row}>
                   <Button
                     label={caption("取消")}
                     onPress={() => {
-                      menu.set("");
+                      formQuery.set("");
                       form.set("");
                     }}
                   />
@@ -212,13 +257,14 @@ export function NamedQueries(p: { w: Workspace }) {
                     primary
                     onPress={() =>
                       w.act(() => {
-                        const old = readGraphQLNamedResponse(request(), menu());
+                        const id = formQuery();
+                        const old = readGraphQLNamedResponse(request(), id);
                         apply(
                           form() === "rename"
-                            ? { type: "rename", id: menu(), name: value() }
+                            ? { type: "rename", id, name: value() }
                             : {
                                 type: "response",
-                                id: menu(),
+                                id,
                                 response: {
                                   ...old,
                                   format: format(),
@@ -233,25 +279,21 @@ export function NamedQueries(p: { w: Workspace }) {
               </View>
             )}
           </If>
-          <Button
-            label={caption("＋ 新建查询")}
-            outline
-            disabled={!available()}
-            style={{
-              height: 26,
-              borderStyle: "dashed",
-              borderColor: colors().blue,
-            }}
-            onPress={() =>
-              w.act(() =>
-                apply({
-                  type: "add",
-                  id: crypto.randomUUID(),
-                  name: defaultNamedQuery(data()!.items),
-                }),
-              )
-            }
-          />
+          <If when={!compact()}>
+            {() => (
+              <Button
+                label={caption("＋ 新建查询")}
+                outline
+                disabled={!available()}
+                style={{
+                  height: 26,
+                  borderStyle: "dashed",
+                  borderColor: colors().blue,
+                }}
+                onPress={addQuery}
+              />
+            )}
+          </If>
         </View>
       )}
     </If>
@@ -263,6 +305,109 @@ type Schema = {
   types: readonly { name: string; kind: string }[];
   fields?: Map<string, RecordData[]>;
 };
+
+export function GraphQLDesignPreview(p: { w: Workspace }) {
+  const request = () => p.w.current();
+  const editor = computed<{
+    query?: string;
+    variablesSource?: string;
+    operationName?: string;
+  } | null>(() => readGraphQLEditor(request()));
+  const activeQuery = computed(() => {
+    if (!editor()) return;
+    const queries = readGraphQLNamedQueries(request());
+    return queries?.items.find((item) => item.id === queries.activeId)?.name;
+  });
+  const sections = () => {
+    const fields = editor();
+    return [
+      { title: "Query", text: fields?.query },
+      { title: "Variables", text: fields?.variablesSource },
+      { title: "Operation Name", text: fields?.operationName },
+    ].filter(({ text }) => text?.trim());
+  };
+  const schema = computed<Schema | null>(() => {
+    const current = request();
+    if (!current || !editor()) return null;
+    const local = p.w.localGraphQLSchemas.get(current.id);
+    if (local) return local;
+    try {
+      return current.graphqlSchemaCache
+        ? readCachedGraphQLSchema(current.graphqlSchemaCache)
+        : null;
+    } catch {
+      return null;
+    }
+  });
+  const previewCard = () => ({
+    gap: 5,
+    padding: 10,
+    borderRadius: cornerRadius,
+    backgroundColor: colors().panel,
+  });
+  return (
+    <>
+      <If when={sections().length > 0}>
+        {() => (
+          <View testID="graphql-design-query" style={previewCard()}>
+            <Label bold>{activeQuery() || "GraphQL"}</Label>
+            <Each of={sections()}>
+              {(section) => (
+                <View style={{ gap: 3 }}>
+                  <Label size={12} color={colors().secondary}>
+                    {section().title}
+                  </Label>
+                  <CodePreview
+                    label={section().title}
+                    language={section().title === "Query" ? "graphql" : section().title === "Variables" ? "json" : "text"}
+                    value={section().text ?? ""}
+                  />
+                </View>
+              )}
+            </Each>
+          </View>
+        )}
+      </If>
+      <If when={schema()}>
+        {() => (
+          <View testID="graphql-design-schema" style={previewCard()}>
+            <Label bold>GraphQL Schema</Label>
+            <Each of={schema()?.roots ?? []}>
+              {(root) => {
+                const fields = () => schema()?.fields?.get(root().name) ?? [];
+                return (
+                  <View style={{ gap: 3 }}>
+                    <Label size={12} color={colors().secondary}>
+                      {root().name}
+                    </Label>
+                    <Each of={fields().slice(0, 5)}>
+                      {(field) => (
+                        <Label wrap size={12}>
+                          {field().name} · {field().type.label}
+                        </Label>
+                      )}
+                    </Each>
+                    <If when={fields().length > 5}>
+                      {() => (
+                        <Label size={12} color={colors().muted}>
+                          {caption("共 {count} 个字段").replace(
+                            "{count}",
+                            String(fields().length),
+                          )}
+                        </Label>
+                      )}
+                    </If>
+                  </View>
+                );
+              }}
+            </Each>
+          </View>
+        )}
+      </If>
+    </>
+  );
+}
+
 export function SchemaDirectory(p: { w: Workspace }) {
   const w = p.w,
     current = () => w.current()!;
@@ -271,16 +416,21 @@ export function SchemaDirectory(p: { w: Workspace }) {
     ),
     cached = signal<Schema | null>(null),
     running = signal(false),
+    picking = signal(false),
     filter = signal(""),
     limit = signal(45);
   const showRoot = signal(""),
     leaves = signal(new Map<string, string[]>()),
-    message = signal("");
+    message = signal<{ text: string; tone?: "success" | "error" }>(),
+    fileError = signal("");
+  const noticeColor = (tone: "success" | "error" | undefined) =>
+    tone === "error" ? colors().red : tone === "success" ? colors().green : colors().muted;
   const schema = () => local() || cached();
   let controller: AbortController | undefined,
     active = true,
     previousCache: unknown,
-    previousNamed: string | undefined;
+    previousNamed: string | undefined,
+    searchInput: { focus: () => void } | undefined;
   cleanup(() => {
     active = false;
     controller?.abort();
@@ -293,7 +443,7 @@ export function SchemaDirectory(p: { w: Workspace }) {
       cached.set(cache ? readCachedGraphQLSchema(cache) : null);
     } catch (e) {
       cached.set(null);
-      message.set((e as Error).message);
+      message.set({ text: (e as Error).message, tone: "error" });
     }
   });
   effect(() => {
@@ -312,6 +462,7 @@ export function SchemaDirectory(p: { w: Workspace }) {
   async function fetchSchema() {
     if (
       running() ||
+      picking() ||
       w.running() ||
       w.saving() ||
       w.graphqlDrafts()[w.selected()]
@@ -322,7 +473,7 @@ export function SchemaDirectory(p: { w: Workspace }) {
       abort = new AbortController();
     controller = abort;
     running.set(true);
-    message.set("");
+    message.set(undefined);
     try {
       const result = await w.api(
         w.projectPath() + "/graphql-schema",
@@ -340,13 +491,16 @@ export function SchemaDirectory(p: { w: Workspace }) {
       const next = readCachedGraphQLSchema(result.cache);
       w.localGraphQLSchemas.delete(request.id);
       local.set(null);
+      fileError.set("");
       install(next);
       w.edit({ graphqlSchemaCache: result.cache });
-      message.set("已更新 GraphQL Schema");
+      message.set({ text: "已更新 GraphQL Schema", tone: "success" });
     } catch (e) {
       if (active)
         message.set(
-          abort.signal.aborted ? "已取消获取 Schema" : (e as Error).message,
+          abort.signal.aborted
+            ? { text: "已取消获取 Schema" }
+            : { text: (e as Error).message, tone: "error" },
         );
     } finally {
       if (active && controller === abort) {
@@ -356,22 +510,32 @@ export function SchemaDirectory(p: { w: Workspace }) {
     }
   }
   async function pick() {
+    if (picking()) return;
     const request = current();
-    const [item] = await Picker.pickFiles({
-      multiple: false,
-      maxSize: LOCAL_SCHEMA_LIMIT,
-    });
-    if (!active || current() !== request || !item) return;
-    if (!item.file || item.status === "tooLarge")
-      throw Error("请选择不超过 2 MiB 的 Schema JSON 文件");
-    const summary = readLocalGraphQLSchema(
-      new Uint8Array(await item.file.arrayBuffer()),
-    );
-    if (active && current() === request) {
-      w.localGraphQLSchemas.set(request.id, summary);
-      local.set(summary);
-      install(summary);
-      message.set("已载入本地类型目录");
+    picking.set(true);
+    try {
+      const [item] = await Picker.pickFiles({
+        multiple: false,
+        maxSize: LOCAL_SCHEMA_LIMIT,
+      });
+      if (!active || current() !== request || !item) return;
+      if (!item.file || item.status === "tooLarge")
+        throw Error("请选择不超过 2 MiB 的 Schema JSON 文件");
+      const summary = readLocalGraphQLSchema(
+        new Uint8Array(await item.file.arrayBuffer()),
+      );
+      if (active && current() === request) {
+        w.localGraphQLSchemas.set(request.id, summary);
+        local.set(summary);
+        install(summary);
+        fileError.set("");
+        message.set({ text: "已载入本地类型目录", tone: "success" });
+      }
+    } catch (error) {
+      if (active && current() === request)
+        fileError.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (active) picking.set(false);
     }
   }
   function toggle(field: RecordData) {
@@ -388,10 +552,23 @@ export function SchemaDirectory(p: { w: Workspace }) {
     leaves.set(next);
   }
   const rootName = () => showRoot() || schema()?.roots[0]?.name || "";
-  const filtered = () =>
-    schema()?.types.filter((t) =>
-      (t.name + " " + t.kind).toLowerCase().includes(filter().toLowerCase()),
+  const keyword = () => filter().trim().toLowerCase();
+  const matches = (name: string, type: string) =>
+    `${name} ${type}`.toLowerCase().includes(keyword());
+  const visibleTypes = () =>
+    schema()?.types.filter((type) => matches(type.name, type.kind)) || [];
+  const visibleFields = () =>
+    schema()?.fields?.get(rootName())?.filter((field) =>
+      matches(field.name, field.type.label),
     ) || [];
+  const fieldSelected = (name: string) =>
+    [...leaves().values()].some(
+      ([root, field]) => root === rootName() && field === name,
+    );
+  function updateFilter(value: string) {
+    filter.set(value);
+    limit.set(45);
+  }
   return (
     <Scroll
       style={{
@@ -408,8 +585,10 @@ export function SchemaDirectory(p: { w: Workspace }) {
             GraphQL Schema
           </Label>
           <Button
-            label={running() ? "取消" : schema() ? "刷新" : "获取 Schema"}
-            disabled={!running() && !current().url}
+            label={caption(
+              running() ? "取消" : schema() ? "刷新" : "获取 Schema",
+            )}
+            disabled={picking() || (!running() && !current().url)}
             onPress={() =>
               running() ? controller?.abort() : w.act(fetchSchema)
             }
@@ -418,6 +597,7 @@ export function SchemaDirectory(p: { w: Workspace }) {
             {() => (
               <Button
                 label={caption("清除")}
+                disabled={picking()}
                 onPress={() => {
                   w.localGraphQLSchemas.delete(w.selected());
                   local.set(null);
@@ -425,32 +605,83 @@ export function SchemaDirectory(p: { w: Workspace }) {
                     w.edit({ graphqlSchemaCache: undefined });
                   filter.set("");
                   leaves.set(new Map());
-                  message.set("");
+                  message.set(undefined);
+                  fileError.set("");
                 }}
               />
             )}
           </If>
         </View>
+        <If when={message()}>
+          {(notice) => (
+            <View
+              role={notice().tone === "error" ? "alert" : undefined}
+              accessibilityLiveRegion="polite"
+              style={{
+                borderRadius: cornerRadius,
+                backgroundColor: colors().panel,
+                paddingHorizontal: 8,
+                paddingVertical: 5,
+              }}
+            >
+              <Label size={12} wrap color={noticeColor(notice().tone)}>
+                {caption(notice().text)}
+              </Label>
+            </View>
+          )}
+        </If>
         <If
           when={schema()}
           else={<Label color={colors().muted}>{caption("暂无数据")}</Label>}
         >
           {() => (
-            <View style={{ gap: 5 }}>
-              <Field
-                label="筛选 Schema"
-                placeholder={caption("名称或类别")}
-                value={filter()}
-                change={(v) => {
-                  filter.set(v);
-                  limit.set(45);
-                }}
-              />
+            <View style={{ gap: 7 }}>
+              <View style={{ ...row, gap: 4 }}>
+                <Field
+                  id="graphql-schema-filter"
+                  label={caption("筛选 Schema")}
+                  placeholder={caption("名称或类别")}
+                  value={filter()}
+                  change={updateFilter}
+                  bind={(input) => (searchInput = input)}
+                  style={{ flex: 1 }}
+                />
+                <If when={filter()}>
+                  {() => (
+                    <Button
+                      id="graphql-schema-clear-filter"
+                      title={caption("清除筛选")}
+                      icon="close"
+                      onPress={() => {
+                        updateFilter("");
+                        searchInput?.focus();
+                      }}
+                    />
+                  )}
+                </If>
+              </View>
+              <If
+                when={keyword() && !visibleFields().length && !visibleTypes().length}
+              >
+                {() => (
+                  <View
+                    style={{
+                      padding: 9,
+                      borderRadius: cornerRadius,
+                      backgroundColor: colors().panel,
+                    }}
+                  >
+                    <Label wrap color={colors().muted} size={12}>
+                      {caption("未找到匹配的字段或类型")}
+                    </Label>
+                  </View>
+                )}
+              </If>
               <If when={schema()?.fields}>
                 {() => (
                   <View style={{ gap: 4 }}>
                     <Choice
-                      label={caption("操作根类型")}
+                      customNames label={caption("操作根类型")}
                       value={rootName()}
                       options={schema()!.roots.map((r) => ({
                         value: r.name,
@@ -459,30 +690,29 @@ export function SchemaDirectory(p: { w: Workspace }) {
                       change={showRoot.set}
                     />
                     <Each
-                      of={(schema()?.fields?.get(rootName()) || [])
-                        .filter((f) =>
-                          (f.name + " " + f.type.label)
-                            .toLowerCase()
-                            .includes(filter().toLowerCase()),
-                        )
-                        .slice(0, limit())}
+                      of={visibleFields().slice(0, limit())}
                       key={(f) => f.name}
                     >
                       {(f) => (
                         <Button
                           label={f().name + " · " + f().type.label}
-                          selected={[...leaves().values()].some(
-                            (path) =>
-                              path[0] === rootName() && path[1] === f().name,
-                          )}
-                          style={{ justifyContent: "flex-start", height: 26 }}
+                          tooltip={f().name + ": " + f().type.label}
+                          pressed={fieldSelected(f().name)}
+                          selected={fieldSelected(f().name)}
+                          style={{ justifyContent: "flex-start", height: 28 }}
+                          hoverStyle={{
+                            backgroundColor: fieldSelected(f().name)
+                              ? colors().soft
+                              : colors().hover,
+                          }}
                           onPress={() => w.act(() => toggle(f()))}
                         />
                       )}
                     </Each>
                     <Button
-                      label="应用所选字段"
-                      outline
+                      label={caption("应用所选字段")}
+                      primary={!!leaves().size}
+                      outline={!leaves().size}
                       disabled={
                         !leaves().size ||
                         Boolean(w.graphqlDrafts()[w.selected()])
@@ -510,22 +740,30 @@ export function SchemaDirectory(p: { w: Workspace }) {
                   </View>
                 )}
               </If>
-              <Each of={filtered().slice(0, limit())} key={(t) => t.name}>
-                {(t) => (
-                  <Label color={colors().muted} size={12}>
-                    {t().name} · {t().kind}
-                  </Label>
+              <If when={visibleTypes().length > 0}>
+                {() => (
+                  <View style={{ gap: 3, paddingVertical: 4 }}>
+                    <Label bold color={colors().secondary} size={11}>
+                      {caption("Schema 类型")}
+                    </Label>
+                    <Each of={visibleTypes().slice(0, limit())} key={(t) => t.name}>
+                      {(t) => (
+                        <Label wrap color={colors().muted} size={12}>
+                          {t().name} · {t().kind}
+                        </Label>
+                      )}
+                    </Each>
+                  </View>
                 )}
-              </Each>
+              </If>
               <If
                 when={
-                  filtered().length > limit() ||
-                  (schema()?.fields?.get(rootName())?.length || 0) > limit()
+                  visibleTypes().length > limit() || visibleFields().length > limit()
                 }
               >
                 {() => (
                   <Button
-                    label="显示更多"
+                    label={caption("显示更多")}
                     onPress={() => limit.set(limit() + 45)}
                   />
                 )}
@@ -533,19 +771,30 @@ export function SchemaDirectory(p: { w: Workspace }) {
             </View>
           )}
         </If>
+        <If when={fileError()}>
+          {(error) => (
+            <View
+              role="alert"
+              accessibilityLiveRegion="polite"
+              style={{
+                borderRadius: cornerRadius,
+                backgroundColor: colors().panel,
+                paddingHorizontal: 8,
+                paddingVertical: 5,
+              }}
+            >
+              <Label size={12} wrap color={colors().red}>
+                {caption(error())}
+              </Label>
+            </View>
+          )}
+        </If>
         <Button
           label={caption("打开本地 Schema JSON")}
           outline
-          disabled={running()}
+          disabled={running() || picking()}
           onPress={() => w.act(pick)}
         />
-        <If when={message()}>
-          {() => (
-            <Label size={12} wrap color={colors().muted}>
-              {message()}
-            </Label>
-          )}
-        </If>
       </View>
     </Scroll>
   );

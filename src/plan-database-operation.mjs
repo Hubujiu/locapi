@@ -1,3 +1,4 @@
+import { jsonPathSegments } from "./json-path.mjs";
 // Pure validation shared by legacy execution and opt-in graph preflight.
 // Keep header/binding separate: legacy execution checks its budget and query
 // capability between them, and those error-ordering semantics are intentional.
@@ -16,7 +17,35 @@ export function validateDatabaseOperationHeader(operation) {
 }
 
 export function validateDatabaseOperationBinding(operation) {
-  if (
+  if (operation.outputs !== undefined) {
+    if (
+      !Array.isArray(operation.outputs) ||
+      operation.outputs.length > 100 ||
+      !operation.connectionId ||
+      typeof operation.sql !== "string" ||
+      !operation.sql.trim()
+    )
+      throw Error("请选择数据库并填写查询，最多提取 100 个变量");
+    for (const output of operation.outputs) {
+      if (
+        !output ||
+        typeof output.name !== "string" ||
+        !output.name.trim() ||
+        output.name.length > 100 ||
+        ["__proto__", "constructor", "prototype"].includes(output.name)
+      )
+        throw Error("数据库结果变量名无效");
+      if (
+        !["runtime", "global", "environment"].includes(
+          output.scope || "runtime",
+        )
+      )
+        throw Error("数据库变量类型无效");
+      if (typeof output.path !== "string" || output.path.length > 1000)
+        throw Error("数据库提取路径无效");
+      jsonPathSegments(output.path || "$");
+    }
+  } else if (
     !operation.name ||
     typeof operation.name !== "string" ||
     operation.name.length > 100 ||

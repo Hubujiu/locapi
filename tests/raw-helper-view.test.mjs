@@ -4,17 +4,12 @@ import { resolveDynamicRequest } from "../src/dynamic-values.mjs";
 import { interpolate } from "../src/core.mjs";
 import { debugEnvironment } from "../src/environments.mjs";
 import { effectiveScopes, projectScopes } from "../src/variable-scopes.mjs";
-import { effectiveParameterDictionary } from "../public/dictionary-view.js";
-import {
-  matchesRawHelperEntry,
-  bodyDynamicToken,
-  rawHelperFixedValue,
-  rawHelperMockChooser,
-  rawHelperMockPreset,
-  rawHelperTabs,
-  rawHelperVariableChooser,
-  rawHelperVariableNames,
-} from "../public/raw-helper-view.js";
+
+import { matchesRawHelperEntry } from "../src/shared/raw-helper-model.js";
+import { bodyDynamicToken } from "../src/shared/raw-helper-model.js";
+import { rawHelperFixedValue } from "../src/shared/raw-helper-model.js";
+
+import { rawHelperVariableNames } from "../src/shared/raw-helper-model.js";
 
 const entry = {
   id: 'id" data-test="escape',
@@ -24,93 +19,12 @@ const entry = {
   type: "string",
   default: "non-searchable value",
 };
-const initial = { tab: "dictionary", query: "" };
 
 test("Raw helper search matches only actual parameter names, notes, or descriptions", () => {
   for (const query of ["", "  requestid  ", "输入", "描述"])
     assert(matchesRawHelperEntry(entry, query));
   for (const query of ["string", "non-searchable value", "absent"])
     assert(!matchesRawHelperEntry(entry, query));
-});
-
-test("Raw helper defaults to dictionary and never creates project rows", () => {
-  const disabled = {
-    settings: { builtinDictionary: false },
-    parameterDictionary: [],
-  };
-  const html = rawHelperTabs(
-    effectiveParameterDictionary(disabled),
-    "<h4>真实功能</h4>",
-    initial,
-  );
-  assert.match(html, /当前项目暂无字典参数/);
-  assert.doesNotMatch(html, /data-insert-dictionary/);
-  assert.match(
-    html,
-    /data-raw-helper-tab="dictionary"[^>]*aria-selected="true"/,
-  );
-  assert.match(html, /id="raw-helper-dynamic"[^>]*hidden/);
-  assert.match(html, /真实功能/);
-});
-
-test("Raw helper escapes project-owned text and omits sample/default values from the markup", () => {
-  const html = rawHelperTabs([entry], "", { ...initial, query: "<absent>" });
-  assert.match(html, /RequestId/);
-  assert.match(html, /手工输入/);
-  assert.match(html, /&lt;img src=x&gt;/);
-  assert.doesNotMatch(
-    html,
-    /<img| id="id" data-test="escape|non-searchable value/,
-  );
-  assert.match(html, /value="&lt;absent&gt;"/);
-  assert.match(
-    html,
-    /data-insert-dictionary="id&quot; data-test=&quot;escape"/,
-  );
-  assert.match(html, /没有匹配的字典参数/);
-});
-
-test("variable options read only names and prioritize the active environment", () => {
-  const neverRead = () => {
-    throw Error("secret value accessor invoked");
-  };
-  const globals = { duplicate: "private global", globalName: "private value" };
-  Object.defineProperty(globals, "privateName", {
-    enumerable: true,
-    get: neverRead,
-  });
-  const selected = { duplicate: "private env", activeName: "private value" };
-  Object.defineProperty(selected, "quoted'Name", {
-    enumerable: true,
-    get: neverRead,
-  });
-  const entries = rawHelperVariableNames(
-    {
-      globalVariables: globals,
-      environments: [
-        { id: "active", variables: selected },
-        { id: "other", variables: { unrelatedName: "private value" } },
-      ],
-    },
-    "active",
-  );
-  assert.deepEqual(
-    entries.map((entry) => [entry.name, entry.scope]),
-    [
-      ["duplicate", "环境变量"],
-      ["globalName", "全局变量"],
-      ["privateName", "全局变量"],
-      ["activeName", "环境变量"],
-      ["quoted'Name", "环境变量"],
-    ],
-  );
-  const html = rawHelperVariableChooser(entries);
-  assert.doesNotMatch(
-    html,
-    /private value|private env|unrelatedName|telephone/,
-  );
-  assert.match(html, /quoted&#39;Name/);
-  assert.match(rawHelperVariableChooser([]), /当前项目没有可引用的变量/);
 });
 
 test("fixed chooser preview agrees with the existing no-transform body token contract", async () => {
@@ -283,47 +197,38 @@ test("chooser winners match the real Debug environment and scope precedence with
   assert.deepEqual(actual, expected);
 });
 
-test("every advertised Raw Mock rule produces its claimed type through the real body resolver", async () => {
-  const checks = {
-    integer: (v) => Number.isInteger(v) && v >= 1 && v <= 100,
-    boolean: (v) => typeof v === "boolean",
-    date: (v) => /^\d{4}-\d{2}-\d{2}$/.test(v),
-    datetime: (v) => /^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/.test(v),
-    uuid: (v) =>
-      /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
-        v,
-      ),
-    url: (v) => /^https:\/\/example\.test\/[a-z]{8}$/.test(v),
-    ip: (v) => /^192\.0\.2\.\d{1,3}$/.test(v),
-    email: (v) => /^user\d+@example\.test$/.test(v),
-    cname: (v) => /^\p{Script=Han}{2,4}$/u.test(v),
-    name: (v) => /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(v),
-    word: (v) => /^[a-z]{8}$/.test(v),
+test("variable options read only names and prioritize the active environment", () => {
+  const neverRead = () => {
+    throw Error("secret value accessor invoked");
   };
-  const markup = rawHelperMockChooser();
-  const ids = [...markup.matchAll(/data-raw-mock-rule="([a-z]+)"/g)].map(
-    (match) => match[1],
+  const globals = { duplicate: "private global", globalName: "private value" };
+  Object.defineProperty(globals, "privateName", {
+    enumerable: true,
+    get: neverRead,
+  });
+  const selected = { duplicate: "private env", activeName: "private value" };
+  Object.defineProperty(selected, "quoted'Name", {
+    enumerable: true,
+    get: neverRead,
+  });
+  const entries = rawHelperVariableNames(
+    {
+      globalVariables: globals,
+      environments: [
+        { id: "active", variables: selected },
+        { id: "other", variables: { unrelatedName: "private value" } },
+      ],
+    },
+    "active",
   );
-  assert.deepEqual(ids.sort(), Object.keys(checks).sort());
-  for (const id of ids) {
-    const preset = rawHelperMockPreset(id);
-    assert.deepEqual(preset.spec.functions, []);
-    assert.equal(preset.spec.source, "mock");
-    assert.equal(preset.spec.format, "json");
-    assert.equal(Object.hasOwn(preset.spec, "seed"), false);
-    const draft = {
-      url: "http://127.0.0.1:38982/verification",
-      method: "POST",
-      bodyType: "json",
-      body: bodyDynamicToken(id),
-      bodyDynamic: { [id]: { ...preset.spec, seed: 31672608 } },
-    };
-    const snapshot = structuredClone(draft);
-    const out = await resolveDynamicRequest(draft, {}, [], interpolate);
-    assert(checks[id](JSON.parse(out.body)), id);
-    assert.deepEqual(draft, snapshot);
-  }
-  for (const id of ["now", "time", "@integer(1,999)", "constructor", "execute"])
-    assert.equal(rawHelperMockPreset(id), null);
-  assert.doesNotMatch(markup, /@now\(|@time\(|Mock\.js|示例密码/);
+  assert.deepEqual(
+    entries.map((entry) => [entry.name, entry.scope]),
+    [
+      ["duplicate", "环境变量"],
+      ["globalName", "全局变量"],
+      ["privateName", "全局变量"],
+      ["activeName", "环境变量"],
+      ["quoted'Name", "环境变量"],
+    ],
+  );
 });

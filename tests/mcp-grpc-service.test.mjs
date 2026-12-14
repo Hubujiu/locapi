@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { createHash } from "node:crypto";
 import { MCPGrpcSessions } from "../src/mcp-grpc-sessions.mjs";
 import { MCPHTTPSessions } from "../src/mcp-http-sessions.mjs";
 import { GrpcSessions } from "../src/grpc-sessions.mjs";
@@ -249,4 +250,35 @@ test("gRPC definite quota refusal remains failed-before-submit with no client cr
     "failed-before-submit",
   );
   assert.equal(f.calls.length, 5);
+});
+
+test("gRPC message cursors, byte counts and hashes cover complete JSON across the preview boundary", async (t) => {
+  const f = fixture(t);
+  const { sessionId } = await f.start();
+  const args = { projectId: "p", sessionId };
+  const prefixLength = '{"text":"'.length;
+  const messages = [
+    { text: "é".repeat(4096 - JSON.stringify({ text: "" }).length) },
+    { text: "x".repeat(4095 - prefixLength) + "🙂tail" },
+  ];
+  for (const message of messages) f.calls[0].emit("data", message);
+  for (const [index, message] of messages.entries()) {
+    const json = JSON.stringify(message);
+    const page = f.service.call("get", f.owner, {
+      ...args,
+      afterMessage: index,
+      limit: 1,
+    });
+    assert.equal(page.nextAfterMessage, index + 1);
+    assert.equal(page.hasMore, index === 0);
+    const expected = {
+      sequence: index + 1,
+      jsonBytes: Buffer.byteLength(json),
+      hash: createHash("sha256").update(json).digest("hex"),
+      ...(index === 0
+        ? { message, truncated: false }
+        : { preview: json.slice(0, json.indexOf("🙂")), truncated: true }),
+    };
+    assert.deepEqual(page.messages, [expected]);
+  }
 });

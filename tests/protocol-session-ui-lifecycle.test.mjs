@@ -1,17 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { createApp } from "../src/server.mjs";
-import { createProtocolSessionController } from "../public/protocol-session-controller.js";
-const source = (
-  await readFile(new URL("../public/app.js", import.meta.url), "utf8")
-).replaceAll("\r\n", "\n");
-const handlers = source.slice(
-  source.indexOf('  on("#session-connect"'),
-  source.indexOf('  on("#protocol-run"'),
-);
+import { createProtocolSessionController } from "../src/shared/protocol-session-controller.js";
 const instance = "11111111-1111-4111-8111-111111111111",
   intent = "22222222-2222-4222-8222-222222222222",
   sid = "33333333-3333-4333-8333-333333333333";
@@ -43,8 +36,7 @@ function storage() {
   };
 }
 function harness(api, { store = storage(), instanceId = instance } = {}) {
-  const callbacks = {},
-    timers = [];
+  const timers = [];
   let next = 0;
   const controller = createProtocolSessionController({
     api,
@@ -60,34 +52,18 @@ function harness(api, { store = storage(), instanceId = instance } = {}) {
       if (index >= 0) timers.splice(index, 1);
     },
   });
-  const env = {
-    sessionController: controller,
-    on: (selector, event, fn) => (callbacks[selector] = fn),
-    $: () => ({ value: "127.0.0.1" }),
-    download() {},
-    activeSession: null,
-  };
-  new Function("env", `with(env){${handlers}}`)(env);
-  env.$ = (selector) => ({
-    value:
-      selector === "#protocol-type"
-        ? "tcp"
-        : selector === "#protocol-port"
-          ? "1234"
-          : "127.0.0.1",
-  });
-  return { controller, callbacks, timers, store, env };
+  return { controller, timers, store };
 }
 const definition = { type: "tcp", host: "127.0.0.1", port: 1234 };
-test("actual pending connect rejects second click before a second POST", async () => {
+test("pending connect rejects a second request before a second POST", async () => {
   const wait = deferred();
   let posts = 0;
   const h = harness(async () => {
     posts++;
     return wait.promise;
   });
-  const first = h.callbacks["#session-connect"]();
-  await assert.rejects(() => h.callbacks["#session-connect"](), /尚未结束/);
+  const first = h.controller.connect(definition);
+  await assert.rejects(() => h.controller.connect(definition), /尚未结束/);
   assert.equal(posts, 1);
   wait.resolve(receipt());
   await first;
@@ -103,7 +79,7 @@ test("old poll cannot resurrect stopped session or schedule a timer", async () =
   );
   await h.controller.connect(definition);
   const polling = h.controller.poll();
-  await h.callbacks["#session-stop"]();
+  await h.controller.stop();
   wait.resolve(receipt());
   await polling;
   assert.equal(h.controller.status().snapshot.state, "closed");
@@ -338,16 +314,9 @@ test(
       },
       { instanceId: session.instanceId },
     );
-    h.env.$ = (selector) => ({
-      value:
-        selector === "#protocol-type"
-          ? "tcp"
-          : selector === "#protocol-port"
-            ? String(tcp.address().port)
-            : "127.0.0.1",
-    });
-    const first = h.callbacks["#session-connect"]();
-    await assert.rejects(() => h.callbacks["#session-connect"]());
+    const target = { ...definition, port: tcp.address().port };
+    const first = h.controller.connect(target);
+    await assert.rejects(() => h.controller.connect(target));
     await ready.promise;
     release.resolve();
     await first;
@@ -520,11 +489,7 @@ test("unknown start can export recovery evidence and existing snapshot fields re
     throw Error("lost response");
   });
   await assert.rejects(() => h.controller.connect(definition));
-  let exported;
-  h.env.download = (name, value) => {
-    exported = value;
-  };
-  h.callbacks["#session-export"]();
+  const exported = h.controller.evidence();
   assert.equal(exported.connectionRecovery.phase, "uncertain-start");
   assert.equal(exported.connectionRecovery.intentId, intent);
   assert.equal(JSON.stringify(exported).includes("127.0.0.1"), false);
@@ -628,7 +593,7 @@ test("refresh reconciles lost start response without reload or second POST", asy
   });
   await assert.rejects(() => h.controller.connect(definition));
   assert.equal(h.controller.status().phase, "uncertain-start");
-  await h.callbacks["#session-refresh"]();
+  await h.controller.poll();
   assert.equal(h.controller.status().phase, "active");
   assert.equal(h.controller.status().canSend, true);
   assert.equal(h.timers.length, 1);
@@ -739,7 +704,7 @@ test(
       h.controller.connect({ ...definition, port: tcp.address().port }),
     );
     for (let i = 0; i < 100 && !h.controller.status().canSend; i++) {
-      await h.callbacks["#session-refresh"]();
+      await h.controller.poll();
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     assert.equal(h.controller.status().phase, "active");

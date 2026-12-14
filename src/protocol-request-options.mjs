@@ -1,5 +1,8 @@
 import { normalizeTCPDelimiter } from "./tcp-delimiter.mjs";
-import { encode } from "@msgpack/msgpack";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let msgpackMod;
+const loadMsgpack = () => (msgpackMod ??= require("@msgpack/msgpack"));
 // Shared by saved definitions, one-shot execution, plans and live SSE sessions.
 // No source application code is used here.
 export function protocolRequestOptions(input) {
@@ -100,7 +103,7 @@ export function sseTransportOptions(input, headers) {
     if (body.toString("base64") !== source)
       throw Error("SSE 二进制正文须为 Base64");
   } else if (bodyType === "msgpack") {
-    body = encode(JSON.parse(source), { maxDepth: 64 });
+    body = loadMsgpack().encode(JSON.parse(source), { maxDepth: 64 });
     if (body.length > 65536) throw Error("SSE MessagePack 正文最多支持 64 KiB");
   } else if (bodyType === "form-data") {
     const entries = JSON.parse(source);

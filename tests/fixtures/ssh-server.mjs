@@ -7,6 +7,8 @@ export async function startSSHFixture({
   rejectForward = false,
   holdAuthentication = false,
   holdForward = false,
+  requireBoth = false,
+  authOrder = ["publickey", "password"],
 } = {}) {
   const key = () =>
     generateKeyPairSync("rsa", {
@@ -40,24 +42,50 @@ export async function startSSHFixture({
       clients.delete(client);
       stats.closed++;
     });
+    const completedMethods = new Set();
     client.on("authentication", (ctx) => {
       stats.authenticationAttempts++;
       if (holdAuthentication) return;
       if (ctx.username !== "fixture") return ctx.reject();
-      if (
-        ctx.method === "password" &&
-        ctx.password === "fixture-only-password"
-      ) {
-        stats.authenticated++;
-        return ctx.accept();
-      }
-      if (
+      const validPassword =
+        ctx.method === "password" && ctx.password === "fixture-only-password";
+      const validKeyProbe =
         ctx.method === "publickey" &&
         ctx.key.algo === allowed.type &&
         ctx.key.data.equals(allowed.getPublicSSH()) &&
-        (!ctx.signature ||
-          allowed.verify(ctx.blob, ctx.signature, ctx.hashAlgo) === true)
-      ) {
+        !ctx.signature;
+      const validKeySigned =
+        ctx.method === "publickey" &&
+        ctx.key.algo === allowed.type &&
+        ctx.key.data.equals(allowed.getPublicSSH()) &&
+        Boolean(ctx.signature) &&
+        allowed.verify(ctx.blob, ctx.signature, ctx.hashAlgo) === true;
+      if (requireBoth) {
+        const expectedOrder =
+          Array.isArray(authOrder) && authOrder.length === 2
+            ? authOrder
+            : ["publickey", "password"];
+        const nextMethod = expectedOrder.find((m) => !completedMethods.has(m));
+        if (!nextMethod || ctx.method !== nextMethod) {
+          return ctx.reject(nextMethod ? [nextMethod] : [], false);
+        }
+        if (validKeyProbe) return ctx.accept();
+        if (validPassword || validKeySigned) {
+          completedMethods.add(ctx.method);
+          const remaining = expectedOrder.filter(
+            (m) => !completedMethods.has(m),
+          );
+          if (remaining.length) return ctx.reject(remaining, true);
+          stats.authenticated++;
+          return ctx.accept();
+        }
+        return ctx.reject([nextMethod], false);
+      }
+      if (validPassword) {
+        stats.authenticated++;
+        return ctx.accept();
+      }
+      if (validKeyProbe || validKeySigned) {
         if (ctx.signature) stats.authenticated++;
         return ctx.accept();
       }

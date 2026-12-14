@@ -29,8 +29,9 @@ import { verifySampleDefinitions } from "./apipost-sample-export.mjs";
 import { verifyProtocolDefinitions } from "./apipost-protocol-export.mjs";
 import { verifyApipostDocumentDefinitions } from "./apipost-document-export.mjs";
 import { exportApipost, apipostExportId } from "./apipost-export.mjs";
-import { importIntoProject, snapshotPlan } from "./core.mjs";
-import { directorySettings } from "../public/apipost-directory-input.js";
+import { importIntoProject } from "./core.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
+import { directorySettings } from "./shared/apipost-directory-input.js";
 
 // Definition interchange only. Never writes paths, starts the original app, or
 // turns source task metadata into live API/step execution.

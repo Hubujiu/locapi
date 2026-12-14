@@ -9,7 +9,7 @@ import {
   newGraphQLEditorRequest,
   prepareGraphQLEdit,
   readGraphQLEditor,
-} from "../public/graphql-editor.js";
+} from "../src/shared/graphql-editor.js";
 import {
   exportOpenAPI,
   importDocument,

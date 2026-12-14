@@ -926,3 +926,35 @@ test("OAuth rejects non-Bearer acquisition rather than mis-sending MAC or DPoP t
   assert.equal(p.seen.length, 22);
   assert.equal(resourceCalls, 0);
 });
+
+test("owner OAuth token receipts limit each text field by UTF-8 bytes", async (t) => {
+  const exact = "中".repeat(2730) + "ab";
+  assert.equal(Buffer.byteLength(exact), 8192);
+  let body;
+  const p = await provider(t, ({ res }) => res.end(JSON.stringify(body)));
+  const { call } = await appFixture(t);
+  const config = { tokenEndpoint: p.base, clientAuthentication: "none" };
+  for (const [key, output] of [
+    ["access_token", "accessToken"],
+    ["refresh_token", "refreshToken"],
+    ["scope", "scope"],
+  ]) {
+    body = { access_token: "fixture-access", [key]: exact };
+    const allowed = await call("/api/oauth/token", config);
+    assert.equal(allowed.status, 200);
+    assert.equal(allowed.data[output], exact);
+    body[key] += "c";
+    const refused = await call("/api/oauth/token", config);
+    assert.equal(refused.status, 400);
+    assert.equal(refused.data.accessToken, undefined);
+    assert.equal(JSON.stringify(refused.data).includes(exact), false);
+  }
+  body = { access_token: "ok", extension: "" };
+  body.extension = "x".repeat(65536 - Buffer.byteLength(JSON.stringify(body)));
+  assert.equal((await call("/api/oauth/token", config)).data.accessToken, "ok");
+  body.extension += "x";
+  assert.equal((await call("/api/oauth/token", config)).status, 400);
+  body = { access_token: "ok" };
+  assert.equal((await call("/api/oauth/token", config)).data.accessToken, "ok");
+  assert.equal(p.seen.length, 9);
+});

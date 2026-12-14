@@ -15,12 +15,12 @@ import {
   defaultHTTPPreWaitMilliseconds,
   maxHTTPPreWaitMilliseconds,
   canUseHTTPPreWait,
-} from "../public/http-pre-wait-contract.js";
+} from "../src/shared/http-pre-wait-contract.js";
 import {
   resolveDynamicRequest,
   resolveDynamicValue,
 } from "../src/dynamic-values.mjs";
-import { snapshotInterfaceForPlan } from "../public/plan-snapshots.js";
+import { snapshotInterfaceForPlan } from "../src/shared/plan-snapshots.js";
 import { snapshotCase } from "../src/cases.mjs";
 import { manualHTTPPreWait } from "../src/http-pre-wait.mjs";
 import { materializeLivePlan } from "../src/live-plan-materialize.mjs";
@@ -93,6 +93,26 @@ test("versioned waits survive definition normalization and validate all rows and
     snapshotPlan(plan(request), admit).steps[0].request.before,
     before,
   );
+});
+
+test("request post waits run after transport and before the post script", async () => {
+  const request = normalizeRequest(
+    input([wait(1)], {
+      after: [
+        { type: "project-wait", enabled: true, milliseconds: 3 },
+        { type: "project-wait", enabled: false, milliseconds: 4 },
+      ],
+      scriptDialect: "apipost8",
+      afterScript: 'console.log("done");',
+    }),
+  );
+  const run = await runPlan(plan(request), {}, () => response, admit);
+  assert.equal(run.status, "passed");
+  assert.deepEqual(run.results[0].logs, [
+    { phase: "before", type: "wait", milliseconds: 1 },
+    { phase: "after", type: "wait", milliseconds: 3 },
+    { phase: "after", message: "done" },
+  ]);
 });
 
 test("complete new ordinary list is admitted before preceding DB or execution can start", async () => {
@@ -466,4 +486,144 @@ test("owner manual API executes one loopback request only for a valid explicit d
   assert.deepEqual(after.requests[0].before, request.before);
   assert.deepEqual(after.requests[1].before, legacy.before);
   assert.equal(after.history.length, 1);
+});
+
+test("saved cards interleave both script phases, waits and checks and skip disabled rows", async () => {
+  const request = normalizeRequest(
+    input([wait(1)], {
+      scriptDialect: "apipost8",
+      beforeScript: 'console.log("start");',
+      afterScript:
+        'apt.response.setBody({answer:42}); console.log("modified");',
+      after: [{ type: "project-wait", enabled: true, milliseconds: 2 }],
+      assertions: [
+        { target: "body", op: "eq", value: "ok" },
+        { target: "$.answer", op: "eq", value: 42 },
+        { target: "status", op: "eq", value: 400 },
+      ],
+      extract: [{ name: "answer", path: "$.answer" }],
+      operationLayout: {
+        before: [
+          { group: "script", id: "s" },
+          { group: "before", id: "a" },
+        ],
+        after: [
+          { group: "assertions", id: "raw" },
+          { group: "script", id: "s" },
+          { group: "after", id: "w" },
+          { group: "extract", id: "x" },
+          { group: "assertions", id: "modified" },
+          { group: "assertions", id: "skip", disabled: true },
+        ],
+      },
+    }),
+  );
+  const run = await runPlan(plan(request), {}, () => response, admit);
+  const result = run.results[0];
+  assert.equal(run.status, "passed", result.error);
+  assert.deepEqual(
+    result.logs.map((row) => row.message ?? row.type),
+    ["start", "wait", "modified", "wait"],
+  );
+  assert.equal(result.extracted.answer, 42);
+  assert.deepEqual(
+    result.assertions.map((row) => row.passed),
+    [true, true],
+  );
+});
+
+test("disabling a script preserves its source without running it", async () => {
+  const script = 'throw Error("disabled")';
+  const request = normalizeRequest(
+    input([], {
+      beforeScript: script,
+      afterScript: script,
+      operationLayout: Object.fromEntries(
+        ["before", "after"].map((phase) => [
+          phase,
+          [{ id: "s", group: "script", disabled: true }],
+        ]),
+      ),
+    }),
+  );
+  assert.equal(request.afterScript, script);
+  const run = await runPlan(plan(request), {}, () => response, admit);
+  assert.equal(run.status, "passed", run.results[0].error);
+});
+
+test("post cards evaluate comparisons and publish additional rows and request sources", async () => {
+  const request = input([], {
+    method: "POST",
+    bodyType: "json",
+    body: '{"id":9}',
+    headers: [{ key: "X-Mode", value: "preview" }],
+    extract: [
+      { source: "requestHeader", name: "mode", path: "x-mode" },
+      { source: "requestBody", name: "inputId", path: "$.id" },
+      {
+        source: "json",
+        name: "answer",
+        path: "$.result",
+        additional: [{ name: "message", path: "$.note", scope: "runtime" }],
+      },
+    ],
+    assertions: [
+      { target: "variable:answer", op: "gte", value: 4 },
+      { target: "variable:inputId", op: "lte", value: 9 },
+      { target: "variable:message", op: "notContains", value: "error" },
+      { target: "cookie:uid", op: "eq", value: "A" },
+    ],
+    operationLayout: {
+      after: [
+        "extract",
+        "extract",
+        "extract",
+        "assertions",
+        "assertions",
+        "assertions",
+        "assertions",
+      ].map((group, i) => ({ group, id: String(i) })),
+    },
+  });
+  const run = await runPlan(
+    plan(request),
+    {},
+    () => ({
+      status: 200,
+      body: '{"result":4,"note":"ok"}',
+      headers: { "set-cookie": "uid=A; Path=/" },
+    }),
+    admit,
+  );
+  assert.equal(run.status, "passed", JSON.stringify(run.results[0]));
+  assert.equal(run.variables.mode, "preview");
+  assert.equal(run.variables.message, "ok");
+});
+
+test("HTTP cards compare variables from distinct scopes and all additional operators", async () => {
+  const assertions = [
+    ["environment:key", "eq", "dev"],
+    ["global:key", "eq", "global"],
+    ["$.blank", "empty"],
+    ["$.n", "notEmpty"],
+    ["$.blank", "exists"],
+    ["$.missing", "missing"],
+    ["$.n", "regex", "/^A/i"],
+    ["$.n", "in", "Ada,Ben"],
+    ["$.n", "notIn", "Ann,Ben"],
+  ].map(([target, op, value]) => ({ target, op, value }));
+  const run = await runPlan(
+    plan(input([], { assertions })),
+    {},
+    () => ({ status: 200, body: '{"blank":"","n":"Ada"}', headers: {} }),
+    {
+      ...admit,
+      variableScopes: {
+        globals: { key: "global" },
+        environment: { key: "dev" },
+      },
+    },
+  );
+  assert.equal(run.status, "passed", JSON.stringify(run.results[0]));
+  assert.equal(run.results[0].assertions.length, 9);
 });

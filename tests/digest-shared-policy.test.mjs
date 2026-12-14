@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   validateSharedAuthSettings,
   renameSharedAuthScopes,
-} from "../public/shared-auth.js";
+} from "../src/shared/shared-auth.js";
 import { applySharedAuth } from "../src/shared-auth.mjs";
 import { normalizeRequest } from "../src/core.mjs";
 import { versionPlan } from "../src/plan-version.mjs";

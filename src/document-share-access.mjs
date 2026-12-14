@@ -10,19 +10,19 @@ import { link, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ignoreLocalDataFiles } from "./data-root-files.mjs";
 import { promisify } from "node:util";
-import { exportDocumentation } from "../public/document-export.js";
+import { exportDocumentation } from "./shared/document-export.js";
 import {
   localShareAvailable,
   readDocumentShares,
   selectedShareProject,
-} from "../public/document-share-model.js";
-import { workbenchText } from "../public/workbench-language.js";
+} from "./shared/document-share-model.js";
+import { workbenchText } from "./shared/workbench-language.js";
 
 const derive = promisify(scrypt);
 const readPolicy =
-  "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const gatePolicy =
-  "default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'";
+  "default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'";
 const escapeText = (text) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const escapeAttribute = (text) => escapeText(text).replaceAll('"', "&quot;");
@@ -45,7 +45,7 @@ function readerLanguage(header = "") {
 }
 
 function page(language, title, content) {
-  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeText(title)} · Local API</title><link rel="stylesheet" href="/document-share-reader.css"></head><body><main><small>Local API Workbench</small><h1>${escapeText(title)}</h1>${content}</main></body></html>`;
+  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeText(title)} · Locapi</title><link rel="stylesheet" href="/document-share-reader.css"></head><body><main><small>Locapi</small><h1>${escapeText(title)}</h1>${content}</main></body></html>`;
 }
 
 // Publish a fully written private key atomically, including across app instances.
@@ -281,6 +281,7 @@ export function createDocumentShareAccess(store) {
     return res.end(
       exportDocumentation(selectedShareProject(project, share), "html", {
         attributeKeys: share.attributes,
+        localReader: true,
         language,
       }),
     );

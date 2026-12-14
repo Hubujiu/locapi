@@ -5,7 +5,7 @@ import {
   parseApipostFunctionTemplate,
   apipostTemplateStages,
   validateApipostTemplateRequest,
-} from "../public/apipost-function-template.js";
+} from "../src/shared/apipost-function-template.js";
 
 const request = (values) => ({
   headers: values.map((value, index) => ({
@@ -151,7 +151,9 @@ test("multiple expressions honor an already exhausted shared deadline before rea
 });
 
 test("dynamic editor accepts multiple Header expressions but rejects Query and custom mixtures without changing prior metadata", async () => {
-  const { parseDynamicEdits } = await import("../public/dynamic-editor.js");
+  const { parseDynamicEdits } = await import(
+    "../src/shared/dynamic-value-model.js"
+  );
   const previous = {
     source: "fixed",
     value: "old",

@@ -1,8 +1,12 @@
-import { Scroll, View, cleanup, signal, windowSize } from "nsh";
-import { AlertDialog, Checkbox } from "nsh/base";
+import { codeFontFamily } from "./typography";
+import { CodeField } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Scroll, View, cleanup, signal } from "nsh";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   Glyph,
   Button,
+  Check,
   Choice,
   Field,
   Label,
@@ -12,13 +16,14 @@ import {
 } from "./controls";
 
 import { ProjectDialog } from "./ProjectDialog";
-import { validateSocketIOExampleSchema } from "../../public/socketio-example-schema.js";
-import { prettyResponseJSON } from "../../public/response-json.js";
+import { validateSocketIOExampleSchema } from "../../src/shared/socketio-example-schema.js";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import type { Wire } from "./Protocols";
 import type { SocketMessage } from "./socketio";
 import type { Workspace } from "./workspace";
 
 export function SocketIOMessages(p: {
+  width: number;
   tab: Wire;
   w: Workspace;
   locked: boolean;
@@ -42,14 +47,14 @@ export function SocketIOMessages(p: {
     gap: 8,
     flexWrap: "wrap",
   } as const;
-  const mono = { fontFamily: "monospace" };
+  const mono = { fontFamily: codeFontFamily };
   const inputBox = () => ({
     height: 37,
     borderWidth: 1,
     borderColor: colors().edge,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
-  const narrow = () => windowSize().width < 830;
+  const narrow = () => p.width < 590;
   const mark = () => p.tab.dirty.set(true);
   function change(patch: Partial<SocketMessage>) {
     messages.set(
@@ -74,7 +79,7 @@ export function SocketIOMessages(p: {
   async function remove(i: number) {
     const before = messages();
     if (before.length < 2) return;
-    const result = await AlertDialog.show({
+    const result = await confirmDialog.show({
       title: "删除消息",
       description: before[i].name,
       actions: [
@@ -137,7 +142,7 @@ export function SocketIOMessages(p: {
       const body = JSON.stringify(sample, null, 4);
       if (request) change({ body });
       else {
-        const result = await AlertDialog.show({
+        const result = await confirmDialog.show({
           title: "生成响应示例",
           description: body,
           actions: [
@@ -153,10 +158,18 @@ export function SocketIOMessages(p: {
   }
   return (
     <View style={{ flexDirection: narrow() ? "column" : "row", gap: 10 }}>
-      <View style={{ width: narrow() ? undefined : "19.75%", gap: 6 }}>
+      <View
+        style={{
+          width: narrow() ? undefined : "22%",
+          minWidth: narrow() ? undefined : 148,
+          maxWidth: narrow() ? undefined : 220,
+          gap: 6,
+          flexDirection: narrow() ? "row" : "column",
+        }}
+      >
         <Scroll
           horizontal={narrow()}
-          style={{ maxHeight: narrow() ? 35 : 220 }}
+          style={{ flex: narrow() ? 1 : undefined, minWidth: 0, maxHeight: narrow() ? 35 : 220 }}
         >
           <View style={{ flexDirection: narrow() ? "row" : "column", gap: 3 }}>
             <Each of={messages().map((_, i) => i)} key={(i) => i}>
@@ -212,7 +225,7 @@ export function SocketIOMessages(p: {
         <Button
           label="新增"
           icon="add"
-          style={{ height: 35, borderRadius: 5 }}
+          style={{ height: 35, borderRadius: cornerRadius }}
           outline
           disabled={p.locked || messages().length >= 100}
           onPress={add}
@@ -220,10 +233,10 @@ export function SocketIOMessages(p: {
       </View>
       <View style={{ ...(narrow() ? {} : { flex: 1 }), gap: 6, minWidth: 0 }}>
         <Label>消息正文</Label>
-        <Field
+        <CodeField
           id="socketio-body"
           label="消息"
-          multiline
+          language={message().format === "JSON" ? "json" : "text"}
           disabled={p.locked}
           value={message().body}
           change={(v) => change({ body: v })}
@@ -271,42 +284,22 @@ export function SocketIOMessages(p: {
               change={(v) => p.edit("event", v)}
             />
           </View>
-          <Checkbox
-            accessibilityLabel="等待对端 Ack"
+          <Check
+            label="等待对端 Ack"
             checked={s().expectAck}
             disabled={p.locked}
-            onChange={(e) => p.edit("expectAck", e.checked)}
+            size={13}
+            hitSlop={3}
+            onChange={(checked) => p.edit("expectAck", checked)}
             style={{
               height: 43,
               paddingHorizontal: 2,
               gap: 5,
-              alignItems: "center",
               justifyContent: "flex-end",
-            }}
-            hitSlop={3}
-            indicatorStyle={{
-              height: 13,
-              width: 13,
-              borderWidth: 1,
-              borderColor: s().expectAck ? colors().blue : colors().muted,
-              borderRadius: 3,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: s().expectAck ? colors().blue : colors().bg,
-            }}
-            indicator={
-              s().expectAck ? (
-                <Glyph name="check" size={10} color="#ffffff" />
-              ) : undefined
-            }
-            focusVisibleStyle={{
-              outlineWidth: 2,
-              outlineColor: colors().blue,
-              borderRadius: 4,
             }}
           >
             <Label>Ack</Label>
-          </Checkbox>
+          </Check>
           <Button
             id="protocol-send"
             label="发送"
@@ -371,9 +364,9 @@ export function SocketIOMessages(p: {
                 />
               </View>
               <Label>响应示例正文</Label>
-              <Field
+              <CodeField
                 label="响应示例正文"
-                multiline
+                language={message().response?.format === "JSON" ? "json" : "text"}
                 value={message().response?.body || ""}
                 change={(v) => updateResponse({ body: v })}
                 style={{ ...mono, height: 92 }}
@@ -414,9 +407,9 @@ export function SocketIOMessages(p: {
             }}
           >
             <Label>JSON Schema</Label>
-            <Field
+            <CodeField
               label="JSON Schema"
-              multiline
+              language="json"
               value={schemaText()}
               change={schemaText.set}
               style={{ ...mono, height: 200 }}

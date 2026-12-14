@@ -3,7 +3,7 @@ import {
   isApipostBuiltinStage,
   apipostTemplateStages,
   isApipostTemplateCandidate,
-} from "../public/apipost-function-template.js";
+} from "./shared/apipost-function-template.js";
 import { validateResources } from "./resources.mjs";
 export function mergeApipostFunctions(
   rows,

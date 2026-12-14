@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mongoPortInput, mysqlPortInput } from "../public/mysql-port-input.js";
+import {
+  mongoPortInput,
+  mysqlPortInput,
+} from "../src/shared/mysql-port-input.js";
 
 test("MongoDB raw UI port spelling rejects before Number erases it", () => {
   for (const raw of [

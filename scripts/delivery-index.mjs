@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url";
 
-const repo = "Hubujiu/local-api-workbench";
+const repo = "Hubujiu/locapi";
 const platforms = ["Windows", "macOS", "Linux"];
 export async function deliveryIndex(request, now = Date.now()) {
   const branch = await request("/branches/main");

@@ -4,6 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "node ../native-cli.mjs test",
-    "check": "node ../native-cli.mjs check"
+    "check": "node ../../scripts/lint-ui-forms.mjs && node ../native-cli.mjs check"
+  },
+  "dependencies": {
+    "fast-png": "8.0.0",
+    "fflate": "0.8.3",
+    "jpeg-js": "0.4.4"
   }
 }

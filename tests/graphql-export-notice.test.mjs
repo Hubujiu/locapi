@@ -3,8 +3,8 @@ import test from "node:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { graphqlExportNoticeHTML } from "../public/graphql-export-notice.js";
-import { prepareGraphQLNamedQueryChange } from "../public/graphql-named-queries.js";
+
+import { prepareGraphQLNamedQueryChange } from "../src/shared/graphql-named-queries.js";
 import { createApp } from "../src/server.mjs";
 import { importDocument } from "../src/core.mjs";
 import {
@@ -12,26 +12,6 @@ import {
   inactiveBody,
   namedGraphQLExportFixture,
 } from "./helpers/graphql-export-scope-fixture.mjs";
-
-test("strictly contextual notice does not interpolate any request data", () => {
-  const fixture = namedGraphQLExportFixture();
-  assert.equal(graphqlExportNoticeHTML({ requests: [] }), "");
-  for (const request of [
-    { ...fixture, deletedAt: "2026-11-22T00:00:00Z" },
-    { ...fixture, graphqlEditorVersion: undefined },
-    { ...fixture, graphqlNamedQueries: { items: [{ id: "single" }] } },
-  ])
-    assert.equal(graphqlExportNoticeHTML({ requests: [request] }), "");
-  const rendered = graphqlExportNoticeHTML({ requests: [fixture] });
-  assert.match(rendered, /当前活动查询/);
-  assert.match(rendered, /无法精确表示的数字/);
-  assert.match(rendered, /本地项目 JSON/);
-  assert.match(rendered, /role="status" hidden/);
-  assert.doesNotMatch(
-    rendered,
-    /9007199|ActiveFixture|InactiveFixture|localhost|127\.0\.0/,
-  );
-});
 
 test("real OpenAPI exchange is lossy but a local project backup survives restore and reopen with both exact queries", async () => {
   const root = await mkdtemp(join(tmpdir(), "workbench-graphql-export-"));

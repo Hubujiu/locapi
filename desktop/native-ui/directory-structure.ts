@@ -1,9 +1,9 @@
 import {
   activeFolderPaths,
   directoryOptions,
-} from "../../public/folder-tree.js";
-import { directoryResourceList } from "../../public/protocol-organization.js";
-import { workspaceTreeItems } from "../../public/workspace-tree-items.js";
+} from "../../src/shared/folder-tree.js";
+import { directoryResourceList } from "../../src/shared/protocol-organization.js";
+import { workspaceTreeItems } from "../../src/shared/workspace-tree-items.js";
 import {
   batchResource,
   updateBatchResources,
@@ -12,7 +12,7 @@ import {
 import type { RecordData, Workspace } from "./workspace";
 
 export const directoryStructureActions = {
-  trash: { title: "删除选中接口", icon: "♲" },
+  trash: { title: "删除选中接口", icon: "delete" },
   move: { title: "移动选中接口", icon: "folder-move" },
 };
 export type DirectoryStructureAction = keyof typeof directoryStructureActions;
@@ -124,7 +124,7 @@ export async function moveDirectorySelection(
   const staged = patch(owner);
   if (staged === owner) return;
   const preserveDrafts =
-    !binding && items.every((item) => item.kind === "http");
+    !binding && items.every((item) => item.kind === "http" || item.kind === "document");
   await w.commitDirectoryOperation(
     owner,
     current,

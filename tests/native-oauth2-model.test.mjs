@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nativeOAuth2Definition } from "../public/native-oauth2-model.js";
+import { nativeOAuth2Definition } from "../src/shared/native-oauth2-model.js";
 const auth = (definition) => ({ type: "oauth2", nativeOAuth2: definition });
 test("native OAuth2 retains all known definition data without defaults or evaluation", () => {
   const input = auth({
@@ -142,4 +142,21 @@ test("native OAuth2 enforces cumulative depth/node/UTF8 bounds and preserves pla
   assert.deepEqual(nativeOAuth2Definition(auth(definition)), {
     access_token: "literal",
   });
+});
+
+test("native OAuth2 parameter metadata admits 256 items, depth eight and 2048 cumulative nodes", () => {
+  const check = (items) =>
+    nativeOAuth2Definition(auth({ authRequestParams: items }));
+  const full = Array(256).fill(null);
+  assert.deepEqual(check(full).authRequestParams, full);
+  assert.throws(() => check([...full, null]), /原生 OAuth2/);
+  let deep = null;
+  for (let i = 0; i < 8; i++) deep = [deep];
+  assert.deepEqual(check(deep).authRequestParams, deep);
+  assert.throws(() => check([deep]), /原生 OAuth2/);
+  const nodes = Array.from({ length: 8 }, () => Array(255).fill(null));
+  nodes[7].pop();
+  assert.deepEqual(check(nodes).authRequestParams, nodes);
+  nodes[7].push(null);
+  assert.throws(() => check(nodes), /原生 OAuth2/);
 });

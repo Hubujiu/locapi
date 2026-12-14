@@ -1,11 +1,12 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, openUrl, signal, type JSX } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   debugAuthChoices,
   debugAuthChoice,
   updateDebugAuthChoice,
   usesDebugAuthChoice,
-} from "../../public/debug-auth-choice.js";
+} from "../../src/shared/debug-auth-choice.js";
 import {
   commonHTTPFields,
   authNotes,
@@ -14,11 +15,10 @@ import {
   httpMethodLabels,
   httpRequestMethodLabels,
   secret,
-} from "../../public/auth-field-model.js";
-import { authTypes } from "../../public/auth-model.js";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
-import { authChoices } from "./ProjectParameters";
-import { ShareCheck } from "./SharePicker";
+} from "../../src/shared/auth-field-model.js";
+import { authTypes } from "../../src/shared/auth-model.js";
+import { Check, Button, Choice, Field, Label, colors, row } from "./controls";
+import { authChoices } from "./AuthScope";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -39,12 +39,16 @@ type Authorization = {
   url: string;
   callback: string;
 };
-function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
+function Grant(p: {
+  w: Workspace;
+  auth: () => RecordData;
+  current: () => boolean;
+  change: (v: RecordData) => void;
+  scoped?: boolean;
+}) {
   const w = p.w,
     owner = w.project()!.id,
-    request = w.selected(),
-    mode = w.mode(),
-    type = w.current()!.auth.type,
+    type = p.auth().type,
     one = type === "oauth1";
   const flow = signal<Authorization | null>(null),
     pin = signal(""),
@@ -54,27 +58,24 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
     original: RecordData | null = null,
     opener: any;
   const owns = () =>
-    live &&
-    w.pane() === "apis" &&
-    w.project()?.id === owner &&
-    w.selected() === request &&
-    w.mode() === mode &&
-    w.current()?.auth === original &&
-    (mode !== "调试" || w.parameter() === "auth");
+    live && w.project()?.id === owner && p.current() && p.auth() === original;
   function cancel(id: string) {
     void w.api("/oauth1/cancel", "POST", { id }).catch(() => {});
   }
+  let pendingGrant: string | undefined;
+  function abandonGrant() {
+    if (pendingGrant) cancel(pendingGrant);
+    pendingGrant = undefined;
+  }
   cleanup(() => {
     live = false;
-    const old = flow();
-    if (old?.one) cancel(old.id);
+    abandonGrant();
   });
-  function close(abandon = true) {
-    const old = flow();
+  function close() {
+    abandonGrant();
     flow.set(null);
     pin.set("");
     error.set("");
-    if (abandon && old?.one) cancel(old.id);
     setTimeout(() => {
       if (live) opener?.focus();
     }, 0);
@@ -97,7 +98,6 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
           ...(result.refreshToken ? { refreshToken: result.refreshToken } : {}),
         };
     p.change({ ...original, ...next });
-    close(false);
     w.say(
       one
         ? "OAuth1 令牌已获取，尚未保存到磁盘"
@@ -105,13 +105,14 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
     );
   }
   async function start() {
-    if (busy() || flow() || w.current()?.auth?.type !== type) return;
-    original = w.current()!.auth;
+    if (busy() || flow() || !p.current() || p.auth().type !== type) return;
+    original = p.auth();
     busy.set(true);
     error.set("");
     try {
       if (one) {
-        const { action } = await AlertDialog.show({
+        const { action } = await confirmDialog.show({
+          tone: "warning",
           title: "OAuth1 授权",
           description:
             "将向填写的 OAuth1 端点请求临时令牌，并在授权后交换访问令牌。",
@@ -124,7 +125,10 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
       }
       if (!one && original!.grantType !== "authorization_code") {
         const result = await w.api("/oauth/token", "POST", original);
-        if (owns()) apply(result);
+        if (owns()) {
+          apply(result);
+          close();
+        }
         return;
       }
       const result = await w.api(
@@ -145,6 +149,7 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
           url: address(result.authorizationUrl),
           callback: one ? "" : address(result.redirectUri),
         });
+        if (one) pendingGrant = result.id;
       } catch (e) {
         if (one) cancel(result.id);
         throw e;
@@ -155,7 +160,7 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
       if (live) busy.set(false);
     }
   }
-  async function finish() {
+  async function finish(dismiss: () => void) {
     const current = flow();
     if (busy() || !current) return;
     if (!owns()) {
@@ -180,7 +185,9 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
         throw Error(
           reply.status === "error" ? reply.error || "授权失败" : "授权尚未完成",
         );
+      pendingGrant = undefined;
       apply(one ? reply : reply.result);
+      dismiss();
     } catch (e) {
       if (live && flow() === current) error.set((e as Error).message);
     } finally {
@@ -193,7 +200,7 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
         id="auth-grant"
         bind={(v) => (opener = v)}
         primary
-        disabled={busy() || !!flow()}
+        disabled={busy() || !!flow() || !p.current()}
         label={one ? "OAuth1 授权（OOB/PIN）" : "获取令牌"}
         style={{ height: 35 }}
         onPress={start}
@@ -211,6 +218,7 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
             title={one ? "OAuth1 OOB/PIN 授权" : "OAuth 授权"}
             framed
             form
+            stacked={p.scoped}
             height={365}
             width={640}
             action={one ? "交换访问令牌" : "检查授权结果"}
@@ -240,6 +248,16 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
                 const current = flow();
                 if (current && owns())
                   w.act(async () => {
+                    if (one) {
+                      const reply = await w.api(
+                        "/oauth1/status/" + encodeURIComponent(current.id),
+                      );
+                      if (flow() !== current || !owns()) return;
+                      if (reply.status !== "pending") {
+                        error.set("授权流程已结束，请重新授权");
+                        return;
+                      }
+                    }
                     if (!(await openUrl(current.url)).opened)
                       throw Error("未能打开授权页面");
                   });
@@ -274,13 +292,26 @@ function Grant(p: { w: Workspace; change: (v: RecordData) => void }) {
   );
 }
 
-export function RequestAuth(p: { w: Workspace }) {
+export function RequestAuth(p: {
+  w: Workspace;
+  draft?: {
+    auth: () => RecordData;
+    change: (auth: RecordData) => void;
+    editable: () => boolean;
+    methods: Map<string, RecordData>;
+  };
+}) {
   const w = p.w,
+    owner = w.project()?.id,
+    selected = w.selected(),
+    mode = w.mode(),
     request = () => w.current()!,
-    auth = () => request().auth || {},
+    auth = () => p.draft?.auth() ?? request().auth ?? {},
     type = () => auth().type || "none";
-  const ordinary = () => usesDebugAuthChoice(w.project(), request()),
-    choice = () => (ordinary() ? debugAuthChoice(request()) : type());
+  const ordinary = () =>
+      !!p.draft || usesDebugAuthChoice(w.project(), request()),
+    choice = () =>
+      ordinary() && !p.draft ? debugAuthChoice(request()) : type();
   const width = signal(700),
     narrow = () => width() < 500;
   const selectStyle = () => ({
@@ -288,12 +319,22 @@ export function RequestAuth(p: { w: Workspace }) {
     height: 32,
     borderWidth: 1,
     borderColor: colors().edge,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
-  const change = (v: RecordData) => w.edit({ auth: v }),
+  const change = (v: RecordData) => {
+      if (p.draft) {
+        if (p.draft.editable()) p.draft.change(v);
+      } else w.edit({ auth: v });
+    },
     patch = (key: string, value: unknown) =>
       change({ ...auth(), [key]: value });
   function choose(next: string) {
+    if (p.draft) {
+      const config = { auth: auth(), inheritAuth: false };
+      if (updateDebugAuthChoice(config, next, p.draft.methods))
+        change(config.auth);
+      return;
+    }
     if (!ordinary()) {
       if (type() !== next) change({ type: next });
       return;
@@ -359,18 +400,20 @@ export function RequestAuth(p: { w: Workspace }) {
           id="request-auth"
           label="认证方式"
           value={choice()}
+          disabled={p.draft && !p.draft.editable()}
           style={selectStyle()}
-          menuWidth={210}
-          options={(ordinary() ? debugAuthChoices : authTypes).map((value) => ({
-            value,
-            label:
-              (
-                (ordinary()
-                  ? httpRequestMethodLabels
-                  : httpMethodLabels) as RecordData
-              )[value] || value,
-            disabled: value === "inherit" && request().authSnapshot === true,
-          }))}
+          options={(ordinary() ? debugAuthChoices : authTypes)
+            .filter((value) => !p.draft || value !== "inherit")
+            .map((value) => ({
+              value,
+              label:
+                (
+                  (ordinary()
+                    ? httpRequestMethodLabels
+                    : httpMethodLabels) as RecordData
+                )[value] || value,
+              disabled: value === "inherit" && request().authSnapshot === true,
+            }))}
           change={(next) => w.act(() => choose(next))}
         />,
       )}
@@ -396,6 +439,7 @@ export function RequestAuth(p: { w: Workspace }) {
             location() ? "添加位置" : item()[1],
             <Choice
               label={item()[1]}
+              disabled={p.draft && !p.draft.editable()}
               value={value()}
               style={selectStyle()}
               options={
@@ -438,6 +482,7 @@ export function RequestAuth(p: { w: Workspace }) {
             name(),
             <Field
               id={"auth-field-" + key()}
+              disabled={p.draft && !p.draft.editable()}
               label={name()}
               placeholder={
                 title(key())?.[1] ||
@@ -457,7 +502,7 @@ export function RequestAuth(p: { w: Workspace }) {
           );
         }}
       </Each>
-      <If when={ordinary() && request().authSnapshot === true}>
+      <If when={!p.draft && ordinary() && request().authSnapshot === true}>
         {() => (
           <Label wrap color={colors().muted}>
             此请求的认证已固定，不能继承父级。
@@ -467,10 +512,11 @@ export function RequestAuth(p: { w: Workspace }) {
       <If when={!ordinary()}>
         {() => (
           <View style={{ ...row, gap: 4 }}>
-            <ShareCheck
+            <Check
+              layout="cell"
               label="继承项目或目录认证"
-              on={request().inheritAuth !== false}
-              change={() =>
+              checked={request().inheritAuth !== false}
+              onChange={() =>
                 w.edit({ inheritAuth: request().inheritAuth === false })
               }
             />
@@ -484,7 +530,23 @@ export function RequestAuth(p: { w: Workspace }) {
         of={["oauth1", "oauth2"].includes(type()) ? [type()] : []}
         key={(k) => k}
       >
-        {() => <Grant w={w} change={change} />}
+        {() => (
+          <Grant
+            w={w}
+            auth={auth}
+            current={() =>
+              w.project()?.id === owner &&
+              (p.draft
+                ? p.draft.editable()
+                : w.pane() === "apis" &&
+                  w.selected() === selected &&
+                  w.mode() === mode &&
+                  (mode !== "调试" || w.parameter() === "auth"))
+            }
+            change={change}
+            scoped={!!p.draft}
+          />
+        )}
       </Each>
       <If when={!!(authNotes as RecordData)[type()]}>
         {() => (

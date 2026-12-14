@@ -239,10 +239,14 @@ export function initializeQueryRuntime(request) {
   }
   for (const row of request.query || []) {
     if (!row.key) continue;
+    // Keep the same per-row override as queryRowAddsEqual without importing
+    // the project editor and its dependencies into the isolated URL bundle.
+    const omitEmptyEqual =
+      (row.queryAddEqual ?? request.queryAddEqual) === false;
     url.query.add({
       key: String(row.key),
       value:
-        request.queryAddEqual === false && !String(row.value ?? "")
+        omitEmptyEqual && !String(row.value ?? "")
           ? null
           : String(row.value ?? ""),
       disabled: row.enabled === false,
@@ -250,7 +254,7 @@ export function initializeQueryRuntime(request) {
     });
     origins.push({
       encoding: "form",
-      omitEmptyEqual: request.queryAddEqual === false,
+      omitEmptyEqual,
       ...(row.dynamic ? { dynamic: row.dynamic } : {}),
     });
   }

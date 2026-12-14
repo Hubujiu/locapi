@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { tracingChannel } from "node:diagnostics_channel";
 import net from "node:net";
 import tls from "node:tls";
 import { existsSync, readFileSync } from "node:fs";
@@ -181,6 +182,11 @@ for (const [title, mode, trusted, identity, requestCert, success] of [
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     t.after(() => new Promise((resolve) => server.close(resolve)));
+    const launches = [];
+    const observed = tracingChannel("child_process.spawn").start;
+    const capture = ({ options }) => launches.push(options);
+    observed.subscribe(capture);
+    t.after(() => observed.unsubscribe(capture));
     const query = runDamengProcess({
       connection: {
         host: "127.0.0.1",
@@ -206,6 +212,14 @@ for (const [title, mode, trusted, identity, requestCert, success] of [
       return;
     }
     assert.deepEqual((await query).rows, [{ N: "9223372036854775807" }]);
+    assert.equal(launches.length, 1);
+    assert.deepEqual(launches[0].args, [launches[0].file]);
+    assert.equal(
+      launches[0].envPairs.some((entry) =>
+        entry.includes("synthetic-password"),
+      ),
+      false,
+    );
     assert.deepEqual(binds, [19n, 71n]);
     assert.deepEqual(seen.slice(0, 8), [1, 3, 5, 13, 3, 5, 13, 9]);
   });

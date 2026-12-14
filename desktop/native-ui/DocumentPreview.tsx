@@ -1,15 +1,19 @@
-import { computed, openUrl, View, windowSize } from "nsh";
+import { cleanup, Clipboard, computed, openUrl, signal, View, windowSize } from "nsh";
 import {
   TextView,
   type TextViewBlock,
+  type TextViewCodeBlock,
   type TextViewDocument,
   type TextViewInline,
 } from "nsh/base";
-import { inlineImagePixels } from "../../public/inline-image.js";
-import { colors, points } from "./controls";
+import { inlineImagePixels } from "../../src/shared/inline-image.js";
+import { CodePreview } from "./CodeEditor";
+import { Button, caption, colors, points } from "./controls";
+import { codeFontFamily, uiFontFamily, uiFontSmoothing } from "./typography";
 
 const allowedLink = (url: string) =>
   /^(https?:\/\/|mailto:|#)/i.test(url) && !/[\u0000-\u0020\u007f]/.test(url);
+
 export function parseDocument(source: string): TextViewDocument {
   if (source.length > 256 * 1024)
     return {
@@ -89,127 +93,151 @@ export function parseDocument(source: string): TextViewDocument {
     })),
   };
 }
+
+function DocumentCodeBlock(p: { block: TextViewCodeBlock }) {
+  const hovered = signal(false);
+  const copied = signal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(timer));
+  return (
+    <View
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
+      style={{
+        borderWidth: 1,
+        borderColor: colors().line,
+        borderRadius: 10,
+        overflow: "hidden",
+      }}
+    >
+      <CodePreview
+        label={p.block.language || "代码预览"}
+        value={p.block.code}
+        language={p.block.language}
+        softWrap={p.block.wrap ?? true}
+        styles={{ content: { padding: 12, paddingRight: 36 } }}
+      />
+      <Button
+        title={caption(copied() ? "已复制" : "复制代码")}
+        icon={copied() ? "check" : "copy-request"}
+        onPress={() => {
+          void Clipboard.write({ text: p.block.code });
+          copied.set(true);
+          clearTimeout(timer);
+          timer = setTimeout(() => copied.set(false), 1600);
+        }}
+        style={{
+          position: "absolute",
+          top: 4,
+          right: 4,
+          opacity: hovered() ? 1 : 0.65,
+        }}
+      />
+    </View>
+  );
+}
+
 export function DocumentPreview(p: {
   source: string;
-  error: (msg: string) => void;
+  error?: (msg: string) => void;
+  compact?: boolean;
+  testID?: string;
 }) {
   const doc = computed(() => parseDocument(p.source));
-  const wide = () => windowSize().width >= 1240;
-  const nodes = new Map<string, any>();
+  const wide = () => !p.compact && windowSize().width >= 1240;
+
   async function link(url: string) {
-    if (!allowedLink(url)) return;
-    if (url.startsWith("#")) {
-      let anchor = url.slice(1);
-      try {
-        anchor = decodeURIComponent(anchor);
-      } catch {
-        return;
-      }
-      nodes
-        .get(anchor)
-        ?.reveal({ vertical: "start", horizontal: "nearest", animated: false });
-      return;
-    }
+    if (!allowedLink(url) || url.startsWith("#")) return;
     try {
       if (!(await openUrl(url)).opened) throw Error("未能打开链接");
     } catch (e) {
-      p.error((e as Error).message);
+      p.error?.((e as Error).message);
     }
   }
-  function level(block: TextViewBlock) {
-    return block.type === "heading" ? block.level : 0;
-  }
-  function gap(block: TextViewBlock, next?: TextViewBlock) {
-    const h = level(block),
-      upcoming = next ? level(next) : 0;
-    if (wide()) return upcoming && upcoming <= 2 ? 24 : 16;
-    return Math.max(
-      h === 1 ? 13.5 : h === 2 ? 9.75 : 13,
-      upcoming === 1 ? 27 : upcoming === 2 ? 19.5 : 13,
-    );
-  }
+
+  const textStyles = computed(() => {
+    const c = colors(),
+      compact = !!p.compact,
+      bodySize = points(compact ? 13 : wide() ? 14 : 13),
+      bodyLine = points(compact ? 20 : wide() ? 21 : 22);
+    return {
+      root: {
+        color: c.text,
+        fontFamily: uiFontFamily,
+        fontSmoothing: uiFontSmoothing,
+        fontSize: bodySize,
+        lineHeight: bodyLine,
+      },
+      heading1: {
+        color: c.text,
+        fontSize: points(compact ? 18 : wide() ? 28 : 27),
+        lineHeight: points(compact ? 26 : wide() ? 39 : 46),
+        fontWeight: "700" as const,
+        borderColor: c.line,
+        borderBottomWidth: compact ? 0 : 1,
+        paddingBottom: compact ? 0 : 8,
+      },
+      heading2: {
+        color: c.text,
+        fontSize: points(compact ? 15 : wide() ? 21 : 19.5),
+        lineHeight: points(compact ? 22 : wide() ? 30 : 33),
+        fontWeight: "700" as const,
+        borderColor: c.line,
+        borderBottomWidth: !compact && wide() ? 1 : 0,
+        paddingBottom: !compact && wide() ? 6 : 0,
+      },
+      heading3: {
+        color: c.text,
+        fontSize: points(compact ? 14 : 16),
+        lineHeight: points(compact ? 20 : 24),
+        fontWeight: "600" as const,
+      },
+      list: {
+        paddingLeft: compact ? 16 : wide() ? 7 : 19,
+        gap: compact ? 2 : wide() ? 4 : 0,
+      },
+      listMarker: { color: c.link },
+      paragraph: { margin: 0, fontSize: bodySize, lineHeight: bodyLine },
+      link: { color: c.link },
+      code: {
+        backgroundColor: "transparent",
+        fontFamily: codeFontFamily,
+        color: c.text,
+      },
+      codeBlock: {
+        backgroundColor: c.panel,
+        borderColor: c.line,
+        borderWidth: 1,
+        borderRadius: 10,
+        fontFamily: codeFontFamily,
+      },
+      blockquote: {
+        borderColor: c.blue,
+        borderLeftWidth: 3,
+        paddingLeft: 13,
+        color: c.secondary,
+      },
+      tableGrid: { borderColor: c.line },
+      tableHead: { backgroundColor: c.track },
+      tableCell: { borderColor: c.line, color: c.text },
+      tableHeaderCell: { borderColor: c.line, color: c.text, fontWeight: "600" as const },
+      rule: { borderColor: c.line },
+    };
+  });
+
   return (
-    <View testID="document-preview" style={{ minWidth: 0 }}>
-      <Each of={doc().blocks}>
-        {(block, index) => (
-          <View
-            ref={(node) => {
-              const b = block();
-              if (b.type === "heading" && b.anchor) {
-                if (node) nodes.set(b.anchor, node);
-                else nodes.delete(b.anchor);
-              }
-            }}
-            style={{
-              minWidth: 0,
-              marginBottom: gap(block(), doc().blocks[index() + 1]),
-              borderColor: colors().line,
-              borderBottomWidth:
-                block().type === "heading" &&
-                (level(block()) === 1 || (wide() && level(block()) === 2))
-                  ? 1
-                  : 0,
-              paddingBottom: level(block()) === 1 ? 8 : 0,
-            }}
-          >
-            <TextView
-              document={{ blocks: [block()], footnotes: [] }}
-              selectable
-              links="report"
-              onLinkPress={(e) => void link(e.url)}
-              styles={{
-                root: {
-                  color: colors().text,
-                  fontSize: points(wide() ? 14 : 13),
-                  lineHeight: points(wide() ? 21 : 22),
-                },
-                heading1: {
-                  color: colors().text,
-                  fontSize: points(wide() ? 28 : 27),
-                  lineHeight: points(wide() ? 35 : 46),
-                  fontWeight: "700",
-                },
-                heading2: {
-                  color: colors().text,
-                  fontSize: points(wide() ? 21 : 19.5),
-                  lineHeight: points(wide() ? 26 : 33),
-                  fontWeight: "700",
-                },
-                list: { paddingLeft: wide() ? 7 : 19, gap: wide() ? 4 : 0 },
-                listMarker: { color: colors().text },
-                paragraph: {
-                  margin: 0,
-                  fontSize: points(wide() ? 14 : 13),
-                  lineHeight: points(wide() ? 21 : 22),
-                },
-                link: { color: colors().blue },
-                code: {
-                  backgroundColor: "transparent",
-                  fontFamily: "monospace",
-                  color: colors().text,
-                },
-                blockquote: {
-                  borderColor: colors().text,
-                  borderLeftWidth: 3,
-                  paddingLeft: 13,
-                  opacity: 0.8,
-                  color: colors().text,
-                },
-              }}
-            />
-          </View>
-        )}
-      </Each>
-      <If when={doc().footnotes?.length}>
-        {() => (
-          <TextView
-            document={{ blocks: [], footnotes: doc().footnotes }}
-            selectable
-            links="report"
-            onLinkPress={(e) => void link(e.url)}
-          />
-        )}
-      </If>
+    <View
+      testID={p.testID ?? (p.compact ? undefined : "document-preview")}
+      style={{ minWidth: 0 }}
+    >
+      <TextView
+        document={doc()}
+        selectable
+        renderCodeBlock={(value) => <DocumentCodeBlock block={value} />}
+        links="report"
+        onLinkPress={(e) => void link(e.url)}
+        styles={textStyles()}
+      />
     </View>
   );
 }

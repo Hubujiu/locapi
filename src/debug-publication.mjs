@@ -10,7 +10,12 @@ export function captureDebugPublication(cache, projectId, cacheKey) {
     entry: cache.get(cacheKey),
   };
 }
+const MAX_DEBUG_CACHE_ENTRIES = 256;
 export function writeDebugVariables(cache, projectId, cacheKey, entry) {
+  if (cache.size >= MAX_DEBUG_CACHE_ENTRIES && !cache.has(cacheKey)) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
   // New identity invalidates running publishers even for an identical manual edit.
   cache.set(cacheKey, { ...entry });
 }

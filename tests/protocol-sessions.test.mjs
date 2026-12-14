@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import net from "node:net";
 import { ProtocolSessions } from "../src/protocol-sessions.mjs";
 test("interactive TCP retains multiple sends and closes deterministically", async (t) => {
+  const received = [];
   const server = net.createServer((socket) =>
-    socket.on("data", (data) => socket.write("echo:" + data)),
+    socket.on("data", (data) => {
+      received.push(data);
+      socket.write("echo:" + data);
+    }),
   );
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const sessions = new ProtocolSessions();
@@ -37,6 +41,28 @@ test("interactive TCP retains multiple sends and closes deterministically", asyn
       .snapshot(session.id)
       .events.some((event) => event.data === "echo:second"),
   );
+  const expectedPacket = Buffer.from(
+    "0012303830302000000000000000303030303030",
+    "hex",
+  );
+  sessions.send(session.id, {
+    format: "iso8583",
+    mti: "0800",
+    fields: { 3: "000000" },
+    profile: { fields: { 3: { kind: "numeric", length: 6 } } },
+  });
+  await wait(() =>
+    Buffer.concat(received)
+      .subarray(-expectedPacket.length)
+      .equals(expectedPacket),
+  );
+  const sentPacket = sessions
+    .snapshot(session.id)
+    .events.find(
+      (event) => event.direction === "sent" && event.encoding === "base64",
+    );
+  assert.equal(sentPacket?.data, expectedPacket.toString("base64"));
+  assert.equal(sentPacket?.decoded, undefined);
   sessions.stop(session.id);
   assert.equal(sessions.snapshot(session.id).state, "closed");
   assert.throws(() => sessions.send(session.id, "third"), /不可发送/);

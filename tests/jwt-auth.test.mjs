@@ -191,7 +191,7 @@ test("JWT explicit query destination replaces same-name parameters and rejects i
 });
 
 test("JWT import preserves explicit fields and refuses unknown dependencies", async () => {
-  const { importJwtConfig } = await import("../public/jwt-auth-model.js");
+  const { importJwtConfig } = await import("../src/shared/jwt-auth-model.js");
   const { importDocument } = await import("../src/core.mjs");
   const fields = {
     algorithm: "PS256",

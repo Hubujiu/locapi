@@ -1,7 +1,18 @@
 import { signal, View, windowSize } from "nsh";
-import { dictionaryFormats } from "../../public/dictionary-parameter-model.js";
-import { dictionaryParameterTypes } from "../../public/dictionary-schema.js";
-import { Button, Choice, Field, Label, colors, options, row } from "./controls";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { dictionaryFormats } from "../../src/shared/dictionary-parameter-model.js";
+import { dictionaryParameterTypes } from "../../src/shared/dictionary-schema.js";
+import {
+  Choice,
+  Field,
+  Glyph,
+  Label,
+  TooltipBubble,
+  caption,
+  colors,
+  options,
+  row,
+} from "./controls";
 import {
   dictionaryEntry,
   dictionaryFields,
@@ -22,14 +33,26 @@ export function DictionaryEntry(p: {
     error = signal(""),
     busy = signal(false);
   const formats: Record<string, string[]> = dictionaryFormats;
-  const set = (key: string, value: any) =>
+  const set = (key: string, value: any) => {
     form.set({ ...form(), [key]: value });
+    if (error()) error.set("");
+  };
   let nameControl: any;
   const field = (key: string, label: string, long = false) => (
-    <View style={{ flex: 1, minWidth: 0, gap: 6, height: long ? 78 : 50 }}>
-      <Label size={12} color={colors().muted} style={{ height: 16 }}>
-        {label}
-      </Label>
+    <View style={{ flex: 1, minWidth: 0, gap: 6, minHeight: long ? 78 : 52 }}>
+      <View style={{ ...row, gap: 4, minHeight: 18, alignSelf: "flex-start" }}>
+        <Label size={12} color={colors().muted}>{label}</Label>
+        <If when={key === "note"}>
+          {() => (
+            <View
+              tooltip={<TooltipBubble text={caption("可按备注名筛选参数")} />}
+              accessibilityLabel={caption("可按备注名筛选参数")}
+            >
+              <Glyph name="info" size={12} color={colors().muted} />
+            </View>
+          )}
+        </If>
+      </View>
       <Field
         id={"dict-" + key}
         bind={(v) => {
@@ -38,7 +61,7 @@ export function DictionaryEntry(p: {
         label={label}
         value={String(form()[key] ?? "")}
         multiline={long}
-        style={{ height: long ? 56 : 28 }}
+        style={{ height: long ? 60 : 32 }}
         change={(v) => set(key, v)}
       />
     </View>
@@ -58,12 +81,12 @@ export function DictionaryEntry(p: {
       windowSize().width < 560 ? ("column" as const) : ("row" as const),
     gap: 12,
   });
-  async function save() {
+  async function save(dismiss: () => void) {
     if (busy()) return;
     busy.set(true);
     try {
       await p.save(dictionaryEntry(entry, form()));
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -79,7 +102,29 @@ export function DictionaryEntry(p: {
       close={p.close}
       locked={busy()}
       action="确定"
-      submit={() => void save()}
+      submit={save}
+      notice={
+        <If when={error()}>
+          {() => (
+            <View
+              role="alert"
+              style={{
+                flexShrink: 0,
+                marginHorizontal: 24,
+                marginTop: 6,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: cornerRadius,
+                backgroundColor: colors().redSoft,
+              }}
+            >
+              <Label wrap color={colors().red}>
+                {caption(error())}
+              </Label>
+            </View>
+          )}
+        </If>
+      }
     >
       <View style={line()}>
         {field("key", "参数名称")}
@@ -91,7 +136,8 @@ export function DictionaryEntry(p: {
         value={form().type}
         options={options(dictionaryParameterTypes)}
         change={(v) => set("type", v)}
-        style={{ height: 28, borderWidth: 1, borderColor: colors().edge }}
+        bordered
+        style={{ height: 32 }}
       />
       <View
         style={{
@@ -112,8 +158,8 @@ export function DictionaryEntry(p: {
       {field("example", "示例值")}
       <View style={line()}>
         {field("default", "默认值")}
-        <View style={{ flex: 1, minWidth: 0, gap: 6, height: 50 }}>
-          <Label size={12} color={colors().muted} style={{ height: 16 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 6, minHeight: 50 }}>
+          <Label size={12} color={colors().muted}>
             Format
           </Label>
           <View style={{ ...row, gap: 2 }}>
@@ -134,6 +180,7 @@ export function DictionaryEntry(p: {
                     value,
                     label: value,
                   }))}
+                  popupAlign="end"
                   change={(v) => set("format", v)}
                   style={{ width: 24, height: 28, paddingHorizontal: 0 }}
                 />
@@ -155,13 +202,6 @@ export function DictionaryEntry(p: {
         {() => field("pattern", "Pattern")}
       </If>
       {field("description", "字段描述", true)}
-      <If when={!!error()}>
-        {() => (
-          <Label wrap color={colors().red}>
-            {error()}
-          </Label>
-        )}
-      </If>
     </ShareWindow>
   );
 }

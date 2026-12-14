@@ -21,6 +21,8 @@ export function sampleFromSchema(
     if (schema === true) return null;
     if (!schema || typeof schema !== "object" || Array.isArray(schema))
       throw Error("Schema 必须为对象");
+    const explicit = options.explicitValueForField?.(fieldName, schema);
+    if (explicit !== undefined) return literal(explicit);
     if (schema.const !== undefined) return literal(schema.const);
     if (schema.example !== undefined) return literal(schema.example);
     if (schema.default !== undefined) return literal(schema.default);

@@ -102,7 +102,7 @@ def exercise_workspace_tree(win, keys, paste, capture, project, until):
         choose_type(7)
         until(lambda: leaf(doc) and not leaf("Verification"), "the document-only filter")
         fill("搜索接口", "暂时隐藏当前资源", inputs)
-        click("定位当前接口")
+        click("定位当前资源")
         until(lambda: leaf(draft), "locating the unsaved name and expanding its folder")
         until(lambda: focused() == draft, "focus on the located HTTP resource")
         key("Tab")
@@ -126,7 +126,7 @@ def exercise_workspace_tree(win, keys, paste, capture, project, until):
         until(lambda: leaf(draft) and leaf("Verification"), "the compact resource sidebar")
         shot("tree-dark-600")
         click(toggle)
-        click("定位当前接口")
+        click("定位当前资源")
         until(lambda: leaf(draft), "locating in the narrow dark theme")
         before = leaf("Verification")[0]
         x,y = until(lambda: locate("调整侧栏宽度", None), "the sidebar separator")

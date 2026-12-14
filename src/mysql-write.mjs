@@ -1,8 +1,10 @@
-import { validateMySQLConnectionText } from "./mysql-connection-text.mjs";
 import { Worker } from "node:worker_threads";
 import { Socket } from "node:net";
 import { observeDatabaseStream } from "./database-read-cancellation.mjs";
-import { databaseParameters } from "./database-values.mjs";
+import {
+  databaseParameters,
+  validateMySQLConnectionText,
+} from "./database-values.mjs";
 import { remoteConnectionConfig } from "./remote-database.mjs";
 import { openDatabaseSSH } from "./database-ssh.mjs";
 const active = new Set();

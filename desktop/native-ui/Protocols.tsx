@@ -1,4 +1,7 @@
+import { codeFontFamily } from "./typography";
+import { CodeField, CodePreview } from "./CodeEditor";
 import { Scroll, View, cleanup, effect, signal, windowSize } from "nsh";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   caption,
   Button,
@@ -12,7 +15,7 @@ import {
 import {
   grpcSchemaServices,
   grpcSchemaSource,
-} from "../../public/grpc-schema-model.js";
+} from "../../src/shared/grpc-schema-model.js";
 import type { RecordData, Workspace } from "./workspace";
 import { openSavedShare } from "./share-data";
 import { createNativeGrpcStream } from "./grpc-stream";
@@ -43,12 +46,12 @@ import {
   type TCPParentDraft,
 } from "./tcp-workspace";
 
-import { wireMessage, wireTabTitles } from "../../public/protocol-tab-model.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
+import { wireMessage, wireTabTitles } from "../../src/shared/protocol-tab-model.js";
+import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import {
   directoryResourceList,
   protocolOrganization,
-} from "../../public/protocol-organization.js";
+} from "../../src/shared/protocol-organization.js";
 
 export const protocolNames: Record<string, string> = {
   sse: "Event Stream Request",
@@ -110,6 +113,7 @@ export function createWireTab(
     type,
     focusURL: !saved,
     def,
+    savedGrpc: signal<RecordData | null>(type === "grpc" ? original : null),
     sse: type === "sse" ? createSSERequest(def(), editor) : undefined,
     websocket: type === "websocket" ? createWebSocketRequest(def(), editor) : undefined,
     tcp: type === "tcp" ? createTCPWorkspace(def(), !!saved, tcpMetadata, tcpParent, editor) : undefined,
@@ -362,22 +366,25 @@ export async function saveWire(w: Workspace, t: Wire) {
       t.dirty.set(false);
       return;
     }
-    if (w.dirty()) await w.save();
-    if (w.dirty() || w.project()?.id !== t.project)
-      throw Error("请先保存当前项目");
     if (t.type === "grpc") {
-      const out = await w.api(
-        w.projectPath() + "/" + t.type + "-definitions",
-        "POST",
-        fields,
-      );
-      if (w.project()?.id !== t.project) return;
-      if (t.def() === draft) {
-        t.def.set(out.definition || fields);
-        t.dirty.set(false);
-      }
-      await w.refresh();
+      const expected = t.savedGrpc();
+      const change = JSON.parse(JSON.stringify(fields));
+      await w.commitProjectField("grpcDefinitions", "settings", (previous) => {
+        const list: RecordData[] = previous || [];
+        const old = list.find((d) => d.id === t.id);
+        if (!sameProjectData(old || null, expected))
+          throw Error("协议定义已变化，请刷新核对");
+        return old ? list.map((d) => d.id === t.id ? change : d) : [...list, change];
+      });
+      const receipt = w.project()?.settings?.grpcDefinitions?.find((d: RecordData) => d.id === t.id);
+      if (!receipt || w.project()?.id !== t.project) throw Error("定义保存回执不匹配");
+      t.savedGrpc.set(receipt);
+      if (t.def() !== draft) throw Error("协议草稿已经变化，请核对保存结果");
+      t.def.set(receipt);
+      t.dirty.set(false);
     } else {
+      if (w.dirty()) await w.save();
+      if (w.dirty() || w.project()?.id !== t.project) throw Error("请先保存当前项目");
       const list: RecordData[] = w.project()!.protocols || [];
       const matches = (item: RecordData) =>
         item.id === t.id && item.type === t.type;
@@ -400,6 +407,7 @@ export async function saveWire(w: Workspace, t: Wire) {
 export function ProtocolEditor(p: {
   w: Workspace;
   tab: Wire;
+  width: number;
   register: (actions: { connect: () => void; save: () => void }) => void;
   tcpMethods: RecordData[];
   newTCPMethod: () => void;
@@ -413,16 +421,18 @@ export function ProtocolEditor(p: {
       <SocketIOEditor
         w={w}
         tab={t}
+        width={p.width}
         register={p.register}
         save={() => saveWire(w, t)}
       />
     );
   if (t.tcp?.method)
-    return <TCPMethod w={w} tab={t} register={p.register} openTCP={p.openTCP} save={() => saveWire(w, t)} />;
+    return <TCPMethod w={w} tab={t} width={p.width} register={p.register} openTCP={p.openTCP} save={() => saveWire(w, t)} />;
   const root = "/projects/" + encodeURIComponent(t.project);
   const endpoint = "protocol-sessions";
   const httpWire = t.sse || t.websocket;
   const edit = (data: RecordData) => {
+    if ("target" in data && data.target !== def().target) reflected.set([]);
     def.set({ ...def(), ...data });
     t.dirty.set(true);
   };
@@ -470,11 +480,65 @@ export function ProtocolEditor(p: {
     t.text.set(JSON.stringify(result.example, null, 2));
   }
   const connectionSettings = signal(false), runtimeMetadata = signal("");
+  const runtimeTLS = signal<Record<string, string>>({});
+  const reflected = signal<string[]>([]), reflectedService = signal("");
+  const activeRun = signal(""), cancelSent = signal(false);
+  const rawUnaryReceipt = signal(false);
+  const runtime = () => {
+    const tls = Object.fromEntries(Object.entries(runtimeTLS()).filter(([, value]) => value));
+    const metadata = runtimeMetadata().trim() ? JSON.parse(runtimeMetadata()) : undefined;
+    if (metadata !== undefined && !Array.isArray(metadata)) throw Error("Metadata 须为 JSON 数组");
+    return { ...(metadata === undefined ? {} : { metadata }), ...(Object.keys(tls).length ? { tls } : {}) };
+  };
+  function clearRuntime() {
+    runtimeMetadata.set("");
+    runtimeTLS.set({});
+    connectionSettings.set(false);
+  }
+  async function reflect(service?: string) {
+    const current = def(), runId = crypto.randomUUID();
+    w.importGuard.assertCanStart(t.project, "execution");
+    if (!current.target || (service !== undefined && !reflected().includes(service)))
+      throw Error("请选择目标与反射服务");
+    const payload = { target: current.target, timeoutMs: current.timeoutMs, ...runtime(), runId, ...(service ? { service } : {}) };
+    activeRun.set(runId);
+    cancelSent.set(false);
+    try {
+      const reply = await w.api(root + "/grpc-reflection", "POST", payload);
+      if (disposed || def() !== current || t.streamMode()) return;
+      if (reply.runId !== runId || reply.status?.code !== 0 || reply.complete !== true)
+        throw Error(reply.status?.details || "反射未完成");
+      if (service === undefined) {
+        if (reply.mode !== "service-list" || reply.schema !== null || !Array.isArray(reply.services) ||
+            reply.services.some((item: RecordData) => typeof item?.name !== "string" || !item.name))
+          throw Error("反射服务列表无效");
+        const names = reply.services.map((item: RecordData) => item.name);
+        reflected.set(names);
+        reflectedService.set(names.includes(current.service) ? current.service : names[0] || "");
+      } else {
+        const services: RecordData[] = grpcSchemaServices(reply);
+        const selected = services.find((item) => item.name === service);
+        if (reply.mode !== "service-schema" || !reply.schema || !selected) throw Error("反射定义回执不匹配");
+        t.services.set(services);
+        const method = selected.methods.find((m: RecordData) => m.name === current.method) || selected.methods[0];
+        edit({ proto: undefined, files: undefined, protoName: undefined, schema: reply.schema, service, method: method?.name || "" });
+      }
+    } finally {
+      activeRun.set("");
+    }
+  }
+  async function cancelUnary() {
+    const id = activeRun();
+    if (!id || cancelSent()) return;
+    cancelSent.set(true);
+    await w.api("/cancel", "POST", { id });
+  }
   const routes = (id = "") =>
     root + "/" + endpoint + (id ? "/" + encodeURIComponent(id) : "");
   let disposed = false;
   cleanup(() => {
     disposed = true;
+    clearRuntime();
   });
   effect(() => {
     const id = t.session();
@@ -582,24 +646,44 @@ export function ProtocolEditor(p: {
     }
     let snapshot;
     if (t.type === "grpc") {
-      const msg = JSON.parse(t.text() || "{}");
-      snapshot = await w.api(
-        root + (saved ? "/grpc-run" : "/grpc-draft-run"),
-        "POST",
-        {
+      w.importGuard.assertCanStart(t.project, "execution");
+      const originalText = t.text(), msg = JSON.parse(originalText || "{}");
+      const runId = crypto.randomUUID();
+      const payload = {
           ...(saved ? { definitionId: t.id } : { draft: fields }),
-          ...(runtimeMetadata().trim()
-            ? { metadata: JSON.parse(runtimeMetadata()) }
-            : {}),
+          ...runtime(),
           service: fields.service,
           method: fields.method,
           timeoutMs: Number(fields.timeoutMs) || 5000,
           messages: Array.isArray(msg) ? msg : [msg],
-          runId: crypto.randomUUID(),
-        },
-      );
-      t.output.set(snapshot);
-      t.status.set(String(snapshot.status?.code ?? ""));
+          runId,
+      };
+      const current = () => !disposed && !t.streamMode() && def() === fields && t.text() === originalText;
+      const services: RecordData[] = t.services().length ? t.services() :
+        grpcSchemaServices(await w.api(root + "/grpc-schema", "POST", grpcSchemaSource(fields)));
+      if (!current()) return;
+      const method = services.find((s) => s.name === fields.service)?.methods.find((m: RecordData) => m.name === fields.method);
+      if (!method) throw Error("请选择有效的服务与方法");
+      if (method.requestStream || method.responseStream) throw Error("流式方法请使用交互式流");
+      w.importGuard.assertCanStart(t.project, "execution");
+      activeRun.set(runId);
+      cancelSent.set(false);
+      rawUnaryReceipt.set(false);
+      t.output.set(null);
+      t.status.set("调用中");
+      try {
+        snapshot = await w.api(root + (saved ? "/grpc-run" : "/grpc-draft-run"), "POST", payload);
+        if (!current() || snapshot.runId !== runId || !Number.isInteger(snapshot.status?.code)) {
+          t.status.set("调用结果未知，请核对执行记录");
+          return;
+        }
+        t.output.set(snapshot);
+        t.status.set(String(snapshot.status.code));
+      } catch {
+        t.status.set("调用结果未知，请核对执行记录");
+      } finally {
+        activeRun.set("");
+      }
       return;
     }
     let target: RecordData;
@@ -647,10 +731,92 @@ export function ProtocolEditor(p: {
     padding: 8,
   });
   const receipt = () => (
-    <Label wrap style={{ fontFamily: "monospace", userSelect: "text" }}>
-      {t.output() ? JSON.stringify(t.output(), null, 2) : ""}
-    </Label>
+    <CodePreview
+      label="协议响应"
+      language="json"
+      value={t.output() ? JSON.stringify(t.output(), null, 2) : ""}
+    />
   );
+  const unaryResponse = () => {
+    const result = () => t.output();
+    const status = () => result()?.status;
+    const tone = () => status()?.code === 0 ? colors().green : colors().red;
+    const messages = (): unknown[] => Array.isArray(result()?.messages)
+      ? result()!.messages : [];
+    return (
+      <View testID="grpc-unary-response" style={{ ...receiptStyle(), paddingHorizontal: 0, gap: 8 }}>
+        <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+          <Label bold>{caption("响应")}</Label>
+          <If when={result()}>
+            {() => (
+              <>
+                <Label bold size={12} color={tone()} style={{
+                  backgroundColor: tone() + "19",
+                  borderRadius: cornerRadius,
+                  paddingVertical: 3,
+                  paddingHorizontal: 6,
+                }}>
+                  {"gRPC " + status()?.code + (status()?.code === 0 ? " · OK" : "")}
+                </Label>
+                <If when={Number.isFinite(result()?.durationMs)}>
+                  {() => <Label size={12} color={colors().muted}>{Math.round(result()!.durationMs) + " ms"}</Label>}
+                </If>
+                <If when={result()?.path}>
+                  {() => <Label size={12} color={colors().muted} style={{ fontFamily: codeFontFamily, flexShrink: 1 }}>{result()!.path}</Label>}
+                </If>
+                <View style={{ flex: 1 }} />
+                <Button
+                  id="grpc-unary-receipt"
+                  label={caption(rawUnaryReceipt() ? "返回响应" : "查看原始回执")}
+                  selected={rawUnaryReceipt()}
+                  onPress={() => rawUnaryReceipt.set(!rawUnaryReceipt())}
+                />
+              </>
+            )}
+          </If>
+        </View>
+        <If when={result()} else={
+          <Label size={13} color={colors().muted}>{caption(t.status() || "暂无响应消息")}</Label>
+        }>
+          {() => (
+            <>
+              <If when={status()?.code !== 0 && status()?.details}>
+                {() => <Label wrap color={tone()}>{status()!.details}</Label>}
+              </If>
+              <View style={{
+                padding: 10,
+                backgroundColor: colors().subtle,
+                borderRadius: cornerRadius,
+                borderWidth: 1,
+                borderColor: colors().line,
+                gap: 6,
+              }}>
+                <If when={rawUnaryReceipt()} else={
+                  <If when={messages().length} else={
+                    <Label size={13} color={colors().muted}>{caption("暂无响应消息")}</Label>
+                  }>
+                    {() => (
+                      <Each of={messages()}>
+                        {(message) => (
+                          <CodePreview
+                            label="消息内容"
+                            language="json"
+                            value={JSON.stringify(message(), null, 2)}
+                          />
+                        )}
+                      </Each>
+                    )}
+                  </If>
+                }>
+                  {receipt}
+                </If>
+              </View>
+            </>
+          )}
+        </If>
+      </View>
+    );
+  };
   if (t.sse) return (
     <Scroll
       testID="sse-workspace-scroll"
@@ -660,6 +826,7 @@ export function ProtocolEditor(p: {
         <SSERequestEditor
           w={w}
           tab={t}
+          width={p.width - 26}
           current={() => !disposed}
           connect={connect}
           save={save}
@@ -672,6 +839,7 @@ export function ProtocolEditor(p: {
     <WebSocketWorkspace
       w={w}
       tab={t}
+      width={p.width}
       current={() => !disposed}
       connect={connect}
       send={() => w.act(() => exclusive(transmit))}
@@ -683,17 +851,18 @@ export function ProtocolEditor(p: {
       <If when={t.type === "grpc"}>
         {() => (
           <View style={{ gap: 7 }}>
-            <Field
-              label="Proto 定义"
-              multiline
+            <Label bold>{caption("Proto 定义")}</Label>
+            <CodeField
+              label={caption("Proto 定义")}
+              language="proto"
               value={def().proto || ""}
               change={(proto) => {
                 t.services.set([]);
                 edit({ proto, schema: undefined });
               }}
-              style={{ height: 100, fontFamily: "monospace" }}
+              style={{ height: 100, backgroundColor: colors().panel }}
             />
-            <View style={{ ...row, gap: 8 }}>
+            <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
               <Button
                 label={caption("解析 Proto")}
                 outline
@@ -708,15 +877,39 @@ export function ProtocolEditor(p: {
                 onPress={() => w.act(() => exclusive(createExample))}
               />
               <View style={{ flex: 1 }} />
+              <Label color={colors().muted} size={12}>
+                {caption("调用超时")}
+              </Label>
               <Field
-                label="调用超时（毫秒）"
-                value={String(def().timeoutMs)}
-                change={(v) => edit({ timeoutMs: Number(v) })}
-                style={{ width: 84 }}
+                label={caption("调用超时（毫秒）")}
+                value={
+                  Number.isFinite(Number(def().timeoutMs))
+                    ? String(def().timeoutMs)
+                    : ""
+                }
+                change={(v) => {
+                  const trimmed = v.trim();
+                  if (!trimmed) {
+                    edit({ timeoutMs: 0 });
+                    return;
+                  }
+                  const n = Number(trimmed);
+                  if (Number.isFinite(n) && n >= 0) edit({ timeoutMs: n });
+                }}
+                style={{ width: 88, fontVariant: ["tabular-nums"] }}
               />
               <Label color={colors().muted} size={12}>
                 ms
               </Label>
+            </View>
+            <View style={{ ...row, gap: 6 }}>
+              <Button id="grpc-reflect-list" label="列出反射服务" disabled={t.pending() || !def().target}
+                onPress={() => w.act(() => exclusive(() => reflect()))} />
+              <If when={reflected().length}>
+                {() => <Choice customNames label="反射服务" value={reflectedService()} options={options(reflected())} change={reflectedService.set} />}
+              </If>
+              <Button id="grpc-reflect-schema" label="读取所选服务定义" disabled={t.pending() || !reflected().length}
+                onPress={() => w.act(() => exclusive(() => reflect(reflectedService())))} />
             </View>
             <If
               when={t.services().length}
@@ -742,7 +935,7 @@ export function ProtocolEditor(p: {
               {() => (
                 <View style={{ ...row, gap: 8 }}>
                   <Choice
-                    label={caption("服务")}
+                    customNames label={caption("服务")}
                     value={def().service}
                     options={options(t.services().map((s) => s.name))}
                     change={(service) =>
@@ -760,7 +953,7 @@ export function ProtocolEditor(p: {
                     }}
                   />
                   <Choice
-                    label={caption("方法")}
+                    customNames label={caption("方法")}
                     value={def().method}
                     options={options(methods().map((m) => m.name))}
                     change={(method) => edit({ method })}
@@ -792,14 +985,45 @@ export function ProtocolEditor(p: {
             />
             <If when={connectionSettings()}>
               {() => (
-                <Field
-                  label="临时 Metadata（JSON 数组）"
-                  placeholder="Metadata  ·  []"
-                  multiline
-                  value={runtimeMetadata()}
-                  change={runtimeMetadata.set}
-                  style={{ fontFamily: "monospace", height: 55 }}
-                />
+                <View style={{ gap: 10, paddingVertical: 7 }}>
+                  <View style={{ gap: 5 }}>
+                    <Label bold>{caption("临时 Metadata（JSON 数组）")}</Label>
+                    <CodeField
+                      id="grpc-unary-metadata"
+                      label={caption("临时 Metadata（JSON 数组）")}
+                      placeholder="[]"
+                      language="json"
+                      value={runtimeMetadata()}
+                      change={runtimeMetadata.set}
+                      style={{ height: 55 }}
+                    />
+                  </View>
+                  <View style={{ ...row, flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
+                    <Each of={[
+                      ["ca", "临时 CA 证书"],
+                      ["cert", "临时客户端证书"],
+                      ["key", "临时客户端私钥"],
+                    ] as const}>
+                      {(field) => (
+                        <View style={{ flexGrow: 1, minWidth: 190, gap: 5 }}>
+                          <Label color={colors().muted}>{caption(field()[1])}</Label>
+                          <Field
+                            id={"grpc-unary-" + field()[0]}
+                            label={caption(field()[1])}
+                            multiline
+                            secret={field()[0] === "key"}
+                            value={runtimeTLS()[field()[0]] || ""}
+                            change={(value) => runtimeTLS.set({ ...runtimeTLS(), [field()[0]]: value })}
+                            style={{ height: 55, fontFamily: codeFontFamily }}
+                          />
+                        </View>
+                      )}
+                    </Each>
+                  </View>
+                  <Label wrap size={12} color={colors().muted}>
+                    {caption("请求、响应和错误详情会写入执行记录。临时凭据在离开面板时清除。")}
+                  </Label>
+                </View>
               )}
             </If>
           </View>
@@ -808,13 +1032,13 @@ export function ProtocolEditor(p: {
       <If when={t.type !== "sse"}>
         {() => (
           <View style={{ ...row, gap: 6 }}>
-            <Field
+            <CodeField
               label={caption("消息")}
-              multiline
+              language={t.type === "grpc" ? "json" : undefined}
               placeholder={t.type === "grpc" ? "JSON 请求消息" : "消息内容"}
               value={t.text()}
               change={t.text.set}
-              style={{ flex: 1, height: 72, fontFamily: "monospace" }}
+              style={{ flex: 1, height: 72, }}
             />
             <If when={t.type !== "grpc"}>
               {() => (
@@ -832,24 +1056,32 @@ export function ProtocolEditor(p: {
           </View>
         )}
       </If>
-      <Label size={12} color={colors().muted}>
-        {t.status() || "连接记录"}
-      </Label>
+      <If when={t.type === "grpc" && t.output()?.recordSaved === false}>
+        {() => <Label color={colors().amber}>{t.output()?.persistenceOutcome?.code === "PROJECT_COMMIT_UNCERTAIN"
+          ? "执行记录保存结果未知，请重新加载核对" : "执行记录未保存"}</Label>}
+      </If>
       <If
-        when={short}
+        when={t.type === "grpc"}
         else={
-          <Scroll style={{ flex: 1, ...receiptStyle() }}>{receipt()}</Scroll>
+          <>
+            <Label size={12} color={colors().muted}>{t.status() || "连接记录"}</Label>
+            <If when={short} else={
+              <Scroll style={{ flex: 1, ...receiptStyle() }}>{receipt()}</Scroll>
+            }>
+              {() => <View style={receiptStyle()}>{receipt()}</View>}
+            </If>
+          </>
         }
       >
-        {() => <View style={receiptStyle()}>{receipt()}</View>}
+        {unaryResponse}
       </If>
     </View>
   );
   return (
     <View
-      style={{ flex: 1, gap: 10, padding: 16, backgroundColor: colors().bg }}
+      style={{ flex: 1, minWidth: 0, minHeight: 0, gap: 10, padding: 16, backgroundColor: colors().bg }}
     >
-      <View style={{ ...row, gap: 8, flexWrap: t.tcp && windowSize().width <= 650 ? "wrap" : "nowrap" }}>
+      <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
         <Label bold size={16}>
           {protocolNames[t.type]}
         </Label>
@@ -859,7 +1091,7 @@ export function ProtocolEditor(p: {
           value={def().name || ""}
           change={(name) => edit({ name })}
           maxLength={200}
-          style={{ flex: 1, minWidth: t.tcp ? 112 : undefined }}
+          style={{ flexGrow: 1, minWidth: 112 }}
         />
         <If when={t.tcp}>
           {() => (
@@ -884,7 +1116,7 @@ export function ProtocolEditor(p: {
         </If>
         <Button id="protocol-save" label={caption("保存")} disabled={t.pending()} onPress={save} />
       </View>
-      <View style={{ ...row, gap: 7 }}>
+      <View style={{ ...row, gap: 7, flexWrap: "wrap" }}>
         <Field
           id="protocol-url"
           disabled={t.pending() || !!t.session()}
@@ -892,16 +1124,30 @@ export function ProtocolEditor(p: {
           placeholder={t.type === "grpc" ? "grpc://主机:端口" : "连接地址"}
           value={String(t.type === "grpc" ? def().target : def().url)}
           change={(v) => edit(t.type === "grpc" ? { target: v } : { url: v })}
-          style={{ flex: 1 }}
+          style={{ flexGrow: 1, minWidth: 104 }}
         />
         <If when={t.type === "tcp"}>
           {() => (
             <Field
               label={caption("端口")}
-              value={String(def().port || "")}
-              change={(v) => edit({ port: Number(v) })}
+              placeholder={caption("端口")}
+              value={
+                def().port && Number.isFinite(Number(def().port))
+                  ? String(def().port)
+                  : ""
+              }
+              change={(v) => {
+                const trimmed = v.trim();
+                if (!trimmed) {
+                  edit({ port: "" });
+                  return;
+                }
+                const n = Number(trimmed);
+                if (Number.isFinite(n) && n >= 0 && n <= 65535)
+                  edit({ port: n });
+              }}
               disabled={t.pending() || !!t.session()}
-              style={{ width: 80 }}
+              style={{ width: 84, fontVariant: ["tabular-nums"] }}
             />
           )}
         </If>
@@ -917,6 +1163,10 @@ export function ProtocolEditor(p: {
               onPress={() => w.act(() => exclusive(execute))}
             />
           )}
+        </If>
+        <If when={!!activeRun()}>
+          {() => <Button id="grpc-unary-cancel" label={cancelSent() ? "已请求取消，等待原操作回执" : "取消操作"}
+            disabled={cancelSent()} onPress={() => w.act(cancelUnary)} />}
         </If>
       </View>
       <If when={t.stream}>
@@ -942,7 +1192,7 @@ export function ProtocolEditor(p: {
               label="交互式流"
               selected={t.streamMode()}
               disabled={t.pending()}
-              onPress={() => t.streamMode.set(true)}
+              onPress={() => { clearRuntime(); t.streamMode.set(true); }}
             />
           </View>
         )}
@@ -951,7 +1201,7 @@ export function ProtocolEditor(p: {
         when={t.streamMode()}
         else={
           <If
-            when={t.tcp || windowSize().height < (t.type === "grpc" ? 735 : 535)}
+            when={t.tcp || t.type === "grpc" || windowSize().height <= 560}
             else={form(false)}
           >
             {() => (

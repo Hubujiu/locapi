@@ -7,7 +7,7 @@ import { createApp } from "../src/server.mjs";
 import {
   productBuild,
   checkedProductVersion,
-} from "../public/product-version.js";
+} from "../src/shared/product-version.js";
 
 test("desktop build label cannot mislabel local fallback or display non-version fields", () => {
   assert.deepEqual(productBuild("0.1.1", "2.4.9"), {

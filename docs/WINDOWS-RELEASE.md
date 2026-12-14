@@ -4,9 +4,9 @@
 
 工作流从验证过的 Windows 便携包生成发行介质。签名机为应用主程序和达梦原生助手签名，更新文件清单，然后编译稳定产品系列的每用户 MSI。开始菜单入口指向安装的 LocalAPI.exe。版本必须高于上一份公开发行。最终 MSI 完成发布者签名与时间戳后固定 SHA-256。
 
-签名机使用标签 `workbench-signing` 和环境 `windows-signing`，Windows SDK 的 SignTool 从当前用户证书存储使用授权的证书。设置仓库变量 `WORKBENCH_PUBLISHER_THUMBPRINT` 与 `WORKBENCH_TIMESTAMP_URL`。标准用户验收机使用标签 `workbench-disposable-standard-user`、环境 `windows-acceptance` 和机器变量 `LOCALAPI_DISPOSABLE_RELEASE_VM=1`，在启用正常 Windows 信任策略的全新一次性系统中运行。两个专用 runner 只接受受保护的发布工作流。交互信任提示按[安装验收协议](INSTALLER-RELEASE-ACCEPTANCE.md)记录。
+签名机使用标签 `workbench-signing` 和环境 `windows-signing`，Windows SDK 的 SignTool 从当前用户证书存储使用授权的证书。设置仓库变量 `WORKBENCH_PUBLISHER_THUMBPRINT` 与 `WORKBENCH_TIMESTAMP_URL`。标准用户验收机使用标签 `workbench-disposable-standard-user`、环境 `windows-acceptance` 和机器变量 `LOCALAPI_DISPOSABLE_RELEASE_VM=1`，在启用正常 Windows 信任策略的全新一次性系统中运行。两个专用 runner 只接受受保护的发布工作流。请在标准用户首次启动时记录系统显示的发布者和信任提示。
 
-正式介质在标准账号安装后逐文件核对，再运行已安装程序的真实桌面重启旅程。已有公开 MSI 时先核对上一版签名、摘要、产品系列和版本，在上一版保存测试项目与执行历史后升级。每次升级、卸载与重装前后逐文件核对已保存项目，并通过 Windows Installer 的当前用户注册信息确认新旧版本的安装状态。最终卸载还检查安装目录与开始菜单入口。所有步骤成功后，`windows-release` 环境允许生成附带最终 MSI、SHA256SUMS 和 verification.json 的草稿，由维护者决定公开时间。当前公开版本见 [GitHub Releases](https://github.com/Hubujiu/local-api-workbench/releases)。
+正式介质在标准账号安装后逐文件核对，再运行已安装程序的真实桌面重启旅程。已有公开 MSI 时先核对上一版签名、摘要、产品系列和版本，在上一版保存测试项目与执行历史后升级。每次升级、卸载与重装前后逐文件核对已保存项目，并通过 Windows Installer 的当前用户注册信息确认新旧版本的安装状态。最终卸载还检查安装目录与开始菜单入口。所有步骤成功后，`windows-release` 环境允许生成附带最终 MSI、SHA256SUMS 和 verification.json 的草稿，由维护者决定公开时间。当前公开版本见 [GitHub Releases](https://github.com/Hubujiu/locapi/releases)。
 
 ## 升级失败后恢复上一版
 
@@ -17,3 +17,12 @@
 ```
 
 恢复工具核对发布者、时间戳、安装包摘要、旧版程序清单，以及当前账号的产品注册。它先将程序目录整体保存在同一磁盘的 `LocalAPI-R-…` 目录，再通过 Windows Installer 注销旧通告并从原 MSI 全新安装。人工放入程序目录的文件可在输出的保留目录中取回。项目和历史位于独立的数据目录，验收会逐文件核对。
+
+<details>
+<summary>审计中待核实的原始说明</summary>
+
+以下是原版本的操作说明和历史记录。当前版本的核实结果见仓库审计清单。
+
+交互信任提示按[安装验收协议](INSTALLER-RELEASE-ACCEPTANCE.md)记录。
+
+</details>

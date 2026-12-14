@@ -1,4 +1,7 @@
+import { codeFontFamily } from "./typography";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
+  Clipboard,
   List,
   Scroll,
   View,
@@ -11,11 +14,26 @@ import {
   formatProtocolEventTime,
   wireEventData,
   wireEventName,
-} from "../../public/protocol-tab-model.js";
-import { prettyResponseJSON } from "../../public/response-json.js";
+} from "../../src/shared/protocol-tab-model.js";
+import {
+  SSE_AGGREGATE_FORMATS,
+  aggregateSSEEvents,
+} from "../../src/shared/sse-aggregation.js";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import { WirePanelTabs } from "./WirePanelTabs";
+import { EmptyState } from "./primitives";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { WireResponseCode as ResponseCode } from "./WireResponseCode";
-import { Button, Glyph, Label, caption, colors, row } from "./controls";
+import {
+  Button,
+  Field,
+  Glyph,
+  Label,
+  MenuChoice,
+  caption,
+  colors,
+  row,
+} from "./controls";
 import type { Wire } from "./Protocols";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -37,6 +55,8 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
   const result = tab.output;
   const eventId = state.selectedEvent;
   const aggregate = state.aggregate;
+  const format = state.aggregateFormat;
+  const path = state.aggregatePath;
   const examples = state.examples;
   let eventList: ListRef | undefined;
   let atEnd = true;
@@ -58,14 +78,28 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
     events().filter((entry) => entry.direction === "received");
   const chosen = () =>
     events().find((entry) => entry.id === eventId()) || events().at(-1);
-  const source = computed(() =>
-    aggregate()
-      ? successful().map(wireEventData).join("")
-      : chosen()
-        ? wireEventData(chosen())
-        : "",
+  const aggregated = computed(() =>
+    aggregateSSEEvents(successful(), { format: format(), path: path() }),
   );
-  const pretty = computed(() => prettyResponseJSON(source()));
+  const source = computed(() => {
+    if (!aggregate()) {
+      const event = chosen();
+      return event ? wireEventData(event) : "";
+    }
+    return aggregated().text;
+  });
+  const pretty = computed(() =>
+    aggregate() && format() !== "raw" ? null : prettyResponseJSON(source()),
+  );
+  const aggregateMessage = () =>
+    format() === "raw"
+      ? ""
+      : aggregated().pathError
+        ? caption(aggregated().pathError)
+        : !source() && !aggregated().errors.length
+          ? caption("当前事件中没有匹配的文本")
+          : "";
+  const invalidPath = () => Boolean(aggregated().pathError && path().trim());
   const responseHeaders = () =>
     (result()?.responseHeaders || []) as [string, string][];
   const status = () => {
@@ -114,20 +148,14 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
     tab.dirty.set(true);
   }
   const empty = (message: string) => (
-    <View
-      style={{
-        minHeight: 194,
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 10,
-        gap: 9,
-      }}
-    >
-      <Glyph name="protocol-sse" size={23} color={colors().muted} />
-      <Label color={colors().muted} wrap>
-        {caption(message)}
-      </Label>
-    </View>
+    <EmptyState
+      compact
+      icon="protocol-sse"
+      iconSize={26}
+      title={message}
+      titleColor={colors().muted}
+      style={{ minHeight: 194, paddingVertical: 10 }}
+    />
   );
   const badge = (event: RecordData) => (
     <Label
@@ -139,7 +167,7 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
         flexShrink: 1,
         paddingHorizontal: 5,
         paddingVertical: 2,
-        borderRadius: 4,
+        borderRadius: cornerRadius,
         backgroundColor: colors().subtle,
       }}
     >
@@ -166,7 +194,7 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
           }}
         >
           <Label bold>{caption("事件列表")}</Label>
-          <Label size={11} color={colors().muted}>
+          <Label size={11} tabular color={colors().muted}>
             {events().length} {caption("条")}
           </Label>
         </View>
@@ -184,57 +212,82 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
             height: Math.min(events().length * 51, stacked() ? 154 : 315),
           }}
         >
-          {(event) => (
-            <Button
-              id={"sse-event-" + event().id}
-              title={
-                wireEventName(event()) +
-                (event().sse?.id ? " #" + event().sse.id : "")
-              }
-              pressed={!aggregate() && chosen()?.id === event().id}
-              onPress={() => {
-                eventId.set(event().id);
-                aggregate.set(false);
-              }}
-              style={{
-                marginHorizontal: 7,
-                height: 48,
-                alignItems: "stretch",
-                flexDirection: "column",
-                borderWidth: 1,
-                borderColor:
-                  !aggregate() && chosen()?.id === event().id
-                    ? colors().blue + "45"
-                    : "transparent",
-                backgroundColor:
-                  !aggregate() && chosen()?.id === event().id
-                    ? colors().subtle
-                    : "transparent",
-                gap: 3,
-              }}
-            >
-              <View style={{ ...row, gap: 6, minWidth: 0 }}>
-                {badge(event())}
-                <Label
-                  size={11}
-                  color={colors().muted}
-                  style={{ minWidth: 0, flex: 1 }}
-                >
-                  {event().sse?.id ? "#" + event().sse.id : ""}
-                </Label>
-                <Label size={10} color={colors().muted}>
-                  {formatProtocolEventTime(event().at)}
-                </Label>
-              </View>
-              <Label
-                size={11}
-                color={colors().secondary}
-                style={{ fontFamily: "monospace", minWidth: 0 }}
+          {(event) => {
+            const hovered = signal(false),
+              focused = signal(false);
+            const data = computed(() => wireEventData(event()));
+            const receivedAt = () => formatProtocolEventTime(event().at);
+            const details = computed(() => {
+              const size = encoder.encode(data()).length;
+              const label = caption(event().truncated ? "已显示数据" : "事件数据");
+              const time = receivedAt();
+              return `${label} ${size} B${time ? " · " + time : ""}`;
+            });
+            return (
+              <View
+                onMouseEnter={() => hovered.set(true)}
+                onMouseLeave={() => hovered.set(false)}
               >
-                {wireEventData(event()).split("\n", 1)[0] || caption("空事件")}
-              </Label>
-            </Button>
-          )}
+                <Button
+                  id={"sse-event-" + event().id}
+                  title={
+                    wireEventName(event()) +
+                    (event().sse?.id ? " #" + event().sse.id : "")
+                  }
+                  description={details()}
+                  onFocusChange={focused.set}
+                  pressed={!aggregate() && chosen()?.id === event().id}
+                  onPress={() => {
+                    eventId.set(event().id);
+                    aggregate.set(false);
+                  }}
+                  style={{
+                    marginHorizontal: 7,
+                    height: 48,
+                    alignItems: "stretch",
+                    flexDirection: "column",
+                    borderWidth: 1,
+                    borderColor:
+                      !aggregate() && chosen()?.id === event().id
+                        ? colors().blue + "45"
+                        : "transparent",
+                    backgroundColor:
+                      !aggregate() && chosen()?.id === event().id
+                        ? colors().subtle
+                        : "transparent",
+                    gap: 3,
+                  }}
+                >
+                  <View style={{ ...row, gap: 6, minWidth: 0 }}>
+                    {badge(event())}
+                    <Label
+                      size={11}
+                      color={colors().muted}
+                      style={{ minWidth: 0, flex: 1 }}
+                    >
+                      {event().sse?.id ? "#" + event().sse.id : ""}
+                    </Label>
+                    <View
+                      accessibilityElementsHidden
+                      style={{ opacity: hovered() || focused() ? 1 : 0 }}
+                    >
+                      <Glyph name="info" size={12} color={colors().muted} />
+                    </View>
+                    <Label size={10} tabular color={colors().muted}>
+                      {receivedAt()}
+                    </Label>
+                  </View>
+                  <Label
+                    size={11}
+                    color={colors().secondary}
+                    style={{ fontFamily: codeFontFamily, minWidth: 0 }}
+                  >
+                    {data().split("\n", 1)[0] || caption("空事件")}
+                  </Label>
+                </Button>
+              </View>
+            );
+          }}
         </List>
       </View>
       <View style={{ flex: stacked() ? undefined : 1.1, minWidth: 0 }}>
@@ -247,32 +300,135 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
             borderColor: colors().line,
           }}
         >
-          <View
-            role="group"
-            accessibilityLabel={caption("正文视图")}
-            style={row}
-          >
-            <Button
-              id="sse-event-view"
-              label={caption("事件详情")}
-              pressed={!aggregate()}
-              selected={!aggregate()}
-              style={{ height: 26, paddingHorizontal: 6 }}
-              onPress={() => aggregate.set(false)}
-            />
-            <Button
-              id="sse-aggregate-view"
-              label={caption("消息聚合")}
-              pressed={aggregate()}
-              selected={aggregate()}
-              style={{ height: 26, paddingHorizontal: 6 }}
-              onPress={() => aggregate.set(true)}
-            />
-          </View>
+          <SegmentedTabs
+            compact
+            label="正文视图"
+            items={[
+              { key: "event", label: "事件详情", id: "sse-event-view" },
+              { key: "aggregate", label: "消息聚合", id: "sse-aggregate-view" },
+            ]}
+            selected={aggregate() ? "aggregate" : "event"}
+            onSelect={(key) => aggregate.set(key === "aggregate")}
+          />
           <Label size={11} color={colors().muted}>
             {pretty() === null ? caption("文本") : "JSON"}
           </Label>
         </View>
+        <If when={aggregate()}>
+          {() => (
+            <View style={{ borderBottomWidth: 1, borderColor: colors().line }}>
+              <View
+                style={{ ...bar, justifyContent: "space-between", paddingVertical: 4 }}
+              >
+                <MenuChoice
+                  id="sse-aggregate-format"
+                  label={caption("聚合格式")}
+                  value={format()}
+                  change={format.set}
+                  options={SSE_AGGREGATE_FORMATS.map((item) => ({
+                    value: item.value,
+                    label:
+                      item.value === "raw" || item.value === "path"
+                        ? caption(item.label)
+                        : item.label,
+                  }))}
+                  fontSize={12}
+                  style={{
+                    width: 126,
+                    height: 29,
+                    backgroundColor: colors().subtle,
+                  }}
+                />
+                <If when={format() === "path"}>
+                  {() => (
+                    <Field
+                      id="sse-aggregate-path"
+                      label={caption("文本字段 JSON 路径")}
+                      placeholder="$.data.text"
+                      value={path()}
+                      change={path.set}
+                      maxLength={4096}
+                      style={{
+                        flex: 1,
+                        height: 29,
+                        fontFamily: codeFontFamily,
+                        borderColor: invalidPath() ? colors().red : colors().edge,
+                      }}
+                    />
+                  )}
+                </If>
+                <Button
+                  id="sse-aggregate-copy"
+                  title={caption("复制聚合正文")}
+                  icon="copy-request"
+                  disabled={!source()}
+                  style={{ width: 29, height: 29, paddingHorizontal: 0 }}
+                  onPress={() =>
+                    w.act(async () => {
+                      await Clipboard.write({ text: source() });
+                      w.say("已复制响应正文");
+                    })
+                  }
+                />
+              </View>
+              <If when={format() !== "raw" && aggregated().done}>
+                {() => (
+                  <View
+                    testID="sse-aggregate-status"
+                    style={{ paddingHorizontal: 8, paddingBottom: 4 }}
+                  >
+                    <Label size={11} color={colors().green}>
+                      {caption(
+                        `流已结束（${aggregated().finishReason || "done"}）`,
+                      )}
+                    </Label>
+                  </View>
+                )}
+              </If>
+              <If when={format() !== "raw" && aggregated().errors.length > 0}>
+                {() => (
+                  <View
+                    testID="sse-aggregate-error"
+                    role="alert"
+                    style={{ paddingHorizontal: 8, paddingBottom: 6, gap: 2 }}
+                  >
+                    <Each
+                      of={
+                        aggregated().errors as Array<{
+                          eventId?: string;
+                          eventName: string;
+                          message: string;
+                        }>
+                      }
+                    >
+                      {(err) => (
+                        <Label wrap size={11} color={colors().red}>
+                          {caption("流式错误：") + err().message}
+                        </Label>
+                      )}
+                    </Each>
+                  </View>
+                )}
+              </If>
+              <If when={aggregateMessage()}>
+                {(message) => (
+                  <View
+                    accessibilityLiveRegion="polite"
+                    style={{ paddingHorizontal: 8, paddingBottom: 6 }}
+                  >
+                    <Label
+                      wrap
+                      size={11}
+                      color={invalidPath() ? colors().red : colors().muted}
+                    >
+                      {message()}
+                    </Label>
+                  </View>
+                )}
+              </If>
+            </View>
+          )}
+        </If>
         <If when={aggregate() ? undefined : chosen()}>
           {(event) => (
             <View
@@ -475,7 +631,7 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
       onLayout={(event) => width.set(event.bounds.size.width)}
       style={{
         borderWidth: 1,
-        borderRadius: 7,
+        borderRadius: cornerRadius,
         borderColor: colors().line,
         backgroundColor: colors().surface,
         overflow: "hidden",

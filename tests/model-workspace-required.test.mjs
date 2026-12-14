@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setWorkspaceModelFieldRequired } from "../public/model-workspace-required.js";
+import { setWorkspaceModelFieldRequired } from "../src/shared/model-workspace-required.js";
 
 test("required changes only the owning nested parent's array and keeps sibling order", () => {
   const source = {

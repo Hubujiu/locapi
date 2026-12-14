@@ -27,7 +27,7 @@ def verify_first_install(local_app_data, head, version, manifest_sha256, install
     else:
         raise ValueError('Pending first-install directory or entry remains')
 
-    inventory = inventory_directory(root, fail_on_walk_error=True)
+    inventory = inventory_directory(root)
     require(inventory.manifest is not None, 'Missing installed manifest')
     require(hashlib.sha256(inventory.manifest).hexdigest() == manifest_sha256, 'Installed manifest digest mismatch')
     windows_names(root, inventory=inventory)

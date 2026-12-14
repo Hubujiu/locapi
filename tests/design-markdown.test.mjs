@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { markdownEdit, markdownTools } from "../public/design-markdown.js";
+import { markdownEdit, markdownTools } from "../src/shared/design-markdown.js";
 
 function apply(tool, text, start, end) {
   const edit = markdownEdit(tool, text, start, end);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { recycleBinEntries } from "../public/empty-trash.js";
+import { recycleBinEntries } from "../src/shared/recycle-bin-model.js";
 import { Store } from "../src/runtime.mjs";
 import { normalizeRequest, importIntoProject } from "../src/core.mjs";
 import { nativeInheritanceFixture } from "./fixtures/native-inheritance.mjs";

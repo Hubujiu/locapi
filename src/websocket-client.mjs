@@ -1,6 +1,9 @@
-import WebSocket from "ws";
+import { createRequire } from "node:module";
 import { validateHeaderName, validateHeaderValue } from "node:http";
 import { createSecureContext } from "node:tls";
+const require = createRequire(import.meta.url);
+let wsMod;
+const loadWebSocket = () => (wsMod ??= require("ws"));
 export function websocketConfiguration(input) {
   if (typeof input.url !== "string" || input.url.length > 8192)
     throw Error("WebSocket 地址无效");
@@ -100,5 +103,6 @@ export function websocketConfiguration(input) {
 }
 export function openWebSocket(input) {
   const { url, protocols, options } = websocketConfiguration(input);
+  const WebSocket = loadWebSocket();
   return new WebSocket(url, protocols, options);
 }

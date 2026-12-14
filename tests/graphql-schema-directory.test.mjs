@@ -4,7 +4,7 @@ import {
   createGraphQLSchemaDirectory,
   LOCAL_SCHEMA_LIMIT,
   readLocalGraphQLSchema,
-} from "../public/graphql-schema-directory.js";
+} from "../src/shared/graphql-schema-directory.js";
 
 const utf8 = (source) => new TextEncoder().encode(source);
 const read = (doc) => readLocalGraphQLSchema(utf8(JSON.stringify(doc)));

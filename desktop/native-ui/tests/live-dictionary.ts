@@ -2,6 +2,7 @@ import { expect, type App } from "nsh/test";
 export async function exerciseDictionary(app: App) {
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.press("id:dictionary-welcome-dictionary");
   await app.waitFor("id:dictionary-tab-custom");
   await app.press("id:dictionary-tab-builtin");
   await app.waitFor("text:唯一标识");
@@ -22,16 +23,17 @@ export async function exerciseDictionary(app: App) {
   await app.keyboard.press("escape");
   await app.press("label:导入字典");
   await app.type("label:字典来源", "reviewImported: 导入字段");
-  await app.press("id:share-window >> label:预览");
   await app.waitFor("label:导入 reviewImported");
-  await app.press("label:导入选中项");
+  await app.press("id:share-confirm");
   await app.waitFor("label:编辑 reviewImported");
   await app.press("label:数据模型");
-  await app.press("label:＋ 新建目录");
+  await app.press("id:dictionary-create-bottom");
+  await app.press("label:新建模型目录");
   await app.type("label:目录名称", "订单模型");
   await app.press("id:share-window >> label:保存");
   await app.waitFor("text:订单模型");
-  await app.press("label:＋ 新建数据模型");
+  await app.press("id:dictionary-create-bottom");
+  await app.press("label:新建数据模型");
   await app.waitFor("label:模型名称");
   await app.type("label:模型名称", "本机订单模型");
   await app.press("label:添加根字段");
@@ -54,8 +56,6 @@ export async function exerciseDictionary(app: App) {
   await app.press("id:share-window >> label:复制");
   expect(JSON.parse(app.clipboard()!).properties.total.type).toBe("integer");
   await app.keyboard.press("escape");
-  await app.press("label:保存模型");
-  await app.waitFor("label:编辑模型 本机订单模型");
-  await app.keyboard.press("mod+s");
+  await app.press("id:model-save");
   await app.waitFor("text:已保存到本地");
 }

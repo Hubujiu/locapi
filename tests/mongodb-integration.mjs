@@ -495,3 +495,42 @@ try {
   await seed.close();
   await rm(root, { recursive: true, force: true });
 }
+
+const boundsClient = new MongoClient("mongodb://127.0.0.1:27017");
+const boundsName = collection + "_bounds";
+const bounds = boundsClient.db("fixture").collection(boundsName);
+const readBounds = (kind, projection) =>
+  run({ collection: boundsName, filter: { kind }, projection, sort: { n: 1 } });
+try {
+  const payload = "x".repeat(750 * 1024);
+  const fields = (count) =>
+    Object.fromEntries(Array.from({ length: count }, (_, n) => [`f${n}`, n]));
+  await bounds.insertMany([
+    { kind: "valid", n: 1, payload },
+    { kind: "valid", n: 2, payload },
+    { kind: "single", n: 1, payload: "x".repeat(1024 * 1024) },
+    ...[1, 2, 3].map((n) => ({ kind: "aggregate", n, payload })),
+    { kind: "columns", n: 1, ...fields(1001) },
+  ]);
+  const valid = await readBounds("valid", { _id: 0, n: 1, payload: 1 });
+  assert.deepEqual(
+    valid.rows,
+    [1, 2].map((n) => ({ n: { $numberInt: String(n) }, payload })),
+  );
+  await assert.rejects(
+    readBounds("single", { _id: 0, payload: 1 }),
+    /单文档超过1MiB/,
+  );
+  await assert.rejects(
+    readBounds("aggregate", { _id: 0, payload: 1 }),
+    /结果超过2MiB/,
+  );
+  await assert.rejects(
+    readBounds("columns", { _id: 0, kind: 0, n: 0 }),
+    /结果字段超过1000项/,
+  );
+  assert.equal(await bounds.countDocuments(), 7);
+  console.log("REAL_MONGODB_RESULT_BOUNDS_PASS");
+} finally {
+  await bounds.drop().finally(() => boundsClient.close());
+}

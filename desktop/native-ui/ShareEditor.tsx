@@ -1,13 +1,29 @@
-import { View, cleanup, effect, lifecycle, signal, windowSize } from "nsh";
+import { codeFontFamily } from "./typography";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Scroll, View, cleanup, effect, lifecycle, signal, windowSize } from "nsh";
 import {
+  defaultAPIDocumentShareName,
   documentSharePeriods,
   documentShareTypes,
   documentShareConfigured,
+  localShareAvailable,
   readDocumentShares,
-} from "../../public/document-share-model.js";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+} from "../../src/shared/document-share-model.js";
+import {
+  Check,
+  Button,
+  Choice,
+  DropdownArrow,
+  DropdownPopover,
+  Field,
+  Glyph,
+  Label,
+  caption,
+  colors,
+  row,
+} from "./controls";
 import { ShareWindow } from "./ShareWindow";
-import { ShareCheck, SharePicker } from "./SharePicker";
+import { SharePicker } from "./SharePicker";
 import { exportDocs, saveShare, shareAddress, visitShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -27,7 +43,7 @@ export function ShareEditor(p: {
     stored = signal<RecordData | null>(null);
   const draft = signal<RecordData>({
     id: crypto.randomUUID(),
-    name: seed.name || "",
+    name: seed.quick ? defaultAPIDocumentShareName(seed.name) : seed.name || "",
     kind: seed.kind || "custom",
     refs: initialRefs,
     attributes: [],
@@ -42,6 +58,7 @@ export function ShareEditor(p: {
     fields = signal(false),
     picker = signal(false),
     chosen = signal<string[]>([]);
+  const fieldsWidth = signal<number>();
   const busy = signal(false),
     failed = signal(""),
     ready = signal(false);
@@ -61,7 +78,9 @@ export function ShareEditor(p: {
         ? "分享目录"
         : current().kind === "document"
           ? "分享文档"
-          : "分享接口";
+          : seed.quick
+            ? caption("分享")
+            : "分享接口";
   let pickButton: any;
   const hidePicker = () => {
     picker.set(false);
@@ -69,7 +88,9 @@ export function ShareEditor(p: {
       if (owns() && !picker()) pickButton?.focus();
     }, 0);
   };
-  async function close() {
+  let dismiss: () => void;
+  let afterClose = p.close;
+  async function close(next = p.close) {
     if (busy()) return;
     const item = current();
     if (
@@ -80,7 +101,10 @@ export function ShareEditor(p: {
       !(await write())
     )
       return;
-    if (owns()) p.close();
+    if (owns()) {
+      afterClose = next;
+      dismiss();
+    }
   }
   cleanup(() => {
     mounted = false;
@@ -255,27 +279,33 @@ export function ShareEditor(p: {
     }
   }
   const typeName = () =>
-    documentShareTypes.find(([k]) => k === current().kind)?.[1] || "自定义";
+    seed.quick
+      ? caption("接口")
+      : documentShareTypes.find(([k]) => k === current().kind)?.[1] || "自定义";
   const canDeliver = () =>
     !!stored() &&
     !busy() &&
     current().access === stored()?.access &&
     current().period === stored()?.period &&
     !passwordChanged() &&
-    documentShareConfigured(stored());
+    (seed.quick
+      ? localShareAvailable(stored())
+      : documentShareConfigured(stored()));
   const delivery = () =>
     canDeliver()
       ? shareAddress(w, owner, stored()!)
       : busy()
         ? "正在更新分享"
-        : "分享尚未保存";
+        : seed.quick && stored() && !localShareAvailable(stored())
+          ? caption("分享已关闭或过期")
+          : "分享尚未保存";
   const options = (pairs: string[][]) =>
     pairs.map(([value, label]) => ({ value, label }));
   const box = () => ({
     height: 36,
     borderColor: colors().line,
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
   return (
     <ShareWindow
@@ -283,7 +313,9 @@ export function ShareEditor(p: {
       height={picker() ? 588 : current().access === "password" ? 534 : 450}
       stacked={picker()}
       locked={busy()}
-      close={() => {
+      bindDismiss={(fn) => { dismiss = fn; }}
+      close={() => afterClose()}
+      requestClose={() => {
         if (picker()) {
           failed.set("");
           hidePicker();
@@ -311,7 +343,7 @@ export function ShareEditor(p: {
                 backgroundColor: colors().subtle,
                 borderWidth: 1,
                 borderColor: colors().line,
-                borderRadius: 6,
+                borderRadius: cornerRadius,
               }}
             >
               <View
@@ -320,7 +352,7 @@ export function ShareEditor(p: {
                   gap: 4,
                   paddingHorizontal: 8,
                   paddingVertical: 4,
-                  borderRadius: 4,
+                  borderRadius: cornerRadius,
                   backgroundColor: colors().soft,
                 }}
               >
@@ -358,8 +390,13 @@ export function ShareEditor(p: {
                   />
                 )}
               </If>
-              <Label color={colors().muted}>
-                {"已选择 " + current().refs.length + " 项"}
+              <Label
+                color={colors().muted}
+                style={{ flexShrink: 1, minWidth: 0 }}
+              >
+                {seed.quick
+                  ? seed.name
+                  : "已选择 " + current().refs.length + " 项"}
               </Label>
             </View>
             <View
@@ -369,7 +406,12 @@ export function ShareEditor(p: {
                     ? "row"
                     : "column",
                 gap: 16,
-                minHeight: windowSize().width > 670 ? 304 : undefined,
+                minHeight:
+                  windowSize().width > 670
+                    ? seed.quick
+                      ? 235
+                      : 304
+                    : undefined,
               }}
             >
               <View
@@ -379,26 +421,30 @@ export function ShareEditor(p: {
                   gap: 15,
                 }}
               >
-                <View style={{ gap: 6 }}>
-                  <Label>分享名称</Label>
-                  <Field
-                    id="share-name"
-                    label="分享名称"
-                    placeholder="请输入"
-                    value={current().name}
-                    disabled={busy() || !ready()}
-                    change={(v) => update({ name: v })}
-                    blur={() => {
-                      if (
-                        current().name !== stored()?.name &&
-                        current().refs.length
-                      )
-                        void write();
-                    }}
-                    submit={() => void write()}
-                    style={box()}
-                  />
-                </View>
+                <If when={!seed.quick}>
+                  {() => (
+                    <View style={{ gap: 6 }}>
+                      <Label>分享名称</Label>
+                      <Field
+                        id="share-name"
+                        label="分享名称"
+                        placeholder="请输入"
+                        value={current().name}
+                        disabled={busy() || !ready()}
+                        change={(v) => update({ name: v })}
+                        blur={() => {
+                          if (
+                            current().name !== stored()?.name &&
+                            current().refs.length
+                          )
+                            void write();
+                        }}
+                        submit={() => void write()}
+                        style={box()}
+                      />
+                    </View>
+                  )}
+                </If>
                 <View style={{ gap: 6 }}>
                   <Label>有效期</Label>
                   <Choice
@@ -485,27 +531,38 @@ export function ShareEditor(p: {
                 </If>
                 <View style={{ gap: 6 }}>
                   <Label>字段展示控制</Label>
-                  <Button
-                    title="字段展示控制"
-                    outline
-                    style={{
-                      justifyContent: "space-between",
-                      height: 34,
-                      borderColor: colors().line,
+                  <DropdownPopover
+                    align="start"
+                    margin={0}
+                    open={fields()}
+                    onOpenChange={(e) => fields.set(e.open)}
+                    popupStyle={{
+                      width: fieldsWidth(),
+                      padding: 6,
                     }}
-                    onPress={() => fields.set(!fields())}
+                    trigger={
+                      <Button
+                        title="字段展示控制"
+                        expanded={fields()}
+                        outline
+                        onLayout={(e) => fieldsWidth.set(e.bounds.size.width)}
+                        style={{
+                          width: "100%",
+                          justifyContent: "space-between",
+                          height: 34,
+                          borderColor: colors().line,
+                        }}
+                      >
+                        <Label color={colors().muted} style={{ flex: 1, minWidth: 0 }}>
+                          {current().attributes.length
+                            ? "已选择 " + current().attributes.length + " 个字段"
+                            : "选择字段后，文档将展示其内容"}
+                        </Label>
+                        <DropdownArrow open={fields()} size={14} />
+                      </Button>
+                    }
                   >
-                    <Label color={colors().muted}>
-                      {current().attributes.length
-                        ? "已选择 " + current().attributes.length + " 个字段"
-                        : "选择字段后，文档将展示其内容"}
-                    </Label>
-                    <Glyph name="chevron-down" size={14} />
-                  </Button>
-                </View>
-                <If when={fields()}>
-                  {() => (
-                    <View>
+                    <Scroll style={{ maxHeight: 240, minHeight: 28 }}>
                       <Each
                         of={
                           (source()?.settings?.attributes || []) as RecordData[]
@@ -514,11 +571,12 @@ export function ShareEditor(p: {
                       >
                         {(a) => (
                           <View style={row}>
-                            <ShareCheck
+                            <Check
+                              layout="cell"
                               label={a().label || a().key}
-                              on={current().attributes.includes(a().key)}
+                              checked={current().attributes.includes(a().key)}
                               disabled={busy()}
-                              change={() =>
+                              onChange={() =>
                                 commitChange({
                                   attributes: current().attributes.includes(
                                     a().key,
@@ -539,9 +597,9 @@ export function ShareEditor(p: {
                           <Label color={colors().muted}>暂无可选字段</Label>
                         )}
                       </If>
-                    </View>
-                  )}
-                </If>
+                    </Scroll>
+                  </DropdownPopover>
+                </View>
               </View>
               <If when={current().refs.length}>
                 {() => (
@@ -560,7 +618,7 @@ export function ShareEditor(p: {
                         backgroundColor: colors().subtle,
                         borderColor: colors().line,
                         borderWidth: 1,
-                        borderRadius: 7,
+                        borderRadius: cornerRadius,
                         gap: 8,
                       }}
                     >
@@ -571,11 +629,11 @@ export function ShareEditor(p: {
                           backgroundColor: colors().blue + "10",
                           borderColor: colors().soft,
                           borderWidth: 1,
-                          borderRadius: 7,
+                          borderRadius: cornerRadius,
                         }}
                       >
                         <View style={{ ...row, gap: 5 }}>
-                          <Glyph name="▧" color={colors().blue} />
+                          <Glyph name="doc-access" variant="solid-tint" size={16} color={colors().blue} />
                           <Label color={colors().blue} bold>
                             文档访问
                           </Label>
@@ -586,7 +644,7 @@ export function ShareEditor(p: {
                           size={11}
                           style={{
                             userSelect: "text",
-                            fontFamily: "monospace",
+                            fontFamily: codeFontFamily,
                           }}
                         >
                           {delivery()}
@@ -620,21 +678,25 @@ export function ShareEditor(p: {
                               w.act(() => visitShare(w, owner, stored()!, true))
                             }
                           />
-                          <Button
-                            outline
-                            style={{
-                              flexGrow: 1,
-                              height: 28,
-                              backgroundColor: colors().bg,
-                            }}
-                            label="导出 HTML"
-                            disabled={!stored() || busy()}
-                            onPress={() =>
-                              w.act(() =>
-                                exportDocs(w, owner, "html", stored()!),
-                              )
-                            }
-                          />
+                          <If when={!seed.quick}>
+                            {() => (
+                              <Button
+                                outline
+                                style={{
+                                  flexGrow: 1,
+                                  height: 28,
+                                  backgroundColor: colors().bg,
+                                }}
+                                label="导出 HTML"
+                                disabled={!stored() || busy()}
+                                onPress={() =>
+                                  w.act(() =>
+                                    exportDocs(w, owner, "html", stored()!),
+                                  )
+                                }
+                              />
+                            )}
+                          </If>
                         </View>
                       </View>
                     </View>
@@ -642,6 +704,36 @@ export function ShareEditor(p: {
                 )}
               </If>
             </View>
+            <If when={seed.quick}>
+              {() => (
+                <View style={{ ...row, gap: 8 }}>
+                  <Button
+                    label={caption("自定义分享")}
+                    outline
+                    disabled={busy() || !ready()}
+                    onPress={() =>
+                      void close(() =>
+                        w.shareEditor.set({
+                          project: owner,
+                          restore: seed.restore,
+                        }),
+                      )
+                    }
+                  />
+                  <Button
+                    label={caption("分享列表")}
+                    outline
+                    disabled={busy() || !ready()}
+                    onPress={() =>
+                      void close(() => {
+                        w.shareEditor.set(null);
+                        w.pane.set("shares");
+                      })
+                    }
+                  />
+                </View>
+              )}
+            </If>
           </View>
         }
       >

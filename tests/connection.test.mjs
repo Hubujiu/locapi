@@ -25,6 +25,7 @@ test("custom CA works without disabling TLS verification", async (t) => {
     (await executeRequest({ url, tls: { ca: cert } })).body,
     "secure",
   );
+  await assert.rejects(executeRequest({ url }), /certificate|self.signed/i);
 });
 test("HTTP proxy receives absolute URL and separate proxy authorization", async (t) => {
   let received;
@@ -43,6 +44,52 @@ test("HTTP proxy receives absolute URL and separate proxy authorization", async 
   assert.equal(received.url, "http://example.invalid/path");
   assert.equal(received.headers.authorization, "Bearer origin-token");
   assert.match(received.headers["proxy-authorization"], /^Basic /);
+  assert.equal(result.request.transportHeaders.host, received.headers.host);
+  assert.equal(
+    result.request.transportHeaders["proxy-authorization"],
+    undefined,
+  );
+});
+
+test("HTTP1 request evidence preserves auto-generated headers for direct requests and redirects", async (t) => {
+  const incoming = [];
+  const server = http.createServer((req, res) => {
+    incoming.push({ path: req.url, headers: req.headers });
+    if (req.url === "/redirect") res.writeHead(307, { Location: "/target" });
+    res.end("fixture");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const base = "http://127.0.0.1:" + server.address().port;
+  for (const redirect of [false, true]) {
+    const result = await executeRequest({
+      url: base + (redirect ? "/redirect" : "/target"),
+      redirect: redirect ? { mode: "same-origin" } : undefined,
+      method: "POST",
+      headers: [{ key: "x-audit", value: "fixture" }],
+    });
+    const final = incoming.at(-1);
+    assert.equal(final.path, "/target");
+    assert.deepEqual(result.request.headers, { "x-audit": "fixture" });
+    assert.deepEqual(result.request.transportHeaders, {
+      host: final.headers.host,
+      connection: final.headers.connection,
+      "content-length": "0",
+    });
+    assert.equal(final.headers["content-length"], "0");
+  }
+  const explicit = await executeRequest({
+    url: base,
+    method: "POST",
+    bodyType: "raw",
+    body: "a",
+    headers: [{ key: "connection", value: "close" }],
+  });
+  assert.equal(explicit.request.headers.connection, "close");
+  assert.equal(explicit.request.headers["content-length"], 1);
+  assert.deepEqual(explicit.request.transportHeaders, {
+    host: new URL(base).host,
+  });
 });
 test("HTTPS proxy CONNECT keeps target TLS validation and does not forward proxy credentials", async (t) => {
   let originHeaders;

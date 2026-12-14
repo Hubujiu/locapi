@@ -3,7 +3,7 @@ import {
   socketIODefaultMatchesType,
   socketIOEnumMatchesType,
   socketIOCombinations,
-} from "../public/socketio-example-schema.js";
+} from "./shared/socketio-example-schema.js";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
 import { sampleProjectSchema } from "./mock-fields.mjs";
 import { parseManualMockCall } from "./manual-mock-call.mjs";

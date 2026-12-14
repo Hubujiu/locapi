@@ -1,24 +1,24 @@
-import { View, Scroll, cleanup, reduceMotion, signal, windowSize } from "nsh";
-import { AlertDialog } from "nsh/base";
-import { DocumentationPreview } from "./DocumentationPreview";
+import { createListFilters, ListFilters } from "./ListFilters";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { View, Scroll, cleanup, signal, windowSize } from "nsh";
+import { reduceAppMotion } from "./Motion";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   documentShareTypes,
+  documentSharePeriods,
   sharePeriodLabel,
   readDocumentShares,
   documentShareConfigured,
-} from "../../public/document-share-model.js";
+} from "../../src/shared/document-share-model.js";
 import {
+  Check,
   Button,
-  Choice,
-  Field,
   Glyph,
   Label,
   colors,
-  options,
   row,
 } from "./controls";
-import { ShareCheck } from "./SharePicker";
-import { ShareWindow } from "./ShareWindow";
+import { EmptyState, SearchField } from "./primitives";
 import { exportDocs, visitShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -26,17 +26,16 @@ export function DocumentShares(p: { w: Workspace }) {
   const w = p.w,
     owner = w.project()!.id,
     query = signal(""),
-    kind = signal("all"),
     selected = signal<string[]>([]),
-    dialog = signal(""),
-    format = signal("HTML");
-  const fields = signal<string[]>([]),
-    preview = signal<RecordData | null>(null),
-    error = signal(""),
     pending = signal(false);
   let mounted = true;
-  const tabs = new Map<string, any>();
-  let addButton: any, previewButton: any;
+  let filterButton: any;
+  const filters = createListFilters([
+    { key: "kind", label: "分享类型", options: documentShareTypes.slice(1) },
+    { key: "access", label: "访问方式", options: [["public", "公开"], ["password", "密码"]] },
+    { key: "period", label: "有效期", options: documentSharePeriods },
+  ], undefined, () => selected.set([]));
+  let addButton: any;
   const focusSoon = (button: any) =>
     setTimeout(() => {
       if (mounted) button?.focus();
@@ -47,7 +46,7 @@ export function DocumentShares(p: { w: Workspace }) {
   const rows = (): RecordData[] =>
     readDocumentShares(w.project() || {}).filter(
       (r) =>
-        (kind() === "all" || r.kind === kind()) &&
+        filters.matches(r) &&
         r.name.toLowerCase().includes(query().trim().toLowerCase()),
     );
   const checked = (id: string) => selected().includes(id);
@@ -64,7 +63,7 @@ export function DocumentShares(p: { w: Workspace }) {
   async function remove(items: RecordData[]) {
     if (!items.length || pending()) return;
     const previous = new Map(items.map((r) => [r.id, JSON.stringify(r)]));
-    const result = await AlertDialog.show({
+    const result = await confirmDialog.show({
       title: "删除文档分享",
       description:
         "删除选中的 " + items.length + " 条分享？原链接将停止提供文档。",
@@ -94,43 +93,9 @@ export function DocumentShares(p: { w: Workspace }) {
       pending.set(false);
     }
   }
-  async function showPreview() {
-    const source = await w.api("/projects/" + encodeURIComponent(owner));
-    if (mounted && source.id === owner && w.project()?.id === owner) {
-      preview.set(source);
-      dialog.set("");
-    }
-  }
-  async function saveExport() {
-    pending.set(true);
-    error.set("");
-    try {
-      await exportDocs(
-        w,
-        owner,
-        format() === "HTML" ? "html" : "markdown",
-        undefined,
-        fields(),
-      );
-      if (mounted) dialog.set("");
-    } catch (e) {
-      error.set((e as Error).message);
-    } finally {
-      pending.set(false);
-    }
-  }
   const typeName = (k: string) =>
     documentShareTypes.find(([id]) => id === k)?.[1] || k;
   const small = () => windowSize().width <= 670;
-  const chooseKind = (id: string) => {
-    kind.set(id);
-    selected.set([]);
-  };
-  const openExport = () => {
-    fields.set([]);
-    error.set("");
-    dialog.set("export");
-  };
   function batch() {
     return (
       <View
@@ -143,14 +108,15 @@ export function DocumentShares(p: { w: Workspace }) {
           borderColor: colors().line,
         }}
       >
-        <ShareCheck
+        <Check
+          layout="cell"
           label="全选当前分享"
-          on={rows().length > 0 && rows().every((r) => checked(r.id))}
-          mixed={
+          checked={rows().length > 0 && rows().every((r) => checked(r.id))}
+          indeterminate={
             rows().some((r) => checked(r.id)) &&
             !rows().every((r) => checked(r.id))
           }
-          change={() => toggle(rows().map((r) => r.id))}
+          onChange={() => toggle(rows().map((r) => r.id))}
         />
         <Label>{"已选择 " + selected().length + " 项"}</Label>
         <Button
@@ -165,17 +131,16 @@ export function DocumentShares(p: { w: Workspace }) {
           label="取消"
           onPress={() => {
             selected.set([]);
-            focusSoon(tabs.get(kind()));
+            focusSoon(filterButton);
           }}
         />
       </View>
     );
   }
   function listItem(item: () => RecordData) {
-    const hovering = signal(false),
-      focusing = signal(false);
+    const hovering = signal(false);
     const selected = () => checked(item().id);
-    const actions = () => hovering() || focusing() || selected() || small();
+    const actions = () => hovering() || selected() || small();
     const password = () => item().access === "password";
     const hue = () => (password() ? colors().amber : colors().green);
     const icon = () =>
@@ -187,13 +152,21 @@ export function DocumentShares(p: { w: Workspace }) {
           websocket: "protocol-ws",
         }) as Record<string, string>
       )[item().kind] || "protocol-" + item().kind;
-    let editButton: any;
-    const edit = () =>
+    let nameButton: any, editButton: any;
+    const edit = (trigger: { focus: () => void } | undefined) =>
       w.shareEditor.set({
         project: owner,
         id: item().id,
-        restore: () => focusSoon(editButton),
+        restore: () => focusSoon(trigger),
       });
+    const actionStyle = () => ({
+      width: 28,
+      height: 28,
+      paddingHorizontal: 0,
+      opacity: actions() ? 1 : 0,
+      transitionProperty: "opacity" as const,
+      transitionDuration: reduceAppMotion() ? 0 : 100,
+    });
     const buttons = () => (
       <View
         style={{
@@ -201,45 +174,48 @@ export function DocumentShares(p: { w: Workspace }) {
           gap: 2,
           justifyContent: "flex-end",
           width: 148,
-          opacity: actions() ? 1 : 0,
-          transitionProperty: "opacity",
-          transitionDuration: reduceMotion() ? 0 : 100,
         }}
       >
         <If when={documentShareConfigured(item())}>
           {() => (
             <Button
               title={"打开 " + item().name + " 的链接"}
-              icon="↗"
-              style={{ width: 28, height: 28, paddingHorizontal: 0 }}
+              icon="external-link"
+              revealOnKeyboardFocus
+              style={actionStyle()}
               onPress={() => w.act(() => visitShare(w, owner, item()))}
             />
           )}
         </If>
         <Button
           title={"导出 " + item().name}
-          icon="arrow-down"
-          style={{ width: 28, height: 28, paddingHorizontal: 0 }}
+          icon="export-project"
+          revealOnKeyboardFocus
+          style={actionStyle()}
           onPress={() => w.act(() => exportDocs(w, owner, "html", item()))}
         />
         <Button
           title={"复制 " + item().name + " 的链接"}
           icon="copy-request"
-          style={{ width: 28, height: 28, paddingHorizontal: 0 }}
+          revealOnKeyboardFocus
+          style={actionStyle()}
           disabled={!documentShareConfigured(item())}
           onPress={() => w.act(() => visitShare(w, owner, item(), true))}
         />
         <Button
+          bind={(v) => (editButton = v)}
           title={"编辑 " + item().name}
-          icon="protocol-markdown"
-          style={{ width: 28, height: 28, paddingHorizontal: 0 }}
-          onPress={edit}
+          icon="edit"
+          revealOnKeyboardFocus
+          style={actionStyle()}
+          onPress={() => edit(editButton)}
         />
         <Button
           title={"删除 " + item().name}
-          icon="♲"
+          icon="delete"
           color={colors().red}
-          style={{ width: 28, height: 28, paddingHorizontal: 0 }}
+          revealOnKeyboardFocus
+          style={actionStyle()}
           disabled={pending()}
           onPress={() => w.act(() => remove([item()]))}
         />
@@ -264,48 +240,42 @@ export function DocumentShares(p: { w: Workspace }) {
     };
     return (
       <View
+        testID={"share-row-" + item().id}
         onMouseEnter={() => hovering.set(true)}
         onMouseLeave={() => hovering.set(false)}
-        onFocusIn={() => focusing.set(true)}
-        onFocusOut={() => focusing.set(false)}
         style={{
           justifyContent: "center",
           minHeight: 58,
           paddingVertical: 7,
           paddingHorizontal: small() ? 6 : 10,
-          borderRadius: 8,
+          borderRadius: cornerRadius,
           gap: 4,
           borderWidth: 1,
           borderColor: selected()
             ? colors().soft
-            : hovering() || focusing()
+            : hovering()
               ? colors().line
               : "transparent",
           backgroundColor: selected()
             ? colors().blue + "0f"
-            : hovering() || focusing()
+            : hovering()
               ? colors().subtle
               : "transparent",
         }}
       >
         <View style={{ ...row, gap: small() ? 4 : 9 }}>
-          <ShareCheck
+          <Check
+            layout="cell"
             label={"选择 " + item().name}
-            on={selected()}
-            change={() => toggle([item().id])}
+            checked={selected()}
+            onChange={() => toggle([item().id])}
           />
-          <View
-            style={{
-              alignItems: "center",
-              justifyContent: "center",
-              width: small() ? 29 : 34,
-              height: 34,
-              borderRadius: 8,
-              backgroundColor: colors().soft,
-            }}
-          >
-            <Glyph name={icon()} size={19} color={colors().blue} />
-          </View>
+          <Glyph
+            name={icon()}
+            variant="solid-tint"
+            size={24}
+            color={colors().blue}
+          />
           <View style={{ ...row, flex: 1.2, minWidth: 0, gap: 6 }}>
             <Label
               color={hue()}
@@ -314,7 +284,7 @@ export function DocumentShares(p: { w: Workspace }) {
                 backgroundColor: hue() + "20",
                 paddingVertical: 2,
                 paddingHorizontal: 6,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
               }}
             >
               {password() ? "密码" : "公开"}
@@ -326,33 +296,27 @@ export function DocumentShares(p: { w: Workspace }) {
                 backgroundColor: colors().panel,
                 paddingVertical: 2,
                 paddingHorizontal: 6,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
               }}
             >
               {typeName(item().kind)}
             </Label>
             <Button
-              bind={(v) => (editButton = v)}
+              bind={(v) => (nameButton = v)}
               label={item().name}
-              onPress={edit}
+              onPress={() => edit(nameButton)}
               style={{ flexShrink: 1, minWidth: 0, paddingHorizontal: 4 }}
             />
           </View>
           <If when={windowSize().width > 1040}>
             {() => (
               <View style={{ ...row, flex: 1.2, minWidth: 0, gap: 6 }}>
-                <View
-                  style={{
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 28,
-                    height: 28,
-                    borderRadius: 14,
-                    backgroundColor: colors().panel,
-                  }}
-                >
-                  <Glyph name="brand" size={16} />
-                </View>
+                <Glyph
+                  name="brand-locapi"
+                  variant="solid-tint"
+                  size={20}
+                  color={colors().blue}
+                />
                 <Label color={colors().muted} style={{ flex: 1 }}>
                   {"最后更新于 " + updated()}
                 </Label>
@@ -388,254 +352,90 @@ export function DocumentShares(p: { w: Workspace }) {
     );
   }
   return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <If
-        when={preview()}
-        else={
+    <View
+      style={{
+        flex: 1,
+        minHeight: 0,
+        paddingTop: 16,
+        paddingHorizontal: small() ? 9 : 16,
+        backgroundColor: colors().bg,
+      }}
+    >
+      <SearchField
+        label="搜索分享名称"
+        placeholder="请输入名称"
+        height={34}
+        iconSize={15}
+        value={query()}
+        change={(v) => {
+          query.set(v);
+          selected.set([]);
+        }}
+        style={{
+          marginHorizontal: small() ? 0 : 16,
+          marginBottom: 12,
+          width: Math.min(310, windowSize().width - 100),
+        }}
+      />
+      <If when={!selected().length} else={batch()}>
+        {() => (
           <View
             style={{
-              flex: 1,
-              minHeight: 0,
-              paddingTop: 16,
-              paddingHorizontal: small() ? 9 : 16,
-              backgroundColor: colors().bg,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              borderBottomWidth: 1,
+              borderColor: colors().line,
             }}
           >
+            <ListFilters
+              id="share-list-filters"
+              state={filters}
+              count={rows().length}
+              bind={(v) => (filterButton = v)}
+            />
+            <View style={{ flex: 1 }} />
             <View
               style={{
                 ...row,
-                marginHorizontal: small() ? 0 : 16,
-                marginBottom: 12,
-                height: 34,
-                width: Math.min(310, windowSize().width - 100),
-                borderWidth: 1,
-                borderColor: colors().line,
-                borderRadius: 6,
-                paddingLeft: 9,
-                backgroundColor: colors().subtle,
+                gap: 5,
+                justifyContent: "flex-end",
+                paddingVertical: 3,
               }}
             >
-              <Glyph name="search" size={15} />
-              <Field
-                label="搜索分享名称"
-                placeholder="请输入名称"
-                value={query()}
-                change={(v) => {
-                  query.set(v);
-                  selected.set([]);
-                }}
-                style={{
-                  height: 32,
-                  flex: 1,
-                  borderWidth: 0,
-                  backgroundColor: "transparent",
-                }}
+              <Button
+                bind={(v) => (addButton = v)}
+                id="share-new"
+                label="新建分享"
+                icon="add"
+                primary
+                style={{ height: 35, paddingHorizontal: 12 }}
+                onPress={add}
               />
             </View>
-            <If when={!selected().length} else={batch()}>
-              {() => (
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 8,
-                    borderBottomWidth: 1,
-                    borderColor: colors().line,
-                  }}
-                >
-                  <Scroll
-                    horizontal
-                    scrollbar={false}
-                    style={{ flex: 1, minWidth: 0, height: 44 }}
-                  >
-                    <View
-                      role="tablist"
-                      accessibilityLabel="分享类型"
-                      style={{ ...row, gap: 0, minHeight: 44 }}
-                      onKeyDown={(e) => {
-                        const ids = documentShareTypes.map(([id]) => id),
-                          index = ids.indexOf(kind());
-                        const keys: Record<string, number> = {
-                          Home: 0,
-                          End: ids.length - 1,
-                          ArrowLeft: (index - 1 + ids.length) % ids.length,
-                          ArrowRight: (index + 1) % ids.length,
-                        };
-                        if (Object.hasOwn(keys, e.key)) {
-                          const next = ids[keys[e.key]];
-                          chooseKind(next);
-                          const button = tabs.get(next);
-                          button?.focus();
-                          button?.reveal();
-                        }
-                      }}
-                    >
-                      <Each of={documentShareTypes} key={(r) => r[0]}>
-                        {(t) => (
-                          <Button
-                            bind={(v) => tabs.set(t()[0], v)}
-                            role="tab"
-                            title={"分享类型 " + t()[1]}
-                            label={t()[1]}
-                            selected={t()[0] === kind()}
-                            onPress={() => {
-                              chooseKind(t()[0]);
-                            }}
-                            style={{
-                              height: 44,
-                              paddingHorizontal: 12,
-                              backgroundColor: "transparent",
-                              borderRadius: 0,
-                              borderColor: colors().blue,
-                              borderBottomWidth: t()[0] === kind() ? 2 : 0,
-                            }}
-                          />
-                        )}
-                      </Each>
-                    </View>
-                  </Scroll>
-                  <View
-                    style={{
-                      ...row,
-                      gap: 5,
-                      justifyContent: "flex-end",
-                      paddingVertical: 3,
-                    }}
-                  >
-                    <Button
-                      bind={(v) => (previewButton = v)}
-                      title="预览项目文档"
-                      icon="▧"
-                      onPress={() => w.act(showPreview)}
-                    />
-                    <Button
-                      title="导出文档"
-                      label={small() ? undefined : "导出文档"}
-                      icon="arrow-down"
-                      onPress={openExport}
-                    />
-                    <Button
-                      bind={(v) => (addButton = v)}
-                      id="share-new"
-                      label="新建分享"
-                      icon="add"
-                      primary
-                      style={{ height: 35, paddingHorizontal: 12 }}
-                      onPress={add}
-                    />
-                  </View>
-                </View>
-              )}
-            </If>
-            <If
-              when={rows().length}
-              else={
-                <View
-                  style={{
-                    flex: 1,
-                    justifyContent: "center",
-                    alignItems: "center",
-                    gap: 10,
-                    paddingTop: 10,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: 16,
-                      backgroundImage:
-                        "linear-gradient(150deg," +
-                        colors().soft +
-                        "," +
-                        colors().subtle +
-                        ")",
-                      borderColor: colors().line,
-                      borderWidth: 1,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Glyph name="body-empty" size={25} color={colors().blue} />
-                  </View>
-                  <Label color={colors().muted}>
-                    {query() ? "无匹配数据" : "暂无数据"}
-                  </Label>
-                </View>
-              }
-            >
-              {() => (
-                <Scroll style={{ flex: 1, minHeight: 0, paddingTop: 10 }}>
-                  <Each of={rows()} key={(r) => r.id}>
-                    {(r) => listItem(r)}
-                  </Each>
-                </Scroll>
-              )}
-            </If>
           </View>
+        )}
+      </If>
+      <If
+        when={rows().length}
+        else={
+          <EmptyState
+            icon={query() ? "search" : "nav-docs"}
+            iconSize={34}
+            iconColor={colors().blue}
+            title={query() ? "无匹配数据" : "暂无数据"}
+            titleColor={colors().secondary}
+            description={query() ? undefined : "新建分享后，可在这里管理文档链接和访问权限。"}
+            style={{ flex: 1, paddingTop: 10 }}
+          />
         }
       >
         {() => (
-          <DocumentationPreview
-            w={w}
-            project={preview()!}
-            close={() => {
-              preview.set(null);
-              focusSoon(previewButton);
-            }}
-            exportDocs={openExport}
-          />
-        )}
-      </If>
-      <If when={!!dialog()}>
-        {() => (
-          <ShareWindow
-            title="导出文档"
-            height={360}
-            locked={pending()}
-            close={() => dialog.set("")}
-            action="导出"
-            submit={() => void saveExport()}
-          >
-            <View style={{ gap: 8 }}>
-              <Label>导出格式</Label>
-              <Choice
-                label="导出格式"
-                value={format()}
-                options={options(["HTML", "Markdown"])}
-                change={format.set}
-              />
-              <Label>字段展示控制</Label>
-              <Each
-                of={(w.project()?.settings?.attributes || []) as RecordData[]}
-                key={(a) => a.key}
-              >
-                {(a) => (
-                  <View style={row}>
-                    <ShareCheck
-                      label={a().label || a().key}
-                      on={fields().includes(a().key)}
-                      change={() =>
-                        fields.set(
-                          fields().includes(a().key)
-                            ? fields().filter((k) => k !== a().key)
-                            : [...fields(), a().key],
-                        )
-                      }
-                    />
-                    <Label>{a().label || a().key}</Label>
-                  </View>
-                )}
-              </Each>
-              <If when={!!error()}>
-                {() => (
-                  <Label color={colors().red} wrap>
-                    {error()}
-                  </Label>
-                )}
-              </If>
-            </View>
-          </ShareWindow>
+          <Scroll style={{ flex: 1, minHeight: 0, paddingTop: 10 }}>
+            <Each of={rows()} key={(r) => r.id}>
+              {(r) => listItem(r)}
+            </Each>
+          </Scroll>
         )}
       </If>
     </View>

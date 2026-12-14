@@ -5,7 +5,6 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createSSECaptureOwner } from "../public/sse-capture-owner.js";
 import { createApp } from "../src/server.mjs";
 
 test(
@@ -53,18 +52,12 @@ test(
       });
       return { status: res.status, value: await res.json() };
     };
-    const calls = createSSECaptureOwner();
-    const owner = {
-      projectId: project.id,
-      definitionId: "fixture",
-      definitionUrl: url,
-    };
-    const attempt = calls.start(owner, { runId: "owned-capture-fixture", url });
+    const runId = "owned-capture-fixture";
     const pending = api("/projects/" + project.id + "/protocol", {
       type: "sse",
       url,
       duration: 10000,
-      runId: attempt.dispatch.runId,
+      runId,
     });
     await Promise.race([
       accepted,
@@ -72,27 +65,20 @@ test(
     ]);
     assert.equal(requestMethod, "GET");
     assert.equal(requestPath, "/events");
-    assert.equal(calls.cancel(attempt), true);
-    const ack = await api("/cancel", { id: attempt.dispatch.runId });
+    const ack = await api("/cancel", { id: runId });
     assert.deepEqual(ack, { status: 200, value: { ok: true } });
-    assert.equal(attempt.phase, "stopping");
     const original = await pending;
     await closed;
     assert.equal(original.status, 400);
     assert.equal(original.value.recordSaved, true);
-    calls.settle(attempt, original.value);
-    assert.equal(attempt.phase, "unknown");
     const history = (projectId) =>
       api("/projects/" + projectId + "/protocol-runs?type=sse");
     const unrelated = await history(other.id);
     assert.deepEqual(unrelated, { status: 200, value: [] });
-    assert.equal(calls.check(attempt, unrelated.value), false);
-    const own = await history(owner.projectId);
+    const own = await history(project.id);
     assert.equal(own.status, 200);
     assert.equal(own.value.length, 1);
-    assert.equal(calls.check(attempt, own.value), true);
-    assert.equal(attempt.phase, "cancelled");
-    assert.equal(attempt.recordId, original.value.recordId);
+    assert.equal(own.value[0].id, original.value.recordId);
     assert.equal(observed, 1);
   },
 );

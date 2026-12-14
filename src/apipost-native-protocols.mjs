@@ -116,19 +116,6 @@ function urlQuery(node) {
   }
   return url.href;
 }
-function noHTTPExtras(request) {
-  noAuth(request);
-  noTasks(request, "协议");
-  for (const k of ["header", "cookie", "restful"]) {
-    if (request?.[k] !== undefined)
-      keys(
-        request[k],
-        k === "cookie" ? ["parameter", "cookie_encode"] : ["parameter"],
-        k + "配置",
-      );
-    no(request?.[k]?.parameter, k + "参数");
-  }
-}
 function rawBody(body, label, textVariables = false) {
   if (!object(body)) fail(label);
   if (
@@ -313,8 +300,6 @@ export function prepareNativeProtocols(
         no,
         keys,
         fail,
-        noInherited,
-        noHTTPExtras,
         rawBody,
         resolveSocketIOModelId,
         ...(clipboard ? { clipboard: true } : {}),

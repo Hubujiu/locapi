@@ -1,64 +1,42 @@
-import { View, reduceMotion, type JSX } from "nsh";
-import { Switch } from "nsh/base";
-import { Label, colors, row, caption } from "./controls";
+import { View, type JSX } from "nsh";
+import { Label, Toggle, colors, row, caption } from "./controls";
 
-export function SettingRow(p: { label: string; children: JSX.Element }) {
+export { Toggle };
+
+export function SettingRow(p: {
+  label: string;
+  description?: string;
+  compact?: boolean;
+  minHeight?: number;
+  borderBottom?: boolean;
+  children: JSX.Element;
+}) {
   return (
     <View
       style={{
         ...row,
         justifyContent: "space-between",
         flexWrap: "wrap",
-        minHeight: 54,
-        gap: 8,
-        paddingVertical: 8,
-        borderBottomWidth: 1,
+        alignContent: "center",
+        minHeight: p.minHeight ?? (p.compact ? 45 : 54),
+        gap: 10,
+        paddingHorizontal: p.compact ? 10 : undefined,
+        paddingVertical: p.compact ? 6 : 10,
+        borderBottomWidth: p.borderBottom === false ? 0 : 1,
         borderColor: colors().line,
       }}
     >
-      <Label wrap style={{ flex: 1, minWidth: 80 }}>
-        {caption(p.label)}
-      </Label>
+      <View style={{ flex: 1, minWidth: p.compact ? 0 : 120, gap: 4 }}>
+        <Label wrap style={{ fontWeight: "500" }}>{caption(p.label)}</Label>
+        <If when={Boolean(p.description)}>
+          {() => (
+            <Label size={12} wrap color={colors().muted}>
+              {caption(p.description!)}
+            </Label>
+          )}
+        </If>
+      </View>
       {p.children}
     </View>
-  );
-}
-export function Toggle(p: {
-  label: string;
-  checked: boolean;
-  change: (on: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Switch
-      accessibilityLabel={caption(p.label)}
-      checked={p.checked}
-      disabled={p.disabled}
-      onChange={(e) => p.change(e.checked)}
-      style={{ ...row, width: 42, height: 30, justifyContent: "center" }}
-      hitSlop={3}
-      trackStyle={{
-        width: 34,
-        height: 20,
-        borderRadius: 10,
-        justifyContent: "center",
-        paddingHorizontal: 2,
-        alignItems: p.checked ? "flex-end" : "flex-start",
-        backgroundColor: p.checked ? colors().blue : colors().edge,
-        transitionProperty: "background-color",
-        transitionDuration: reduceMotion() ? 0 : 140,
-      }}
-      thumbStyle={{
-        width: 16,
-        height: 16,
-        borderRadius: 8,
-        backgroundColor: "#ffffff",
-      }}
-      focusVisibleStyle={{
-        outlineColor: colors().blue,
-        outlineWidth: 2,
-        borderRadius: 6,
-      }}
-    />
   );
 }

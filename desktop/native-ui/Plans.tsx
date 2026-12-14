@@ -1,14 +1,29 @@
-import { Scroll, View, signal, windowSize, cleanup } from "nsh";
+import { CodeField } from "./CodeEditor";
+import { createRowDragMotion, rowPanActivation } from "./row-drag";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Scroll, View, signal, cleanup } from "nsh";
 import {
   isHTTPPlanStep,
   planStepSummary,
-} from "../../public/plan-step-types.js";
+} from "../../src/shared/plan-step-types.js";
 import { PlanHistory } from "./PlanHistory";
 import { PlanInspection, PlanPicker } from "./PlanSources";
 import { PlanStepEditor, PlanStructure } from "./PlanStepEditor";
 import { ShareWindow } from "./ShareWindow";
-import { ShareCheck } from "./SharePicker";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
+import { SegmentedTabs } from "./SegmentedTabs";
+import { Badge, MethodBadge } from "./primitives";
+import {
+  Check,
+  Button,
+  Choice,
+  DragHandle,
+  Field,
+  Label,
+  TooltipBubble,
+  colors,
+  points,
+  row,
+} from "./controls";
 import type { NativePlans } from "./plan-state";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -21,12 +36,14 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
   const stepId = signal(""),
     inspection = signal(""),
     menuOwner = signal<RecordData | null>(null);
-  const compact = () => windowSize().width <= 700,
+  const layoutWidth = signal(0);
+  const compact = () => layoutWidth() < points(760),
     locked = () => s.pending() || !!s.activeRun() || busy();
   const current = s.current,
     existing = () =>
       !!current() &&
       (!s.drafts()[s.selected()] || !!s.drafts()[s.selected()].base);
+  const empty = () => !current() && !s.rows().length;
   const envs = (): RecordData[] => w.project()?.environments || [],
     env = () =>
       envs().find(
@@ -37,7 +54,10 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
       ? colors().amber
       : colors().text;
   let nameField: any, focusTimer: ReturnType<typeof setTimeout> | undefined;
+  let mounted = true;
+  const ownsView = () => mounted;
   cleanup(() => {
+    mounted = false;
     if (focusTimer) clearTimeout(focusTimer);
   });
 
@@ -50,6 +70,10 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
       if (s.selected() === id && s.tab() === "plans") nameField?.focus();
     }, 50);
   }
+  const createButton = () => (
+    <Button id="plan-new" primary label="新建计划" disabled={locked()}
+      style={{ height: 32, paddingHorizontal: 14 }} onPress={newPlan} />
+  );
   async function change(patch: RecordData) {
     const stored = existing();
     s.edit(patch);
@@ -71,7 +95,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
     )
       throw Error("计划或草稿已变化，请重新打开编辑器");
   }
-  async function saveJson() {
+  async function saveJson(dismiss: () => void) {
     if (busy()) return;
     busy.set(true);
     try {
@@ -82,7 +106,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
       await s.validate(candidate);
       verify();
       await replace(candidate);
-      modal.set("");
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -154,7 +178,34 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
       </View>
     );
   }
+  function feedback(inActionRow = false) {
+    return (
+      <If when={s.problem() || s.notice()}>
+        {(message) => (
+          <View
+            role={s.problem() ? "alert" : undefined}
+            accessibilityLiveRegion="polite"
+            style={{
+              flex: inActionRow ? 1 : undefined,
+              minWidth: inActionRow ? 124 : undefined,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: cornerRadius,
+              backgroundColor: s.problem() ? colors().redSoft : colors().bg,
+            }}
+          >
+            <Label wrap color={s.problem() ? colors().red : colors().muted}>
+              {message()}
+            </Label>
+          </View>
+        )}
+      </If>
+    );
+  }
   function workflow(plan: RecordData) {
+    const motion = createRowDragMotion();
+    const dragging = signal<string | null>(null);
+    let sequence = 0;
     return (
       <View style={{ gap: 9 }}>
         <Label bold size={15} style={{ marginBottom: 4 }}>
@@ -166,27 +217,47 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
             <View
               ref={(v) => bounds.set(step().id, v)}
               style={{
+                transform: dragging() === step().id ? motion.transform : undefined,
+                zIndex: dragging() === step().id ? 1 : 0,
+                backgroundColor: dragging() === step().id ? colors().bg : undefined,
                 gap: 4,
                 padding: 6,
                 borderWidth: 1,
                 borderColor: colors().line,
-                borderRadius: 6,
+                borderRadius: cornerRadius,
               }}
             >
               <View
                 style={{
                   ...row,
-                  flexWrap: compact() ? "wrap" : "nowrap",
+                  flexWrap: "wrap",
                   gap: 5,
                 }}
               >
                 <View
                   accessibilityLabel={"移动步骤 " + (i() + 1)}
+                  tooltip={<TooltipBubble text="拖动排序，或使用上下方向键" />}
                   role="button"
                   focusable={!locked()}
+                  pan={locked() ? undefined : motion.pan}
+                  panActivation={rowPanActivation}
+                  onPanStart={() => {
+                    if (locked()) return;
+                    sequence++;
+                    dragging.set(step().id);
+                  }}
                   onPanEnd={(e) => {
-                    if (!e.cancelled)
-                      s.act(() => drop(step(), e.origin.y, e.translation.y));
+                    if (dragging() !== step().id) return;
+                    if (e.cancelled || locked() || plan.steps.length === 1) {
+                      const token = sequence;
+                      void Promise.resolve(motion.reset(true)).then(() => {
+                        if (sequence === token) dragging.set(null);
+                      });
+                      return;
+                    }
+                    dragging.set(null);
+                    motion.reset(false);
+                    s.act(() => drop(step(), e.origin.y, e.translation.y));
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "ArrowUp" || e.key === "ArrowDown")
@@ -197,19 +268,22 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                     height: 30,
                     alignItems: "center",
                     justifyContent: "center",
+                    cursor: locked() ? "default" : "grab",
                   }}
                   focusVisibleStyle={{
                     outlineWidth: 2,
                     outlineColor: colors().blue,
+                    borderRadius: cornerRadius,
                   }}
                 >
-                  <Label color={colors().muted}>⠿</Label>
+                  <DragHandle color={colors().muted} />
                 </View>
-                <ShareCheck
+                <Check
+                  layout="cell"
                   label={"启用步骤 " + (i() + 1)}
-                  on={step().enabled !== false}
+                  checked={step().enabled !== false}
                   disabled={locked()}
-                  change={() =>
+                  onChange={() =>
                     s.act(() =>
                       change({
                         steps: plan.steps.map((v: RecordData) =>
@@ -221,19 +295,19 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                     )
                   }
                 />
-                <Label color={colors().muted}>{String(i() + 1)}</Label>
-                <Label bold size={11} color={colors().blue}>
-                  {planStepSummary(step()).kind}
+                <Label tabular color={colors().muted}>
+                  {String(i() + 1)}
                 </Label>
+                <MethodBadge method={planStepSummary(step()).kind} compact />
+                <If when={plan.provenance?.steps?.[step().id] === "ai"}>
+                  {() => <Badge label="AI" tone="ai" />}
+                </If>
                 <View style={{ flex: 1, minWidth: 95 }}>
                   <Button
                     label={step().name || planStepSummary(step()).kind}
                     title={"查看步骤 " + (i() + 1)}
-                    color={
-                      plan.provenance?.steps?.[step().id] === "ai"
-                        ? colors().amber
-                        : colors().text
-                    }
+                    listItem
+                    color={colors().text}
                     style={{
                       justifyContent: "flex-start",
                       paddingHorizontal: 0,
@@ -246,15 +320,27 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                       else edit("step", step());
                     }}
                   />
-                  <Label color={colors().muted} size={12}>
-                    {planStepSummary(step()).detail}
-                  </Label>
+                  <View
+                    tooltip={
+                      <TooltipBubble text={planStepSummary(step()).detail} maxWidth={300} wrap />
+                    }
+                  >
+                    <Label color={colors().muted} size={12}>
+                      {planStepSummary(step()).detail}
+                    </Label>
+                  </View>
                 </View>
                 <Button
                   title={"上移步骤 " + (i() + 1)}
                   label="↑"
                   disabled={i() === 0 || locked()}
                   onPress={() => move(i(), i() - 1)}
+                />
+                <Button
+                  title={"下移步骤 " + (i() + 1)}
+                  label="↓"
+                  disabled={i() === plan.steps.length - 1 || locked()}
+                  onPress={() => move(i(), i() + 1)}
                 />
                 <Button
                   label={
@@ -308,11 +394,12 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
             <Label color={colors().muted}>请添加需要按顺序执行的接口</Label>
           )}
         </If>
-        <View style={{ ...row, justifyContent: "flex-end" }}>
+        <View style={{ ...row, justifyContent: "flex-end", flexWrap: "wrap", gap: 8, marginTop: 5 }}>
+          {feedback(true)}
           <Button
             id="plan-save"
             label="保存计划"
-            style={{ width: 90, height: 32, marginTop: 5 }}
+            style={{ width: 90, height: 32 }}
             primary
             disabled={locked()}
             onPress={() => s.act(() => s.save())}
@@ -326,11 +413,12 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
     backgroundColor: "transparent",
     borderColor: colors().line,
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: cornerRadius,
   });
   return (
     <Scroll
       testID="plans-page"
+      onLayout={(event) => layoutWidth.set(event.bounds.size.width)}
       style={{ flex: 1, minHeight: 0, backgroundColor: colors().bg }}
     >
       <View
@@ -350,46 +438,21 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
           </Label>
         </View>
         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-          <View
-            role="tablist"
-            style={{
-              ...row,
-              padding: 2,
-              borderRadius: 4,
-              backgroundColor: colors().panel,
-            }}
-          >
-            <Each
-              of={[
-                ["plans", "执行计划"],
-                ["runs", "执行记录"],
-              ]}
-            >
-              {(t) => (
-                <Button
-                  id={"plan-tab-" + t()[0]}
-                  role="tab"
-                  label={t()[1]}
-                  selected={s.tab() === t()[0]}
-                  color={s.tab() === t()[0] ? colors().text : colors().muted}
-                  style={{
-                    height: 28,
-                    paddingHorizontal: 10,
-                    borderRadius: 3,
-                    backgroundColor:
-                      s.tab() === t()[0] ? colors().hover : "transparent",
-                  }}
-                  onPress={() => s.tab.set(t()[0])}
-                />
-              )}
-            </Each>
-          </View>
+          <SegmentedTabs
+            label="执行计划视图"
+            items={[
+              { key: "plans", label: "执行计划", id: "plan-tab-plans" },
+              { key: "runs", label: "执行记录", id: "plan-tab-runs" },
+            ]}
+            selected={s.tab()}
+            onSelect={(next) => s.act(() => s.selectTab(next))}
+          />
           <If when={s.tab() === "runs"}>
             {() => (
               <Button
                 label="刷新执行记录"
                 disabled={s.reading() || locked()}
-                onPress={() => s.act(s.refresh)}
+                onPress={() => s.act(() => s.refresh(ownsView))}
               />
             )}
           </If>
@@ -404,7 +467,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                 disabled={s.reading()}
                 label="核对执行记录"
                 outline
-                onPress={() => s.act(s.reconcile)}
+                onPress={() => s.act(() => s.reconcile(ownsView))}
               />
               <If when={s.uncertain()?.service === w.serviceInstance()}>
                 {() => (
@@ -423,14 +486,14 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
         <View
           style={{
             backgroundColor: colors().panel,
-            borderRadius: 8,
-            paddingVertical: 24,
-            minHeight: s.tab() === "plans" ? 468 : 132,
+            borderRadius: cornerRadius,
+            paddingVertical: empty() && s.tab() === "plans" ? 20 : 24,
+            minHeight: s.tab() === "runs" ? 132 : empty() ? 0 : 468,
           }}
         >
           <If
             when={s.tab() === "runs"}
-            else={
+            else={<If when={empty()} else={
               <View
                 style={{
                   flexDirection: compact() ? "column" : "row",
@@ -453,14 +516,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                     <Label bold style={{ flex: 1 }}>
                       执行计划
                     </Label>
-                    <Button
-                      id="plan-new"
-                      primary
-                      label="新建计划"
-                      disabled={locked()}
-                      style={{ height: 28, paddingHorizontal: 15 }}
-                      onPress={newPlan}
-                    />
+                    {createButton()}
                   </View>
                   <Each of={s.rows()} key={(it) => it.id}>
                     {(it) => (
@@ -477,9 +533,6 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                       />
                     )}
                   </Each>
-                  <If when={!s.rows().length}>
-                    {() => <Label color={colors().muted}>暂无执行计划</Label>}
-                  </If>
                 </View>
                 <View
                   style={{
@@ -557,7 +610,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                         >
                           {() => (
                             <Label color={colors().amber} wrap>
-                              橙色内容由 AI 创建或修改；你可以检查并直接修改。
+                              带 AI 标记或橙色提示的内容由 AI 创建或修改；你可以检查并直接修改。
                             </Label>
                           )}
                         </If>
@@ -601,7 +654,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                           </Label>
                           <View style={{ ...row, gap: 4 }}>
                             <Choice
-                              label="执行环境"
+                              customNames defaultLabel="默认环境" label="执行环境"
                               value={env()?.id || ""}
                               disabled={locked()}
                               options={[
@@ -686,18 +739,20 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                   </If>
                 </View>
               </View>
-            }
+            }>
+              {() => (
+                <View style={{ ...row, flexWrap: "wrap", justifyContent: "space-between",
+                  gap: 12, paddingHorizontal: compact() ? 16 : 24 }}>
+                  <Label wrap color={colors().secondary}>请选择或新建一个执行计划</Label>
+                  {createButton()}
+                </View>
+              )}
+            </If>}
           >
             {() => <PlanHistory w={w} s={s} />}
           </If>
         </View>
-        <If when={!!s.problem() || !!s.notice()}>
-          {() => (
-            <Label wrap color={s.problem() ? colors().red : colors().muted}>
-              {s.problem() || s.notice()}
-            </Label>
-          )}
-        </If>
+        <If when={s.tab() === "runs" || !current()}>{() => feedback()}</If>
         <If when={modal() === "env" && env()}>
           {() => (
             <ShareWindow
@@ -717,14 +772,14 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
               locked={busy()}
               close={() => modal.set("")}
               action="保存"
-              submit={() => void saveJson()}
+              submit={saveJson}
             >
-              <Field
+              <CodeField
                 label="计划 JSON"
                 value={text()}
-                multiline
+                language="json"
                 change={text.set}
-                style={{ height: 350, fontFamily: "monospace" }}
+                style={{ height: 350, }}
               />
               <Label color={colors().red} wrap>
                 {error()}
@@ -746,6 +801,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
         <If when={modal() === "step"}>
           {() => (
             <PlanStepEditor
+              w={p.w}
               step={menuOwner()!.steps.find(
                 (v: RecordData) => v.id === stepId(),
               )}

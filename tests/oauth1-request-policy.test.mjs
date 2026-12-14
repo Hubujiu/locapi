@@ -411,3 +411,20 @@ test("OAuth1 independent verifier rejects altered payloads, missing fields and u
     }),
   );
 });
+
+test("OAuth1 counts ordinary decoded query and form pairs together at the 10000-pair boundary", () => {
+  const url =
+    "https://example.test/resource?" + Array(4000).fill("q=1").join("&");
+  const body = Array(6000).fill("f=2").join("&");
+  const sign = (value) =>
+    oauth1Request(
+      url,
+      "POST",
+      { "content-type": "application/x-www-form-urlencoded" },
+      value,
+      { ...base, parameterPolicy: policy("header", false, false) },
+      { bodyType: "urlencoded" },
+    );
+  assert.equal(sign(body).body, body);
+  assert.throws(() => sign(body + "&f=3"), /OAuth1参数过多/);
+});

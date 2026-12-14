@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { validateMockResponse } from "../public/response-example.js";
+import { validateMockResponse } from "./shared/response-example.js";
 const formats = {
   "application/json": "json",
   "application/xml": "xml",
@@ -79,7 +79,15 @@ export function exportApipostResponses(request, { rewriteSchema } = {}) {
     if (
       !object(example) ||
       Object.keys(example).some(
-        (k) => !["name", "status", "headers", "body", "delayMs"].includes(k),
+        (k) =>
+          ![
+            "name",
+            "status",
+            "headers",
+            "body",
+            "bodyJsonc",
+            "delayMs",
+          ].includes(k),
       ) ||
       typeof example.name !== "string" ||
       !example.name.trim() ||

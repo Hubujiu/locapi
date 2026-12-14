@@ -12,6 +12,10 @@ import { exportApipost } from "./apipost-export.mjs";
 import { exportApipostDirectory } from "./apipost-directory-export.mjs";
 import { exportOpenAPI } from "./core.mjs";
 import {
+  scopedModelNameMode,
+  serializeScopedExportFile,
+} from "./shared/scoped-export-model.js";
+import {
   MCP_PROJECT_DOCUMENT_BYTES,
   MCP_PROJECT_FRAME_BYTES,
 } from "./mcp-project-interchange.mjs";
@@ -150,7 +154,7 @@ function sourceMetadata(project) {
     fail("项目配置版本无效");
   return output;
 }
-function build(project, args) {
+function build(project, args, includeFileBytes) {
   const metadata = sourceMetadata(project);
   if (metadata.archived) fail("项目已归档");
   let prepared;
@@ -166,7 +170,11 @@ function build(project, args) {
   )
     fail("Postman 定义仅接受接口或目录选择");
   const options = {
-    modelNameMode: args.modelNameMode ?? "namespaced",
+    modelNameMode: scopedModelNameMode(
+      args,
+      prepared.project.name,
+      prepared.project.dictionary,
+    ),
     databaseMode: args.databaseMode,
   };
   // A graph is not proof of exportability. Existing native converters perform
@@ -231,6 +239,9 @@ function build(project, args) {
     },
     scope: { ...prepared.scope, digest },
     documentBytes,
+    ...(includeFileBytes
+      ? { fileBytes: Buffer.byteLength(serializeScopedExportFile(document)) }
+      : {}),
     ...(args.format === POSTMAN_DEFINITION_FORMAT
       ? {
           omittedConfiguration: {
@@ -275,10 +286,10 @@ function build(project, args) {
 export function previewDefinitionExport(
   project,
   input,
-  { mcp = false, allowOpenAPI = false } = {},
+  { mcp = false, allowOpenAPI = false, includeFileBytes = false } = {},
 ) {
   const args = scopedExportArguments(input, { allowOpenAPI });
-  const output = build(project, args);
+  const output = build(project, args, includeFileBytes);
   // Preview promises deliverability, not merely a small metadata response.
   // The later request can use any permitted 256-byte ID; ASCII control bytes
   // have the worst JSON expansion (six encoded bytes per input byte).
@@ -290,12 +301,12 @@ export function previewDefinitionExport(
 export function exportDefinitionSelection(
   project,
   input,
-  { allowOpenAPI = false } = {},
+  { allowOpenAPI = false, includeFileBytes = false } = {},
 ) {
   const args = scopedExportArguments(input, { exporting: true, allowOpenAPI });
   if (args.configRevision !== sourceMetadata(project).configRevision)
     fail("配置已变化，请重新预览");
-  const output = build(project, args);
+  const output = build(project, args, includeFileBytes);
   if (args.scopeDigest !== output.scope.digest)
     fail("导出内容已变化，请重新预览");
   const key = (item) => JSON.stringify([item.kind, item.id]);

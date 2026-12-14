@@ -7,8 +7,11 @@ this application journey passed. No workflow automatically executes this harness
 ## Prerequisites and trust
 
 Use a disposable Windows runner/VM, never a personal Windows installation. Install
-Node 24+, PowerShell 7 (`pwsh.exe`) and the repository's locked Playwright dependency
-there. No browser download is needed: Playwright launches the installed Electron.
+Node 24+, PowerShell 7 (`pwsh.exe`), Python 3.12 with
+`tests/helpers/native-window-requirements.txt`, and the repository's locked
+Playwright dependency. No browser download is needed. Current NSH products are
+launched through `installed_native_window.py`; the Playwright/Electron path is
+retained only for pre-NSH packages from older releases.
 Do not run arbitrary downloaded MSI packages. Independently verify build provenance,
 review the source, and supply trusted MSI **and build-input receipt** SHA-256 values.
 Unsigned packages are explicitly expected only in that disposable environment.
@@ -48,8 +51,9 @@ node tests/desktop-installed-product-journey.mjs --plan C:\fixture\product-plan.
 - Use supported native MSI API to require both versions absent before installation,
   exact current-user unmanaged installed version after installation/upgrade,
   superseded version absent, and all queried contexts absent after uninstall.
-- Hash every installed program file before launch. Verify the live Electron
-  process path, app path, actual app version, and synthetic user-data path.
+- Hash every installed program file before launch. Verify the live desktop host
+  process path (NSH for current products; legacy Electron only for pre-NSH
+  packages), app path, actual app version, and synthetic user-data path.
 - Execute the existing UI restart journey with a synthetic HTTP peer and SQLite
   fixture. Replace its restart with a real old-to-new MSI upgrade. Verify persisted
   requests, environment/database settings, original execution history and backup
@@ -66,7 +70,7 @@ and synthetic profile. Traces contain test-only session tokens; do not publish t
 as real user data. The harness never recursively deletes an installed directory.
 It renames the retained foreign-sentinel directory before reinstall. If anything
 fails, it stops without retrying MSI, uninstalling uncertain state, or guessing at
-cleanup; owned test Electron processes are stopped and errors recorded. An MSI
+cleanup; owned test desktop processes are stopped and errors recorded. An MSI
 420-second timeout leaves service state explicitly uncertain for runner disposal.
 
 ## Limits / acceptance still outstanding
@@ -170,7 +174,8 @@ log evidence: successful old-product removal, the specific intentional action
 failing, then actual `Executing op: RollbackInfo` (not merely `DisableRollback=0`).
 It then requires old-version registration, new-version absence, every old program
 file restored, foreign sentinel retained, and byte-identical synthetic profile.
-It launches the **old actual Electron executable** again, checks its live identity,
+It launches the **old actual desktop executable** again (Electron for pre-NSH
+releases; NSH otherwise), checks its live identity,
 reads complete exports/history, compares them with the pre-failure snapshot, records
 a screenshot, and prohibits traffic replay. Only after those checks and clean old-app
 exit does it attempt the ordinary successful upgrade with the untouched new MSI.

@@ -4,7 +4,7 @@ import {
   attributeOptions,
   validateAttributeDefinitions,
   validateAttributeValues,
-} from "../public/attribute-model.js";
+} from "./shared/attribute-model.js";
 
 const typeIds = {
   string: 1,

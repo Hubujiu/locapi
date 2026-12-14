@@ -4,9 +4,36 @@ import { EventEmitter } from "node:events";
 import {
   createHostShutdown,
   installNodeShutdown,
-  installDesktopShutdown,
 } from "../src/host-shutdown.mjs";
 const tick = () => new Promise((r) => setImmediate(r));
+
+test("successful shutdown preserves an existing unsuccessful host exit status", async () => {
+  const host = new EventEmitter();
+  host.exitCode = 17;
+  const close = installNodeShutdown(
+    { close: async () => ({ allRecordsSaved: true }) },
+    host,
+    () => {},
+  );
+  host.emit("SIGINT");
+  assert.equal(await close(), 0);
+  await tick();
+  assert.equal(host.exitCode, 17);
+});
+
+test("a failed diagnostic write makes an acknowledged shutdown unsuccessful", async () => {
+  let writes = 0;
+  const close = createHostShutdown(
+    { close: async () => ({ allRecordsSaved: true }) },
+    () => {
+      writes++;
+      throw Error("diagnostic output unavailable");
+    },
+  );
+  assert.equal(await close(), 2);
+  assert.equal(await close(), 2);
+  assert.equal(writes, 1);
+});
 
 test("signals during startup and repeated signals join one persistence drain", async () => {
   const host = new EventEmitter(),
@@ -67,49 +94,5 @@ test("unsaved, unknown, startup rejection and close rejection are fixed redacted
     assert.equal(logs.length, 1);
     assert.match(logs[0], /UNCONFIRMED/);
     assert.doesNotMatch(logs[0], /secret|private|rollback/);
-  }
-});
-
-test("desktop cancellation does not close service; approved will-quit waits and exits once", async () => {
-  for (const success of [true, false]) {
-    const app = new EventEmitter(),
-      exits = [],
-      logs = [];
-    app.exit = (code) => exits.push(code);
-    let saved,
-      calls = 0,
-      prevented = 0;
-    installDesktopShutdown(
-      app,
-      {
-        close: () => {
-          calls++;
-          return new Promise((r) => {
-            saved = r;
-          });
-        },
-      },
-      (line) => logs.push(line),
-    );
-    app.emit("before-quit", { preventDefault() {} });
-    // A renderer refusing window close never reaches will-quit.
-    await tick();
-    assert.equal(calls, 0);
-    assert.deepEqual(exits, []);
-    const event = {
-      preventDefault() {
-        prevented++;
-      },
-    };
-    app.emit("will-quit", event);
-    app.emit("will-quit", event);
-    await tick();
-    assert.equal(calls, 1);
-    assert.equal(prevented, 2);
-    assert.deepEqual(exits, []);
-    saved({ allRecordsSaved: success });
-    await tick();
-    assert.deepEqual(exits, [success ? 0 : 2]);
-    assert.equal(logs.length, 1);
   }
 });

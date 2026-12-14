@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFile } from "node:fs/promises";
+
 import { normalizeRequest } from "../src/core.mjs";
 import {
   defaultNewHTTPTimeout,
@@ -8,7 +8,7 @@ import {
   newHTTPTimeoutKey,
   saveNewHTTPTimeout,
   validateNewHTTPTimeout,
-} from "../public/send-settings.js";
+} from "../src/shared/send-settings.js";
 
 test("the local new manual HTTP default is bounded and failure does not replace it", () => {
   const values = new Map();
@@ -37,23 +37,4 @@ test("the local new manual HTTP default is bounded and failure does not replace 
   assert(!values.has(newHTTPTimeoutKey));
   values.set(newHTTPTimeoutKey, "bad local value");
   assert.equal(readNewHTTPTimeout(storage), 10000);
-});
-
-test("only actual manual request creation consumes this preference; defaults and startup remain independent", async () => {
-  const app = await readFile(
-    new URL("../public/app.js", import.meta.url),
-    "utf8",
-  );
-  assert.equal(app.match(/readNewHTTPTimeout\(workbenchStorage\)/g).length, 1);
-  const start = app.indexOf("function addRequest() {");
-  const end = app.indexOf("function assertExecutionReady()", start);
-  assert(start >= 0 && end > start);
-  assert.match(
-    app.slice(start, end),
-    /r\.timeout = readNewHTTPTimeout\(workbenchStorage\)/,
-  );
-  assert.match(
-    app,
-    /function defaultRequest\(name = "新建接口"\) \{[\s\S]*?timeout: 15000,/,
-  );
 });

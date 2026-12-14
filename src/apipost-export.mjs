@@ -46,12 +46,12 @@ import { exportApipostMock } from "./apipost-mock-export.mjs";
 import { exportApipostResponses } from "./apipost-response-export.mjs";
 import { createHash } from "node:crypto";
 import { normalizeRequest, importIntoProject } from "./core.mjs";
-import { variableRows } from "../public/variable-definitions.js";
+import { variableRows } from "./shared/variable-definitions.js";
 import {
   folderDisplayName,
   validateFolderDisplayName,
   validateFolderPath,
-} from "../public/folder-tree.js";
+} from "./shared/folder-tree.js";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
 
 // Independently written interchange adapter. No original code or runtime is used.
@@ -240,6 +240,8 @@ export function exportApipost(project, options = {}) {
     unsupported(project[key], key);
   // false is meaningful here: absence enables Mock serving. Native definitions
   // have no verified project-wide equivalent, so never silently reopen it.
+  if (project.settings?.globalQueryAddEqual !== undefined)
+    throw Error("Apipost导出不能保留全局Query等号设置；请使用项目备份");
   if (project.settings?.mockEnabled === false)
     throw Error("Apipost导出不能保留项目Mock关闭状态；请使用项目备份");
   for (const key of Object.keys(project.settings || {}))
@@ -413,6 +415,16 @@ export function exportApipost(project, options = {}) {
         "原生导出不支持API直接布尔schema；请引用明确模型或使用项目备份",
       );
     const r = normalizeRequest(input);
+    if (
+      r.query.some(
+        (row) =>
+          row.queryAddEqual !== undefined &&
+          row.queryAddEqual !== r.queryAddEqual,
+      )
+    )
+      throw Error(
+        "Apipost导出不能分别设置各Query参数的等号；请使用项目备份或cURL",
+      );
     if (r.scriptURLMode === "sdk")
       throw Error("Apipost导出不能保留SDK URL对象模式；请使用项目备份");
     for (const key of [
@@ -423,6 +435,7 @@ export function exportApipost(project, options = {}) {
       "assertions",
       "extract",
       "mockRules",
+      "mockConfig",
       "openapiOperation",
       "proxy",
       "tls",

@@ -1,36 +1,63 @@
-import { View, effect, signal, windowSize } from "nsh";
+import { CodeField } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { View, cleanup, computed, effect, keymap, signal, windowSize, type JSX, type ViewRef } from "nsh";
+import { binaryExampleSize } from "../../src/shared/response-example.js";
+import { exampleEditorBody } from "../../src/shared/response-example-json.js";
+import { isBinaryResponseType, isJsonResponseType } from "../../src/shared/response-media.js";
 import {
+  defaultResponseExpectations,
   responseSelection,
-  record,
-  editableRoot,
-  simpleRootType,
-  quickRootTypes,
-  schemaKind,
-  editDesignResponseRoot,
   editDesignResponseHeader,
   addDesignResponseStringHeader,
+  designResponseHeaderRows,
+  writeDesignResponseHeaderRows,
   scopedResponseExamples,
   supportsDesignExamples,
+  designExampleLanguage,
   designExampleTarget,
   prepareDesignExampleBody,
-} from "../../public/design-response-model.js";
+} from "../../src/shared/design-response-model.js";
 import {
   editRequestResponseDefinition,
   editRequestResponseSettings,
-} from "../../public/response-definition-model.js";
-import { schemaRows } from "../../public/schema-edit-model.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
+  removeRequestResponseDefinition,
+} from "../../src/shared/response-definition-model.js";
 import { DesignHeading } from "./DesignMetadata";
+import { confirmDialog } from "./ConfirmDialog";
 import { DesignTabs } from "./DesignTabs";
-import { BodyEditor } from "./BodyEditor";
+import { ResponseHeaderForm } from "./RequestForm";
 import { ResponseExampleDialog } from "./ResponseExampleDialog";
+import { ResponseExampleEditor } from "./ResponseExampleEditor";
+import { ResponseExpectationSelect } from "./ResponsePresetField";
+import { ExpectationSettingsForm } from "./ExpectationSettingsForm";
 import { ShareWindow } from "./ShareWindow";
-import { VisualSchema } from "./VisualSchema";
-import { Button, Choice, Field, Label, colors, options, row } from "./controls";
+import { SegmentedTabs } from "./SegmentedTabs";
+import {
+  ResponseSchemaTable,
+  type SchemaFieldDraft,
+} from "./ResponseSchemaTable";
+import {
+  ResponseBodyHeader,
+  ResponseSchemaToolDialog,
+  type SchemaToolKind,
+} from "./ResponseSchemaTools";
+import type { ModelCodePreferences } from "./FormCodeDialog";
+import {
+  Button,
+  Choice,
+  DropdownPopover,
+  Field,
+  Glyph,
+  Label,
+  caption,
+  colors,
+  options,
+  row,
+} from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 type DefinitionDialog = {
-  kind: "schema" | "header" | "example";
+  kind: "new" | "header" | "example";
   id: string;
   project: string;
   source: RecordData | undefined;
@@ -39,31 +66,107 @@ type DefinitionDialog = {
   key?: string;
   exampleIndex?: number;
 };
-type InlineKind = "header" | "settings" | "example" | "root";
-const rawConflict = "响应定义 JSON 与行内草稿同时修改，请先撤回其中一项";
-const notes = {
+
+type InlineKind = "header" | "settings" | "example" | "schema-field";
+
+type ExpandedExample = {
+  request: RecordData;
+  project?: string;
+  definition: RecordData;
+  media: string;
+  key: string;
+};
+
+const notes: Record<InlineKind, string> = {
   header: "新增响应头有未应用的修改，请先添加或取消。",
   settings: "响应设置有未应用的修改，请先应用或取消。",
   example: "示例正文有未应用的修改，请先应用或取消。",
-  root: "根节点有未应用的修改，请先应用或取消。",
+  "schema-field": "新增字段有未应用的修改，请先添加或取消。",
 };
+
+const responseViewTabs = [
+  { key: "body", label: "Body", id: "design-response-view-body" },
+  { key: "headers", label: "Header", id: "design-response-view-headers" },
+  { key: "settings", label: "期望设置", id: "design-response-view-settings" },
+];
+
+const bodyTabs = [
+  { key: "schema", label: "数据结构", id: "design-response-body-schema" },
+  { key: "examples", label: "示例", id: "design-response-body-examples" },
+];
+
 const columns = { flex: 1, minWidth: 0 };
 const emptySchema = () => ({ type: "object", properties: {} });
-function definitionRows(schema: any) {
-  try {
-    return schemaRows(schema) as RecordData[];
-  } catch {
-    return [];
-  }
-}
+
 export function DesignResponses(p: { w: Workspace }) {
-  const w = p.w,
-    r = () => w.current()!,
-    definitions = (): RecordData[] => r()?.responses || [];
-  const revision = signal(0),
-    dialog = signal<DefinitionDialog | null>(null),
-    raw = signal(""),
-    error = signal("");
+  const w = p.w;
+  const r = () => w.current()!;
+  const defaults = defaultResponseExpectations();
+  const fallbackSchema = emptySchema();
+  const definitions = (): RecordData[] =>
+    r()?.responses?.length || r()?.graphqlEditorVersion === 1
+      ? r()?.responses || []
+      : defaults;
+  const requestWithResponses = () => ({ ...r(), responses: definitions() });
+
+  const revision = signal(0);
+  const dialog = signal<DefinitionDialog | null>(null);
+  const tool = signal<SchemaToolKind | null>(null);
+  const previewedExample = signal<RecordData>();
+  const expandedExample = signal<ExpandedExample>();
+  const expandedBody = signal("");
+  const exampleFindOpen = signal(false);
+  const bodyHovered = signal(false);
+  const previewText = signal("");
+  const previewBusy = signal(false);
+  const error = signal("");
+  const codePreferences = signal<ModelCodePreferences>();
+  let newResponseButton: ViewRef | undefined;
+  let responseNameInput: { focus: () => void } | undefined;
+  let examplePreviewButton: ViewRef | undefined;
+  let exampleExpandButton: ViewRef | undefined;
+  let newExampleButton: ViewRef | undefined;
+  let namedExampleOrigin: ViewRef | undefined;
+  let expandedEditor: { focus(): void } | undefined;
+  let inlineExampleEditor: { focus(): void } | undefined;
+  let focusTimer: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(focusTimer));
+
+  function returnFocus(target: { focus(): void } | undefined) {
+    clearTimeout(focusTimer);
+    if (target) focusTimer = setTimeout(() => target.focus(), 35);
+  }
+
+  function closeNewResponse(restore = true) {
+    dialog.set(null);
+    error.set("");
+    if (restore) returnFocus(newResponseButton);
+  }
+
+  function closeTool() {
+    const fromExample = !!previewedExample();
+    tool.set(null);
+    previewedExample.set(undefined);
+    if (fromExample) returnFocus(examplePreviewButton);
+  }
+
+  function openNamedExample(index: number, origin?: ViewRef) {
+    namedExampleOrigin = origin;
+    open("example", false, undefined, index);
+  }
+
+  function closeNamedExample() {
+    dialog.set(null);
+    returnFocus(namedExampleOrigin);
+    namedExampleOrigin = undefined;
+  }
+
+  const models = () =>
+    (w.project()?.dictionary || []).filter(
+      (model: RecordData) => model.id && model.schema !== undefined,
+    );
+  const functions = () => w.project()?.settings?.functions || [];
+
   const view = (): RecordData => {
     void revision();
     return w.designResponseViews.get(r()?.id) || {};
@@ -72,36 +175,39 @@ export function DesignResponses(p: { w: Workspace }) {
     w.designResponseViews.set(r().id, { ...view(), ...patch });
     revision.set(revision() + 1);
   }
-  const pick = () => responseSelection(definitions(), view()),
-    item = (): RecordData => pick().definition || {},
-    media = (): string => pick().media || "",
-    schema = (): any => item().content?.[media()]?.schema;
+
+  const pick = () => responseSelection(definitions(), view());
+  const item = (): RecordData => pick().definition || {};
+  const media = (): string => pick().media || "";
+  const schema = (): any => item().content?.[media()]?.schema;
+  const displaySchema = () =>
+    schema() === undefined && isJsonResponseType(media())
+      ? fallbackSchema
+      : schema();
   const inline = () => w.designInputs()[r()?.id]?.["response.inline"]?.data;
-  const invalid = () => w.designInputs()[r()?.id]?.["response.json"];
-  const headerText = signal(""),
-    headerName = signal(""),
-    status = signal(""),
-    description = signal(""),
-    mediaText = signal("");
-  let lastId = "",
-    lastDefinitions: unknown;
+
+  const headerText = signal("");
+  const headerName = signal("");
+  const status = signal("");
+  const description = signal("");
+  const mediaText = signal("");
+
+  let lastId = "";
   effect(() => {
-    const id = r()?.id,
-      defs = r()?.responses,
-      issue = invalid();
+    const id = r()?.id;
     if (id !== lastId) {
       error.set("");
       dialog.set(null);
+      tool.set(null);
+      previewedExample.set(undefined);
+      expandedExample.set(undefined);
+      exampleFindOpen.set(false);
     }
-    if (issue) raw.set(issue.text);
-    else if (id !== lastId || lastDefinitions !== defs)
-      raw.set(JSON.stringify(defs || [], null, 2));
     lastId = id;
-    lastDefinitions = defs;
   });
+
   function guard() {
     if (inline()) throw Error(notes[inline()!.kind as InlineKind]);
-    if (invalid()) throw Error(invalid()!.error);
   }
   function run(fn: () => void) {
     try {
@@ -114,38 +220,13 @@ export function DesignResponses(p: { w: Workspace }) {
   function choose(patch: RecordData) {
     run(() => {
       guard();
+      exampleFindOpen.set(false);
       setView(patch);
     });
   }
-  function rawEdit(text: string) {
-    raw.set(text);
-    try {
-      const next = JSON.parse(text);
-      if (!Array.isArray(next) || next.some((def) => !record(def)))
-        throw Error("响应定义必须是有效 JSON 对象数组");
-      if (inline()) throw Error(rawConflict);
-      w.pendingDesign(r().id, "response.json");
-      if (!sameProjectData(next, definitions())) {
-        lastDefinitions = next;
-        w.edit({ responses: next });
-      }
-    } catch (e) {
-      w.pendingDesign(r().id, "response.json", {
-        text,
-        error: (e as Error).message,
-      });
-    }
-  }
-  function restoreRaw() {
-    w.pendingDesign(r().id, "response.json");
-    raw.set(JSON.stringify(definitions(), null, 2));
-    error.set("");
-  }
   function restoreInline() {
-    const buffered = invalid();
     w.pendingDesign(r().id, "response.inline");
     error.set("");
-    if (buffered?.error === rawConflict) rawEdit(buffered.text);
   }
   function stage(
     kind: InlineKind,
@@ -153,7 +234,6 @@ export function DesignResponses(p: { w: Workspace }) {
     initial: RecordData = {},
   ) {
     run(() => {
-      if (invalid()) throw Error("请先修正或撤回响应定义 JSON");
       const old = inline();
       if (
         old &&
@@ -179,13 +259,12 @@ export function DesignResponses(p: { w: Workspace }) {
     run(() => {
       const data = inline();
       if (
-        invalid() ||
         !data ||
         kind !== data.kind ||
         data.definition !== item() ||
         data.media !== media()
       )
-        throw Error("响应或 JSON 草稿已变化，请取消后再编辑");
+        throw Error("响应草稿已变化，请取消后再编辑");
       edit(data.values);
       restoreInline();
     });
@@ -196,6 +275,7 @@ export function DesignResponses(p: { w: Workspace }) {
       responses: definitions().map((def, i) => (i === index ? next : def)),
     });
   }
+
   function open(
     kind: DefinitionDialog["kind"],
     newItem = false,
@@ -204,18 +284,11 @@ export function DesignResponses(p: { w: Workspace }) {
   ) {
     run(() => {
       guard();
-      const index = newItem ? -1 : pick().index,
-        source = definitions()[index],
-        type = (!newItem && media()) || "application/json";
-      status.set(
-        String(
-          source?.status ??
-            (definitions().some((v) => String(v.status) === "200")
-              ? ""
-              : "200"),
-        ),
-      );
-      description.set(String(source?.description || ""));
+      const index = newItem ? -1 : pick().index;
+      const source = definitions()[index];
+      const type = (!newItem && media()) || "application/json";
+      status.set(String(source?.status ?? "200"));
+      description.set(newItem ? caption("成功") : String(source?.description || ""));
       mediaText.set(type);
       headerName.set(key || "");
       headerText.set(
@@ -237,6 +310,7 @@ export function DesignResponses(p: { w: Workspace }) {
       });
     });
   }
+
   function owns(d: DefinitionDialog) {
     guard();
     if (
@@ -246,26 +320,38 @@ export function DesignResponses(p: { w: Workspace }) {
     )
       throw Error("响应定义已经变化，请重新打开");
   }
-  function saveDefinition(schema: any) {
-    const d = dialog()!;
-    owns(d);
-    const patch = editRequestResponseDefinition(r(), d.index, {
-      status: status(),
-      description: description(),
-      mediaType: mediaText().trim(),
-      sourceMediaType: d.media,
-      schema,
-    });
-    w.edit(patch);
-    setView({
-      status: status().trim(),
-      media: mediaText().trim(),
-      view: "body",
-      bodyView: "schema",
-      exampleKey: "",
+
+  function saveNewResponse() {
+    run(() => {
+      const d = dialog();
+      if (d?.kind !== "new") return;
+      owns(d);
+      const name = description().trim();
+      if (!name) throw Error("请输入期望名称");
+      const mediaType = mediaText().trim();
+      const json = isJsonResponseType(mediaType);
+      const schema = json
+        ? emptySchema()
+        : { type: "string", ...(isBinaryResponseType(mediaType) ? { format: "binary" } : {}) };
+      const patch = editRequestResponseDefinition(requestWithResponses(), d.index, {
+        status: status(),
+        description: name,
+        mediaType,
+        schema,
+      });
+      w.edit(patch);
+      setView({
+        status: status().trim(),
+        media: mediaType,
+        view: "body",
+        bodyView: json ? "schema" : "examples",
+        exampleKey: "",
+      });
+      closeNewResponse();
     });
   }
-  function saveHeader() {
+
+  function saveHeader(dismiss: () => void) {
     run(() => {
       const d = dialog()!;
       owns(d);
@@ -276,9 +362,10 @@ export function DesignResponses(p: { w: Workspace }) {
         JSON.parse(headerText()),
       );
       setDefinition(next);
-      dialog.set(null);
+      dismiss();
     });
   }
+
   const examples = (): RecordData[] => r()?.examples || [];
   const scoped = (): { example: RecordData; index: number }[] =>
     scopedResponseExamples(examples(), item().status, media());
@@ -291,10 +378,236 @@ export function DesignResponses(p: { w: Workspace }) {
           ? examples()[Number(view().exampleKey)]
           : undefined,
     );
-  const schemaScope = () => JSON.stringify([String(item().status), media()]);
-  const collapsed = () => !!view().collapsed?.[schemaScope()];
-  const compact = () => windowSize().width < 700;
-  const fieldStyle = { height: 31 };
+  const exampleLanguage = () => designExampleLanguage(media());
+  const binary = () => isBinaryResponseType(media());
+  const examplesAvailable = () =>
+    supportsDesignExamples(
+      item(),
+      media(),
+      r().openapiExampleBindingsVersion === 1,
+    );
+  const exampleBody = (): string =>
+    (inline()?.kind === "example" ? inline()!.values.body : undefined) ??
+    exampleEditorBody(example().example);
+
+  function editExampleBody(body: string) {
+    const target = example();
+    if (body === exampleEditorBody(target.example)) {
+      if (inline()?.kind === "example") restoreInline();
+      return;
+    }
+    stage(
+      "example",
+      { body },
+      { existing: target.example, index: target.index },
+    );
+  }
+
+  function openExpandedExample() {
+    if (inline() && inline()?.kind !== "example") {
+      run(guard);
+      return;
+    }
+    error.set("");
+    exampleFindOpen.set(false);
+    expandedBody.set(exampleBody());
+    expandedExample.set({
+      request: r(),
+      project: w.project()?.id,
+      definition: item(),
+      media: media(),
+      key: example().key,
+    });
+  }
+
+  function closeExampleFind() {
+    exampleFindOpen.set(false);
+    returnFocus(inlineExampleEditor);
+  }
+
+  effect(() => {
+    if (!exampleFindOpen() || dialog() || tool() || expandedExample()) return;
+    cleanup(keymap.bind(
+      { escape: closeExampleFind },
+      { scope: "app", when: "always", overFocused: true },
+    ));
+  });
+
+  function closeExpandedExample() {
+    expandedExample.set(undefined);
+    expandedBody.set("");
+    returnFocus(exampleExpandButton);
+  }
+
+  function submitExpandedExample(dismiss: () => void) {
+    const owner = expandedExample();
+    if (!owner) return;
+    if (
+      owner.request !== r() ||
+      owner.project !== w.project()?.id ||
+      owner.definition !== item() ||
+      owner.media !== media() ||
+      owner.key !== example().key
+    ) {
+      dismiss();
+      error.set("示例已经变化，请重新选择");
+      return;
+    }
+    const body = expandedBody();
+    if (binary() && !isLegacyBinaryExampleBody(body) && binaryExampleSize(body) === null) {
+      returnFocus(expandedEditor);
+      return;
+    }
+    editExampleBody(body);
+    dismiss();
+  }
+
+  function exampleEditor(expanded = false) {
+    const label = () => binary()
+      ? "Base64 示例正文"
+      : ({
+        json: "JSON 示例正文",
+        xml: "XML 示例正文",
+        html: "HTML 示例正文",
+        text: "响应示例正文",
+      })[exampleLanguage()];
+    return (
+      <ResponseExampleEditor
+        id={expanded ? "design-example-expanded-body" : "design-example-body"}
+        label={label()}
+        value={expanded ? expandedBody() : exampleBody()}
+        language={exampleLanguage()}
+        expanded={expanded}
+        findOpen={!expanded && exampleFindOpen()}
+        openFind={expanded ? undefined : () => exampleFindOpen.set(true)}
+        closeFind={expanded ? undefined : closeExampleFind}
+        bind={(v) => {
+          if (expanded) expandedEditor = v;
+          else inlineExampleEditor = v;
+        }}
+        owner={() => [r().id, item().status, media(), example().key].join("/")}
+        change={expanded ? expandedBody.set : editExampleBody}
+      />
+    );
+  }
+
+  function isLegacyBinaryExampleBody(body: string) {
+    const original = example().example;
+    return !!original && !original.bodyEncoding && body === original.body;
+  }
+
+  function binaryExampleDetails(body: () => string, expanded = false) {
+    const legacy = () => isLegacyBinaryExampleBody(body());
+    const bytes = () => binaryExampleSize(body());
+    const invalid = () => !legacy() && bytes() === null;
+    return (
+      <View style={{ ...row, gap: 6, flexWrap: "wrap", justifyContent: "space-between" }}>
+        <Label size={12} color={colors().secondary} wrap>
+          {caption("输入标准 Base64，Mock 返回解码后的字节。")}
+        </Label>
+        <Label
+          id={expanded ? "design-example-expanded-encoding" : "design-example-encoding"}
+          size={12}
+          color={invalid() ? colors().red : colors().muted}
+          wrap
+        >
+          {legacy()
+            ? caption("原有文本示例")
+            : invalid()
+              ? caption("请输入有效的标准 Base64 正文")
+              : bytes() + " B"}
+        </Label>
+      </View>
+    );
+  }
+
+  function editBodySchema(next: any) {
+    const draft = inline();
+    if (
+      draft &&
+      (draft.kind !== "schema-field" ||
+        draft.definition !== item() ||
+        draft.media !== media())
+    )
+      throw Error("响应定义已变化，请取消后重试");
+    const targetMedia = media() || "application/json";
+    const content = item().content || {};
+    setDefinition({
+      ...item(),
+      content: {
+        ...content,
+        [targetMedia]: { ...content[targetMedia], schema: next },
+      },
+    });
+    if (!media()) setView({ media: targetMedia });
+  }
+
+  function stageField(field?: SchemaFieldDraft) {
+    if (field) stage("schema-field", { field });
+    else if (inline()?.kind === "schema-field") restoreInline();
+  }
+
+  async function loadPreview() {
+    if (previewBusy()) return;
+    const opening = tool();
+    const request = r();
+    const source = item();
+    const project = w.project()?.id;
+    const targetMedia = media() || "application/json";
+    const sameSource = () =>
+      w.project()?.id === project &&
+      w.mode() === "设计" &&
+      tool() === opening &&
+      r() === request &&
+      item() === source &&
+      (media() || "application/json") === targetMedia &&
+      !previewedExample() &&
+      !expandedExample();
+    previewBusy.set(true);
+    try {
+      const result = await w.api(w.projectPath() + "/mock-preview", "POST", {
+        request: {
+          responses: definitions(),
+          examples: examples(),
+          mockConfig: false,
+          nativeMock: !!r().nativeMock,
+        },
+        response: {
+          kind: "custom",
+          name: item().description || String(item().status || "200"),
+          status: Number(item().status) || 200,
+          media: targetMedia,
+          delayMs: 0,
+          headers: {},
+          schema: schema() ?? emptySchema(),
+        },
+      });
+      if (!sameSource()) return;
+      let body = result?.body || "";
+      try {
+        body = JSON.stringify(JSON.parse(body), null, 2);
+      } catch {}
+      previewText.set(body);
+      tool.set("preview");
+    } catch (e) {
+      if (sameSource()) error.set((e as Error).message);
+    } finally {
+      previewBusy.set(false);
+    }
+  }
+
+  function openTool(kind: SchemaToolKind) {
+    run(() => {
+      guard();
+      if (kind === "preview") {
+        void loadPreview();
+        return;
+      }
+      tool.set(kind);
+    });
+  }
+
+
   function inlineActions(
     kind: InlineKind,
     label: string,
@@ -302,210 +615,155 @@ export function DesignResponses(p: { w: Workspace }) {
     enabled = true,
   ) {
     return (
-      <View
-        style={{ ...row, gap: 5, justifyContent: "flex-end", flexWrap: "wrap" }}
-      >
-        <Button
-          label="取消"
-          disabled={inline()?.kind !== kind}
-          onPress={restoreInline}
-        />
-        <Button
-          id={"apply-response-" + kind}
-          label={label}
-          primary
-          disabled={inline()?.kind !== kind || !enabled || !!invalid()}
-          onPress={apply}
-        />
-      </View>
-    );
-  }
-  function headerPanel() {
-    const draft = () => (inline()?.kind === "header" ? inline()!.values : {});
-    return (
-      <View style={{ gap: 7 }}>
-        <View
-          style={{
-            ...row,
-            padding: 6,
-            gap: 6,
-            borderBottomWidth: 1,
-            borderColor: colors().line,
-          }}
-        >
-          <Each of={["参数名", "示例值", "描述"]}>
-            {(name) => (
-              <Label style={columns} color={colors().secondary}>
-                {name()}
-              </Label>
-            )}
-          </Each>
-        </View>
-        <Each of={Object.keys(item().headers || {})} key={(v) => v}>
-          {(name) => {
-            const value = () => item().headers?.[name()] || {};
-            return (
-              <View
-                style={{
-                  ...row,
-                  gap: 6,
-                  borderBottomWidth: 1,
-                  borderColor: colors().line,
-                  paddingHorizontal: 4,
-                }}
-              >
-                <View style={{ ...row, ...columns, flexWrap: "wrap" }}>
-                  <Button
-                    title={"编辑响应头 " + name()}
-                    label={name()}
-                    color={colors().blue}
-                    onPress={() => open("header", false, name())}
-                  />
-                  <Label size={11} color={colors().green}>
-                    {value().$ref ? "$ref" : value().schema?.type || ""}
-                  </Label>
-                </View>
-                <Label wrap style={columns}>
-                  {Object.hasOwn(value(), "example")
-                    ? JSON.stringify(value().example)
-                    : ""}
-                </Label>
-                <Label wrap style={columns}>
-                  {value().description || ""}
-                </Label>
-              </View>
-            );
-          }}
-        </Each>
-        <View style={{ ...row, gap: 5 }}>
-          <Each
-            of={[
-              ["name", "响应头名称"],
-              ["example", "示例值"],
-              ["description", "描述"],
-            ]}
+      <If when={inline()?.kind === kind}>
+        {() => (
+          <View
+            style={{
+              ...row,
+              gap: 6,
+              justifyContent: "flex-end",
+              flexWrap: "wrap",
+            }}
           >
-            {(f) => (
-              <Field
-                label={f()[1]}
-                id={"response-header-" + f()[0]}
-                placeholder={f()[1]}
-                value={draft()[f()[0]] || ""}
-                change={(v) => stage("header", { [f()[0]]: v })}
-                style={{ ...columns, ...fieldStyle }}
-              />
-            )}
-          </Each>
-        </View>
-        <View
-          style={{
-            ...row,
-            gap: 4,
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-          }}
-        >
-          <Button label="使用 JSON 添加响应头" onPress={() => open("header")} />
-          {inlineActions(
-            "header",
-            "添加到草稿",
-            () =>
-              applyInline("header", (v) =>
-                setDefinition(
-                  addDesignResponseStringHeader(item(), {
-                    name: v.name,
-                    example: v.example || "",
-                    description: v.description || "",
-                  }),
-                ),
-              ),
-            !!draft().name?.trim(),
-          )}
-        </View>
-      </View>
+            <Button label="取消" onPress={restoreInline} />
+            <Button
+              id={"apply-response-" + kind}
+              label={label}
+              primary
+              disabled={!enabled}
+              onPress={apply}
+            />
+          </View>
+        )}
+      </If>
     );
   }
-  function settingsPanel() {
-    const draft = () => (inline()?.kind === "settings" ? inline()!.values : {}),
-      defaults = () => ({
-        status: String(item().status ?? ""),
-        description: item().description || "",
-      });
-    const delays = () =>
-      examples()
-        .filter((ex) => String(ex.status) === String(item().status))
-        .map(
-          (ex) =>
-            (ex.name || "未命名") +
-            "：" +
-            (ex.delayMs == null ? "未单独设置" : ex.delayMs + " ms"),
-        )
-        .join(" · ");
+
+  const headerRows = computed(() => designResponseHeaderRows(item()));
+  const emptyHeader = { key: "", value: "", description: "", schema: { type: "string" } };
+  function headerPanel() {
+    const draft = (): RecordData => inline()?.kind === "header" ? inline()!.values : emptyHeader;
     return (
       <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: compact() ? "column" : "row", gap: 10 }}>
-          <View style={{ flex: compact() ? undefined : 1, gap: 4 }}>
-            <Label>响应说明</Label>
-            <Field
-              id="response-settings-description"
-              label="响应说明"
-              multiline
-              value={draft().description ?? defaults().description}
-              change={(v) => stage("settings", { description: v }, defaults())}
-              style={{ height: 45 }}
-            />
-          </View>
-          <View style={{ flex: compact() ? undefined : 1, gap: 4 }}>
-            <Label>HTTP 状态</Label>
-            <Field
-              id="response-settings-status"
-              label="HTTP 状态"
-              placeholder="200 / 4XX / default"
-              value={draft().status ?? defaults().status}
-              change={(v) => stage("settings", { status: v }, defaults())}
-            />
-          </View>
-        </View>
-        <Label wrap color={colors().secondary}>
-          {"内容格式　" + (pick().mediaTypes.join(" · ") || "未定义")}
-        </Label>
-        <Label wrap color={colors().secondary}>
-          {"示例延迟　" + (delays() || "尚无响应示例")}
-        </Label>
-        {inlineActions("settings", "应用响应设置", () =>
-          applyInline("settings", (v) => {
-            w.edit(editRequestResponseSettings(r(), pick().index, v));
-            setView({ status: v.status.trim() });
+        <ResponseHeaderForm w={w} source={{
+          rows: headerRows(),
+          draft: draft(),
+          changeDraft: (next) => {
+            if (inline()?.kind === "header" && !next.schema && !next.key && !next.value && !next.description) {
+              restoreInline();
+            } else stage("header", next, emptyHeader);
+          },
+          write: (next) => run(() => {
+            guard();
+            setDefinition(writeDesignResponseHeaderRows(item(), next));
           }),
+          editDefinition: (name) => open("header", false, name),
+        }} />
+        {inlineActions(
+          "header",
+          "添加到草稿",
+          () => applyInline("header", (entry) => setDefinition(
+            addDesignResponseStringHeader(item(), {
+              name: entry.key,
+              example: entry.value,
+              description: entry.description,
+              schema: entry.schema,
+              required: entry.required,
+            }),
+          )),
+          !!draft().key?.trim(),
         )}
       </View>
     );
   }
-  function examplesPanel() {
-    const available = () =>
-      supportsDesignExamples(
-        item(),
-        media(),
-        r().openapiExampleBindingsVersion === 1,
-      );
-    const fields = () => (inline()?.kind === "example" ? inline()!.values : {});
+
+  function settingsPanel() {
+    const draft = () => (inline()?.kind === "settings" ? inline()!.values : {});
+    const defaults = () => ({
+      status: String(item().status ?? ""),
+      description: item().description || "",
+      delay: String(item()["x-local-mock-delay-ms"] ?? 0),
+    });
+    const update = (fields: RecordData) => stage("settings", fields, defaults());
+    function apply() {
+      applyInline("settings", (values) => {
+        const sourceMedia = media();
+        w.edit(editRequestResponseSettings(requestWithResponses(), pick().index, {
+          ...values,
+          sourceMedia,
+        }));
+        setView({
+          status: values.status.trim(),
+          media: values.media?.trim() ?? sourceMedia,
+          exampleKey: undefined,
+        });
+      });
+    }
     return (
-      <View style={{ gap: 7 }}>
+      <ExpectationSettingsForm id="response-settings" fields={{
+        name: draft().description ?? defaults().description,
+        status: draft().status ?? defaults().status,
+        media: draft().media ?? (media() || "application/json"),
+        delay: draft().delay ?? defaults().delay,
+      }}
+        change={({ name, ...fields }) => update(name === undefined ? fields : { description: name })}
+        submit={apply}
+      >
+        {inlineActions("settings", "应用响应设置", apply)}
+      </ExpectationSettingsForm>
+    );
+  }
+
+  const canDelete = () => pick().index >= 0 && String(item().status) !== "200";
+  async function deleteExpectation() {
+    if (!canDelete()) return;
+    const requestId = r().id, projectId = w.project()?.id, target = item();
+    const name = target.description ? caption(target.description) + " (" + target.status + ")" : String(target.status);
+    if (inline()) {
+      run(guard);
+      return;
+    }
+    const { action } = await confirmDialog.show({
+      title: "删除期望",
+      description: caption("删除此期望及其响应示例？") + " " + name,
+      actions: [
+        { id: "cancel", label: "取消", role: "cancel" },
+        { id: "delete", label: "删除", role: "destructive" },
+      ],
+    });
+    if (action !== "delete" || r()?.id !== requestId || w.project()?.id !== projectId || item() !== target) return;
+    run(() => {
+      guard();
+      const patch = removeRequestResponseDefinition(requestWithResponses(), pick().index);
+      if (!patch.responses.length && r().graphqlEditorVersion !== 1) patch.responses = [defaults[0]];
+      w.edit(patch);
+      setView({
+        status: String(patch.responses.find((entry: RecordData) => String(entry.status) === "200")?.status ?? patch.responses[0]?.status ?? ""),
+        media: "",
+        exampleKey: undefined,
+      });
+    });
+  }
+
+  function examplesPanel() {
+    return (
+      <View style={{ gap: 8 }}>
         <If
-          when={available()}
+          when={examplesAvailable()}
           else={
-            <Label wrap color={colors().muted}>
-              此状态或媒体类型的示例请在响应定义 JSON 中编辑。
+            <Label size={12} wrap color={colors().muted}>
+              当前状态或媒体类型暂不支持直接编辑示例。
             </Label>
           }
         >
           {() => (
-            <View style={{ gap: 7 }}>
-              <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
+            <View style={{ gap: 8 }}>
+              <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
                 <If when={scoped().length > 0}>
                   {() => (
                     <Choice
-                      label="响应示例"
+                      id="design-example-select"
+                      customNames label="响应示例"
                       value={example().key}
                       options={[
                         { value: "", label: "选择示例" },
@@ -516,61 +774,80 @@ export function DesignResponses(p: { w: Workspace }) {
                         { value: "new", label: "新示例正文" },
                       ]}
                       change={(key) => choose({ exampleKey: key })}
+                      valueTooltip={example().example?.name}
+                      style={{
+                        flexBasis: 110,
+                        flexGrow: 1,
+                        minWidth: 110,
+                        maxWidth: 280,
+                        borderWidth: 1,
+                        borderColor: colors().line,
+                        backgroundColor: colors().subtle,
+                      }}
                     />
                   )}
                 </If>
-                <Button
-                  label="＋ 新建示例"
-                  onPress={() => open("example", false, undefined, -1)}
-                />
+                <View
+                  style={{ ...row, gap: 6, flexShrink: 0, flexWrap: "wrap", maxWidth: "100%" }}
+                >
+                  <Button
+                    id="design-example-add"
+                    label="新建示例"
+                    icon="add-circle"
+                    size={12}
+                    color={colors().green}
+                    bind={(v) => (newExampleButton = v)}
+                    onPress={() => openNamedExample(-1, newExampleButton)}
+                  />
+                  <If when={example().example}>
+                    {() => (
+                      <Button
+                        id="design-example-preview"
+                        label="预览示例"
+                        icon="preview"
+                        size={12}
+                        outline
+                        disabled={!!inline()}
+                        bind={(v) => (examplePreviewButton = v)}
+                        onPress={() =>
+                          run(() => {
+                            guard();
+                            previewedExample.set(example().example);
+                            tool.set("preview");
+                          })
+                        }
+                      />
+                    )}
+                  </If>
+                  <If when={!!example().key}>
+                    {() => (
+                      <Button
+                        id="design-example-expand"
+                        title="展开编辑器"
+                        icon="editor-expand"
+                        size={13}
+                        outline
+                        bind={(v) => (exampleExpandButton = v)}
+                        onPress={openExpandedExample}
+                      />
+                    )}
+                  </If>
+                </View>
               </View>
               <If
                 when={!!example().key}
                 else={
-                  <Label wrap color={colors().muted}>
+                  <Label size={12} wrap color={colors().muted}>
                     请选择一个示例，或写入新示例正文。
                   </Label>
                 }
               >
                 {() => (
-                  <View style={{ gap: 6 }}>
-                    <BodyEditor
-                      id="design-example-body"
-                      label="JSON 示例正文"
-                      value={fields().body ?? example().example?.body ?? ""}
-                      language="json"
-                      font={13}
-                      line={18}
-                      decorations={[]}
-                      bind={() => {}}
-                      owner={() =>
-                        [r().id, item().status, media(), example().key].join(
-                          "/",
-                        )
-                      }
-                      onInput={(body) => {
-                        if (body === (example().example?.body ?? "")) {
-                          if (inline()?.kind === "example") restoreInline();
-                        } else
-                          stage(
-                            "example",
-                            { body },
-                            {
-                              existing: example().example,
-                              index: example().index,
-                            },
-                          );
-                      }}
-                      style={{
-                        height: 130,
-                        borderWidth: 1,
-                        borderColor: colors().line,
-                      }}
-                      styles={{
-                        gutter: { backgroundColor: colors().panel },
-                        lineNumber: { color: colors().muted },
-                      }}
-                    />
+                  <View style={{ gap: 8 }}>
+                    <If when={binary()}>
+                      {() => binaryExampleDetails(exampleBody)}
+                    </If>
+                    {exampleEditor()}
                     {inlineActions(
                       "example",
                       example().example ? "应用示例正文" : "添加示例到草稿",
@@ -603,214 +880,170 @@ export function DesignResponses(p: { w: Workspace }) {
             </View>
           )}
         </If>
-        <View style={{ ...row, gap: 4, flexWrap: "wrap" }}>
-          <Each of={scoped()} key={(ex) => ex.index}>
-            {(entry) => (
-              <Button
-                label={entry().example.name || "未命名示例"}
-                outline
-                onPress={() => open("example", false, undefined, entry().index)}
-              />
-            )}
-          </Each>
-        </View>
+        <If when={scoped().length > 0}>
+          {() => (
+            <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
+              <Each of={scoped()} key={(ex) => ex.index}>
+                {(entry) => {
+                  let origin: ViewRef | undefined;
+                  return (
+                    <Button
+                      label={entry().example.name || "未命名示例"}
+                      size={12}
+                      outline
+                      bind={(v) => (origin = v)}
+                      onPress={() => openNamedExample(entry().index, origin)}
+                    />
+                  );
+                }}
+              </Each>
+            </View>
+          )}
+        </If>
       </View>
     );
   }
+
   function bodyTree() {
-    const rows = () => definitionRows(schema()),
-      root = () => schema() ?? {},
-      editable = () => editableRoot(root());
-    const drafts = () => (inline()?.kind === "root" ? inline()!.values : {});
-    const editableType = () =>
-      editable() &&
-      !scoped().length &&
-      simpleRootType(root(), item().content?.[media()] || {});
     return (
       <If
-        when={schema() !== undefined && rows().length > 0}
+        when={displaySchema() !== undefined}
         else={
-          <Label wrap color={colors().muted}>
-            {schema() === undefined
-              ? "此响应尚未定义 Body 结构。"
-              : "此结构可在响应定义 JSON 中编辑。"}
-          </Label>
+          <View style={{ padding: 16, gap: 10, alignItems: "flex-start" }}>
+            <Label size={12} wrap color={colors().muted}>
+              {caption("此响应尚未定义数据结构。")}
+            </Label>
+            <Button
+              label={caption("添加数据结构")}
+              icon="add-circle"
+              size={12}
+              outline
+              onPress={() => run(() => editBodySchema(emptySchema()))}
+            />
+          </View>
         }
       >
         {() => (
-          <View style={{ gap: 4 }}>
-            <View
-              style={{
-                ...row,
-                gap: 4,
-                minHeight: 32,
-                borderBottomWidth: 1,
-                borderColor: colors().line,
-              }}
-            >
-              <Button
-                label="根节点"
-                icon={
-                  rows().length > 1
-                    ? collapsed()
-                      ? "chevron-right"
-                      : "chevron-down"
-                    : undefined
-                }
-                expanded={rows().length > 1 ? !collapsed() : undefined}
-                onPress={() =>
-                  choose({
-                    collapsed: {
-                      ...view().collapsed,
-                      [schemaScope()]: !collapsed(),
-                    },
-                  })
-                }
-              />
-              <If when={editable() && root().type === "object"}>
-                {() => (
-                  <Button
-                    title="添加根字段"
-                    label="＋"
-                    color={colors().blue}
-                    onPress={() => stage("root", { action: "add", value: "" })}
-                  />
-                )}
-              </If>
-              <If
-                when={editableType()}
-                else={
-                  <Label size={12} color={colors().green}>
-                    {schemaKind(schema())}
-                  </Label>
-                }
-              >
-                {() => (
-                  <Choice
-                    label="根节点类型"
-                    value={root().type || ""}
-                    options={[
-                      { value: "", label: "未指定" },
-                      ...options(quickRootTypes),
-                    ]}
-                    change={(v) =>
-                      run(() => {
-                        guard();
-                        setDefinition(
-                          editDesignResponseRoot(item(), media(), "type", v),
-                        );
-                      })
-                    }
-                    color={colors().green}
-                  />
-                )}
-              </If>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <If
-                  when={editable()}
-                  else={<Label>{root().description || ""}</Label>}
-                >
-                  {() => (
-                    <Button
-                      title="编辑根节点描述"
-                      label={root().description || "描述"}
-                      style={{ alignSelf: "flex-start" }}
-                      onPress={() =>
-                        stage("root", {
-                          action: "description",
-                          value: root().description || "",
-                        })
-                      }
-                    />
-                  )}
-                </If>
+          <Each of={[JSON.stringify([r().id, pick().index, media()])]}>
+            {() => (
+              <View testID="design-response-schema-table">
+                <ResponseSchemaTable
+                  inline
+                  designResponse
+                  schema={displaySchema()}
+                  emptyLabel="点击上方 Raw 编辑或智能导入来编辑此结构。"
+                  models={models()}
+                  modelFolders={w.project()?.modelFolders || []}
+                  functions={functions()}
+                  change={
+                    !inline() || inline()?.kind === "schema-field"
+                      ? editBodySchema
+                      : undefined
+                  }
+                  initialField={
+                    inline()?.kind === "schema-field"
+                      ? inline()!.values.field
+                      : undefined
+                  }
+                  pendingChanged={stageField}
+                  error={error.set}
+                />
               </View>
-            </View>
-            <If when={inline()?.kind === "root"}>
-              {() => (
-                <View style={{ gap: 4 }}>
-                  <Field
-                    label={
-                      drafts().action === "add" ? "根字段名称" : "根节点描述"
-                    }
-                    value={drafts().value || ""}
-                    change={(value) => stage("root", { value })}
-                  />
-                  {inlineActions("root", "应用到草稿", () =>
-                    applyInline("root", (v) =>
-                      setDefinition(
-                        editDesignResponseRoot(
-                          item(),
-                          media(),
-                          v.action,
-                          v.value,
-                        ),
-                      ),
-                    ),
-                  )}
-                </View>
-              )}
-            </If>
-            <If when={!collapsed()}>
-              {() => (
-                <Each
-                  of={rows().slice(1)}
-                  key={(node) => JSON.stringify(node.path)}
-                >
-                  {(node) => (
-                    <View
-                      style={{
-                        ...row,
-                        minHeight: 29,
-                        gap: 6,
-                        paddingLeft: Math.min(
-                          compact() ? 45 : 125,
-                          node().depth * 14,
-                        ),
-                        borderBottomWidth: 1,
-                        borderColor: colors().line,
-                      }}
-                    >
-                      <Label wrap style={columns}>
-                        {node().name}
-                      </Label>
-                      <Label size={12} color={colors().green} style={columns}>
-                        {schemaKind(node().schema) +
-                          (node().required ? "　必填" : "")}
-                      </Label>
-                      <Label wrap style={columns}>
-                        {node().schema?.description || ""}
-                      </Label>
-                    </View>
-                  )}
-                </Each>
-              )}
-            </If>
-          </View>
+            )}
+          </Each>
         )}
       </If>
     );
   }
+
+  function expectationRow(label: string, control: JSX.Element) {
+    return (
+      <View style={{ ...row, gap: 10, minHeight: 32 }}>
+        <View style={{ ...row, flex: 0.7, gap: 3, minWidth: 0 }}>
+          <Glyph name="asterisk" size={11} color={colors().red} />
+          <Label size={12} color={colors().secondary} wrap>{caption(label)}</Label>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>{control}</View>
+      </View>
+    );
+  }
+
+  function newExpectation() {
+    return (
+      <DropdownPopover
+        placement="top"
+        align="end"
+        offset={8}
+        open={dialog()?.kind === "new"}
+        onOpenChange={(event) => {
+          if (event.open) open("new", true);
+          else if (dialog()?.kind === "new") closeNewResponse(event.reason !== "pressOutside");
+        }}
+        onOpen={() => requestAnimationFrame(() => {
+          if (dialog()?.kind === "new") responseNameInput?.focus();
+        })}
+        popupStyle={{ width: Math.min(320, windowSize().width - 24), padding: 12 }}
+        trigger={
+          <Button
+            id="new-response-schema"
+            title={caption("新建期望")}
+            expanded={dialog()?.kind === "new"}
+            bind={(v) => (newResponseButton = v)}
+            style={{ height: 29, paddingHorizontal: 9, gap: 6 }}
+          >
+            <Glyph name="add-circle" size={14} color={colors().green} />
+            <Label size={13} color={colors().secondary}>{caption("新建期望")}</Label>
+          </Button>
+        }
+      >
+        <View testID="new-response-expectation" role="dialog" accessibilityLabel={caption("新建期望")} style={{ gap: 8 }}>
+          {expectationRow("期望名称", <Field id="response-schema-description"
+            label={caption("期望名称")} value={description()} change={description.set}
+            bind={(v) => (responseNameInput = v)} submit={saveNewResponse} />)}
+          {expectationRow("状态码", <ResponseExpectationSelect id="response-schema-status"
+            label="状态码" kind="status" value={status()} change={status.set} submit={saveNewResponse} />)}
+          {expectationRow("内容格式", <ResponseExpectationSelect id="response-schema-media"
+            label="内容格式" kind="media" value={mediaText()} change={mediaText.set} submit={saveNewResponse} />)}
+          <If when={!!error()}>
+            {() => <Label wrap size={12} color={colors().red}>{caption(error())}</Label>}
+          </If>
+          <Button id="confirm-response-expectation" label={caption("确定")} primary
+            style={{ height: 28, minWidth: 62, alignSelf: "flex-end" }} onPress={saveNewResponse} />
+        </View>
+      </DropdownPopover>
+    );
+  }
+
   return (
-    <View style={{ gap: 9 }}>
-      <DesignHeading label="设计响应参数" icon="▤" />
+    <View style={{ gap: 10 }}>
+      <DesignHeading label="设计响应参数" icon="design-responses" />
       <View
         onKeyDown={(e) => {
-          if (e.key === "Escape" && inline()) restoreInline();
+          if (e.key !== "Escape" || exampleFindOpen()) return;
+          const active = inline();
+          if (active && active.kind !== "schema-field") restoreInline();
         }}
         style={{ gap: 0 }}
       >
-        <View style={{ ...row, gap: 4, alignItems: "center" }}>
+        <View
+          style={{
+            ...row,
+            gap: 8,
+            alignItems: "center",
+            marginBottom: definitions().length ? -1 : 0,
+            zIndex: 1,
+          }}
+        >
           <View style={columns}>
             <DesignTabs
               id="design-response"
               label="响应状态"
-              height={39}
+              height={40}
               variant="status"
               tabs={definitions().map((d, i) => [
                 String(i),
                 d.description
-                  ? d.description + "（" + d.status + "）"
+                  ? caption(d.description) + " (" + d.status + ")"
                   : String(d.status || "无效定义"),
               ])}
               value={String(pick().index)}
@@ -823,69 +1056,73 @@ export function DesignResponses(p: { w: Workspace }) {
               }
             />
           </View>
-          <Button
-            id="new-response-schema"
-            label="＋ 新建响应"
-            color={colors().blue}
-            onPress={() => open("schema", true)}
-          />
+          <If when={canDelete()}>
+            {() => <Button id="delete-response-expectation" title={caption("删除期望")}
+              icon="delete" size={13} style={{ height: 28, width: 28, paddingHorizontal: 0 }}
+              onPress={() => void deleteExpectation()} />}
+          </If>
+          {newExpectation()}
         </View>
         <View
           style={{
             padding: 12,
+            gap: 10,
             borderWidth: 1,
             borderColor: colors().line,
-            borderRadius: 4,
+            borderRadius: cornerRadius,
+            borderTopLeftRadius: pick().index === 0 ? 0 : cornerRadius,
+            backgroundColor: colors().bg,
           }}
         >
+          <If when={!!error() && !dialog() && !tool() && !expandedExample()}>
+            {() => (
+              <Label size={12} wrap color={colors().red}>
+                {caption(error())}
+              </Label>
+            )}
+          </If>
           <If
             when={pick().index >= 0}
             else={
-              <Label wrap color={colors().muted} style={{ padding: 12 }}>
-                尚未定义响应。可新建响应或直接编辑 JSON。
+              <Label size={12} wrap color={colors().muted} style={{ padding: 12 }}>
+                {caption("尚未定义响应，可点击右上角新建期望。")}
               </Label>
             }
           >
             {() => (
-              <View style={{ gap: 8 }}>
-                <DesignTabs
-                  id="design-response-view"
+              <View style={{ gap: 12 }}>
+                <SegmentedTabs
+                  items={responseViewTabs}
+                  selected={view().view || "body"}
+                  onSelect={(key) => choose({ view: key })}
                   label="响应定义视图"
-                  height={32}
-                  variant="buttons"
-                  tabs={[
-                    ["body", "Body"],
-                    ["headers", "Header"],
-                    ["settings", "期望设置"],
-                  ]}
-                  value={view().view || "body"}
-                  change={(key) => choose({ view: key })}
                 />
                 <If when={view().view === "headers"}>{headerPanel}</If>
                 <If when={view().view === "settings"}>{settingsPanel}</If>
                 <If when={!view().view || view().view === "body"}>
                   {() => (
-                    <View style={{ gap: 6 }}>
-                      <View style={{ ...row, gap: 4, flexWrap: "wrap" }}>
-                        <Button
-                          label="数据结构"
-                          selected={view().bodyView !== "examples"}
-                          onPress={() => choose({ bodyView: "schema" })}
-                        />
-                        <Button
-                          label="示例"
-                          selected={view().bodyView === "examples"}
-                          onPress={() => choose({ bodyView: "examples" })}
-                        />
-                        <If
-                          when={pick().mediaTypes.length > 1}
-                          else={
-                            <Label size={12} color={colors().muted}>
-                              {media()}
-                            </Label>
-                          }
-                        >
-                          {() => (
+                    <View
+                      testID="design-response-body-card"
+                      style={{
+                        borderWidth: 1,
+                        borderColor: colors().line,
+                        borderRadius: cornerRadius,
+                        backgroundColor: colors().surface,
+                        overflow: "hidden",
+                      }}
+                      onMouseEnter={() => bodyHovered.set(true)}
+                      onMouseLeave={() => bodyHovered.set(false)}
+                    >
+                      <ResponseBodyHeader
+                        tabs={bodyTabs}
+                        selected={
+                          view().bodyView === "examples" ? "examples" : "schema"
+                        }
+                        onSelect={(key) => choose({ bodyView: key })}
+                        label="响应体视图"
+                        hovered={bodyHovered()}
+                        extra={
+                          pick().mediaTypes.length > 1 ? (
                             <Choice
                               label="响应 Content-Type"
                               value={media()}
@@ -893,24 +1130,56 @@ export function DesignResponses(p: { w: Workspace }) {
                               change={(type) =>
                                 choose({ media: type, exampleKey: undefined })
                               }
+                              fontSize={12}
+                              style={{
+                                height: 26,
+                                marginLeft: 4,
+                                borderWidth: 1,
+                                borderColor: colors().line,
+                                backgroundColor: colors().subtle,
+                              }}
                             />
-                          )}
-                        </If>
-                        <If when={view().bodyView !== "examples"}>
-                          {() => (
-                            <Button
-                              label="编辑结构"
-                              outline
-                              onPress={() => open("schema")}
-                            />
-                          )}
-                        </If>
-                      </View>
+                          ) : view().bodyView === "examples" && media() ? (
+                            <Label
+                              size={11}
+                              wrap
+                              color={colors().secondary}
+                              style={{ marginLeft: 4 }}
+                            >
+                              {media()}
+                            </Label>
+                          ) : undefined
+                        }
+                        tools={
+                          view().bodyView !== "examples"
+                            ? {
+                                idPrefix: "design-response",
+                                onRaw: () => openTool("raw"),
+                                onPreview:
+                                  schema() !== undefined
+                                    ? () => openTool("preview")
+                                    : undefined,
+                                onCode:
+                                  schema() !== undefined
+                                    ? () => openTool("code")
+                                    : undefined,
+                                onImport: () => openTool("import"),
+                              }
+                            : examplesAvailable() && !!example().key
+                              ? {
+                                  idPrefix: "design-example",
+                                  onFind: () => exampleFindOpen.set(true),
+                                }
+                              : undefined
+                        }
+                      />
                       <If
                         when={view().bodyView === "examples"}
                         else={bodyTree()}
                       >
-                        {examplesPanel}
+                        {() => (
+                          <View style={{ padding: 12 }}>{examplesPanel()}</View>
+                        )}
                       </If>
                     </View>
                   )}
@@ -919,106 +1188,67 @@ export function DesignResponses(p: { w: Workspace }) {
             )}
           </If>
         </View>
-        <View
-          style={{
-            marginTop: 10,
-            borderRadius: 4,
-            borderWidth: 1,
-            borderColor: colors().line,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            gap: 8,
-          }}
-        >
-          <Label color={colors().secondary}>响应定义 JSON</Label>
-          <If when={r().openapiExampleBindingsVersion === 1}>
-            {() => (
-              <Label wrap color={colors().muted}>
-                可在此编辑 Schema。可视编辑响应状态时会同步绑定的示例。
-              </Label>
-            )}
-          </If>
-          <Field
-            id="response-definitions"
-            label="响应定义 JSON"
-            multiline
-            value={raw()}
-            change={rawEdit}
-            style={{ height: 112, fontFamily: "monospace" }}
-          />
-          <If when={!!invalid()}>
-            {() => (
-              <View style={{ ...row, gap: 6 }}>
-                <Label wrap color={colors().red} style={{ flex: 1 }}>
-                  {invalid()?.error}
-                </Label>
-                <Button label="撤回响应 JSON" onPress={restoreRaw} />
-              </View>
-            )}
-          </If>
-        </View>
-        <If when={!!error() && !dialog()}>
-          {() => (
-            <Label wrap color={colors().red}>
-              {error()}
-            </Label>
-          )}
-        </If>
       </View>
-      <If when={dialog()?.kind === "schema"}>
+
+      <If when={tool() !== null}>
         {() => (
-          <VisualSchema
-            title="编辑响应定义"
-            initial={
-              dialog()!.source?.content?.[dialog()!.media]?.schema ??
-              emptySchema()
+          <ResponseSchemaToolDialog
+            w={w}
+            tool={tool()!}
+            idPrefix={previewedExample() ? "design-example" : "design-response"}
+            schema={schema()}
+            defaultModelName="ResponseModel"
+            modelCodePreferences={codePreferences()}
+            onCodePreferences={codePreferences.set}
+            previewText={
+              previewedExample() ? (previewedExample()!.body ?? "") : previewText()
             }
-            close={() => dialog.set(null)}
-            apply={saveDefinition}
-            metadata={
-              <View style={{ gap: 5 }}>
-                <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-                  <Each
-                    of={[
-                      ["status", "状态"],
-                      ["media", "Content-Type"],
-                      ["description", "说明"],
-                    ]}
-                  >
-                    {(f) => (
-                      <View style={{ flex: 1, minWidth: 82, gap: 3 }}>
-                        <Label size={12}>{f()[1]}</Label>
-                        <Field
-                          id={"response-schema-" + f()[0]}
-                          label={f()[1]}
-                          value={
-                            f()[0] === "status"
-                              ? status()
-                              : f()[0] === "media"
-                                ? mediaText()
-                                : description()
-                          }
-                          change={(v) =>
-                            (f()[0] === "status"
-                              ? status
-                              : f()[0] === "media"
-                                ? mediaText
-                                : description
-                            ).set(v)
-                          }
-                        />
-                      </View>
-                    )}
-                  </Each>
-                </View>
-                <Label wrap size={12} color={colors().muted}>
-                  更换 Content-Type 会添加新类型，原有类型及示例会保留。
-                </Label>
-              </View>
+            previewHeading={previewedExample() ? "响应示例预览" : undefined}
+            previewExample={!!previewedExample()}
+            previewMeta={
+              previewedExample()
+                ? [
+                    previewedExample()!.status,
+                    media(),
+                    ...(previewedExample()!.bodyEncoding === "base64"
+                      ? ["Base64", binaryExampleSize(previewedExample()!.body) + " B"]
+                      : []),
+                  ].join(" · ")
+                : undefined
             }
+            previewLanguage={exampleLanguage()}
+            previewBusy={!previewedExample() && previewBusy()}
+            onRefreshPreview={
+              previewedExample() ? undefined : () => void loadPreview()
+            }
+            onApplySchema={(next) => run(() => editBodySchema(next))}
+            close={closeTool}
           />
         )}
       </If>
+
+      <If when={!!expandedExample()}>
+        {() => (
+          <ShareWindow
+            title={caption("编辑响应示例")}
+            splitEditor
+            form
+            width={900}
+            height={556}
+            action="应用到正文"
+            focus={() => expandedEditor?.focus()}
+            close={closeExpandedExample}
+            submit={submitExpandedExample}
+          >
+            <Label size={12} color={colors().secondary} wrap>
+              {[item().status, media()].join(" · ")}
+            </Label>
+            <If when={binary()}>{() => binaryExampleDetails(expandedBody, true)}</If>
+            {exampleEditor(true)}
+          </ShareWindow>
+        )}
+      </If>
+
       <If when={dialog()?.kind === "example"}>
         {() => (
           <ResponseExampleDialog
@@ -1026,13 +1256,14 @@ export function DesignResponses(p: { w: Workspace }) {
             index={dialog()!.exampleIndex ?? -1}
             definition={dialog()!.source}
             media={dialog()!.media}
-            close={() => dialog.set(null)}
+            close={closeNamedExample}
             saved={(ex) =>
               setView({ exampleKey: String(examples().indexOf(ex)) })
             }
           />
         )}
       </If>
+
       <If when={dialog()?.kind === "header"}>
         {() => (
           <ShareWindow
@@ -1047,23 +1278,27 @@ export function DesignResponses(p: { w: Workspace }) {
               error.set("");
             }}
           >
-            <Label>响应头名称</Label>
+            <Label size={12} color={colors().secondary}>
+              响应头名称
+            </Label>
             <Field
               label="响应头名称"
               value={headerName()}
               change={headerName.set}
             />
-            <Label>响应头定义 JSON</Label>
-            <Field
+            <Label size={12} color={colors().secondary}>
+              响应头定义 JSON
+            </Label>
+            <CodeField
               label="响应头定义 JSON"
-              multiline
+              language="json"
               value={headerText()}
               change={headerText.set}
-              style={{ height: 145, fontFamily: "monospace" }}
+              style={{ height: 145, }}
             />
             <If when={!!error()}>
               {() => (
-                <Label color={colors().red} wrap>
+                <Label size={12} color={colors().red} wrap>
                   {error()}
                 </Label>
               )}

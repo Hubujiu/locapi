@@ -8,7 +8,7 @@ import {
   allowedDirectoryPath,
   nativeMockTargetId,
   directorySettings as settings,
-} from "../public/apipost-directory-input.js";
+} from "./shared/apipost-directory-input.js";
 // Read-only assembly of a bounded, explicitly selected original JSON file set.
 // This does not execute the original application or read paths from the host.
 const object = (x) => x && typeof x === "object" && !Array.isArray(x);
@@ -137,20 +137,29 @@ export function assembleApipostDirectory(document) {
         "type",
       ])
         if (Object.hasOwn(row, name)) {
+          const allowedSortDifference =
+            name === "sort" &&
+            Number.isSafeInteger(row.sort) &&
+            row.sort >= 0 &&
+            (row.target_type === "doc"
+              ? Number.isSafeInteger(data.sort) && data.sort >= 0
+              : data.sort === 0 &&
+                (dir === "schemas" ||
+                  dir === "samples" ||
+                  [
+                    "websocket2",
+                    "socket",
+                    "socket_method",
+                    "sse",
+                    "socketio",
+                    "grpc",
+                    "api",
+                    "folder",
+                    "graphql",
+                  ].includes(row.target_type)));
           if (
             Object.hasOwn(data, name) &&
-            !(
-              name === "sort" &&
-              data.sort === 0 &&
-              [
-                "websocket2",
-                "socket",
-                "socket_method",
-                "sse",
-                "socketio",
-                "grpc",
-              ].includes(row.target_type)
-            ) &&
+            !allowedSortDifference &&
             JSON.stringify(data[name]) !== JSON.stringify(row[name])
           )
             throw Error(

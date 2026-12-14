@@ -15,8 +15,9 @@ async function until(check) {
   }
   throw Error("TCP fixture observation missing");
 }
-for (const encoding of ["utf8", "hex", "base64"]) {
-  test(`TCP ${encoding} evidence is stream data, not message frames`, async (t) => {
+for (const mode of ["utf8", "hex", "base64", "stop-mid-utf8"]) {
+  const encoding = mode === "stop-mid-utf8" ? "utf8" : mode;
+  test(`TCP ${mode} evidence is stream data, not message frames`, async (t) => {
     let socket,
       received = 0,
       final;
@@ -74,6 +75,26 @@ for (const encoding of ["utf8", "hex", "base64"]) {
     });
     const sessionId = start.sessionId;
     await until(() => socket && manager.get(sessionId).state === "open");
+    if (mode === "stop-mid-utf8") {
+      socket.write(Buffer.from([0x41, 0xe2]));
+      const incoming = (events) =>
+        events
+          .filter((event) => event.direction === "received")
+          .map((event) => event.data)
+          .join("");
+      await until(
+        async () =>
+          incoming((await call("get", { sessionId })).events).length > 0,
+      );
+      await call("stop", { sessionId });
+      await until(() => final);
+      const stopped = await call("get", { sessionId });
+      assert.equal(stopped.closeReason, "manual");
+      assert.equal(stopped.recordSaved, true);
+      assert.equal(incoming(stopped.events), "A");
+      assert.equal(incoming(final.events), "A");
+      return;
+    }
     assert.equal(received, 0);
     // Explicit empty text is still an operation, never the saved default.
     await call("send", { sessionId, operationId: "empty", message: "" });

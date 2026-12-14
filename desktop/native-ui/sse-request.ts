@@ -4,7 +4,7 @@ import {
   sseBodySource,
   wireHTTPHeaders,
   wireHTTPURL,
-} from "../../public/wire-http-model.js";
+} from "../../src/shared/wire-http-model.js";
 import type { RecordData } from "./workspace";
 
 export type SSEFields = {
@@ -28,6 +28,8 @@ export function createSSERequest(definition: RecordData, editor?: RecordData) {
     response: signal("result"),
     selectedEvent: signal(""),
     aggregate: signal(false),
+    aggregateFormat: signal("raw"),
+    aggregatePath: signal(""),
     actual: signal<RecordData | null>(null),
     operation: signal<"start" | "stop" | "">(""),
     refreshError: signal(""),

@@ -5,8 +5,8 @@ import {
   postmanOAuth2Definition,
   resolvePostmanOAuth2,
   validatePostmanOAuth2Project,
-} from "../public/postman-oauth2-model.js";
-import { validateAuth } from "../public/auth-model.js";
+} from "../src/shared/postman-oauth2-model.js";
+import { validateAuth } from "../src/shared/auth-model.js";
 const auth = (fields = {}) => ({
   type: "oauth2",
   postmanOAuth2: { version: 1, ...fields },
@@ -167,7 +167,7 @@ test("project preflight rejects malformed request, frozen and shared policies wi
 test("folder policy validation precedes aggregate serialization and preserves budgets", async () => {
   // Audited pure closure: shared-auth -> auth-model, global-parameters and folder-scopes only.
   const { validateSharedAuthSettings } = await import(
-    "../public/shared-auth.js"
+    "../src/shared/shared-auth.js"
   );
   const { applySharedAuth } = await import("../src/shared-auth.mjs");
   let calls = 0;
@@ -287,7 +287,7 @@ test("freeze entry validates policy before shared script/parameter cloning", asy
 
 test("baseline plan and MCP clone helpers preflight Postman policies without laundering getters", async () => {
   const { snapshotInterfaceForPlan } = await import(
-    "../public/plan-snapshots.js"
+    "../src/shared/plan-snapshots.js"
   );
   const { applyMCPInput } = await import("../src/mcp-request-input.mjs");
   let calls = 0;

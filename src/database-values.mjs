@@ -135,12 +135,26 @@ export function databaseParameters(values = [], provider) {
 }
 
 export function databaseQueryError(error) {
-  if (error?.code === "ER_DUP_FIELDNAME") {
-    const failure = new Error("数据库结果包含重复列名，请使用唯一别名", {
-      cause: error,
-    });
-    failure.code = error.code;
-    return failure;
+  let message;
+  switch (error?.code) {
+    case "ER_DUP_FIELDNAME":
+      message = "数据库结果包含重复列名，请使用唯一别名";
+      break;
+    case "28P01":
+      message = "PostgreSQL 用户名或密码错误，请检查后重试";
+      break;
+    default:
+      return error;
   }
-  return error;
+  const failure = new Error(message, { cause: error });
+  failure.code = error.code;
+  return failure;
+}
+
+// Guard only text fidelity, not types/defaults or driver authorization. All
+// existing provider/entrypoint-specific configuration rules remain in place.
+export function validateMySQLConnectionText(input) {
+  for (const field of ["user", "password", "database"])
+    if (typeof input[field] === "string" && !input[field].isWellFormed())
+      throw Error("MySQL连接文本Unicode无效");
 }

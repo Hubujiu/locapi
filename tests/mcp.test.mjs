@@ -96,6 +96,25 @@ test("authorized MCP sync updates existing interfaces rather than duplicating th
   assert.equal(second.result.isError, undefined);
   assert.equal(value.requests.length, 1);
   assert.equal(value.requests[0].id, id);
+  value.requests[0].folder = "Catalog";
+  value.documents = [
+    { id: "guide", title: "Guide", folder: "Catalog" },
+    { id: "outside", title: "Other", folder: "Elsewhere" },
+  ];
+  const listed = await dispatch(
+    call("localapi_list_apis", {
+      projectId: "allowed",
+      folder: "Catalog",
+    }),
+  );
+  assert.deepEqual(
+    JSON.parse(listed.result.content[0].text).map(({ id, type }) => [id, type]),
+    [
+      ["folder:Catalog", "folder"],
+      [id, "api"],
+      ["guide", "document"],
+    ],
+  );
 });
 
 test("MCP tool arguments must be JSON objects, while omitted arguments remain valid", async () => {

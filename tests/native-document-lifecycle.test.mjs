@@ -21,7 +21,7 @@ import {
   validateResourceJSON,
 } from "../src/api-resource-lifecycle.mjs";
 import { nativeAPIList, nativeAPIDetail } from "../src/native-mcp-tools.mjs";
-import { exportDocumentation } from "../public/document-export.js";
+import { exportDocumentation } from "../src/shared/document-export.js";
 import { modernApipostFixture } from "./fixtures/apipost-modern.mjs";
 
 // Independently authored from the observed static field contract, not an original export.
@@ -779,3 +779,31 @@ test(
     assert.deepEqual(source, sourceBefore);
   },
 );
+
+test("trashed document content has an inclusive one-MiB UTF-8 boundary on save and restore", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "document-bytes-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const store = new Store(root);
+  const project = await store.create("UTF-8 document");
+  importIntoProject(project, fixture());
+  const deleted = deleteAPIResources(project, ["folder:A"]).project;
+  const firstDocument = (p) => p.apiResourceTrash.batches[0].documents[0];
+  const limit = 1024 * 1024;
+  const body = "🙂".repeat(limit / 4);
+  firstDocument(deleted).content = body;
+  await store.save(deleted);
+  assert.equal(firstDocument(await store.restore(deleted)).content, body);
+  const second = await store.create("Unchanged");
+  importIntoProject(second, fixture());
+  await store.save(second);
+  const before = await store.get(second.id);
+  const invalid = deleteAPIResources(second, ["folder:A"]).project;
+  firstDocument(invalid).content = body + "x";
+  assert.throws(() => restoreProject(invalid), /文档正文/);
+  await assert.rejects(store.save(invalid), /文档正文/);
+  assert.deepEqual(await new Store(root).get(second.id), before);
+  await assert.rejects(
+    access(path.join(store.directory(second.id), ".transaction.json")),
+    { code: "ENOENT" },
+  );
+});

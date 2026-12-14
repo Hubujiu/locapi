@@ -1,13 +1,24 @@
+import { runInNewContext } from "node:vm";
+import { interpolate } from "./builtin-variables.mjs";
+import {
+  normalizeRequest,
+  normalizeHistoricalRequest,
+} from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
+export {
+  interpolate,
+  normalizeRequest,
+  normalizeHistoricalRequest,
+  snapshotPlan,
+};
+
 import { validateLiteralQueryEditor } from "./literal-query-editor.mjs";
 import { validateLoadRuns } from "./load-report-evidence.mjs";
 import {
   isPostmanEnvironmentDocument,
   importPostmanEnvironment,
 } from "./postman-environment-import.mjs";
-import {
-  validateGraphQLVariableTemplate,
-  rejectGraphQLVariableTemplate,
-} from "./graphql-variable-template.mjs";
+import { rejectGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
 import {
   validateQueryObjectRequest,
   hasQueryObjectSerialization,
@@ -20,7 +31,6 @@ import {
   assertCookieObjectCurlDefinition,
 } from "./openapi-cookie-objects.mjs";
 import {
-  validateHeaderObjectRequest,
   exportOpenAPIHeaderObject,
   assertHeaderObjectOpenAPIHeaders,
   assertHeaderObjectCurlDefinition,
@@ -34,23 +44,22 @@ import {
   hasEnabledHTTPPreWait,
   readPlanStepsForHTTPPreWait,
   rejectHTTPPreWait,
-  validateHTTPPreWaitDefinition,
 } from "./http-pre-wait.mjs";
 import { analyzePlanRequirements } from "./plan-requirements.mjs";
 import { liveRequestId } from "./live-plan-reference.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";
 import { applySharedScripts } from "./shared-scripts.mjs";
 import {
+  projectWaitType,
+  validateProjectWaits,
+} from "./shared/project-operations.js";
+import {
   importPostmanRawBody,
   postmanRawBodyPolicy,
   assertPostmanRawProfiles,
   postmanRawExportDefinition,
 } from "./postman-raw-body.mjs";
-import {
-  validateRequestDefinitionHistory,
-  projectHistoryProjection,
-  sameHistoryJSON,
-} from "./request-definition-history.mjs";
+import { validateRequestDefinitionHistory } from "./request-definition-history.mjs";
 import { applySharedAuth } from "./shared-auth.mjs";
 import { importPostmanOAuth1 } from "./postman-oauth1-import.mjs";
 import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
@@ -66,7 +75,6 @@ import {
 import { validatePlanStepTypes } from "./plan-step-types.mjs";
 import {
   postmanVariableMode,
-  collectionIdentifier,
   preparePostmanCollection,
   appendPostmanCollection,
   validatePostmanCollections,
@@ -88,7 +96,6 @@ import {
   validateRepeatGraph,
   REPEAT_EVIDENCE_BYTES,
   repeatEvidenceExceeded,
-  mapPlanLeaves,
   planLeaves,
   activePlanLeaves,
   planOccurrences,
@@ -97,13 +104,9 @@ import {
   validateRuntimeRows,
 } from "./plan-repeat.mjs";
 import { validateResourceJSON } from "./api-resource-lifecycle.mjs";
-import { modelNameMode as resolveModelNameMode } from "./apipost-model-name-mode.mjs";
+import { modelNameMode as resolveModelNameMode } from "./apipost-models.mjs";
 import { readImportedNativeFlowSource } from "./imported-native-flow-source.mjs";
-import {
-  normalizeImportedNativeTaskSource,
-  validateRequestTaskSource,
-  cloneRequestWithTaskSource,
-} from "./imported-native-task-source.mjs";
+import { validateRequestTaskSource } from "./imported-native-task-source.mjs";
 import { prepareDirectoryPlans } from "./apipost-execution-plans.mjs";
 import {
   mergeDirectoryArtifacts,
@@ -121,10 +124,6 @@ import {
   isNativeExtractionPhaseFailure,
 } from "./native-task-phase.mjs";
 
-import { normalizeNativeMockRoute } from "./native-mock-route.mjs";
-import { normalizeNativeMock } from "./native-mock.mjs";
-
-import { normalizeNativeMCPState } from "./native-mcp-plan.mjs";
 import { validateAPIResourceTrash } from "./api-resource-lifecycle.mjs";
 import { mergeImportedDocuments } from "./apipost-documents.mjs";
 
@@ -155,14 +154,12 @@ import {
 } from "./openapi-query-arrays.mjs";
 import { openAPIAuthDefinition } from "./openapi-auth-definition.mjs";
 import { importPostmanResponseExamples } from "./postman-response-examples.mjs";
-import { graphQLEditorVersion } from "../public/graphql-editor.js";
-import {
-  activeGraphQLRequest,
-  normalizeGraphQLNamedQueries,
-} from "../public/graphql-named-queries.js";
+
+import { activeGraphQLRequest } from "./shared/graphql-named-queries.js";
 import { assertActiveFormFileEncoding } from "./form-wire-guard.mjs";
+import { encodeMultipartBody } from "./multipart-body.mjs";
+import { shellMultipartInput } from "./request-code-multipart.mjs";
 import {
-  validateMultipartPartMedia,
   assertMultipartMediaExportable,
   postmanPartMedia,
 } from "./multipart-part-media.mjs";
@@ -171,7 +168,7 @@ import {
   importPostmanOAuth2,
   validatePostmanOAuth2Project,
   postmanOAuth2Definition,
-} from "../public/postman-oauth2-model.js";
+} from "./shared/postman-oauth2-model.js";
 import { applyPostmanOAuth2 } from "./postman-oauth2-token.mjs";
 import { validateGrpcSessionHistory } from "./grpc-session-evidence.mjs";
 import {
@@ -200,42 +197,274 @@ import {
 } from "./grpc-plan.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { swagger2SecurityDefinitions } from "./swagger2-security.mjs";
-import { sdkOpenAPIDefinition } from "./script-url-openapi.mjs";
+// Project only a static definition, never evaluate scripts or dynamic providers.
+function sdkOpenAPIDefinition(project, request) {
+  validatePathSerialization(request);
+  validateQueryArrayRequest(request);
+  if (normalizeScriptURLMode(request.scriptURLMode) !== "sdk") return request;
+  if (
+    scriptStages(applySharedScripts(project, request), "before").length ||
+    request.before?.length
+  )
+    throw Error("SDK URL的OpenAPI导出不执行前置脚本或操作，请使用项目备份");
+  if (!/^(?:https?:\/\/|\/(?!\/))/i.test(request.url))
+    throw Error("OpenAPI静态SDK相对URL须以单个斜杠开头，请使用项目备份");
+  const parsedURL = new URL(request.url, "http://definition.invalid");
+  if (
+    parsedURL.username ||
+    parsedURL.password ||
+    !["http:", "https:"].includes(parsedURL.protocol)
+  )
+    throw Error("OpenAPI静态SDK URL不支持内联凭据或非HTTP协议");
+  if (
+    request.scriptURLRuntime !== undefined ||
+    /%7[bd]/i.test(request.url) ||
+    /[{}]/.test(parsedURL.search)
+  )
+    throw Error(
+      "OpenAPI暂不支持SDK URL运行时状态或未解析URL模板，请使用项目备份",
+    );
+  const names = [];
+  for (const segment of parsedURL.pathname.split("/")) {
+    const match =
+      /^(?:%7B([A-Za-z0-9_-]{1,100})%7D|:([A-Za-z0-9_-]{1,100}))$/i.exec(
+        segment,
+      );
+    if (match) names.push(match[1] || match[2]);
+    else if (/%7[bd]/i.test(segment) || segment.startsWith(":"))
+      throw Error("OpenAPI静态SDK Path只支持完整的命名路径段");
+  }
+  if (new Set(names).size !== names.length)
+    throw Error("OpenAPI静态SDK Path暂不支持重复路径占位符");
+  const path = (request.path || []).filter(
+    (row) => row.enabled !== false && row.key,
+  );
+  if (
+    path.length !== names.length ||
+    new Set(path.map((row) => row.key)).size !== path.length ||
+    path.some(
+      (row) =>
+        !names.includes(row.key) ||
+        row.dynamic ||
+        typeof row.value !== "string" ||
+        !/^[A-Za-z0-9._~-]+$/.test(row.value),
+    )
+  )
+    throw Error(
+      "OpenAPI静态SDK Path须与占位符一一对应且示例为非空未保留字符文本，不支持动态路径",
+    );
+  // Keep named segments in the exported definition instead of rendering examples.
+  const rendered = sdkCurlDefinition({ ...request, path: [] }),
+    projection = openAPIURLQuery(rendered);
+  const pathURL = projection.pathURL
+    .split("/")
+    .map((segment) =>
+      segment.startsWith(":") && names.includes(segment.slice(1))
+        ? "{" + segment.slice(1) + "}"
+        : segment,
+    )
+    .join("/");
+  const metadata = new Map(
+    (request.query || [])
+      .filter((row) => row.enabled !== false && row.key)
+      .map((row) => [String(row.key), row]),
+  );
+  return {
+    ...rendered,
+    url: pathURL,
+    query: projection.query.map((row) => ({
+      ...row,
+      ...structuredClone(metadata.get(row.key) || {}),
+      key: row.key,
+      value: row.value,
+      enabled: true,
+    })),
+    path: structuredClone(path),
+  };
+}
 import {
   validateApipostTemplateRequest,
   isApipostFunctionSource,
-} from "../public/apipost-function-template.js";
+} from "./shared/apipost-function-template.js";
 import {
   isApipostDirectoryDocument,
   assembleApipostDirectory,
 } from "./apipost-directory.mjs";
-import { validateCaseFolders } from "../public/case-folders.js";
+import { validateCaseFolders } from "./shared/case-folders.js";
 import { snapshotCase } from "./cases.mjs";
-import { importPreservedNativeInheritance } from "./native-inheritance-import.mjs";
+import { validateInheritancePlans } from "./native-inheritance-plans.mjs";
 import {
+  assertEmptyInheritanceTarget,
   inheritanceMode as resolveInheritanceMode,
-  normalizeNativeInheritanceBinding,
+  prepareNativeInheritanceSource,
+  resolveNativeInheritance,
   validateNativeInheritanceProject,
 } from "./native-inheritance.mjs";
-import { openAPIServerURL } from "./openapi-server.mjs";
+
+function importPreservedNativeInheritance(project, source, options) {
+  assertEmptyInheritanceTarget(project);
+  const flows = options.directoryFlows || [];
+  source = structuredClone(source);
+  if (options.directoryFlows !== undefined) delete source.nativeExecutionFlows;
+  const prepared = prepareNativeInheritanceSource(source);
+  const draft = structuredClone(project);
+  draft.environments = [];
+  delete draft.currentEnvironmentId;
+  const effective = structuredClone(draft);
+  importIntoProject(effective, source, {
+    ...options,
+    inheritanceMode: "flatten",
+  });
+  importIntoProject(draft, prepared.ownDocument, {
+    ...options,
+    inheritanceMode: "flatten",
+  });
+  const bySource = new Map(
+    effective.requests.map((r) => [r.sourceOperationId, r]),
+  );
+  for (const request of draft.requests) {
+    const sourceId = request.sourceOperationId.slice("apipost:".length);
+    const own = prepared.apiLayers.get(sourceId);
+    if (!own) throw Error("原生继承图：导入接口缺少来源绑定");
+    request.nativeInheritance = {
+      sourceProjectId: prepared.graph.sourceProjectId,
+      sourceId,
+      authMode: own.authMode,
+    };
+    request.inheritAuth =
+      request.inheritGlobalParameters =
+      request.inheritSharedScripts =
+        false;
+    prepared.graph.bindings.push({
+      requestId: request.id,
+      sourceId,
+      parentId: own.parentId,
+    });
+  }
+  draft.plans = prepareDirectoryPlans(source, flows, draft, {
+    normalizeRequest,
+    snapshotPlan,
+    modelNameMode: options.modelNameMode,
+  });
+  validateInheritancePlans(draft.plans);
+  // The native converter materializes effective snapshots; validate their raw
+  // source definitions too, so unsupported metadata/tasks are not silently lost.
+  for (const flow of flows)
+    for (const step of flow.steps)
+      prepareNativeInheritanceSource(
+        {
+          ...source,
+          apis: [
+            ...source.apis.filter((node) => node.target_type === "folder"),
+            step.api_snapshot,
+          ],
+        },
+        { snapshotRows: true },
+      );
+  draft.settings.nativeInheritance = prepared.graph;
+  validateNativeInheritanceProject(draft);
+  for (const request of draft.requests) {
+    const resolved = resolveNativeInheritance(draft, request);
+    const expected = bySource.get(request.sourceOperationId);
+    for (const key of [
+      "auth",
+      "headers",
+      "query",
+      "cookies",
+      "form",
+      "bodyType",
+    ])
+      if (!isDeepStrictEqual(resolved[key], expected?.[key]))
+        throw Error("原生继承图：来源继承不能按当前转换合同保真");
+  }
+  Object.assign(project, draft);
+  return project.requests;
+}
 import {
-  openAPIURLQuery,
-  openAPIEmptyQueryValue,
-} from "./openapi-url-query.mjs";
-import { normalizeImportedScriptTasks } from "../public/imported-script-tasks.js";
+  openAPIServerURL,
+  openAPIServerCandidates,
+  normalizeOpenAPIServerImportOptions,
+  openAPIServerStableId,
+} from "./openapi-server.mjs";
+import {
+  EXTRA_IMPORT_FORMATS,
+  detectExtraImportFormat,
+  importExtraFormat,
+} from "./extra-format-import.mjs";
+import { urlQueryTools } from "./script-url-query.mjs";
+
+// OpenAPI describes logical parameters, not an exact raw URI byte stream.
+function openAPIURLQuery(request) {
+  const parts = urlQueryTools.splitURL(request.url);
+  const pathURL = parts.at < 0 ? parts.base : parts.base.slice(0, parts.at);
+  const query = [];
+  if (Buffer.byteLength(parts.query, "utf8") > 65536)
+    throw Error("OpenAPI URL Query超过64KiB");
+  if (/{{[^{}]*}}/.test(parts.query))
+    throw Error(
+      "OpenAPI URL Query含未解析变量，请使用项目备份或环境解析后的cURL",
+    );
+  if (parts.query) {
+    const rows = urlQueryTools.splitQuery(parts.query);
+    if (rows.length > 1000) throw Error("OpenAPI URL Query最多1000项");
+    for (const row of rows) {
+      if (!row) continue;
+      const at = urlQueryTools.pairBoundary(row);
+      if (at < 0)
+        throw Error("OpenAPI不能无损表达无等号URL Query，请使用cURL或项目备份");
+      let key, value;
+      try {
+        key = urlQueryTools.decodeComponent(row.slice(0, at));
+        value = urlQueryTools.decodeComponent(row.slice(at + 1));
+      } catch {
+        throw Error("OpenAPI URL Query编码无效");
+      }
+      if (!key) throw Error("OpenAPI URL Query名称不能为空");
+      if (/{{[^{}]*}}/.test(key) || /{{[^{}]*}}/.test(value))
+        throw Error(
+          "OpenAPI URL Query解码后含模板字面量，请使用cURL或项目备份",
+        );
+      query.push({
+        key,
+        value,
+        enabled: true,
+        schema: { type: "string" },
+        ...(value === "" ? { allowEmptyValue: true } : {}),
+      });
+    }
+  }
+  if (!Array.isArray(request.query ?? []))
+    throw Error("OpenAPI Query参数表无效");
+  for (const row of request.query || []) query.push(row);
+  const names = new Set();
+  for (const row of query) {
+    if (!row || typeof row !== "object" || Array.isArray(row))
+      throw Error("OpenAPI Query参数项无效");
+    if (row.enabled === false || !row.key) continue;
+    if (typeof row.key !== "string") throw Error("OpenAPI Query名称必须是文本");
+    if (names.has(row.key))
+      throw Error("OpenAPI Query名称重复，请使用cURL或项目备份");
+    names.add(row.key);
+  }
+  return { pathURL, query };
+}
+
+function openAPIEmptyQueryValue(value) {
+  if (value === undefined) return {};
+  if (typeof value !== "boolean")
+    throw Error("OpenAPI Query allowEmptyValue必须为布尔值");
+  return { allowEmptyValue: value };
+}
+
 import { sdkCurlDefinition } from "./script-url-export.mjs";
-import { normalizeScriptURLMode } from "../public/script-url-mode.js";
-import { validateQueryRuntime } from "./script-url-runtime.mjs";
+import { normalizeScriptURLMode } from "./shared/script-dialect-model.js";
+
 import { scriptFailureDetails } from "./script-diagnostics.mjs";
 import {
   normalizeCookieEncoding,
   requestCookieHeader,
 } from "./request-cookies.mjs";
-import {
-  appendRequestQuery,
-  setURLQuery,
-  setAPIKeyQuery,
-} from "./query-serialization.mjs";
+import { appendRequestQuery, setAPIKeyQuery } from "./query-serialization.mjs";
 import { requestHeaderMap } from "./request-headers.mjs";
 import {
   importResponseExamples,
@@ -252,7 +481,32 @@ import {
 } from "./openapi-schema-source.mjs";
 import { normalizeOpenAPI30Schemas } from "./openapi-schema-export.mjs";
 import { supportedOpenAPIPathItems } from "./openapi-operation-admission.mjs";
-import { schemaReferenceWithSiblings } from "./openapi-schema-reference.mjs";
+import { openAPIHTTPMethods } from "./shared/http-methods.js";
+const schemaRefAnnotations = new Set([
+  "title",
+  "description",
+  "default",
+  "example",
+  "examples",
+  "deprecated",
+  "readOnly",
+  "writeOnly",
+  "$comment",
+]);
+function schemaReferenceWithSiblings(target, siblings) {
+  if (
+    Object.keys(siblings).every(
+      (key) => schemaRefAnnotations.has(key) || key.startsWith("x-"),
+    )
+  )
+    return { ...target, ...siblings };
+  if (
+    Object.hasOwn(siblings, "allOf") &&
+    (!Array.isArray(siblings.allOf) || !siblings.allOf.length)
+  )
+    throw Error("OpenAPI Schema allOf 必须是非空数组");
+  return { ...siblings, allOf: [target, ...(siblings.allOf || [])] };
+}
 import { jsonPathSegments } from "./json-path.mjs";
 import {
   importOpenAPIBody,
@@ -261,18 +515,21 @@ import {
   exportOpenAPIHeaders,
 } from "./openapi-body.mjs";
 import { convertSwagger2Operation } from "./swagger2-request-body.mjs";
-import { importJwtConfig } from "../public/jwt-auth-model.js";
-import { validateModelFolders } from "../public/model-folders.js";
-import { normalizeScriptDialect } from "../public/script-dialect.js";
-import { scriptStages } from "../public/shared-scripts.js";
+import { importJwtConfig } from "./shared/jwt-auth-model.js";
+import { validateModelFolders } from "./shared/model-folders.js";
+
+import { operationLayout } from "./shared/operation-layout.js";
+import { scriptStages } from "./shared/shared-scripts.js";
 import { isModernApipost, importModernApipost } from "./apipost-modern.mjs";
-import { activeFolderPaths, folderDisplayName } from "../public/folder-tree.js";
-import { readCachedGraphQLSchema } from "../public/graphql-schema-directory.js";
-import { builtinVariable } from "./builtin-variables.mjs";
+import { activeFolderPaths, folderDisplayName } from "./shared/folder-tree.js";
+
 import { apipostDocument, importApipost } from "./apipost-import.mjs";
-import { normalizeInterfaceTags } from "../public/resource-view.js";
-import { validateAuth } from "../public/auth-model.js";
-import { resolveDynamicRequest } from "./dynamic-values.mjs";
+
+import { validateAuth } from "./shared/auth-model.js";
+import {
+  resolveDynamicRequest,
+  resolveDynamicValue,
+} from "./dynamic-values.mjs";
 import { extractXML } from "./xml-extraction.mjs";
 import {
   createScopes,
@@ -284,21 +541,7 @@ import { parseImportDocumentText } from "./import-document-parser.mjs";
 import { runScript, runScriptSequence } from "./scripts.mjs";
 import { randomUUID, createHash } from "node:crypto";
 export const id = () => randomUUID();
-export function interpolate(value, vars = {}) {
-  if (typeof value === "string")
-    return value.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_, key) => {
-      if (Object.hasOwn(vars, key)) return String(vars[key]);
-      const generated = builtinVariable(key);
-      if (generated === undefined) throw Error(`未定义变量: ${key}`);
-      return String(generated);
-    });
-  if (Array.isArray(value)) return value.map((v) => interpolate(v, vars));
-  if (value && typeof value === "object")
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, interpolate(v, vars)]),
-    );
-  return value;
-}
+
 export function jsonPath(obj, path) {
   const parts = jsonPathSegments(path);
   for (const p of parts) {
@@ -391,241 +634,93 @@ export async function extractResponse(response, extraction) {
   if (!result.variables.matched) throw Error("正则未匹配或捕获组不存在");
   return result.variables.value;
 }
-export function normalizeRequest(r = {}) {
-  const rawPolicy = postmanRawBodyPolicy(r);
-  const editorVersion = graphQLEditorVersion(r);
-  const namedQueries = normalizeGraphQLNamedQueries(r);
-  const cache = Object.getOwnPropertyDescriptor(r, "graphqlSchemaCache");
-  if (cache) {
-    if (
-      !cache.enumerable ||
-      !Object.hasOwn(cache, "value") ||
-      editorVersion !== 1
-    )
-      throw Error("GraphQL Schema 缓存无效");
-    validateResourceJSON(cache.value);
-    readCachedGraphQLSchema(cache.value);
+
+const safeRegexCache = new Map();
+const MAX_SAFE_REGEX_CACHE = 512;
+
+function isLinearSafeRegex(source) {
+  // Reject patterns with nested quantifiers, backreferences, or lookarounds
+  // so potentially superlinear patterns stay bounded by the VM timeout.
+  if (/\\[1-9]|\\k<|\(\?[=!<]/.test(source)) return false;
+  let inClass = false;
+  let escaped = false;
+  const groupHasQuantifier = [];
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (inClass) {
+      if (ch === "]") inClass = false;
+      continue;
+    }
+    if (ch === "[") {
+      inClass = true;
+      continue;
+    }
+    if (ch === "(") {
+      groupHasQuantifier.push(false);
+      continue;
+    }
+    if (ch === ")") {
+      const innerQuant = groupHasQuantifier.pop() || false;
+      const next = source[i + 1];
+      const outerQuant = next === "+" || next === "*" || next === "{";
+      if (innerQuant && outerQuant) return false;
+      if ((innerQuant || outerQuant) && groupHasQuantifier.length) {
+        groupHasQuantifier[groupHasQuantifier.length - 1] = true;
+      }
+      continue;
+    }
+    if (ch === "+" || ch === "*" || ch === "{") {
+      if (groupHasQuantifier.length) {
+        groupHasQuantifier[groupHasQuantifier.length - 1] = true;
+      }
+    }
   }
-  rejectHTTPProtocolScripts(r);
-  validatePostmanOAuth2Project({ requests: [r] });
-  validatePathSerialization(r);
-  const nativeInheritance = normalizeNativeInheritanceBinding(
-    r.nativeInheritance,
-  );
-  if (
-    r.nativeMock !== undefined &&
-    r.nativeMockRoute !== undefined &&
-    r.nativeMock.sourceTargetId !== r.nativeMockRoute.sourceTargetId
-  )
-    throw Error("Mock路由与响应来源接口不一致");
-  if (r.nativeMock !== undefined && r.mockRules?.length)
-    throw Error("原版Mock与普通Mock规则不能混用");
-  validateRequestTaskSource(r);
-  validateApipostTemplateRequest(r);
-  const urlMode = normalizeScriptURLMode(r.scriptURLMode);
-  if (r.scriptURLRuntime !== undefined && urlMode !== "sdk")
-    throw Error("URL状态仅可用于SDK模式");
-  if (r.queryAddEqual !== undefined && typeof r.queryAddEqual !== "boolean")
-    throw Error("Query等号选项必须为布尔值");
-  if (
-    r.openapiExampleBindingsVersion !== undefined &&
-    r.openapiExampleBindingsVersion !== 1
-  )
-    throw Error("响应示例绑定版本暂不支持");
-  validateAuth(r.auth);
-  scriptStages(r, "before");
-  scriptStages(r, "after");
-  if (!r || typeof r !== "object" || Array.isArray(r))
-    throw Error("接口定义必须是对象");
-  for (const key of [
-    "query",
-    "headers",
-    "path",
-    "cookies",
-    "form",
-    "assertions",
-    "extract",
-    "before",
-    "after",
-    "examples",
-    "responses",
-  ]) {
-    if (
-      r[key] !== undefined &&
-      (!Array.isArray(r[key]) ||
-        r[key].some(
-          (item) => !item || typeof item !== "object" || Array.isArray(item),
-        ))
-    )
-      throw Error(key + " 必须是对象数组");
-  }
-  validateHTTPPreWaitDefinition(r);
-  validateQueryArrayRequest(r);
-  validateHeaderObjectRequest(r);
-  validateCookieObjectRequest(r);
-  validateMultipartPartMedia(r);
-  validateGraphQLVariableTemplate(r);
-  for (const key of ["auth", "tls", "attributes", "bodyDynamic"])
-    if (
-      r[key] !== undefined &&
-      (!r[key] || typeof r[key] !== "object" || Array.isArray(r[key]))
-    )
-      throw Error(key + " 必须是对象");
-  if (
-    r.id !== undefined &&
-    (typeof r.id !== "string" || !/^[a-zA-Z0-9_.-]{1,200}$/.test(r.id))
-  )
-    throw Error("接口 ID 无效");
-  if (r.httpVersion !== undefined && !["1.1", "2"].includes(r.httpVersion))
-    throw Error("不支持的HTTP协议版本");
-  const method = String(r.method || "GET").toUpperCase();
-  if (
-    !["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].includes(
-      method,
-    )
-  )
-    throw Error("不支持的 HTTP 方法");
-  if (r.folder !== undefined && typeof r.folder !== "string")
-    throw Error("目录名称必须为字符串");
-  const url = String(r.url || "");
-  if (
-    url &&
-    !/^https?:\/\//.test(url) &&
-    !url.includes("{{") &&
-    !(
-      (r.serviceId || r.folder) &&
-      !/^[a-z][a-z0-9+.-]*:/i.test(url) &&
-      !url.startsWith("//")
-    )
-  )
-    throw Error("仅支持 HTTP/HTTPS URL");
-  const redirect = normalizeRedirect(r.redirect);
-  const tags = normalizeInterfaceTags(r.tags);
-  return {
-    ...(nativeInheritance === undefined ? {} : { nativeInheritance }),
-    ...(redirect === undefined ? {} : { redirect }),
-    id: r.id || id(),
-    name: String(r.name || "未命名接口"),
-    sourceOperationId: String(r.sourceOperationId || ""),
-    ...(r.postmanCollectionId === undefined
-      ? {}
-      : {
-          postmanCollectionId: collectionIdentifier(r.postmanCollectionId),
-        }),
-    serviceId: String(r.serviceId || ""),
-    serviceSnapshot: r.serviceSnapshot === true,
-    parametersSnapshot: r.parametersSnapshot === true,
-    authSnapshot: r.authSnapshot === true,
-    sharedScriptsSnapshot: r.sharedScriptsSnapshot === true,
-    inheritSharedScripts: r.inheritSharedScripts !== false,
-    sharedBeforeScripts: structuredClone(r.sharedBeforeScripts || []),
-    sharedAfterScripts: structuredClone(r.sharedAfterScripts || []),
-    inheritAuth: r.inheritAuth !== false,
-    inheritGlobalParameters: r.inheritGlobalParameters !== false,
-    httpVersion: r.httpVersion === "2" ? "2" : "1.1",
-    folder: r.folder || "",
-    description: r.description || "",
-    importNotes: Array.isArray(r.importNotes)
-      ? r.importNotes.slice(0, 20).map((note) => String(note).slice(0, 2000))
-      : [],
-    statusId: String(r.statusId || ""),
-    ...(tags === undefined ? {} : { tags }),
-    attributes: r.attributes || {},
-    method,
-    url,
-    query: r.query || [],
-    queryAddEqual: r.queryAddEqual !== false,
-    headers: r.headers || [],
-    path: r.path || [],
-    cookies: r.cookies || [],
-    cookieEncoding: normalizeCookieEncoding(r.cookieEncoding),
-    auth:
-      postmanOAuth2Definition(r.auth) !== undefined
-        ? { type: "oauth2", postmanOAuth2: postmanOAuth2Definition(r.auth) }
-        : { ...(r.auth || {}), type: r.auth?.type ?? "none" },
-    bodyType: r.bodyType || "none",
-    ...(editorVersion === undefined
-      ? {}
-      : { graphqlEditorVersion: editorVersion }),
-    ...(namedQueries === undefined
-      ? {}
-      : { graphqlNamedQueries: namedQueries }),
-    ...(cache ? { graphqlSchemaCache: structuredClone(cache.value) } : {}),
-    ...(rawPolicy ? { postmanRawBody: rawPolicy } : {}),
-    body:
-      typeof r.body === "string"
-        ? r.body
-        : r.body == null
-          ? ""
-          : JSON.stringify(r.body),
-    bodyDynamic: r.bodyDynamic || {},
-    ...(Object.hasOwn(r, "graphqlVariableTemplate")
-      ? { graphqlVariableTemplate: structuredClone(r.graphqlVariableTemplate) }
-      : {}),
-    form: r.form || [],
-    assertions: r.assertions || [],
-    extract: r.extract || [],
-    before: r.before || [],
-    scriptDialect: normalizeScriptDialect(r.scriptDialect),
-    ...(urlMode === "sdk"
-      ? {
-          scriptURLMode: "sdk",
-          ...(r.scriptURLRuntime !== undefined
-            ? { scriptURLRuntime: validateQueryRuntime(r.scriptURLRuntime) }
-            : {}),
-        }
-      : {}),
-    ...(r.importedNativeTaskSource === undefined
-      ? {}
-      : {
-          importedNativeTaskSource: normalizeImportedNativeTaskSource(
-            r.importedNativeTaskSource,
-          ),
-        }),
-    ...(r.importedScriptTasks === undefined
-      ? {}
-      : {
-          importedScriptTasks: normalizeImportedScriptTasks(
-            r.importedScriptTasks,
-          ),
-        }),
-    ...(r.nativeTasks === undefined
-      ? {}
-      : { nativeTasks: normalizeNativeTaskRequest(r) }),
-    beforeScript: r.beforeScript || "",
-    afterScript: r.afterScript || "",
-    after: r.after || [],
-    examples: r.examples || [],
-    ...(r.nativeMockRoute === undefined
-      ? {}
-      : { nativeMockRoute: normalizeNativeMockRoute(r.nativeMockRoute) }),
-    ...(r.nativeMock === undefined
-      ? {}
-      : { nativeMock: normalizeNativeMock(r.nativeMock) }),
-    mockRules: r.mockRules || [],
-    schema: r.schema ?? {},
-    responses: r.responses || [],
-    openapiOperation: r.openapiOperation || {},
-    ...(r.openapiExampleBindingsVersion === 1
-      ? {
-          openapiExampleBindingsVersion: 1,
-          openapiExampleSources: structuredClone(r.openapiExampleSources || []),
-        }
-      : {}),
-    proxy: r.proxy || "",
-    tls: r.tls || {},
-    timeout: Math.min(60000, Math.max(100, Number(r.timeout) || 15000)),
-    ...("deletedAt" in r ? { deletedAt: r.deletedAt } : {}),
-  };
+  return true;
 }
-export function evaluateAssertions(response, assertions = []) {
+
+function testBoundedRegex(source, flags, text) {
+  if (isLinearSafeRegex(source)) {
+    const cacheKey = flags + "\0" + source;
+    let re = safeRegexCache.get(cacheKey);
+    if (!re) {
+      re = new RegExp(source, flags);
+      if (safeRegexCache.size >= MAX_SAFE_REGEX_CACHE) {
+        safeRegexCache.delete(safeRegexCache.keys().next().value);
+      }
+      safeRegexCache.set(cacheKey, re);
+    } else if (re.global || re.sticky) {
+      re.lastIndex = 0;
+    }
+    return re.test(text);
+  }
+  return runInNewContext(
+    "new RegExp(source,flags).test(text)",
+    { text, source, flags },
+    { timeout: 50 },
+  );
+}
+
+export function evaluateAssertions(
+  response,
+  assertions = [],
+  resolved = new Map(),
+) {
   let data;
   try {
     data = JSON.parse(response.body);
   } catch {}
   return assertions.map((a) => {
-    let actual =
-      a.target === "status"
+    let actual = resolved.has(a)
+      ? resolved.get(a)
+      : a.target === "status"
         ? response.status
         : a.target === "duration"
           ? response.duration
@@ -642,9 +737,46 @@ export function evaluateAssertions(response, assertions = []) {
       case "neq":
         passed = JSON.stringify(actual) !== JSON.stringify(a.value);
         break;
+      case "lte":
+        passed = Number(actual) <= Number(a.value);
+        break;
+      case "gte":
+        passed = Number(actual) >= Number(a.value);
+        break;
+      case "notContains":
+        passed = !String(actual ?? "").includes(String(a.value));
+        break;
       case "contains":
         passed = String(actual ?? "").includes(String(a.value));
         break;
+      case "empty":
+        passed = actual === "";
+        break;
+      case "notEmpty":
+        passed = actual != null && String(actual).length > 0;
+        break;
+      case "missing":
+        passed = actual == null;
+        break;
+      case "in":
+      case "notIn": {
+        const members = Array.isArray(a.value)
+          ? a.value.map(String)
+          : String(a.value).split(",");
+        passed = members.includes(String(actual)) === (a.op === "in");
+        break;
+      }
+      case "regex": {
+        const pattern = String(a.value),
+          text = String(actual);
+        if (pattern.length > 2000 || text.length > 262144)
+          throw Error("正则断言超出长度限制");
+        const end = pattern.startsWith("/") ? pattern.lastIndexOf("/") : -1;
+        const source = end > 0 ? pattern.slice(1, end) : pattern;
+        const flags = end > 0 ? pattern.slice(end + 1) : "";
+        passed = testBoundedRegex(source, flags, text);
+        break;
+      }
       case "exists":
         passed = actual !== undefined && actual !== null;
         break;
@@ -660,171 +792,7 @@ export function evaluateAssertions(response, assertions = []) {
     return { ...a, actual, passed };
   });
 }
-export function snapshotPlan(
-  plan,
-  { allowRuntimeRows = false, preWaitAdmission } = {},
-) {
-  const failurePolicy = readPlanFailurePolicy(plan);
-  const admittedSteps = readPlanStepsForHTTPPreWait(plan);
-  validatePlanStepTypes(admittedSteps);
-  assertHTTPPreWaitAdmission(admittedSteps, preWaitAdmission);
-  for (const step of planLeaves(plan.steps || [])) liveRequestId(step);
-  validatePostmanOAuth2Project({ plans: [plan] });
-  const repeated = validateRepeatGraph(plan.steps, { allowRuntimeRows });
-  // All leaves are cloned, including disabled ones: admit the static model first.
-  for (const step of planLeaves(plan.steps || [])) {
-    const auth = step.request?.auth;
-    if (
-      auth &&
-      typeof auth === "object" &&
-      ("parameterPolicy" in auth ||
-        "nativeOAuth2" in auth ||
-        "postmanOAuth2" in auth)
-    )
-      validateAuth(auth);
-  }
 
-  const stepIds = repeated
-    ? undefined
-    : allocateLinearPlanStepIds(plan.steps, id);
-  const steps = stepIds
-    ? plan.steps.map((step, index) => ({ ...step, id: stepIds[index] }))
-    : plan.steps;
-  for (const step of planLeaves(plan.steps || []))
-    if (step.request?.nativeInheritance !== undefined)
-      throw Error("冻结计划须先解析原生继承图，不能保留live绑定");
-  const nativeMCPBudget = { bytes: 0 };
-  const importedNativeFlowSource = readImportedNativeFlowSource(plan);
-  if (
-    plan.statusPolicy !== undefined &&
-    !["assertions", "strict200"].includes(plan.statusPolicy)
-  )
-    throw Error("未知执行状态规则");
-  if (!Array.isArray(plan.steps) || plan.steps.length > 200)
-    throw Error("执行计划必须包含至多 200 步");
-  validatePlanProtocolScripts(plan.steps);
-  validatePlanGrpcScripts(plan.steps);
-  const snapshot = {
-    ...(importedNativeFlowSource === undefined
-      ? {}
-      : { importedNativeFlowSource }),
-    id: plan.id || id(),
-    name: plan.name || "新执行计划",
-    description: String(plan.description || ""),
-    statusPolicy: plan.statusPolicy || "assertions",
-    ...(failurePolicy ? { failurePolicy } : {}),
-    functions: structuredClone(plan.functions || []),
-    updatedAt: plan.updatedAt || new Date().toISOString(),
-    source: plan.source === "ai" ? "ai" : "manual",
-    provenance: plan.provenance || { fields: {}, steps: {} },
-    environmentId: plan.environmentId || "",
-    createdAt: plan.createdAt || new Date().toISOString(),
-    steps: mapPlanLeaves(steps, (s) =>
-      s.type === "grpc"
-        ? {
-            ...snapshotGrpcStep(s),
-            id: s.id || id(),
-            name: s.name || s.grpc?.definition?.name || "gRPC",
-            enabled: s.enabled !== false,
-          }
-        : s.type === "socketio"
-          ? {
-              ...snapshotSocketIOStep(s),
-              id: s.id || id(),
-              name: s.name || s.socketio?.definition?.name || "Socket.IO",
-              enabled: s.enabled !== false,
-            }
-          : s.type === "protocol"
-            ? {
-                ...snapshotWireStep(s),
-                id: s.id || id(),
-                name: s.name || s.protocol?.definition?.name || "协议",
-                enabled: s.enabled !== false,
-              }
-            : {
-                id: s.id || id(),
-                name: s.name || s.request?.name || "步骤",
-                enabled: s.enabled !== false,
-                ...(liveRequestId(s) === undefined
-                  ? {}
-                  : { liveRequestId: liveRequestId(s) }),
-                request: {
-                  ...normalizeRequest(
-                    cloneRequestWithTaskSource(activeGraphQLRequest(s.request)),
-                  ),
-                  serviceSnapshot: true,
-                  parametersSnapshot: true,
-                  authSnapshot: true,
-                  sharedScriptsSnapshot: true,
-                },
-                ...(s.nativeMCP === undefined
-                  ? {}
-                  : {
-                      nativeMCP: normalizeNativeMCPState(
-                        s.nativeMCP,
-                        s.request,
-                        normalizeRequest,
-                        nativeMCPBudget,
-                      ),
-                    }),
-                expectedStatus: s.expectedStatus,
-              },
-    ),
-  };
-  if (repeated) {
-    const normalizeGroups = (nodes) =>
-      nodes.map((step) =>
-        ["repeat", "if"].includes(step.type)
-          ? {
-              type: step.type,
-              id: step.id || id(),
-              name: step.name ?? (step.type === "if" ? "条件组" : "循环组"),
-              enabled: step.enabled !== false,
-              ...(step.type === "repeat"
-                ? {
-                    ...(Object.hasOwn(step, "rowsFrom")
-                      ? {
-                          rowsFrom: structuredClone(step.rowsFrom),
-                          maxRows: step.maxRows,
-                          ...(step.maxRowBytes === undefined
-                            ? {}
-                            : { maxRowBytes: step.maxRowBytes }),
-                        }
-                      : { count: step.count }),
-                    ...(step.untilCondition === undefined
-                      ? {}
-                      : {
-                          untilCondition: structuredClone(step.untilCondition),
-                        }),
-                    ...(step.intervalMs === undefined
-                      ? {}
-                      : { intervalMs: step.intervalMs }),
-                    ...(step.rows === undefined
-                      ? {}
-                      : { rows: structuredClone(step.rows) }),
-                  }
-                : { condition: structuredClone(step.condition) }),
-              steps: normalizeGroups(step.steps),
-            }
-          : step,
-      );
-    snapshot.steps = normalizeGroups(snapshot.steps);
-    validateRepeatGraph(snapshot.steps, { requireIds: true, allowRuntimeRows });
-    if (Buffer.byteLength(JSON.stringify(snapshot)) > 4 * 1024 * 1024)
-      throw Error("循环计划冻结定义最多4MiB");
-  }
-  let sourceBytes =
-    importedNativeFlowSource === undefined
-      ? 0
-      : Buffer.byteLength(JSON.stringify(importedNativeFlowSource));
-  for (const step of planLeaves(snapshot.steps)) {
-    const source = step.request?.importedNativeTaskSource;
-    if (source !== undefined)
-      sourceBytes += Buffer.byteLength(JSON.stringify(source));
-    if (sourceBytes > 4 * 1024 * 1024) throw Error("计划任务来源合计最多4MiB");
-  }
-  return snapshot;
-}
 export async function runPlan(
   plan,
   variables,
@@ -1452,13 +1420,21 @@ export async function runPlan(
         }
       } else {
         validateApipostTemplateRequest(step.request);
-        const beforeControls = hasEnabledHTTPPreWait(step.request)
-          ? {
-              signal,
-              deadline:
-                performance.now() + normalizeRequest(step.request).timeout,
-            }
-          : undefined;
+        validateProjectWaits(step.request.before);
+        validateProjectWaits(step.request.after);
+        const isBeforeWait = (operation) =>
+          operation.type === "wait" || operation.type === projectWaitType;
+        const beforeControls =
+          hasEnabledHTTPPreWait(step.request) ||
+          step.request.before?.some(
+            (operation) => isBeforeWait(operation) && operation.enabled,
+          )
+            ? {
+                signal,
+                deadline:
+                  performance.now() + normalizeRequest(step.request).timeout,
+              }
+            : undefined;
         const beforeSignal = beforeControls
           ? AbortSignal.any([
               ...(signal ? [signal] : []),
@@ -1485,64 +1461,127 @@ export async function runPlan(
             throw Error("每阶段数据库操作最多5项、累计10秒");
           if (!databaseQuery) throw Error("此执行入口未授权数据库前后置操作");
           validateDatabaseOperationBinding(operation);
+          const parameters = interpolate(operation.parameters || [], vars);
+          let sql = operation.sql;
+          // Dynamic values are driver parameters, never interpolated SQL text.
+          if (operation.bindings && sql.includes("[[动态值")) {
+            if (parameters.length) throw Error("动态值不能与手动绑定参数混用");
+            const tokens = [...sql.matchAll(/\[\[动态值(\d+)\]\]/gu)];
+            if (tokens.length > 100) throw Error("动态值最多100项");
+            const deadline = Math.min(
+              budget.deadline,
+              performance.now() + 5000,
+            );
+            for (const [, id] of tokens) {
+              const spec = operation.bindings[id];
+              if (!spec) throw Error("动态值配置已丢失");
+              parameters.push(
+                await resolveDynamicValue(
+                  spec,
+                  vars,
+                  snapshot.functions || [],
+                  deadline,
+                  { signal: operationSignal },
+                ),
+              );
+            }
+            let position = 0;
+            sql = sql.replace(/\[\[动态值\d+\]\]/gu, () =>
+              operation.engine === "postgres" ? "$" + ++position : "?",
+            );
+          }
           const result = await databaseQuery(
-            {
-              connectionId: operation.connectionId,
-              sql: operation.sql,
-              parameters: interpolate(operation.parameters || [], vars),
-            },
+            { connectionId: operation.connectionId, sql, parameters },
             operationSignal,
           );
           if (operationSignal?.aborted) throw Error("数据库操作已取消");
           if (performance.now() > budget.deadline)
             throw Error("数据库阶段超过10秒，结果未应用");
-          const value = jsonPath(result, operation.path || "$");
-          if (value === undefined) throw Error("数据库结果提取路径不存在");
-          vars[operation.name] = structuredClone(value);
+          const values = (operation.outputs ?? [operation]).map((output) => {
+            const value = jsonPath(result, output.path || "$");
+            if (value === undefined) throw Error("数据库结果提取路径不存在");
+            return { ...output, value: structuredClone(value) };
+          });
+          if (operation.printResult === true)
+            record.logs.push({
+              phase: budget === beforeDatabaseBudget ? "before" : "after",
+              message: JSON.stringify(result).slice(0, 65536),
+            });
+          if (!operation.outputs) vars[operation.name] = values[0].value;
+          else {
+            for (const { name, scope, value } of values) {
+              const layer =
+                scope === "environment"
+                  ? scopes.environment
+                  : scope === "global"
+                    ? scopes.globals
+                    : scopes.runtime;
+              layer[name] = value;
+              if (layer === scopes.runtime)
+                scopes.hidden = scopes.hidden.filter((v) => v !== name);
+            }
+            replaceVariables(vars, effectiveScopes(scopes));
+          }
         };
-        const beforeOperations = { ...vars };
+        const beforeRows = step.request.before || [];
+        const beforeOrder = operationLayout(step.request, "before");
+        const scriptPosition = beforeOrder.findIndex(
+          (entry) => entry.group === "script",
+        );
+        const split = scriptPosition < 0 ? beforeRows.length : scriptPosition;
         const beforeDatabaseBudget = {
           count: 0,
           deadline: performance.now() + 10000,
         };
-        for (const operation of step.request.before || []) {
-          checkBefore();
-          if (operation.type === "wait") {
-            if (!operation.enabled) continue;
-            if (operation.milliseconds > 0) {
-              const waitingSince = performance.now();
-              await delayForControl(operation.milliseconds, beforeControls);
-              // A deliberate delay is not time consumed by database work.
-              beforeDatabaseBudget.deadline += performance.now() - waitingSince;
+        const runBeforeRows = async (operations) => {
+          let beforeOperations = { ...vars };
+          for (const operation of operations) {
+            checkBefore();
+            if (isBeforeWait(operation)) {
+              if (!operation.enabled) continue;
+              if (operation.milliseconds > 0) {
+                const waitingSince = performance.now();
+                await delayForControl(operation.milliseconds, beforeControls);
+                // A deliberate delay is not time consumed by database work.
+                beforeDatabaseBudget.deadline +=
+                  performance.now() - waitingSince;
+              }
+              record.logs.push({
+                phase: "before",
+                type: "wait",
+                milliseconds: operation.milliseconds,
+              });
+              continue;
             }
+            const scoped =
+              operation.type === "database" &&
+              operation.outputs &&
+              operation.enabled !== false;
+            if (scoped) applyLegacyVariables(scopes, beforeOperations, vars);
+            await executeOperation(
+              operation,
+              beforeDatabaseBudget,
+              beforeSignal,
+            );
+            if (scoped) beforeOperations = { ...vars };
             record.logs.push({
               phase: "before",
-              type: "wait",
-              milliseconds: operation.milliseconds,
+              type: operation.type,
+              name: operation.name,
             });
-            continue;
           }
-          await executeOperation(operation, beforeDatabaseBudget, beforeSignal);
-          record.logs.push({
-            phase: "before",
-            type: operation.type,
-            name: operation.name,
-          });
-        }
-        checkBefore();
-        applyLegacyVariables(scopes, beforeOperations, vars);
+          checkBefore();
+          applyLegacyVariables(scopes, beforeOperations, vars);
+        };
+        await runBeforeRows(beforeRows.slice(0, split));
         const localVariables = {};
         postmanOAuth2Definition(step.request.auth);
         let configuredRequest = structuredClone(step.request),
           finalizedBody;
         // Wait is a host operation, not data or authority for a sandbox script.
-        if (
-          configuredRequest.before?.some(
-            (operation) => operation.type === "wait",
-          )
-        )
+        if (configuredRequest.before?.some(isBeforeWait))
           configuredRequest.before = configuredRequest.before.filter(
-            (operation) => operation.type !== "wait",
+            (operation) => !isBeforeWait(operation),
           );
         const beforeStages = scriptStages(configuredRequest, "before");
         if (
@@ -1647,6 +1686,8 @@ export async function runPlan(
           finalizedBody = scripted.finalBody;
         }
         checkBefore();
+        if (split < beforeRows.length)
+          await runBeforeRows(beforeRows.slice(split));
         await commitScopes(beforeSignal);
         checkBefore();
         record.request = await resolveDynamicRequest(
@@ -1686,114 +1727,238 @@ export async function runPlan(
             phase: "cookies",
             message: record.response.cookieError,
           });
-        record.assertions.push(
-          ...evaluateAssertions(record.response, record.request.assertions).map(
-            (assertion) => ({ ...assertion, phase: "response" }),
-          ),
-        );
-        // Resolve and validate the entire list before publishing any values.
-        // HTTP status/assertion failures still permit extraction, and successful
-        // lists remain visible to the existing post operations and script phase.
-        const resolvedExtractions = [];
-        for (const extraction of record.request.extract) {
-          const value = await extractResponse(record.response, extraction);
-          const destination = extraction.scope || "runtime";
-          if (
-            !["local", "environment", "global", "runtime"].includes(destination)
-          )
-            throw Error("未知提取变量作用域");
-          resolvedExtractions.push({
-            name: extraction.name,
-            destination,
-            value,
-          });
-        }
-        for (const { name, destination, value } of resolvedExtractions) {
-          if (destination === "local") localVariables[name] = value;
-          else if (destination === "environment")
-            scopes.environment[name] = value;
-          else if (destination === "global") scopes.globals[name] = value;
-          else {
-            scopes.runtime[name] = value;
-            scopes.hidden = scopes.hidden.filter((hidden) => hidden !== name);
+        const runExtractions = async (extractions) => {
+          // Publish consecutive extractions together only after all paths resolve.
+          const resolvedExtractions = [];
+          for (const extraction of extractions.flatMap((rule) => {
+            if (rule.additional === undefined) return [rule];
+            if (!Array.isArray(rule.additional) || rule.additional.length > 100)
+              throw Error("提取变量数量无效");
+            return [
+              rule,
+              ...rule.additional.map(({ name, path, scope }) => ({
+                ...rule,
+                name,
+                path,
+                scope,
+              })),
+            ];
+          })) {
+            let value;
+            if (extraction.source === "requestHeader") {
+              const headers = record.request.headers || [];
+              const key = String(extraction.path).toLowerCase();
+              const header = Array.isArray(headers)
+                ? headers.find(
+                    (v) => v.enabled !== false && v.key?.toLowerCase() === key,
+                  )?.value
+                : Object.entries(headers).find(
+                    ([k]) => k.toLowerCase() === key,
+                  )?.[1];
+              if (header === undefined) throw Error("找不到请求头");
+              value = extractResponseValue(
+                { body: header },
+                { ...extraction, source: "text" },
+              );
+            } else if (extraction.source === "requestBody") {
+              const body = record.request.body;
+              value = extractResponseValue(
+                {
+                  body: typeof body === "string" ? body : JSON.stringify(body),
+                },
+                { ...extraction, source: extraction.path ? "json" : "text" },
+              );
+            } else
+              value = await extractResponse(
+                record.scriptResponse || record.response,
+                extraction,
+              );
+            const destination = extraction.scope || "runtime";
+            if (
+              !["local", "environment", "global", "runtime"].includes(
+                destination,
+              )
+            )
+              throw Error("未知提取变量作用域");
+            resolvedExtractions.push({
+              name: extraction.name,
+              destination,
+              value,
+            });
           }
-          record.extracted[name] = value;
-        }
-        replaceVariables(vars, effectiveScopes(scopes));
-        const beforeAfterOperations = { ...vars };
+          for (const { name, destination, value } of resolvedExtractions) {
+            if (destination === "local") localVariables[name] = value;
+            else if (destination === "environment")
+              scopes.environment[name] = value;
+            else if (destination === "global") scopes.globals[name] = value;
+            else {
+              scopes.runtime[name] = value;
+              scopes.hidden = scopes.hidden.filter((hidden) => hidden !== name);
+            }
+            record.extracted[name] = value;
+          }
+          replaceVariables(vars, effectiveScopes(scopes));
+        };
         const afterDatabaseBudget = {
           count: 0,
           deadline: performance.now() + 10000,
         };
-        for (const operation of record.request.after || []) {
-          await executeOperation(operation, afterDatabaseBudget);
-          record.logs.push({
-            phase: "after",
-            type: operation.type,
-            name: operation.name,
-          });
-        }
-        applyLegacyVariables(scopes, beforeAfterOperations, vars);
-        const afterStages = scriptStages(record.request, "after");
-        if (afterStages.length || record.request.nativeTasks?.after.length) {
-          scriptPhase = "after";
-          const scripted = await (
-            record.request.nativeTasks
-              ? runNativeTaskPhase
-              : record.request.sharedAfterScripts?.length
-                ? runScriptSequence
-                : runScript
-          )(
-            record.request.nativeTasks
-              ? record.request.nativeTasks.after
-              : record.request.sharedAfterScripts?.length
-                ? afterStages
-                : record.request.afterScript,
-            {
-              allowNetwork: true,
-              executionContext: stepExecutionContext,
-              variables: vars,
-              scopes,
-              localVariables,
-              functions: snapshot.functions || [],
-              request: record.request,
-              response: record.response,
-            },
-            {
-              signal,
-              cookieSession,
-              databaseQuery,
-              nativeWrite,
-              nativePhase: "after",
-            },
-          );
-          if (scripted.databaseQueries?.length)
-            (record.databaseQueries ||= []).push(
-              ...scripted.databaseQueries.map((item) => ({
+        const approvedAfter = (step.request.after || []).some(
+          (operation) => operation.type === projectWaitType,
+        )
+          ? step.request.after
+          : record.request.after;
+        const runAfterRows = async (operations) => {
+          let beforeAfterOperations = { ...vars };
+          for (const operation of operations) {
+            if (operation.type === projectWaitType) {
+              if (approvedAfter === step.request.after && operation.enabled) {
+                const waitingSince = performance.now();
+                await delayForControl(operation.milliseconds, { signal });
+                afterDatabaseBudget.deadline +=
+                  performance.now() - waitingSince;
+                record.logs.push({
+                  phase: "after",
+                  type: "wait",
+                  milliseconds: operation.milliseconds,
+                });
+              }
+              continue;
+            }
+            const scoped =
+              operation.type === "database" &&
+              operation.outputs &&
+              operation.enabled !== false;
+            if (scoped)
+              applyLegacyVariables(scopes, beforeAfterOperations, vars);
+            await executeOperation(operation, afterDatabaseBudget);
+            if (scoped) beforeAfterOperations = { ...vars };
+            record.logs.push({
+              phase: "after",
+              type: operation.type,
+              name: operation.name,
+            });
+          }
+          applyLegacyVariables(scopes, beforeAfterOperations, vars);
+        };
+        const runAfterScript = async () => {
+          const afterStages = scriptStages(post, "after");
+          if (afterStages.length || record.request.nativeTasks?.after.length) {
+            scriptPhase = "after";
+            const scripted = await (
+              record.request.nativeTasks
+                ? runNativeTaskPhase
+                : record.request.sharedAfterScripts?.length
+                  ? runScriptSequence
+                  : runScript
+            )(
+              record.request.nativeTasks
+                ? record.request.nativeTasks.after
+                : record.request.sharedAfterScripts?.length
+                  ? afterStages
+                  : record.request.afterScript,
+              {
+                allowNetwork: true,
+                executionContext: stepExecutionContext,
+                variables: vars,
+                scopes,
+                localVariables,
+                functions: snapshot.functions || [],
+                request: record.request,
+                response: record.response,
+              },
+              {
+                signal,
+                cookieSession,
+                databaseQuery,
+                nativeWrite,
+                nativePhase: "after",
+              },
+            );
+            if (scripted.databaseQueries?.length)
+              (record.databaseQueries ||= []).push(
+                ...scripted.databaseQueries.map((item) => ({
+                  ...item,
+                  phase: "after",
+                })),
+              );
+            record.subrequests.push(
+              ...scripted.networkRequests.map((item) => ({
                 ...item,
                 phase: "after",
               })),
             );
-          record.subrequests.push(
-            ...scripted.networkRequests.map((item) => ({
-              ...item,
-              phase: "after",
-            })),
-          );
-          record.visualization = scripted.visualization;
-          if (scripted.responseOverride)
-            record.scriptResponse = scripted.responseOverride;
-          validateCollectionScope(scripted.scopes, collectionId);
-          if (scripted.request?.postmanCollectionId !== collectionId)
-            throw Error("脚本不能更改宿主固定的 Postman collection 身份");
-          scopes = createScopes(scripted.variables, scripted.scopes);
-          replaceVariables(vars, effectiveScopes(scopes));
-          record.logs.push(
-            ...scripted.logs.map((message) => ({ phase: "after", message })),
-          );
-          record.assertions.push(
-            ...scripted.tests.map((test) => ({ ...test, phase: "after" })),
-          );
+            record.visualization = scripted.visualization;
+            if (scripted.responseOverride)
+              record.scriptResponse = scripted.responseOverride;
+            validateCollectionScope(scripted.scopes, collectionId);
+            if (scripted.request?.postmanCollectionId !== collectionId)
+              throw Error("脚本不能更改宿主固定的 Postman collection 身份");
+            scopes = createScopes(scripted.variables, scripted.scopes);
+            replaceVariables(vars, effectiveScopes(scopes));
+            record.logs.push(
+              ...scripted.logs.map((message) => ({ phase: "after", message })),
+            );
+            record.assertions.push(
+              ...scripted.tests.map((test) => ({ ...test, phase: "after" })),
+            );
+          }
+        };
+        const post = {
+          ...record.request,
+          after: approvedAfter,
+          operationLayout: step.request.operationLayout,
+        };
+        const sequence = operationLayout(post, "after");
+        if (!sequence.some((item) => item.group === "script"))
+          sequence.push({ group: "script" });
+        for (let start = 0; start < sequence.length; ) {
+          const group = sequence[start].group;
+          let end = start + 1;
+          while (sequence[end]?.group === group) end++;
+          const rows = sequence
+            .slice(start, end)
+            .filter((item) => !item.disabled || group === "after")
+            .map((item) => post[group]?.[item.index]);
+          if (group === "script") await runAfterScript();
+          else if (group === "after") await runAfterRows(rows);
+          else if (group === "extract") await runExtractions(rows);
+          else {
+            const response = record.scriptResponse || record.response;
+            const resolved = new Map();
+            for (const rule of rows) {
+              const [kind, ...parts] = String(rule.target).split(":");
+              const path = parts.join(":");
+              if (kind === "environment" || kind === "global") {
+                const map =
+                  kind === "environment" ? scopes.environment : scopes.globals;
+                resolved.set(
+                  rule,
+                  Object.hasOwn(map, path) ? map[path] : undefined,
+                );
+              }
+              if (kind === "variable")
+                resolved.set(
+                  rule,
+                  localVariables[path] ?? scopes.runtime[path],
+                );
+              if (kind === "cookie" || kind === "xml")
+                resolved.set(
+                  rule,
+                  await extractResponse(response, {
+                    source: kind,
+                    name: "actual",
+                    path,
+                  }),
+                );
+            }
+            record.assertions.push(
+              ...evaluateAssertions(response, rows, resolved).map(
+                (assertion) => ({ ...assertion, phase: "response" }),
+              ),
+            );
+          }
+          start = end;
         }
         if (!extractionPostPolicy && !extractionRequestPolicy)
           await commitScopes();
@@ -2018,7 +2183,7 @@ export function applyOperation(op, vars) {
       throw Error("仅支持声明式 set/uuid/timestamp/delete 前后置操作");
   }
 }
-export function importDocument(doc) {
+export function importDocument(doc, options = {}) {
   if (typeof doc === "string") {
     if (doc.trim().startsWith("curl ")) return [importCurl(doc)];
     doc = parseImportDocumentText(doc);
@@ -2027,17 +2192,30 @@ export function importDocument(doc) {
   if (isApipostDirectoryDocument(doc))
     throw Error("原版目录须使用完整项目导入以保留环境及资源");
   if (doc.openapi || doc.swagger) {
+    const serverOverride = options?.openAPIServerBinding;
     doc = resolveLocalReferences(retainNullableSources(doc));
     swagger2SecurityDefinitions(doc);
+    const swaggerPath = doc.swagger === "2.0" ? options.swaggerPath : undefined;
+    const swaggerPrefix = swaggerPath?.basePath
+      ? String(doc.basePath || "").replace(/\/$/, "")
+      : "";
+    if (
+      swaggerPrefix &&
+      (!swaggerPrefix.startsWith("/") ||
+        swaggerPrefix.startsWith("//") ||
+        /[\\?#]/.test(swaggerPrefix))
+    )
+      throw Error("Swagger basePath 必须是相对接口路径");
     const base = doc.host
       ? `${doc.schemes?.[0] || "https"}://${doc.host}${doc.basePath || ""}`
       : "{{baseUrl}}";
+    const defaultSwaggerHost = swaggerPath?.host
+      ? openAPIServerCandidates(doc, swaggerPath)[0]?.url
+      : undefined;
     return supportedOpenAPIPathItems(doc).flatMap(([path, item]) =>
       Object.entries(item)
         .filter(([m]) =>
-          ["get", "post", "put", "patch", "delete", "head", "options"].includes(
-            m,
-          ),
+          openAPIHTTPMethods.some((method) => method.toLowerCase() === m),
         )
         .map(([method, op]) => {
           const swagger = doc.swagger
@@ -2070,6 +2248,22 @@ export function importDocument(doc) {
           const selectedSecurity = Object.hasOwn(op, "security")
             ? op.security
             : doc.security;
+          const localServer = openAPIServerURL(op.servers, item.servers);
+          const endpoint = swaggerPrefix + path;
+          const boundServiceId =
+            localServer === undefined && serverOverride?.serviceId
+              ? serverOverride.serviceId
+              : "";
+          let requestBase = localServer ?? "";
+          if (localServer === undefined && !boundServiceId) {
+            requestBase = swaggerPath
+              ? ((swaggerPath.host
+                  ? (serverOverride?.inlineBase ?? defaultSwaggerHost)
+                  : undefined) ?? "{{baseUrl}}")
+              : (serverOverride?.inlineBase ??
+                openAPIServerURL(doc.servers) ??
+                base);
+          }
           return normalizeRequest({
             ...(Array.isArray(selectedSecurity) && selectedSecurity.length === 0
               ? { inheritAuth: false }
@@ -2077,9 +2271,8 @@ export function importDocument(doc) {
             name: op.summary || op.operationId || path,
             sourceOperationId: op.operationId || "",
             method,
-            url:
-              (openAPIServerURL(op.servers, item.servers, doc.servers) ??
-                base) + path,
+            url: requestBase + endpoint,
+            ...(boundServiceId ? { serviceId: boundServiceId } : {}),
             openapiOperation: structuredClone({
               ...(swagger ? swagger.operation : op),
               ...((op.security ?? doc.security)
@@ -2386,6 +2579,22 @@ export function importDocument(doc) {
     return imported.requests.map(normalizeRequest);
   }
   if (Array.isArray(doc.requests)) return doc.requests.map(normalizeRequest);
+  const extraDetected = detectExtraImportFormat(doc);
+  if (extraDetected) {
+    const imported = importExtraFormat(doc, {
+      format: options?.format,
+      normalizeRequest,
+    });
+    if (
+      imported.documents.length ||
+      imported.dictionary.length ||
+      imported.environments.length ||
+      imported.servers.length ||
+      Object.keys(imported.globalVariables).length
+    )
+      throw Error("该文件包含环境、模型或文档，请使用完整项目导入");
+    return imported.requests;
+  }
   throw Error("无法识别导入格式");
 }
 function curlEncodedLiteral(value) {
@@ -2613,6 +2822,11 @@ export function exportOpenAPI(project) {
   const paths = Object.create(null);
   const components = structuredClone(project.openapiComponents ?? {});
   for (const source of project.requests.filter((r) => !r.deletedAt)) {
+    const httpMethod = String(source.method || "GET").toUpperCase();
+    if (!openAPIHTTPMethods.includes(httpMethod))
+      throw Error(
+        `OpenAPI 无法表达 ${httpMethod} 请求，请使用项目备份或 cURL 导出`,
+      );
     rejectHTTPPreWait(source, "OpenAPI导出");
     rejectHTTPProtocolScripts(source);
     assertRedirectExportable(source);
@@ -2683,7 +2897,12 @@ export function exportOpenAPI(project) {
       throw Error(
         "OpenAPI不能无损表达Cookie编码策略，请使用项目备份或cURL导出",
       );
-    if (r.queryAddEqual === false)
+    if (
+      r.queryAddEqual === false ||
+      (r.query || []).some(
+        (row) => row.enabled !== false && row.queryAddEqual === false,
+      )
+    )
       throw Error(
         "OpenAPI不能无损表达空Query省略等号配置，请使用项目备份或cURL导出",
       );
@@ -2811,7 +3030,7 @@ export function exportOpenAPI(project) {
 }
 export function prepareLiteralHTTPExport(
   input,
-  { collectionResolved = false } = {},
+  { collectionResolved = false, codeMultipart = false } = {},
 ) {
   rejectHTTPPreWait(input, "cURL／代码导出");
   rejectHTTPProtocolScripts(input);
@@ -2823,7 +3042,8 @@ export function prepareLiteralHTTPExport(
   assertQueryArrayCurlDefinition(input);
   assertHeaderObjectCurlDefinition(input);
   assertCookieObjectCurlDefinition(input);
-  assertMultipartMediaExportable(input, "cURL");
+  const includeMultipart = codeMultipart && input.bodyType === "form-data";
+  if (!includeMultipart) assertMultipartMediaExportable(input, "cURL");
   if (
     Object.values(input.bodyDynamic || {}).some((spec) =>
       isApipostFunctionSource(spec?.source),
@@ -2873,7 +3093,7 @@ export function prepareLiteralHTTPExport(
     );
   if (
     ["binary", "msgpack"].includes(r.bodyType) ||
-    r.form.some((field) => field.type === "file") ||
+    (!includeMultipart && r.form.some((field) => field.type === "file")) ||
     Object.values(r.tls).some(Boolean)
   )
     throw Error(
@@ -2898,13 +3118,46 @@ export function prepareLiteralHTTPExport(
   if (r.bodyType === "json") headers["content-type"] ??= "application/json";
   if (r.bodyType === "urlencoded")
     headers["content-type"] ??= "application/x-www-form-urlencoded";
-  return { request: r, url, headers };
+  let multipart;
+  if (includeMultipart) {
+    if (
+      r.auth.type === "apiKey" &&
+      r.auth.in !== "query" &&
+      ["content-type", "content-length"].includes(
+        String(r.auth.key).toLowerCase(),
+      )
+    )
+      throw Error(
+        "multipart 的 Content-Type 和 Content-Length 不能用作 API-key 请求头",
+      );
+    if (
+      ["content-length", "transfer-encoding", "trailer"].some((name) =>
+        Object.hasOwn(headers, name),
+      )
+    )
+      throw Error(
+        "multipart 代码生成会自动计算传输边界和长度，请移除自定义传输头",
+      );
+    const boundary = "----localapi" + id();
+    const bytes = encodeMultipartBody(r.form, boundary);
+    if (bytes.length > 8 * 1024 * 1024)
+      throw Error("multipart 请求体超过 8 MiB");
+    headers["content-type"] = "multipart/form-data; boundary=" + boundary;
+    multipart = { bytes, base64: bytes.toString("base64") };
+  }
+  return { request: r, url, headers, multipart };
 }
 
 export function toCurl(input, options = {}) {
-  const { request: r, url, headers } = prepareLiteralHTTPExport(input, options);
+  const {
+    request: r,
+    url,
+    headers,
+    multipart,
+  } = prepareLiteralHTTPExport(input, options);
   const quote = (value) => "'" + String(value).replaceAll("'", "'\\''") + "'";
   const emptyMultipart =
+    !multipart &&
     r.bodyType === "form-data" &&
     !r.form.some((field) => field.enabled !== false);
   let multipartBody;
@@ -2963,6 +3216,11 @@ export function toCurl(input, options = {}) {
       args.push("-H", quote(value === "" ? key + ";" : key + ": " + value));
   if (r.proxy) args.push("--proxy", quote(r.proxy));
   args.push("--max-time", String(r.timeout / 1000));
+  if (multipart)
+    return shellMultipartInput(
+      multipart.base64,
+      args.join(" ") + " --data-binary '@-'",
+    );
   if (emptyMultipart) args.push("--data-binary", quote(multipartBody));
   else if (r.bodyType === "form-data")
     for (const field of r.form.filter((item) => item.enabled !== false))
@@ -2984,23 +3242,6 @@ export function toCurl(input, options = {}) {
 
 // History-backed definitions are inert persisted data. Current normalization may
 // add defaults, but cannot silently erase or change a previously persisted field.
-export function normalizeHistoricalRequest(request) {
-  const selected = projectHistoryProjection(request, {
-    maxBytes: Number.MAX_SAFE_INTEGER,
-  });
-  const normalized = normalizeRequest(selected);
-  for (const key of Object.keys(selected)) {
-    if (!Object.hasOwn(normalized, key))
-      throw Error("历史定义含当前不能无损恢复的字段：" + key);
-    if (
-      !sameHistoryJSON(selected[key], normalized[key], {
-        maxBytes: Number.MAX_SAFE_INTEGER,
-      })
-    )
-      throw Error("历史定义不能按当前规则无损恢复：" + key);
-  }
-  return normalized;
-}
 
 export function restoreProject(document) {
   if (typeof document === "string") document = JSON.parse(document);
@@ -3280,9 +3521,13 @@ export function importIntoProject(
     modelNameMode,
     inheritanceMode,
     postmanVariableMode: mode,
+    format,
+    openAPIServers,
+    swaggerPath,
   } = {},
 ) {
   validatePostmanOAuth2Project(project);
+  const serverOption = normalizeOpenAPIServerImportOptions(openAPIServers);
   const variableMode = postmanVariableMode(mode);
   const preserveInheritance =
     resolveInheritanceMode(inheritanceMode) === "preserve";
@@ -3306,7 +3551,8 @@ export function importIntoProject(
       sync ||
       mode !== undefined ||
       modelNameMode !== undefined ||
-      inheritanceMode !== undefined
+      inheritanceMode !== undefined ||
+      serverOption !== undefined
     )
       throw Error("Postman独立环境不支持同步或其他导入模式选项");
     const environment = importPostmanEnvironment(original, id);
@@ -3315,6 +3561,110 @@ export function importIntoProject(
     return [];
   }
   original = retainNullableSources(original);
+  const explicitExtraFormat =
+    typeof format === "string" && EXTRA_IMPORT_FORMATS.includes(format)
+      ? format
+      : undefined;
+  const fromDirectory = isApipostDirectoryDocument(original);
+  const detectedExtraFormat =
+    explicitExtraFormat ||
+    (!fromDirectory &&
+    !original?.openapi &&
+    !original?.swagger &&
+    !apipostDocument(original) &&
+    !(original?.info && Array.isArray(original?.item)) &&
+    !Array.isArray(original?.requests)
+      ? detectExtraImportFormat(original)
+      : null);
+  if (detectedExtraFormat) {
+    if (
+      preserveInheritance ||
+      modelNameMode !== undefined ||
+      mode !== undefined ||
+      serverOption !== undefined
+    )
+      throw Error("该外部格式不支持原生继承、模型命名或 OpenAPI 服务选项");
+    const extra = importExtraFormat(original, {
+      format: explicitExtraFormat,
+      normalizeRequest,
+    });
+    const mergedServers = structuredClone(project.servers || []);
+    for (const srv of extra.servers) {
+      const existing = mergedServers.find((item) => item.id === srv.id);
+      if (existing && !isDeepStrictEqual(existing, srv))
+        throw Error("导入服务标识冲突，请导入新项目: " + srv.name);
+      if (!existing) mergedServers.push(structuredClone(srv));
+    }
+    const mergedEnvironments = structuredClone(project.environments || []);
+    for (const env of extra.environments) {
+      const existing = mergedEnvironments.find((item) => item.id === env.id);
+      if (existing && !isDeepStrictEqual(existing, env))
+        throw Error("导入环境标识冲突，请导入新项目: " + env.name);
+      if (!existing) mergedEnvironments.push(structuredClone(env));
+    }
+    const mergedGlobals = { ...(project.globalVariables || {}) };
+    for (const [k, v] of Object.entries(extra.globalVariables)) {
+      if (
+        Object.hasOwn(mergedGlobals, k) &&
+        !isDeepStrictEqual(mergedGlobals[k], v)
+      )
+        throw Error("导入全局变量冲突: " + k);
+      mergedGlobals[k] = v;
+    }
+    const mergedDocs = mergeImportedDocuments(project, extra.documents, {
+      sync,
+    });
+    const mergedDictionary = structuredClone(project.dictionary || []);
+    const mergedComponents = structuredClone(project.openapiComponents || {});
+    if (extra.dictionary.length) {
+      mergedComponents.schemas ??= {};
+      for (const model of extra.dictionary) {
+        const existingModel = mergedDictionary.find((m) => m.id === model.id);
+        const existingSchema = mergedComponents.schemas[model.id];
+        if (
+          (existingModel &&
+            !isDeepStrictEqual(existingModel.schema, model.schema)) ||
+          (existingSchema !== undefined &&
+            !isDeepStrictEqual(existingSchema, model.schema))
+        )
+          throw Error("导入数据模型同名冲突，请导入新项目: " + model.name);
+        if (!existingModel) mergedDictionary.push(structuredClone(model));
+        mergedComponents.schemas[model.id] = structuredClone(model.schema);
+      }
+    }
+    const output = [];
+    for (const request of extra.requests) {
+      const index = sync
+        ? project.requests.findIndex(
+            (old) =>
+              !old.deletedAt &&
+              old.method === request.method &&
+              old.url === request.url,
+          )
+        : -1;
+      const value = {
+        ...request,
+        id: index >= 0 ? project.requests[index].id : id(),
+      };
+      if (index >= 0) project.requests[index] = value;
+      else project.requests.push(value);
+      output.push(value);
+    }
+    if (extra.folders.length)
+      project.folders = [
+        ...new Set([...(project.folders || []), ...extra.folders]),
+      ];
+    if (extra.servers.length) project.servers = mergedServers;
+    if (extra.environments.length) project.environments = mergedEnvironments;
+    if (Object.keys(extra.globalVariables).length)
+      project.globalVariables = mergedGlobals;
+    if (mergedDocs) project.documents = mergedDocs;
+    if (extra.dictionary.length) {
+      project.dictionary = mergedDictionary;
+      project.openapiComponents = mergedComponents;
+    }
+    return output;
+  }
   if (variableMode === "collection") {
     if (sync)
       throw Error("collection 模式不支持隐式同步，请作为独立collection导入");
@@ -3335,7 +3685,6 @@ export function importIntoProject(
     return next.requests;
   }
   if (preserveInheritance) validateResourceJSON(original);
-  const fromDirectory = isApipostDirectoryDocument(original);
   const directoryDocument = fromDirectory ? original : null;
   if (fromDirectory) original = assembleApipostDirectory(original);
   if (preserveInheritance) {
@@ -3430,12 +3779,107 @@ export function importIntoProject(
       };
     }
   }
+  let openAPIServerBinding;
+  let mergedOpenAPIServers;
+  let mergedOpenAPIEnvironments;
+  if (serverOption !== undefined) {
+    if (!original?.openapi && !original?.swagger)
+      throw Error("openAPIServers 选项仅支持 Swagger / OpenAPI 定义");
+    const candidates = openAPIServerCandidates(original, swaggerPath);
+    const selected = serverOption.selectedIndices.map((idx) => {
+      const candidate = candidates[idx];
+      if (!candidate) throw Error("所选 OpenAPI 服务序号超出范围");
+      return candidate;
+    });
+    const defaultCandidate = candidates[serverOption.defaultIndex];
+    if (serverOption.mode === "inline") {
+      openAPIServerBinding = { inlineBase: defaultCandidate.url };
+    } else {
+      if (selected.some((item) => !item.bindable))
+        throw Error(
+          "所选 OpenAPI 服务地址必须为有效的 HTTP/HTTPS URL，不能包含模板变量或内嵌凭据",
+        );
+      mergedOpenAPIServers = structuredClone(project.servers || []);
+      mergedOpenAPIEnvironments = structuredClone(project.environments || []);
+      if (serverOption.mode === "services") {
+        const createdServices = selected.map((candidate) => ({
+          id: openAPIServerStableId(
+            "srv",
+            `${candidate.url}\0${candidate.name}`,
+          ),
+          name: candidate.name,
+          url: candidate.url,
+          index: candidate.index,
+        }));
+        for (const srv of createdServices) {
+          const entry = { id: srv.id, name: srv.name };
+          const existing = mergedOpenAPIServers.find((s) => s.id === srv.id);
+          if (existing && !isDeepStrictEqual(existing, entry))
+            throw Error("OpenAPI 服务标识冲突，请导入新项目: " + srv.name);
+          if (!existing) mergedOpenAPIServers.push(entry);
+          for (const env of mergedOpenAPIEnvironments) {
+            const existingUrl = env.serverUrls?.[srv.id];
+            if (existingUrl && existingUrl !== srv.url)
+              throw Error(
+                "当前环境已为该 OpenAPI 服务配置不同地址: " + srv.name,
+              );
+            env.serverUrls = { ...(env.serverUrls || {}), [srv.id]: srv.url };
+          }
+        }
+        const defaultService = createdServices.find(
+          (item) => item.index === serverOption.defaultIndex,
+        );
+        openAPIServerBinding = { serviceId: defaultService.id };
+      } else {
+        const title =
+          typeof original.info?.title === "string" && original.info.title.trim()
+            ? original.info.title.trim()
+            : "";
+        const sharedName = (
+          serverOption.serviceName || (title ? `${title} 服务` : "OpenAPI 服务")
+        ).slice(0, 200);
+        const sharedId = openAPIServerStableId(
+          "srv",
+          `env-group\0${sharedName}\0${selected.map((c) => c.url).join("\0")}`,
+        );
+        const sharedEntry = { id: sharedId, name: sharedName };
+        const existingSrv = mergedOpenAPIServers.find((s) => s.id === sharedId);
+        if (existingSrv && !isDeepStrictEqual(existingSrv, sharedEntry))
+          throw Error("OpenAPI 共享服务标识冲突，请导入新项目: " + sharedName);
+        if (!existingSrv) mergedOpenAPIServers.push(sharedEntry);
+        const ordered = [
+          defaultCandidate,
+          ...selected.filter((c) => c.index !== defaultCandidate.index),
+        ];
+        for (const candidate of ordered) {
+          const envEntry = {
+            id: openAPIServerStableId(
+              "env",
+              `${candidate.url}\0${candidate.name}`,
+            ),
+            name: candidate.name,
+            variables: { baseUrl: candidate.url },
+            serverUrls: { [sharedId]: candidate.url },
+          };
+          const existingEnv = mergedOpenAPIEnvironments.find(
+            (e) => e.id === envEntry.id,
+          );
+          if (existingEnv && !isDeepStrictEqual(existingEnv, envEntry))
+            throw Error(
+              "OpenAPI 环境标识冲突，请导入新项目: " + candidate.name,
+            );
+          if (!existingEnv) mergedOpenAPIEnvironments.push(envEntry);
+        }
+        openAPIServerBinding = { serviceId: sharedId };
+      }
+    }
+  }
   const importedDocuments = mergeImportedDocuments(project, legacy?.documents, {
     sync,
   });
   const requests = legacy
     ? legacy.requests.map(normalizeRequest)
-    : importDocument(document);
+    : importDocument(document, { openAPIServerBinding, swaggerPath });
   if (fromDirectory)
     for (const request of requests)
       request.importNotes = [
@@ -3578,6 +4022,9 @@ export function importIntoProject(
       ...importedCaseFolders,
     ];
   if (importedComponents) project.openapiComponents = mergedComponents;
+  if (mergedOpenAPIServers) project.servers = mergedOpenAPIServers;
+  if (mergedOpenAPIEnvironments)
+    project.environments = mergedOpenAPIEnvironments;
   if (legacy)
     project.folders = [
       ...new Set([...(project.folders || []), ...legacy.folders]),

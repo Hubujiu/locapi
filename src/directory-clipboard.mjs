@@ -7,7 +7,7 @@ import {
   directoryClipboardFormat,
   directoryProtocolMaps,
   isApipostClipboardNode,
-} from "../public/directory-clipboard.js";
+} from "./shared/directory-clipboard.js";
 import {
   allocateFolderPath,
   folderDisplayName,
@@ -15,17 +15,17 @@ import {
   reservedFolderPaths,
   setFolderDisplayName,
   validateFolderDisplayName,
-} from "../public/folder-tree.js";
+} from "./shared/folder-tree.js";
 import {
   newGraphQLEditorRequest,
   prepareGraphQLEdit,
-} from "../public/graphql-editor.js";
-import { GRAPHQL_NAMED_QUERY_LIMIT } from "../public/graphql-named-queries.js";
-import { readCachedGraphQLSchema } from "../public/graphql-schema-directory.js";
+} from "./shared/graphql-editor.js";
+import { GRAPHQL_NAMED_QUERY_LIMIT } from "./shared/graphql-named-queries.js";
+import { readCachedGraphQLSchema } from "./shared/graphql-schema-directory.js";
 import {
   interfaceDefaultStatus,
   interfaceStatuses,
-} from "../public/resource-view.js";
+} from "./shared/resource-view.js";
 import {
   activeAPIFolders,
   validateResourceDocument,

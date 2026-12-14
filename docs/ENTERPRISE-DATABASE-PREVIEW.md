@@ -10,6 +10,11 @@
 
 Oracle 和达梦每个会话授权 1 至 16 个 `SCHEMA.TABLE`，15 分钟后自动撤销。只读 SELECT 需列出字段和限定表名。两者都支持显式比较、AND 及 ORDER BY。达梦支持字符、整数、精确十进制、二进制与 NULL，超出 1,000 行或 1 MiB 时整次读取失败。CLI 的标准输入授权及 MCP stdio 的授权文件使用相同连接字段。Oracle 使用 `serverDN`，达梦使用 `ca`，两者都使用 `relations` 字符串数组。
 
+<details>
+<summary>审计中待核实的原始说明</summary>
+
+以下是原版本的操作说明和历史记录。当前版本的核实结果见仓库审计清单。
+
 仓库提供[一次性实库验收工作流](../.github/workflows/enterprise-database-acceptance.yml)。维护者接受相应的开发测试条款后可手动运行，或在本仓库 PR 加上对应标签。SQL Server Developer 与 Oracle Database Free 使用 `run-enterprise-database-acceptance`，达梦开发版使用 `run-dameng-database-acceptance`。每种服务都按摘要校验厂商镜像、仅发布到回环地址，使用本次生成的凭据和测试表。结果按服务器版本和源码提交记录。
 
 在 DM8 的双向 TLS 配置中，手动连接和 MCP 授权分别接收 `clientCert` 与 `clientKey`。按叶证书、中间证书顺序填写客户端证书链，第一张须匹配未加密的 PEM 私钥。默认使用连接的 CA 校验客户端链。客户端使用独立签发机构时，在该链末尾附上其自签根证书，服务端仍使用原来的 CA 验证。原生助手校验证书有效期、用途和签发链，确认 TLS 握手实际选择了客户端身份后才发送数据库登录。授权列表仅返回连接元数据。[达梦通信加密说明](https://eco.dameng.com/document/dm/zh-cn/pm/communication-encryption.html)
@@ -24,4 +29,6 @@ WORKBENCH_DB_TERMS=accepted bash tests/enterprise-services/run.sh --local-dameng
 
 已有隔离实库时也可设置 `LOCALAPI_DAMENG_REAL=1`、`LOCALAPI_DAMENG_REAL_CONFIG` 和上表的主机开关，运行 `node --test tests/dameng-real-service.test.mjs`。临时配置指向只读账号。测试表 `WORKBENCH.READ_FIXTURE` 的 ID 为 1，AMOUNT 为上述 DECIMAL(30,3)，PAYLOAD 为上述二进制。SQL Server 与 Oracle 的独立入口分别为 `tests/sqlserver-real-service.test.mjs` 和 `tests/oracle-real-service.test.mjs`。
 
-使用同一配置运行 `node tests/dameng-real-ui.mjs` 可从浏览器数据库表单查行、授权和撤销。构建本平台的桌面程序后，追加 `--desktop` 可复验打包版。双向 TLS 实例设置 `LOCALAPI_DAMENG_REQUIRE_CLIENT_CERT=1`，并在配置中提供 `clientCert` 与 `clientKey`，即可同时核对缺少客户端证书时的拒绝回执。可用 `DM8_UI_EVIDENCE` 指定查询结果截图目录。[Windows 双侧实测](visual/APIPOST-DATABASE-ACCEPTANCE.md#windows-达梦-dm8-实测)
+对双向 TLS 实例运行上述 Node.js 测试时，设置 `LOCALAPI_DAMENG_REQUIRE_CLIENT_CERT=1`，并在配置中提供 `clientCert` 和 `clientKey`。测试会核对缺少客户端证书时的拒绝回执。Windows 界面与打包程序的历史实测见[Windows 双侧实测](visual/APIPOST-DATABASE-ACCEPTANCE.md#windows-达梦-dm8-实测)。
+
+</details>

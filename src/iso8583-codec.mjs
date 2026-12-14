@@ -1,20 +1,7 @@
-import {
-  Iso8583,
-  N,
-  ANS,
-  B,
-  LLVARn,
-  LLLVARn,
-  LLVARans,
-  LLLVARans,
-  LLVARb,
-  LLLVARb,
-  bitmap,
-  NumericEncoding,
-  VarLenHeaderEncoding,
-  VarPayloadEncoding,
-  VarLenCountMode,
-} from "@tikpay/iso8583-ts";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let isoMod;
+const loadIso = () => (isoMod ??= require("@tikpay/iso8583-ts"));
 const plain = (x) =>
   x &&
   typeof x === "object" &&
@@ -26,15 +13,32 @@ function keys(input, allowed) {
   if (!plain(input) || Object.keys(input).some((k) => !allowed.includes(k)))
     throw Error("ISO8583 配置字段无效");
 }
-const variable = {
-  llvarNumeric: LLVARn,
-  lllvarNumeric: LLLVARn,
-  llvarText: LLVARans,
-  lllvarText: LLLVARans,
-  llvarBinary: LLVARb,
-  lllvarBinary: LLLVARb,
-};
 function profileCodec(profile) {
+  const {
+    Iso8583,
+    N,
+    ANS,
+    B,
+    LLVARn,
+    LLLVARn,
+    LLVARans,
+    LLLVARans,
+    LLVARb,
+    LLLVARb,
+    bitmap,
+    NumericEncoding,
+    VarLenHeaderEncoding,
+    VarPayloadEncoding,
+    VarLenCountMode,
+  } = loadIso();
+  const variable = {
+    llvarNumeric: LLVARn,
+    lllvarNumeric: LLLVARn,
+    llvarText: LLVARans,
+    lllvarText: LLLVARans,
+    llvarBinary: LLVARb,
+    lllvarBinary: LLLVARb,
+  };
   keys(profile, ["fields", "mtiEncoding", "bitmapBytes", "lengthPrefix"]);
   if (!plain(profile.fields) || Object.keys(profile.fields).length > 127)
     throw Error("ISO8583 字段配置无效");

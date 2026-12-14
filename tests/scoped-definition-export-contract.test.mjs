@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createMCP } from "../src/mcp.mjs";
 import Ajv from "ajv";
 import { normalizeRequest } from "../src/core.mjs";
+import { saveModel } from "../src/shared/model-edit.js";
 import {
   previewDefinitionExport,
   exportDefinitionSelection,
@@ -46,6 +47,47 @@ const rpc = (name, args, id = 1) => ({
   id,
   method: "tools/call",
   params: { name: "localapi_" + name, arguments: args },
+});
+
+test("scoped Apipost export preserves a locally saved model without including unrelated definitions", () => {
+  const project = source();
+  const schema = {
+    type: "object",
+    properties: { message: { type: "string" } },
+  };
+  const model = saveModel(
+    project,
+    undefined,
+    { name: "AuditEnvelope", schema },
+    "local-model",
+  );
+  const args = {
+    format: "apipost",
+    selection: {
+      mode: "explicit",
+      resources: [{ kind: "model", id: model.id }],
+    },
+  };
+  const preview = previewDefinitionExport(project, args);
+  const { document } = exportDefinitionSelection(
+    project,
+    accept(project, args),
+  );
+  assert.equal(preview.options.modelNameMode, "preserve");
+  assert.deepEqual(preview.scope.dependencies, []);
+  assert.deepEqual(document.apis, []);
+  assert.deepEqual(
+    document.models.map(({ name, schema }) => ({ name, schema })),
+    [{ name: model.name, schema }],
+  );
+  assert.equal(project.openapiComponents, undefined);
+
+  model.schema = { $ref: "#/components/schemas/not-present" };
+  assert.throws(() => previewDefinitionExport(project, args), /selection 无效/);
+  model.schema = schema;
+
+  project.openapiComponents = { schemas: { [model.id]: { type: "string" } } };
+  assert.throws(() => previewDefinitionExport(project, args), /selection 无效/);
 });
 
 test("Swagger export stays browser-only and preserves the explicit HTTP scope", () => {

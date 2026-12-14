@@ -128,3 +128,44 @@ test("regex extraction is awaited before subsequent plan variable interpolation"
   assert.equal(seen[1], "http://fixture.test/42");
   assert.equal(result.results[0].extracted.id, "42");
 });
+
+test("a rejected HTTP after script preserves extracted evidence and lets the ordinary plan continue", async () => {
+  const snapshot = snapshotPlan({
+    steps: [
+      {
+        request: {
+          url: "http://fixture.test/first",
+          extract: [{ name: "token", source: "json", path: "$.token" }],
+          afterScript: 'throw new Error("controlled-after-rejection")',
+        },
+      },
+      { request: { url: "http://fixture.test/second" } },
+    ],
+  });
+  const sent = [];
+  const run = await runPlan(snapshot, {}, async (request) => {
+    sent.push(request.url);
+    return {
+      status: sent.length === 1 ? 500 : 200,
+      headers: {},
+      body: '{"token":"fresh"}',
+      duration: 1,
+    };
+  });
+  const [failure, next] = run.results;
+  assert.deepEqual(sent, [
+    "http://fixture.test/first",
+    "http://fixture.test/second",
+  ]);
+  assert.equal(failure.status, "failed");
+  assert.equal(failure.response.status, 500);
+  assert.deepEqual(failure.extracted, { token: "fresh" });
+  assert.deepEqual(
+    failure.assertions.filter((entry) => entry.phase === "after"),
+    [],
+  );
+  assert.match(failure.error, /controlled-after-rejection/);
+  assert.equal(failure.scriptStage, "script");
+  assert.ok(failure.scriptDiagnostics.activityBudgetMs > 0);
+  assert.equal(next.status, "passed");
+});

@@ -15,8 +15,9 @@ import { StringDecoder } from "node:string_decoder";
 import { protocolPayload } from "./protocol-payload.mjs";
 import { openWebSocket } from "./websocket-client.mjs";
 import {
+  boundedNDJSONParser,
   boundedSSEParser,
-  validSSEHandshake,
+  assertSSEHandshake,
   sseEventText,
 } from "./sse-parser.mjs";
 import { randomUUID, createHash } from "node:crypto";
@@ -323,15 +324,16 @@ export class ProtocolSessions {
           });
           session.status = response.status;
           session.responseHeaders = [...response.headers];
-          if (!validSSEHandshake(response))
-            throw Error("SSE 握手失败: " + response.status);
+          const framing = assertSSEHandshake(response);
           if (session.state !== "connecting") {
             session.controller.abort();
             return;
           }
           session.state = "open";
           const events = [];
-          const parser = boundedSSEParser(
+          const parser = (
+            framing === "ndjson" ? boundedNDJSONParser : boundedSSEParser
+          )(
             (event) => {
               if (session.state !== "open") return;
               const text = sseEventText(event);

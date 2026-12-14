@@ -1,11 +1,12 @@
 import { validateApipostDatabaseResources } from "./apipost-database-import.mjs";
-import { validateParameterDescriptions } from "../public/parameter-descriptions.js";
-import { validateAttributeDefinitions } from "../public/attribute-model.js";
+import { validateParameterDescriptions } from "./shared/parameter-descriptions.js";
+import { validateAttributeDefinitions } from "./shared/attribute-model.js";
 import {
   validateFolderDisplayName,
   validateFolderPath,
-} from "../public/folder-tree.js";
+} from "./shared/folder-tree.js";
 import { validateErrorCodes } from "./error-codes.mjs";
+import { isInterfaceStatusColor } from "./shared/interface-status-model.js";
 import { validateExtendedProtocolEditor } from "./protocol-message-editors.mjs";
 const unsafe = new Set(["__proto__", "prototype", "constructor"]);
 export function validateResources(settings = {}) {
@@ -51,7 +52,7 @@ export function validateResources(settings = {}) {
   for (const status of statuses)
     if (
       typeof status.name !== "string" ||
-      !/^#[0-9a-f]{6}$/i.test(status.color) ||
+      !isInterfaceStatusColor(status.color) ||
       (status.isDefault !== undefined && typeof status.isDefault !== "boolean")
     )
       throw Error("状态名称或颜色无效");
@@ -69,6 +70,8 @@ export function validateResources(settings = {}) {
         fn.kind === "transform" ? /^[A-Za-z0-9_]+$/ : /^[A-Za-z_$][\w$]*$/
       ).test(fn.name) ||
       typeof fn.body !== "string" ||
+      (fn.description !== undefined &&
+        (typeof fn.description !== "string" || fn.description.length > 8000)) ||
       (fn.kind !== undefined && !["transform", "script"].includes(fn.kind))
     )
       throw Error("函数定义无效");

@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstat, mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { pathToFileURL } from "node:url";
@@ -29,19 +29,26 @@ export function parseOptions(args) {
 export async function discoverCoreTests(cwd) {
   // Same non-recursive, non-dotfile scope as npm test's tests/*.test.mjs.
   // Reject non-files rather than allowing Node to silently ignore a bad glob.
-  const names = (await readdir(path.join(cwd, "tests")))
-    .filter((name) => !name.startsWith(".") && name.endsWith(".test.mjs"))
-    .sort(); // Code-unit order, not locale/platform-dependent collation.
-  if (!names.length) throw Error("No core test files found");
-  for (const name of names) {
-    if (!(await lstat(path.join(cwd, "tests", name))).isFile())
-      throw Error(`Core test is not a regular file: ${name}`);
-    if (/[\\\r\n*?\[\]{}()]/.test(name))
+  const entries = (
+    await readdir(path.join(cwd, "tests"), { withFileTypes: true })
+  )
+    .filter(
+      (entry) =>
+        !entry.name.startsWith(".") && entry.name.endsWith(".test.mjs"),
+    )
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); // Code-unit order, not locale/platform-dependent collation.
+  if (!entries.length) throw Error("No core test files found");
+  const names = [];
+  for (const entry of entries) {
+    if (!entry.isFile())
+      throw Error(`Core test is not a regular file: ${entry.name}`);
+    if (/[\\\r\n*?\[\]{}()]/.test(entry.name))
       throw Error(
-        `Core test name contains a path, line or glob delimiter: ${name}`,
+        `Core test name contains a path, line or glob delimiter: ${entry.name}`,
       );
+    names.push(`tests/${entry.name}`);
   }
-  return names.map((name) => `tests/${name}`);
+  return names;
 }
 
 export async function createPlan(cwd, options) {

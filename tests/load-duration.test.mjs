@@ -72,6 +72,13 @@ test("duration load preserves cap, completed failures and CSV evidence instead o
     [1, 2],
   );
   assert.equal(f.seen.length, 2);
+  const samples = result.results
+    .map((record) => record.duration)
+    .sort((a, b) => a - b);
+  assert.ok(samples.every(Number.isFinite));
+  assert.equal(result.timingSamples, samples.length);
+  assert.equal(result.p50, samples[Math.floor(samples.length * 0.5)]);
+  assert.equal(result.p95, samples[Math.floor(samples.length * 0.95)]);
 });
 test("manual cancellation wins over a future duration deadline and cancels script child HTTP", async (t) => {
   const f = await fixture(t),

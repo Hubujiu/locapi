@@ -111,7 +111,10 @@ test("operation then path then root selects only the first server at that level"
   source.servers = [server("https://invalid.test/{missing}")];
   delete source.paths["/root"];
   delete source.paths["/empty"];
-  assert.equal(importDocument(source).length, 2);
+  assert.deepEqual(
+    importDocument(source).map((request) => request.url),
+    ["https://path.test/path/path", "https://op.test/operation/path"],
+  );
   assert.equal(
     importDocument({
       openapi: "3.0.3",

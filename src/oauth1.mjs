@@ -1,6 +1,9 @@
-import OAuth from "node-oauth1";
-import { oauth1ParameterPolicy } from "../public/oauth1-policy-model.js";
-export { oauth1ParameterPolicy } from "../public/oauth1-policy-model.js";
+import { createRequire } from "node:module";
+import { oauth1ParameterPolicy } from "./shared/oauth1-policy-model.js";
+const require = createRequire(import.meta.url);
+let oauthModule;
+const loadOAuth = () => (oauthModule ??= require("node-oauth1"));
+export { oauth1ParameterPolicy } from "./shared/oauth1-policy-model.js";
 import {
   createHash,
   createHmac,
@@ -88,7 +91,7 @@ function buildOAuth1(url, method, headers, body, auth, policy, bodyType) {
   pairs.push(...Object.entries(params));
   // Audited Apache-2.0 dependency is used only with fresh scalar string pairs.
   // Never call its nonce, URL parser, header, registry or signing helpers.
-  const normalized = OAuth.SignatureMethod.normalizeParameters(
+  const normalized = loadOAuth().SignatureMethod.normalizeParameters(
     pairs.map(([key, value]) => [String(key), String(value)]),
   );
   let authority = target.host;
@@ -108,7 +111,7 @@ function buildOAuth1(url, method, headers, body, auth, policy, bodyType) {
   if (signatureMethod === "RSA-SHA1") {
     if (
       typeof auth.privateKey !== "string" ||
-      auth.privateKey.length > 32768 ||
+      Buffer.byteLength(auth.privateKey) > 32768 ||
       !/^-----BEGIN (?:RSA |ENCRYPTED )?PRIVATE KEY-----/.test(
         auth.privateKey.trim(),
       )

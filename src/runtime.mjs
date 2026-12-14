@@ -1,3 +1,5 @@
+export { executeRequest } from "./http-transport.mjs";
+
 import { purgeAPIResources } from "./api-resource-purge.mjs";
 import {
   readLiteralQueryEditorShape,
@@ -7,28 +9,23 @@ import {
   validateLoadRuns,
   transitionLoadRun,
 } from "./load-report-evidence.mjs";
-import { graphQLEditorVersion } from "../public/graphql-editor.js";
-import { assertStoredGraphQLNamedQueries } from "../public/graphql-named-queries.js";
-import { rejectGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
-import { assertActiveFormFileEncoding } from "./form-wire-guard.mjs";
-import { loadNetworkBudget } from "./load-network-budget.mjs";
+import { graphQLEditorVersion } from "./shared/graphql-editor.js";
+import { addWelcomeRequest } from "./shared/request-data.js";
+import { assertStoredGraphQLNamedQueries } from "./shared/graphql-named-queries.js";
+
 import { validateCookieObjectRequest } from "./openapi-cookie-objects.mjs";
 import { validateHeaderObjectRequest } from "./openapi-header-objects.mjs";
 import { isDeepStrictEqual } from "node:util";
+import { randomUUID as id } from "node:crypto";
 import { appendNativeInheritance } from "./native-inheritance-append.mjs";
-import { pasteDirectoryClipboard } from "./directory-clipboard.mjs";
-import { isMessagePackResponseType } from "./response-media.mjs";
-import {
-  applyPostmanRawMedia,
-  validatePostmanRawBodyRequest,
-} from "./postman-raw-body.mjs";
-import {
-  previewManualImport,
-  materializeManualImport,
-  manualImportReceipt,
-  manualImportError,
-} from "./manual-import.mjs";
-import { manualImportID } from "./manual-import-token.mjs";
+import { manualImportDigest, manualImportID } from "./manual-import-token.mjs";
+
+let manualImportMod;
+const loadManualImport = () =>
+  (manualImportMod ??= import("./manual-import.mjs"));
+let directoryClipboardMod;
+const loadDirectoryClipboard = () =>
+  (directoryClipboardMod ??= import("./directory-clipboard.mjs"));
 import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
 import {
   validateRequestDefinitionHistory,
@@ -43,18 +40,15 @@ import {
   validatePlanDefinitionTypes,
   sameStoredPlan,
 } from "./plan-step-types.mjs";
-import { validatePostmanOAuth2Project } from "../public/postman-oauth2-model.js";
-import { applyPostmanOAuth2 } from "./postman-oauth2-token.mjs";
+import { validatePostmanOAuth2Project } from "./shared/postman-oauth2-model.js";
+
 import {
   restoreAPIResources,
   assertAPIResourceTrashIdentity,
 } from "./api-resource-restore.mjs";
 import { validatePostmanCollections } from "./postman-collection-scopes.mjs";
 import { linearPlanStepIds } from "./plan-step-identities.mjs";
-import {
-  serializeRequestPath,
-  validatePathSerialization,
-} from "./path-serialization.mjs";
+import { validatePathSerialization } from "./path-serialization.mjs";
 import {
   hasRepeatSteps,
   hasRuntimeRows,
@@ -72,30 +66,35 @@ import {
 } from "./imported-native-task-source.mjs";
 import { normalizeDirectoryArtifacts } from "./apipost-directory-artifacts.mjs";
 import { normalizeAutoImports } from "./active-project-import.mjs";
-import {
-  captureResponseHeaderEvidence,
-  HTTP1_HEADER_PAIR_LIMIT,
-} from "./response-header-evidence.mjs";
+
 import { validateProjectDatabaseWriteEvidence } from "./database-write-receipts.mjs";
 import { normalizeNativeTaskRequest } from "./script-database-tasks.mjs";
 
 import { normalizeNativeMock } from "./native-mock.mjs";
+import {
+  normalizeMockConfig,
+  normalizeMockProjectSettings,
+} from "./mock-config.mjs";
 
-import { validateGrpcSessionHistory } from "./grpc-session-evidence.mjs";
+import {
+  validateGrpcSessionHistory,
+  validateGrpcSessionRecord,
+} from "./grpc-session-evidence.mjs";
+import { validateWireSessionRecord } from "./wire-session-evidence.mjs";
+import { validateWireRecord } from "./wire-evidence.mjs";
 import {
   ProjectCommitUncertain,
+  withProjectLock,
   ProjectRecoveryRequired,
 } from "./project-commit-outcome.mjs";
-import {
-  normalizeRedirect,
-  validateRedirectAdmission,
-  validatePreparedRedirectHeaders,
-} from "./http-redirect.mjs";
-import { executePreparedRedirect } from "./http-redirect-transport.mjs";
+import { normalizeRedirect } from "./http-redirect.mjs";
+
 import { validateQueryArrayRequest } from "./openapi-query-arrays.mjs";
-import { multipartPartMedia } from "./multipart-part-media.mjs";
-import { applyNativeOAuth2 } from "./native-oauth2-token.mjs";
-import { normalizeGrpcDefinitions } from "./grpc.mjs";
+
+import {
+  normalizeGrpcDefinitions,
+  validateProtocolRuns as validateGrpcRuns,
+} from "./grpc.mjs";
 import {
   activeAPIFolders,
   apiResourceTargets,
@@ -103,33 +102,67 @@ import {
   validateAPIResourceTrash,
   validateResourceJSON,
 } from "./api-resource-lifecycle.mjs";
-import { validateProtocolRuns } from "./protocol-evidence.mjs";
-import { normalizeSocketIODefinitions } from "./socketio.mjs";
-import { validateCaseFolders } from "../public/case-folders.js";
-import { requestCookieHeader } from "./request-cookies.mjs";
 import {
-  appendRequestQuery,
-  setURLQuery,
-  setAPIKeyQuery,
-} from "./query-serialization.mjs";
-import { requestHeaderMap } from "./request-headers.mjs";
-import { asapAuthorization } from "./asap-auth.mjs";
-import { jwtAuthorization } from "./jwt-auth.mjs";
-import { validateModelFolders } from "../public/model-folders.js";
+  normalizeSocketIODefinitions,
+  validateSocketIORecord,
+} from "./socketio.mjs";
+function validateProtocolRuns(values = []) {
+  if (!Array.isArray(values) || values.length > 50)
+    throw Error("协议执行记录最多50条");
+  const ids = new Set();
+  for (const record of values) {
+    if (
+      !record ||
+      typeof record.id !== "string" ||
+      !record.id ||
+      record.id.length > 200 ||
+      ids.has(record.id)
+    )
+      throw Error("协议执行记录ID无效或重复");
+    ids.add(record.id);
+    if (["tcp", "websocket", "sse"].includes(record.type)) {
+      if (record.mode === "session") validateWireSessionRecord(record);
+      else validateWireRecord(record);
+      continue;
+    }
+    if (record.type === "grpc") {
+      if (record.mode === "session") validateGrpcSessionRecord(record);
+      else validateGrpcRuns([record]);
+      continue;
+    }
+    if (
+      record.type !== "socketio" ||
+      !record.result ||
+      !["closed", "error"].includes(record.result.state) ||
+      !Array.isArray(record.result.events) ||
+      record.result.events.length > 200 ||
+      !["passed", "failed", "cancelled"].includes(record.status)
+    )
+      throw Error("协议执行记录格式无效");
+    validateSocketIORecord(record);
+    if (Buffer.byteLength(JSON.stringify(record)) > 3 * 1024 * 1024)
+      throw Error("协议执行记录超过3MiB");
+  }
+}
+import { validateCaseFolders } from "./shared/case-folders.js";
+
+import { validateModelFolders } from "./shared/model-folders.js";
 import { validateSharedScriptSettings } from "./shared-scripts.mjs";
 import { validateSharedAuthSettings } from "./shared-auth.mjs";
 import {
   validateGlobalParameters,
   validateFolderParameters,
 } from "./global-parameters.mjs";
-import { ntlmType1, parseNtlmChallenge, ntlmType3 } from "./ntlm.mjs";
-import { edgegridAuthorization } from "./edgegrid-auth.mjs";
-import { hawkAuthorization } from "./hawk-auth.mjs";
-import { awsSignatureRequest, validateAWSQueryURL } from "./aws-signature.mjs";
-import { validateAuth } from "../public/auth-model.js";
-import { oauth1Request, oauth1ParameterPolicy } from "./oauth1.mjs";
-import { validateAttributeValues } from "../public/attribute-model.js";
-import { validateMockFieldSettings } from "./mock-fields.mjs";
+import {
+  validateGlobalQueryAddEqual,
+  validateSystemHeaders,
+} from "./shared/global-parameters.js";
+import { validateProjectOperations } from "./shared/project-operations.js";
+
+import { validateAuth } from "./shared/auth-model.js";
+
+import { validateAttributeValues } from "./shared/attribute-model.js";
+import { validateMockFieldSettings } from "./mock-field-rules.mjs";
 import { normalizeParameterEntry } from "./parameter-dictionary.mjs";
 import { normalizeProtocol } from "./protocol-definitions.mjs";
 import { existsSync } from "node:fs";
@@ -139,25 +172,12 @@ import {
   projectFingerprint,
 } from "./project-files.mjs";
 import { validateMockRules } from "./mock.mjs";
-import { rejectHTTPPreWait } from "./http-pre-wait.mjs";
+
 import { validateResources } from "./resources.mjs";
 import { snapshotCase } from "./cases.mjs";
 import { validateEnvironmentModel } from "./environments.mjs";
 import { acquireFileLock } from "./file-lock.mjs";
-import {
-  throwIfInactive,
-  interruptionKind,
-  requestTimeout,
-  waitForControl,
-} from "./request-control.mjs";
-import {
-  httpFinalizationFailure,
-  readHttpFinalizationFailure,
-} from "./http-finalization.mjs";
-import { prepareConnection } from "./connection.mjs";
-import { digestAuthorization, digestChallengePolicy } from "./digest.mjs";
-import { responseContentDecoder } from "./http-response-content.mjs";
-import { performance } from "node:perf_hooks";
+
 import {
   mkdir,
   readFile,
@@ -168,13 +188,8 @@ import {
   lstat,
 } from "node:fs/promises";
 import path from "node:path";
-import {
-  id,
-  normalizeRequest,
-  normalizeHistoricalRequest,
-  snapshotPlan,
-  restoreProject,
-} from "./core.mjs";
+import { normalizeHistoricalRequest } from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
 // Parsed disk records are inspected without normalizing historical definitions.
 // Only runtime-row graphs opt into the new strict snapshot contract; legacy
 // opaque plans retain their existing inert read behavior.
@@ -203,6 +218,8 @@ function validateStoredRuntimeRows(project) {
 }
 
 export class Store {
+  #readCache = new Map();
+  #lastRawFiles = new Map();
   constructor(root) {
     this.root = root;
     this.pending = Promise.resolve();
@@ -210,24 +227,41 @@ export class Store {
     this.pendingLocations = {};
     this.creationErrors = {};
   }
+  #putReadCache(directory, files, project, stats) {
+    if (
+      !files ||
+      project.literalQueryEditor ||
+      project.literalQueryEditorIssue
+    ) {
+      this.#readCache.delete(directory);
+      return;
+    }
+    if (this.#readCache.size >= 32 && !this.#readCache.has(directory))
+      this.#readCache.delete(this.#readCache.keys().next().value);
+    this.#readCache.set(directory, {
+      files,
+      stats: stats?.size ? stats : undefined,
+      project: structuredClone(project),
+      summary: {
+        id: project.id,
+        name: project.name,
+        description: project.description,
+        updatedAt: project.updatedAt,
+        archived: !!project.archived,
+      },
+    });
+  }
+  #rememberRawFiles(directory, rawFiles) {
+    if (this.#lastRawFiles.size >= 32 && !this.#lastRawFiles.has(directory))
+      this.#lastRawFiles.delete(this.#lastRawFiles.keys().next().value);
+    this.#lastRawFiles.set(directory, rawFiles);
+  }
   async init() {
     await mkdir(this.root, { recursive: true });
     const release = await acquireFileLock(
       path.join(this.root, ".registry.lock"),
     );
-    let primaryError;
-    try {
-      await this.#loadRegistry();
-    } catch (error) {
-      primaryError = error;
-      throw error;
-    } finally {
-      try {
-        await release();
-      } catch (error) {
-        throw primaryError || error;
-      }
-    }
+    await withProjectLock(release, () => this.#loadRegistry());
   }
   async #readRegistryFile(name) {
     try {
@@ -349,12 +383,29 @@ export class Store {
     const metadata = path.join(this.directory(key), "project.json");
     return existsSync(metadata) ? metadata : this.legacyFile(key);
   }
-  async list() {
+  async list({ includeDescription = false } = {}) {
     await this.init();
-    return this.#listRegistered();
+    return this.#listRegistered(includeDescription);
   }
-  async #listRegistered() {
+  async #listRegistered(includeDescription = false) {
     const entries = await readdir(this.root, { withFileTypes: true });
+    const dirCandidates = entries.filter(
+      (entry) => entry.isDirectory() && /^[a-zA-Z0-9-]+$/.test(entry.name),
+    );
+    const validDirs = (
+      await Promise.all(
+        dirCandidates.map(async (entry) =>
+          (await this.#pathExists(
+            path.join(this.root, entry.name, "project.json"),
+          )) ||
+          (await this.#pathExists(
+            path.join(this.root, entry.name, ".transaction.json"),
+          ))
+            ? entry.name
+            : null,
+        ),
+      )
+    ).filter(Boolean);
     const keys = new Set([
       ...entries
         .filter(
@@ -364,38 +415,43 @@ export class Store {
             !entry.name.startsWith("."),
         )
         .map((entry) => entry.name.slice(0, -5)),
-      ...entries
-        .filter(
-          (entry) =>
-            entry.isDirectory() &&
-            /^[a-zA-Z0-9-]+$/.test(entry.name) &&
-            (existsSync(path.join(this.root, entry.name, "project.json")) ||
-              existsSync(
-                path.join(this.root, entry.name, ".transaction.json"),
-              )),
-        )
-        .map((entry) => entry.name),
+      ...validDirs,
       ...Object.keys(this.locations),
       ...Object.keys(this.pendingLocations),
     ]);
-    const out = [];
-    for (const key of keys) {
+    const listOne = async (key) => {
       try {
-        const p = await this.#getRegistered(key);
-        out.push({
+        const p = await this.#getRegistered(key, true);
+        return {
           id: p.id,
           name: p.name,
+          ...(includeDescription && typeof p.description === "string"
+            ? { description: p.description }
+            : {}),
           updatedAt: p.updatedAt,
           archived: !!p.archived,
-        });
+        };
       } catch (error) {
-        out.push({
+        return {
           id: key,
           name: key + "（文件无法读取）",
           error: error.message,
-        });
+        };
       }
-    }
+    };
+    const keyList = [...keys];
+    if (keyList.length <= 1)
+      return keyList.length ? [await listOne(keyList[0])] : [];
+    const out = new Array(keyList.length);
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(4, keyList.length) }, async () => {
+        while (next < keyList.length) {
+          const idx = next++;
+          out[idx] = await listOne(keyList[idx]);
+        }
+      }),
+    );
     return out;
   }
   async readUnlocked(key, base = this.base(key)) {
@@ -412,7 +468,18 @@ export class Store {
             !/^\.transaction\.json\.[a-f0-9-]{36}\.tmp$/i.test(entry.name),
         )
       ) {
-        const project = await readProject(directory, key);
+        const rawFiles = new Map();
+        const fileStats = new Map();
+        const cached = this.#readCache.get(directory);
+        const readOptions = {
+          cache: cached,
+          rawFiles,
+          fileStats,
+          hit: false,
+        };
+        const project = await readProject(directory, key, readOptions);
+        this.#rememberRawFiles(directory, rawFiles);
+        if (readOptions.hit) return structuredClone(project);
         validateStoredRuntimeRows(project);
         validateNativeInheritanceProject(project);
         validateAPIResourceTrash(project);
@@ -422,9 +489,12 @@ export class Store {
           project.loadRuns === undefined ? [] : project.loadRuns,
         );
         validateRequestDefinitionHistory(project);
+        this.#putReadCache(directory, rawFiles, project, fileStats);
         return project;
       }
     }
+    this.#readCache.delete(directory);
+    this.#lastRawFiles.delete(directory);
     const project = JSON.parse(
       await readFile(path.join(base, key + ".json"), "utf8"),
     );
@@ -448,36 +518,47 @@ export class Store {
     await this.init();
     return this.#getRegistered(key);
   }
-  async #getRegistered(key) {
+  async #getRegistered(key, summaryOnly = false) {
     const base = this.base(key);
     if (Object.hasOwn(this.creationErrors, key)) throw this.creationErrors[key];
     const release = await acquireFileLock(path.join(base, key + ".json.lock"));
-    let primaryError;
-    try {
-      return await this.readUnlocked(key, base);
-    } catch (error) {
-      primaryError = error;
-      throw error;
-    } finally {
-      try {
-        await release();
-      } catch (error) {
-        throw primaryError || error;
+    return withProjectLock(release, async () => {
+      if (summaryOnly && this.readUnlocked === Store.prototype.readUnlocked) {
+        const directory = path.join(base, key);
+        const cached = this.#readCache.get(directory);
+        if (cached && (await this.#pathExists(directory))) {
+          const rawFiles = new Map();
+          const fileStats = new Map();
+          const readOptions = {
+            cache: cached,
+            rawFiles,
+            fileStats,
+            hit: false,
+          };
+          await readProject(directory, key, readOptions);
+          if (readOptions.hit) return { ...cached.summary };
+        }
       }
-    }
+      return await this.readUnlocked(key, base);
+    });
   }
-  async create(name, directory, { description } = {}) {
+  async create(name, directory, { description, initialOrigin } = {}) {
     if (directory && !path.isAbsolute(directory))
       throw Error("存储位置必须是绝对路径");
-    const p = {
+    const p = this.#blankProject(id(), id(), name, description);
+    if (initialOrigin) addWelcomeRequest(p, initialOrigin);
+    return this.#queueCreation(p, directory, false, Boolean(initialOrigin));
+  }
+  #blankProject(projectId, environmentId, name, description) {
+    return {
       version: 1,
-      id: id(),
+      id: projectId,
       name: String(name || "新项目").slice(0, 100),
       ...(description === undefined ? {} : { description }),
       requests: [],
       environments: [
         {
-          id: id(),
+          id: environmentId,
           name: "默认环境",
           variables: { baseUrl: "http://127.0.0.1:4318" },
         },
@@ -493,9 +574,9 @@ export class Store {
       documents: [],
       settings: {},
     };
-    return this.#queueCreation(p, directory);
   }
   async restore(document) {
+    const { restoreProject } = await import("./core.mjs");
     const p = restoreProject(document);
     // A backup is an explicitly requested new identity, never an update/upsert.
     // The exclusive creation path assigns its own first revision and fingerprint.
@@ -503,30 +584,54 @@ export class Store {
     delete p._diskFingerprint;
     return this.#queueCreation(p, undefined, true);
   }
-  #queueCreation(p, directory, restoring = false) {
+  #queueCreation(
+    p,
+    directory,
+    restoring = false,
+    onlyIfNoneActive = false,
+    beforePublish,
+  ) {
     this.#validateProject(p);
     validateRequestDefinitionHistory(p);
     const task = this.pending
       .catch(() => {})
-      .then(() => this.#createProject(p, directory, restoring));
+      .then(() =>
+        this.#createProject(
+          p,
+          directory,
+          restoring,
+          onlyIfNoneActive,
+          beforePublish,
+        ),
+      );
     this.pending = task;
     return task;
   }
-  async #createProject(p, directory, restoring = false) {
+  async #createProject(
+    p,
+    directory,
+    restoring,
+    onlyIfNoneActive,
+    beforePublish,
+  ) {
     await mkdir(this.root, { recursive: true });
     const releaseRegistry = await acquireFileLock(
       path.join(this.root, ".registry.lock"),
     );
-    let committed = false,
-      primaryError;
-    try {
+    return withProjectLock(releaseRegistry, async (published) => {
+      let committed = false;
       await this.#loadRegistry();
       // A backup must remain usable to create a separate healthy copy while an
       // unrelated/source project is damaged. Ordinary create keeps its guard.
       if (!restoring) {
-        const unresolved = (await this.#listRegistered()).filter(
-          (project) => project.error,
-        );
+        const list = await this.#listRegistered();
+        if (onlyIfNoneActive) {
+          const active = list.find(
+            (project) => !project.archived && !project.error,
+          );
+          if (active) return active;
+        }
+        const unresolved = list.filter((project) => project.error);
         if (unresolved.length)
           throw new ProjectRecoveryRequired(
             unresolved.map((project) => project.id),
@@ -554,6 +659,7 @@ export class Store {
           (await this.#pathExists(path.join(base, p.id + ".json")))
         )
           throw Error("项目ID或存储目录已存在");
+        beforePublish?.();
         // Exclusive reservation: never initialize inside a pre-existing user directory.
         await mkdir(target);
         await this.#writeRegistryFile(".creations.json", {
@@ -612,20 +718,9 @@ export class Store {
         }
       }
       if (writeError) throw writeError;
+      if (committed) published(p.id);
       return p;
-    } catch (error) {
-      primaryError = error;
-      throw error;
-    } finally {
-      try {
-        await releaseRegistry();
-      } catch (error) {
-        throw (
-          primaryError ||
-          (committed ? new ProjectCommitUncertain(p.id, error) : error)
-        );
-      }
-    }
+    });
   }
   async editNativeInheritance(projectId, input, { nativeTrash = false } = {}) {
     if (
@@ -788,56 +883,108 @@ export class Store {
     try {
       signal?.throwIfAborted();
       const current = await this.get(projectId);
-      return await previewManualImport(current, input, {
-        sessionId,
-        signal,
-        validate: (candidate, context) => {
-          this.#validateProject(candidate);
-          const simulated = structuredClone(candidate);
-          simulated.revision = (current.revision || 0) + 1;
-          simulated.configRevision =
-            (current.configRevision ?? current.revision ?? 0) + 1;
-          simulated.updatedAt = new Date(context.issuedAt).toISOString();
-          let index = 0;
-          const history = reconcileRequestDefinitionHistory(
-            current,
-            simulated,
-            {
-              now: simulated.updatedAt,
-              makeId: () =>
-                manualImportID(context, `history-simulation:${index++}`),
-            },
-          );
-          const before = current.requestDefinitionHistory?.entries || [];
-          const after = history?.entries || [];
-          const oldVersions = new Set(
-            before.flatMap((entry) => entry.versions.map((v) => v.id)),
-          );
-          const newVersions = new Set(
-            after.flatMap((entry) => entry.versions.map((v) => v.id)),
-          );
-          const oldLineages = new Set(before.map((entry) => entry.lineageId));
-          if (
-            current.settings?.nativeInheritance &&
-            [...oldVersions].some((id) => !newVersions.has(id))
-          )
-            throw Error("原生追加不能裁剪已有历史");
-          return {
-            createdLineages: after.filter(
-              (entry) => !oldLineages.has(entry.lineageId),
-            ).length,
-            addedSnapshots: [...newVersions].filter(
-              (id) => !oldVersions.has(id),
-            ).length,
-            prunedSnapshots: [...oldVersions].filter(
-              (id) => !newVersions.has(id),
-            ).length,
-          };
-        },
-      });
+      return await this.#previewImport(current, input, { sessionId, signal });
     } catch (error) {
+      const { manualImportError } = await loadManualImport();
       throw manualImportError(error);
     }
+  }
+  async importNewProject(projectId, raw, { apply, sessionId, signal } = {}) {
+    const fields = apply
+      ? ["name", "directory", "input", "token"]
+      : ["name", "directory", "input"];
+    if (
+      !raw ||
+      typeof raw !== "object" ||
+      Object.keys(raw).length !== fields.length ||
+      fields.some((key) => !Object.hasOwn(raw, key)) ||
+      typeof raw.name !== "string" ||
+      !raw.name.trim() ||
+      raw.name.length > 100 ||
+      /[\u0000-\u001f]/.test(raw.name) ||
+      typeof raw.directory !== "string" ||
+      raw.directory.length > 32768 ||
+      (raw.directory &&
+        (!path.isAbsolute(raw.directory) || raw.directory.includes("\0")))
+    )
+      throw Object.assign(Error("项目名称或存储位置无效"), {
+        code: "MANUAL_IMPORT_INPUT_INVALID",
+      });
+    const directory = raw.directory ? path.resolve(raw.directory) : undefined;
+    const options = {
+      signal,
+      sessionId: `${sessionId}:new:${manualImportDigest(directory ?? "")}`,
+    };
+    // The same blank project is reconstructed for both calls. No project is
+    // registered until the signed plan has been rebuilt and confirmed.
+    const target = this.#blankProject(
+      projectId,
+      "default-import-environment",
+      raw.name.trim(),
+    );
+    if (!apply) return this.#previewImport(target, raw.input, options);
+    const { materializeManualImport, manualImportReceipt } =
+      await loadManualImport();
+    const result = await materializeManualImport(
+      target,
+      { token: raw.token, input: raw.input },
+      options,
+    );
+    if (result.noOp) throw Error("没有可导入的项目内容");
+    const project = result.project;
+    project.id = "import-" + manualImportDigest(raw.token).slice(0, 32);
+    const saved = await this.#queueCreation(
+      project,
+      directory,
+      false,
+      false,
+      result.beforePublish,
+    );
+    return { ...manualImportReceipt(saved, result), project: saved };
+  }
+  async #previewImport(current, input, { sessionId, signal }) {
+    const { previewManualImport } = await loadManualImport();
+    return previewManualImport(current, input, {
+      sessionId,
+      signal,
+      validate: (candidate, context) => {
+        this.#validateProject(candidate);
+        const simulated = structuredClone(candidate);
+        simulated.revision = (current.revision || 0) + 1;
+        simulated.configRevision =
+          (current.configRevision ?? current.revision ?? 0) + 1;
+        simulated.updatedAt = new Date(context.issuedAt).toISOString();
+        let index = 0;
+        const history = reconcileRequestDefinitionHistory(current, simulated, {
+          now: simulated.updatedAt,
+          makeId: () =>
+            manualImportID(context, `history-simulation:${index++}`),
+        });
+        const before = current.requestDefinitionHistory?.entries || [];
+        const after = history?.entries || [];
+        const oldVersions = new Set(
+          before.flatMap((entry) => entry.versions.map((v) => v.id)),
+        );
+        const newVersions = new Set(
+          after.flatMap((entry) => entry.versions.map((v) => v.id)),
+        );
+        const oldLineages = new Set(before.map((entry) => entry.lineageId));
+        if (
+          current.settings?.nativeInheritance &&
+          [...oldVersions].some((id) => !newVersions.has(id))
+        )
+          throw Error("原生追加不能裁剪已有历史");
+        return {
+          createdLineages: after.filter(
+            (entry) => !oldLineages.has(entry.lineageId),
+          ).length,
+          addedSnapshots: [...newVersions].filter((id) => !oldVersions.has(id))
+            .length,
+          prunedSnapshots: [...oldVersions].filter((id) => !newVersions.has(id))
+            .length,
+        };
+      },
+    });
   }
   async applyManualImport(projectId, input, { sessionId, signal } = {}) {
     // No detached preview candidate is accepted. The normal Store pending chain
@@ -854,10 +1001,10 @@ export class Store {
           path.join(base, projectId + ".json.lock"),
           { signal },
         );
-        let committed = false,
-          primaryError;
-        try {
+        return withProjectLock(release, async (published) => {
           signal?.throwIfAborted();
+          const { materializeManualImport, manualImportReceipt } =
+            await loadManualImport();
           const current = await this.readUnlocked(projectId, base);
           const result = await materializeManualImport(current, input, {
             sessionId,
@@ -877,23 +1024,12 @@ export class Store {
             },
             base,
           );
-          committed = true;
+          published(projectId);
           return manualImportReceipt(result.project, result);
-        } catch (error) {
-          primaryError = error;
-          throw error;
-        } finally {
-          try {
-            await release();
-          } catch (error) {
-            throw (
-              primaryError ||
-              (committed ? new ProjectCommitUncertain(projectId, error) : error)
-            );
-          }
-        }
+        });
       })
-      .catch((error) => {
+      .catch(async (error) => {
+        const { manualImportError } = await loadManualImport();
         throw manualImportError(error);
       });
     this.pending = task;
@@ -963,22 +1099,19 @@ export class Store {
     validatePostmanOAuth2Project(p);
     validatePostmanCollections(p);
     // Preflight the whole definition batch before normalizing any collection.
-    if (!Array.isArray(p.plans) || p.plans.length > 1000)
-      throw Error("计划最多1000个");
     for (const plan of p.plans)
       if (!hasRepeatSteps(plan.steps)) linearPlanStepIds(plan.steps);
-    for (const request of p.requests || []) validatePathSerialization(request);
+    for (const request of p.requests || []) {
+      validatePathSerialization(request);
+      normalizeRedirect(request.redirect);
+      validateQueryArrayRequest(request);
+      validateHeaderObjectRequest(request);
+      validateCookieObjectRequest(request);
+    }
     validateNativeInheritanceProject(p);
-
     validateAPIResourceTrash(p);
     if (p.settings?.autoImports !== undefined)
       p.settings.autoImports = normalizeAutoImports(p.settings.autoImports);
-    for (const request of p.requests || []) normalizeRedirect(request.redirect);
-    for (const request of p.requests || []) validateQueryArrayRequest(request);
-    for (const request of p.requests || [])
-      validateHeaderObjectRequest(request);
-    for (const request of p.requests || [])
-      validateCookieObjectRequest(request);
     validateProjectDatabaseWriteEvidence(p);
     validateEnvironmentModel(p);
     validateModelFolders(p);
@@ -992,8 +1125,6 @@ export class Store {
       ...document,
       id: document.id || id(),
     }));
-    if (!Array.isArray(p.plans) || p.plans.length > 1000)
-      throw Error("计划最多1000个");
     for (const run of p.runs || [])
       if (run.snapshot) {
         readPlanFailurePolicy(run.snapshot);
@@ -1025,6 +1156,14 @@ export class Store {
     validateSharedAuthSettings(p.settings);
     validateSharedScriptSettings(p.settings);
     validateGlobalParameters(p.settings?.globalParameters);
+    validateGlobalQueryAddEqual(p.settings?.globalQueryAddEqual);
+    validateSystemHeaders(p.settings?.systemHeaders);
+    validateProjectOperations(p.settings?.globalOperations);
+    if (
+      p.settings?.defaultServerId !== undefined &&
+      !p.servers?.some((server) => server.id === p.settings.defaultServerId)
+    )
+      throw Error("默认服务不存在");
     validateFolderParameters(p.settings?.folderParameters);
     for (const record of [...(p.requests || []), ...p.documents]) {
       validateAttributeValues(record.attributes, p.settings?.attributes || []);
@@ -1047,12 +1186,18 @@ export class Store {
         normalizeParameterEntry,
       );
     }
+    if (p.settings?.mockWorkspace !== undefined)
+      p.settings.mockWorkspace = normalizeMockProjectSettings(
+        p.settings.mockWorkspace,
+      );
     for (const request of p.requests || []) {
       graphQLEditorVersion(request);
       assertStoredGraphQLNamedQueries(request);
       validateRequestTaskSource(request);
       validateAuth(request.auth);
       validateMockRules(request.mockRules || []);
+      if (request.mockConfig !== undefined)
+        request.mockConfig = normalizeMockConfig(request.mockConfig);
       if (request.nativeTasks !== undefined)
         request.nativeTasks = normalizeNativeTaskRequest(request);
       if (request.nativeMock !== undefined) {
@@ -1112,9 +1257,7 @@ export class Store {
         const release = await acquireFileLock(
           path.join(base, p.id + ".json.lock"),
         );
-        let committed = false,
-          primaryError;
-        try {
+        return withProjectLock(release, async (published) => {
           const saved = await this.#saveLocked(
             p,
             {
@@ -1129,21 +1272,9 @@ export class Store {
             },
             base,
           );
-          committed = true;
+          published(p.id);
           return saved;
-        } catch (error) {
-          primaryError = error;
-          throw error;
-        } finally {
-          try {
-            await release();
-          } catch (error) {
-            throw (
-              primaryError ||
-              (committed ? new ProjectCommitUncertain(p.id, error) : error)
-            );
-          }
-        }
+        });
       });
     this.pending = task;
     return task;
@@ -1166,6 +1297,8 @@ export class Store {
     base,
     creating = false,
   ) {
+    const projectDir = path.join(base, p.id);
+    this.#lastRawFiles.delete(projectDir);
     let previous;
     try {
       previous = await this.readUnlocked(p.id, base);
@@ -1214,6 +1347,7 @@ export class Store {
       // Only the lock-held project is authoritative. Detached edits cannot ride
       // along with a clipboard operation or rewrite a retained inheritance graph.
       p = structuredClone(previous);
+      const { pasteDirectoryClipboard } = await loadDirectoryClipboard();
       pasted = pasteDirectoryClipboard(
         p,
         directoryPaste.folder,
@@ -1311,13 +1445,16 @@ export class Store {
       }
     }
     const unnormalizedPlans = p.plans;
-    const normalizedPlans = p.plans.map((plan) =>
-      opaquePlans.has(plan)
-        ? structuredClone(plan)
-        : snapshotPlan(plan, { allowRuntimeRows: hasRepeatSteps(plan.steps) }),
-    );
     p.plans =
-      activity && previous ? structuredClone(previous.plans) : normalizedPlans;
+      activity && previous
+        ? structuredClone(previous.plans)
+        : p.plans.map((plan) =>
+            opaquePlans.has(plan)
+              ? structuredClone(plan)
+              : snapshotPlan(plan, {
+                  allowRuntimeRows: hasRepeatSteps(plan.steps),
+                }),
+          );
     // Preserve graph identity after applying the same snapshot normalization to
     // both disk and candidate shapes, including frozen cases/plans/history.
     const identityPrevious =
@@ -1432,19 +1569,68 @@ export class Store {
       throw Object.assign(Error("项目保存已取消"), {
         code: "STORE_SAVE_ABORTED",
       });
-    await writeProject(path.join(base, p.id), next, {
-      signal,
-      beforePublish,
-      retainLiteralQueryFile,
-    });
+    const knownFiles = this.#lastRawFiles.get(projectDir) || new Map();
+    this.#lastRawFiles.delete(projectDir);
     try {
-      const saved = await readProject(path.join(base, p.id), p.id);
+      await writeProject(projectDir, next, {
+        signal,
+        beforePublish,
+        retainLiteralQueryFile,
+        knownFiles,
+        skipHistoryValidation: true,
+      });
+    } catch (error) {
+      this.#readCache.delete(projectDir);
+      throw error;
+    }
+    try {
+      const afterFiles = new Map();
+      const afterStats = new Map();
+      const canFastReadback =
+        !retainLiteralQueryFile && !next.literalQueryEditor?.entries?.length;
+      const readbackOptions = {
+        rawFiles: afterFiles,
+        fileStats: afterStats,
+        hit: false,
+      };
+      if (canFastReadback && knownFiles.size) {
+        const expected = {
+          ...next,
+          requests: next.requests || [],
+          environments: next.environments || [],
+          plans: next.plans || [],
+          cases: next.cases || [],
+          protocols: next.protocols || [],
+          settings: next.settings ?? {},
+          globalVariables: next.globalVariables ?? {},
+          servers: next.servers ?? [],
+          history: next.history ?? [],
+          runs: next.runs ?? [],
+          protocolRuns: next.protocolRuns ?? [],
+          documents: next.documents ?? [],
+          dictionary: next.dictionary ?? [],
+          parameterDictionary: next.parameterDictionary ?? [],
+          folders: next.folders ?? [],
+        };
+        if (next.loadRuns === undefined) delete expected.loadRuns;
+        delete expected.literalQueryEditor;
+        delete expected.loadReportFormat;
+        delete expected.storageFormat;
+        delete expected.collections;
+        delete expected.requestDefinitionHistoryFormat;
+        const roundtripped = JSON.parse(JSON.stringify(expected));
+        roundtripped._diskFingerprint = projectFingerprint(roundtripped);
+        readbackOptions.cache = { files: knownFiles, project: roundtripped };
+      }
+      const saved = await readProject(projectDir, p.id, readbackOptions);
       validateAPIResourceTrash(saved);
+      this.#putReadCache(projectDir, afterFiles, saved, afterStats);
       // A readback may omit a private entry if an external file write races it.
       if (!Object.hasOwn(saved, "literalQueryEditor"))
         delete p.literalQueryEditor;
       Object.assign(p, saved);
     } catch (error) {
+      this.#readCache.delete(projectDir);
       throw new ProjectCommitUncertain(p.id, error);
     }
     return pasted ? { project: p, added: pasted } : p;
@@ -1465,9 +1651,7 @@ export class Store {
         const release = await acquireFileLock(
           path.join(base, key + ".json.lock"),
         );
-        let committed = false,
-          primaryError;
-        try {
+        return withProjectLock(release, async (published) => {
           const current = await this.readUnlocked(key, base);
           this.#validateProject(current);
           await this.#saveLocked(
@@ -1475,21 +1659,9 @@ export class Store {
             { activity: true, loadReportOperation: operation },
             base,
           );
-          committed = true;
+          published(key);
           return current;
-        } catch (error) {
-          primaryError = error;
-          throw error;
-        } finally {
-          try {
-            await release();
-          } catch (error) {
-            throw (
-              primaryError ||
-              (committed ? new ProjectCommitUncertain(key, error) : error)
-            );
-          }
-        }
+        });
       });
     this.pending = task;
     return task;
@@ -1506,475 +1678,5 @@ export class Store {
     }
   }
 }
-export async function executeRequest(
-  input,
-  signal,
-  {
-    cookieSession,
-    networkBudget,
-    configureTransport,
-    captureTextPreviewBytes,
-  } = {},
-) {
-  if (input?.nativeInheritance !== undefined)
-    throw Error("请求须先按当前项目解析原生继承图");
-
-  rejectHTTPPreWait(input, "直接 HTTP 传输");
-  rejectGraphQLVariableTemplate(input);
-  const r = normalizeRequest(input);
-  assertActiveFormFileEncoding(r);
-  const admittedNetworkBudget = loadNetworkBudget(networkBudget);
-  if (admittedNetworkBudget)
-    validateRedirectAdmission({ ...r, redirect: true }, {});
-  return executeRequestWithinDeadline(
-    r,
-    signal,
-    cookieSession,
-    performance.now() + r.timeout,
-    undefined,
-    admittedNetworkBudget,
-    configureTransport,
-    captureTextPreviewBytes,
-  );
-}
 
 // Private: authentication replay cannot accept or reset a caller-supplied budget.
-async function executeRequestWithinDeadline(
-  r,
-  signal,
-  cookieSession,
-  deadline,
-  replay,
-  networkBudget,
-  configureTransport,
-  captureTextPreviewBytes,
-) {
-  const controls = { signal, deadline, networkBudget, captureTextPreviewBytes };
-  throwIfInactive(controls);
-  validatePostmanRawBodyRequest(r);
-  // Detach the admitted policy before any connection/cookie await.
-  const digestPolicy =
-    r.auth.type === "digest" ? digestChallengePolicy(r.auth) : undefined;
-  if (digestPolicy) r.auth.challengePolicy = digestPolicy;
-  const oauthPolicy =
-    r.auth.type === "oauth1" ? oauth1ParameterPolicy(r.auth) : undefined;
-  if (oauthPolicy) r.auth.parameterPolicy = oauthPolicy;
-  const raw = serializeRequestPath(r);
-  if (r.auth.type === "aws" && r.auth.addAuthDataToQuery === true)
-    validateAWSQueryURL(raw);
-  const u = new URL(raw);
-  if (!["http:", "https:"].includes(u.protocol))
-    throw Error("仅支持 HTTP/HTTPS");
-  if (u.username || u.password) throw Error("请在认证面板配置凭据");
-  validateQueryArrayRequest(r);
-  appendRequestQuery(u, r.query, r.queryAddEqual);
-  const headers = requestHeaderMap(r.headers, r.auth.type);
-  validateRedirectAdmission(r, headers);
-  if (r.redirect && Buffer.byteLength(u.href) > 8192)
-    throw Error("redirect URL 超过 8 KiB");
-  const tokenPolicy =
-    applyPostmanOAuth2(u, headers, r.auth) ||
-    applyNativeOAuth2(u, headers, r.auth);
-  if (!tokenPolicy && (r.auth.type === "bearer" || r.auth.type === "oauth2")) {
-    if (!r.auth.token) throw Error("请填写或获取 Bearer Token");
-    headers.authorization = "Bearer " + r.auth.token;
-  }
-  if (r.auth.type === "basic")
-    headers.authorization =
-      "Basic " +
-      Buffer.from(`${r.auth.username || ""}:${r.auth.password || ""}`).toString(
-        "base64",
-      );
-  if (r.auth.type === "apiKey") {
-    if (r.auth.in === "query") setAPIKeyQuery(u, r.auth);
-    // Keep auth overrides in the same case-insensitive map as request rows
-    // before body defaults, computed framing and signing inspect it.
-    else headers[String(r.auth.key).toLowerCase()] = r.auth.value;
-  }
-  if (r.auth.type === "asap")
-    headers.authorization = (await asapAuthorization(r.auth)).value;
-  if (r.auth.type === "jwt") {
-    const jwt = await jwtAuthorization(r.auth);
-    if (jwt.in === "query") setURLQuery(u, jwt.key, jwt.value);
-    else headers[jwt.key] = jwt.value;
-  }
-  validateCookieObjectRequest(r);
-  const cookieHeader = requestCookieHeader(r.cookies, r.cookieEncoding);
-  if (cookieHeader !== undefined) headers.cookie = cookieHeader;
-  if (cookieSession) {
-    const managed = await cookieSession.header(u.href, controls);
-    if (managed !== null) {
-      if (managed) headers.cookie = managed;
-      else delete headers.cookie;
-    }
-  }
-  let body;
-  if (replay) {
-    body = replay.body;
-    if (replay.contentType !== undefined)
-      headers["content-type"] = replay.contentType;
-  } else if (r.bodyType === "msgpack") {
-    const { encode } = await import("@msgpack/msgpack");
-    body = Buffer.from(encode(JSON.parse(r.body || "{}"), { maxDepth: 64 }));
-    headers["content-type"] ??= "application/msgpack";
-  } else if (r.bodyType === "json") {
-    JSON.parse(r.body || "{}");
-    body = r.body || "{}";
-    headers["content-type"] ??= "application/json";
-  } else if (r.bodyType === "urlencoded") {
-    body = new URLSearchParams(
-      r.form.filter((f) => f.enabled !== false).map((f) => [f.key, f.value]),
-    ).toString();
-    headers["content-type"] ??= "application/x-www-form-urlencoded";
-  } else if (r.bodyType === "form-data") {
-    const boundary = "----localapi" + id(),
-      chunks = [];
-    for (const field of r.form.filter((f) => f.enabled !== false)) {
-      if (field.requiresFile)
-        throw Error("请重新选择导入的文件: " + field.filename);
-      const name = String(field.key).replace(/["\r\n]/g, "");
-      const filename =
-        field.type === "file"
-          ? String(field.filename || "file").replace(/["\r\n]/g, "")
-          : null;
-      const partMedia = multipartPartMedia(field, Boolean(filename));
-      chunks.push(
-        Buffer.from(
-          `--${boundary}\r\nContent-Disposition: form-data; name="${name}"${filename ? `; filename="${filename}"` : ""}\r\n${partMedia === undefined ? "" : "Content-Type: " + partMedia + "\r\n"}\r\n`,
-        ),
-      );
-      chunks.push(
-        filename
-          ? Buffer.from(field.value || "", "base64")
-          : Buffer.from(String(field.value ?? "")),
-      );
-      chunks.push(Buffer.from("\r\n"));
-    }
-    chunks.push(Buffer.from(`--${boundary}--\r\n`));
-    body = Buffer.concat(chunks);
-    headers["content-type"] = "multipart/form-data; boundary=" + boundary;
-  } else if (r.bodyType === "binary") {
-    body = Buffer.from(r.body, "base64");
-  } else if (r.bodyType !== "none") body = r.body;
-  applyPostmanRawMedia(r, headers, body);
-  if (body && Buffer.byteLength(body) > 8 * 1024 * 1024)
-    throw Error("请求体超过 8 MiB");
-  if (body) headers["content-length"] = Buffer.byteLength(body);
-  if (r.auth.type === "oauth1") {
-    const signed = oauth1Request(u.href, r.method, headers, body, r.auth, {
-      bodyType: r.bodyType,
-    });
-    u.href = signed.url;
-    body = signed.body;
-    delete headers.authorization;
-    Object.assign(headers, signed.headers);
-  }
-  if (r.auth.type === "aws") {
-    const signed = await awsSignatureRequest(
-      u.href,
-      r.method,
-      headers,
-      body,
-      r.auth,
-    );
-    u.href = signed.url;
-    // Query signing removes/hoists authentication headers. Object.assign alone
-    // would leave old Authorization or session-token headers on the wire.
-    if (r.auth.addAuthDataToQuery === true)
-      for (const key of Object.keys(headers)) delete headers[key];
-    Object.assign(headers, signed.headers);
-  }
-  if (r.auth.type === "hawk")
-    headers.authorization = hawkAuthorization(
-      u.href,
-      r.method,
-      headers,
-      body,
-      r.auth,
-    ).header;
-  if (r.auth.type === "edgegrid")
-    headers.authorization = edgegridAuthorization(
-      u.href,
-      r.method,
-      headers,
-      body,
-      r.auth,
-    );
-  if (r.auth.type === "ntlm") {
-    headers.authorization = ntlmType1(r.auth);
-    headers.connection = "keep-alive";
-  }
-  throwIfInactive(controls);
-  if (configureTransport)
-    r = await waitForControl(configureTransport(r, u), controls);
-  if (r.redirect) validatePreparedRedirectHeaders(headers);
-  if (r.redirect)
-    return executePreparedRedirect(
-      r,
-      u,
-      headers,
-      body,
-      controls,
-      cookieSession,
-      (response) =>
-        captureResponseHeaderEvidence(
-          response,
-          response.rawHeaders,
-          response.protocol,
-        ),
-    );
-  const start = performance.now();
-  const connectionBudget = deadline - performance.now();
-  if (connectionBudget <= 0) throw requestTimeout();
-  networkBudget?.reserve();
-  const connection = await prepareConnection(
-    u,
-    { ...r, timeout: Math.min(r.timeout, connectionBudget) },
-    headers,
-    signal,
-  );
-  let authSocket;
-  const requestOnce = async (headers, expectedSocket) => {
-    throwIfInactive(controls);
-    const remainingTimeout = deadline - performance.now();
-    if (remainingTimeout <= 0) throw requestTimeout();
-    return await new Promise((resolve, reject) => {
-      const req = connection.client.request(
-        connection.url,
-        { method: r.method, headers, signal, ...connection.options },
-        (res) => {
-          const chunks = [];
-          let size = 0;
-          const decoder = responseContentDecoder(
-            r.method,
-            res.statusCode,
-            res.headers["content-encoding"],
-          );
-          const stream = decoder ? res.pipe(decoder) : res;
-          if (decoder) res.on("error", (e) => decoder.destroy(e));
-          stream.on("data", (c) => {
-            size += c.length;
-            if (size > 8 * 1024 * 1024) {
-              stream.destroy(Error("响应超过 8 MiB"));
-              res.destroy();
-              req.destroy();
-            } else chunks.push(c);
-          });
-          stream.on("error", (error) => {
-            clearTimeout(totalTimer);
-            reject(error);
-          });
-          stream.on("end", async () => {
-            clearTimeout(totalTimer);
-            const raw = Buffer.concat(chunks);
-            let displayBody = raw.toString("utf8"),
-              rawBodyBase64,
-              codecError;
-            if (isMessagePackResponseType(res.headers["content-type"])) {
-              rawBodyBase64 = raw.toString("base64");
-              try {
-                const { decode } = await import("@msgpack/msgpack");
-                displayBody = JSON.stringify(
-                  decode(raw, {
-                    useBigInt64: true,
-                    maxStrLength: 8388608,
-                    maxBinLength: 8388608,
-                    maxArrayLength: 100000,
-                    maxMapLength: 100000,
-                    maxExtLength: 8388608,
-                  }),
-                  (_key, value) =>
-                    typeof value === "bigint"
-                      ? value.toString()
-                      : value instanceof Uint8Array
-                        ? {
-                            type: "binary",
-                            base64: Buffer.from(value).toString("base64"),
-                          }
-                        : value,
-                  null,
-                  2,
-                );
-              } catch (error) {
-                codecError = error.message;
-                displayBody = rawBodyBase64;
-              }
-            }
-            const captured = captureResponseHeaderEvidence(
-              {
-                status: res.statusCode,
-                protocol: res.httpVersion || "1.1",
-                statusText: res.statusMessage,
-                headers: res.headers,
-                body: displayBody,
-                rawBodyBase64,
-                codecError,
-                size,
-                duration: Math.round((performance.now() - start) * 100) / 100,
-                request: {
-                  method: r.method,
-                  url: u.href,
-                  headers: { ...headers },
-                  body: body?.toString() || "",
-                },
-              },
-              res.rawHeaders,
-              res.httpVersion,
-            );
-            captureTextPreviewBytes?.(captured, raw);
-            resolve(captured);
-          });
-        },
-      );
-      // Keep Node's existing default range visible to ordinary requests. Set the
-      // public parser cap before socket/parser binding, never the smaller native
-      // extraction cap. Saturated/oversized evidence is rejected independently.
-      if (r.httpVersion !== "2") req.maxHeadersCount = HTTP1_HEADER_PAIR_LIMIT;
-      const totalTimer = setTimeout(
-        () => req.destroy(requestTimeout()),
-        remainingTimeout,
-      );
-      req.setTimeout(remainingTimeout, () => req.destroy(requestTimeout()));
-      req.on("error", (error) => {
-        clearTimeout(totalTimer);
-        reject(error);
-      });
-      const sendBody = () => {
-        networkBudget?.start();
-        if (body) req.write(body);
-        req.end();
-      };
-      if (r.auth.type === "ntlm")
-        req.once("socket", (socket) => {
-          if (expectedSocket && socket !== expectedSocket) {
-            req.destroy(Error("NTLM连接已更换，拒绝重放凭据"));
-            return;
-          }
-          authSocket = socket;
-          sendBody();
-        });
-      else sendBody();
-    });
-  };
-  const response = await (async () => {
-    const first = await requestOnce(headers);
-    if (r.auth.type !== "ntlm" || first.status !== 401) return first;
-    const challenge = parseNtlmChallenge(first.headers["www-authenticate"]);
-    if (
-      !authSocket ||
-      authSocket.destroyed ||
-      String(first.headers.connection || "").toLowerCase() === "close"
-    )
-      throw Error("NTLM服务器关闭连接，拒绝重放凭据");
-    const authenticatedHeaders = {
-      ...headers,
-      authorization: ntlmType3(challenge, r.auth, headers.authorization),
-    };
-    try {
-      throwIfInactive(controls);
-      if (cookieSession) {
-        await cookieSession.capture(
-          u.href,
-          first.headers["set-cookie"],
-          controls,
-        );
-        const managed = await cookieSession.header(u.href, controls);
-        if (managed !== null) {
-          if (managed) authenticatedHeaders.cookie = managed;
-          else delete authenticatedHeaders.cookie;
-        }
-      }
-      throwIfInactive(controls);
-    } catch (error) {
-      if (interruptionKind(error))
-        throw httpFinalizationFailure(first, error, "auth-cookie");
-      throw error;
-    }
-    const final = await requestOnce(authenticatedHeaders, authSocket);
-    final.authHandshake = {
-      status: first.status,
-      duration: first.duration,
-      roundTrips: 2,
-      protocol: "NTLMv2",
-    };
-    return final;
-  })().finally(() => connection.cleanup());
-  try {
-    throwIfInactive(controls);
-    if (cookieSession)
-      await cookieSession.capture(
-        u.href,
-        response.headers["set-cookie"],
-        controls,
-      );
-    throwIfInactive(controls);
-  } catch (error) {
-    if (interruptionKind(error))
-      throw httpFinalizationFailure(
-        response,
-        error,
-        cookieSession ? "cookie-capture" : "response-finalization",
-      );
-    // Ordinary persistence errors remain warnings, but cannot mask an abort
-    // that arrived during the same filesystem operation.
-    try {
-      throwIfInactive(controls);
-    } catch (interruption) {
-      throw httpFinalizationFailure(response, interruption);
-    }
-    response.cookieError = "Cookie保存失败：" + error.message;
-  }
-  if (
-    r.auth.type === "digest" &&
-    response.status === 401 &&
-    digestPolicy?.retry !== false
-  ) {
-    throwIfInactive(controls);
-    const authorization = digestAuthorization(
-      response.headers["www-authenticate"],
-      r.auth,
-      r.method,
-      u.pathname + u.search,
-      body || "",
-    );
-    if (authorization === null) return response;
-    const authenticated = await executeRequestWithinDeadline(
-      {
-        ...r,
-        auth: { type: "none" },
-        headers: [
-          ...r.headers.filter(
-            (header) => header.key.toLowerCase() !== "authorization",
-          ),
-          { key: "Authorization", value: authorization, enabled: true },
-        ],
-      },
-      signal,
-      cookieSession,
-      deadline,
-      { body, contentType: headers["content-type"] },
-      undefined,
-      undefined, // The first attempt already resolved the transport.
-      captureTextPreviewBytes,
-    ).catch((error) => {
-      // Retain newer evidence (e.g. final 200 capture) before consulting controls.
-      if (readHttpFinalizationFailure(error)) throw error;
-      if (interruptionKind(error))
-        throw httpFinalizationFailure(response, error, "auth-cookie");
-      // Native transport AbortErrors are not our branded interruptions. Use the
-      // actual controls, never an arbitrary error.code/response, to classify.
-      try {
-        throwIfInactive(controls);
-      } catch (interruption) {
-        throw httpFinalizationFailure(response, interruption, "auth-cookie");
-      }
-      throw error;
-    });
-    authenticated.authHandshake = {
-      status: response.status,
-      duration: response.duration,
-    };
-    return authenticated;
-  }
-  return response;
-}

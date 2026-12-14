@@ -1,3 +1,4 @@
+import { queryRowAddsEqual } from "./shared/global-parameters.js";
 import {
   hasReservedQuerySerialization,
   encodeReservedQuery,
@@ -40,7 +41,11 @@ export function appendRequestQuery(url, rows, addEqual = true) {
     }
     const value = String(row.value ?? "");
     const pair = encodedPair(row.key, value);
-    added.push(!addEqual && value === "" ? pair.slice(0, -1) : pair);
+    added.push(
+      !queryRowAddsEqual(row, addEqual) && value === ""
+        ? pair.slice(0, -1)
+        : pair,
+    );
   }
   if (added.length)
     url.search =

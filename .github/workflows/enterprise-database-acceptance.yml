@@ -22,7 +22,7 @@ concurrency:
 jobs:
   real-service:
     if: >-
-      github.repository == 'Hubujiu/local-api-workbench' &&
+      github.repository == 'Hubujiu/locapi' &&
       (inputs.vendor_terms_accepted ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.event.pull_request.labels.*.name, 'run-enterprise-database-acceptance') &&
@@ -50,7 +50,7 @@ jobs:
         run: bash tests/enterprise-services/run.sh
   real-dameng:
     if: >-
-      github.repository == 'Hubujiu/local-api-workbench' &&
+      github.repository == 'Hubujiu/locapi' &&
       (inputs.dameng_terms_accepted ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.event.pull_request.labels.*.name, 'run-dameng-database-acceptance') &&

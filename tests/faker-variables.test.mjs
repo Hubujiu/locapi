@@ -73,7 +73,7 @@ test("every advertised locale-backed alias returns bounded data without module p
 
 test("browser builtin catalogue exactly matches runtime supported names", async () => {
   const runtime = await import("../src/builtin-variables.mjs");
-  const browser = await import("../public/builtin-variable-catalog.js");
+  const browser = await import("../src/shared/builtin-variable-catalog.js");
   assert.deepEqual(browser.builtinVariableNames, runtime.builtinVariableNames);
   assert.equal(
     new Set(browser.builtinVariableNames).size,

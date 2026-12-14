@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { digestChallengePolicy } from "../public/digest-policy-model.js";
-export { digestChallengePolicy } from "../public/digest-policy-model.js";
+import { digestChallengePolicy } from "./shared/digest-policy-model.js";
+export { digestChallengePolicy } from "./shared/digest-policy-model.js";
 
 // RFC 9110 §§5.6, 11: commas separate both challenges and auth-params.
 // Split only outside quoted strings, then distinguish a parameter by its '='.

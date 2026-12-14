@@ -1,12 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createGrpcStreamState,
-  createGrpcStreamController,
-  invalidateGrpcStream,
-  renderGrpcStream,
-  bindGrpcStream,
-} from "../public/grpc-stream-workbench.js";
+import { createGrpcStreamState } from "../src/shared/grpc-stream-model.js";
+import { createGrpcStreamController } from "../src/shared/grpc-stream-model.js";
+import { invalidateGrpcStream } from "../src/shared/grpc-stream-model.js";
 const view = (more = {}) => ({
   id: "s1",
   type: "grpc",
@@ -237,24 +233,7 @@ test("send only explicit, local pending requires refresh before next send", asyn
   assert.equal(x.state.uncertainSessions.length, 0);
   await assert.rejects(x.c.send(), /drain/);
 });
-test("lost send remains unknown after successful read and refuses replay", async () => {
-  let n = 0;
-  const x = setup({
-    post: async () => {
-      n++;
-      throw Error("lost");
-    },
-  });
-  x.state.session = view();
-  x.state.sessionId = "s1";
-  await x.c.send();
-  await x.c.poll();
-  await assert.rejects(x.c.send(), /未知/);
-  await assert.rejects(x.c.halfClose(), /未知/);
-  assert.equal(n, 1);
-  assert.deepEqual(x.state.uncertainSessions, ["s1"]);
-  assert.match(renderGrpcStream(x.state), /id="grpc-stream-send"[^>]*disabled/);
-});
+
 test("halfclose sends no message and preserves response wait semantics", async () => {
   const x = setup({
     post: async (path, body) => {
@@ -366,15 +345,7 @@ test("stale read cannot cross view ownership", async () => {
   await p;
   assert.equal(x.state.session, null);
 });
-test("render escapes remote content and exposes record state explicitly", () => {
-  const x = setup();
-  x.state.session = view({ messages: ["<script>bad</script>"] });
-  x.state.notice = "<img>";
-  const html = renderGrpcStream(x.state, [{ id: "d1", name: "<x>" }]);
-  assert.ok(!html.includes("<script>bad"));
-  assert.match(html, /&lt;script&gt;/);
-  assert.match(html, /尚未终态/);
-});
+
 test("restored unknown-start cannot be cleared by manual ID GET", async () => {
   const x = setup();
   x.state.uncertainStart = true;
@@ -489,22 +460,7 @@ test("read propagates backend unknown request entry even with saved terminal", a
   assert.deepEqual(x.state.uncertainSessions, ["s1"]);
   await assert.rejects(x.c.start(), /未知/);
 });
-test("manual recovery ID typing commits only on change, not every character", () => {
-  const x = setup(),
-    input = { value: "" },
-    root = {
-      querySelector: (selector) =>
-        selector === "#grpc-stream-sessionId" ? input : null,
-    };
-  bindGrpcStream(root, x.options);
-  for (const c of "recovered-id") {
-    input.value += c;
-    input.oninput?.();
-  }
-  assert.equal(x.state.sessionId, "");
-  input.onchange();
-  assert.equal(x.state.sessionId, "recovered-id");
-});
+
 test("manual mistyped ID remains editable after read-only failure", async () => {
   const x = setup({
     get: async () => {

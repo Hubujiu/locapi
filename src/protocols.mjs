@@ -6,7 +6,11 @@ import {
 } from "./protocol-request-options.mjs";
 import { protocolPayload } from "./protocol-payload.mjs";
 import { openWebSocket } from "./websocket-client.mjs";
-import { boundedSSEParser, validSSEHandshake } from "./sse-parser.mjs";
+import {
+  assertSSEHandshake,
+  boundedNDJSONParser,
+  boundedSSEParser,
+} from "./sse-parser.mjs";
 import net from "node:net";
 
 export async function captureSSE(
@@ -47,13 +51,14 @@ export async function captureSSE(
       redirect: "manual",
     });
     status = response.status;
-    if (!validSSEHandshake(response))
-      throw Error("SSE 握手失败: " + response.status);
+    const framing = assertSSEHandshake(response);
     const limit = Number.isFinite(Number(maxEvents))
       ? Math.min(100, Math.max(1, Math.floor(Number(maxEvents))))
       : 20;
     const reached = Symbol("SSE event limit");
-    const parser = boundedSSEParser((event) => {
+    const parser = (
+      framing === "ndjson" ? boundedNDJSONParser : boundedSSEParser
+    )((event) => {
       events.push({ ...event, receivedAt: new Date().toISOString() });
       if (events.length >= limit) throw reached;
     });

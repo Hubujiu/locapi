@@ -384,5 +384,14 @@ test(
         (tool) => tool.name === "localapi_execute_api",
       ),
     );
+    const stream = await fetch(app.url + "/mcp", {
+      headers: {
+        Authorization: "Bearer " + config.token,
+        "Mcp-Session-Id": capacity.transport.sessionId,
+        Accept: "text/event-stream",
+      },
+    });
+    assert.equal(stream.status, 405);
+    assert.equal(stream.headers.get("allow"), "POST, DELETE");
   },
 );

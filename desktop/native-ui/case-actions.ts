@@ -1,7 +1,7 @@
-import { AlertDialog } from "nsh/base";
-import { caseRunOrder } from "../../public/case-folder-model.js";
-import { caseEvidence, runCaseBatch } from "../../public/case-batch.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
+import { confirmDialog } from "./ConfirmDialog";
+import { caseRunOrder } from "../../src/shared/case-folder-model.js";
+import { caseEvidence, runCaseBatch } from "../../src/shared/case-batch.js";
+import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import type { RecordData, Workspace } from "./workspace";
 
 export function createCaseActions(
@@ -19,7 +19,8 @@ export function createCaseActions(
     w.checkDraft();
     if (w.dirty()) {
       if (confirmDraft) {
-        const { action } = await AlertDialog.show({
+        const { action } = await confirmDialog.show({
+          tone: "info",
           title: "保存当前改动",
           description: "当前有未保存修改，先保存再保存用例？",
           actions: [
@@ -70,10 +71,15 @@ export function createCaseActions(
     if (!sameProjectData(items, intended) || w.environment() !== env)
       throw Error("用例或环境已变化，请重新确认");
     const batchId = crypto.randomUUID(),
-      path = w.projectPath();
+      path = w.projectPath(),
+      startedAt = new Date().toISOString(),
+      sourceReq = w.project()?.requests?.find((r: RecordData) => r.id === source),
+      envObj = w.project()?.environments?.find((e: RecordData) => e.id === env);
     let dispatched = "",
       cancelled = false,
-      stopping = false;
+      stopping = false,
+      batchSummary: RecordData | null = null,
+      stoppedOnError = false;
     async function stop() {
       cancelled = true;
       if (stopping || !dispatched) return;
@@ -108,9 +114,17 @@ export function createCaseActions(
           environmentId: env,
           runId: dispatched,
         });
-        record(item.id, single ? result : caseEvidence(result), single);
+        const recordedResult =
+          result?.cancelled && !result?.outcome
+            ? { ...result, outcome: "cancelled" }
+            : result;
+        record(
+          item.id,
+          single ? recordedResult : caseEvidence(recordedResult),
+          single,
+        );
         await w.refreshCaseRun(project, result);
-        return result;
+        return recordedResult;
       } finally {
         dispatched = "";
       }
@@ -134,6 +148,9 @@ export function createCaseActions(
           onProgress: (progress: RecordData) =>
             state.batch.set({ ...initial, ...progress }),
         });
+        batchSummary = summary;
+        if (summary.cancelled) cancelled = true;
+        if (summary.stoppedOnError) stoppedOnError = true;
         state.batch.set({
           ...initial,
           ...summary,
@@ -157,6 +174,7 @@ export function createCaseActions(
             );
       }
     } catch (e) {
+      stoppedOnError = true;
       if (!single && state.batch()?.running)
         state.batch.set({
           ...state.batch()!,
@@ -166,9 +184,54 @@ export function createCaseActions(
         });
       throw e;
     } finally {
+      const finishedAt = new Date().toISOString();
+      const reportItems = items.map((item) => {
+        const entry = state.evidence()[item.id]?.data;
+        const outcome =
+          entry?.outcome ||
+          (entry?.cancelled
+            ? "cancelled"
+            : entry?.error
+              ? "error"
+              : "not-run");
+        return {
+          caseId: item.id,
+          caseName: item.name,
+          method: String(item.request?.method || ""),
+          url: String(item.request?.url || ""),
+          outcome,
+          status: Number.isInteger(entry?.status) ? entry.status : null,
+          durationMs:
+            typeof entry?.duration === "number" && Number.isFinite(entry.duration)
+              ? entry.duration
+              : null,
+          error: entry?.error ?? null,
+          reason: entry?.reason ?? null,
+          evidence: entry ?? null,
+        };
+      });
       if (w.running() === batchId) {
         w.running.set("");
         w.caseRun.set(null);
+      }
+      if (reportItems.length) {
+        void w
+          .api(path + "/case-reports", "POST", {
+            id: batchId,
+            sourceRequestId: source,
+            sourceRequestName: String(sourceReq?.name || ""),
+            sourceMethod: String(sourceReq?.method || ""),
+            source: single ? "case-single" : "case-batch",
+            environmentId: env,
+            environmentName: String(envObj?.name || ""),
+            startedAt,
+            finishedAt,
+            cancelled: Boolean(cancelled || batchSummary?.cancelled),
+            stoppedOnError: Boolean(stoppedOnError || batchSummary?.stoppedOnError),
+            items: reportItems,
+          })
+          .then(() => state.reportVersion.set(state.reportVersion() + 1))
+          .catch(() => {});
       }
     }
   }

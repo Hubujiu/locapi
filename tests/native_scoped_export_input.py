@@ -34,6 +34,8 @@ def exercise_scoped_export(win, keys, paste, capture, project, command, until, d
         return system_save_picker(command)
 
     def open_review():
+        if not locate("导出项目", roles.PUSH_BUTTON):
+            click("配置", roles.PUSH_BUTTON)
         click("导出项目", roles.PUSH_BUTTON)
         click(name, roles.PUSH_BUTTON)
 

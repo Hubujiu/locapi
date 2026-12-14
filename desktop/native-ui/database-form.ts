@@ -2,8 +2,8 @@ import {
   mysqlPortInput,
   mongoPortInput,
   optionalDatabasePort,
-} from "../../public/mysql-port-input.js";
-import { parseDatabaseParameterJSON } from "../../public/database-parameter-json.js";
+} from "../../src/shared/mysql-port-input.js";
+import { parseDatabaseParameterJSON } from "../../src/shared/database-parameter-json.js";
 
 const engines = {
   sqlite: ["SQLite", "SELECT name FROM sqlite_master WHERE type = 'table'", ""],
@@ -151,12 +151,18 @@ export function readConnection(
       port,
       username: d.sshUser.trim(),
       hostKeySHA256: d.fingerprint.trim(),
-      ...(d.sshAuth === "privateKey"
+      ...(d.sshAuth === "both"
         ? {
+            password: d.sshPassword,
             privateKey: d.privateKey,
             ...(d.passphrase && { passphrase: d.passphrase }),
           }
-        : { password: d.sshPassword }),
+        : d.sshAuth === "privateKey"
+          ? {
+              privateKey: d.privateKey,
+              ...(d.passphrase && { passphrase: d.passphrase }),
+            }
+          : { password: d.sshPassword }),
     };
   }
   return config;
@@ -168,12 +174,21 @@ export function queryPayload(
   write: boolean,
 ) {
   const type = config.type as Engine;
+  let bindings: unknown = [];
+  if (type !== "redis" && type !== "mongodb") {
+    try {
+      bindings = parseDatabaseParameterJSON(parameters);
+    } catch (error) {
+      if (error instanceof SyntaxError)
+        throw Error("绑定参数必须是有效的 JSON 数组");
+      throw error;
+    }
+    if (!Array.isArray(bindings)) throw Error("绑定参数必须是有效的 JSON 数组");
+  }
   return {
     ...config,
     sql,
-    parameters: ["redis", "mongodb"].includes(type)
-      ? []
-      : parseDatabaseParameterJSON(parameters),
+    parameters: bindings,
     ...(!previewEngine(type) && { allowWrite: supportsWrite(type) && write }),
   };
 }
@@ -204,9 +219,9 @@ export function writeDescription(d: Connection, sql: string) {
   }
   const note =
     d.type === "redis"
-      ? "SET 可能覆盖现有键或改变其有效期，单键写入不能回滚。"
+      ? "SET 可能覆盖现有键。写入成功时，未指定 KEEPTTL 或新的过期时间会移除已有过期时间。单键写入不能回滚。"
       : d.type === "postgres"
-        ? "仅支持单条 INSERT / UPDATE / DELETE，最多 1000 行。序列和外部副作用无法回滚。"
+        ? "单条 INSERT / UPDATE / DELETE 最多影响 1000 个目标行。触发器额外修改的行不计入上限，序列和外部副作用无法回滚。"
         : "单条事务最多计数 1000 次变更。";
   return (
     "写入 " +
@@ -214,7 +229,7 @@ export function writeDescription(d: Connection, sql: string) {
     " · " +
     target +
     "\n\n" +
-    sql.slice(0, 500) +
+    (d.type === "postgres" ? sql : sql.slice(0, 500)) +
     "\n\n" +
     note +
     "超时后请核对实际结果。"

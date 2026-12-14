@@ -1,10 +1,20 @@
-import { View, Scroll, signal, effect, reduceMotion } from "nsh";
-import { Popover } from "nsh/base";
-import { authTypes } from "../../public/auth-model.js";
-import { folderDisplayPath } from "../../public/folder-tree.js";
-import { planPickerEntries } from "../../public/plan-picker-model.js";
-import { Button, Field, Label, colors, row } from "./controls";
-import { ShareCheck } from "./SharePicker";
+import { createRequestFilters, ListFilters } from "./ListFilters";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { View, Scroll, signal, effect, windowSize } from "nsh";
+import { authTypes } from "../../src/shared/auth-model.js";
+import { folderDisplayPath } from "../../src/shared/folder-tree.js";
+import { planPickerEntries } from "../../src/shared/plan-picker-model.js";
+import {
+  Check,
+  Button,
+  DropdownArrow,
+  DropdownPopover,
+  Field,
+  Label,
+  colors,
+  row,
+} from "./controls";
+import { SegmentedTabs } from "./SegmentedTabs";
 import type { Workspace, RecordData } from "./workspace";
 import type { NativePlans } from "./plan-state";
 
@@ -15,7 +25,8 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
     ids = signal<string[]>([]),
     collapsed = signal<string[]>([]);
   let trigger: any, field: any;
-  const width = signal(280);
+  const width = signal<number>();
+  const filters = createRequestFilters(() => w.requests(), () => w.project()?.settings);
   let owner = s.selected();
   effect(() => {
     const id = s.selected();
@@ -24,6 +35,7 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
       open.set(false);
       ids.set([]);
       search.set("");
+      filters.clearFilters();
       collapsed.set([]);
     }
   });
@@ -31,7 +43,7 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
   const matches = () =>
     w
       .requests()
-      .filter((r) =>
+      .filter((r) => filters.matches(r) &&
         (
           r.name +
           " " +
@@ -97,14 +109,15 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
                         )
                       }
                     />
-                    <ShareCheck
+                    <Check
+                      layout="cell"
                       label={"选择 " + n().name + " 中的全部接口"}
-                      on={selected().every((id) => ids().includes(id))}
-                      mixed={
+                      checked={selected().every((id) => ids().includes(id))}
+                      indeterminate={
                         selected().some((id) => ids().includes(id)) &&
                         !selected().every((id) => ids().includes(id))
                       }
-                      change={() => toggle(selected())}
+                      onChange={() => toggle(selected())}
                     />
                     <Button
                       label={n().name}
@@ -130,13 +143,16 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
             >
               {() => (
                 <View style={{ ...row, paddingLeft: depth * 14, gap: 4 }}>
-                  <ShareCheck
+                  <Check
+                    layout="cell"
                     label={"选择接口 " + n().request.name}
-                    on={ids().includes(n().request.id)}
-                    change={() => toggle([n().request.id])}
+                    checked={ids().includes(n().request.id)}
+                    onChange={() => toggle([n().request.id])}
                   />
                   <Button
                     label={n().request.method + " " + n().request.name}
+                    tooltip={n().request.method + " " + n().request.name}
+                    style={{ flex: 1, minWidth: 0, justifyContent: "flex-start" }}
                     onPress={() => toggle([n().request.id])}
                   />
                 </View>
@@ -148,16 +164,13 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
     );
   }
   return (
-    <View
-      style={{ ...row, gap: 8 }}
-      onLayout={(e) => width.set(Math.max(115, e.bounds.size.width - 98))}
-    >
-      <Popover
+    <View style={{ ...row, gap: 8 }}>
+      <DropdownPopover
         open={open()}
         style={{ flex: 1, minWidth: 0 }}
         placement="bottom"
         align="start"
-        offset={4}
+        margin={0}
         closeOnEscape
         closeOnPressOutside
         onOpenChange={(e) => open.set(e.open)}
@@ -167,23 +180,15 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
           }, 35)
         }
         popupStyle={{
-          width: width(),
-          padding: 5,
+          width: Math.min(windowSize().width - 24, Math.max(width() || 0, 240)),
+          padding: 6,
           gap: 4,
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: 4,
-          backgroundColor: colors().bg,
-          boxShadow: colors().shadow,
-          transitionProperty: "opacity",
-          transitionDuration: reduceMotion() ? 0 : 100,
         }}
-        popupStartingStyle={{ opacity: 0 }}
-        popupEndingStyle={{ opacity: 0 }}
         trigger={
           <Button
             id="plan-picker"
             bind={(v) => (trigger = v)}
+            onLayout={(e) => width.set(e.bounds.size.width)}
             title="选择要执行的接口"
             expanded={open()}
             outline
@@ -192,14 +197,13 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
               justifyContent: "space-between",
               height: 32,
             }}
-            onPress={() => open.set(!open())}
           >
-            <Label color={colors().muted}>
+            <Label color={colors().muted} style={{ flex: 1, minWidth: 0 }}>
               {ids().length
                 ? "已选 " + ids().length + " 个接口"
                 : "选择要执行的接口"}
             </Label>
-            <Label color={colors().muted}>⌄</Label>
+            <DropdownArrow open={open()} />
           </Button>
         }
       >
@@ -210,6 +214,10 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
           value={search()}
           change={search.set}
         />
+        <View style={{ ...row, gap: 8 }}>
+          <ListFilters id="plan-request-filters" state={filters} count={matches().length} />
+          <Label color={colors().muted}>{matches().length} 个接口</Label>
+        </View>
         <Scroll style={{ maxHeight: 197, minHeight: 32 }}>
           <If when={ids().length}>
             {() => (
@@ -237,7 +245,7 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
             {() => <Label color={colors().muted}>没有匹配接口</Label>}
           </If>
         </Scroll>
-      </Popover>
+      </DropdownPopover>
       <Button
         label="添加接口"
         style={{ width: 90, height: 32 }}
@@ -337,18 +345,14 @@ export function PlanInspection(p: {
   };
   return (
     <View style={{ gap: 8 }}>
-      <View role="tablist" style={{ ...row, flexWrap: "wrap", gap: 3 }}>
-        <Each of={tabs}>
-          {(k, i) => (
-            <Button
-              role="tab"
-              label={k()}
-              selected={i() === tab()}
-              onPress={() => tab.set(i())}
-            />
-          )}
-        </Each>
-      </View>
+      <SegmentedTabs
+        label="步骤请求明细"
+        compact
+        scrollable
+        items={tabs.map((k, i) => ({ key: String(i), label: k }))}
+        selected={String(tab())}
+        onSelect={(key) => tab.set(Number(key))}
+      />
       <Each of={rows()}>
         {(item) => (
           <View

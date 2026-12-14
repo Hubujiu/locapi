@@ -1,19 +1,20 @@
 import {
   cleanup,
   effect,
-  Image,
   keymap,
   Picker,
   signal,
-  type InputRef,
 } from "nsh";
-import { markdownEdit } from "../../public/design-markdown.js";
+import type { EditorRef } from "nsh/base";
+import { codeSelection } from "./CodeEditor";
+import { markdownEdit } from "../../src/shared/design-markdown.js";
 import {
   documentImageLimit,
   documentImageMime,
   documentImagePatch,
-} from "../../public/document-image-model.js";
-import { inlineImageURI } from "../../public/inline-image.js";
+} from "../../src/shared/document-image-model.js";
+import { inlineImageURI } from "../../src/shared/inline-image.js";
+import { decodeDocumentImage } from "./document-image-decode.js";
 
 type Range = { start: number; end: number };
 type Edit = { before: string; after: string; prior: Range; next: Range };
@@ -24,7 +25,7 @@ export function documentTextEditor(
   initial: Range = { start: 0, end: 0 },
   remember?: (range: Range) => void,
 ) {
-  let input: InputRef | undefined,
+  let input: EditorRef | undefined,
     mounted = true,
     selection = initial;
   let ticket = 0,
@@ -39,6 +40,9 @@ export function documentTextEditor(
     mounted = false;
     if (timer) clearTimeout(timer);
   });
+  effect(() => {
+    if (!owns()) ticket++;
+  });
   function select(start: number, end: number) {
     if (selection.start !== start || selection.end !== end) ticket++;
     selection = { start, end };
@@ -49,7 +53,7 @@ export function documentTextEditor(
     const position = () => {
       if (!owns() || !input || value() !== text) return;
       input.focus();
-      input.setSelection(range.start, range.end);
+      codeSelection(input, text, range.start, range.end);
       select(range.start, range.end);
     };
     position();
@@ -121,8 +125,8 @@ export function documentTextEditor(
       next,
     };
     input.focus();
-    input.setSelection(start, end);
-    input.insertText(replacement);
+    codeSelection(input, before, start, end);
+    input.insert(replacement);
   }
   function format(action: string) {
     const patch = markdownEdit(action, value(), selection.start, selection.end);
@@ -153,12 +157,10 @@ export function documentTextEditor(
       if (!item.file) throw Error("无法读取本地图片");
       const bytes = new Uint8Array(await item.file.arrayBuffer());
       if (!current()) return;
-      const uri = inlineImageURI(
-        bytes,
-        documentImageMime(bytes, item.file.type),
-      );
+      const mime = documentImageMime(bytes, item.file.type);
+      const uri = inlineImageURI(bytes, mime);
       try {
-        await Image.getSize(uri);
+        decodeDocumentImage(bytes, mime);
       } catch {
         throw Error("图片内容无法解码");
       }
@@ -188,7 +190,7 @@ export function documentTextEditor(
     revision.set(revision() + 1);
   }
   return {
-    bind: (node: InputRef) => {
+    bind: (node: EditorRef) => {
       input = node;
     },
     select,

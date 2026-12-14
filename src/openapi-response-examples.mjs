@@ -2,28 +2,18 @@ import { createHash } from "node:crypto";
 import {
   responseMediaEntries,
   isJsonResponseType,
+  isBinaryResponseType,
   isResponseMediaType,
-} from "./response-media.mjs";
-import { validateMockResponse } from "../public/response-example.js";
+  isTextResponseType,
+} from "./shared/response-media.js";
+import { validateMockResponse } from "./shared/response-example.js";
 const own = (object, key) => Object.hasOwn(object, key);
 const object = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 const encoder = new TextEncoder();
 const concrete = (status) => /^[1-5]\d\d$/.test(String(status));
 const baseType = (type) => type.split(";")[0].trim().toLowerCase();
-function textType(type) {
-  const base = baseType(type);
-  return (
-    base.startsWith("text/") ||
-    base.endsWith("+xml") ||
-    [
-      "application/xml",
-      "application/javascript",
-      "application/graphql",
-      "application/x-www-form-urlencoded",
-    ].includes(base)
-  );
-}
+const encodingKey = "x-local-body-encoding";
 function bindingKey(source) {
   return JSON.stringify([
     String(source.status),
@@ -108,9 +98,17 @@ function sourceEntries(responses) {
       if (own(media, "example") && own(media, "examples"))
         throw Error("响应示例example与examples不能同时存在");
       const add = (value, kind, key, descriptor) => {
+        const bodyEncoding = descriptor?.[encodingKey];
         let body;
         if (isJsonResponseType(type)) body = JSON.stringify(value, null, 2);
-        else if (textType(type) && typeof value === "string") body = value;
+        else if (isTextResponseType(type) && typeof value === "string")
+          body = value;
+        else if (
+          isBinaryResponseType(type) &&
+          bodyEncoding === "base64" &&
+          typeof value === "string"
+        )
+          body = value;
         else
           throw Error("此响应示例媒体类型或值暂不支持；文字/XML示例须为字符串");
         const name =
@@ -119,16 +117,17 @@ function sourceEntries(responses) {
             : response.description || status;
         if (typeof name !== "string" || name.length > 8192)
           throw Error("响应示例名称格式无效或超过8192字符");
-        validateMockResponse(
-          { status: Number(status), body, headers: { "content-type": type } },
-          { allowInformational: true },
-        );
-        consume(body);
-        entries.push({
-          name,
+        const example = {
           status: Number(status),
           body,
           headers: { "content-type": type },
+          ...(bodyEncoding === undefined ? {} : { bodyEncoding }),
+        };
+        validateMockResponse(example, { allowInformational: true });
+        consume(body);
+        entries.push({
+          name,
+          ...example,
           openapiExampleSource: {
             status,
             mediaType: type,
@@ -234,7 +233,15 @@ export function appendResponseExamples(
       } catch {
         throw Error("JSON响应示例正文无效，不能改写成字符串示例");
       }
-    } else if (!textType(type)) throw Error("此响应示例媒体类型暂不支持导出");
+    } else if (!isTextResponseType(type) && !isBinaryResponseType(type))
+      throw Error("此响应示例媒体类型暂不支持导出");
+    if (isBinaryResponseType(type) && example.bodyEncoding !== "base64")
+      throw Error("二进制响应示例需要明确的 Base64 编码");
+    if (example.bodyEncoding !== undefined)
+      validateMockResponse(
+        { ...example, body, status: Number(status) },
+        { allowInformational: true },
+      );
     let original;
     if (managed && example.openapiExampleSource !== undefined) {
       if (!object(example.openapiExampleSource))
@@ -270,6 +277,7 @@ export function appendResponseExamples(
     const first = entries[0];
     const simple =
       entries.length === 1 &&
+      first.example.bodyEncoding === undefined &&
       !own(media, "examples") &&
       (first.original
         ? first.original.openapiExampleSource.kind === "example" &&
@@ -293,6 +301,8 @@ export function appendResponseExamples(
         ? structuredClone(original.descriptor)
         : {};
       descriptor.value = value;
+      if (example.bodyEncoding !== undefined)
+        descriptor[encodingKey] = example.bodyEncoding;
       if (!original || example.name !== original.name)
         descriptor.summary = example.name ?? `Example ${index + 1}`;
       Object.defineProperty(media.examples, key, {

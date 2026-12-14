@@ -4,11 +4,10 @@ import {
   canEditDebugURLQuery,
   changeDebugURLQueryValue,
   debugURLQueryBlankState,
-  debugURLQueryContents,
   expireLiteralURLQueryRows,
   inspectDebugURLQuery,
   setDebugURLQueryBlankEquality,
-} from "../public/debug-url-query.js";
+} from "../src/shared/debug-url-query-model.js";
 import { appendRequestQuery } from "../src/query-serialization.mjs";
 import { applyGlobalParameters } from "../src/global-parameters.mjs";
 import { importDocument, toCurl } from "../src/core.mjs";
@@ -142,7 +141,7 @@ test("literal blank equality only changes empty tokens and preserves spelling th
   );
 });
 
-test("all-off projection remains restorable but sparse stale or degraded editor is not actionable", () => {
+test("editing the address expires disabled query rows for the previous address", () => {
   const request = {
     id: "a",
     query: [],
@@ -166,22 +165,8 @@ test("all-off projection remains restorable but sparse stale or degraded editor 
       ],
     },
   };
-  const html = debugURLQueryContents(project, request, String);
-  assert.match(html, /启用 URL 查询项 2：tag/);
-  assert.match(html, /value="a\+b" readonly/);
-  assert.doesNotMatch(
-    html,
-    /data-debug-literal-query-enabled="\d"[^>]*checked/,
-  );
   request.url = "https://fixture.invalid/items?other=1";
   assert.equal(expireLiteralURLQueryRows(project, request), true);
   request.url = "https://fixture.invalid/items#part";
-  assert.equal(debugURLQueryContents(project, request, String), "");
   assert.deepEqual(project.literalQueryEditor.entries, []);
-  const degraded = { ...project, literalQueryEditorIssue: "invalid" };
-  request.url = "https://fixture.invalid/items?other=1";
-  const recovery = debugURLQueryContents(degraded, request, String);
-  assert.match(recovery, /本地保留的未启用查询项暂不可读/);
-  assert.doesNotMatch(recovery, /data-debug-literal-query-enabled/);
-  assert.match(recovery, /value="1">/);
 });

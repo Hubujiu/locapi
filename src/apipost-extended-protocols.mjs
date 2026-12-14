@@ -4,11 +4,11 @@ import {
   socketIOModelReference,
   socketIOReferenceModelId,
   validateSocketIOExampleSchema,
-} from "../public/socketio-example-schema.js";
+} from "./shared/socketio-example-schema.js";
 import {
   socketIOBinaryFormat,
   socketIOMessageArguments,
-} from "../public/socketio-payload.js";
+} from "./shared/socketio-payload.js";
 import { readNativeGrpcMetadata } from "./apipost-grpc-metadata.mjs";
 import {
   normalizeSocketIODefinition,

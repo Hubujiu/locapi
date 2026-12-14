@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal, View } from "nsh";
 import { ProjectDialog } from "./ProjectDialog";
 import {
@@ -64,6 +65,7 @@ export function DirectoryStructureDialog(p: {
       width={520}
       height={implicit || issue || busy() ? 226 : 185}
       cancelFocus={trash || !!issue}
+      danger={trash}
       focus={() => target?.focus()}
       canSave={p.current() && !issue && !busy()}
       close={p.close}
@@ -76,7 +78,7 @@ export function DirectoryStructureDialog(p: {
           else={
             <MenuChoice
               id="directory-move-destination"
-              label={caption("目标目录")}
+              customNames label={caption("目标目录")}
               options={destinations}
               value={folder()}
               change={folder.set}
@@ -87,7 +89,7 @@ export function DirectoryStructureDialog(p: {
                 borderWidth: 1,
                 borderColor: colors().line,
                 backgroundColor: colors().bg,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
               }}
             />
           }

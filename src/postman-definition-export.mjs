@@ -1,7 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
 import { validateHeaderName, validateHeaderValue } from "node:http";
-import { normalizeRequest } from "./core.mjs";
+import urlParser from "postman-url-encoder/parser/index.js";
+import { normalizeRequest } from "./request-definition.mjs";
+import { validateMultipartPartMedia } from "./multipart-part-media.mjs";
+import { postmanRawBodyPolicy } from "./postman-raw-body.mjs";
 import { projectHistoryProjection } from "./request-definition-history.mjs";
+import { folderDisplayName } from "./shared/folder-tree.js";
 
 export const POSTMAN_DEFINITION_FORMAT = "postman-collection-v2.1";
 const fail = () => {
@@ -24,6 +28,195 @@ const text = (v, max = 65536) => {
     fail();
   return v;
 };
+const placeholders = /\{\{([A-Za-z_][A-Za-z0-9_.-]*)\}\}/g;
+function template(value, max) {
+  const literal = text(value, max);
+  if (literal.replace(placeholders, "placeholder").includes("{{")) fail();
+  return literal;
+}
+
+function pair(row, extra = []) {
+  if (
+    Object.keys(row).some(
+      (key) =>
+        !["key", "value", "enabled", "description", ...extra].includes(key),
+    ) ||
+    (row.enabled !== undefined && typeof row.enabled !== "boolean")
+  )
+    fail();
+  const key = template(row.key, 8192);
+  if (!key) fail();
+  return {
+    key,
+    value: template(row.value),
+    ...(row.enabled === false ? { disabled: true } : {}),
+    ...(row.description ? { description: text(row.description) } : {}),
+  };
+}
+
+function requestURL(source) {
+  const raw = text(source.url, 1024 * 1024);
+  if (!raw && !source.query?.length && !source.path?.length) return raw;
+  const knownPath = new Map();
+  for (const row of source.path || []) {
+    const field = pair(row);
+    // Postman substitutes path values directly into the path segment.
+    if (
+      field.disabled ||
+      knownPath.has(field.key) ||
+      !/^[A-Za-z0-9_.~-]+$/.test(field.value) ||
+      field.value === "." ||
+      field.value === ".."
+    )
+      fail();
+    knownPath.set(field.key, field);
+  }
+  const boundPath = new Set();
+  const queryAt = raw.indexOf("?");
+  const postmanURL = raw.replace(
+    /\/\{([A-Za-z0-9_-]+)\}(?=\/|\.|\?|$)/g,
+    (_segment, key, index) => {
+      if (
+        (queryAt !== -1 && index > queryAt) ||
+        !knownPath.has(key) ||
+        boundPath.has(key)
+      )
+        fail();
+      boundPath.add(key);
+      return "/:" + key;
+    },
+  );
+  if (boundPath.size !== knownPath.size) fail();
+  // A leading variable can supply the base URL. Keep it as a placeholder and
+  // validate the literal suffix independently of the environment.
+  const candidate = postmanURL.replace(
+    /^\{\{[A-Za-z_][A-Za-z0-9_.-]*\}\}(?=\/|$)/,
+    "https://placeholder.invalid",
+  );
+  if (/[{}\s\\\x00-\x1f\x7f]|%(?![0-9a-fA-F]{2})/.test(candidate)) fail();
+  const path = /^https?:\/\/[^/?#]+([^?#]*)/i.exec(candidate)?.[1];
+  const colonSegments = path
+    ?.split("/")
+    .filter((segment) => segment.startsWith(":"));
+  if (
+    colonSegments?.length !== boundPath.size ||
+    colonSegments.some(
+      (segment) => !boundPath.has(segment.slice(1).split(".")[0]),
+    )
+  )
+    fail();
+  let parsed;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    fail();
+  }
+  if (parsed.username || parsed.password || candidate.includes("#")) fail();
+  if (!source.query?.length && !knownPath.size) return raw;
+  if (queryAt !== -1) fail();
+  const { protocol, host, port, path: pathParts } = urlParser.parse(postmanURL);
+  const query = (source.query || []).map((row) => pair(row));
+  const rawQuery = query
+    .filter((field) => !field.disabled)
+    .map(({ key, value }) => new URLSearchParams([[key, value]]).toString())
+    .join("&")
+    .replace(/%7B%7B([A-Za-z_][A-Za-z0-9_.-]*)%7D%7D/g, "{{$1}}");
+  return {
+    raw: postmanURL + (rawQuery ? "?" + rawQuery : ""),
+    host,
+    ...(protocol ? { protocol } : {}),
+    ...(port ? { port } : {}),
+    ...(pathParts ? { path: pathParts } : {}),
+    ...(query.length ? { query } : {}),
+    ...(knownPath.size ? { variable: [...knownPath.values()] } : {}),
+  };
+}
+
+function requestAuth(auth = { type: "none" }) {
+  const { type, ...fields } = auth;
+  if (type === "none" && empty(fields)) return { type: "noauth" };
+  const keys = {
+    basic: ["username", "password"],
+    bearer: ["token"],
+    apiKey: ["key", "value", "in"],
+  }[type];
+  if (
+    !Array.isArray(keys) ||
+    Object.keys(fields).some((key) => !keys.includes(key))
+  )
+    fail();
+  if (type === "apiKey" && !["header", "query"].includes(auth.in)) fail();
+  const outputType = type === "apiKey" ? "apikey" : type;
+  return {
+    type: outputType,
+    [outputType]: keys.map((key) => ({
+      key,
+      value: template(fields[key]),
+      type: "string",
+    })),
+  };
+}
+
+function requestBody(source, headers) {
+  const body = template(source.body ?? "", 4 * 1024 * 1024);
+  const form = source.form || [];
+  const contentType = headers.find(
+    (h) => !h.disabled && h.key.toLowerCase() === "content-type",
+  );
+  const media = postmanRawBodyPolicy(source);
+  if (source.bodyType === "none" && !body && !form.length && !media) return;
+  if (["GET", "HEAD"].includes(source.method)) fail();
+  if (source.bodyType === "json" && !form.length && !media) {
+    const raw = body || "{}";
+    if (!raw.includes("{{")) {
+      try {
+        JSON.parse(raw);
+      } catch {
+        fail();
+      }
+    }
+    return { mode: "raw", raw, options: { raw: { language: "json" } } };
+  }
+  if (source.bodyType === "raw" && !form.length) {
+    if (!media && (!contentType?.value || /[{}]/.test(contentType.value)))
+      fail();
+    const language = media?.language || "text";
+    if (language === "json") fail();
+    return {
+      mode: "raw",
+      raw: body,
+      ...(language === "default" ? {} : { options: { raw: { language } } }),
+    };
+  }
+  if (body || media) fail();
+  if (source.bodyType === "urlencoded" || source.bodyType === "form-data") {
+    const multipart = source.bodyType === "form-data";
+    if (multipart && contentType) fail();
+    validateMultipartPartMedia(source);
+    const mode = multipart ? "formdata" : "urlencoded";
+    return {
+      mode,
+      [mode]: form.map((row) => {
+        if (
+          (row.type !== undefined && row.type !== "text") ||
+          (row.requiresFile !== undefined && row.requiresFile !== false)
+        )
+          fail();
+        return {
+          ...pair(row, [
+            "type",
+            "requiresFile",
+            ...(multipart ? ["contentType"] : []),
+          ]),
+          type: "text",
+          ...(row.contentType ? { contentType: row.contentType } : {}),
+        };
+      }),
+    };
+  }
+  fail();
+}
+
 function requestItem(source) {
   const defaults = normalizeRequest({ id: source.id });
   const represented = new Set([
@@ -33,18 +226,17 @@ function requestItem(source) {
     "folder",
     "method",
     "url",
+    "query",
+    "path",
     "headers",
+    "auth",
     "bodyType",
     "body",
+    "form",
+    "postmanRawBody",
   ]);
   for (const [key, value] of Object.entries(source)) {
     if (represented.has(key)) continue;
-    if (
-      key === "postmanRawBody" &&
-      source.bodyType === "raw" &&
-      isDeepStrictEqual(value, { version: 1, language: "text" })
-    )
-      continue;
     if (
       [
         "inheritAuth",
@@ -67,49 +259,12 @@ function requestItem(source) {
   }
   const method = text(source.method, 32);
   if (!/^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/.test(method)) fail();
-  const url = text(source.url, 1024 * 1024);
-  if (/[\s\\\x00-\x1f\x7f]|%(?![0-9a-fA-F]{2})/.test(url)) fail();
-  const placeholders = /\{\{([A-Za-z_][A-Za-z0-9_.-]*)\}\}/g;
-  // Importing a literal :name path segment converts it into a path variable.
-  // URL templates are deliberately outside this slice: their resolved shape
-  // cannot be validated without evaluating user configuration.
-  if (/[{}]/.test(url)) fail();
-  const rawPath = /^https?:\/\/[^/?#]+([^?#]*)/i.exec(url)?.[1];
-  if (
-    rawPath === undefined ||
-    rawPath.split("/").some((segment) => segment.startsWith(":"))
-  )
-    fail();
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    fail();
-  }
-  if (
-    !["http:", "https:"].includes(parsed.protocol) ||
-    parsed.username ||
-    parsed.password ||
-    parsed.hash
-  )
-    fail();
   const headers = [];
   const names = new Set();
   for (const row of source.headers || []) {
-    if (
-      Object.keys(row).some(
-        (k) => !["key", "value", "enabled", "description"].includes(k),
-      )
-    )
-      fail();
-    const key = text(row.key, 8192),
-      value = text(row.value);
-    if (/\{\{|\}\}/.test(value.replace(placeholders, "placeholder"))) fail();
-    if (
-      /[{}]/.test(key) ||
-      (row.enabled !== undefined && typeof row.enabled !== "boolean")
-    )
-      fail();
+    const field = pair(row);
+    const { key, value } = field;
+    if (/[{}]/.test(key)) fail();
     try {
       validateHeaderName(key);
       validateHeaderValue(key, value.replace(placeholders, "placeholder"));
@@ -131,42 +286,17 @@ function requestItem(source) {
     )
       fail();
     names.add(name);
-    headers.push({
-      key,
-      value,
-      ...(row.enabled === false ? { disabled: true } : {}),
-      ...(row.description ? { description: text(row.description) } : {}),
-    });
+    headers.push(field);
   }
+  const body = requestBody(source, headers);
   const request = {
     method,
-    url,
+    url: requestURL(source),
     header: headers,
-    auth: { type: "noauth" },
+    auth: requestAuth(source.auth),
+    ...(body ? { body } : {}),
     ...(source.description ? { description: text(source.description) } : {}),
   };
-  const body = text(source.body ?? "", 4 * 1024 * 1024);
-  if (/\{\{|\}\}/.test(body.replace(placeholders, "placeholder"))) fail();
-  if (source.bodyType === "raw") {
-    if (["GET", "HEAD"].includes(method)) fail();
-    // Explicit media is required: Postman otherwise synthesizes text/plain,
-    // whereas a canonical raw request may intentionally omit Content-Type.
-    if (
-      !headers.some(
-        (h) =>
-          !h.disabled &&
-          h.key.toLowerCase() === "content-type" &&
-          h.value &&
-          !/[{}]/.test(h.value),
-      )
-    )
-      fail();
-    request.body = {
-      mode: "raw",
-      raw: body,
-      options: { raw: { language: "text" } },
-    };
-  } else if (source.bodyType !== "none" || body) fail();
   return {
     name: text(source.name, 8192),
     request,
@@ -208,7 +338,6 @@ export function exportPostmanDefinition(project) {
     if (!allowed.has(key)) fail();
     if (
       [
-        "settings",
         "documents",
         "cases",
         "caseFolders",
@@ -227,40 +356,45 @@ export function exportPostmanDefinition(project) {
     Object.values(p.openapiComponents).some((v) => !empty(v))
   )
     fail();
+  if (
+    Object.keys(p.settings || {}).some(
+      (key) => !["folderDisplayNames", "folderDescriptions"].includes(key),
+    )
+  )
+    fail();
   const root = [],
-    folders = new Map([["", root]]);
-  for (const folder of p.folders || []) {
+    folders = new Map([["", root]]),
+    declared = new Set(p.folders || []);
+  function ensureFolder(folder) {
+    if (folders.has(folder)) return folders.get(folder);
     text(folder, 8192);
     const parts = folder.split("/");
     if (parts.some((x) => !x || x === "." || x === "..")) fail();
     let prefix = "";
-    for (const name of parts) {
+    for (const part of parts) {
       const parent = prefix;
-      prefix = prefix ? prefix + "/" + name : name;
+      prefix = prefix ? prefix + "/" + part : part;
       if (!folders.has(prefix)) {
         const item = [];
-        folders.get(parent).push({ name, item });
+        const name = text(folderDisplayName(prefix, p.settings, part), 8192);
+        const descriptions = p.settings?.folderDescriptions;
+        const description =
+          descriptions && Object.hasOwn(descriptions, prefix)
+            ? text(descriptions[prefix])
+            : "";
+        folders
+          .get(parent)
+          .push({ name, item, ...(description ? { description } : {}) });
         folders.set(prefix, item);
       }
     }
+    return folders.get(folder);
   }
-  const order = new Map();
-  for (const [index, request] of (p.requests || []).entries()) {
-    const parent = folders.get(request.folder || "");
-    if (!parent) fail();
-    const item = requestItem(request);
-    order.set(item, index);
-    parent.push(item);
+  for (const request of p.requests || []) {
+    if (request.folder && !declared.has(request.folder)) fail();
+    ensureFolder(request.folder || "").push(requestItem(request));
   }
-  const flattened = [];
-  const visit = (items) => {
-    for (const item of items) {
-      if (item.item) visit(item.item);
-      else flattened.push(order.get(item));
-    }
-  };
-  visit(root);
-  if (flattened.some((index, position) => index !== position)) fail();
+  for (const folder of declared) ensureFolder(folder);
   return {
     info: {
       name: text(p.name, 8192),

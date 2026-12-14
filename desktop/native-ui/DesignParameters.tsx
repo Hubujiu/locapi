@@ -1,14 +1,31 @@
-import { View } from "nsh";
-import { BodyEditor } from "./BodyEditor";
-import { BinaryBody, changeBodyFamily, bodyFamilies } from "./BodyFields";
-import { Button, Choice, Glyph, Label, colors, row } from "./controls";
+import { View, signal } from "nsh";
+import { namedFormRows } from "../../src/shared/http-request-tab-model.js";
+import { BodySelector } from "./BodySelector";
+import { BinaryBody } from "./BodyFields";
+import { RawRequestBody } from "./RawRequestBody";
+import { Button, Label, colors } from "./controls";
+import { EmptyState } from "./primitives";
 import { DesignHeading } from "./DesignMetadata";
-import { DesignPairs } from "./DesignPairs";
+import { RequestForm } from "./RequestForm";
 import { DesignTabs } from "./DesignTabs";
 import { RequestAuth } from "./RequestAuth";
+import { RequestSchema } from "./RequestSchema";
 import type { RecordData, Workspace } from "./workspace";
 
-function DesignBody(p: { w: Workspace }) {
+const rawBodyTabs = [
+  { key: "schema", label: "数据结构", id: "design-body-schema" },
+  { key: "example", label: "示例", id: "design-body-example" },
+];
+
+function DesignBody(p: {
+  w: Workspace;
+  rawView: string;
+  selectRawView: (key: string) => void;
+  expanded?: boolean;
+  expand?: (expanded: boolean) => void;
+  helperOpen: boolean;
+  changeHelper: (open: boolean) => void;
+}) {
   const w = p.w,
     r = () => w.current()!,
     family = () => (r().bodyType === "json" ? "raw" : r().bodyType);
@@ -17,63 +34,7 @@ function DesignBody(p: { w: Workspace }) {
       when={r().graphqlEditorVersion === 1}
       else={
         <View style={{ gap: 8 }}>
-          <View style={{ ...row, gap: 4, flexWrap: "wrap" }}>
-            <Each of={bodyFamilies}>
-              {(name) => (
-                <Button
-                  label={name()}
-                  selected={name() === family()}
-                  style={{ height: 29 }}
-                  onPress={() =>
-                    w.act(
-                      () =>
-                        name() !== family() &&
-                        changeBodyFamily(w, name() === "raw" ? "json" : name()),
-                    )
-                  }
-                >
-                  <View
-                    style={{
-                      width: 12,
-                      height: 12,
-                      borderWidth: 1,
-                      borderRadius: 6,
-                      borderColor:
-                        name() === family() ? colors().blue : colors().muted,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <If when={name() === family()}>
-                      {() => (
-                        <View
-                          style={{
-                            width: 6,
-                            height: 6,
-                            borderRadius: 3,
-                            backgroundColor: colors().blue,
-                          }}
-                        />
-                      )}
-                    </If>
-                  </View>
-                </Button>
-              )}
-            </Each>
-            <If when={family() === "raw"}>
-              {() => (
-                <Choice
-                  label="Raw格式"
-                  value={r().bodyType}
-                  options={[
-                    { value: "json", label: "JSON" },
-                    { value: "raw", label: "Text" },
-                  ]}
-                  change={(v) => w.edit({ bodyType: v })}
-                />
-              )}
-            </If>
-          </View>
+          <If when={!p.expanded}>{() => <BodySelector w={w} split={false} />}</If>
           <If when={family() === "binary"}>
             {() => (
               <View style={{ minHeight: 100 }}>
@@ -83,75 +44,47 @@ function DesignBody(p: { w: Workspace }) {
           </If>
           <If when={family() === "none"}>
             {() => (
-              <View
-                style={{
-                  height: 120,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                }}
-              >
-                <Glyph name="body-empty" color={colors().muted} size={26} />
-                <Label color={colors().muted}>当前请求未包含 Body</Label>
-              </View>
+              <EmptyState
+                compact
+                icon="body-empty"
+                iconSize={28}
+                title="当前请求未包含 Body"
+                titleColor={colors().muted}
+                style={{ height: 120, paddingVertical: 0 }}
+              />
             )}
           </If>
-          <If when={!["none", "binary"].includes(family())}>
+          <If when={["urlencoded", "form-data"].includes(family())}>
+            {() => <RequestForm w={w} />}
+          </If>
+          <If when={r().bodyType === "json" && !p.expanded}>
             {() => (
-              <View style={{ gap: 8 }}>
-                <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
-                  <Button
-                    label="基于数据结构生成"
-                    onPress={() => w.act(w.generateBody)}
-                  />
-                  <Label color={colors().muted} style={{ flex: 1 }}>
-                    请求体 · 保存在本地
-                  </Label>
-                  <Button
-                    label="格式化 JSON"
-                    onPress={() =>
-                      w.act(() =>
-                        w.edit({
-                          body: JSON.stringify(
-                            JSON.parse(r().body || ""),
-                            null,
-                            2,
-                          ),
-                        }),
-                      )
-                    }
-                  />
-                </View>
-                <If
-                  when={["urlencoded", "form-data"].includes(family())}
-                  else={
-                    <BodyEditor
-                      id="design-body-code"
-                      label="请求正文"
-                      value={r().body || ""}
-                      language={r().bodyType === "json" ? "json" : "text"}
-                      font={13}
-                      line={19}
-                      decorations={[]}
-                      bind={() => {}}
-                      owner={() => w.selected()}
-                      onInput={(body) => w.edit({ body })}
-                      style={{
-                        height: 180,
-                        borderWidth: 1,
-                        borderColor: colors().line,
-                        backgroundColor: colors().bg,
-                      }}
-                      styles={{
-                        gutter: { backgroundColor: colors().panel },
-                        lineNumber: { color: colors().muted },
-                      }}
-                    />
-                  }
-                >
-                  {() => <DesignPairs w={w} group="form" />}
-                </If>
-              </View>
+              <RequestSchema
+                w={w}
+                tabs={rawBodyTabs}
+                view={p.rawView}
+                onSelect={p.selectRawView}
+                example={(header) => <RawRequestBody w={w} design expand={p.expand} header={header}
+                  helperOpen={p.helperOpen} onHelperChange={p.changeHelper} />}
+              />
+            )}
+          </If>
+          <If
+            when={
+              r().bodyType === "raw" ||
+              r().bodyType === "msgpack" ||
+              (r().bodyType === "json" && p.expanded)
+            }
+          >
+            {() => (
+              <RawRequestBody
+                w={w}
+                design
+                expanded={p.expanded}
+                expand={p.expand}
+                helperOpen={r().bodyType === "json" ? p.helperOpen : undefined}
+                onHelperChange={r().bodyType === "json" ? p.changeHelper : undefined}
+              />
             )}
           </If>
         </View>
@@ -176,39 +109,76 @@ function DesignBody(p: { w: Workspace }) {
     </If>
   );
 }
-export function DesignParameters(p: { w: Workspace }) {
+export function DesignParameters(p: {
+  w: Workspace;
+  expanded?: boolean;
+  expand?: (expanded: boolean) => void;
+}) {
   const w = p.w,
     r = () => w.current()!,
     tab = w.designParameter;
+  const rawView = signal("schema");
+  const helperOpen = signal(true);
+  const extraSchema = signal(false);
   const tabs = () => {
     const count = (r().path || []).filter((item: RecordData) =>
       String(item.key || "").trim(),
     ).length;
+    const bodyType = r().bodyType || "none";
+    const bodyCount = ["form-data", "urlencoded"].includes(bodyType)
+      ? namedFormRows(r())
+      : Number(bodyType !== "none");
     return [
       ["headers", "Header"],
       ["query", "Query"],
       ["path", count ? "Path(" + count + ")" : "Path"],
-      ["body", "Body"],
+      ["body", bodyCount ? "Body (" + bodyCount + ")" : "Body"],
       ["auth", "认证"],
     ];
   };
   return (
     <View style={{ gap: 9 }}>
-      <DesignHeading label="设计请求参数" icon="☷" />
-      <DesignTabs
-        id="design-tab"
-        label="设计请求参数标签"
-        tabs={tabs()}
-        value={tab()}
-        change={tab.set}
-      />
-      <View style={{ paddingTop: 3 }}>
-        <If when={["headers", "query", "path"].includes(tab())}>
+      <If when={!p.expanded}>
+        {() => (
+          <>
+            <DesignHeading label="设计请求参数" icon="design-params" />
+            <DesignTabs
+              id="design-tab"
+              label="设计请求参数标签"
+              tabs={tabs()}
+              value={tab()}
+              change={tab.set}
+            />
+          </>
+        )}
+      </If>
+      <View style={{ paddingTop: p.expanded ? 0 : 3 }}>
+        <If when={tab() === "headers"}>{() => <RequestForm w={w} group="headers" />}</If>
+        <If when={tab() === "query"}>{() => <RequestForm w={w} group="query" />}</If>
+        <If when={tab() === "path"}>{() => <RequestForm w={w} group="path" />}</If>
+        <If when={tab() === "body"}>
           {() => (
-            <DesignPairs w={w} group={tab() as "headers" | "query" | "path"} />
+            <View style={{ gap: 8 }}>
+              <DesignBody
+                w={w}
+                rawView={rawView()}
+                selectRawView={rawView.set}
+                expanded={p.expanded}
+                expand={p.expand}
+                helperOpen={helperOpen()}
+                changeHelper={helperOpen.set}
+              />
+              <If when={!p.expanded && (r().bodyType !== "json" || r().graphqlEditorVersion === 1)}>
+                <Button id="design-extra-request-schema" label="请求数据结构"
+                  expanded={extraSchema()}
+                  icon={extraSchema() ? "chevron-down" : "chevron-right"}
+                  style={{ alignSelf: "flex-start" }}
+                  onPress={() => extraSchema.set(!extraSchema())} />
+                <If when={extraSchema()}>{() => <RequestSchema w={w} />}</If>
+              </If>
+            </View>
           )}
         </If>
-        <If when={tab() === "body"}>{() => <DesignBody w={w} />}</If>
         <If when={tab() === "auth"}>{() => <RequestAuth w={w} />}</If>
       </View>
     </View>

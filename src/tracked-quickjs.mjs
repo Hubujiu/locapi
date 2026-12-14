@@ -6,7 +6,10 @@ import {
 } from "quickjs-emscripten";
 const assets = new URL("./vendor/quickjs-tracked/", import.meta.url);
 const hash = (value) => createHash("sha256").update(value).digest("hex");
+let verifiedManifestCache, factoryCache;
 async function verifiedAssets(includeWasm) {
+  if (!includeWasm && verifiedManifestCache)
+    return { manifest: verifiedManifestCache, wasm: undefined };
   const manifest = JSON.parse(
     await readFile(new URL("manifest.json", assets), "utf8"),
   );
@@ -22,6 +25,7 @@ async function verifiedAssets(includeWasm) {
     (wasm && hash(wasm) !== manifest.wasmSha256)
   )
     throw Error("脚本引擎完整性校验失败");
+  verifiedManifestCache = manifest;
   return { manifest, wasm };
 }
 
@@ -45,8 +49,9 @@ export async function trackedQuickJS(compiled) {
       compiled.glueSha256 !== manifest.glueSha256)
   )
     throw Error("脚本引擎编译缓存完整性校验失败");
-  const factory = (await import(new URL("emscripten-module.js", assets).href))
-    .default;
+  const factory = (factoryCache ??= (
+    await import(new URL("emscripten-module.js", assets).href)
+  ).default);
   let module;
   const engine = await newQuickJSWASMModuleFromVariant({
     type: "sync",

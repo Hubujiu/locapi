@@ -11,10 +11,11 @@ import { startSSHFixture } from "./fixtures/ssh-server.mjs";
 export async function verifyMySQLWrites(common) {
   const root = await mkdtemp(path.join(tmpdir(), "mysql-write-http-"));
   const app = await createApp({ root, port: 0 });
-  const setup = await mysql.createConnection({ ...common, port: 3306 });
+  const port = common.port ?? 3306;
+  const setup = await mysql.createConnection({ ...common, port });
   const table = "localapi_mysql_write_" + process.pid,
     nontransactional = table + "_myisam";
-  const connection = { ...common, type: "mysql", port: 3306 };
+  const connection = { ...common, type: "mysql", port };
   let ssh;
   try {
     await setup.query(
@@ -213,7 +214,7 @@ export async function verifyMySQLWrites(common) {
     const locked = new Promise((resolve) => {
       announceLock = resolve;
     });
-    const observer = await mysql.createConnection({ ...common, port: 3306 });
+    const observer = await mysql.createConnection({ ...common, port });
     const mutation = mutateMySQL(
       {
         ...connection,
@@ -279,7 +280,7 @@ export async function verifyMySQLWrites(common) {
     }
     // Both the write and its owned cancellation connection use pinned SSH.
     ssh = await startSSHFixture({
-      targets: [{ host: "database.fixture", port: 3306 }],
+      targets: [{ host: "database.fixture", port }],
     });
     const sshInput = {
       ...connection,

@@ -86,3 +86,17 @@ test("capitalized Visualizing alias reuses the isolated visualizer in both diale
     );
   }
 });
+
+test("visualizer rejects non-string templates and counts UTF-8 input and rendered bytes separately", async () => {
+  for (const [script, message] of [
+    ['pm.visualizer.set({type:"Program",body:[]}, {})', /字符串/],
+    ['pm.visualizer.set("{{v}}", {v:"中".repeat(90000)})', /大小/],
+    ['pm.visualizer.set("{{v}}{{v}}", {v:"中".repeat(44000)})', /大小/],
+  ])
+    await assert.rejects(runScript(script, input), message);
+  const fitting = await runScript(
+    'pm.visualizer.set("{{v}}{{v}}", {v:"中".repeat(40000)})',
+    input,
+  );
+  assert.equal(Buffer.byteLength(fitting.visualization), 240000);
+});

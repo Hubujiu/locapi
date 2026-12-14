@@ -23,7 +23,7 @@ class X11Window:
             "--pid",
             str(pid),
             "--name",
-            "^Local API · 本地接口工作台$",
+            "^Locapi · 本地接口工作台$",
         ).splitlines()
         if len(ids) != 1:
             raise LookupError("NSH main window has not appeared")
@@ -64,7 +64,7 @@ class Win32Window:
             if owner.value == pid and api.IsWindowVisible(handle):
                 title = ctypes.create_unicode_buffer(256)
                 api.GetWindowTextW(handle, title, len(title))
-                if title.value == "Local API · 本地接口工作台":
+                if title.value == "Locapi · 本地接口工作台":
                     matches.append(handle)
             return True
 

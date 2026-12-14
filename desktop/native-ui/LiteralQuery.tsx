@@ -1,3 +1,4 @@
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View } from "nsh";
 import {
   canEditDebugURLQuery,
@@ -6,11 +7,10 @@ import {
   inspectDebugURLQuery,
   prepareLiteralQueryRows,
   projectedRows,
-} from "../../public/debug-url-query-model.js";
-import { literalQueryEffectiveURL } from "../../public/literal-query-rows.js";
-import { debugPairSelection } from "../../public/debug-pair-model.js";
-import { Button, Field, Label, colors, row } from "./controls";
-import { ShareCheck } from "./SharePicker";
+} from "../../src/shared/debug-url-query-model.js";
+import { literalQueryEffectiveURL } from "../../src/shared/literal-query-rows.js";
+import { debugPairSelection } from "../../src/shared/debug-pair-model.js";
+import { Check, Button, Field, Label, colors, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 export function LiteralQuery(p: { w: Workspace }) {
@@ -122,7 +122,7 @@ export function LiteralQuery(p: { w: Workspace }) {
                   style={{
                     borderWidth: 1,
                     borderColor: colors().line,
-                    borderRadius: 4,
+                    borderRadius: cornerRadius,
                   }}
                 >
                   <View
@@ -136,11 +136,12 @@ export function LiteralQuery(p: { w: Workspace }) {
                     <View style={{ ...row, ...half }}>
                       <If when={toggle()}>
                         {() => (
-                          <ShareCheck
+                          <Check
+                            layout="cell"
                             label="启用全部 URL 查询项"
-                            on={selection().checked}
-                            mixed={selection().indeterminate}
-                            change={() =>
+                            checked={selection().checked}
+                            indeterminate={selection().indeterminate}
+                            onChange={() =>
                               w.act(() => enabled(-1, !selection().checked))
                             }
                           />
@@ -155,6 +156,9 @@ export function LiteralQuery(p: { w: Workspace }) {
                   <Each of={rows().map((_, i) => i)} key={(i) => i}>
                     {(pos) => {
                       const item = () => rows()[pos()] || {};
+                      const discardInvalidValue = () => {
+                        if (pending(pos())) w.pendingDesign(id, field(pos()));
+                      };
                       return (
                         <View
                           style={{
@@ -169,15 +173,16 @@ export function LiteralQuery(p: { w: Workspace }) {
                           <View style={{ ...row, ...half }}>
                             <If when={toggle()}>
                               {() => (
-                                <ShareCheck
+                                <Check
+                                  layout="cell"
                                   label={
                                     "启用 URL 查询项 " +
                                     (pos() + 1) +
                                     "：" +
                                     item().key
                                   }
-                                  on={item().enabled}
-                                  change={() =>
+                                  checked={item().enabled}
+                                  onChange={() =>
                                     w.act(() => enabled(pos(), !item().enabled))
                                   }
                                 />
@@ -198,7 +203,16 @@ export function LiteralQuery(p: { w: Workspace }) {
                               change={(value) =>
                                 w.act(() => change(pos(), value))
                               }
-                              cancel={() => w.pendingDesign(id, field(pos()))}
+                              cancel={discardInvalidValue}
+                              blur={() => {
+                                const invalid = pending(pos());
+                                if (!invalid) return;
+                                // A click on Send or Save must still see the invalid draft.
+                                setTimeout(() => {
+                                  if (pending(pos()) === invalid)
+                                    discardInvalidValue();
+                                }, 0);
+                              }}
                               style={{
                                 ...half,
                                 height: 28,

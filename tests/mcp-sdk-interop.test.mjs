@@ -113,6 +113,7 @@ test(
       bodyType: "json",
       body: '{"message":"saved"}',
       auth: { type: "basic", username: "saved", password: "saved" },
+      afterScript: 'pm.environment.set("temporaryInputWriteback", "saved");',
       examples: [{ status: 200, body: '{"ok":true}' }],
     });
     await app.store.save(allowed);
@@ -170,6 +171,15 @@ test(
     assert.deepEqual(JSON.parse(wire.body), { message: "temporary" });
     const afterInput = await app.store.get(allowed.id);
     assert.deepEqual(afterInput.requests, beforeInput.requests);
+    assert.equal(
+      afterInput.environments[0].variables.temporaryInputWriteback,
+      "saved",
+    );
+    assert.equal(
+      afterInput.history.find((entry) => entry.id === temporary.id)?.response
+        .status,
+      200,
+    );
     for (const input of [
       { query: { unknown: 1 } },
       { url: "http://example.invalid" },
@@ -419,6 +429,14 @@ test(
       ).value,
       "default",
     );
+    await assertEnvironmentServiceAndCookie(
+      t,
+      app,
+      allowed.id,
+      defaultEnvironmentId,
+      alternate.id,
+      invokeFlowTool,
+    );
     const runCount = (await app.store.get(allowed.id)).runs.length;
     const invalidEnvironment = await replacement.callTool({
       name: "localapi_execute_flow",
@@ -503,3 +521,87 @@ test(
     );
   },
 );
+
+async function assertEnvironmentServiceAndCookie(
+  t,
+  app,
+  projectId,
+  defaultId,
+  alternateId,
+  invoke,
+) {
+  const { createServer } = await import("node:http");
+  const { ProjectCookieJar } = await import("../src/cookie-jar.mjs");
+  const seen = [];
+  const peer = createServer((request, response) => {
+    seen.push([request.url, request.headers.cookie]);
+    response.end("ok");
+  });
+  await new Promise((resolve) => peer.listen(0, "127.0.0.1", resolve));
+  t.after(
+    () =>
+      new Promise((resolve) => {
+        peer.closeAllConnections();
+        peer.close(resolve);
+      }),
+  );
+  const origin = "http://127.0.0.1:" + peer.address().port;
+  const service = await invoke("create_environment_server", {
+    environmentId: defaultId,
+    name: "Bound test origin",
+    url: origin + "/default",
+  });
+  await invoke("update_environment_server", {
+    serverId: service.id,
+    environmentId: alternateId,
+    url: origin + "/alternate",
+  });
+  for (const [id, marker] of [
+    [defaultId, "default"],
+    [alternateId, "alternate"],
+  ]) {
+    const jar = new ProjectCookieJar(app.store.root, projectId, id);
+    await jar.configure({
+      enabled: true,
+      expectedRevision: (await jar.inspect()).revision,
+    });
+    await jar.capture(origin, ["selection=" + marker + "; Path=/"]);
+  }
+  const flow = await invoke("create_execution_flow", {
+    plan: {
+      name: "Observe selected service and cookie",
+      environmentId: defaultId,
+      steps: [
+        {
+          request: {
+            name: "Observe",
+            method: "GET",
+            serviceId: service.id,
+            url: "/probe",
+          },
+        },
+      ],
+    },
+  });
+  for (const [environmentId, args] of [
+    [alternateId, { environmentId: alternateId }],
+    [defaultId, {}],
+  ]) {
+    const run = await invoke("execute_flow", { planId: flow.id, ...args });
+    assert.equal(run.status, "passed");
+    assert.equal(run.environmentId, environmentId);
+    const disk = await app.store.get(projectId);
+    assert.equal(
+      disk.runs.find((entry) => entry.id === run.id)?.environmentId,
+      environmentId,
+    );
+    assert.equal(
+      disk.plans.find((entry) => entry.id === flow.id)?.environmentId,
+      defaultId,
+    );
+  }
+  assert.deepEqual(seen, [
+    ["/alternate/probe", "selection=alternate"],
+    ["/default/probe", "selection=default"],
+  ]);
+}

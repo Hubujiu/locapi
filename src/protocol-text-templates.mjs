@@ -1,4 +1,4 @@
-import { selectedEnvironment } from "./environments.mjs";
+import { selectedEnvironment } from "./environment-selection.mjs";
 
 const plain = (value) =>
   value &&

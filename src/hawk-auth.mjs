@@ -1,4 +1,7 @@
-import Hawk from "hawk";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+let hawkModule;
+const loadHawk = () => (hawkModule ??= require("hawk"));
 export function hawkAuthorization(url, method, headers, body, auth = {}) {
   if (
     typeof auth.id !== "string" ||
@@ -29,5 +32,5 @@ export function hawkAuthorization(url, method, headers, body, auth = {}) {
   }
   if (body !== undefined && auth.payloadHash !== "disabled")
     options.payload = body;
-  return Hawk.client.header(target.href, method, options);
+  return loadHawk().client.header(target.href, method, options);
 }

@@ -1,17 +1,95 @@
-import { cleanup, Scroll, signal, View, windowSize, type JSX } from "nsh";
-import { AlertDialog } from "nsh/base";
+import { codeFontFamily } from "./typography";
+import { CodePreview } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { httpMethodColor } from "./http-method-colors";
+import { cleanup, computed, Scroll, signal, View, windowSize, type JSX } from "nsh";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   caseFolderPath,
-  orderedCaseEntries,
+  createCaseTree,
   removeEmptyCaseFolder,
-} from "../../public/case-folder-model.js";
-import { deleteSelectedCases } from "../../public/case-selection.js";
-import { sameProjectData } from "../../public/project-data-copy.js";
-import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
+} from "../../src/shared/case-folder-model.js";
+import { deleteSelectedCases } from "../../src/shared/case-selection.js";
+import { sameProjectData } from "../../src/shared/project-data-copy.js";
+import { Check, Button, DropdownItem, DropdownMenu, Glyph, Label, caption, colors, points, row } from "./controls";
 import { CaseDialog, type CaseForm } from "./CaseDialog";
+import { CaseReports } from "./CaseReports";
 import { createCaseActions } from "./case-actions";
-import { ShareCheck } from "./SharePicker";
+import { OriginSpringSurface, SPRING_SNAPPY } from "./Motion";
+import { MockHoverAction as HoverAction } from "./MockConditions";
 import type { RecordData, Workspace } from "./workspace";
+
+function CaseRunPreview(p: { result: RecordData }) {
+  const full = signal(false);
+  const endpoint = () => p.result.request?.url;
+  const body = () => p.result.body ?? p.result.bodyExcerpt;
+  const clipped = () => p.result.evidenceTruncated || body()?.length > 4096;
+  const code = () => ({
+    padding: 8,
+    borderRadius: cornerRadius,
+    backgroundColor: colors().bg,
+    fontFamily: codeFontFamily,
+    lineHeight: points(19),
+    userSelect: "text" as const,
+  });
+  return (
+    <OriginSpringSurface
+      fromScale={0.995}
+      offsetY={4}
+      origin="top center"
+      spring={SPRING_SNAPPY}
+      style={{ gap: 6, minWidth: 0 }}
+    >
+      <If when={endpoint()}>
+        {() => (
+          <Label wrap size={12} color={colors().secondary} style={code()}>
+            {[p.result.request?.method, endpoint()].filter(Boolean).join(" ")}
+          </Label>
+        )}
+      </If>
+      <If when={p.result.error || p.result.reason}>
+        {() => (
+          <Label wrap color={p.result.error ? colors().red : colors().muted}>
+            {p.result.error || p.result.reason}
+          </Label>
+        )}
+      </If>
+      <If when={typeof body() === "string"}>
+        {() => (
+          <>
+            <Label bold size={12}>
+              {caption(clipped() ? "响应正文摘要" : "响应正文")}
+            </Label>
+            <Label wrap size={12} style={code()}>
+              {body()?.length ? body().slice(0, 4096) : caption("响应体为空")}
+              {body()?.length > 4096 ? "…" : ""}
+            </Label>
+          </>
+        )}
+      </If>
+      <Button
+        label={caption(
+          p.result.evidenceTruncated
+            ? "批量证据摘要 JSON"
+            : "完整执行证据 JSON",
+        )}
+        expanded={full()}
+        icon={full() ? "chevron-down" : "chevron-right"}
+        style={{ alignSelf: "flex-start" }}
+        onPress={() => full.set(!full())}
+      />
+      <If when={full()}>
+        {() => (
+          <CodePreview
+            label="完整结果"
+            language="json"
+            value={JSON.stringify(p.result, null, 2)}
+          />
+        )}
+      </If>
+    </OriginSpringSurface>
+  );
+}
 
 export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
   const w = p.w,
@@ -19,7 +97,9 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
     source = w.selected();
   let mounted = true,
     focusTarget: any,
-    add: any;
+    add: any,
+    addGroup: any,
+    move: any;
   cleanup(() => {
     mounted = false;
   });
@@ -40,15 +120,49 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
       ((w.project()?.cases || []) as RecordData[]).filter(
         (v) => v.sourceRequestId === source,
       );
+  const caseTree = computed(() => createCaseTree({
+    requests: [{ id: source }],
+    caseFolders: folders(),
+    cases: cases(),
+  }));
   const form = signal<CaseForm | null>(null),
+    reportsOpen = signal(false),
     help = signal(false),
-    closed = signal<string[]>([]),
+    dataOpen = signal(true),
+    dataHovered = signal(false),
+    dataFocused = signal(false),
+    sidebarOpen = signal(true),
+    expanded = signal<Record<string, boolean>>({}),
     urls = signal<string[]>([]),
-    compact = () => windowSize().width <= 700,
+    paneWidth = signal(0),
+    compact = () => paneWidth() < 680,
     empty = () => !cases().length && !folders().length;
   const selected = () =>
       cases().filter((v) => session.selection().includes(v.id)),
     active = () => w.caseRun()?.key === a.key;
+  const caseIdsByGroup = computed(() => {
+    const parents = new Map(folders().map((folder) => [folder.id, folder.parentId]));
+    const groups = new Map<string, string[]>();
+    for (const item of cases()) {
+      let groupId = item.folderId;
+      for (let depth = 0; groupId && depth < 20; depth++) {
+        const ids = groups.get(groupId) ?? [];
+        ids.push(item.id);
+        groups.set(groupId, ids);
+        groupId = parents.get(groupId);
+      }
+    }
+    return groups;
+  });
+  function toggleSelection(ids: string[]) {
+    const current = new Set(session.selection());
+    if (ids.every((id) => current.has(id))) {
+      for (const id of ids) current.delete(id);
+    } else {
+      for (const id of ids) current.add(id);
+    }
+    session.selection.set([...current]);
+  }
   function open(formState: CaseForm, button?: any) {
     if (!busy()) {
       focusTarget = button || add;
@@ -66,7 +180,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
   }
   async function remove(items: RecordData[]) {
     if (!owns() || busy() || !items.length) return;
-    const { action } = await AlertDialog.show({
+    const { action } = await confirmDialog.show({
       title: "删除接口用例",
       description:
         items.length === 1
@@ -99,7 +213,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
     );
   }
   async function removeFolder(folder: RecordData) {
-    const { action } = await AlertDialog.show({
+    const { action } = await confirmDialog.show({
       title: "删除空用例分组",
       description: "删除空分组「" + folder.name + "」？",
       actions: [
@@ -119,101 +233,103 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
       removeEmptyCaseFolder(project, folder.id);
     });
   }
-  const small = { height: 26, paddingHorizontal: 7, borderRadius: 4 };
+  const small = {
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: cornerRadius,
+  };
+  const listRow = (selected = false) => ({
+    ...row,
+    minHeight: 40,
+    minWidth: 0,
+    gap: 3,
+    paddingLeft: 10,
+    paddingRight: 8,
+    backgroundColor: selected ? colors().soft : colors().panel,
+  });
   function group(parent: string, depth = 0): JSX.Element {
-    const direct = () =>
-        orderedCaseEntries(
-          cases().filter((v) => (v.folderId || "") === parent),
-        ) as RecordData[],
-      children = () =>
-        orderedCaseEntries(
-          folders().filter((v) => (v.parentId || "") === parent),
-        ) as RecordData[];
+    const siblings = () => caseTree().entries(source, parent);
+    const direct = () => (siblings()?.cases || []) as RecordData[],
+      children = () => (siblings()?.children || []) as RecordData[];
     return (
-      <View style={{ gap: 8, minWidth: 0 }}>
+      <View style={{ gap: 10, minWidth: 0 }}>
         <Each of={direct()} key={(v) => v.id}>
           {(item) => {
             let edit: any;
+            const hovered = signal(false);
             const chosen = () => session.selection().includes(item().id),
               evidence = () => session.evidence()[item().id],
               method = () => String(item().request.method || "GET"),
               showURL = () => urls().includes(item().id);
-            function flip() {
-              session.selection.set(toggle(session.selection(), item().id));
-            }
+            const editCase = () => open({ kind: "case", item: item() }, edit);
             return (
               <View
                 style={{
                   gap: 4,
                   minWidth: 0,
-                  padding: 7,
                   borderWidth: 1,
-                  borderRadius: 4,
+                  borderRadius: cornerRadius,
                   borderColor: chosen() ? colors().blue : colors().line,
-                  backgroundColor: chosen() ? colors().hover : colors().subtle,
                 }}
               >
-                <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
-                  <ShareCheck
+                <View
+                  testID={"case-row-" + item().id}
+                  style={listRow(chosen())}
+                  onMouseEnter={() => hovered.set(true)}
+                  onMouseLeave={() => hovered.set(false)}
+                >
+                  <Check
+                    layout="cell"
                     label={"选择用例 " + item().name}
-                    on={chosen()}
+                    checked={chosen()}
                     disabled={busy()}
-                    change={flip}
+                    onChange={() => toggleSelection([item().id])}
                   />
-                  <Label
-                    bold
-                    size={12}
-                    color={
-                      method() === "GET"
-                        ? colors().green
-                        : method() === "DELETE"
-                          ? colors().red
-                          : method() === "POST"
-                            ? colors().amber
-                            : colors().blue
-                    }
-                  >
+                  <Label bold size={12} color={httpMethodColor(method())}>
                     {method()}
                   </Label>
-                  <Label wrap bold style={{ minWidth: 72, flexGrow: 1 }}>
-                    {item().name}
-                  </Label>
-                  <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
-                    <Button
-                      label="地址"
+                  <Button
+                    label={item().name}
+                    disabled={busy()}
+                    style={{ flex: 1, minWidth: 0, paddingHorizontal: 5, justifyContent: "flex-start" }}
+                    onPress={editCase}
+                  />
+                  <View
+                    style={{
+                      ...row,
+                      gap: 3,
+                      minWidth: 0,
+                    }}
+                  >
+                    <HoverAction
+                      visible={hovered()}
+                      icon="external-link"
                       title={item().name + " 的快照地址"}
-                      size={12}
-                      style={small}
-                      expanded={showURL()}
                       onPress={() => urls.set(toggle(urls(), item().id))}
                     />
-                    <Button
-                      label="运行用例"
+                    <HoverAction
+                      visible={hovered()}
+                      title="运行用例"
+                      icon="case-run"
                       id={"run-case-" + item().id}
-                      size={12}
-                      outline
                       disabled={busy()}
-                      style={small}
                       onPress={() => w.act(() => a.run([item().id], true))}
                     />
-                    <Button
-                      label="编辑快照"
+                    <HoverAction
+                      visible={hovered()}
+                      title="编辑快照"
+                      icon="edit"
                       bind={(v) => (edit = v)}
                       id={"edit-case-" + item().id}
-                      size={12}
-                      outline
                       disabled={busy()}
-                      style={small}
-                      onPress={() => open({ kind: "case", item: item() }, edit)}
+                      onPress={editCase}
                     />
-                    <Button
-                      label="删除"
+                    <HoverAction
+                      visible={hovered()}
+                      title="删除"
+                      icon="delete"
                       id={"delete-case-" + item().id}
-                      size={12}
-                      outline
-                      color={colors().red}
                       disabled={busy()}
-                      style={small}
                       onPress={() => w.act(() => remove([item()]))}
                     />
                   </View>
@@ -225,7 +341,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                       size={12}
                       style={{
                         padding: 6,
-                        fontFamily: "monospace",
+                        fontFamily: codeFontFamily,
                         userSelect: "text",
                       }}
                     >
@@ -239,17 +355,24 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                       text = () =>
                         (data().outcome === "passed"
                           ? "通过"
-                          : data().outcome === "not-run"
-                            ? "本批次未运行"
-                            : data().outcome === "error"
-                              ? "调用错误"
-                              : "未通过") +
+                          : data().outcome === "cancelled" || data().cancelled
+                            ? "已取消"
+                            : data().outcome === "not-run"
+                              ? "本批次未运行"
+                              : data().outcome === "error"
+                                ? "调用错误"
+                                : "未通过") +
                         " · " +
                         (data().status != null
                           ? "HTTP " + data().status
                           : data().outcome === "not-run"
                             ? "未发送"
-                            : "未取得HTTP响应") +
+                            : data().outcome === "cancelled" || data().cancelled
+                              ? "已取消"
+                              : "未取得 HTTP 响应") +
+                        (Number.isFinite(data().duration)
+                          ? " · " + data().duration + " ms"
+                          : "") +
                         (data().evidenceTruncated ? " · 摘要" : "");
                     return (
                       <View style={{ paddingHorizontal: 8, gap: 4 }}>
@@ -257,6 +380,15 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                           id={"case-result-" + item().id}
                           expanded={evidence()!.open}
                           label={text()}
+                          color={
+                            data().outcome === "passed"
+                              ? colors().green
+                              : data().outcome === "not-run" ||
+                                  data().outcome === "cancelled" ||
+                                  data().cancelled
+                                ? colors().muted
+                                : colors().red
+                          }
                           icon={
                             evidence()!.open ? "chevron-down" : "chevron-right"
                           }
@@ -272,19 +404,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                           }}
                         />
                         <If when={evidence()!.open}>
-                          {() => (
-                            <Label
-                              wrap
-                              size={12}
-                              style={{
-                                fontFamily: "monospace",
-                                lineHeight: points(19),
-                                userSelect: "text",
-                              }}
-                            >
-                              {JSON.stringify(data(), null, 2)}
-                            </Label>
-                          )}
+                          {() => <CaseRunPreview result={data()} />}
                         </If>
                       </View>
                     );
@@ -296,8 +416,12 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
         </Each>
         <Each of={children()} key={(v) => v.id}>
           {(folder) => {
-            let edit: any;
-            const openFolder = () => !closed().includes(folder().id),
+            let edit: any, addCase: any;
+            const hovered = signal(false);
+            const ids = () => caseIdsByGroup().get(folder().id) ?? [];
+            const picked = () => ids().filter((id) => session.selection().includes(id)).length;
+            const openFolder = () => expanded()[folder().id] ??
+                ids().some((id) => !!session.evidence()[id]),
               occupied = () =>
                 cases().some((v) => v.folderId === folder().id) ||
                 folders().some((v) => v.parentId === folder().id);
@@ -305,37 +429,64 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
               <View
                 style={{
                   borderWidth: 1,
-                  borderRadius: 4,
+                  borderRadius: cornerRadius,
                   borderColor: colors().line,
                   minWidth: 0,
                 }}
               >
-                <View style={{ ...row, gap: 5, flexWrap: "wrap", padding: 5 }}>
-                  <Button
-                    title={caseFolderPath(folders(), folder().id)}
-                    label={folder().name}
-                    icon={openFolder() ? "chevron-down" : "chevron-right"}
-                    expanded={openFolder()}
-                    style={{ flexGrow: 1, justifyContent: "flex-start" }}
-                    onPress={() => closed.set(toggle(closed(), folder().id))}
+                <View
+                  testID={"case-group-" + folder().id}
+                  style={listRow(picked() > 0)}
+                  onMouseEnter={() => hovered.set(true)}
+                  onMouseLeave={() => hovered.set(false)}
+                >
+                  <Check
+                    layout="cell"
+                    label={"选择分组 " + folder().name}
+                    checked={ids().length > 0 && picked() === ids().length}
+                    indeterminate={picked() > 0 && picked() < ids().length}
+                    disabled={busy() || !ids().length}
+                    onChange={() => toggleSelection(ids())}
                   />
                   <Button
-                    label="编辑分组"
-                    bind={(v) => (edit = v)}
-                    size={12}
-                    outline
+                    id={"case-group-toggle-" + folder().id}
+                    title={caseFolderPath(folders(), folder().id)}
+                    expanded={openFolder()}
+                    style={{ flex: 1, minWidth: 0, paddingHorizontal: 0, justifyContent: "flex-start" }}
+                    onPress={() => expanded.set({ ...expanded(), [folder().id]: !openFolder() })}
+                  >
+                    <Label style={{ flexShrink: 1 }}>{folder().name}</Label>
+                    <Glyph name={openFolder() ? "chevron-down" : "chevron-right"} size={12} />
+                  </Button>
+                  <HoverAction
+                    visible={hovered()}
+                    title="在分组中添加用例"
+                    icon="add-circle"
+                    id={"case-group-add-" + folder().id}
+                    bind={(v) => (addCase = v)}
                     disabled={busy()}
-                    style={small}
+                    onPress={() => {
+                      expanded.set({ ...expanded(), [folder().id]: true });
+                      open({ kind: "case", folderId: folder().id }, addCase);
+                    }}
+                  />
+                  <HoverAction
+                    visible={hovered()}
+                    title="编辑分组"
+                    icon="edit"
+                    id={"case-group-edit-" + folder().id}
+                    bind={(v) => (edit = v)}
+                    disabled={busy()}
                     onPress={() =>
                       open({ kind: "folder", item: folder() }, edit)
                     }
                   />
-                  <Button
-                    label="删除空分组"
-                    size={12}
-                    outline
+                  <HoverAction
+                    visible={hovered()}
+                    title="删除空分组"
+                    icon="delete"
+                    id={"case-group-delete-" + folder().id}
                     disabled={busy() || occupied()}
-                    style={small}
                     onPress={() => w.act(() => removeFolder(folder()))}
                   />
                 </View>
@@ -359,67 +510,59 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
     );
   }
   const menu = () => (
-    <View style={{ padding: 8, gap: 4, minWidth: 0 }}>
-      <View style={{ ...row, minHeight: 32, paddingHorizontal: 16, gap: 6 }}>
-        <Glyph name="☷" size={14} />
-        <Label>接口用例</Label>
+    <View testID="case-workspace-navigation"
+      style={{ padding: 8, paddingRight: compact() ? 8 : 16, gap: 5, minWidth: 0, borderRadius: cornerRadius, backgroundColor: colors().subtle }}>
+      <View style={{ flexDirection: compact() ? "row" : "column", flexWrap: compact() ? "wrap" : "nowrap", gap: 5 }}>
+        <View
+          style={{ ...row, gap: 3 }}
+          onMouseEnter={() => dataHovered.set(true)}
+          onMouseLeave={() => dataHovered.set(false)}
+          onFocusIn={() => dataFocused.set(true)}
+          onFocusOut={() => dataFocused.set(false)}
+        >
+          <Button id="case-test-data" label={caption("测试数据")} icon="case-data"
+            expanded={dataOpen()} style={{ flex: 1, height: 32, justifyContent: "flex-start" }}
+            onPress={() => dataOpen.set(!dataOpen())}>
+            <View style={{ flex: 1 }} />
+            <View style={{ transform: [{ rotate: dataOpen() ? "180deg" : "0deg" }] }}>
+              <Glyph name="chevron-down" size={12} />
+            </View>
+          </Button>
+          <DropdownMenu align="end" popupStyle={{ width: 152 }} trigger={
+            <Button id="case-data-options" title={caption("测试数据选项")} icon="more"
+              style={{ width: 16, height: 28, paddingHorizontal: 0,
+                opacity: dataHovered() || dataFocused() ? 1 : 0 }} />
+          }>
+            <DropdownItem accessibilityLabel={caption("创建执行计划")} disabled={busy()} onSelect={p.createPlan}>
+              <Label size={12} style={{ padding: 7 }}>{caption("创建执行计划")}</Label>
+            </DropdownItem>
+            <DropdownItem accessibilityLabel={caption("用例说明")} onSelect={() => help.set(!help())}>
+              <Label size={12} style={{ padding: 7 }}>{caption("用例说明")}</Label>
+            </DropdownItem>
+          </DropdownMenu>
+        </View>
+        <If when={dataOpen()}>
+          {() => <Button id="case-default-pool" label={caption("常规数据池")} selected={!reportsOpen()}
+            style={{ paddingHorizontal: 28, height: 32, justifyContent: "flex-start" }}
+            onPress={() => reportsOpen.set(false)} />}
+        </If>
+        <Button id="case-reports-open" label={caption("测试报告")} icon="case-report" selected={reportsOpen()}
+          style={{ height: 32, justifyContent: "flex-start" }} onPress={() => {
+            dataOpen.set(false);
+            reportsOpen.set(true);
+          }} />
       </View>
-      <View
-        style={{
-          minHeight: 32,
-          borderRadius: 3,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: colors().hover,
-        }}
-      >
-        <Label>请求快照</Label>
-      </View>
-      <Button
-        label="创建执行计划"
-        icon="⑂"
-        style={{
-          justifyContent: "flex-start",
-          paddingHorizontal: 16,
-          height: 32,
-        }}
-        disabled={busy()}
-        onPress={p.createPlan}
-      />
-      <Button
-        id="case-help"
-        label="用例说明"
-        icon={help() ? "chevron-down" : "chevron-right"}
-        size={12}
-        color={colors().muted}
-        expanded={help()}
-        style={{ justifyContent: "flex-start" }}
-        onPress={() => help.set(!help())}
-      />
-      <If when={help()}>
-        {() => (
-          <View style={{ paddingHorizontal: 8, gap: 6 }}>
-            <Label wrap size={12} color={colors().muted}>
-              每个用例保存独立请求快照，可覆盖参数、断言和脚本。原接口修改不会自动覆盖用例。分组仅组织用例，不改变请求快照。
-            </Label>
-            <If when={!empty()}>
-              {() => (
-                <Label wrap size={12} color={colors().muted}>
-                  单次最多 100 个、请求快照总量 4
-                  MiB，按列表顺序串行运行。用例未通过会继续，调用错误会停止。取消会停止后续用例。
-                </Label>
-              )}
-            </If>
-          </View>
-        )}
-      </If>
+      <If when={help()}>{() => (
+        <Label wrap size={12} color={colors().muted} style={{ padding: 7 }}>
+          {caption("用例保存独立请求快照，支持覆盖参数、断言和脚本。分组用于组织用例。")}
+        </Label>
+      )}</If>
     </View>
   );
   function tile(
     label: string,
     kind: "case" | "folder",
     icon: string,
-    tint: string,
   ) {
     let ref: any;
     return (
@@ -435,61 +578,62 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
         style={{
           flexDirection: "column",
           width: compact()
-            ? Math.min(150, (windowSize().width - 100) / 2)
+            ? Math.min(150, Math.max(102, (paneWidth() - 72) / 2))
             : 160,
           height: compact() ? 126 : 160,
-          gap: 20,
-          backgroundColor: colors().panel,
+          gap: 16,
+          backgroundColor: colors().subtle,
           borderColor: colors().line,
-          borderRadius: 4,
+          borderRadius: cornerRadius,
         }}
         onPress={() => open({ kind }, ref)}
       >
-        <View
-          style={{
-            height: 34,
-            width: 34,
-            borderRadius: 6,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: tint,
-          }}
-        >
-          <Glyph name={icon} size={24} color="#ffffff" />
-        </View>
-        <Label bold size={14}>
-          {label}
-        </Label>
+        <Glyph name={icon} variant="solid-tint" size={26} color={colors().blue} />
+        <Label size={14} color={colors().secondary}>{label}</Label>
       </Button>
     );
   }
   return (
     <View
+      onLayout={(event) => paneWidth.set(event.bounds.size.width)}
       style={{
         flex: 1,
+        minWidth: 0,
         minHeight: 0,
         paddingHorizontal: 16,
+        paddingTop: 10,
         flexDirection: compact() ? "column" : "row",
-        gap: empty() ? 0 : 12,
+        gap: empty() && !compact() && !reportsOpen() ? 0 : 12,
       }}
     >
-      <Scroll
-        style={{
-          width: compact() ? undefined : windowSize().width >= 1240 ? 195 : 169,
-          maxHeight: compact() ? (help() ? 190 : 152) : undefined,
-          flexShrink: 0,
-          backgroundColor: colors().panel,
-          borderRadius: 4,
-        }}
+      <If
+        when={compact()}
+        else={
+          <View style={{ flexShrink: 0, minHeight: 0, position: "relative",
+            width: sidebarOpen() ? 190 : 18, backgroundColor: colors().subtle, borderRadius: cornerRadius }}>
+            <If when={sidebarOpen()}>{() => (
+              <Scroll style={{ flex: 1, minWidth: 0 }}>{menu()}</Scroll>
+            )}</If>
+            <Button id="case-sidebar-toggle" icon={sidebarOpen() ? "chevron-left" : "chevron-right"}
+              title={caption(sidebarOpen() ? "收起测试导航" : "展开测试导航")}
+              expanded={sidebarOpen()} size={10}
+              style={{ position: "absolute", right: 0, top: "50%",
+                transform: [{ translateY: -12 }], width: 10, height: 24,
+                borderRadius: 4, paddingHorizontal: 0, backgroundColor: colors().soft }}
+              onPress={() => sidebarOpen.set(!sidebarOpen())} />
+          </View>
+        }
       >
-        {menu()}
-      </Scroll>
+        {menu}
+      </If>
+      <If when={reportsOpen()} else={
       <If
         when={empty()}
         else={
           <Scroll style={{ flex: 1, minWidth: 0, paddingBottom: 16 }}>
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: 12 }}>
               <View
+                testID="case-list-toolbar"
                 style={{
                   ...row,
                   gap: 6,
@@ -498,56 +642,56 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                 }}
               >
                 <View
-                  style={{ ...row, gap: 4, flexWrap: "wrap", minWidth: 70 }}
+                  style={{
+                    ...row,
+                    gap: 3,
+                    paddingLeft: 10,
+                    flexWrap: "wrap",
+                    minWidth: 70,
+                    flexShrink: 1,
+                  }}
                 >
-                  <ShareCheck
+                  <Check
+                    layout="cell"
                     label="全选用例"
-                    on={
+                    checked={
                       !!cases().length && selected().length === cases().length
                     }
-                    mixed={
+                    indeterminate={
                       selected().length > 0 &&
                       selected().length < cases().length
                     }
                     disabled={busy() || !cases().length}
-                    change={() =>
-                      session.selection.set(
-                        selected().length === cases().length
-                          ? []
-                          : cases().map((v) => v.id),
-                      )
-                    }
+                    onChange={() => toggleSelection(cases().map((v) => v.id))}
                   />
-                  <Label size={12}>全选</Label>
+                  <Label size={12}>{caption("全选")}</Label>
                   <If when={selected().length > 0}>
                     {() => (
-                      <View style={{ ...row, gap: 4, flexWrap: "wrap" }}>
-                        <Label size={12} color={colors().muted}>
-                          已选 {selected().length} 项
-                        </Label>
+                      <View
+                        style={{
+                          ...row,
+                          gap: 4,
+                          flexWrap: "wrap",
+                          flexShrink: 1,
+                          minWidth: 0,
+                        }}
+                      >
                         <Button
-                          label="运行所选"
-                          outline
+                          title={caption("移动所选")}
+                          label={caption("移动")}
+                          icon="folder-move"
+                          bind={(view) => (move = view)}
                           size={12}
                           disabled={busy()}
                           style={small}
                           onPress={() =>
-                            w.act(() => a.run(selected().map((v) => v.id)))
+                            open({ kind: "move", cases: selected() }, move)
                           }
                         />
                         <Button
-                          label="移动所选"
-                          outline
-                          size={12}
-                          disabled={busy()}
-                          style={small}
-                          onPress={() =>
-                            open({ kind: "move", cases: selected() })
-                          }
-                        />
-                        <Button
-                          label="删除所选"
-                          outline
+                          title={caption("删除所选")}
+                          label={caption("删除")}
+                          icon="delete"
                           size={12}
                           disabled={busy()}
                           color={colors().red}
@@ -558,34 +702,45 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                     )}
                   </If>
                 </View>
-                <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
+                <View
+                  style={{
+                    ...row,
+                    gap: 8,
+                    flexWrap: "wrap",
+                    flexShrink: 1,
+                    minWidth: 0,
+                    justifyContent: "flex-end",
+                  }}
+                >
                   <Button
-                    label="添加分组"
+                    label={caption("添加分组")}
+                    bind={(view) => (addGroup = view)}
                     outline
                     size={12}
                     disabled={busy()}
-                    style={small}
-                    onPress={() => open({ kind: "folder" })}
+                    style={{ ...small, minWidth: 80 }}
+                    onPress={() => open({ kind: "folder" }, addGroup)}
                   />
                   <Button
-                    label="添加用例"
+                    label={caption("添加用例")}
                     bind={(v) => (add = v)}
                     outline
                     size={12}
                     disabled={busy()}
-                    style={small}
+                    style={{ ...small, minWidth: 80 }}
                     onPress={() => open({ kind: "case" }, add)}
                   />
                   <Button
-                    label="全部运行"
+                    label={caption("测试")}
+                    title={caption(selected().length ? "运行所选" : "全部运行")}
                     id="run-all-cases"
                     primary
                     size={12}
                     disabled={busy() || !cases().length}
-                    style={small}
-                    onPress={() =>
-                      w.act(() => a.run(a.rows().map((v) => v.id)))
-                    }
+                    style={{ ...small, minWidth: 60 }}
+                    onPress={() => w.act(() => a.run(
+                      (selected().length ? selected() : a.rows()).map((v) => v.id),
+                    ))}
                   />
                   <If when={active()}>
                     {() => (
@@ -646,11 +801,16 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
                   padding: 8,
                 }}
               >
-                {tile(caption("添加用例"), "case", "☷", "#5284ff")}
-                {tile(caption("添加分组"), "folder", "folder-add", "#aa7aec")}
+                {tile(caption("添加用例"), "case", "case-add")}
+                {tile(caption("添加分组"), "folder", "folder-add")}
               </View>
             </View>
           </Scroll>
+        )}
+      </If>
+      }>
+        {() => (
+          <CaseReports w={w} sourceRequestId={source} version={session.reportVersion()} />
         )}
       </If>
       <If when={form()}>

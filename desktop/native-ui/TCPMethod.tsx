@@ -1,5 +1,7 @@
-import { Scroll, View, cleanup, computed, signal, windowSize } from "nsh";
-import { prettyResponseJSON } from "../../public/response-json.js";
+import { CodeField } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { Scroll, View, cleanup, computed, signal } from "nsh";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import {
   Button,
   Field,
@@ -10,6 +12,7 @@ import {
   colors,
   row,
 } from "./controls";
+import { EmptyState } from "./primitives";
 import { TCPSettings } from "./TCPSettings";
 import { WirePanelTabs } from "./WirePanelTabs";
 import { WireResponseCode } from "./WireResponseCode";
@@ -40,6 +43,7 @@ const messageFormatOptions = tcpMessageFormats.map(({ value, label }) => ({
 }));
 
 export function TCPMethod(p: {
+  width: number;
   w: Workspace;
   tab: Wire;
   register: (actions: { connect: () => void; save: () => void }) => void;
@@ -50,7 +54,7 @@ export function TCPMethod(p: {
   const state = tab.tcp!,
     def = tab.def,
     result = tab.output;
-  const compact = () => windowSize().width <= 650;
+  const compact = () => p.width < 520;
   const busy = () => tab.pending() || w.lifecycle();
   const saved = () =>
     w
@@ -183,26 +187,20 @@ export function TCPMethod(p: {
     minWidth: 0,
     borderWidth: 1,
     borderColor: colors().line,
-    borderRadius: 7,
+    borderRadius: cornerRadius,
     backgroundColor: colors().surface,
     overflow: "hidden" as const,
   });
   function empty(label: string, icon = "protocol-tcp") {
     return (
-      <View
-        style={{
-          minHeight: 170,
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          padding: 12,
-        }}
-      >
-        <Glyph name={icon} size={21} color={colors().muted} />
-        <Label color={colors().muted} wrap>
-          {caption(label)}
-        </Label>
-      </View>
+      <EmptyState
+        compact
+        icon={icon}
+        iconSize={24}
+        title={label}
+        titleColor={colors().muted}
+        style={{ minHeight: 170, paddingVertical: 12 }}
+      />
     );
   }
   function capture() {
@@ -372,16 +370,26 @@ export function TCPMethod(p: {
                   label="响应正文"
                   text={pretty() ?? responseBody()}
                   json={pretty() !== null}
+                  copyable
                 />
                 <If when={result()?.decoded}>
                   {(decoded) => (
-                    <WireResponseCode
-                      id="tcp-decoded"
-                      label="解码结果"
-                      text={JSON.stringify(decoded(), null, 2)}
-                      json
-                      height={162}
-                    />
+                    <View
+                      style={{
+                        borderTopWidth: 1,
+                        borderColor: colors().line,
+                      }}
+                    >
+                      <WireResponseCode
+                        id="tcp-decoded"
+                        label="解码结果"
+                        title="解码结果"
+                        text={JSON.stringify(decoded(), null, 2)}
+                        json
+                        copyable
+                        height={162}
+                      />
+                    </View>
                   )}
                 </If>
               </View>
@@ -397,7 +405,7 @@ export function TCPMethod(p: {
       style={{
         flex: 1,
         minHeight: 0,
-        padding: 13,
+        padding: 16,
         backgroundColor: colors().bg,
       }}
     >
@@ -522,15 +530,15 @@ export function TCPMethod(p: {
             </If>
             <If when={state.panel() === "after"}>
               {() => (
-                <Field
+                <CodeField
                   id="tcp-after"
                   label={caption("后置脚本（JavaScript）")}
-                  multiline
+                  language="javascript"
                     placeholder="console.log(wire.result);"
                   disabled={busy()}
                   value={state.after()}
                   change={(text) => write(() => state.after.set(text))}
-                  style={{ ...control(), height: 125, fontFamily: "monospace" }}
+                  style={{ ...control(), height: 125, }}
                 />
               )}
             </If>
@@ -555,14 +563,14 @@ export function TCPMethod(p: {
                       minWidth: 118,
                     }}
                   />
-                  <Field
+                  <CodeField
                     id="tcp-message-body"
                     label={caption(
                       hints[state.message().format]
                         ? "报文配置（JSON）"
                         : "请求正文",
                     )}
-                    multiline
+                    language={hints[state.message().format] ? "json" : undefined}
                     placeholder={hints[state.message().format] || ""}
                     value={state.message().body}
                     disabled={busy()}
@@ -574,7 +582,6 @@ export function TCPMethod(p: {
                     style={{
                       ...control(),
                       height: compact() ? 113 : 146,
-                      fontFamily: "monospace",
                     }}
                   />
                 </>

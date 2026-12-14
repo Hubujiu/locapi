@@ -1,15 +1,18 @@
+import { CodeField } from "./CodeEditor";
 import { Picker, View, cleanup, signal, windowSize } from "nsh";
-import { unsupportedURLencodedForm } from "../../public/form-field-types.js";
-import { AlertDialog } from "nsh/base";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { unsupportedURLencodedForm } from "../../src/shared/form-field-types.js";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   prepareGraphQLEdit,
   readGraphQLEditor,
-} from "../../public/graphql-editor.js";
+} from "../../src/shared/graphql-editor.js";
 import { caption, Button, Field, Label, colors, row } from "./controls";
 import { NamedQueries, SchemaDirectory } from "./GraphQLWorkspace";
+import { SegmentedTabs } from "./SegmentedTabs";
 import type { RecordData, Workspace } from "./workspace";
 
-export { httpBodyFamilies as bodyFamilies } from "../../public/http-body-family.js";
+export { httpBodyFamilies as bodyFamilies } from "../../src/shared/http-body-family.js";
 const maxBinary = 6 * 1024 * 1024;
 function templateBody(r: RecordData) {
   return (
@@ -31,7 +34,8 @@ export async function changeBodyFamily(w: Workspace, family: string) {
   }
   if (templateBody(r)) throw Error("当前正文使用动态模板，无法替换二进制内容");
   if (r.body) {
-    const choice = await AlertDialog.show({
+    const choice = await confirmDialog.show({
+      tone: "warning",
       title: "更改正文类型",
       description: "切换二进制格式会清除当前正文。",
       actions: [
@@ -46,6 +50,22 @@ export async function changeBodyFamily(w: Workspace, family: string) {
 export function BinaryBody(p: { w: Workspace }) {
   const w = p.w,
     show = signal(false);
+  const selectedFile = signal<{
+    project: string;
+    request: string;
+    body: string;
+    name: string;
+    size: number;
+  } | null>(null);
+  const body = () => w.current()?.body || "";
+  const file = () => {
+    const selected = selectedFile();
+    return selected?.project === w.project()?.id &&
+      selected?.request === w.selected() &&
+      selected?.body === body()
+      ? selected
+      : null;
+  };
   let revision = 0;
   cleanup(() => ++revision);
   async function pick() {
@@ -61,7 +81,8 @@ export function BinaryBody(p: { w: Workspace }) {
     if (picked.status === "tooLarge") throw Error("文件不能超过 6 MiB");
     if (!picked.file || !picked.size) throw Error("请选择非空文件");
     if (r.body) {
-      const choice = await AlertDialog.show({
+      const choice = await confirmDialog.show({
+      tone: "warning",
         title: "替换文件",
         description: "替换当前二进制正文？",
         actions: [
@@ -76,33 +97,64 @@ export function BinaryBody(p: { w: Workspace }) {
     let data = "";
     for (let i = 0; i < bytes.length; i += 8192)
       data += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    w.edit({ body: btoa(data) });
+    const encoded = btoa(data);
+    w.edit({ body: encoded });
+    selectedFile.set({
+      project: w.project()!.id,
+      request: r.id,
+      body: encoded,
+      name: picked.file.name,
+      size: bytes.length,
+    });
   }
   return (
     <View style={{ flex: 1, alignSelf: "stretch", padding: 10, gap: 8 }}>
-      <View style={{ ...row, gap: 10 }}>
+      <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
         <Button
-          label={caption("上传文件")}
+          label={caption(body() ? "替换文件" : "上传文件")}
           icon="upload-body"
           outline
           disabled={templateBody(w.current() || {})}
           onPress={() => w.act(pick)}
         />
         <Button
-          label={show() ? "收起 Base64" : "查看 Base64"}
+          label={caption(show() ? "收起 Base64" : "查看 Base64")}
+          pressed={show()}
           onPress={() => show.set(!show())}
         />
       </View>
+      <View
+        accessibilityLiveRegion="polite"
+        style={{
+          ...row,
+          gap: 8,
+          padding: 8,
+          borderRadius: cornerRadius,
+          borderWidth: 1,
+          borderColor: colors().line,
+          backgroundColor: colors().panel,
+        }}
+      >
+        <Label wrap size={12} style={{ flex: 1, minWidth: 0 }}>
+          {file()?.name || caption(body() ? "已载入二进制正文" : "未选择文件")}
+        </Label>
+        <If when={!!file()}>
+          {() => <Label size={12} color={colors().secondary}>{file()!.size} B</Label>}
+        </If>
+      </View>
       <If when={show()}>
         {() => (
-          <Field
+          <CodeField
             label="Base64 正文"
-            multiline
-            value={w.current()?.body || ""}
+            language="text"
+            value={body()}
             change={(v) => {
-              if (!templateBody(w.current() || {})) w.edit({ body: v });
+              if (!templateBody(w.current() || {})) {
+                selectedFile.set(null);
+                w.edit({ body: v });
+              }
             }}
-            style={{ flex: 1, fontFamily: "monospace" }}
+            style={{ flex: 1, }}
           />
         )}
       </If>
@@ -120,7 +172,11 @@ export function GraphQLBody(p: { w: Workspace }) {
       : selected() === "variablesSource"
         ? "variablesSource"
         : "query";
-  const wide = () => windowSize().width >= 1040;
+  const containerWidth = signal(0);
+  const compact = () =>
+    containerWidth() > 0 ? containerWidth() < 560 : windowSize().width < 790;
+  const wide = () =>
+    containerWidth() > 0 ? containerWidth() >= 820 : windowSize().width >= 1040;
   function edit(text: string) {
     const r = w.current();
     if (!r) return;
@@ -141,67 +197,67 @@ export function GraphQLBody(p: { w: Workspace }) {
   }
   return (
     <View
+      onLayout={(e) => containerWidth.set(e.bounds.size.width)}
       style={{
         flex: 1,
         gap: 4,
         minWidth: 0,
         minHeight: 0,
-        flexDirection: windowSize().width < 790 ? "column" : "row",
+        flexDirection: compact() ? "column" : "row",
         paddingVertical: 6,
       }}
     >
-      <NamedQueries w={w} />
+      <NamedQueries w={w} compact={compact()} />
       <View
         style={{
           flex: 1,
           minWidth: 0,
-          gap: 4,
+          gap: 8,
           borderWidth: 1,
           borderColor: colors().line,
-          padding: 5,
+          borderRadius: cornerRadius,
+          padding: 8,
         }}
       >
-        <View style={{ ...row, gap: 2, flexWrap: "wrap" }}>
-          <Each
-            of={[
-              ["query", "Query"],
-              ["variablesSource", "Variables"],
-              ["operationName", "Operation Name"],
-            ]}
-          >
-            {(tab) => (
-              <Button
-                label={tab()[1]}
-                selected={selected() === tab()[0]}
-                onPress={() => {
-                  if (draft()) return;
-                  selected.set(tab()[0]);
-                }}
-              />
-            )}
-          </Each>
-          <If when={!wide()}>
-            {() => (
-              <Button
-                label="Schema"
-                selected={selected() === "schema"}
-                onPress={() => {
-                  if (!draft()) selected.set("schema");
-                }}
-              />
-            )}
-          </If>
-        </View>
+        <SegmentedTabs
+          compact
+          scrollable
+          label="GraphQL 面板"
+          items={[
+            { key: "query", label: "Query" },
+            { key: "variablesSource", label: "Variables" },
+            { key: "operationName", label: "Operation Name" },
+            ...(!wide() ? [{ key: "schema", label: "Schema" }] : []),
+          ]}
+          selected={selected()}
+          onSelect={(key) => {
+            if (!draft()) selected.set(key);
+          }}
+        />
         <If
           when={!wide() && selected() === "schema"}
           else={
-            <Field
-              label={"GraphQL " + active()}
-              multiline={active() !== "operationName"}
-              value={draft()?.text ?? fields()[active()] ?? ""}
-              change={edit}
-              style={{ flex: 1, fontFamily: "monospace" }}
-            />
+            <If
+              when={active() === "operationName"}
+              else={
+                <CodeField
+                  label={"GraphQL " + active()}
+                  language={active() === "variablesSource" ? "json" : "graphql"}
+                  value={draft()?.text ?? fields()[active()] ?? ""}
+                  change={edit}
+                  style={{ flex: 1 }}
+                />
+              }
+            >
+              {() => (
+                <Field
+                  label="GraphQL operationName"
+                  value={draft()?.text ?? fields().operationName ?? ""}
+                  change={edit}
+                  style={{ flex: 1 }}
+                />
+              )}
+            </If>
           }
         >
           {() => <SchemaDirectory w={w} />}

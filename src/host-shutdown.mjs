@@ -43,15 +43,3 @@ export function installNodeShutdown(service, host = process, report) {
   host.on("SIGTERM", signal);
   return close;
 }
-
-export function installDesktopShutdown(app, service, report) {
-  const close = createHostShutdown(service, report);
-  let exiting = false;
-  app.on("will-quit", (event) => {
-    event.preventDefault();
-    if (exiting) return;
-    exiting = true;
-    void close().then((code) => app.exit(code));
-  });
-  return close;
-}

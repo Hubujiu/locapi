@@ -262,3 +262,37 @@ test(
     );
   },
 );
+
+test("a live pinned SSH channel remains usable at 7999ms and closes at 8000ms", async (t) => {
+  const port = await echo(t);
+  const fixture = await startSSHFixture({
+    targets: [{ host: "db.fixture", port }],
+  });
+  t.after(() => fixture.close());
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const tunnel = await openDatabaseSSH({
+    type: "postgres",
+    host: "db.fixture",
+    port,
+    ssh: fixture.ssh,
+  });
+  try {
+    t.mock.timers.tick(7999);
+    const received = once(tunnel.stream, "data");
+    tunnel.stream.write("edge");
+    assert.equal((await received)[0].toString(), "edge");
+    t.mock.timers.tick(1);
+    // Use a real watchdog so a late-timer variant fails without advancing the
+    // mocked clock past the boundary under test.
+    const watchdog = AbortSignal.timeout(1000);
+    const observed = await Promise.race([
+      tunnel.closed.then(() => "closed"),
+      once(watchdog, "abort").then(() => "still open"),
+    ]);
+    assert.equal(observed, "closed");
+    assert.equal(fixture.stats.forwarded.length, 1);
+  } finally {
+    tunnel.close();
+    await tunnel.closed;
+  }
+});

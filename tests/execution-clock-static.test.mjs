@@ -34,10 +34,25 @@ test("execution clocks preserve aggregate limits and separate rounded observatio
       "if (inheritedDeadline !== undefined && monotonicNow() > deadline)",
     ),
   );
-  assert.equal(
-    (dynamic.match(/if \(monotonicNow\(\) > deadline\)/g) || []).length,
-    4,
-  );
+  // Both request loops share one deadline across the awaited resolver.
+  for (const argument of ["spec", "dynamic.spec"]) {
+    const call = dynamic.search(
+      new RegExp(
+        "const value = await resolveDynamicValue\\(\\s*" +
+          argument.replace(".", "\\.") +
+          ",",
+      ),
+    );
+    assert.notEqual(call, -1, argument);
+    assert.match(
+      dynamic.slice(0, call),
+      /if \(monotonicNow\(\) > deadline\) throw Error\("[^"]+"\);\s*$/,
+    );
+    assert.match(
+      dynamic.slice(call),
+      /^const value = await resolveDynamicValue\([^;]+;\s*check\(\);\s*if \(monotonicNow\(\) > deadline\)/,
+    );
+  }
   assert(!dynamic.includes("Math.round"));
   for (const literal of [
     "const started = monotonicNow();",

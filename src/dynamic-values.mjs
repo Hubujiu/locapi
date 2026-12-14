@@ -1,4 +1,4 @@
-import { activeGraphQLRequest } from "../public/graphql-named-queries.js";
+import { activeGraphQLRequest } from "./shared/graphql-named-queries.js";
 import {
   renderGraphQLVariableTemplate,
   validateGraphQLVariableTemplate,
@@ -32,11 +32,11 @@ import {
   parseQueryArray,
   validateQueryArrayRequest,
 } from "./openapi-query-arrays.mjs";
-import { nativeOAuth2Definition } from "../public/native-oauth2-model.js";
+import { nativeOAuth2Definition } from "./shared/native-oauth2-model.js";
 import {
   postmanOAuth2Definition,
   resolvePostmanOAuth2,
-} from "../public/postman-oauth2-model.js";
+} from "./shared/postman-oauth2-model.js";
 import { resolveApipostFunctionTemplate } from "./apipost-function-templates.mjs";
 import {
   validateApipostTemplateRequest,
@@ -44,14 +44,99 @@ import {
   apipostTemplateStages,
   isApipostFunctionSource,
   apipostFunctionSourceGroups,
-} from "../public/apipost-function-template.js";
+} from "./shared/apipost-function-template.js";
 import { finalBodyLiteral } from "./script-final-body.mjs";
-import { resolveSDKURLRequest } from "./script-url-resolve.mjs";
-import { normalizeScriptURLMode } from "../public/script-url-mode.js";
+import {
+  initializeQueryRuntime,
+  validateQueryRuntime,
+  renderQueryRuntime,
+} from "./script-url-runtime.mjs";
+
+async function resolveSDKURLRequest(
+  request,
+  variables,
+  functions,
+  interpolate,
+  existingResolve,
+) {
+  if (request.scriptURLMode !== "sdk")
+    return existingResolve(request, variables, functions, interpolate);
+  const runtime = validateQueryRuntime(
+    request.scriptURLRuntime === undefined
+      ? initializeQueryRuntime(request)
+      : request.scriptURLRuntime,
+  );
+  const clone = structuredClone(request),
+    mapping = [],
+    variableMapping = [];
+  delete clone.scriptURLRuntime;
+  clone.url = "";
+  clone.query = [];
+  clone.path = [];
+  const components = {};
+  for (const key of ["protocol", "port", "hash", "host", "path", "auth"])
+    if (Object.hasOwn(runtime.state.url, key))
+      components[key] = structuredClone(runtime.state.url[key]);
+  runtime.state.url.variable.forEach((row, index) => {
+    const origin = runtime.variableOrigins[index];
+    if (typeof row.value !== "string" && !origin.dynamic) return;
+    clone.path.push({
+      key: row.key,
+      value: row.value,
+      ...(origin.dynamic ? { dynamic: origin.dynamic } : {}),
+    });
+    variableMapping.push(index);
+  });
+  clone.__sdkURLComponents = components;
+  runtime.state.url.query.forEach((row, index) => {
+    if (row.disabled) return;
+    const active = {};
+    for (const key of ["key", "value"])
+      if (Object.hasOwn(row, key)) active[key] = row[key];
+    if (runtime.origins[index].dynamic)
+      active.dynamic = structuredClone(runtime.origins[index].dynamic);
+    mapping.push(index);
+    clone.query.push(active);
+  });
+  const result = await existingResolve(
+    clone,
+    variables,
+    functions,
+    interpolate,
+  );
+  const resolved = result.__sdkURLComponents;
+  delete result.__sdkURLComponents;
+  for (const key of ["protocol", "port", "hash", "host", "path", "auth"])
+    if (Object.hasOwn(resolved, key)) runtime.state.url[key] = resolved[key];
+  result.path.forEach((row, index) => {
+    runtime.state.url.variable[variableMapping[index]].value = row.value;
+  });
+  result.query.forEach((row, index) => {
+    const original = runtime.state.url.query[mapping[index]];
+    for (const key of ["key", "value"])
+      if (Object.hasOwn(row, key)) original[key] = row[key];
+  });
+  for (const origin of [...runtime.origins, ...runtime.variableOrigins])
+    delete origin.dynamic;
+  const checked = validateQueryRuntime(runtime);
+  result.url = renderQueryRuntime(checked);
+  result.query = [];
+  result.path = [];
+  result.scriptURLRuntime = checked;
+  return result;
+}
+import { normalizeScriptURLMode } from "./shared/script-dialect-model.js";
 import { randomInt } from "node:crypto";
-import { sampleProjectSchema } from "./mock-fields.mjs";
+import { fakerVariable } from "./faker-variables.mjs";
+import { applyFormBuiltin } from "./form-value-transforms.mjs";
+import { validateFormTransforms } from "./shared/form-transform-model.js";
+import { builtinVariable } from "./builtin-variables.mjs";
+import {
+  formTemplateParts,
+  formTemplateSource,
+} from "./shared/form-dynamic-model.js";
 import { previewFunction } from "./custom-functions.mjs";
-import { assertHTTPPreWaitEligible } from "../public/http-pre-wait-contract.js";
+import { assertHTTPPreWaitEligible } from "./shared/http-pre-wait-contract.js";
 import { throwIfInactive } from "./request-control.mjs";
 // Elapsed execution budgets must not follow civil-clock adjustments.
 const monotonicNow = performance.now.bind(performance);
@@ -60,11 +145,12 @@ export async function resolveDynamicValue(
   spec,
   variables,
   functions = [],
-  deadline,
+  deadline = monotonicNow() + 5000,
   controls,
 ) {
   const check = () => {
     if (controls) throwIfInactive(controls);
+    if (monotonicNow() > deadline) throw Error("动态值处理超过5秒总预算");
   };
   check();
   if (
@@ -73,6 +159,7 @@ export async function resolveDynamicValue(
       "fixed",
       "variable",
       "mock",
+      "faker",
       "apipost-function",
       "apipost-header-function",
       "apipost-form-function",
@@ -87,9 +174,11 @@ export async function resolveDynamicValue(
     chain.some((name) => typeof name !== "string")
   )
     throw Error("动态值最多10个处理函数");
+  const transforms = validateFormTransforms(spec.formTransforms, chain.length);
   if (isApipostFunctionSource(spec.source)) {
     if (controls) throw Error("前置等待不能与原版动态函数模板混用");
-    if (chain.length) throw Error("原版函数模板暂不支持额外加工链");
+    if (chain.length || transforms.length)
+      throw Error("原版函数模板暂不支持额外加工链");
     return resolveApipostFunctionTemplate(
       spec.value,
       functions,
@@ -102,11 +191,13 @@ export async function resolveDynamicValue(
   if (spec.source === "variable") {
     if (
       typeof spec.value !== "string" ||
-      ["__proto__", "constructor", "prototype"].includes(spec.value) ||
-      !Object.hasOwn(variables, spec.value)
+      ["__proto__", "constructor", "prototype"].includes(spec.value)
     )
       throw Error("动态值引用未定义变量");
-    value = variables[spec.value];
+    value = Object.hasOwn(variables, spec.value)
+      ? variables[spec.value]
+      : builtinVariable(spec.value);
+    if (value === undefined) throw Error("动态值引用未定义变量");
   } else if (spec.source === "mock") {
     if (
       typeof spec.value !== "string" ||
@@ -115,10 +206,16 @@ export async function resolveDynamicValue(
       )
     )
       throw Error("Mock动态值类型或表达式无效");
+    const { sampleProjectSchema } = await import("./mock-fields.mjs");
     value = sampleProjectSchema(
       { settings: { mockSeed: spec.seed ?? randomInt(0, 4294967296) } },
       { type: spec.type || "string", mock: spec.value },
     );
+  } else if (spec.source === "faker") {
+    if (typeof spec.value !== "string" || !spec.value.startsWith("$fakerjs."))
+      throw Error("Faker 规则无效");
+    value = fakerVariable(spec.value);
+    if (value === undefined) throw Error("Faker 规则不存在");
   } else value = spec.value;
   const bounded = (value) => {
     const serialized = JSON.stringify(value, (_key, item) => {
@@ -137,10 +234,19 @@ export async function resolveDynamicValue(
     return value;
   };
   bounded(value);
-  for (const name of chain) {
+  for (const step of [
+    ...chain.map((name) => ({ kind: "custom", name })),
+    ...transforms,
+  ]) {
     check();
-    const fn = functions.find((item) => item.name === name);
-    if (!fn) throw Error("动态值函数不存在: " + name);
+    if (step.kind === "builtin") {
+      value = applyFormBuiltin(value, step);
+      bounded(value);
+      check();
+      continue;
+    }
+    const fn = functions.find((item) => item.name === step.name);
+    if (!fn) throw Error("动态值函数不存在: " + step.name);
     check();
     try {
       value = (
@@ -158,10 +264,11 @@ export async function resolveDynamicValue(
       check();
       throw error;
     }
+    bounded(value);
     check();
   }
   check();
-  return bounded(value);
+  return value;
 }
 async function resolveDynamicRequestBase(
   request,
@@ -211,10 +318,37 @@ async function resolveDynamicRequestBase(
       cookieValues.push({ index, value: parseCookieObject(row) });
     row.value = "{}";
   }
+  const formTemplates = new Map();
   for (const group of ["query", "headers", "path", "cookies", "form"]) {
     for (const [index, row] of (clone[group] || []).entries()) {
       if (!row.dynamic) continue;
-      if (row.enabled !== false) {
+      if (group === "form" && row.dynamic.source === formTemplateSource) {
+        const definitions = row.dynamic.values;
+        const parts = formTemplateParts(row.value);
+        if (
+          !definitions ||
+          typeof definitions !== "object" ||
+          Array.isArray(definitions)
+        )
+          throw Error("表单动态值定义无效");
+        if (row.enabled !== false) {
+          if (row.type === "file") throw Error("文件参数不能配置动态文本值");
+          formTemplates.set(index, parts);
+          for (const part of parts) {
+            if (!part.id) continue;
+            if (!Object.hasOwn(definitions, part.id))
+              throw Error("表单动态值定义不存在: " + part.id);
+            const spec = definitions[part.id];
+            if (
+              !spec ||
+              !["fixed", "variable", "mock", "faker"].includes(spec.source)
+            )
+              throw Error("表单动态值来源无效");
+            specs.push({ group, index, spec, part });
+          }
+        }
+        row.value = "";
+      } else if (row.enabled !== false) {
         if (row.type === "file") throw Error("文件参数不能配置动态文本值");
         specs.push({ group, index, spec: row.dynamic });
         row.value = "";
@@ -250,7 +384,8 @@ async function resolveDynamicRequestBase(
       (isApipostFunctionSource(spec.source)
         ? apipostTemplateStages(parseApipostFunctionTemplate(spec.value)).length
         : 0) +
-      (Array.isArray(spec.functions) ? spec.functions.length : 0),
+      (Array.isArray(spec.functions) ? spec.functions.length : 0) +
+      (Array.isArray(spec.formTransforms) ? spec.formTransforms.length : 0),
     0,
   );
   if (transforms > 20) throw Error("每个请求最多20次动态函数处理");
@@ -367,7 +502,11 @@ async function resolveDynamicRequestBase(
       interpolateActive,
       variables,
     );
-  for (const { group, index, spec } of specs) {
+  for (const parts of formTemplates.values()) {
+    for (const part of parts)
+      if (!part.id) part.text = interpolateActive(part.text, variables);
+  }
+  for (const { group, index, spec, part } of specs) {
     check();
     if (monotonicNow() > deadline) throw Error("动态值处理超过5秒总预算");
     const value = await resolveDynamicValue(
@@ -379,6 +518,10 @@ async function resolveDynamicRequestBase(
     );
     check();
     if (monotonicNow() > deadline) throw Error("动态值处理超过5秒总预算");
+    if (part) {
+      part.text = typeof value === "string" ? value : JSON.stringify(value);
+      continue;
+    }
     if (
       spec.source === "apipost-function" &&
       value === "" &&
@@ -409,6 +552,12 @@ async function resolveDynamicRequestBase(
         : typeof value === "string"
           ? value
           : JSON.stringify(value);
+  }
+  for (const [index, parts] of formTemplates) {
+    const value = parts.map((part) => part.text).join("");
+    if (Buffer.byteLength(value, "utf8") > 1024 * 1024)
+      throw Error("表单动态值超过1MiB");
+    resolved.form[index].value = value;
   }
   for (const [index, part] of parts.entries()) {
     check();

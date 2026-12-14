@@ -1,8 +1,64 @@
-import {
-  loadReportReadArguments,
-  readLoadReport,
-  loadReportReadError,
-} from "./load-report-mcp-read.mjs";
+import { validateLoadRuns } from "./load-report-evidence.mjs";
+
+const loadReportReadError = "MCP_LOAD_REPORT_READ_FAILED";
+function loadReportReadArguments(input, detail = false) {
+  const args = projectHistoryProjection(input, {
+    maxBytes: 8192,
+    maxDepth: 2,
+    maxNodes: 8,
+  });
+  const keys = detail ? ["projectId", "recordId"] : ["projectId"];
+  if (
+    !args ||
+    typeof args !== "object" ||
+    Array.isArray(args) ||
+    Object.keys(args).length !== keys.length ||
+    Object.keys(args).some((key) => !keys.includes(key))
+  )
+    throw Error(loadReportReadError);
+  if (
+    typeof args.projectId !== "string" ||
+    !args.projectId.trim() ||
+    Buffer.byteLength(args.projectId) > 4096
+  )
+    throw Error(loadReportReadError);
+  if (
+    detail &&
+    (typeof args.recordId !== "string" ||
+      !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(args.recordId))
+  )
+    throw Error(loadReportReadError);
+  return args;
+}
+
+// Only the saved receipt field is inspected. No project definition, controller,
+// request snapshot, history fallback or execution callback enters this path.
+function readLoadReport(project, recordId) {
+  if (!project || typeof project !== "object" || types.isProxy(project))
+    throw Error(loadReportReadError);
+  const descriptor = Object.getOwnPropertyDescriptor(project, "loadRuns");
+  if (descriptor && !Object.hasOwn(descriptor, "value"))
+    throw Error(loadReportReadError);
+  const records = projectHistoryProjection(
+    descriptor?.value === undefined ? [] : descriptor.value,
+    { maxBytes: 1048576, maxDepth: 8, maxNodes: 10000 },
+  );
+  validateLoadRuns(records);
+  if (recordId !== undefined) {
+    const record = records.find((item) => item.id === recordId);
+    if (!record) throw Error(loadReportReadError);
+    return record;
+  }
+  return {
+    records: records.map(({ id, kind, state, startedAt, finishedAt }) => ({
+      id,
+      kind,
+      state,
+      startedAt,
+      ...(finishedAt === undefined ? {} : { finishedAt }),
+    })),
+  };
+}
 import { projectWithoutLoadRuns } from "./project-owner-projection.mjs";
 import { environmentTextRequired } from "./postman-environment-import.mjs";
 import { materializeLivePlan } from "./live-plan-materialize.mjs";
@@ -52,7 +108,19 @@ import {
   nativeFlowView,
   inputAuth,
 } from "./native-mcp-plan.mjs";
-import { lockMCPPlan } from "./mcp-plan-locks.mjs";
+const mcpPlanLocks = new WeakMap();
+function lockMCPPlan(store, projectId, planId) {
+  const id = JSON.stringify([projectId, planId]);
+  if (mcpPlanLocks.get(store)?.has(id))
+    throw Error("执行中的计划不能修改、删除或重复执行");
+  let set = mcpPlanLocks.get(store);
+  if (!set) {
+    set = new Set();
+    mcpPlanLocks.set(store, set);
+  }
+  set.add(id);
+  return () => set.delete(id);
+}
 import { appendExecutionRecord } from "./execution-evidence.mjs";
 
 import { publicProjectCommitOutcome } from "./project-commit-outcome.mjs";
@@ -78,7 +146,7 @@ import {
   validateMCPProjectArguments,
 } from "./mcp-project-interchange.mjs";
 import { applyMCPInput } from "./mcp-request-input.mjs";
-import { activeGraphQLRequest } from "../public/graphql-named-queries.js";
+import { activeGraphQLRequest } from "./shared/graphql-named-queries.js";
 import {
   listExecutionHistory,
   findExecutionResult,
@@ -90,26 +158,25 @@ import {
   EXECUTION_RESULT_CHUNK_DEFAULT_BYTES,
   EXECUTION_RESULT_CHUNK_MAX_BYTES,
 } from "./execution-result-chunk.mjs";
-import { freezeServiceBinding } from "./environments.mjs";
 import { projectCookieSession } from "./cookie-jar.mjs";
 import { MCPActivity } from "./mcp-activity.mjs";
 import { scopedExecution } from "./variable-scopes.mjs";
 import { versionPlan } from "./plan-version.mjs";
 import { fileURLToPath } from "node:url";
-import { executeRequest } from "./runtime.mjs";
-import { snapshotPlan, runPlan, normalizeRequest } from "./core.mjs";
+import { executeRequest } from "./http-transport.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
+import { runPlan } from "./core.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
 import {
   environmentVariables,
   selectedEnvironment,
+  applyEnvironmentOperation,
+  freezeServiceBinding,
   debugEnvironment,
   createServiceRequestResolver,
   debugEnvironmentFingerprint,
 } from "./environments.mjs";
-import {
-  environmentTools,
-  isEnvironmentTool,
-  executeEnvironmentTool,
-} from "./mcp-environments.mjs";
+import { environmentTools, isEnvironmentTool } from "./mcp-environments.mjs";
 export const REQUEST_DEFINITION_HISTORY_MCP_MAX_BYTES = 2 * 1024 * 1024;
 export function requestDefinitionHistoryMCPJSON(value) {
   const text = JSON.stringify(value);
@@ -331,7 +398,7 @@ export function createMCP({
           ],
           [
             "localapi_save_plan",
-            "保存独立快照计划；failurePolicy可选stop以在普通失败后停止整计划，默认continue且不回滚副作用；repeat支持HTTP/gRPC/Socket.IO/TCP/WebSocket/SSE且count为1至100，可选intervalMs为0至10000毫秒，整图潜在等待最多60000毫秒；repeat可选untilCondition在每轮后判断，达到count仍不满足则失败，同组不支持rows且后代仅HTTP/TCP/WebSocket/gRPC/Socket.IO。if支持HTTP/gRPC/Socket.IO/TCP/WebSocket/SSE及if/repeat子组，condition为{op,left,right}，op限eq/neq/gt/gte/lt/lte/contains/notContains，operand为{literal}或{scope:globals/environment/runtime/iterationData,name}，contains/notContains仅比较非空文本且区分大小写，不隐式转换；iterationData仅限数据行循环后代的顶层字段。共同最多4层、含禁用节点最多200潜在请求及200次条件判断",
+            "保存独立快照计划；failurePolicy可选stop以在普通失败后停止整计划，默认continue且不回滚副作用；repeat支持HTTP/gRPC/Socket.IO/TCP/WebSocket/SSE且count为1至100，可选intervalMs为0至10000毫秒，整图潜在等待最多60000毫秒；repeat可选untilCondition在每轮后判断，达到count仍不满足则失败，同组不支持rows且后代仅HTTP/TCP/WebSocket/SSE/gRPC/Socket.IO。if支持HTTP/gRPC/Socket.IO/TCP/WebSocket/SSE及if/repeat子组，condition为{op,left,right}，op限eq/neq/gt/gte/lt/lte/contains/notContains，operand为{literal}或{scope:globals/environment/runtime/iterationData,name}，contains/notContains仅比较非空文本且区分大小写，不隐式转换；iterationData仅限数据行循环后代的顶层字段。共同最多4层、含禁用节点最多200潜在请求及200次条件判断",
             { projectId: { type: "string" }, plan: { type: "object" } },
           ],
           [
@@ -1309,7 +1376,12 @@ export function createMCP({
             nativeEnvironmentArgs,
           );
         else if (isEnvironmentTool(params.name)) {
-          output = await executeEnvironmentTool(store, p, params.name, args);
+          output = await applyEnvironmentOperation(
+            store,
+            p,
+            params.name.slice("localapi_".length),
+            args,
+          );
           if (params.name === "localapi_get_environment_variables")
             output.runtimeVariables = debugEnvironment(
               p,

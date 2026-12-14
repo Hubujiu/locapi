@@ -90,7 +90,7 @@ async function fixture(t, { api = false, auth = false } = {}) {
         now: () => now,
       });
   // Exercise the actual controller deterministically, not the wall-clock loop.
-  if (manager) clearInterval(manager.timer);
+  if (manager) t.mock.timers.enable({ apis: ["setInterval"] });
   const call = async (
     project,
     suffix = "",

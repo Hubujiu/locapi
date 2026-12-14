@@ -20,7 +20,29 @@ import {
   normalizeWireScriptContext,
   validateWireScriptBinding,
 } from "./wire-script-context.mjs";
-import { collectionIteratorsSource } from "./script-collection-iterators.mjs";
+// Serialized into the existing VM; read supplies validated live-entry snapshots.
+const collectionIteratorsSource = function installCollectionIterators({
+  collection,
+  read,
+  parent,
+}) {
+  const callback = (fn, context) => {
+    if (typeof fn !== "function") throw Error("集合迭代需要函数");
+    return (...args) => Reflect.apply(fn, context, args);
+  };
+  collection.each = (fn, context) => {
+    const invoke = callback(fn, context || parent),
+      rows = read();
+    for (let i = 0; i < rows.length; i++)
+      if (invoke(rows[i], i, rows) === false) break;
+  };
+  collection.map = (fn, context) =>
+    read().map(callback(fn, context || collection));
+  collection.filter = (fn, context) => read().filter(callback(fn, context));
+  collection.find = (fn, context) => read().find(callback(fn, context));
+  collection.reduce = (fn, initial, context) =>
+    read().reduce(callback(fn, context || collection), initial);
+}.toString();
 import { headerEntriesSource } from "./script-header-entries.mjs";
 import { urlQueryToolsSource } from "./script-url-query.mjs";
 import { queryBatchSource } from "./script-query-batch.mjs";
@@ -30,37 +52,109 @@ import {
   responseMutationSource,
   responseMutationValidatorSource,
 } from "./script-response-mutation.mjs";
-import { parseCSVRows } from "../public/csv-data.js";
+import { parseCSVRows } from "./shared/csv-data.js";
 import { fakerVariable, fakerProviderLoadMs } from "./faker-variables.mjs";
 import { builtinVariableFactory } from "./builtin-variables.mjs";
 import { ajaxCompatibilitySource } from "./script-ajax.mjs";
 import { responseCompatibilitySource } from "./script-response.mjs";
 import { scriptCompatibilitySource } from "./script-compatibility.mjs";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { scopeRuntimeSource } from "./variable-scopes.mjs";
-import { parentPort, workerData } from "node:worker_threads";
+import { scopeRuntimeSource } from "./variable-scopes-core.mjs";
+import {
+  parentPort,
+  workerData as initialWorkerData,
+} from "node:worker_threads";
 import { trackedQuickJS } from "./tracked-quickjs.mjs";
 // Host elapsed time must not replenish budgets when the civil clock changes.
 // Guest Date.now() below intentionally retains timestamp semantics.
 const monotonicNow = performance.now.bind(performance);
-let scriptStage = "bootstrap",
-  outcome,
-  runtime,
-  context,
-  rootPromise,
-  finalizing = false;
-let activityOperation = "bootstrap";
-let bootstrapObservation;
-const activityMetrics = {
-  compatibilityMs: 0,
-  functionLibraryMs: 0,
-  userScriptMs: 0,
-  microtaskMs: 0,
-  callbackMs: 0,
-  promiseStateMs: 0,
-  serializationMs: 0,
+const assetCache = new Map();
+const readCachedAsset = (relative) => {
+  let promise = assetCache.get(relative);
+  if (!promise) {
+    promise = readFile(new URL(relative, import.meta.url), "utf8").catch(
+      (error) => {
+        assetCache.delete(relative);
+        throw error;
+      },
+    );
+    assetCache.set(relative, promise);
+  }
+  return promise;
 };
+const syncAssetCache = new Map();
+const readCachedAssetSync = (relative) => {
+  let value = syncAssetCache.get(relative);
+  if (value === undefined) {
+    value = readFileSync(new URL(relative, import.meta.url), "utf8");
+    syncAssetCache.set(relative, value);
+  }
+  return value;
+};
+const trustedLibSpecs = [
+  {
+    name: "CryptoJS",
+    asset: "./vendor/sandbox-libs/crypto-js.js",
+    pattern: /\bCryptoJS\b|["']crypto-js["']/,
+  },
+  {
+    name: "chai",
+    asset: "./vendor/sandbox-libs/chai.js",
+    pattern: /\b(?:chai|expect|jsonSchema)\b|["']chai["']|response\s*\.\s*to\b/,
+  },
+  {
+    name: "_",
+    asset: "./vendor/sandbox-libs/lodash.js",
+    pattern:
+      /\b(?:_|lodash|setRequestBody|removeRequestBody|jsonBody)\b|["']lodash["']/,
+  },
+  {
+    name: "moment",
+    asset: "./vendor/sandbox-libs/moment.js",
+    pattern: /\bmoment\b|["']moment["']/,
+  },
+  {
+    name: "uuid",
+    asset: "./vendor/sandbox-libs/uuid.js",
+    pattern: /\buuid\b|["']uuid["']/,
+  },
+  {
+    name: "xml2Json",
+    asset: "./vendor/sandbox-libs/xml2json.js",
+    pattern: /\bxml2Json\b/,
+  },
+  {
+    name: "__renderVisualization",
+    asset: "./vendor/sandbox-libs/visualizer.js",
+    pattern: /\b(?:__renderVisualization|visualizer|Visualizing)\b/,
+  },
+];
+const vendorAssetPaths = new Map([
+  ...trustedLibSpecs.map((spec) => [spec.name, spec.asset]),
+  ["JSON5", "./vendor/json5-library.js"],
+  ["__validateJSONSchema", "./vendor/schema-library.js"],
+]);
+const detectEagerTrustedLibraries = (code, functions) => {
+  const eager = new Set();
+  const sources = [];
+  if (typeof code === "string" && code) sources.push(code);
+  for (const fn of functions || [])
+    if (typeof fn?.body === "string" && fn.body) sources.push(fn.body);
+  if (!sources.length) return eager;
+  for (const spec of trustedLibSpecs) {
+    for (const source of sources) {
+      if (spec.pattern.test(source)) {
+        eager.add(spec.name);
+        break;
+      }
+    }
+  }
+  return eager;
+};
+const buildLazyTrustedLibrariesInstaller = (lazyNames) =>
+  `(()=>{const loadAsset=globalThis.__loadVendorAsset;const hooks=${lazyNames.includes("chai") ? "[]" : "null"};${lazyNames.includes("chai") ? "globalThis.__onTrustedLibsLoaded=hooks;" : ""}const names=${JSON.stringify(lazyNames)};const loaded=new Set();const load=(k)=>{if(loaded.has(k))return;loaded.add(k);delete globalThis[k];(0,eval)(loadAsset(k));if(k==='chai'&&hooks){delete globalThis.__onTrustedLibsLoaded;for(const h of hooks)h();}};for(const k of names)Object.defineProperty(globalThis,k,{configurable:true,enumerable:true,get(){load(k);return globalThis[k];},set(v){load(k);Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true,enumerable:true});}});})();`;
 // Diagnostics only: all admission/interruption budgets still use wall time.
 const threadCPU = () => {
   try {
@@ -71,273 +165,301 @@ const threadCPU = () => {
     return null;
   }
 };
-// Round observation totals only; admission and charged activity stay fractional.
-const readActivityMetrics = () =>
-  Object.fromEntries(
-    Object.entries(activityMetrics).map(([key, value]) => [
-      key,
-      Math.round(value),
-    ]),
+async function executeTask(workerData) {
+  let scriptStage = "bootstrap",
+    outcome,
+    runtime,
+    context,
+    rootPromise,
+    finalizing = false;
+  let activityOperation = "bootstrap";
+  let bootstrapObservation;
+  const fakerLoadBefore = fakerProviderLoadMs();
+  const activityMetrics = {
+    compatibilityMs: 0,
+    functionLibraryMs: 0,
+    userScriptMs: 0,
+    microtaskMs: 0,
+    callbackMs: 0,
+    promiseStateMs: 0,
+    serializationMs: 0,
+  };
+  // Round observation totals only; admission and charged activity stay fractional.
+  const readActivityMetrics = () =>
+    Object.fromEntries(
+      Object.entries(activityMetrics).map(([key, value]) => [
+        key,
+        Math.round(value),
+      ]),
+    );
+  const compatibilityObservation = observeCompatibility(
+    monotonicNow,
+    threadCPU,
   );
-const compatibilityObservation = observeCompatibility(monotonicNow, threadCPU);
-const activityCPUTimeUs = {};
-const measureActivity = (operation, metric, fn) => {
-  activityOperation = operation;
-  const cpuStarted = threadCPU(),
-    started = monotonicNow();
+  const activityCPUTimeUs = {};
+  const measureActivity = (operation, metric, fn) => {
+    activityOperation = operation;
+    const cpuStarted = threadCPU(),
+      started = monotonicNow();
+    try {
+      return fn();
+    } finally {
+      activityMetrics[metric] += Math.max(0, monotonicNow() - started);
+      const cpuFinished = threadCPU();
+      if (cpuStarted && cpuFinished)
+        activityCPUTimeUs[metric.replace(/Ms$/, "Us")] =
+          (activityCPUTimeUs[metric.replace(/Ms$/, "Us")] || 0) +
+          Math.max(
+            0,
+            cpuFinished.user +
+              cpuFinished.system -
+              cpuStarted.user -
+              cpuStarted.system,
+          );
+    }
+  };
+  const callbacks = new Map(),
+    timers = new Map(),
+    replies = [];
+  let wake,
+    timerCount = 0,
+    requestCount = 0,
+    fakerCalls = 0;
+  const receive = (message) => {
+    if (message.kind === "http" || message.kind === "database") {
+      replies.push(message);
+      wake?.();
+      wake = null;
+    }
+  };
+  const mockBudget = createScriptMockBudget(workerData);
+  parentPort.on("message", receive);
   try {
-    return fn();
-  } finally {
-    activityMetrics[metric] += Math.max(0, monotonicNow() - started);
-    const cpuFinished = threadCPU();
-    if (cpuStarted && cpuFinished)
-      activityCPUTimeUs[metric.replace(/Ms$/, "Us")] =
-        (activityCPUTimeUs[metric.replace(/Ms$/, "Us")] || 0) +
-        Math.max(
-          0,
-          cpuFinished.user +
-            cpuFinished.system -
-            cpuStarted.user -
-            cpuStarted.system,
-        );
-  }
-};
-const callbacks = new Map(),
-  timers = new Map(),
-  replies = [];
-let wake,
-  timerCount = 0,
-  requestCount = 0,
-  fakerCalls = 0;
-const receive = (message) => {
-  if (message.kind === "http" || message.kind === "database") {
-    replies.push(message);
-    wake?.();
-    wake = null;
-  }
-};
-const mockBudget = createScriptMockBudget(workerData);
-parentPort.on("message", receive);
-try {
-  if (
-    Object.hasOwn(workerData.input, "grpcContext") ||
-    Object.hasOwn(workerData.input, "wireContext")
-  )
-    throw Error("协议上下文只能由执行入口提供");
-  if (
-    workerData.wireContext !== undefined &&
-    workerData.grpcContext !== undefined
-  )
-    throw Error("协议脚本上下文不能同时绑定wire与gRPC");
-  const wireContext =
-    workerData.wireContext === undefined
-      ? undefined
-      : normalizeWireScriptContext(workerData.wireContext);
-  if (wireContext !== undefined)
-    validateWireScriptBinding(
-      workerData.input,
-      workerData.requestLimit,
-      workerData,
-    );
-  const grpcContext =
-    workerData.grpcContext === undefined
-      ? undefined
-      : normalizeGrpcScriptContext(workerData.grpcContext);
-  if (grpcContext !== undefined)
-    validateGrpcScriptBinding(
-      workerData.input,
-      workerData.requestLimit,
-      workerData,
-    );
-  parentPort.postMessage({ kind: "stage", stage: "loading-libraries" });
-  compatibilityObservation.enter("mock-asset");
-  const mockReadStarted = monotonicNow();
-  const mockLibrary = await readScriptMockAsset();
-  const mockLoadMs = monotonicNow() - mockReadStarted;
-  compatibilityObservation.leave();
-  activityMetrics.compatibilityMs += mockLoadMs;
-  const useURLFacade = workerData.input.request?.scriptURLMode === "sdk";
-  const facadeBundle = useURLFacade
-    ? await readFile(
-        new URL("./vendor/url-sdk-facade.js", import.meta.url),
-        "utf8",
-      )
-    : "";
-  const trustedLibraries = await readFile(
-    new URL("./vendor/script-libraries.js", import.meta.url),
-    "utf8",
-  );
-  parentPort.postMessage({ kind: "stage", stage: "loading-engine" });
-  const json5Library = await readFile(
-    new URL("./vendor/json5-library.js", import.meta.url),
-    "utf8",
-  );
-  const schemaLibrary = await readFile(
-    new URL("./vendor/schema-library.js", import.meta.url),
-    "utf8",
-  );
-  const nativeXMLLibrary =
-    workerData.responseExtractions?.some(
-      (operation) => operation.source === "responseXml",
-    ) ||
-    workerData.responseAssertions?.some(
-      (operation) => operation.type === "responseXml",
+    if (
+      Object.hasOwn(workerData.input, "grpcContext") ||
+      Object.hasOwn(workerData.input, "wireContext")
     )
-      ? await readFile(
-          new URL("./vendor/native-xml-library.js", import.meta.url),
-          "utf8",
-        )
+      throw Error("协议上下文只能由执行入口提供");
+    if (
+      workerData.wireContext !== undefined &&
+      workerData.grpcContext !== undefined
+    )
+      throw Error("协议脚本上下文不能同时绑定wire与gRPC");
+    const wireContext =
+      workerData.wireContext === undefined
+        ? undefined
+        : normalizeWireScriptContext(workerData.wireContext);
+    if (wireContext !== undefined)
+      validateWireScriptBinding(
+        workerData.input,
+        workerData.requestLimit,
+        workerData,
+      );
+    const grpcContext =
+      workerData.grpcContext === undefined
+        ? undefined
+        : normalizeGrpcScriptContext(workerData.grpcContext);
+    if (grpcContext !== undefined)
+      validateGrpcScriptBinding(
+        workerData.input,
+        workerData.requestLimit,
+        workerData,
+      );
+    parentPort.postMessage({ kind: "stage", stage: "loading-libraries" });
+    compatibilityObservation.enter("mock-asset");
+    const mockReadStarted = monotonicNow();
+    const mockLibrary = await readScriptMockAsset();
+    const mockLoadMs = monotonicNow() - mockReadStarted;
+    compatibilityObservation.leave();
+    activityMetrics.compatibilityMs += mockLoadMs;
+    const useURLFacade = workerData.input.request?.scriptURLMode === "sdk";
+    const facadeBundle = useURLFacade
+      ? await readCachedAsset("./vendor/url-sdk-facade.js")
       : "";
-  const tracked = await trackedQuickJS(workerData.compiledEngine);
-  const engine = tracked.engine;
-  runtime = engine.newRuntime();
-  runtime.setMemoryLimit(16 * 1024 * 1024);
-  runtime.setMaxStackSize(512 * 1024);
-  let deadline = monotonicNow() + 1000;
-  runtime.setInterruptHandler(() => monotonicNow() > deadline);
-  bootstrapObservation = observeBootstrap(monotonicNow, threadCPU);
-  context = runtime.newContext();
-  const mockReserve = context.newFunction(
-    "__scriptMockReserve",
-    (kind, nodes, bytes) => {
-      if (
-        [kind, nodes, bytes].some(
-          (handle) => context.typeof(handle) !== "number",
-        )
-      )
-        return { error: context.newError("Mock模板内部计费无效") };
-      try {
-        mockBudget.reserve(
-          context.getNumber(kind),
-          context.getNumber(nodes),
-          context.getNumber(bytes),
-        );
-        if (monotonicNow() > deadline) throw Error("脚本执行超时");
-        return context.undefined;
-      } catch (error) {
-        return { error: context.newError(error.message) };
+    const eagerLibs = detectEagerTrustedLibraries(
+      workerData.code,
+      workerData.input.functions,
+    );
+    const eagerBundles = [];
+    for (const spec of trustedLibSpecs) {
+      if (eagerLibs.has(spec.name)) {
+        eagerBundles.push(await readCachedAsset(spec.asset));
       }
-    },
-  );
-  context.setProp(context.global, "__scriptMockReserve", mockReserve);
-  mockReserve.dispose();
-  const randomFunction = context.newFunction("__randomBytes", (countHandle) => {
-    const count = context.getNumber(countHandle);
-    if (!Number.isInteger(count) || count < 0 || count > 65536)
-      return { error: context.newError("随机字节请求须为0至65536") };
-    return context.newString(JSON.stringify([...randomBytes(count)]));
-  });
-  context.setProp(context.global, "__randomBytes", randomFunction);
-  randomFunction.dispose();
-  const sendFunction = context.newFunction(
-    "__sendRequest",
-    (payload, callback) => {
-      if (finalizing)
-        return { error: context.newError("输出序列化期间不允许新增异步任务") };
-      if (!workerData.input.allowNetwork)
-        return { error: context.newError("此脚本未启用HTTP网络能力") };
-      if (context.typeof(callback) !== "function")
-        return { error: context.newError("脚本HTTP需要回调函数") };
-      if (requestCount >= workerData.requestLimit || callbacks.size >= 4)
-        return { error: context.newError("脚本HTTP最多10次、同时4次") };
-      const json = context.getString(payload);
-      if (json.length > 65536)
-        return { error: context.newError("脚本HTTP请求超过64KiB") };
-      const id = ++requestCount;
-      callbacks.set(id, callback.dup());
-      parentPort.postMessage({ kind: "http", id, payload: json });
-      return context.undefined;
-    },
-  );
-  context.setProp(context.global, "__sendRequest", sendFunction);
-  sendFunction.dispose();
-
-  if (workerData.databaseTaskCount) {
-    let nextDatabase = 0;
-    const databaseFunction = context.newFunction(
-      "__nativeDatabaseBridge",
-      (indexHandle, callback) => {
-        const index = context.getNumber(indexHandle);
+    }
+    parentPort.postMessage({ kind: "stage", stage: "loading-engine" });
+    const nativeXMLLibrary =
+      workerData.responseExtractions?.some(
+        (operation) => operation.source === "responseXml",
+      ) ||
+      workerData.responseAssertions?.some(
+        (operation) => operation.type === "responseXml",
+      )
+        ? await readCachedAsset("./vendor/native-xml-library.js")
+        : "";
+    const tracked = await trackedQuickJS(workerData.compiledEngine);
+    const engine = tracked.engine;
+    runtime = engine.newRuntime();
+    runtime.setMemoryLimit(16 * 1024 * 1024);
+    runtime.setMaxStackSize(512 * 1024);
+    let deadline = monotonicNow() + 1000;
+    runtime.setInterruptHandler(() => monotonicNow() > deadline);
+    bootstrapObservation = observeBootstrap(monotonicNow, threadCPU);
+    context = runtime.newContext();
+    const mockReserve = context.newFunction(
+      "__scriptMockReserve",
+      (kind, nodes, bytes) => {
         if (
-          finalizing ||
-          index !== nextDatabase ||
-          index >= workerData.databaseTaskCount ||
-          context.typeof(callback) !== "function"
+          [kind, nodes, bytes].some(
+            (handle) => context.typeof(handle) !== "number",
+          )
         )
-          return { error: context.newError("数据库任务次序无效") };
-        nextDatabase++;
-        const id = "database:" + index;
+          return { error: context.newError("Mock模板内部计费无效") };
+        try {
+          mockBudget.reserve(
+            context.getNumber(kind),
+            context.getNumber(nodes),
+            context.getNumber(bytes),
+          );
+          if (monotonicNow() > deadline) throw Error("脚本执行超时");
+          return context.undefined;
+        } catch (error) {
+          return { error: context.newError(error.message) };
+        }
+      },
+    );
+    context.setProp(context.global, "__scriptMockReserve", mockReserve);
+    mockReserve.dispose();
+    const randomFunction = context.newFunction(
+      "__randomBytes",
+      (countHandle) => {
+        const count = context.getNumber(countHandle);
+        if (!Number.isInteger(count) || count < 0 || count > 65536)
+          return { error: context.newError("随机字节请求须为0至65536") };
+        return context.newString(JSON.stringify([...randomBytes(count)]));
+      },
+    );
+    context.setProp(context.global, "__randomBytes", randomFunction);
+    randomFunction.dispose();
+    const sendFunction = context.newFunction(
+      "__sendRequest",
+      (payload, callback) => {
+        if (finalizing)
+          return {
+            error: context.newError("输出序列化期间不允许新增异步任务"),
+          };
+        if (!workerData.input.allowNetwork)
+          return { error: context.newError("此脚本未启用HTTP网络能力") };
+        if (context.typeof(callback) !== "function")
+          return { error: context.newError("脚本HTTP需要回调函数") };
+        if (requestCount >= workerData.requestLimit || callbacks.size >= 4)
+          return { error: context.newError("脚本HTTP最多10次、同时4次") };
+        const json = context.getString(payload);
+        if (json.length > 65536)
+          return { error: context.newError("脚本HTTP请求超过64KiB") };
+        const id = ++requestCount;
         callbacks.set(id, callback.dup());
-        parentPort.postMessage({ kind: "database", id, index });
+        parentPort.postMessage({ kind: "http", id, payload: json });
         return context.undefined;
       },
     );
-    context.setProp(context.global, "__nativeDatabaseBridge", databaseFunction);
-    databaseFunction.dispose();
-  }
+    context.setProp(context.global, "__sendRequest", sendFunction);
+    sendFunction.dispose();
 
-  const scheduleTimer = context.newFunction(
-    "__scheduleTimer",
-    (callback, delay) => {
-      if (finalizing)
-        return { error: context.newError("输出序列化期间不允许新增异步任务") };
-      if (context.typeof(callback) !== "function")
-        return { error: context.newError("定时器需要回调函数") };
-      const milliseconds = context.getNumber(delay);
-      if (
-        !Number.isFinite(milliseconds) ||
-        milliseconds < 0 ||
-        milliseconds > 1000
-      )
-        return { error: context.newError("定时器延迟须为0至1000毫秒") };
-      if (timerCount >= workerData.timerLimit || timers.size >= 32)
-        return { error: context.newError("脚本定时器最多100次、同时32次") };
-      const id = ++timerCount;
-      timers.set(id, {
-        callback: callback.dup(),
-        due: monotonicNow() + milliseconds,
-      });
-      return context.newNumber(id);
-    },
-  );
-  const cancelTimer = context.newFunction("__cancelTimer", (handle) => {
-    const id = context.getNumber(handle),
-      timer = timers.get(id);
-    if (timer) {
-      timers.delete(id);
-      timer.callback.dispose();
+    if (workerData.databaseTaskCount) {
+      let nextDatabase = 0;
+      const databaseFunction = context.newFunction(
+        "__nativeDatabaseBridge",
+        (indexHandle, callback) => {
+          const index = context.getNumber(indexHandle);
+          if (
+            finalizing ||
+            index !== nextDatabase ||
+            index >= workerData.databaseTaskCount ||
+            context.typeof(callback) !== "function"
+          )
+            return { error: context.newError("数据库任务次序无效") };
+          nextDatabase++;
+          const id = "database:" + index;
+          callbacks.set(id, callback.dup());
+          parentPort.postMessage({ kind: "database", id, index });
+          return context.undefined;
+        },
+      );
+      context.setProp(
+        context.global,
+        "__nativeDatabaseBridge",
+        databaseFunction,
+      );
+      databaseFunction.dispose();
     }
-    return context.undefined;
-  });
-  context.setProp(context.global, "__scheduleTimer", scheduleTimer);
-  context.setProp(context.global, "__cancelTimer", cancelTimer);
-  scheduleTimer.dispose();
-  cancelTimer.dispose();
 
-  const fakerFunction = context.newFunction("__fakerVariable", (keyHandle) => {
-    if (++fakerCalls > workerData.fakerLimit)
-      return { error: context.newError("Faker变量最多1000次") };
-    try {
-      const value = fakerVariable(context.getString(keyHandle));
-      if (value === undefined) return context.undefined;
-      if (typeof value === "string") return context.newString(value);
-      if (typeof value === "number") return context.newNumber(value);
-      if (typeof value === "boolean")
-        return value ? context.true : context.false;
-      throw Error("Faker变量必须返回基础值");
-    } catch (error) {
-      return { error: context.newError(error.message) };
+    const scheduleTimer = context.newFunction(
+      "__scheduleTimer",
+      (callback, delay) => {
+        if (finalizing)
+          return {
+            error: context.newError("输出序列化期间不允许新增异步任务"),
+          };
+        if (context.typeof(callback) !== "function")
+          return { error: context.newError("定时器需要回调函数") };
+        const milliseconds = context.getNumber(delay);
+        if (
+          !Number.isFinite(milliseconds) ||
+          milliseconds < 0 ||
+          milliseconds > 1000
+        )
+          return { error: context.newError("定时器延迟须为0至1000毫秒") };
+        if (timerCount >= workerData.timerLimit || timers.size >= 32)
+          return { error: context.newError("脚本定时器最多100次、同时32次") };
+        const id = ++timerCount;
+        timers.set(id, {
+          callback: callback.dup(),
+          due: monotonicNow() + milliseconds,
+        });
+        return context.newNumber(id);
+      },
+    );
+    const cancelTimer = context.newFunction("__cancelTimer", (handle) => {
+      const id = context.getNumber(handle),
+        timer = timers.get(id);
+      if (timer) {
+        timers.delete(id);
+        timer.callback.dispose();
+      }
+      return context.undefined;
+    });
+    context.setProp(context.global, "__scheduleTimer", scheduleTimer);
+    context.setProp(context.global, "__cancelTimer", cancelTimer);
+    scheduleTimer.dispose();
+    cancelTimer.dispose();
+
+    const fakerFunction = context.newFunction(
+      "__fakerVariable",
+      (keyHandle) => {
+        if (++fakerCalls > workerData.fakerLimit)
+          return { error: context.newError("Faker变量最多1000次") };
+        try {
+          const value = fakerVariable(context.getString(keyHandle));
+          if (value === undefined) return context.undefined;
+          if (typeof value === "string") return context.newString(value);
+          if (typeof value === "number") return context.newNumber(value);
+          if (typeof value === "boolean")
+            return value ? context.true : context.false;
+          throw Error("Faker变量必须返回基础值");
+        } catch (error) {
+          return { error: context.newError(error.message) };
+        }
+      },
+    );
+    context.setProp(context.global, "__fakerVariable", fakerFunction);
+    fakerFunction.dispose();
+
+    if (workerData.nativeWaits?.length) {
+      const data = context.newString(JSON.stringify(workerData.nativeWaits));
+      context.setProp(context.global, "__nativeWaitDataJSON", data);
+      data.dispose();
     }
-  });
-  context.setProp(context.global, "__fakerVariable", fakerFunction);
-  fakerFunction.dispose();
-
-  if (workerData.nativeWaits?.length) {
-    const data = context.newString(JSON.stringify(workerData.nativeWaits));
-    context.setProp(context.global, "__nativeWaitDataJSON", data);
-    data.dispose();
-  }
-  const setup = `
+    const setup = `
     ${workerData.nativeWaits?.length ? "const __readNativeWaitCompletion=(()=>{const state=(" + nativeWaitInstallerSource + ")(globalThis.__nativeWaitDataJSON,__scheduleTimer);globalThis.__nativeWaitTask=state.run;return state.assertComplete;})();delete globalThis.__nativeWaitDataJSON;" : ""}
 
     const input = JSON.parse(__localapiInputJSON);
@@ -538,173 +660,186 @@ try {
     pm.visualizer = visualizer;
     pm.Visualizing = apt.Visualizing = visualizer.set;
   `;
-  const library =
-    "const utils=Object.create(null);\n" +
-    (workerData.input.functions || [])
-      .map((fn) =>
-        fn.apipostSource
-          ? "function " +
-            fn.name +
-            "(text) { try {\n" +
-            fn.body +
-            "\n} catch(e) { return text; } } utils[" +
-            JSON.stringify(fn.name) +
-            "] = " +
-            fn.name +
-            ";"
-          : "utils[" +
-            JSON.stringify(fn.name) +
-            (fn.kind === "transform"
-              ? "]=(text,...rest)=>{const args=[text,...rest];\n"
-              : "]=(...args)=>{\n") +
-            fn.body +
-            "\n};",
-      )
-      .join("\n");
-  const run = (code) => {
-    const result = context.evalCode(code);
-    if (result.error) {
-      const error = context.dump(result.error);
-      result.error.dispose();
-      throw Error(error.message || JSON.stringify(error));
-    }
-    result.value.dispose();
-  };
-  parentPort.postMessage({ kind: "stage", stage: "bootstrap" });
-  bootstrapObservation.enter("input-transfer");
-  const inputJSON = context.newString(JSON.stringify(workerData.input));
-  try {
-    context.setProp(context.global, "__localapiInputJSON", inputJSON);
-  } finally {
-    inputJSON.dispose();
-  }
-  bootstrapObservation.enter("setup");
-  run(setup);
-  bootstrapObservation.enter("url-tools");
-  run("const __urlQueryTools = (" + urlQueryToolsSource + ")();");
-  bootstrapObservation.enter("trusted-libraries");
-  run(trustedLibraries);
-  bootstrapObservation.enter("optional-facade");
-  if (useURLFacade)
-    run(
-      "const __urlFacadeFactory=(()=>{" +
-        facadeBundle +
-        ";return URLFacadeLibrary.installURLFacade;})();",
-    );
-  bootstrapObservation.enter("lazy-installers");
-  const json5Source = context.newString(json5Library);
-  context.setProp(context.global, "__json5Source", json5Source);
-  json5Source.dispose();
-  run(
-    "(()=>{let cached;const source=globalThis.__json5Source;delete globalThis.__json5Source;Object.defineProperty(globalThis,'JSON5',{get(){if(!cached){(0,eval)(source);cached=globalThis.__boundedJSON5;delete globalThis.__boundedJSON5;}return cached;}});})();",
-  );
-  const schemaSource = context.newString(schemaLibrary);
-  context.setProp(context.global, "__schemaSource", schemaSource);
-  schemaSource.dispose();
-  run(
-    "(()=>{let cached;const source=globalThis.__schemaSource;delete globalThis.__schemaSource;Object.defineProperty(globalThis,'__validateJSONSchema',{get(){if(!cached){(0,eval)(source);cached=globalThis.__boundedJSONSchema;delete globalThis.__boundedJSONSchema;}return cached;}});})();",
-  );
-  scriptStage = "compatibility";
-  parentPort.postMessage({ kind: "stage", stage: scriptStage });
-  let remaining = workerData.activityBudgetMs - mockLoadMs;
-  const bounded = (fn) => {
-    if (remaining <= 0) throw Error("脚本执行超时");
-    const start = monotonicNow();
-    deadline = start + remaining;
+    const library =
+      "const utils=Object.create(null);\n" +
+      (workerData.input.functions || [])
+        .map((fn) =>
+          fn.apipostSource
+            ? "function " +
+              fn.name +
+              "(text) { try {\n" +
+              fn.body +
+              "\n} catch(e) { return text; } } utils[" +
+              JSON.stringify(fn.name) +
+              "] = " +
+              fn.name +
+              ";"
+            : "utils[" +
+              JSON.stringify(fn.name) +
+              (fn.kind === "transform"
+                ? "]=(text,...rest)=>{const args=[text,...rest];\n"
+                : "]=(...args)=>{\n") +
+              fn.body +
+              "\n};",
+        )
+        .join("\n");
+    const run = (code) => {
+      const result = context.evalCode(code);
+      if (result.error) {
+        const error = context.dump(result.error);
+        result.error.dispose();
+        throw Error(error.message || JSON.stringify(error));
+      }
+      result.value.dispose();
+    };
+    parentPort.postMessage({ kind: "stage", stage: "bootstrap" });
+    bootstrapObservation.enter("input-transfer");
+    const inputJSON = context.newString(JSON.stringify(workerData.input));
     try {
-      return fn();
+      context.setProp(context.global, "__localapiInputJSON", inputJSON);
     } finally {
-      remaining -= monotonicNow() - start;
+      inputJSON.dispose();
     }
-  };
-  const measuredBounded = (operation, metric, fn) =>
-    measureActivity(operation, metric, () => bounded(fn));
-  // Each actual work segment consumes the same fractional wall-time allowance.
-  // Trusted diagnostic sampling stays outside it, under the host's total wall
-  // deadline; a slow observer must not spend the guest's active allowance.
-  // Eager installation remains charged. Lexical parameters pin vendor globals
-  // against shadowing; the facade additionally rejects descriptor mutations.
-  const mockGlobals =
-    "Object,Array,String,RegExp,Function,Number,Boolean,Math,JSON,Reflect,Symbol,parseInt,parseFloat,isNaN,isFinite,WeakSet,Error,globalThis";
-  compatibilityObservation.enter("mock-install");
-  measuredBounded("compatibility", "compatibilityMs", () =>
+    bootstrapObservation.enter("setup");
+    run(setup);
+    bootstrapObservation.enter("url-tools");
+    run("const __urlQueryTools = (" + urlQueryToolsSource + ")();");
+    bootstrapObservation.enter("trusted-libraries");
+    const loadVendorAssetFn = context.newFunction(
+      "__loadVendorAsset",
+      (nameHandle) => {
+        if (context.typeof(nameHandle) !== "string") return context.undefined;
+        const assetPath = vendorAssetPaths.get(context.getString(nameHandle));
+        if (!assetPath) return context.undefined;
+        return context.newString(readCachedAssetSync(assetPath));
+      },
+    );
+    context.setProp(context.global, "__loadVendorAsset", loadVendorAssetFn);
+    loadVendorAssetFn.dispose();
+    for (const bundle of eagerBundles) run(bundle);
+    const lazyLibNames = trustedLibSpecs
+      .map((spec) => spec.name)
+      .filter((name) => !eagerLibs.has(name));
+    if (lazyLibNames.length)
+      run(buildLazyTrustedLibrariesInstaller(lazyLibNames));
+    bootstrapObservation.enter("optional-facade");
+    if (useURLFacade)
+      run(
+        "const __urlFacadeFactory=(()=>{" +
+          facadeBundle +
+          ";return URLFacadeLibrary.installURLFacade;})();",
+      );
+    bootstrapObservation.enter("lazy-installers");
     run(
-      "Object.defineProperty(globalThis,'Mock',{value:((" +
-        mockGlobals +
-        ",reserve)=>{" +
-        mockLibrary +
-        ";return ScriptMockLibrary.install(reserve);})(" +
-        mockGlobals +
-        ",globalThis.__scriptMockReserve),enumerable:true});delete globalThis.__scriptMockReserve;",
-    ),
-  );
-  compatibilityObservation.leave();
-  compatibilityObservation.enter("source-build");
-  let compatibilitySources;
-  measuredBounded("compatibility", "compatibilityMs", () => {
-    compatibilitySources = [];
-    const install = (code) => compatibilitySources.push(code);
-    install(
-      "pm.expect = chai.expect; apt.expect = chai.expect; apt.test = pm.test;",
+      "(()=>{const loadAsset=globalThis.__loadVendorAsset;delete globalThis.__loadVendorAsset;let json5Cached,schemaCached;Object.defineProperty(globalThis,'JSON5',{get(){if(!json5Cached){(0,eval)(loadAsset('JSON5'));json5Cached=globalThis.__boundedJSON5;delete globalThis.__boundedJSON5;}return json5Cached;}});Object.defineProperty(globalThis,'__validateJSONSchema',{get(){if(!schemaCached){(0,eval)(loadAsset('__validateJSONSchema'));schemaCached=globalThis.__boundedJSONSchema;delete globalThis.__boundedJSONSchema;}return schemaCached;}});})();",
     );
-    install(
-      "(" +
-        scriptCompatibilitySource +
-        ")({request,response,pm,apt,variables,localVariables,tests,parameterName,modifyPair,builtinVariable,executionContext:input.executionContext,maxTests:" +
-        workerData.assertionLimit +
-        "});",
+    scriptStage = "compatibility";
+    parentPort.postMessage({ kind: "stage", stage: scriptStage });
+    let remaining = workerData.activityBudgetMs - mockLoadMs;
+    const bounded = (fn) => {
+      if (remaining <= 0) throw Error("脚本执行超时");
+      const start = monotonicNow();
+      deadline = start + remaining;
+      try {
+        return fn();
+      } finally {
+        remaining -= monotonicNow() - start;
+      }
+    };
+    const measuredBounded = (operation, metric, fn) =>
+      measureActivity(operation, metric, () => bounded(fn));
+    // Each actual work segment consumes the same fractional wall-time allowance.
+    // Trusted diagnostic sampling stays outside it, under the host's total wall
+    // deadline; a slow observer must not spend the guest's active allowance.
+    // Eager installation remains charged. Lexical parameters pin vendor globals
+    // against shadowing; the facade additionally rejects descriptor mutations.
+    const mockGlobals =
+      "Object,Array,String,RegExp,Function,Number,Boolean,Math,JSON,Reflect,Symbol,parseInt,parseFloat,isNaN,isFinite,WeakSet,Error,globalThis";
+    compatibilityObservation.enter("mock-install");
+    measuredBounded("compatibility", "compatibilityMs", () =>
+      run(
+        "Object.defineProperty(globalThis,'Mock',{value:((" +
+          mockGlobals +
+          ",reserve)=>{" +
+          mockLibrary +
+          ";return ScriptMockLibrary.install(reserve);})(" +
+          mockGlobals +
+          ",globalThis.__scriptMockReserve),enumerable:true});delete globalThis.__scriptMockReserve;",
+      ),
     );
+    compatibilityObservation.leave();
+    compatibilityObservation.enter("source-build");
+    let compatibilitySources;
+    measuredBounded("compatibility", "compatibilityMs", () => {
+      compatibilitySources = [];
+      const install = (code) => compatibilitySources.push(code);
+      install(
+        eagerLibs.has("chai")
+          ? "pm.expect = chai.expect; apt.expect = chai.expect; apt.test = pm.test;"
+          : "(()=>{let pmE,aptE;Object.defineProperty(pm,'expect',{configurable:true,enumerable:true,get(){return pmE??(pmE=globalThis.chai.expect);},set(v){pmE=v;}});Object.defineProperty(apt,'expect',{configurable:true,enumerable:true,get(){return aptE??(aptE=globalThis.chai.expect);},set(v){aptE=v;}});})();apt.test = pm.test;",
+      );
+      install(
+        "(" +
+          scriptCompatibilitySource +
+          ")({request,response,pm,apt,variables,localVariables,tests,parameterName,modifyPair,builtinVariable,executionContext:input.executionContext,maxTests:" +
+          workerData.assertionLimit +
+          "});",
+      );
 
-    install(
-      "const __installCollectionIterators = (" +
-        collectionIteratorsSource +
-        ");",
-    );
-    install(
-      "(" + queryBatchSource + ")({request,pm,urlTools:__urlQueryTools});",
-    );
-    install(
-      "(" +
-        headerEntriesSource +
-        ")({request,headers:pm.request.headers,requestFacade:pm.request,installIterators:__installCollectionIterators});",
-    );
-    install(
-      "const __formOperations = (" +
-        scriptFormBodySource +
-        ")({request,body:pm.request.body,installIterators:__installCollectionIterators});",
-    );
-    install(
-      "(" +
-        modernBodySource +
-        ")({request,pm,apt,forms:__formOperations,lodash:_});",
-    );
-    install(
-      "const __readFinalBody=(" +
-        finalBodySource +
-        ")({request,response,pm,apt,previous:input.finalBody});",
-    );
-    install(
-      "globalThis.__registerSchemaResponse = (" +
-        responseCompatibilitySource +
-        ")({response,pm,apt});",
-    );
-    install(
-      "const __readResponseMutation = (" +
-        responseMutationSource +
-        ")({response,pm,apt,previous:input.responseOriginals,wireResponse:input.responseWire}, (" +
-        responseMutationValidatorSource +
-        "));",
-    );
-    install(
-      'if(request.scriptDialect==="apipost8"){apt.variables=pm.variables;apt.info=pm.info;apt.response=pm.response;for(const key of ["setRequestHeader","setRequestQuery","removeRequestHeader","removeRequestQuery"])apt[key]=pm[key];}',
-    );
-    install(
-      "globalThis.csv2array = (()=>{const parse=" +
-        parseCSVRows.toString() +
-        ";return function csv2array(text){if(arguments.length!==1)throw Error('CSV仅支持单个文本参数');return parse(text);};})();",
-    );
+      install(
+        "const __installCollectionIterators = (" +
+          collectionIteratorsSource +
+          ");",
+      );
+      install(
+        "(" + queryBatchSource + ")({request,pm,urlTools:__urlQueryTools});",
+      );
+      install(
+        "(" +
+          headerEntriesSource +
+          ")({request,headers:pm.request.headers,requestFacade:pm.request,installIterators:__installCollectionIterators});",
+      );
+      install(
+        "const __formOperations = (" +
+          scriptFormBodySource +
+          ")({request,body:pm.request.body,installIterators:__installCollectionIterators});",
+      );
+      install(
+        "(" +
+          modernBodySource +
+          ")({request,pm,apt,forms:__formOperations,lodash:" +
+          (eagerLibs.has("_")
+            ? "_"
+            : "{toPath:(v)=>globalThis._.toPath(v),set:(o,p,v)=>globalThis._.set(o,p,v),unset:(o,p)=>globalThis._.unset(o,p)}") +
+          "});",
+      );
+      install(
+        "const __readFinalBody=(" +
+          finalBodySource +
+          ")({request,response,pm,apt,previous:input.finalBody});",
+      );
+      install(
+        "globalThis.__registerSchemaResponse = (" +
+          responseCompatibilitySource +
+          ")({response,pm,apt});",
+      );
+      install(
+        "const __readResponseMutation = (" +
+          responseMutationSource +
+          ")({response,pm,apt,previous:input.responseOriginals,wireResponse:input.responseWire}, (" +
+          responseMutationValidatorSource +
+          "));",
+      );
+      install(
+        'if(request.scriptDialect==="apipost8"){apt.variables=pm.variables;apt.info=pm.info;apt.response=pm.response;for(const key of ["setRequestHeader","setRequestQuery","removeRequestHeader","removeRequestQuery"])apt[key]=pm[key];}',
+      );
+      install(
+        "globalThis.csv2array = (()=>{const parse=" +
+          parseCSVRows.toString() +
+          ";return function csv2array(text){if(arguments.length!==1)throw Error('CSV仅支持单个文本参数');return parse(text);};})();",
+      );
 
-    install(`pm.sendRequest=((registerSchemaResponse)=>(config,callback)=>{
+      install(`pm.sendRequest=((registerSchemaResponse)=>(config,callback)=>{
     if(callback===undefined)return new Promise((resolve,reject)=>pm.sendRequest(config,(error,response)=>error?reject(error):resolve(response)));
     if(typeof callback !== 'function')throw Error('pm.sendRequest回调须为函数');
     const captured={...variables,...localVariables};
@@ -717,348 +852,380 @@ try {
       trackTask(result);
     });
   })(globalThis.__registerSchemaResponse);delete globalThis.__registerSchemaResponse;apt.sendRequest=pm.sendRequest;`);
-    install("(" + ajaxCompatibilitySource + ")(pm.sendRequest);");
-    install(
-      useURLFacade
-        ? "const __readURLFacade=__urlFacadeFactory({pm,apt,initial:request.scriptURLRuntime,dialect:request.scriptDialect});"
-        : "const __readURLFacade=null;",
-    );
-    if (
-      workerData.responseAssertions?.length ||
-      workerData.responseExtractions?.length
-    ) {
-      const data = context.newString(
-        JSON.stringify({
-          assertions: workerData.responseAssertions || [],
-          extractions: workerData.responseExtractions || [],
-          requestSnapshot: workerData.requestSnapshot,
-          evidence: workerData.responseHeaderEvidence,
-          cookieEvidence: workerData.responseCookieEvidence,
-        }),
-      );
-      context.setProp(context.global, "__nativeResponseDataJSON", data);
-      data.dispose();
-      // One XML bundle/factory per phase. Only this IIFE sees the parser; neither
-      // a public global nor a global lexical binding can become an XML entrypoint.
+      install("(" + ajaxCompatibilitySource + ")(pm.sendRequest);");
       install(
-        "const [__readNativeAssertionCompletion,__readNativeAssertionEvidence,__readNativePickVarsCompletion]=(()=>{const data=JSON.parse(globalThis.__nativeResponseDataJSON);const readXML=" +
-          (nativeXMLLibrary
-            ? "(()=>{" +
-              nativeXMLLibrary +
-              ";return NativeXMLLibrary.createNativeXMLExtractor(response);})()"
-            : "null") +
-          ";const readText=" +
-          (workerData.responseExtractions?.some(
-            (operation) => operation.source === "responseText",
-          ) ||
-          workerData.responseAssertions?.some(
-            (operation) => operation.type === "responseText",
-          )
-            ? "(" + nativeResponseTextReaderSource + ")(response)"
-            : "null") +
-          ";const readRequest=" +
-          (workerData.requestSnapshot
-            ? "(" +
-              nativeRequestSnapshotSource +
-              ')(data.requestSnapshot,data.extractions.filter(op=>op.source==="requestHeader"||op.source==="requestBody").map(op=>op.source),()=>JSON5.parse)'
-            : "null") +
-          ";let assertionState=null,pickState=null;if(data.assertions.length){assertionState=(" +
-          nativeAssertionsInstallerSource +
-          ")(JSON.stringify(data.assertions),((facade)=>()=>({body:response.body,status:facade.code}))(pm.response),pm.test,tests,response?.headers,JSON.stringify(data.evidence),readXML,readText,pm.response,{local:localVariables,effective:variables,environment:scopeState.environment,globals:scopeState.globals},response?.cookies,JSON.stringify(data.cookieEvidence));globalThis.__nativeAssertionTask=assertionState.run;}if(data.extractions.length){pickState=(" +
-          pickVarsInstallerSource +
-          ")(JSON.stringify(data.extractions),()=>response.body,response?.headers,JSON.stringify(data.evidence),pm.environment.set.bind(pm.environment),pm.globals.set.bind(pm.globals),pm.variables.set.bind(pm.variables),readXML,readText,pm.response,readRequest,response?.cookies,JSON.stringify(data.cookieEvidence));globalThis.__nativePickVarsTask=pickState.run;}return [assertionState?.assertComplete,assertionState?.readEvidence,pickState?.assertComplete];})();delete globalThis.__nativeResponseDataJSON;",
+        useURLFacade
+          ? "const __readURLFacade=__urlFacadeFactory({pm,apt,initial:request.scriptURLRuntime,dialect:request.scriptDialect});"
+          : "const __readURLFacade=null;",
       );
-    }
-    if (workerData.databaseTaskCount)
-      install(`globalThis.__nativeDatabaseTask=((bridge,environment,global,temporary,log)=>(index)=>new Promise((resolve,reject)=>bridge(index,(errorJSON,responseJSON)=>{
+      if (
+        workerData.responseAssertions?.length ||
+        workerData.responseExtractions?.length
+      ) {
+        const data = context.newString(
+          JSON.stringify({
+            assertions: workerData.responseAssertions || [],
+            extractions: workerData.responseExtractions || [],
+            requestSnapshot: workerData.requestSnapshot,
+            evidence: workerData.responseHeaderEvidence,
+            cookieEvidence: workerData.responseCookieEvidence,
+          }),
+        );
+        context.setProp(context.global, "__nativeResponseDataJSON", data);
+        data.dispose();
+        // One XML bundle/factory per phase. Only this IIFE sees the parser; neither
+        // a public global nor a global lexical binding can become an XML entrypoint.
+        install(
+          "const [__readNativeAssertionCompletion,__readNativeAssertionEvidence,__readNativePickVarsCompletion]=(()=>{const data=JSON.parse(globalThis.__nativeResponseDataJSON);const readXML=" +
+            (nativeXMLLibrary
+              ? "(()=>{" +
+                nativeXMLLibrary +
+                ";return NativeXMLLibrary.createNativeXMLExtractor(response);})()"
+              : "null") +
+            ";const readText=" +
+            (workerData.responseExtractions?.some(
+              (operation) => operation.source === "responseText",
+            ) ||
+            workerData.responseAssertions?.some(
+              (operation) => operation.type === "responseText",
+            )
+              ? "(" + nativeResponseTextReaderSource + ")(response)"
+              : "null") +
+            ";const readRequest=" +
+            (workerData.requestSnapshot
+              ? "(" +
+                nativeRequestSnapshotSource +
+                ')(data.requestSnapshot,data.extractions.filter(op=>op.source==="requestHeader"||op.source==="requestBody").map(op=>op.source),()=>JSON5.parse)'
+              : "null") +
+            ";let assertionState=null,pickState=null;if(data.assertions.length){assertionState=(" +
+            nativeAssertionsInstallerSource +
+            ")(JSON.stringify(data.assertions),((facade)=>()=>({body:response.body,status:facade.code}))(pm.response),pm.test,tests,response?.headers,JSON.stringify(data.evidence),readXML,readText,pm.response,{local:localVariables,effective:variables,environment:scopeState.environment,globals:scopeState.globals},response?.cookies,JSON.stringify(data.cookieEvidence));globalThis.__nativeAssertionTask=assertionState.run;}if(data.extractions.length){pickState=(" +
+            pickVarsInstallerSource +
+            ")(JSON.stringify(data.extractions),()=>response.body,response?.headers,JSON.stringify(data.evidence),pm.environment.set.bind(pm.environment),pm.globals.set.bind(pm.globals),pm.variables.set.bind(pm.variables),readXML,readText,pm.response,readRequest,response?.cookies,JSON.stringify(data.cookieEvidence));globalThis.__nativePickVarsTask=pickState.run;}return [assertionState?.assertComplete,assertionState?.readEvidence,pickState?.assertComplete];})();delete globalThis.__nativeResponseDataJSON;",
+        );
+      }
+      if (workerData.databaseTaskCount)
+        install(`globalThis.__nativeDatabaseTask=((bridge,environment,global,temporary,log)=>(index)=>new Promise((resolve,reject)=>bridge(index,(errorJSON,responseJSON)=>{
     if(errorJSON){reject(Error(errorJSON));return;}
     try{const result=JSON.parse(responseJSON);for(const entry of result.assignments)({environment,global,temporary})[entry.type](entry.name,entry.value);if(Object.prototype.hasOwnProperty.call(result,"rows"))log(JSON.stringify(result.rows));resolve();}catch(error){reject(error);}
   })))(globalThis.__nativeDatabaseBridge,pm.environment.set.bind(pm.environment),pm.globals.set.bind(pm.globals),pm.variables.set.bind(pm.variables),console.log.bind(console));delete globalThis.__nativeDatabaseBridge;`);
-    if (grpcContext !== undefined)
-      install(
-        "(" +
-          grpcScriptContextSource +
-          ")({context:JSON.parse(" +
-          JSON.stringify(JSON.stringify(grpcContext)) +
-          "),pm,apt,request});",
-      );
-    if (wireContext !== undefined)
-      install(
-        "(" +
-          wireScriptContextSource +
-          ")({context:JSON.parse(" +
-          JSON.stringify(JSON.stringify(wireContext)) +
-          "),pm,apt,request});",
-      );
-  });
-  compatibilityObservation.leave();
-  compatibilityObservation.enter("compatibility-eval");
-  measuredBounded("compatibility", "compatibilityMs", () =>
-    run(compatibilitySources.join(";\n")),
-  );
-  compatibilityObservation.leave();
-  scriptStage = "script";
-  parentPort.postMessage({ kind: "stage", stage: scriptStage });
-  for (const [index, code] of [
-    library,
-    "(async()=>{\n" +
-      (grpcContext !== undefined || wireContext !== undefined
-        ? '"use strict";\n'
-        : "") +
-      workerData.code +
-      "\n})()",
-  ].entries()) {
-    const result = measuredBounded(
-      index === 0 ? "function-library" : "user-script",
-      index === 0 ? "functionLibraryMs" : "userScriptMs",
-      () => context.evalCode(code),
+      if (grpcContext !== undefined)
+        install(
+          "(" +
+            grpcScriptContextSource +
+            ")({context:JSON.parse(" +
+            JSON.stringify(JSON.stringify(grpcContext)) +
+            "),pm,apt,request});",
+        );
+      if (wireContext !== undefined)
+        install(
+          "(" +
+            wireScriptContextSource +
+            ")({context:JSON.parse(" +
+            JSON.stringify(JSON.stringify(wireContext)) +
+            "),pm,apt,request});",
+        );
+    });
+    compatibilityObservation.leave();
+    compatibilityObservation.enter("compatibility-eval");
+    measuredBounded("compatibility", "compatibilityMs", () =>
+      run(compatibilitySources.join(";\n")),
     );
-    if (result.error) {
-      const error = context.dump(result.error);
-      result.error.dispose();
-      throw Error(error.message || JSON.stringify(error));
-    }
-    if (index === 1) rootPromise = result.value;
-    else result.value.dispose();
-  }
-
-  let jobCount = 0;
-  const drainJobs = () => {
-    while (runtime.hasPendingJob()) {
-      if (jobCount >= workerData.jobLimit) throw Error("脚本微任务最多10000次");
-      const result = measuredBounded("microtasks", "microtaskMs", () =>
-        runtime.executePendingJobs(
-          Math.min(100, workerData.jobLimit - jobCount),
-        ),
+    compatibilityObservation.leave();
+    scriptStage = "script";
+    parentPort.postMessage({ kind: "stage", stage: scriptStage });
+    for (const [index, code] of [
+      library,
+      "(async()=>{\n" +
+        (grpcContext !== undefined || wireContext !== undefined
+          ? '"use strict";\n'
+          : "") +
+        workerData.code +
+        "\n})()",
+    ].entries()) {
+      const result = measuredBounded(
+        index === 0 ? "function-library" : "user-script",
+        index === 0 ? "functionLibraryMs" : "userScriptMs",
+        () => context.evalCode(code),
       );
       if (result.error) {
+        const error = context.dump(result.error);
         result.error.dispose();
-        throw Error("脚本微任务执行失败或超时");
+        throw Error(error.message || JSON.stringify(error));
       }
-      jobCount += result.value;
+      if (index === 1) rootPromise = result.value;
+      else result.value.dispose();
     }
+
+    let jobCount = 0;
+    const drainJobs = () => {
+      while (runtime.hasPendingJob()) {
+        if (jobCount >= workerData.jobLimit)
+          throw Error("脚本微任务最多10000次");
+        const result = measuredBounded("microtasks", "microtaskMs", () =>
+          runtime.executePendingJobs(
+            Math.min(100, workerData.jobLimit - jobCount),
+          ),
+        );
+        if (result.error) {
+          result.error.dispose();
+          throw Error("脚本微任务执行失败或超时");
+        }
+        jobCount += result.value;
+      }
+      const rootState = measuredBounded("promise-state", "promiseStateMs", () =>
+        context.getPromiseState(rootPromise),
+      );
+      if (rootState.type === "fulfilled") rootState.value.dispose();
+      else if (rootState.type === "rejected") {
+        rootState.error.dispose();
+        throw Error("脚本Promise被拒绝: " + tracked.unhandledMessage());
+      }
+    };
+    drainJobs();
+    scriptStage = "async-completion";
+    parentPort.postMessage({ kind: "stage", stage: scriptStage });
+    while (callbacks.size || timers.size) {
+      const earliest = Math.min(
+        ...[...timers.values()].map((timer) => timer.due),
+      );
+      if (!replies.length && earliest > monotonicNow())
+        await new Promise((resolve) => {
+          let timeout;
+          wake = () => {
+            clearTimeout(timeout);
+            resolve();
+          };
+          if (Number.isFinite(earliest))
+            timeout = setTimeout(
+              () => {
+                wake = null;
+                resolve();
+              },
+              Math.max(0, earliest - monotonicNow()),
+            );
+        });
+      for (const message of replies.splice(0)) {
+        const callback = callbacks.get(message.id);
+        if (!callback) continue;
+        callbacks.delete(message.id);
+        const error = context.newString(message.error || ""),
+          response = context.newString(
+            message.response ? JSON.stringify(message.response) : "",
+          );
+        try {
+          const result = measuredBounded("http-callback", "callbackMs", () =>
+            context.callFunction(callback, context.undefined, error, response),
+          );
+          if (result.error) {
+            const value = context.dump(result.error);
+            result.error.dispose();
+            throw Error(value.message || JSON.stringify(value));
+          }
+          result.value.dispose();
+          drainJobs();
+        } finally {
+          callback.dispose();
+          error.dispose();
+          response.dispose();
+        }
+      }
+      const now = monotonicNow();
+      for (const [id, timer] of [...timers].sort(
+        (a, b) => a[1].due - b[1].due || a[0] - b[0],
+      )) {
+        if (timer.due > now || !timers.has(id)) continue;
+        timers.delete(id);
+        try {
+          const result = measuredBounded("timer-callback", "callbackMs", () =>
+            context.callFunction(timer.callback, context.undefined),
+          );
+          if (result.error) {
+            const value = context.dump(result.error);
+            result.error.dispose();
+            throw Error(value.message || JSON.stringify(value));
+          }
+          result.value.dispose();
+          drainJobs();
+        } finally {
+          timer.callback.dispose();
+        }
+      }
+      drainJobs();
+    }
+    measuredBounded("pending-tasks", "promiseStateMs", () =>
+      run("if(pendingTasks.size)throw Error('异步回调Promise未完成')"),
+    );
+    if (tracked.unhandledCount())
+      throw Error("未处理的Promise拒绝: " + tracked.unhandledMessage());
     const rootState = measuredBounded("promise-state", "promiseStateMs", () =>
       context.getPromiseState(rootPromise),
     );
+    if (rootState.type === "pending") throw Error("脚本Promise未完成");
     if (rootState.type === "fulfilled") rootState.value.dispose();
     else if (rootState.type === "rejected") {
       rootState.error.dispose();
-      throw Error("脚本Promise被拒绝: " + tracked.unhandledMessage());
+      throw Error("脚本Promise被拒绝");
     }
-  };
-  drainJobs();
-  scriptStage = "async-completion";
-  parentPort.postMessage({ kind: "stage", stage: scriptStage });
-  while (callbacks.size || timers.size) {
-    const earliest = Math.min(
-      ...[...timers.values()].map((timer) => timer.due),
-    );
-    if (!replies.length && earliest > monotonicNow())
-      await new Promise((resolve) => {
-        let timeout;
-        wake = () => {
-          clearTimeout(timeout);
-          resolve();
-        };
-        if (Number.isFinite(earliest))
-          timeout = setTimeout(
-            () => {
-              wake = null;
-              resolve();
-            },
-            Math.max(0, earliest - monotonicNow()),
-          );
-      });
-    for (const message of replies.splice(0)) {
-      const callback = callbacks.get(message.id);
-      if (!callback) continue;
-      callbacks.delete(message.id);
-      const error = context.newString(message.error || ""),
-        response = context.newString(
-          message.response ? JSON.stringify(message.response) : "",
-        );
-      try {
-        const result = measuredBounded("http-callback", "callbackMs", () =>
-          context.callFunction(callback, context.undefined, error, response),
-        );
-        if (result.error) {
-          const value = context.dump(result.error);
-          result.error.dispose();
-          throw Error(value.message || JSON.stringify(value));
-        }
-        result.value.dispose();
-        drainJobs();
-      } finally {
-        callback.dispose();
-        error.dispose();
-        response.dispose();
-      }
-    }
-    const now = monotonicNow();
-    for (const [id, timer] of [...timers].sort(
-      (a, b) => a[1].due - b[1].due || a[0] - b[0],
-    )) {
-      if (timer.due > now || !timers.has(id)) continue;
-      timers.delete(id);
-      try {
-        const result = measuredBounded("timer-callback", "callbackMs", () =>
-          context.callFunction(timer.callback, context.undefined),
-        );
-        if (result.error) {
-          const value = context.dump(result.error);
-          result.error.dispose();
-          throw Error(value.message || JSON.stringify(value));
-        }
-        result.value.dispose();
-        drainJobs();
-      } finally {
-        timer.callback.dispose();
-      }
-    }
-    drainJobs();
-  }
-  measuredBounded("pending-tasks", "promiseStateMs", () =>
-    run("if(pendingTasks.size)throw Error('异步回调Promise未完成')"),
-  );
-  if (tracked.unhandledCount())
-    throw Error("未处理的Promise拒绝: " + tracked.unhandledMessage());
-  const rootState = measuredBounded("promise-state", "promiseStateMs", () =>
-    context.getPromiseState(rootPromise),
-  );
-  if (rootState.type === "pending") throw Error("脚本Promise未完成");
-  if (rootState.type === "fulfilled") rootState.value.dispose();
-  else if (rootState.type === "rejected") {
-    rootState.error.dispose();
-    throw Error("脚本Promise被拒绝");
-  }
-  if (workerData.responseExtractions?.length)
-    measuredBounded("pick-vars-completion", "promiseStateMs", () =>
-      run("__readNativePickVarsCompletion();"),
-    );
-  if (workerData.responseAssertions?.length)
-    measuredBounded("native-assertion-completion", "promiseStateMs", () =>
-      run("__readNativeAssertionCompletion();"),
-    );
-  let nativeAssertionEvidence = [];
-  if (workerData.responseAssertions?.length) {
-    nativeAssertionEvidence = measuredBounded(
-      "native-assertion-evidence",
-      "promiseStateMs",
-      () => {
-        const result = context.evalCode("__readNativeAssertionEvidence()");
-        if (result.error) {
-          result.error.dispose();
-          throw Error("原生断言证据不可读取");
-        }
-        try {
-          return JSON.parse(context.getString(result.value));
-        } finally {
-          result.value.dispose();
-        }
-      },
-    );
-  }
-  if (workerData.nativeWaits?.length)
-    measuredBounded("native-wait-completion", "promiseStateMs", () =>
-      run("__readNativeWaitCompletion();"),
-    );
-  scriptStage = "serialization";
-  parentPort.postMessage({ kind: "stage", stage: scriptStage });
-  finalizing = true;
-  const serializedResult = measuredBounded(
-    "serialization",
-    "serializationMs",
-    () => {
-      const output = context.evalCode(
-        "if(__readURLFacade)request.scriptURLRuntime=__readURLFacade(); applyLegacyVariables(scopeState, effectiveScopes(scopeState), variables); JSON.stringify({variables: effectiveScopes(scopeState), scopes: scopeState, localVariables, request, logs, tests, visualization, finalBody:__readFinalBody(), ...__readResponseMutation()})",
+    if (workerData.responseExtractions?.length)
+      measuredBounded("pick-vars-completion", "promiseStateMs", () =>
+        run("__readNativePickVarsCompletion();"),
       );
-      if (output.error) {
-        output.error.dispose();
-        throw Error("脚本输出不可序列化");
-      }
-      const json = context.getString(output.value);
-      output.value.dispose();
-      if (runtime.hasPendingJob() || tracked.unhandledCount())
-        throw Error("输出序列化期间产生异步任务或未处理的Promise拒绝");
-      if (Buffer.byteLength(json, "utf8") > 1024 * 1024)
-        throw Error("脚本输出超过 1 MiB");
-      const serializedResult = JSON.parse(json);
-      if (nativeAssertionEvidence.length) {
-        if (!Array.isArray(serializedResult.tests))
-          throw Error("脚本断言输出格式无效");
-        const claimed = new Set();
-        for (const entry of nativeAssertionEvidence) {
-          const target =
-            entry.index >= 0 &&
-            entry.index < serializedResult.tests.length &&
-            !claimed.has(entry.index)
-              ? entry.index
-              : serializedResult.tests.length;
-          serializedResult.tests[target] = entry.record;
-          claimed.add(target);
+    if (workerData.responseAssertions?.length)
+      measuredBounded("native-assertion-completion", "promiseStateMs", () =>
+        run("__readNativeAssertionCompletion();"),
+      );
+    let nativeAssertionEvidence = [];
+    if (workerData.responseAssertions?.length) {
+      nativeAssertionEvidence = measuredBounded(
+        "native-assertion-evidence",
+        "promiseStateMs",
+        () => {
+          const result = context.evalCode("__readNativeAssertionEvidence()");
+          if (result.error) {
+            result.error.dispose();
+            throw Error("原生断言证据不可读取");
+          }
+          try {
+            return JSON.parse(context.getString(result.value));
+          } finally {
+            result.value.dispose();
+          }
+        },
+      );
+    }
+    if (workerData.nativeWaits?.length)
+      measuredBounded("native-wait-completion", "promiseStateMs", () =>
+        run("__readNativeWaitCompletion();"),
+      );
+    scriptStage = "serialization";
+    parentPort.postMessage({ kind: "stage", stage: scriptStage });
+    finalizing = true;
+    const serializedResult = measuredBounded(
+      "serialization",
+      "serializationMs",
+      () => {
+        const output = context.evalCode(
+          "if(__readURLFacade)request.scriptURLRuntime=__readURLFacade(); applyLegacyVariables(scopeState, effectiveScopes(scopeState), variables); JSON.stringify({variables: effectiveScopes(scopeState), scopes: scopeState, localVariables, request, logs, tests, visualization, finalBody:__readFinalBody(), ...__readResponseMutation()})",
+        );
+        if (output.error) {
+          output.error.dispose();
+          throw Error("脚本输出不可序列化");
         }
-        if (serializedResult.tests.length > workerData.assertionLimit)
-          throw Error("脚本断言输出超过本次共享断言预算");
-        if (
-          Buffer.byteLength(JSON.stringify(serializedResult), "utf8") >
-          1024 * 1024
-        )
+        const json = context.getString(output.value);
+        output.value.dispose();
+        if (runtime.hasPendingJob() || tracked.unhandledCount())
+          throw Error("输出序列化期间产生异步任务或未处理的Promise拒绝");
+        if (Buffer.byteLength(json, "utf8") > 1024 * 1024)
           throw Error("脚本输出超过 1 MiB");
-      }
-      return serializedResult;
-    },
-  );
-  outcome = {
-    result: {
-      ...serializedResult,
-      usage: {
-        timers: timerCount,
-        fakerCalls,
-        jobs: jobCount,
-        ...mockBudget.usage(),
+        const serializedResult = JSON.parse(json);
+        if (nativeAssertionEvidence.length) {
+          if (!Array.isArray(serializedResult.tests))
+            throw Error("脚本断言输出格式无效");
+          const claimed = new Set();
+          for (const entry of nativeAssertionEvidence) {
+            const target =
+              entry.index >= 0 &&
+              entry.index < serializedResult.tests.length &&
+              !claimed.has(entry.index)
+                ? entry.index
+                : serializedResult.tests.length;
+            serializedResult.tests[target] = entry.record;
+            claimed.add(target);
+          }
+          if (serializedResult.tests.length > workerData.assertionLimit)
+            throw Error("脚本断言输出超过本次共享断言预算");
+          if (
+            Buffer.byteLength(JSON.stringify(serializedResult), "utf8") >
+            1024 * 1024
+          )
+            throw Error("脚本输出超过 1 MiB");
+        }
+        return serializedResult;
       },
+    );
+    outcome = {
+      result: {
+        ...serializedResult,
+        usage: {
+          timers: timerCount,
+          fakerCalls,
+          jobs: jobCount,
+          ...mockBudget.usage(),
+        },
+        activityCPUTimeUs: { ...activityCPUTimeUs },
+        activityMetrics: {
+          ...readActivityMetrics(),
+          fakerLoadMs: Math.max(0, fakerProviderLoadMs() - fakerLoadBefore),
+        },
+        activityMs: workerData.activityBudgetMs - remaining,
+      },
+    };
+    // Native JSON/string conversion can finish between QuickJS interrupt checks.
+    // The already charged serialization and host parsing tail must not publish
+    // a successful result after consuming more than the requested active budget.
+    if (outcome.result.activityMs > workerData.activityBudgetMs)
+      throw Error("脚本执行超时");
+  } catch (error) {
+    compatibilityObservation.leave();
+    outcome = {
+      error: error.message,
+      compatibilityDiagnostics: compatibilityObservation.snapshot(),
+      scriptStage,
+      activityOperation,
       activityCPUTimeUs: { ...activityCPUTimeUs },
       activityMetrics: {
         ...readActivityMetrics(),
-        fakerLoadMs: fakerProviderLoadMs(),
+        fakerLoadMs: Math.max(0, fakerProviderLoadMs() - fakerLoadBefore),
       },
-      activityMs: workerData.activityBudgetMs - remaining,
-    },
-  };
-  // Native JSON/string conversion can finish between QuickJS interrupt checks.
-  // The already charged serialization and host parsing tail must not publish
-  // a successful result after consuming more than the requested active budget.
-  if (outcome.result.activityMs > workerData.activityBudgetMs)
-    throw Error("脚本执行超时");
-} catch (error) {
-  compatibilityObservation.leave();
-  outcome = {
-    error: error.message,
-    compatibilityDiagnostics: compatibilityObservation.snapshot(),
-    scriptStage,
-    activityOperation,
-    activityCPUTimeUs: { ...activityCPUTimeUs },
-    activityMetrics: {
-      ...readActivityMetrics(),
-      fakerLoadMs: fakerProviderLoadMs(),
-    },
-    scriptDiagnostics: {
-      ...(scriptStage === "bootstrap" ? bootstrapObservation?.failure() : {}),
-      activityBudgetMs: workerData.activityBudgetMs,
-      ...mockBudget.diagnostics(),
-      fakerCalls,
-      timerCount,
-      requestCount,
-    },
-  };
-} finally {
-  parentPort.off("message", receive);
-  for (const callback of callbacks.values()) callback.dispose();
-  for (const timer of timers.values()) timer.callback.dispose();
-  rootPromise?.dispose();
-  context?.dispose();
-  runtime?.dispose();
+      scriptDiagnostics: {
+        ...(scriptStage === "bootstrap" ? bootstrapObservation?.failure() : {}),
+        activityBudgetMs: workerData.activityBudgetMs,
+        ...mockBudget.diagnostics(),
+        fakerCalls,
+        timerCount,
+        requestCount,
+      },
+    };
+  } finally {
+    parentPort.off("message", receive);
+    for (const callback of callbacks.values()) callback.dispose();
+    for (const timer of timers.values()) timer.callback.dispose();
+    rootPromise?.dispose();
+    context?.dispose();
+    runtime?.dispose();
+  }
+  return outcome;
 }
 
-parentPort.postMessage(outcome);
-parentPort.close();
+const canPool = Boolean(initialWorkerData.allowPool);
+const firstOutcome = await executeTask(initialWorkerData);
+if (canPool && !firstOutcome.error) {
+  parentPort.postMessage({ ...firstOutcome, poolIdle: true });
+  let running = false;
+  const onPoolMessage = async (message) => {
+    if (message?.kind === "shutdown") {
+      parentPort.off("message", onPoolMessage);
+      parentPort.close();
+      return;
+    }
+    if (message?.kind !== "run" || running) return;
+    running = true;
+    const nextOutcome = await executeTask({
+      ...message.task,
+      compiledEngine: initialWorkerData.compiledEngine,
+    });
+    running = false;
+    if (!nextOutcome.error) {
+      parentPort.postMessage({ ...nextOutcome, poolIdle: true });
+    } else {
+      parentPort.off("message", onPoolMessage);
+      parentPort.postMessage(nextOutcome);
+      parentPort.close();
+    }
+  };
+  parentPort.on("message", onPoolMessage);
+} else {
+  parentPort.postMessage(firstOutcome);
+  parentPort.close();
+}

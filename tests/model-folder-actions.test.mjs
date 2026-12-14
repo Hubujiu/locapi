@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   saveModelFolder,
   removeEmptyModelFolder,
-} from "../public/model-folder-actions.js";
-import { modelFolderPath } from "../public/model-folders.js";
+} from "../src/shared/model-folder-actions.js";
+import { modelFolderPath } from "../src/shared/model-folders.js";
 
 test("model folder create/rename/move preserves model identity and resolves paths", () => {
   const p = { dictionary: [], modelFolders: [] };
@@ -52,4 +52,28 @@ test("invalid folder moves/edits and nonempty deletion reject atomically; empty 
     ["p", "c"],
   );
   assert.equal(p.dictionary.length, 1);
+});
+
+test("a rename retains imported folder metadata and an explicit empty description clears it", () => {
+  const project = {
+    modelFolders: [
+      { id: "folder", name: "Before", description: "Imported note", sort: 17 },
+    ],
+  };
+  saveModelFolder(project, "folder", { name: "After" });
+  assert.deepEqual(project.modelFolders[0], {
+    id: "folder",
+    name: "After",
+    description: "Imported note",
+    sort: 17,
+    parentId: "",
+  });
+  saveModelFolder(project, "folder", {
+    name: "After",
+    description: "Changed note",
+  });
+  assert.equal(project.modelFolders[0].description, "Changed note");
+  saveModelFolder(project, "folder", { name: "After", description: "" });
+  assert.equal(project.modelFolders[0].description, "");
+  assert.equal(project.modelFolders[0].sort, 17);
 });

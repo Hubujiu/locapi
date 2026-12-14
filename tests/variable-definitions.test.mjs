@@ -68,19 +68,9 @@ test("invalid variable-definition updates are atomic and do not silently accept 
   }
 });
 
-test("variable settings expose distinct environment and global editors", async () => {
-  const { settingsPanel } = await import("../public/settings-view.js");
-  const html = settingsPanel(
-    { ...fixture(), settings: {} },
-    "settings-environments",
-  );
-  assert.match(html, /data-edit-variable-definitions="e"/);
-  assert.match(html, /id="edit-global-definitions"/);
-});
-
 test("variable rows retain typed initial values, distinguish missing current values, and reject duplicate names", async () => {
   const { variableRows, variableMapsFromRows } = await import(
-    "../public/variable-definitions.js"
+    "../src/shared/variable-definitions.js"
   );
   const initial = { items: [1] };
   const model = variableMapsFromRows([

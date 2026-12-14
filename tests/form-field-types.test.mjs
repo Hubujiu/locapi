@@ -5,7 +5,7 @@ import {
   unsupportedURLencodedForm,
   prepareFormTypeChange,
   formTextExample,
-} from "../public/form-field-types.js";
+} from "../src/shared/form-field-types.js";
 
 test("a deliberate conversion discards incompatible payload without changing the original or neutral metadata", () => {
   const file = {

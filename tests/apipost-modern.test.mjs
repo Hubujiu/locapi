@@ -215,6 +215,34 @@ test("modern import rejects conflicting initial variable definitions atomically"
   assert.deepEqual(p, before);
 });
 
+test("modern import upgrades matching legacy environment definitions and rejects changed configuration", () => {
+  const doc = fixture();
+  doc.global.envs[0].env_var_list.id.description = "Identifier";
+  const imported = project();
+  importIntoProject(imported, doc);
+  const { variableDefinitions, ...configuration } = imported.environments[1];
+  const { id, ...fields } = configuration;
+  const legacy = { ...fields, id };
+  const target = project();
+  target.environments.push(legacy);
+  importIntoProject(target, doc);
+  assert.deepEqual(target.environments[1], {
+    ...configuration,
+    variableDefinitions,
+  });
+  assert.deepEqual(variableDefinitions.id, {
+    initialValue: "42",
+    description: "Identifier",
+  });
+  assert.equal(target.environments[1].variables.id, "43");
+
+  const changed = project();
+  changed.environments.push({ ...legacy, variables: { id: "my local value" } });
+  const before = structuredClone(changed);
+  assert.throws(() => importIntoProject(changed, doc), /资源同名冲突/);
+  assert.deepEqual(changed, before);
+});
+
 test("modern explicit empty response examples survive import, Mock selection and OpenAPI roundtrip", async () => {
   const { selectMockResponse } = await import("../src/mock.mjs");
   const { exportOpenAPI } = await import("../src/core.mjs");

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { exportDocumentation } from "../public/document-export.js";
+import { exportDocumentation } from "../src/shared/document-export.js";
 test("standalone documentation escapes untrusted markup and has no remote assets", () => {
   const project = {
     name: "<script>bad()</script>",

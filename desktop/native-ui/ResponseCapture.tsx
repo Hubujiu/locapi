@@ -1,11 +1,13 @@
+import { codeFontFamily } from "./typography";
+import { CodeField } from "./CodeEditor";
 import { View, signal, windowSize } from "nsh";
-import { inferSchemaFromJSON } from "../../public/schema-inference.js";
+import { inferSchemaFromJSON } from "../../src/shared/schema-inference.js";
 import {
   readGraphQLNamedQueries,
   readGraphQLNamedResponse,
   prepareGraphQLNamedQueryChange,
-} from "../../public/graphql-named-queries.js";
-import { editResponseExample } from "../../public/response-example.js";
+} from "../../src/shared/graphql-named-queries.js";
+import { editResponseExample } from "../../src/shared/response-example.js";
 import { Choice, Field, Label, colors, row } from "./controls";
 import { DesignTabs } from "./DesignTabs";
 import { ShareWindow } from "./ShareWindow";
@@ -69,7 +71,7 @@ export function ResponseCapture(p: {
     w.pane() === "apis" &&
     w.mode() === "调试" &&
     w.responseTab() === "实时响应";
-  function save() {
+  function save(dismiss: () => void) {
     try {
       if (!owned() || w.running() || w.saving())
         throw Error("响应或接口已变化，请重新操作");
@@ -97,7 +99,7 @@ export function ResponseCapture(p: {
           },
         });
         if (patch) w.edit(patch);
-        p.close();
+        dismiss();
         return;
       }
       if (t.row) w.exampleDrafts.assertReplaceable(t.row);
@@ -123,7 +125,7 @@ export function ResponseCapture(p: {
         throw Error("响应示例超出数量或正文容量限制");
       w.edit({ examples });
       w.exampleSelections.set(request.id, String(index));
-      p.close();
+      dismiss();
       w.responseTab.set("响应示例");
     } catch (e) {
       error.set((e as Error).message);
@@ -131,7 +133,7 @@ export function ResponseCapture(p: {
   }
   const editStyle = () => ({
     height: Math.max(100, Math.min(235, windowSize().height * 0.32)),
-    fontFamily: "monospace",
+    fontFamily: codeFontFamily,
   });
   return (
     <ShareWindow
@@ -199,9 +201,8 @@ export function ResponseCapture(p: {
             <If
               when={detail() === "structure"}
               else={
-                <Field
+                <CodeField
                   label="响应内容"
-                  multiline
                   value={body()}
                   change={body.set}
                   style={editStyle()}
@@ -222,9 +223,9 @@ export function ResponseCapture(p: {
                   }
                 >
                   {() => (
-                    <Field
+                    <CodeField
                       label="JSON 数据结构"
-                      multiline
+                      language="json"
                       value={schema()}
                       change={schema.set}
                       style={editStyle()}
@@ -240,9 +241,9 @@ export function ResponseCapture(p: {
         {() => (
           <>
             <Label>响应头（JSON 对象）</Label>
-            <Field
+            <CodeField
               label="示例响应头 JSON"
-              multiline
+              language="json"
               value={headers()}
               change={headers.set}
               style={editStyle()}

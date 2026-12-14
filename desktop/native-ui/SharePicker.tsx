@@ -1,63 +1,20 @@
+import { createListFilters, ListFilters } from "./ListFilters";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
-import { Checkbox } from "nsh/base";
-import { folderDisplayPath, folderTree } from "../../public/folder-tree.js";
+import { folderDisplayPath, folderTree } from "../../src/shared/folder-tree.js";
 import {
   documentShareTypes,
   shareAssets,
-} from "../../public/document-share-model.js";
-import { Button, Choice, Field, Glyph, Label, colors, row } from "./controls";
+} from "../../src/shared/document-share-model.js";
+import {
+  Button,
+  Check,
+  Label,
+  colors,
+  row,
+} from "./controls";
+import { EmptyState, MethodBadge, SearchField } from "./primitives";
 import type { RecordData } from "./workspace";
-
-export function ShareCheck(p: {
-  label: string;
-  on: boolean;
-  mixed?: boolean;
-  size?: number;
-  change: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Checkbox
-      accessibilityLabel={p.label}
-      checked={p.on}
-      indeterminate={p.mixed}
-      disabled={p.disabled}
-      onChange={p.change}
-      hitSlop={3}
-      style={{ ...row, justifyContent: "center", width: 26, height: 27 }}
-      indicatorStyle={{
-        width: p.size ?? 14,
-        height: p.size ?? 14,
-        borderWidth: 1,
-        borderColor: p.disabled
-          ? colors().edge
-          : p.on || p.mixed
-            ? colors().blue
-            : colors().muted,
-        borderRadius: 3,
-        backgroundColor: p.disabled
-          ? colors().edge
-          : p.on || p.mixed
-            ? colors().blue
-            : colors().bg,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-      indicator={
-        p.mixed ? (
-          <View style={{ width: 8, height: 2, backgroundColor: "#fff" }} />
-        ) : p.on ? (
-          <Glyph name="check" size={11} color="#ffffff" />
-        ) : undefined
-      }
-      focusVisibleStyle={{
-        outlineWidth: 2,
-        outlineColor: colors().blue,
-        borderRadius: 4,
-      }}
-    />
-  );
-}
 
 export function SharePicker(p: {
   source: RecordData;
@@ -65,13 +22,16 @@ export function SharePicker(p: {
   change: (refs: string[]) => void;
 }) {
   const query = signal(""),
-    kind = signal("all"),
     closed = signal<string[]>([]);
   const assets: RecordData[] = shareAssets(p.source);
+  const filters = createListFilters([
+    { key: "kind", label: "接口类型", options: documentShareTypes.slice(3) },
+    { key: "folder", label: "接口目录", value: (a) => folderDisplayPath(a.folder || "", p.source.settings) || "根目录" },
+  ], () => assets);
   const visible = () =>
     assets.filter(
       (a) =>
-        (kind() === "all" || a.kind === kind()) &&
+        filters.matches(a) &&
         (a.name + " " + folderDisplayPath(a.folder || "", p.source.settings))
           .toLowerCase()
           .includes(query().trim().toLowerCase()),
@@ -94,12 +54,13 @@ export function SharePicker(p: {
         items().length > 0 && items().every((a) => p.refs.includes(a.ref)),
       some = () => items().some((a) => p.refs.includes(a.ref));
     return (
-      <ShareCheck
+      <Check
+        layout="cell"
         label={label}
-        on={all()}
-        mixed={!all() && some()}
+        checked={all()}
+        indeterminate={!all() && some()}
         disabled={!items().length}
-        change={() => toggle(items().map((a) => a.ref))}
+        onChange={() => toggle(items().map((a) => a.ref))}
       />
     );
   }
@@ -112,7 +73,7 @@ export function SharePicker(p: {
   );
   const showFolder = (path: string) =>
     within(path).length > 0 ||
-    (kind() === "all" &&
+    (!filters.active() &&
       folderDisplayPath(path, p.source.settings)
         .toLowerCase()
         .includes(query().trim().toLowerCase()));
@@ -136,16 +97,16 @@ export function SharePicker(p: {
               paddingLeft: 4 + depth * 18,
             }}
           >
-            <ShareCheck
+            <Check
+              layout="cell"
               label={"选择 " + a().name}
-              on={p.refs.includes(a().ref)}
-              change={() => toggle([a().ref])}
+              checked={p.refs.includes(a().ref)}
+              onChange={() => toggle([a().ref])}
             />
-            <Label size={10} bold color={colors().blue}>
-              {a().label}
-            </Label>
+            <MethodBadge method={a().label} compact />
             <Button
               label={a().name}
+              listItem
               style={{ flex: 1, justifyContent: "flex-start" }}
               onPress={() => toggle([a().ref])}
             />
@@ -165,13 +126,15 @@ export function SharePicker(p: {
                 minHeight: 32,
                 paddingLeft: 4 + depth * 18,
                 backgroundColor: colors().subtle,
-                borderRadius: 4,
+                borderRadius: cornerRadius,
               }}
             >
               {check(() => within(n().path), "选择目录 " + n().name)}
               <Button
-                icon="folder"
+                icon={!query().trim() && closed().includes(n().path) ? "chevron-right" : "chevron-down"}
                 label={n().name + " (" + within(n().path).length + ")"}
+                expanded={!!query().trim() || !closed().includes(n().path)}
+                listItem
                 onPress={() =>
                   !query().trim() &&
                   closed.set(
@@ -198,57 +161,32 @@ export function SharePicker(p: {
   return (
     <View style={{ gap: 8 }}>
       <View style={{ ...row, gap: 7 }}>
-        <View
-          style={{
-            ...row,
-            flex: 1,
-            borderColor: colors().line,
-            borderWidth: 1,
-            borderRadius: 6,
-            height: 34,
-            paddingLeft: 9,
-            backgroundColor: colors().subtle,
-          }}
-        >
-          <Glyph name="search" size={15} />
-          <Field
-            label="搜索目录或接口"
-            value={query()}
-            change={query.set}
-            placeholder="目录/接口"
-            style={{
-              flex: 1,
-              height: 32,
-              borderWidth: 0,
-              backgroundColor: "transparent",
-            }}
-          />
-        </View>
-        <Choice
-          style={{
-            width: 104,
-            height: 34,
-            borderRadius: 5,
-            borderWidth: 1,
-            borderColor: colors().line,
-          }}
-          label="筛选接口类型"
-          value={kind()}
-          options={documentShareTypes
-            .filter(([id]) => !["custom", "folder"].includes(id))
-            .map(([value, label]) => ({ value, label }))}
-          change={kind.set}
+        <SearchField
+          label="搜索目录或接口"
+          value={query()}
+          change={query.set}
+          placeholder="目录/接口"
+          height={34}
+          style={{ flex: 1 }}
         />
+        <ListFilters id="share-picker-filters" state={filters} count={visible().length} />
       </View>
-      <View style={{ ...row }}>
+      <View style={{ ...row, gap: 4 }}>
         {check(visible, "全选筛选结果")}
-        <Label>{"已选择 " + p.refs.length + " 项"}</Label>
+        <Label tabular>{"已选择 " + p.refs.length + " 项"}</Label>
       </View>
       {items("", 0, "documents")}
       {folders(roots, 0)}
       {items("", 0, "other")}
       <If when={!visible().length && !roots.some((n) => showFolder(n.path))}>
-        {() => <Label color={colors().muted}>无匹配内容</Label>}
+        {() => (
+          <EmptyState
+            compact
+            icon="search"
+            title="无匹配内容"
+            description="调整搜索词或接口类型筛选后再试。"
+          />
+        )}
       </If>
     </View>
   );

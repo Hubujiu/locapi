@@ -1,7 +1,7 @@
 # HTTP MCP gRPC bidirectional sessions
 
 The independent stdio extension is described in
-[stdio bidi sessions](ADR-MCP-STDIO-GRPC-BIDI-SESSIONS.md). The HTTP-only
+[stdio bidi sessions](../tests/mcp-stdio-grpc-workflow.test.mjs). The HTTP-only
 scope below records the original slice and does not imply cross-process authority.
 
 ## Deliberately small first slice

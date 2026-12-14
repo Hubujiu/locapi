@@ -1,5 +1,5 @@
 import { jsonPathSegments } from "./json-path.mjs";
-import { validateMockResponse } from "../public/response-example.js";
+import { validateMockResponse } from "./shared/response-example.js";
 const object = (value) =>
   value && typeof value === "object" && !Array.isArray(value);
 const scalarTypes = new Set(["string", "number", "integer", "boolean", "null"]);

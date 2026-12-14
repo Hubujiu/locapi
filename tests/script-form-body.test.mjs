@@ -388,3 +388,19 @@ test("form membership, index and removal use live identity without removing sibl
     );
   }
 });
+
+test("both script dialects expose mutable apt.request forms on the active request", async () => {
+  for (const scriptDialect of ["legacy", "apipost8"]) {
+    const result = await runScript(
+      'apt.request.body.urlencoded.one("key").value = "edited";',
+      {
+        request: {
+          scriptDialect,
+          bodyType: "urlencoded",
+          form: [{ key: "key", value: "original", enabled: true }],
+        },
+      },
+    );
+    assert.equal(result.request.form[0].value, "edited", scriptDialect);
+  }
+});

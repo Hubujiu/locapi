@@ -215,6 +215,13 @@ test("owned loopback callback signs both exchanges, hides secrets, and consumes 
   assert.equal(callback.status, 200);
   assert.equal(callback.headers.get("cache-control"), "no-store");
   assert.equal(callback.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(callback.headers.get("x-content-type-options"), "nosniff");
+  assert(
+    callback.headers
+      .get("content-security-policy")
+      ?.split(/;\s*/)
+      .includes("default-src 'none'"),
+  );
   const text = await callback.text();
   for (const secret of ["verify", "temporary", "access-secret", f.app.token])
     assert(!text.includes(secret));
@@ -680,4 +687,22 @@ test("cancellation at the completed-transport promise boundary cannot publish or
   }
   assert.equal(f.accesses.length, 2);
   assert(f.accesses.every((record) => record.signatureValid));
+});
+
+test("a completed unconsumed OAuth1 callback occupies one of ten owner slots until consumption", async (t) => {
+  const f = await fixture(t);
+  const start = Date.now();
+  const first = await f.start();
+  const lifetime = 5 * 60 * 1000;
+  assert(first.expiresAt >= start + lifetime);
+  assert(first.expiresAt <= Date.now() + lifetime);
+  assert.equal((await fetch(redirect(first))).status, 200);
+  for (let i = 0; i < 9; i++) await f.start();
+  const arrivals = f.requests.length;
+  assert.equal((await f.owner("start", f.config)).status, 400);
+  assert.equal(f.requests.length, arrivals);
+  assert.equal((await f.owner("complete", { id: first.id })).status, 200);
+  const replacement = await f.start();
+  assert.notEqual(replacement.id, first.id);
+  assert.equal(f.requests.length, arrivals + 1);
 });

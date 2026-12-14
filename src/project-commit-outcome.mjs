@@ -33,3 +33,26 @@ export function publicProjectCommitOutcome(error) {
     retry_safe: false,
   };
 }
+
+// The operation owns publication. Unlock failures after publication have an
+// uncertain receipt. A secondary failure must preserve the primary outcome.
+export async function withProjectLock(release, operation) {
+  let value, failure, publishedId;
+  try {
+    value = await operation((id) => {
+      publishedId = id;
+    });
+  } catch (cause) {
+    failure = { cause };
+  }
+  try {
+    await release();
+  } catch (cause) {
+    if (!failure)
+      throw publishedId === undefined
+        ? cause
+        : new ProjectCommitUncertain(publishedId, cause);
+  }
+  if (failure) throw failure.cause;
+  return value;
+}

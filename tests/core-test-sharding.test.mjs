@@ -28,6 +28,7 @@ import {
   runNode,
   runtimeDiagnostics,
 } from "../scripts/run-core-tests.mjs";
+import { discoverFastTests } from "../scripts/run-fast-tests.mjs";
 
 const runner = fileURLToPath(
   new URL("../scripts/run-core-tests.mjs", import.meta.url),
@@ -61,13 +62,11 @@ test("core shards exhaust the unchanged npm-test glob exactly once", async () =>
   const packageJson = JSON.parse(
     await readFile(path.join(root, "package.json")),
   );
-  assert.equal(
-    packageJson.scripts.test,
-    "node --test --test-concurrency=2 tests/*.test.mjs",
-  );
+  assert.equal(packageJson.scripts.test, "node scripts/run-fast-tests.mjs");
   const baseline = globSync("tests/*.test.mjs", { cwd: root })
     .map((file) => file.split(path.sep).join("/"))
     .sort();
+  assert.deepEqual(await discoverFastTests(root), baseline);
   for (const total of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
     const plans = await Promise.all(
       Array.from({ length: total }, (_, i) =>
@@ -519,7 +518,7 @@ test("CI isolation has no selection filter and runtime diagnostics expose only e
     path.join(root, ".github/workflows/ci.yml"),
     "utf8",
   );
-  const core = workflow.split("  core:")[1].split("  browser:")[0];
+  const core = workflow.split("  core:")[1].split("  desktop:")[0];
   assert.match(core, /shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12\]/);
   assert.match(core, /timeout-minutes: 10/);
   assert.match(core, /if: always\(\)/);

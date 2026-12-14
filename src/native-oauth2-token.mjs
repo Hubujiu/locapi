@@ -1,7 +1,16 @@
 import { validateHeaderValue } from "node:http";
-import sdk from "./vendor/url-sdk-host.js";
-import urlEncoder from "postman-url-encoder";
-import { nativeOAuth2Definition } from "../public/native-oauth2-model.js";
+import { createRequire } from "node:module";
+import { nativeOAuth2Definition } from "./shared/native-oauth2-model.js";
+const require = createRequire(import.meta.url);
+let sdkMod, urlEncoderMod;
+const loadSdk = () => {
+  if (!sdkMod) {
+    const m = require("./vendor/url-sdk-host.js");
+    sdkMod = m.default || m;
+  }
+  return sdkMod;
+};
+const loadUrlEncoder = () => (urlEncoderMod ??= require("postman-url-encoder"));
 
 const fail = () => {
   throw Error("原生 OAuth2 令牌注入字段无效");
@@ -35,10 +44,10 @@ export function applyNativeOAuth2(url, headers, auth) {
   } else {
     // Reuse the reviewed SDK and legacy encoder on a single synthetic pair.
     // Never parse/rewrite the real host/path/query, or replace an existing token.
-    const query = new sdk.Url({
+    const query = new (loadSdk().Url)({
       query: [{ key: "access_token", value: token }],
     }).getQueryString();
-    const pair = urlEncoder.toLegacyNodeUrl(
+    const pair = loadUrlEncoder().toLegacyNodeUrl(
       "http://oauth.invalid/?" + query,
     ).query;
     if (

@@ -10,6 +10,7 @@ import {
   exportOpenAPI,
 } from "../src/core.mjs";
 import { executeRequest } from "../src/runtime.mjs";
+import { requestCookieHeader } from "../src/request-cookies.mjs";
 test("Cookie encoding is explicit and snapshots preserve the selected policy", () => {
   assert.equal(normalizeRequest({}).cookieEncoding, "raw");
   assert.equal(
@@ -87,4 +88,13 @@ test("Cookie encoding preserves existing escapes, duplicate order and actual HTT
     );
     assert.equal(raw.cookie, "plain=a+b%20");
   }
+});
+
+test("compatibility Cookie encoding preserves whole escaped components and rejects malformed Unicode", () => {
+  const encode = (value) =>
+    requestCookieHeader([{ key: "fixed", value }], "apipost");
+  assert.equal(encode("part%20 escaped +"), "fixed=part%20 escaped +");
+  assert.equal(encode("{{whole token}}"), "fixed={{whole token}}");
+  assert.equal(encode("bad%2Z +"), "fixed=bad%252Z%20%2B");
+  assert.throws(() => encode("\ud800"), URIError);
 });

@@ -6,7 +6,7 @@ import {
   removeEmptyCaseFolder,
   caseFolderPath,
   caseCards,
-} from "../public/case-folders.js";
+} from "../src/shared/case-folders.js";
 import { snapshotCase } from "../src/cases.mjs";
 function project() {
   return {
@@ -270,4 +270,29 @@ test("compact case rows preserve existing action handles and expose only genuine
     /<pre data-case-result-body>[\s\S]*&quot;outcome&quot;: &quot;passed&quot;/,
   );
   assert.doesNotMatch(expanded, /<details class="case-result"/);
+});
+
+test("folder ownership includes recycled requests and enforces exact graph size and depth limits", () => {
+  const p = project();
+  p.requests[0].deletedAt = "2026-01-01T00:00:00Z";
+  p.caseFolders = Array.from({ length: 1000 }, (_, i) => ({
+    id: String(i),
+    name: "folder " + i,
+    sourceRequestId: "api",
+    ...(i > 0 && i < 20 ? { parentId: String(i - 1) } : {}),
+  }));
+  p.cases = Array.from({ length: 1000 }, (_, i) => ({
+    id: String(i),
+    sourceRequestId: "api",
+    folderId: "19",
+  }));
+  assert.equal(validateCaseFolders(p).length, 1000);
+  p.cases.push({ id: "extra", sourceRequestId: "api" });
+  assert.throws(() => validateCaseFolders(p), /1000/);
+  p.cases.pop();
+  p.caseFolders[20].parentId = "19";
+  assert.throws(() => validateCaseFolders(p), /20层/);
+  delete p.caseFolders[20].parentId;
+  p.requests = p.requests.slice(1);
+  assert.throws(() => validateCaseFolders(p), /关联接口无效/);
 });

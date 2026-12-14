@@ -1,3 +1,5 @@
+import { CodeField, CodePreview } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal, cleanup } from "nsh";
 import {
   applyVisualControls,
@@ -7,24 +9,24 @@ import {
   isControlStep,
   sources,
   visualControlValues,
-} from "../../public/plan-control-model.js";
+} from "../../src/shared/plan-control-model.js";
 import {
   isHTTPPlanStep,
   parsePlanStepJSON,
   planStepSummary,
-} from "../../public/plan-step-types.js";
-import { changePlanStructure } from "../../public/plan-structure-model.js";
+} from "../../src/shared/plan-step-types.js";
+import { changePlanStructure } from "../../src/shared/plan-structure-model.js";
 import { PlanHTTPFields } from "./PlanHTTPFields";
 import { createHTTPForm } from "./plan-http-form";
 import { ShareWindow } from "./ShareWindow";
-import { ShareCheck } from "./SharePicker";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
+import { Check, Button, Choice, Field, Label, colors, row } from "./controls";
 import { copyPlanData, type NativePlans } from "./plan-state";
 import type { RecordData, Workspace } from "./workspace";
 
 const choices = (data: Record<string, string>) =>
   Object.entries(data).map(([value, label]) => ({ value, label }));
 export function PlanStepEditor(p: {
+  w: Workspace;
   step: RecordData;
   save: (step: RecordData) => Promise<void>;
   close: () => void;
@@ -65,12 +67,12 @@ export function PlanStepEditor(p: {
       error.set((e as Error).message);
     }
   }
-  async function save() {
+  async function save(dismiss: () => void) {
     if (pending()) return;
     pending.set(true);
     try {
       await p.save(candidate());
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -114,10 +116,11 @@ export function PlanStepEditor(p: {
     );
     const checkbox = (field: string, label: string) => (
       <View style={row}>
-        <ShareCheck
+        <Check
+          layout="cell"
           label={label}
-          on={!!get(field)}
-          change={() => set(field, !get(field))}
+          checked={!!get(field)}
+          onChange={() => set(field, !get(field))}
         />
         <Label>{label}</Label>
       </View>
@@ -130,7 +133,7 @@ export function PlanStepEditor(p: {
           padding: 9,
           borderWidth: 1,
           borderColor: colors().line,
-          borderRadius: 6,
+          borderRadius: cornerRadius,
         }}
       >
         <Label bold>
@@ -210,7 +213,7 @@ export function PlanStepEditor(p: {
       locked={pending()}
       close={p.close}
       action="保存"
-      submit={() => void save()}
+      submit={save}
     >
       <If when={control || http}>
         {() => (
@@ -229,7 +232,7 @@ export function PlanStepEditor(p: {
               when={control}
               else={
                 <If when={httpForm()}>
-                  {() => <PlanHTTPFields f={httpForm()!} />}
+                  {() => <PlanHTTPFields w={p.w} f={httpForm()!} />}
                 </If>
               }
             >
@@ -243,13 +246,13 @@ export function PlanStepEditor(p: {
         }
       >
         {() => (
-          <Field
+          <CodeField
             id="plan-step-json"
             label="步骤 JSON"
             value={raw()}
-            multiline
+            language="json"
             change={raw.set}
-            style={{ height: 365, fontFamily: "monospace" }}
+            style={{ height: 365, }}
           />
         )}
       </If>
@@ -312,12 +315,12 @@ export function PlanStructure(p: {
       pending.set(false);
     }
   }
-  async function save() {
+  async function save(dismiss: () => void) {
     if (pending()) return;
     pending.set(true);
     try {
       await p.save(draft());
-      p.close();
+      dismiss();
     } catch (e) {
       error.set((e as Error).message);
     } finally {
@@ -335,7 +338,7 @@ export function PlanStructure(p: {
                 padding: 6,
                 borderColor: colors().line,
                 borderWidth: 1,
-                borderRadius: 5,
+                borderRadius: cornerRadius,
               }}
             >
               <View style={{ ...row, flexWrap: "wrap", gap: 4 }}>
@@ -389,7 +392,7 @@ export function PlanStructure(p: {
       close={p.close}
       locked={pending()}
       action="保存结构"
-      submit={() => void save()}
+      submit={save}
     >
       <View style={{ gap: 6 }}>
         <Label>新建步骤</Label>
@@ -404,7 +407,7 @@ export function PlanStructure(p: {
           change={kind.set}
         />
         <Choice
-          label="来源接口"
+          customNames label="来源接口"
           value={selected()}
           options={p.w
             .requests()
@@ -417,9 +420,11 @@ export function PlanStructure(p: {
       <Button label="完整草稿 JSON" onPress={() => raw.set(!raw())} />
       <If when={raw()}>
         {() => (
-          <Label wrap style={{ fontFamily: "monospace", userSelect: "text" }}>
-            {JSON.stringify(draft(), null, 2)}
-          </Label>
+          <CodePreview
+            label="完整草稿 JSON"
+            language="json"
+            value={JSON.stringify(draft(), null, 2)}
+          />
         )}
       </If>
       <If when={error()}>

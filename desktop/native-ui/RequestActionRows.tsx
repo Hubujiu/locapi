@@ -1,12 +1,18 @@
+import { codeFontFamily } from "./typography";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, colorScheme, windowSize, type InputRef } from "nsh";
-import { AlertDialog, Switch } from "nsh/base";
+import { confirmDialog } from "./ConfirmDialog";
 import {
   isHTTPPreWait,
   supportsHTTPPreWait,
   validateHTTPPreWaits,
-} from "../../public/http-pre-wait-model.js";
-import { checkEnabledDatabaseOperation } from "../../public/database-operation-model.js";
-import { Button, Field, Label, colors, row } from "./controls";
+} from "../../src/shared/http-pre-wait-model.js";
+import { checkEnabledDatabaseOperation } from "../../src/shared/database-operation-model.js";
+import {
+  projectWaitType,
+  validateProjectWaits,
+} from "../../src/shared/project-operations.js";
+import { Button, Field, Label, Toggle, colors, row } from "./controls";
 import type { Phase } from "./RequestScript";
 import type { Workspace, RecordData } from "./workspace";
 
@@ -18,56 +24,88 @@ export function RequestActionRows(p: {
   bindWait: (i: number, ref: InputRef) => void;
   collapsed: boolean;
   collapse: () => void;
+  draft?: {
+    rows: () => RecordData[];
+    change: (next: RecordData[]) => void;
+    editable: () => boolean;
+  };
 }) {
   const w = p.w,
     id = w.selected(),
     owner = w.project()?.id,
     request = () => w.current()!,
-    items = (): RecordData[] => request()?.[p.phase] || [];
+    items = (): RecordData[] => p.draft?.rows() ?? request()?.[p.phase] ?? [];
   const narrow = () => windowSize().width <= 760,
     isWait = (item: RecordData) =>
-      p.phase === "before" &&
-      supportsHTTPPreWait(request()) &&
-      isHTTPPreWait(item);
+      p.draft || p.phase === "after"
+        ? item.type === projectWaitType
+        : supportsHTTPPreWait(request()) && isHTTPPreWait(item);
   const hasWait = () => items().some(isWait),
-    small = { height: 25, paddingHorizontal: 5, borderRadius: 3 };
+    small = { height: 25, paddingHorizontal: 5, borderRadius: cornerRadius };
   const owns = () =>
-    w.pane() === "apis" &&
     w.project()?.id === owner &&
-    w.selected() === id &&
-    w.mode() === "调试" &&
-    w.parameter() === p.phase;
+    (p.draft
+      ? p.draft.editable()
+      : w.pane() === "apis" &&
+        w.selected() === id &&
+        w.mode() === "调试" &&
+        w.parameter() === p.phase);
   const drafts = w.waitDrafts;
   function error(item: RecordData) {
+    if (p.draft)
+      return typeof item.milliseconds === "string"
+        ? {
+            raw: item.milliseconds,
+            message: "等待时长须为 0 至 10000 毫秒的整数",
+          }
+        : undefined;
     w.waitRevision();
     return drafts.read(item);
   }
   function editWait(index: number, text: string) {
-    const r = request(),
-      op = items()[index];
+    const op = items()[index];
     if (!owns() || !op) return;
+    if (p.draft) {
+      const milliseconds =
+        /^\d{1,5}$/u.test(text) && Number(text) <= 10000 ? Number(text) : text;
+      p.draft.change(
+        items().map((item, i) =>
+          i === index ? { ...item, milliseconds } : item,
+        ),
+      );
+      return;
+    }
+    const r = request();
     const was = !!drafts.read(op);
-    if (drafts.edit(r, op, text)) w.edit({ before: items().slice() });
+    if (drafts.edit(r, op, text)) w.edit({ [p.phase]: items().slice() });
     if (was || drafts.read(op)) w.waitInputChanged();
   }
   function toggle(index: number) {
-    const r = request(),
-      op = items()[index];
+    const op = items()[index];
     if (!op || !owns()) return;
     if (isWait(op)) {
-      drafts.toggle(r, op, !op.enabled);
-      w.edit({ before: items().slice() });
+      if (p.draft) {
+        const next = items().map((item, i) =>
+          i === index ? { ...item, enabled: !op.enabled } : item,
+        );
+        validateProjectWaits(next);
+        p.draft.change(next);
+        return;
+      }
+      drafts.toggle(request(), op, !op.enabled);
+      w.edit({ [p.phase]: items().slice() });
       return;
     }
     if (op.type !== "database") return;
     if (op.enabled === false) checkEnabledDatabaseOperation(items(), index);
-    w.edit({
-      [p.phase]: items().map((v, i) =>
+    write(
+      items().map((v, i) =>
         i === index ? { ...v, enabled: op.enabled === false } : v,
       ),
-    });
+    );
   }
   function write(next: RecordData[]) {
+    if (p.draft) return p.draft.change(next);
     if (p.phase === "before") validateHTTPPreWaits(request(), next);
     w.edit({ [p.phase]: next });
   }
@@ -81,11 +119,15 @@ export function RequestActionRows(p: {
   async function remove(index: number) {
     const item = items()[index];
     if (!item || !owns()) return;
-    const result = await AlertDialog.show({
+    const result = await confirmDialog.show({
       title: isWait(item) ? "删除等待" : "移除此声明式操作",
       description: isWait(item)
-        ? "删除此请求的前置等待？"
-        : "移除当前请求中的这项操作？",
+        ? p.draft
+          ? "删除此全局等待？"
+          : p.phase === "before" ? "删除此请求的前置等待？" : "删除此请求的后置等待？"
+        : p.draft
+          ? "移除此全局操作？"
+          : "移除当前请求中的这项操作？",
       actions: [
         { id: "cancel", label: "取消", role: "cancel" },
         { id: "remove", label: "移除", role: "destructive" },
@@ -105,7 +147,7 @@ export function RequestActionRows(p: {
             label={items().length + " 条声明式操作（先于本阶段 JavaScript）"}
             expanded={!p.collapsed}
             icon={p.collapsed ? "chevron-right" : "chevron-down"}
-            style={{ alignSelf: "flex-start" }}
+            style={{ alignSelf: "flex-start", maxWidth: "100%" }}
             onPress={p.collapse}
           />
         )}
@@ -155,7 +197,7 @@ export function RequestActionRows(p: {
                   style={{
                     borderWidth: 1,
                     borderColor: colors().line,
-                    borderRadius: 4,
+                    borderRadius: cornerRadius,
                   }}
                 >
                   <If
@@ -201,7 +243,7 @@ export function RequestActionRows(p: {
                           wrap
                           size={12}
                           style={{
-                            fontFamily: "monospace",
+                            fontFamily: codeFontFamily,
                             userSelect: "text",
                             backgroundColor: colors().panel,
                             padding: 6,
@@ -226,58 +268,40 @@ export function RequestActionRows(p: {
                           style={{
                             ...row,
                             minHeight: 29,
-                            gap: 12,
-                            flexWrap: narrow() ? "wrap" : "nowrap",
+                            gap: 10,
+                            flexWrap: "wrap",
                           }}
                         >
-                          <Switch
-                            accessibilityLabel="启用等待"
+                          <Toggle
+                            compact
+                            label="启用等待"
                             checked={!!item().enabled}
                             hitSlop={4}
-                            onChange={() => w.act(() => toggle(i()))}
-                            style={{ width: 29, height: 16 }}
-                            trackStyle={{
-                              width: 29,
-                              height: 16,
-                              borderRadius: 8,
-                              padding: 2,
-                              backgroundColor: item().enabled
-                                ? colors().blue
-                                : colors().panel,
-                              borderWidth: 1,
-                              borderColor: item().enabled
-                                ? colors().blue
-                                : colors().line,
-                            }}
-                            thumbStyle={{
-                              width: 10,
-                              height: 10,
-                              borderRadius: 5,
-                              backgroundColor: colors().bg,
-                            }}
-                            focusVisibleStyle={{
-                              outlineWidth: 2,
-                              outlineColor: colors().blue,
-                            }}
+                            change={() => w.act(() => toggle(i()))}
                           />
                           <Label
                             color={
                               colorScheme() === "dark" ? "#efb870" : "#995113"
                             }
-                            style={{ width: 42 }}
+                            style={{ minWidth: 36, flexShrink: 0 }}
                           >
                             等待
                           </Label>
                           <View
                             style={{
                               ...row,
-                              width: narrow() ? 128 : 218,
-                              minWidth: 0,
+                              flexGrow: 1,
+                              flexShrink: 1,
+                              flexBasis: narrow() ? 120 : 180,
+                              minWidth: 110,
+                              maxWidth: 218,
                               gap: 6,
                             }}
                           >
                             <Field
-                              id={"wait-ms-" + i()}
+                              id={
+                                (p.draft ? "global-wait-ms-" : "wait-ms-") + i()
+                              }
                               label="等待时长（毫秒）"
                               bind={(v) => p.bindWait(i(), v)}
                               value={
@@ -285,6 +309,7 @@ export function RequestActionRows(p: {
                                 String(item().milliseconds)
                               }
                               change={(v) => editWait(i(), v)}
+                              disabled={!owns()}
                               style={{
                                 height: 28,
                                 flex: 1,
@@ -314,7 +339,7 @@ export function RequestActionRows(p: {
           </Each>
         )}
       </If>
-      <If when={hasWait()}>
+      <If when={hasWait() && !p.draft && p.phase === "before"}>
         {() => (
           <Label
             size={12}

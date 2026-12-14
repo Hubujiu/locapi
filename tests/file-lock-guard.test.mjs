@@ -78,6 +78,23 @@ function child(t, code, args = []) {
 }
 
 test(
+  "a nested Windows lock can create a guard journal beyond MAX_PATH",
+  { skip: process.platform !== "win32" },
+  async (t) => {
+    const dir = await root(t);
+    const parent = path.join(dir, "x".repeat(Math.max(16, 230 - dir.length)));
+    await mkdir(parent);
+    const lock = path.join(parent, "document-version.lock");
+    const release = await acquireFileLock(lock);
+    await release();
+    const guard = await stat(lock + ".guard.sqlite");
+    const next = await acquireFileLock(lock);
+    await next();
+    assert.equal((await stat(lock + ".guard.sqlite")).ino, guard.ino);
+  },
+);
+
+test(
   "guard survives owner crash, recovers receipt and persists updates across fresh processes",
   { timeout: 15000 },
   async (t) => {

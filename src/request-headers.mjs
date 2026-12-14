@@ -3,6 +3,7 @@ import {
   encodeHeaderObject,
 } from "./openapi-header-objects.mjs";
 import { validateHeaderName, validateHeaderValue } from "node:http";
+import { systemHeaderRows } from "./shared/global-parameters.js";
 // Do not turn ambiguous framing/authentication fields into repeated wire fields.
 const singleton = new Set([
   "host",
@@ -54,4 +55,58 @@ export function requestHeaderMap(rows = [], authType = "none") {
     } else headers[key] = value;
   }
   return headers;
+}
+
+export function generatedHTTP1Headers(request, prepared) {
+  if (typeof request.getHeader !== "function") return undefined;
+  const generated = {};
+  const host = request.getHeader("host");
+  if (typeof host === "string" && !Object.hasOwn(prepared, "host"))
+    generated.host = host;
+  // Node exposes Host through getHeader. Implicit framing and connection
+  // fields are added during serialization and are absent from getHeaders.
+  const serialized = request._header;
+  if (typeof serialized === "string") {
+    const lines =
+      /\r\n(connection|content-length|transfer-encoding):[ \t]*([^\r\n]*)/gi;
+    for (const [, name, value] of serialized.matchAll(lines)) {
+      const key = name.toLowerCase();
+      if (!Object.hasOwn(prepared, key)) generated[key] = value;
+    }
+  }
+  return Object.keys(generated).length ? generated : undefined;
+}
+
+export function applySystemRequestHeaders(definition, headers) {
+  if (!definition.systemHeaders) return;
+  const explicit = new Set(
+    (definition.headers || []).map((row) =>
+      String(row.key ?? "").toLowerCase(),
+    ),
+  );
+  for (const { key, value, enabled } of systemHeaderRows(
+    { systemHeaders: definition.systemHeaders },
+    definition.httpVersion,
+  )) {
+    const name = key.toLowerCase();
+    if (name !== "connection" && enabled && !explicit.has(name))
+      headers[name] = value;
+  }
+}
+
+export function systemConnectionHeader(definition, headers) {
+  if (
+    !definition.systemHeaders ||
+    definition.httpVersion === "2" ||
+    Object.hasOwn(headers, "connection")
+  )
+    return undefined;
+  return definition.systemHeaders.Connection === false ||
+    definition.headers?.some(
+      (row) =>
+        row.enabled === false &&
+        String(row.key ?? "").toLowerCase() === "connection",
+    )
+    ? false
+    : "keep-alive";
 }

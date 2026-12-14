@@ -26,14 +26,13 @@ import {
   databaseResultRows,
 } from "./script-database-tasks.mjs";
 import { finalBodyLiteral } from "./script-final-body.mjs";
-import { normalizeScriptURLMode } from "../public/script-url-mode.js";
+import { normalizeScriptURLMode } from "./shared/script-dialect-model.js";
 import {
   initializeQueryRuntime,
   validateQueryRuntime,
 } from "./script-url-runtime.mjs";
 import { validateResponseMutation } from "./script-response-mutation.mjs";
-import { compileTrackedQuickJS } from "./tracked-quickjs.mjs";
-import { normalizeScriptDialect } from "../public/script-dialect.js";
+import { normalizeScriptDialect } from "./shared/script-dialect-model.js";
 import { normalizeExecutionContext } from "./script-context.mjs";
 import { validateResources } from "./resources.mjs";
 import { Worker } from "node:worker_threads";
@@ -48,8 +47,68 @@ import {
   validateWireScriptBinding,
 } from "./wire-script-context.mjs";
 
-// Application startup only; each worker receives immutable compiled code, never a shared VM.
-const compiledEngine = await compileTrackedQuickJS();
+// Lazy-compile immutable WASM once on first script run; never a shared VM.
+let compiledEngine, compiledEnginePromise;
+function loadCompiledEngine() {
+  if (compiledEngine) return Promise.resolve(compiledEngine);
+  compiledEnginePromise ??= import("./tracked-quickjs.mjs")
+    .then((m) => m.compileTrackedQuickJS())
+    .then(
+      (engine) => {
+        compiledEngine = engine;
+        return engine;
+      },
+      (error) => {
+        compiledEnginePromise = undefined;
+        throw error;
+      },
+    );
+  return compiledEnginePromise;
+}
+const idleWorkerPool = [];
+const MAX_IDLE_WORKERS = 4;
+const IDLE_WORKER_TTL_MS = 15000;
+function borrowPooledWorker() {
+  while (idleWorkerPool.length) {
+    const entry = idleWorkerPool.pop();
+    clearTimeout(entry.idleTimer);
+    entry.worker.off("error", entry.onIdleDie);
+    entry.worker.off("exit", entry.onIdleDie);
+    if (!entry.dead) {
+      entry.worker.ref?.();
+      return entry.worker;
+    }
+  }
+  return null;
+}
+function releasePooledWorker(worker) {
+  if (idleWorkerPool.length >= MAX_IDLE_WORKERS) {
+    try {
+      worker.postMessage({ kind: "shutdown" });
+      worker.unref?.();
+    } catch {}
+    return;
+  }
+  const entry = { worker, dead: false, idleTimer: null, onIdleDie: null };
+  entry.onIdleDie = () => {
+    entry.dead = true;
+    clearTimeout(entry.idleTimer);
+    const index = idleWorkerPool.indexOf(entry);
+    if (index >= 0) idleWorkerPool.splice(index, 1);
+  };
+  entry.idleTimer = setTimeout(() => {
+    entry.onIdleDie();
+    try {
+      worker.postMessage({ kind: "shutdown" });
+      worker.unref?.();
+    } catch {}
+  }, IDLE_WORKER_TTL_MS);
+  entry.idleTimer.unref?.();
+  worker.once("error", entry.onIdleDie);
+  worker.once("exit", entry.onIdleDie);
+  worker.unref?.();
+  idleWorkerPool.push(entry);
+}
 const hostLifecycles = new WeakMap();
 function attachHostObservation(error, key, value) {
   try {
@@ -231,10 +290,14 @@ export function runScript(code, input, options = {}) {
       reject(Error("脚本执行已取消"));
       return;
     }
-    const lifecycle = observeHostLifecycle(() => performance.now());
-    const worker = new Worker(new URL("./script-worker.mjs", import.meta.url), {
-      workerData: {
-        compiledEngine,
+    const startWithEngine = (engine) => {
+      if (signal?.aborted) {
+        reject(Error("脚本执行已取消"));
+        return;
+      }
+      const lifecycle = observeHostLifecycle(() => performance.now());
+      const allowPool = !process.env.LOCAL_API_ACCOUNTING_PROBE;
+      const task = {
         ...(grpcContext === undefined && wireContext === undefined
           ? {
               databaseTaskCount: databaseOperations.length,
@@ -270,103 +333,73 @@ export function runScript(code, input, options = {}) {
         mockCallLimit,
         mockNodeLimit,
         mockByteLimit,
-      },
-      resourceLimits: { maxOldGenerationSizeMb: 64, stackSizeMb: 2 },
-    });
-    lifecycle.mark("spawnMs");
-    worker.once("online", () => lifecycle.mark("onlineMs"));
-    const controller = new AbortController(),
-      networkRequests = [],
-      databaseQueries = [];
-    let nextDatabase = 0,
-      databaseActive = false;
-    let completedMessage,
-      settled = false,
-      total = 0,
-      active = 0;
-    let finishing;
-    const finish = (error, result, terminate = true) => {
-      if (finishing) return finishing;
-      const errorStage =
-        error && typeof error === "object" && !types.isProxy(error)
-          ? Object.getOwnPropertyDescriptor(error, "scriptStage")?.value
-          : undefined;
-      const reason =
-        errorStage === "total-deadline"
-          ? "total-deadline"
-          : errorStage === "cancelled"
-            ? "cancelled"
-            : terminate
-              ? "worker-error"
-              : "worker-exit";
-      lifecycle.finish(reason);
-      settled = true;
-      finishing = Promise.resolve()
-        .then(async () => {
-          clearTimeout(timer);
-          signal?.removeEventListener("abort", cancel);
-          controller.abort();
-          for (const record of databaseQueries)
-            if (record.status === "running") record.status = "interrupted";
-          if (terminate) {
-            lifecycle.mark("terminateMs");
-            await worker.terminate();
-          }
-          if (nativeWrite) await drainNativeWrite(nativeWrite);
-          if (error) {
-            error.elapsedMs ??= Math.round(performance.now() - startedAt);
-            error.lastWorkerStage ??= lastWorkerStage;
-            for (const record of networkRequests)
-              if (record.status === "running") {
-                record.status = "interrupted";
-                record.error = error.message;
-              }
-            error.databaseQueries = structuredClone(databaseQueries);
-            error.networkRequests = structuredClone(networkRequests);
-            lifecycle.mark("settleMs");
-            attachHostObservation(error, "hostLifecycle", lifecycle.snapshot());
-            reject(error);
-          } else {
-            try {
-              validateScriptMockUsage(result.usage, {
-                mockCallLimit,
-                mockNodeLimit,
-                mockByteLimit,
-              });
-              if (
-                (grpcContext !== undefined || wireContext !== undefined) &&
-                (!isDeepStrictEqual(result.request, input.request || {}) ||
-                  result.finalBody !== undefined ||
-                  result.responseOverride != null ||
-                  result.responseOriginals != null ||
-                  result.visualization != null ||
-                  networkRequests.length ||
-                  databaseQueries.length)
-              )
-                throw Error(
-                  grpcContext !== undefined
-                    ? "gRPC脚本不能输出HTTP请求/响应修改或数据库活动"
-                    : "协议脚本不能输出HTTP请求/响应修改或数据库活动",
-                );
-              const output = {
-                ...result,
-                responseOverride: validateResponseMutation(
-                  result.responseOverride,
-                  Boolean(input.response),
-                ),
-                responseOriginals: validateResponseMutation(
-                  result.responseOriginals,
-                  Boolean(input.response),
-                  true,
-                ),
-                databaseQueries,
-                networkRequests,
-              };
-              lifecycle.mark("settleMs");
-              hostLifecycles.set(output, lifecycle.snapshot());
-              resolve(output);
-            } catch (error) {
-              error.scriptStage = "response-override";
+      };
+      const pooledWorker = allowPool ? borrowPooledWorker() : null;
+      const worker =
+        pooledWorker ||
+        new Worker(new URL("./script-worker.mjs", import.meta.url), {
+          workerData: {
+            compiledEngine: engine,
+            ...task,
+            allowPool,
+          },
+          resourceLimits: { maxOldGenerationSizeMb: 64, stackSizeMb: 2 },
+        });
+      lifecycle.mark("spawnMs");
+      if (pooledWorker) lifecycle.mark("onlineMs");
+      else worker.once("online", () => lifecycle.mark("onlineMs"));
+      const controller = new AbortController(),
+        networkRequests = [],
+        databaseQueries = [];
+      let nextDatabase = 0,
+        databaseActive = false;
+      let completedMessage,
+        settled = false,
+        total = 0,
+        active = 0;
+      let finishing;
+      const finish = (
+        error,
+        result,
+        terminate = true,
+        returnToPool = false,
+      ) => {
+        if (finishing) return finishing;
+        const errorStage =
+          error && typeof error === "object" && !types.isProxy(error)
+            ? Object.getOwnPropertyDescriptor(error, "scriptStage")?.value
+            : undefined;
+        const reason =
+          errorStage === "total-deadline"
+            ? "total-deadline"
+            : errorStage === "cancelled"
+              ? "cancelled"
+              : terminate
+                ? "worker-error"
+                : "worker-exit";
+        lifecycle.finish(reason);
+        settled = true;
+        finishing = Promise.resolve()
+          .then(async () => {
+            clearTimeout(timer);
+            signal?.removeEventListener("abort", cancel);
+            controller.abort();
+            for (const record of databaseQueries)
+              if (record.status === "running") record.status = "interrupted";
+            if (terminate) {
+              lifecycle.mark("terminateMs");
+              await worker.terminate();
+            }
+            if (nativeWrite) await drainNativeWrite(nativeWrite);
+            if (error) {
+              error.elapsedMs ??= Math.round(performance.now() - startedAt);
+              error.lastWorkerStage ??= lastWorkerStage;
+              for (const record of networkRequests)
+                if (record.status === "running") {
+                  record.status = "interrupted";
+                  record.error = error.message;
+                }
+              error.databaseQueries = structuredClone(databaseQueries);
               error.networkRequests = structuredClone(networkRequests);
               lifecycle.mark("settleMs");
               attachHostObservation(
@@ -375,193 +408,273 @@ export function runScript(code, input, options = {}) {
                 lifecycle.snapshot(),
               );
               reject(error);
-            }
-          }
-        })
-        .catch((failure) => {
-          // Cleanup failures must not strand the outer script promise. The owner
-          // still finalizes its independent write receipt before returning.
-          lifecycle.mark("settleMs");
-          attachHostObservation(failure, "hostLifecycle", lifecycle.snapshot());
-          reject(failure);
-        });
-      return finishing;
-    };
-    const startedAt = performance.now();
-    let lastWorkerStage = "starting";
-    const timer = setTimeout(() => {
-      lifecycle.mark("timerFireMs");
-      return finish(
-        Object.assign(Error("脚本执行超时"), {
-          scriptStage: "total-deadline",
-          lastWorkerStage,
-          elapsedMs: Math.round(performance.now() - startedAt),
-        }),
-      );
-    }, wallBudgetMs);
-    lifecycle.mark("timerArmMs");
-    lifecycle.dueAt(startedAt + wallBudgetMs);
-    const cancel = () =>
-      finish(
-        Object.assign(Error("脚本执行已取消"), { scriptStage: "cancelled" }),
-      );
-    signal?.addEventListener("abort", cancel, { once: true });
-    worker.on("message", async (message) => {
-      if (settled) return;
-      if (message.kind === "stage") {
-        lifecycle.stage(message.stage);
-        lastWorkerStage = message.stage;
-        return;
-      }
-      if (message.kind === "database") {
-        if (
-          databaseActive ||
-          message.index !== nextDatabase ||
-          !databaseOperations[nextDatabase]
-        ) {
-          finish(Error("数据库任务次序无效或重复调用"));
-          return;
-        }
-        const operation = databaseOperations[nextDatabase++];
-        databaseActive = true;
-        const evidence = {
-          index: message.index,
-          connectionId: operation.connectionId,
-          status: "running",
-        };
-        databaseQueries.push(evidence);
-        let response, error;
-        try {
-          const result =
-            operation.writeIntent === "redis-set"
-              ? await executeNativeWrite(
-                  nativeWrite,
-                  operation,
-                  nativePhase,
-                  databaseOrdinals?.[message.index],
-                  controller.signal,
+            } else {
+              try {
+                validateScriptMockUsage(result.usage, {
+                  mockCallLimit,
+                  mockNodeLimit,
+                  mockByteLimit,
+                });
+                if (
+                  (grpcContext !== undefined || wireContext !== undefined) &&
+                  (!isDeepStrictEqual(result.request, input.request || {}) ||
+                    result.finalBody !== undefined ||
+                    result.responseOverride != null ||
+                    result.responseOriginals != null ||
+                    result.visualization != null ||
+                    networkRequests.length ||
+                    databaseQueries.length)
                 )
-              : await databaseQuery(
-                  {
-                    connectionId: operation.connectionId,
-                    sql: operation.query,
-                    parameters: [],
-                  },
-                  controller.signal,
+                  throw Error(
+                    grpcContext !== undefined
+                      ? "gRPC脚本不能输出HTTP请求/响应修改或数据库活动"
+                      : "协议脚本不能输出HTTP请求/响应修改或数据库活动",
+                  );
+                const output = {
+                  ...result,
+                  responseOverride: validateResponseMutation(
+                    result.responseOverride,
+                    Boolean(input.response),
+                  ),
+                  responseOriginals: validateResponseMutation(
+                    result.responseOriginals,
+                    Boolean(input.response),
+                    true,
+                  ),
+                  databaseQueries,
+                  networkRequests,
+                };
+                if (returnToPool) releasePooledWorker(worker);
+                lifecycle.mark("settleMs");
+                hostLifecycles.set(output, lifecycle.snapshot());
+                resolve(output);
+              } catch (error) {
+                if (returnToPool) {
+                  try {
+                    worker.postMessage({ kind: "shutdown" });
+                    worker.unref?.();
+                  } catch {}
+                }
+                error.scriptStage = "response-override";
+                error.networkRequests = structuredClone(networkRequests);
+                lifecycle.mark("settleMs");
+                attachHostObservation(
+                  error,
+                  "hostLifecycle",
+                  lifecycle.snapshot(),
                 );
-          if (settled || controller.signal.aborted) return;
-          response = {
-            assignments: databaseAssignments(operation, result),
-            ...(operation.isConsoleOutput === 1
-              ? { rows: databaseResultRows(operation, result) }
-              : {}),
-          };
-          if (Buffer.byteLength(JSON.stringify(response)) > 262144)
-            throw Error("数据库任务结果超过256KiB");
-          evidence.status = "completed";
-        } catch (caught) {
-          // Cancellation already records an interrupted query. A late driver
-          // rejection must not rewrite that evidence or publish a worker reply.
-          if (settled || controller.signal.aborted) return;
-          error = String(caught.message).slice(0, 2000);
-          evidence.status = "failed";
-          evidence.error = error;
-          response = undefined;
-        } finally {
-          databaseActive = false;
-        }
-        if (!settled)
-          worker.postMessage({
-            kind: "database",
-            id: message.id,
-            error,
-            response,
+                reject(error);
+              }
+            }
+          })
+          .catch((failure) => {
+            if (returnToPool) {
+              try {
+                worker.postMessage({ kind: "shutdown" });
+                worker.unref?.();
+              } catch {}
+            }
+            // Cleanup failures must not strand the outer script promise. The owner
+            // still finalizes its independent write receipt before returning.
+            lifecycle.mark("settleMs");
+            attachHostObservation(
+              failure,
+              "hostLifecycle",
+              lifecycle.snapshot(),
+            );
+            reject(failure);
           });
-        return;
-      }
-      if (message.kind === "http") {
-        if (!input.allowNetwork) {
-          finish(Error("此脚本未启用HTTP网络能力"));
-          return;
-        }
-        if (++total > requestLimit || active >= 4) {
-          finish(Error("脚本HTTP最多10次、同时4次"));
-          return;
-        }
-        active++;
-        let request, response, error;
-        const evidence = { status: "running", request: null };
-        networkRequests.push(evidence);
-        try {
-          const { scriptHTTPRequest } = await import("./script-http.mjs");
-          const { executeRequest } = await import("./runtime.mjs");
-          if (settled) return;
-          const payload = JSON.parse(message.payload);
-          request = scriptHTTPRequest(payload.request, payload.variables);
-          evidence.request = {
-            method: request.method,
-            url: request.url,
-            headers: request.headers,
-            body: request.body,
-            form: request.form,
-          };
-          response = await executeRequest(request, controller.signal, {
-            cookieSession,
-          });
-          response = {
-            status: response.status,
-            statusText: response.statusText,
-            duration: response.duration,
-            size: response.size,
-            headers: response.headers,
-            body: response.body,
-            ...(response.cookieError
-              ? { cookieError: response.cookieError }
-              : {}),
-          };
-          if (Buffer.byteLength(JSON.stringify(response)) > 262144) {
-            response = undefined;
-            throw Error("脚本HTTP响应超过256KiB");
-          }
-        } catch (e) {
-          error = String(e.message).slice(0, 2000);
-        } finally {
-          active--;
-        }
-        if (settled) return;
-        Object.assign(evidence, {
-          status: error ? "failed" : "completed",
-          ...(response ? { response } : {}),
-          ...(error ? { error } : {}),
-        });
-        worker.postMessage({ kind: "http", id: message.id, error, response });
-      } else {
-        lifecycle.terminal(message.error ? "error" : "result");
-        completedMessage = message;
-      }
-    });
-    worker.once("error", (error) => finish(error));
-    worker.once("exit", (exitCode) => {
-      lifecycle.exit(exitCode);
-      if (settled) return;
-      if (exitCode === 0 && completedMessage) {
-        finish(
-          completedMessage.error
-            ? Object.assign(Error(completedMessage.error), {
-                scriptStage: completedMessage.scriptStage,
-                scriptDiagnostics: completedMessage.scriptDiagnostics,
-                compatibilityDiagnostics:
-                  completedMessage.compatibilityDiagnostics,
-                activityOperation: completedMessage.activityOperation,
-                activityMetrics: completedMessage.activityMetrics,
-                activityCPUTimeUs: completedMessage.activityCPUTimeUs,
-              })
-            : null,
-          completedMessage.result,
-          false,
+        return finishing;
+      };
+      const startedAt = performance.now();
+      let lastWorkerStage = "starting";
+      const timer = setTimeout(() => {
+        lifecycle.mark("timerFireMs");
+        return finish(
+          Object.assign(Error("脚本执行超时"), {
+            scriptStage: "total-deadline",
+            lastWorkerStage,
+            elapsedMs: Math.round(performance.now() - startedAt),
+          }),
         );
-      } else finish(Error("脚本执行进程被终止: " + exitCode), undefined, false);
-    });
+      }, wallBudgetMs);
+      lifecycle.mark("timerArmMs");
+      lifecycle.dueAt(startedAt + wallBudgetMs);
+      const cancel = () =>
+        finish(
+          Object.assign(Error("脚本执行已取消"), { scriptStage: "cancelled" }),
+        );
+      signal?.addEventListener("abort", cancel, { once: true });
+      const onMessage = async (message) => {
+        if (settled) return;
+        if (message.kind === "stage") {
+          lifecycle.stage(message.stage);
+          lastWorkerStage = message.stage;
+          return;
+        }
+        if (message.kind === "database") {
+          if (
+            databaseActive ||
+            message.index !== nextDatabase ||
+            !databaseOperations[nextDatabase]
+          ) {
+            finish(Error("数据库任务次序无效或重复调用"));
+            return;
+          }
+          const operation = databaseOperations[nextDatabase++];
+          databaseActive = true;
+          const evidence = {
+            index: message.index,
+            connectionId: operation.connectionId,
+            status: "running",
+          };
+          databaseQueries.push(evidence);
+          let response, error;
+          try {
+            const result =
+              operation.writeIntent === "redis-set"
+                ? await executeNativeWrite(
+                    nativeWrite,
+                    operation,
+                    nativePhase,
+                    databaseOrdinals?.[message.index],
+                    controller.signal,
+                  )
+                : await databaseQuery(
+                    {
+                      connectionId: operation.connectionId,
+                      sql: operation.query,
+                      parameters: [],
+                    },
+                    controller.signal,
+                  );
+            if (settled || controller.signal.aborted) return;
+            response = {
+              assignments: databaseAssignments(operation, result),
+              ...(operation.isConsoleOutput === 1
+                ? { rows: databaseResultRows(operation, result) }
+                : {}),
+            };
+            if (Buffer.byteLength(JSON.stringify(response)) > 262144)
+              throw Error("数据库任务结果超过256KiB");
+            evidence.status = "completed";
+          } catch (caught) {
+            // Cancellation already records an interrupted query. A late driver
+            // rejection must not rewrite that evidence or publish a worker reply.
+            if (settled || controller.signal.aborted) return;
+            error = String(caught.message).slice(0, 2000);
+            evidence.status = "failed";
+            evidence.error = error;
+            response = undefined;
+          } finally {
+            databaseActive = false;
+          }
+          if (!settled)
+            worker.postMessage({
+              kind: "database",
+              id: message.id,
+              error,
+              response,
+            });
+          return;
+        }
+        if (message.kind === "http") {
+          if (!input.allowNetwork) {
+            finish(Error("此脚本未启用HTTP网络能力"));
+            return;
+          }
+          if (++total > requestLimit || active >= 4) {
+            finish(Error("脚本HTTP最多10次、同时4次"));
+            return;
+          }
+          active++;
+          let request, response, error;
+          const evidence = { status: "running", request: null };
+          networkRequests.push(evidence);
+          try {
+            const { scriptHTTPRequest } = await import("./script-http.mjs");
+            const { executeRequest } = await import("./http-transport.mjs");
+            if (settled) return;
+            const payload = JSON.parse(message.payload);
+            request = scriptHTTPRequest(payload.request, payload.variables);
+            evidence.request = {
+              method: request.method,
+              url: request.url,
+              headers: request.headers,
+              body: request.body,
+              form: request.form,
+            };
+            response = await executeRequest(request, controller.signal, {
+              cookieSession,
+            });
+            response = {
+              status: response.status,
+              statusText: response.statusText,
+              duration: response.duration,
+              size: response.size,
+              headers: response.headers,
+              body: response.body,
+              ...(response.cookieError
+                ? { cookieError: response.cookieError }
+                : {}),
+            };
+            if (Buffer.byteLength(JSON.stringify(response)) > 262144) {
+              response = undefined;
+              throw Error("脚本HTTP响应超过256KiB");
+            }
+          } catch (e) {
+            error = String(e.message).slice(0, 2000);
+          } finally {
+            active--;
+          }
+          if (settled) return;
+          Object.assign(evidence, {
+            status: error ? "failed" : "completed",
+            ...(response ? { response } : {}),
+            ...(error ? { error } : {}),
+          });
+          worker.postMessage({ kind: "http", id: message.id, error, response });
+        } else if (message.poolIdle === true && !message.error) {
+          lifecycle.terminal("result");
+          worker.off("message", onMessage);
+          worker.off("error", onError);
+          worker.off("exit", onExit);
+          finish(null, message.result, false, true);
+        } else {
+          lifecycle.terminal(message.error ? "error" : "result");
+          completedMessage = message;
+        }
+      };
+      const onError = (error) => finish(error);
+      const onExit = (exitCode) => {
+        lifecycle.exit(exitCode);
+        if (settled) return;
+        if (exitCode === 0 && completedMessage) {
+          finish(
+            completedMessage.error
+              ? Object.assign(Error(completedMessage.error), {
+                  scriptStage: completedMessage.scriptStage,
+                  scriptDiagnostics: completedMessage.scriptDiagnostics,
+                  compatibilityDiagnostics:
+                    completedMessage.compatibilityDiagnostics,
+                  activityOperation: completedMessage.activityOperation,
+                  activityMetrics: completedMessage.activityMetrics,
+                  activityCPUTimeUs: completedMessage.activityCPUTimeUs,
+                })
+              : null,
+            completedMessage.result,
+            false,
+          );
+        } else
+          finish(Error("脚本执行进程被终止: " + exitCode), undefined, false);
+      };
+      worker.on("message", onMessage);
+      worker.once("error", onError);
+      worker.once("exit", onExit);
+      if (pooledWorker) worker.postMessage({ kind: "run", task });
+    };
+    if (compiledEngine) startWithEngine(compiledEngine);
+    else loadCompiledEngine().then(startWithEngine, reject);
   });
 }
 

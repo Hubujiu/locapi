@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { asapAlgorithms } from "../public/asap-auth-model.js";
+import { asapAlgorithms } from "./shared/asap-auth-model.js";
 import { jwtAuthorization } from "./jwt-auth.mjs";
 function identifier(value, label, max) {
   if (

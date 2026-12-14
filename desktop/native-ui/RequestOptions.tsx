@@ -1,12 +1,6 @@
-import { View, windowSize, type JSX } from "nsh";
-import { DatePicker } from "nsh/base";
-import {
-  attributeOptions,
-  validateAttributeValues,
-} from "../../public/attribute-model.js";
-import { Button, Choice, Field, Label, colors, row } from "./controls";
-import { DesignHeading } from "./DesignMetadata";
-import { ShareCheck } from "./SharePicker";
+import { codeFontFamily } from "./typography";
+import { View, signal, windowSize, type JSX } from "nsh";
+import { Check, Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
 
 const tlsFields = [
@@ -16,13 +10,12 @@ const tlsFields = [
   ["key", "客户端私钥（PEM）"],
   ["passphrase", "私钥口令"],
 ];
-function Option(p: { label: string; children: JSX.Element }) {
-  const narrow = () => windowSize().width < 760;
+function Option(p: { label: string; narrow: boolean; children: JSX.Element }) {
   return (
     <View
       style={{
-        flexDirection: narrow() ? "column" : "row",
-        alignItems: narrow() ? "stretch" : "flex-start",
+        flexDirection: p.narrow ? "column" : "row",
+        alignItems: p.narrow ? "stretch" : "flex-start",
         gap: 7,
       }}
     >
@@ -30,13 +23,13 @@ function Option(p: { label: string; children: JSX.Element }) {
         wrap
         color={colors().secondary}
         style={{
-          width: narrow() ? undefined : 176,
-          paddingTop: narrow() ? 0 : 6,
+          width: p.narrow ? undefined : 176,
+          paddingTop: p.narrow ? 0 : 6,
         }}
       >
         {p.label}
       </Label>
-      <View style={{ flex: narrow() ? undefined : 1, minWidth: 0, gap: 4 }}>
+      <View style={{ flex: p.narrow ? undefined : 1, minWidth: 0, gap: 4 }}>
         {p.children}
       </View>
     </View>
@@ -44,11 +37,10 @@ function Option(p: { label: string; children: JSX.Element }) {
 }
 export function RequestOptions(p: { w: Workspace }) {
   const w = p.w,
-    r = () => w.current()!,
-    fields = (): RecordData[] =>
-      (w.project()?.settings?.attributes || []).filter(
-        (f: RecordData) => f.enabled !== false,
-      );
+    r = () => w.current()!;
+  const containerWidth = signal(0);
+  const narrow = () =>
+    containerWidth() > 0 ? containerWidth() < 480 : windowSize().width < 760;
   const invalid = (key: string) => w.designInputs()[r().id]?.[key];
   function parse(key: string, text: string, edit: () => void) {
     try {
@@ -75,33 +67,45 @@ export function RequestOptions(p: { w: Workspace }) {
       </If>
     );
   }
-  function setAttribute(f: RecordData, value: any) {
-    validateAttributeValues({ [f.key]: value }, [f]);
-    const attributes = { ...r().attributes };
-    if (value === undefined) delete attributes[f.key];
-    else attributes[f.key] = value;
-    w.edit({ attributes });
-  }
   return (
-    <View style={{ gap: 10 }}>
-      <DesignHeading label="请求选项" icon="⚙" />
-      <Option label="全局请求参数">
+    <View
+      onLayout={(e) => containerWidth.set(e.bounds.size.width)}
+      style={{ gap: 10 }}
+    >
+      <Option label={caption("绑定服务")} narrow={narrow()}>
+        <Choice
+          id="request-option-service"
+          customNames label={caption("绑定服务")}
+          options={[
+            { value: "", label: caption("完整 URL 直连 / 相对路径继承目录") },
+            ...(w.project()?.servers || []).map((server: RecordData) => ({
+              value: server.id,
+              label: server.name,
+            })),
+          ]}
+          value={r().serviceId || ""}
+          change={(serviceId) => w.edit({ serviceId })}
+          style={{ height: 32, borderWidth: 1, borderColor: colors().edge }}
+        />
+      </Option>
+      <Option label="全局请求参数" narrow={narrow()}>
         <View style={row}>
-          <ShareCheck
+          <Check
+            layout="cell"
             label="继承项目及目录公共参数"
-            on={r().inheritGlobalParameters !== false}
-            change={() =>
+            checked={r().inheritGlobalParameters !== false}
+            onChange={() =>
               w.edit({
                 inheritGlobalParameters: r().inheritGlobalParameters === false,
               })
             }
           />
-          <Label wrap style={{ flex: 1 }}>
+          <Label wrap style={{ flex: 1, minWidth: 0 }}>
             继承项目及目录 Header / Query / Cookie / 表单参数
           </Label>
         </View>
       </Option>
-      <Option label="超时（ms）">
+      <Option label="超时（ms）" narrow={narrow()}>
         <Field
           label="超时（ms）"
           value={invalid("timeout")?.text ?? String(r().timeout ?? 15000)}
@@ -116,7 +120,7 @@ export function RequestOptions(p: { w: Workspace }) {
         />
         {issue("timeout")}
       </Option>
-      <Option label="HTTP/HTTPS 代理">
+      <Option label="HTTP/HTTPS 代理" narrow={narrow()}>
         <Field
           label="HTTP/HTTPS 代理"
           placeholder="http://127.0.0.1:8080"
@@ -126,7 +130,7 @@ export function RequestOptions(p: { w: Workspace }) {
       </Option>
       <Each of={tlsFields} key={(f) => f[0]}>
         {(f) => (
-          <Option label={f()[1]}>
+          <Option label={f()[1]} narrow={narrow()}>
             <Field
               label={f()[1]}
               value={r().tls?.[f()[0]] || ""}
@@ -135,122 +139,12 @@ export function RequestOptions(p: { w: Workspace }) {
               style={
                 f()[0] === "passphrase"
                   ? {}
-                  : { height: 74, fontFamily: "monospace" }
+                  : { height: 74, fontFamily: codeFontFamily }
               }
               change={(v) => w.edit({ tls: { ...r().tls, [f()[0]]: v } })}
             />
           </Option>
         )}
-      </Each>
-      <Each of={fields()} key={(f) => f.key}>
-        {(f) => {
-          const key = () => "attribute." + f().key,
-            val = () => r().attributes?.[f().key];
-          const change = (v: any) => w.act(() => setAttribute(f(), v)),
-            opts = (): { value: string; label: string }[] =>
-              attributeOptions(f());
-          return (
-            <Option label={f().label}>
-              <If when={f().type === "boolean"}>
-                {() => (
-                  <ShareCheck
-                    label={f().label}
-                    on={val() === true}
-                    change={() => change(val() !== true)}
-                  />
-                )}
-              </If>
-              <If when={f().type === "select"}>
-                {() => (
-                  <Choice
-                    label={f().label}
-                    value={val() ?? ""}
-                    options={[{ value: "", label: "未选择" }, ...opts()]}
-                    change={(v) => change(v || undefined)}
-                  />
-                )}
-              </If>
-              <If when={f().type === "multiselect"}>
-                {() => (
-                  <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
-                    <Each of={opts()} key={(v) => v.value}>
-                      {(v) => (
-                        <View style={row}>
-                          <ShareCheck
-                            label={v().label}
-                            on={(val() || []).includes(v().value)}
-                            change={() => {
-                              const selected = new Set(val() || []);
-                              if (selected.has(v().value))
-                                selected.delete(v().value);
-                              else selected.add(v().value);
-                              change(
-                                opts()
-                                  .filter((o: { value: string }) =>
-                                    selected.has(o.value),
-                                  )
-                                  .map((o: { value: string }) => o.value),
-                              );
-                            }}
-                          />
-                          <Label>{v().label}</Label>
-                        </View>
-                      )}
-                    </Each>
-                  </View>
-                )}
-              </If>
-              <If when={f().type === "date"}>
-                {() => (
-                  <DatePicker
-                    accessibilityLabel={f().label}
-                    value={val() || null}
-                    cleanable
-                    onChange={(e) => change(e.value || undefined)}
-                    trigger={
-                      <View
-                        style={{
-                          height: 32,
-                          paddingHorizontal: 8,
-                          justifyContent: "center",
-                          borderRadius: 4,
-                          borderWidth: 1,
-                          borderColor: colors().edge,
-                        }}
-                      >
-                        <Label>{val() || "选择日期"}</Label>
-                      </View>
-                    }
-                  />
-                )}
-              </If>
-              <If
-                when={["string", "number", "url", "email"].includes(f().type)}
-              >
-                {() => (
-                  <Field
-                    label={f().label}
-                    value={invalid(key())?.text ?? String(val() ?? "")}
-                    placeholder={f().description || ""}
-                    change={(v) =>
-                      parse(key(), v, () =>
-                        setAttribute(
-                          f(),
-                          v === ""
-                            ? undefined
-                            : f().type === "number"
-                              ? Number(v)
-                              : v,
-                        ),
-                      )
-                    }
-                  />
-                )}
-              </If>
-              {issue(key())}
-            </Option>
-          );
-        }}
       </Each>
       <Label wrap color={colors().muted}>
         TLS 校验始终开启，可粘贴自定义

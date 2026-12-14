@@ -1,4 +1,4 @@
-import { nativeOAuth2Definition } from "../public/native-oauth2-model.js";
+import { nativeOAuth2Definition } from "./shared/native-oauth2-model.js";
 const fail = () => {
   throw Error("原生 OAuth2 定义无法保真映射，请使用项目备份");
 };

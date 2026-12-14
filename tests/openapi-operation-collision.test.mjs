@@ -13,7 +13,7 @@ test("OpenAPI rejects colliding path/method definitions instead of overwriting r
       name: "Collision",
       requests: [
         request("https://a.example.test/items?q=first", { name: "First" }),
-        request(second, { name: "Second" }),
+        request(second, { name: "Second", folder: "Another group" }),
       ],
     };
     const snapshot = structuredClone(project);
@@ -76,7 +76,7 @@ test("HTTP export reports collisions without partial data and native backup keep
   );
   assert.equal(rejected.ok, false);
   const error = await rejected.json();
-  assert.match(error.error, /OpenAPI.*重复.*GET.*\/items/);
+  assert.match(error.error, /OpenAPI.*重复.*GET.*\/items.*项目备份/);
   assert.equal(error.paths, undefined);
   const backup = await call("/api/projects/" + project.id + "/export");
   assert.equal(backup.ok, true);

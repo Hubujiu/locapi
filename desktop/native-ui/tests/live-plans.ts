@@ -29,13 +29,17 @@ export async function exercisePlans(app: App) {
   await app.press("label:编辑");
   await app.waitFor("label:快照请求 URL");
   await app.press("label:Header");
-  await app.waitFor("id:plan-headers-value-1");
-  expect(app.value("id:plan-headers-value-1")).toBe("example-only");
+  await app.waitFor("id:plan-headers-value-0");
+  const headerValues = [0, 1]
+    .filter((index) => !!app.value("id:plan-headers-key-" + index))
+    .map((index) => app.value("id:plan-headers-value-" + index))
+    .filter((value) => value !== undefined && value !== null);
+  expect(headerValues).toContain("example-only");
   await app.press("label:添加 Header 参数");
   await app.press("id:share-window >> label:编辑 JSON");
   await app.waitFor("id:plan-step-json");
   const payload = JSON.parse(app.value("id:plan-step-json")!);
-  expect(payload.request.headers.length).toBe(3);
+  expect(payload.request.headers.length).toBe(headerValues.length + 1);
   await app.keyboard.press("escape");
   await app.press("label:编辑");
   await app.press("label:断言");

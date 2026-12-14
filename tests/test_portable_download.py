@@ -205,6 +205,35 @@ class DownloadGateTests(unittest.TestCase):
             root = self.root / missing.replace('/', '_');make_directory(root, files)
             with self.assertRaisesRegex(ValueError, 'Missing'): gate.inventory_directory(root).verify(HEAD, 'win32')
 
+    def test_corrupt_crc_after_valid_tar_end_is_rejected(self):
+        archive = self.root / 'corrupt-crc.tar.gz'
+        make_tar(archive, fixture())
+        # A valid tar terminator appears well before the final gzip footer.
+        content = gzip.decompress(archive.read_bytes()) + bytes(128 * 1024)
+        data = bytearray(gzip.compress(content))
+        data[-8] ^= 1
+        archive.write_bytes(data)
+        with self.assertRaisesRegex(gzip.BadGzipFile, "CRC"):
+            gate.inventory_archive(archive)
+
+    def test_windows_reparse_entry_rejected_with_matching_manifest(self):
+        package = self.root / 'LocalAPI'
+        make_directory(package, fixture('win32'))
+        self.assertEqual(gate.verify_download(self.root, 'win32', HEAD)['platform'], 'win32')
+        entry = package / 'resources' / 'app' / 'desktop' / 'main.mjs'
+        actual_lstat = Path.lstat
+
+        def lstat(path, *args, **kwargs):
+            observed = actual_lstat(path, *args, **kwargs)
+            if path == entry:
+                return SimpleNamespace(st_mode=observed.st_mode, st_size=observed.st_size,
+                                       st_file_attributes=0x400)
+            return observed
+
+        with mock.patch.object(Path, 'lstat', lstat):
+            with self.assertRaisesRegex(ValueError, 'Windows reparse entry'):
+                gate.verify_download(self.root, 'win32', HEAD)
+
 
 if __name__ == '__main__':
     unittest.main()

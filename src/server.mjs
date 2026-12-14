@@ -1,18 +1,10 @@
 import {
-  expandManualMockParameters,
-  interpolateManualParameters,
-} from "./manual-send-parameters.mjs";
-import {
-  graphQLSchemaRequestBody,
-  schemaCacheFromResponse,
-} from "./graphql-schema-introspection.mjs";
-import { sampleSocketIOExample } from "./socketio-example-sample.mjs";
-import {
-  captureTextPreviewBytes,
-  manualTextPreviewBytes,
+  captureManualResponseBytes,
+  manualResponsePreview,
   decodeResponseText,
 } from "./http-response-encoding.mjs";
-import { checkedProductVersion } from "../public/product-version.js";
+import { checkedProductVersion } from "./shared/product-version.js";
+import { cornerRadius } from "./shared/workbench-geometry.js";
 import { readWorkbenchPort, saveWorkbenchPort } from "./data-root-files.mjs";
 import { listenForWorkbench } from "./workbench-listener.mjs";
 import { GrpcOwnerOperations } from "./grpc-owner-operations.mjs";
@@ -21,25 +13,8 @@ import { sqlServerPreviewEnabled } from "./sqlserver-provider.mjs";
 import { enterpriseCapabilities } from "./enterprise-database.mjs";
 import { ProtocolSessionIntents } from "./protocol-session-intents.mjs";
 import { beginLoadReport, finishLoadReport } from "./load-report-evidence.mjs";
-import { requirePostmanEnvironmentText } from "./postman-environment-import.mjs";
-import {
-  hasLiveReferences,
-  materializeLivePlan,
-} from "./live-plan-materialize.mjs";
-import { prepareStagedLoad, runStagedLoad } from "./staged-load-plan.mjs";
-import {
-  assertCodeTarget,
-  generateRequestCode,
-} from "./request-code-generation.mjs";
-import {
-  previewDefinitionExport,
-  exportDefinitionSelection,
-} from "./scoped-definition-export.mjs";
 import { postmanRawExportDefinition } from "./postman-raw-body.mjs";
-import { manualImportError } from "./manual-import.mjs";
 import { projectOwnerResponse } from "./project-owner-projection.mjs";
-import { copyDirectoryClipboard } from "./directory-clipboard.mjs";
-import { copyGraphQLApipostClipboard } from "./apipost-graphql-clipboard.mjs";
 import { nativeOAuth2GrantInput } from "./native-oauth2-grant.mjs";
 import {
   writeDebugVariables,
@@ -51,21 +26,17 @@ import {
   validateNativeInheritanceProject,
 } from "./native-inheritance.mjs";
 import { isDeepStrictEqual } from "node:util";
-import { modelNameMode as resolveModelNameMode } from "./apipost-model-name-mode.mjs";
-import { exportApipostDirectory } from "./apipost-directory-export.mjs";
-import { exportApipost } from "./apipost-export.mjs";
-import {
-  listImportedExecutionRuns,
-  getImportedExecutionRun,
-} from "./imported-execution-history.mjs";
 import {
   ActiveProjectImports,
   normalizeAutoImports,
 } from "./active-project-import.mjs";
 import { MCPDatabaseGrants } from "./mcp-database-grants.mjs";
 
-import { resolveNativeMockRoute } from "./native-mock-route.mjs";
-import { nativeMockResponse } from "./native-mock-runtime.mjs";
+import {
+  resolveNativeMockRoute,
+  resolveWorkbenchMockRoute,
+} from "./native-mock-route.mjs";
+import { allowMockAddress } from "./mock-config.mjs";
 
 import { sqliteProcessFailureDetails } from "./sqlite-process-diagnostics.mjs";
 import { GrpcSessions } from "./grpc-sessions.mjs";
@@ -76,7 +47,6 @@ import {
   createNativeWriteExecution,
   finishNativeWrite,
 } from "./native-write-execution.mjs";
-import { finalizeSocketIOSession } from "./socketio-evidence.mjs";
 import {
   appendExecutionRecord,
   recordSaveFailure,
@@ -86,28 +56,61 @@ import {
 import { createOwnerProjectPutOutcome } from "./owner-project-put-outcome.mjs";
 import { publicProjectCommitOutcome } from "./project-commit-outcome.mjs";
 import { MCPHTTPSessions } from "./mcp-http-sessions.mjs";
-import { saveProjectArchive } from "./project-archive-grants.mjs";
-import { createWireSessionRecorder } from "./wire-session-recorder.mjs";
-import { executeWireFlow } from "./wire-plan.mjs";
+import { createWireSessionRecorder } from "./wire-session-evidence.mjs";
 import { MCPGrpcSessions } from "./mcp-grpc-sessions.mjs";
 import { MCPWebSocketSessions } from "./mcp-websocket-sessions.mjs";
-import { prepareWireExecution, makeWireRecord } from "./wire-evidence.mjs";
+import {
+  prepareWireExecution,
+  makeWireRecord,
+  protocolEvidenceHash,
+} from "./wire-evidence.mjs";
 import { normalizeProtocolScripts } from "./wire-script-context.mjs";
-import { runWireTabScript } from "./wire-tab-scripts.mjs";
-import { executeSocketIOFlow } from "./socketio-plan.mjs";
-import { SocketIOSessions, normalizeSocketIODefinition } from "./socketio.mjs";
-import { recordPlanRun } from "./plan-evidence.mjs";
-import { reflectGrpc } from "./grpc-reflection.mjs";
-import { generateGrpcRequestExample } from "./grpc-request-example.mjs";
+import {
+  SocketIOSessions,
+  normalizeSocketIODefinition,
+  validateSocketIORecord,
+} from "./socketio.mjs";
+async function finalizeSocketIOSession(store, projectId, session, snapshot) {
+  session.finalRecord ??= {
+    id: session.id,
+    type: "socketio",
+    createdAt: snapshot.createdAt,
+    definition: structuredClone(snapshot.definition),
+    result: structuredClone(snapshot),
+    source: "manual",
+    status:
+      snapshot.state === "error" ||
+      snapshot.events.some((x) =>
+        ["ack-timeout", "disconnected"].includes(x.direction),
+      )
+        ? "failed"
+        : snapshot.connected
+          ? "passed"
+          : "cancelled",
+  };
+  const record = session.finalRecord;
+  validateSocketIORecord(record);
+  const existing =
+    (await store.get(projectId)).protocolRuns?.filter(
+      (item) => item.id === record.id,
+    ) || [];
+  if (existing.length) {
+    if (
+      existing.length !== 1 ||
+      protocolEvidenceHash(existing[0]) !== protocolEvidenceHash(record)
+    )
+      throw Error("Socket.IO记录ID冲突，不能覆盖已有证据");
+    validateSocketIORecord(existing[0]);
+    return record.id;
+  }
+  await store.append(projectId, "protocolRuns", record);
+  return record.id;
+}
 import {
   inspectGrpcSchema,
   normalizeGrpcDefinition,
   executeGrpc,
 } from "./grpc.mjs";
-import {
-  assertSDKCurlDefinition,
-  sdkCurlDefinition,
-} from "./script-url-export.mjs";
 import { applySharedScripts } from "./shared-scripts.mjs";
 import {
   DatabaseSessions,
@@ -117,7 +120,6 @@ import { OAuth1Manager } from "./oauth1-flow.mjs";
 import { applySharedAuth } from "./shared-auth.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";
 import { projectCookieSession } from "./cookie-jar.mjs";
-import { runLoad } from "./load-runner.mjs";
 import { readMCPActivities } from "./mcp-activity.mjs";
 import {
   resolveDynamicValue,
@@ -128,14 +130,7 @@ import {
   rejectHTTPPreWait,
   validateHTTPPreWait,
 } from "./http-pre-wait.mjs";
-import { previewFunction } from "./custom-functions.mjs";
-import { parseErrorCodeList } from "./error-codes.mjs";
-import { sampleProjectSchema, schemaMockResponse } from "./mock-fields.mjs";
 import { scopedExecution, scopeMap } from "./variable-scopes.mjs";
-import {
-  parseParameterImport,
-  previewParameterImport,
-} from "./parameter-dictionary.mjs";
 import {
   MCPConfigPublication,
   immediateMCPReduction,
@@ -143,6 +138,14 @@ import {
 import { loadMCPConfig, saveMCPConfig } from "./mcp-config-store.mjs";
 import { selectMockResponse } from "./mock.mjs";
 import { snapshotCase } from "./cases.mjs";
+import {
+  recordDocumentVersion,
+  syncProjectDocumentVersions,
+  listDocumentVersions,
+  getDocumentVersion,
+  addDocumentVersionTag,
+  removeDocumentVersionTag,
+} from "./document-versions.mjs";
 import { versionPlan } from "./plan-version.mjs";
 import {
   environmentVariables,
@@ -152,13 +155,8 @@ import {
   freezeServiceBinding,
   debugEnvironment,
   debugEnvironmentFingerprint,
-  manageEnvironment,
+  applyEnvironmentOperation,
 } from "./environments.mjs";
-import {
-  createMCP,
-  requestDefinitionHistoryChangeInput,
-  requestDefinitionHistoryChangeResult,
-} from "./mcp.mjs";
 import {
   listRequestDefinitionHistory,
   getRequestDefinitionVersion,
@@ -166,37 +164,109 @@ import {
 import { recentSavedDefinitions } from "./recent-saved-definitions.mjs";
 import { OAuthManager } from "./oauth.mjs";
 import { ProtocolSessions } from "./protocol-sessions.mjs";
-import { queryRemoteDatabase, testRemoteDatabase } from "./remote-database.mjs";
-import { mutatePostgres } from "./postgres-write.mjs";
-import { mutateMySQL } from "./mysql-write.mjs";
-import { mutateRedis } from "./redis.mjs";
-import { captureSSE, exchangeTCP, exchangeWebSocket } from "./protocols.mjs";
-import { querySQLiteBounded, mutateSQLiteBounded } from "./database.mjs";
 import http from "node:http";
-import { documentShareRoute } from "../public/document-share-model.js";
+import { documentShareRoute } from "./shared/document-share-model.js";
 import { createDocumentShareAccess } from "./document-share-access.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, createHash, randomUUID as id } from "node:crypto";
 import {
   WorkbenchNetworkSettings,
   applyWorkbenchNetwork,
 } from "./workbench-network-settings.mjs";
-import { Store, executeRequest } from "./runtime.mjs";
-import {
-  id,
-  normalizeRequest,
-  interpolate,
-  importCurl,
-  importDocument,
-  importIntoProject,
-  exportOpenAPI,
-  snapshotPlan,
-  runPlan,
-  toCurl,
-} from "./core.mjs";
-const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
+import { Store } from "./runtime.mjs";
+import { executeRequest } from "./http-transport.mjs";
+import { normalizeRequest } from "./request-definition.mjs";
+import { snapshotPlan } from "./plan-snapshot.mjs";
+import { interpolate } from "./builtin-variables.mjs";
+import { readerFonts, readerFontStyles } from "./shared/reader-fonts.js";
+
+const lazy = (load) => {
+  let cached;
+  return () => (cached ??= load());
+};
+const loadCore = lazy(() => import("./core.mjs"));
+const loadMcp = lazy(() => import("./mcp.mjs"));
+const loadLivePlanMaterialize = lazy(
+  () => import("./live-plan-materialize.mjs"),
+);
+const loadStagedLoadPlan = lazy(() => import("./staged-load-plan.mjs"));
+const loadScopedDefinitionExport = lazy(
+  () => import("./scoped-definition-export.mjs"),
+);
+const loadManualImport = lazy(() => import("./manual-import.mjs"));
+const loadImportDocumentParser = lazy(
+  () => import("./import-document-parser.mjs"),
+);
+const loadOpenAPIServer = lazy(() => import("./openapi-server.mjs"));
+const loadDirectoryClipboard = lazy(() => import("./directory-clipboard.mjs"));
+const loadGraphQLClipboard = lazy(
+  () => import("./apipost-graphql-clipboard.mjs"),
+);
+const loadApipostModels = lazy(() => import("./apipost-models.mjs"));
+const loadApipostDirectoryExport = lazy(
+  () => import("./apipost-directory-export.mjs"),
+);
+const loadApipostExport = lazy(() => import("./apipost-export.mjs"));
+const loadImportedExecutionHistory = lazy(
+  () => import("./imported-execution-history.mjs"),
+);
+const loadProjectArchiveGrants = lazy(
+  () => import("./project-archive-grants.mjs"),
+);
+const loadWirePlan = lazy(() => import("./wire-plan.mjs"));
+const loadWireTabScripts = lazy(() => import("./wire-tab-scripts.mjs"));
+const loadSocketIOPlan = lazy(() => import("./socketio-plan.mjs"));
+const loadPlanEvidence = lazy(() => import("./plan-evidence.mjs"));
+const loadGrpcReflection = lazy(() => import("./grpc-reflection.mjs"));
+const loadGrpcRequestExample = lazy(() => import("./grpc-request-example.mjs"));
+const loadScriptUrlExport = lazy(() => import("./script-url-export.mjs"));
+const loadLoadRunner = lazy(() => import("./load-runner.mjs"));
+const loadCustomFunctions = lazy(() => import("./custom-functions.mjs"));
+const loadErrorCodes = lazy(() => import("./error-codes.mjs"));
+const loadParameterDictionary = lazy(
+  () => import("./parameter-dictionary.mjs"),
+);
+const loadCaseReports = lazy(() => import("./case-reports.mjs"));
+const loadRemoteDatabase = lazy(() => import("./remote-database.mjs"));
+const loadPostgresWrite = lazy(() => import("./postgres-write.mjs"));
+const loadMySQLWrite = lazy(() => import("./mysql-write.mjs"));
+const loadRedis = lazy(() => import("./redis.mjs"));
+const loadProtocols = lazy(() => import("./protocols.mjs"));
+const loadDatabase = lazy(() => import("./database.mjs"));
+const loadWorkbenchUpdates = lazy(() => import("./workbench-updates.mjs"));
+const loadGraphQLIntrospection = lazy(
+  () => import("./graphql-schema-introspection.mjs"),
+);
+const loadPostmanEnvImport = lazy(
+  () => import("./postman-environment-import.mjs"),
+);
+const readerFontFiles = new Map(
+  readerFonts.map(([name]) => [
+    `/fonts/${name}.woff2`,
+    new URL(`../desktop/native-ui/fonts/${name}.woff2`, import.meta.url),
+  ]),
+);
+const shareReaderAssets = new Map([
+  [
+    "/document-share-reader.css",
+    [
+      "text/css",
+      new URL("./share-reader/document-share-reader.css", import.meta.url),
+      Buffer.from(
+        `${readerFontStyles}\n:root { --workbench-corner-radius: ${cornerRadius}px; }\n`,
+      ),
+    ],
+  ],
+  [
+    "/document-share-reader.js",
+    [
+      "text/javascript",
+      new URL("./share-reader/document-share-reader.js", import.meta.url),
+    ],
+  ],
+]);
 async function runtimePackageVersion() {
   try {
     const manifest = new URL("../package.json", import.meta.url);
@@ -220,7 +290,7 @@ export async function createApp({
   const manualHttpRequest = (request, signal, options) =>
     executeRequest(request, signal, {
       ...options,
-      captureTextPreviewBytes,
+      captureTextPreviewBytes: captureManualResponseBytes,
       async configureTransport(normalized, target) {
         return applyWorkbenchNetwork(
           normalized,
@@ -277,12 +347,18 @@ export async function createApp({
           frozen.environmentId,
           frozen.variables,
         );
+        const { runPlan } = await loadCore();
         single = await runPlan(frozen.plan, frozen.variables, executeRequest, {
           ...scoped,
           nativeWrite: capability,
           signal,
           databaseQuery: (operation, querySignal) =>
-            databaseSessions.query(handle.projectId, operation, querySignal),
+            databaseSessions.query(
+              handle.projectId,
+              operation,
+              querySignal,
+              frozen.environmentId,
+            ),
           cookieSession: projectCookieSession(
             store,
             project,
@@ -416,7 +492,10 @@ export async function createApp({
     }
   };
   const executePlanWire = (input, signal) =>
-    withWireSlot(() => executeWireFlow(input, signal));
+    withWireSlot(async () => {
+      const { executeWireFlow } = await loadWirePlan();
+      return executeWireFlow(input, signal);
+    });
   const withGrpcTask = async (candidate, operation) => {
     const runId = candidate || id();
     if (
@@ -495,16 +574,25 @@ export async function createApp({
       )
         return json(res, 403, { error: "Host rejected" });
       const origin = req.headers.origin;
+      // Sandboxed share pages send an opaque origin when loading public fonts.
+      const font =
+        (req.method === "GET" || req.method === "HEAD") &&
+        readerFontFiles.get(req.url);
       if (
         origin &&
-        ![base, `http://localhost:${server.address().port}`].includes(origin) &&
-        !(
-          origin === "null" &&
-          req.method === "GET" &&
-          req.url === "/visualizer.css"
-        )
+        !(font && origin === "null") &&
+        ![base, `http://localhost:${server.address().port}`].includes(origin)
       )
         return json(res, 403, { error: "Origin rejected" });
+      if (font) {
+        res.setHeader("Content-Type", "font/woff2");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        return res.end(
+          req.method === "HEAD" ? undefined : await readFile(font),
+        );
+      }
       const u = new URL(req.url, base),
         parts = u.pathname.split("/").filter(Boolean);
       const requestDatabaseEpoch = mcpDatabaseGrants.capture();
@@ -708,6 +796,7 @@ export async function createApp({
         const dispatchPolicy = mcp;
         let result;
         try {
+          const { createMCP } = await loadMcp();
           const dispatch = createMCP({
             store,
             ...mcp,
@@ -722,11 +811,13 @@ export async function createApp({
             websocketSessions: mcpWebSocketSessions,
             tcpSessions: mcpWebSocketSessions.forProtocol("tcp"),
             grpcSessions: mcpGrpcSessions,
-            socketioExecutor: (projectId, input, signal) =>
-              executeSocketIOFlow(input, signal, {
+            socketioExecutor: async (projectId, input, signal) => {
+              const { executeSocketIOFlow } = await loadSocketIOPlan();
+              return executeSocketIOFlow(input, signal, {
                 projectId,
                 sessions: socketioSessions,
-              }),
+              });
+            },
             onProgress: (progress) => {
               const activity = mcpActivities.get(activityId);
               if (activity)
@@ -837,22 +928,27 @@ export async function createApp({
       }
       const nativeMockAlias =
         parts[0] === "app" && parts[1] === "mock" && parts[2] === "project";
-      if (parts[0] === "mock" || nativeMockAlias) {
-        const offset = nativeMockAlias ? 3 : 1;
+      const workbenchMockAlias =
+        parts[0] === "app" && parts[1] === "mock" && parts[2] === "workbench";
+      if (parts[0] === "mock" || nativeMockAlias || workbenchMockAlias) {
+        const offset = nativeMockAlias || workbenchMockAlias ? 3 : 1;
         const p = await store.get(parts[offset]);
         // The old ID route keeps priority and its query arguments stay ordinary data.
         let r =
-          !nativeMockAlias && parts.length === 3
+          offset === 1 && parts.length === 3
             ? p.requests.find((r) => r.id === parts[2] && !r.deletedAt)
             : undefined;
         if (!r) {
           try {
-            r = resolveNativeMockRoute(
-              p,
-              req.method,
-              "/" + parts.slice(offset + 1).join("/"),
-              u.searchParams,
-            );
+            const mockPath = "/" + parts.slice(offset + 1).join("/");
+            r = workbenchMockAlias
+              ? resolveWorkbenchMockRoute(p, req.method, mockPath)
+              : resolveNativeMockRoute(
+                  p,
+                  req.method,
+                  "/" + parts.slice(offset + 1).join("/"),
+                  u.searchParams,
+                );
           } catch (error) {
             if (error.statusCode === 409)
               return json(res, 409, { error: error.message });
@@ -862,6 +958,10 @@ export async function createApp({
         if (!r) return json(res, 404, { error: "Mock not found" });
         if (p.settings?.mockEnabled === false)
           return json(res, 503, { error: "Mock服务已关闭" });
+        if ((r.mockConfig?.enabled ?? r.nativeMock?.enabled) === false)
+          return json(res, 404, { error: "Mock service is disabled" });
+        if (!allowMockAddress(r.mockConfig, req.socket.remoteAddress))
+          return json(res, 403, { error: "Mock 请求来源 IP 不在允许列表中" });
         const chunks = [];
         let bytes = 0;
         for await (const chunk of req) {
@@ -875,27 +975,35 @@ export async function createApp({
           incoming = JSON.parse(raw);
         } catch {}
         if (
-          r.nativeMock === undefined &&
+          (r.nativeMock === undefined ||
+            r.mockConfig?.rules !== undefined ||
+            r.mockConfig?.fallback !== undefined) &&
           u.searchParams.getAll("example").length > 1
         )
           throw Error("Mock示例索引不能重复");
+        const mockInput = {
+          method: req.method,
+          query: Object.fromEntries(u.searchParams),
+          headers: req.headers,
+          body: incoming,
+        };
         const selected =
-          r.nativeMock !== undefined
-            ? await nativeMockResponse(p, r, {
-                query: Object.fromEntries(u.searchParams),
-                headers: req.headers,
-                body: incoming,
-              })
-            : selectMockResponse(
-                r,
-                {
-                  method: req.method,
-                  query: Object.fromEntries(u.searchParams),
-                  headers: req.headers,
-                  body: incoming,
-                },
-                () => schemaMockResponse(p, r),
-              );
+          r.mockConfig || p.settings?.mockWorkspace
+            ? await (
+                await import("./mock-workspace-runtime.mjs")
+              ).workspaceMockResponse(p, r, mockInput)
+            : r.nativeMock !== undefined
+              ? await (
+                  await import("./native-mock-runtime.mjs")
+                ).nativeMockResponse(p, r, mockInput)
+              : await (async () => {
+                  const { schemaMockResponse } = await import(
+                    "./mock-fields.mjs"
+                  );
+                  return selectMockResponse(r, mockInput, () =>
+                    schemaMockResponse(p, r),
+                  );
+                })();
         if (selected.delayMs)
           await new Promise((resolve) => setTimeout(resolve, selected.delayMs));
         res.writeHead(selected.status, {
@@ -907,7 +1015,11 @@ export async function createApp({
           "Cache-Control": "no-store",
         });
         return res.end(
-          [204, 205, 304].includes(selected.status) ? "" : selected.body,
+          [204, 205, 304].includes(selected.status)
+            ? ""
+            : selected.bodyEncoding === "base64"
+              ? Buffer.from(selected.body, "base64")
+              : selected.body,
         );
       }
       if (parts[0] === "api") {
@@ -1092,6 +1204,15 @@ export async function createApp({
             return json(res, 405, { error: "响应解码仅支持 POST" });
           return json(res, 200, decodeResponseText(await body(req)));
         }
+        if (u.pathname === "/api/workbench/updates" && req.method === "GET") {
+          res.setHeader("Cache-Control", "no-store");
+          try {
+            const { latestRelease } = await loadWorkbenchUpdates();
+            return json(res, 200, await latestRelease());
+          } catch {
+            return json(res, 502, { error: "无法获取发布信息" });
+          }
+        }
         if (u.pathname === "/api/workbench/network") {
           res.setHeader("Cache-Control", "no-store");
           if (req.method === "GET")
@@ -1196,7 +1317,7 @@ export async function createApp({
           });
         }
         if (u.pathname === "/api/projects" && req.method === "GET")
-          return json(res, 200, await store.list());
+          return json(res, 200, await store.list({ includeDescription: true }));
         if (u.pathname === "/api/projects" && req.method === "POST") {
           const b = await body(req);
           if (
@@ -1303,21 +1424,26 @@ export async function createApp({
               req.method === "GET" &&
               u.searchParams.size === 1 &&
               u.searchParams.has("graphql")
-            )
+            ) {
+              const { copyGraphQLApipostClipboard } =
+                await loadGraphQLClipboard();
               return json(res, 200, {
                 text: copyGraphQLApipostClipboard(
                   p,
                   u.searchParams.get("graphql"),
                 ),
               });
+            }
             if (
               req.method === "GET" &&
               u.searchParams.size === 1 &&
               u.searchParams.has("folder")
-            )
+            ) {
+              const { copyDirectoryClipboard } = await loadDirectoryClipboard();
               return json(res, 200, {
                 text: copyDirectoryClipboard(p, u.searchParams.get("folder")),
               });
+            }
             if (req.method === "POST" && !u.searchParams.size) {
               const input = await body(req);
               if (
@@ -1424,9 +1550,157 @@ export async function createApp({
               input.document.length > 1024 * 1024
             )
               throw Error("请输入有效的 cURL 命令，最多 1 MiB");
+            const { importCurl } = await loadCore();
             return json(res, 200, importCurl(input.document));
           }
-          if (["import-preview", "import-apply"].includes(action)) {
+          if (action === "import-url") {
+            if (parts.length !== 4 || u.searchParams.size)
+              return json(res, 400, {
+                error: "URL 导入不接受额外路径或查询参数",
+              });
+            if (req.method !== "POST") {
+              res.setHeader("Allow", "POST");
+              return json(res, 405, { error: "URL 导入仅支持POST" });
+            }
+            if (manualImportClosed)
+              return json(res, 400, { error: "手动导入宿主已关闭" });
+            const { runId, controller } = claimRun();
+            manualImportControllers.add(controller);
+            const disconnected = () => {
+              if (!res.writableFinished) controller.abort();
+            };
+            req.once("aborted", disconnected);
+            res.once("close", disconnected);
+            if (req.aborted || res.destroyed) disconnected();
+            try {
+              const input = await body(req);
+              controller.signal.throwIfAborted();
+              if (
+                !input ||
+                typeof input !== "object" ||
+                Array.isArray(input) ||
+                Object.keys(input).some((k) => k !== "url") ||
+                typeof input.url !== "string" ||
+                !input.url.trim() ||
+                input.url.trim().length > 8192
+              )
+                return json(res, 400, {
+                  error: "请输入有效的 OpenAPI HTTP(S) URL",
+                  import_rejected: true,
+                });
+              let parsedUrl;
+              try {
+                parsedUrl = new URL(input.url.trim());
+              } catch {
+                return json(res, 400, {
+                  error: "请输入有效的 OpenAPI HTTP(S) URL",
+                  import_rejected: true,
+                });
+              }
+              if (
+                !["http:", "https:"].includes(parsedUrl.protocol) ||
+                parsedUrl.username ||
+                parsedUrl.password ||
+                parsedUrl.hash
+              )
+                return json(res, 400, {
+                  error: "OpenAPI URL 须为不含凭据或片段的 HTTP/HTTPS 地址",
+                  import_rejected: true,
+                });
+              const fetched = await manualHttpRequest(
+                {
+                  url: parsedUrl.href,
+                  method: "GET",
+                  timeout: 15000,
+                  headers: [
+                    {
+                      key: "Accept",
+                      value:
+                        "application/json, application/yaml, text/yaml, */*",
+                      enabled: true,
+                    },
+                  ],
+                },
+                controller.signal,
+              );
+              controller.signal.throwIfAborted();
+              if (fetched.status < 200 || fetched.status >= 300)
+                return json(res, 400, {
+                  error: `获取 OpenAPI URL 失败：HTTP ${fetched.status}`,
+                  import_rejected: true,
+                });
+              const documentText =
+                typeof fetched.body === "string" ? fetched.body : "";
+              const bytes = Buffer.byteLength(documentText, "utf8");
+              if (!bytes || bytes > 1024 * 1024)
+                return json(res, 400, {
+                  error: "URL 返回的 OpenAPI 内容为空或超过 1 MiB 上限",
+                  import_rejected: true,
+                });
+              let parsedDoc;
+              try {
+                const { parseImportDocumentText } =
+                  await loadImportDocumentParser();
+                parsedDoc = parseImportDocumentText(documentText);
+              } catch {
+                return json(res, 400, {
+                  error: "URL 返回的内容不是有效的 JSON 或 YAML 定义",
+                  import_rejected: true,
+                });
+              }
+              if (
+                !parsedDoc ||
+                typeof parsedDoc !== "object" ||
+                Array.isArray(parsedDoc) ||
+                (!parsedDoc.openapi && !parsedDoc.swagger)
+              )
+                return json(res, 400, {
+                  error: "URL 返回的内容不是有效的 Swagger / OpenAPI 定义",
+                  import_rejected: true,
+                });
+              const { openAPIServerCandidates } = await loadOpenAPIServer();
+              const serverCandidates = openAPIServerCandidates(parsedDoc);
+              const title =
+                typeof parsedDoc.info?.title === "string" &&
+                parsedDoc.info.title.trim()
+                  ? parsedDoc.info.title.trim()
+                  : parsedUrl.pathname.split("/").filter(Boolean).at(-1) ||
+                    parsedUrl.host;
+              return json(res, 200, {
+                url: parsedUrl.href,
+                name: title.slice(0, 200),
+                document: documentText,
+                serverCandidates,
+              });
+            } catch (error) {
+              if (
+                controller.signal.aborted ||
+                error?.name === "AbortError" ||
+                error?.code === "ABORT_ERR"
+              )
+                return json(res, 400, {
+                  error: "已取消获取 OpenAPI URL",
+                  import_rejected: true,
+                });
+              return json(res, 400, {
+                error: error?.message || "获取 OpenAPI URL 失败",
+                import_rejected: true,
+              });
+            } finally {
+              req.off("aborted", disconnected);
+              res.off("close", disconnected);
+              controllers.delete(runId);
+              manualImportControllers.delete(controller);
+            }
+          }
+          if (
+            [
+              "import-preview",
+              "import-apply",
+              "import-new-preview",
+              "import-new-apply",
+            ].includes(action)
+          ) {
             if (parts.length !== 4 || u.searchParams.size)
               return json(res, 400, {
                 error: "手动导入不接受额外路径或查询参数",
@@ -1448,19 +1722,23 @@ export async function createApp({
             try {
               const input = await body(req);
               controller.signal.throwIfAborted();
+              const options = {
+                sessionId: `${manualImportInstanceId}:owner`,
+                signal: controller.signal,
+              };
               const method =
                 action === "import-preview"
                   ? "previewManualImport"
                   : "applyManualImport";
-              return json(
-                res,
-                200,
-                await store[method](p.id, input, {
-                  sessionId: `${manualImportInstanceId}:owner`,
-                  signal: controller.signal,
-                }),
-              );
+              const result = action.startsWith("import-new-")
+                ? await store.importNewProject(p.id, input, {
+                    ...options,
+                    apply: action === "import-new-apply",
+                  })
+                : await store[method](p.id, input, options);
+              return json(res, 200, result);
             } catch (error) {
+              const { manualImportError } = await loadManualImport();
               throw manualImportError(error);
             } finally {
               req.off("aborted", disconnected);
@@ -1526,6 +1804,10 @@ export async function createApp({
             res.once("close", disconnected);
             if (req.aborted || res.destroyed) disconnected();
             try {
+              const {
+                requestDefinitionHistoryChangeInput,
+                requestDefinitionHistoryChangeResult,
+              } = await loadMcp();
               const input = requestDefinitionHistoryChangeInput(
                 await body(req),
               );
@@ -1562,9 +1844,13 @@ export async function createApp({
                 options[key] =
                   key === "sourceProjectId" ? value : Number(value);
               }
+              const { listImportedExecutionRuns } =
+                await loadImportedExecutionHistory();
               return json(res, 200, listImportedExecutionRuns(p, options));
             }
             if (parts.length === 6 && u.searchParams.size === 0) {
+              const { getImportedExecutionRun } =
+                await loadImportedExecutionHistory();
               const result = getImportedExecutionRun(
                 p,
                 decodeURIComponent(parts[4]),
@@ -1612,14 +1898,203 @@ export async function createApp({
               else if (b.operation === "set")
                 await jar.setCookie(b.url, b.cookie, b);
               else if (b.operation === "remove") await jar.remove(b);
+              else if (
+                b.operation === "add-domain" ||
+                b.operation === "remove-domain"
+              )
+                await jar.setDomain(b, b.operation === "remove-domain");
               else if (b.operation === "clear") await jar.clear(b);
               else throw Error("未知Cookie操作");
             } else if (req.method !== "GET") throw Error("Cookie方法无效");
             return json(res, 200, await jar.inspect());
           }
+          if (action === "case-reports") {
+            const {
+              saveCaseBatchReport,
+              listCaseBatchReports,
+              getCaseBatchReport,
+              deleteCaseBatchReport,
+            } = await loadCaseReports();
+            if (req.method === "DELETE" && parts.length === 5) {
+              const deleted = await deleteCaseBatchReport(
+                store.root,
+                p.id,
+                decodeURIComponent(parts[4]),
+              );
+              return json(res, 200, { deleted });
+            }
+            if (req.method === "GET") {
+              if (parts.length === 5) {
+                try {
+                  return json(
+                    res,
+                    200,
+                    await getCaseBatchReport(
+                      store.root,
+                      p.id,
+                      decodeURIComponent(parts[4]),
+                    ),
+                  );
+                } catch (err) {
+                  if (err?.status === 404)
+                    return json(res, 404, { error: err.message });
+                  throw err;
+                }
+              }
+              if (parts.length !== 4)
+                return json(res, 404, { error: "用例报告路径无效" });
+              const offsetRaw = u.searchParams.get("offset");
+              const limitRaw = u.searchParams.get("limit");
+              const options = {
+                from: u.searchParams.get("from") || undefined,
+                to: u.searchParams.get("to") || undefined,
+                range: u.searchParams.get("range") || undefined,
+                source: u.searchParams.getAll("source"),
+                excludeSource: u.searchParams.getAll("excludeSource"),
+                excludeSourceRequestId: u.searchParams.get(
+                  "excludeSourceRequestId",
+                ),
+                sourceRequestId:
+                  u.searchParams.get("sourceRequestId") || undefined,
+                result: u.searchParams.getAll("result"),
+                excludeResult: u.searchParams.getAll("excludeResult"),
+                status: u.searchParams.get("status") || undefined,
+                itemOutcome: u.searchParams.get("itemOutcome") || undefined,
+                query: u.searchParams.get("query") || undefined,
+                ...(offsetRaw !== null && /^\d+$/.test(offsetRaw)
+                  ? { offset: Number(offsetRaw) }
+                  : {}),
+                ...(limitRaw !== null && /^\d+$/.test(limitRaw)
+                  ? { limit: Number(limitRaw) }
+                  : {}),
+              };
+              return json(
+                res,
+                200,
+                await listCaseBatchReports(store.root, p.id, options),
+              );
+            }
+            if (req.method === "POST" && parts.length === 4) {
+              const b = await body(req);
+              const savedReport = await saveCaseBatchReport(
+                store.root,
+                p.id,
+                b,
+              );
+              return json(res, 201, savedReport);
+            }
+            res.setHeader("Allow", "GET, POST");
+            return json(res, 405, { error: "用例报告方法无效" });
+          }
+          if (action === "document-versions") {
+            const singleVersion = parts.length === 5 && parts[4] === "version";
+            if (parts.length !== 4 && !singleVersion)
+              return json(res, 404, { error: "文档版本路径无效" });
+            if (req.method === "GET") {
+              const documentId = u.searchParams.get("documentId") || "";
+              if (!documentId.trim()) throw Error("请指定 documentId 参数");
+              if (singleVersion) {
+                const versionId = u.searchParams.get("versionId") || "";
+                try {
+                  return json(
+                    res,
+                    200,
+                    await getDocumentVersion(
+                      store.root,
+                      p.id,
+                      documentId,
+                      versionId,
+                    ),
+                  );
+                } catch (err) {
+                  if (err?.status === 404)
+                    return json(res, 404, { error: err.message });
+                  throw err;
+                }
+              }
+              return json(
+                res,
+                200,
+                await listDocumentVersions(store.root, p.id, documentId, {
+                  tag: u.searchParams.getAll("tag"),
+                  excludeTag: u.searchParams.getAll("excludeTag"),
+                  source: u.searchParams.getAll("source"),
+                  excludeSource: u.searchParams.getAll("excludeSource"),
+                }),
+              );
+            }
+            if (req.method === "POST" && !singleVersion) {
+              const b = await body(req);
+              const documentId =
+                typeof b?.documentId === "string" ? b.documentId.trim() : "";
+              if (!documentId) throw Error("请指定 documentId");
+              try {
+                if (b.operation === "snapshot") {
+                  const doc = (p.documents || []).find(
+                    (entry) => entry && entry.id === documentId,
+                  );
+                  if (!doc)
+                    return json(res, 404, { error: "当前项目中未找到该文档" });
+                  const created = await recordDocumentVersion(
+                    store.root,
+                    p.id,
+                    doc.id,
+                    {
+                      title: typeof b.title === "string" ? b.title : doc.title,
+                      content:
+                        typeof b.content === "string" ? b.content : doc.content,
+                      source: b.source === "restore" ? "restore" : "manual",
+                      note: b.note,
+                      tag: b.tag,
+                      onlyIfChanged: false,
+                    },
+                  );
+                  return json(res, 201, {
+                    projectId: p.id,
+                    documentId: doc.id,
+                    ...created,
+                  });
+                }
+                if (b.operation === "add-tag") {
+                  return json(
+                    res,
+                    200,
+                    await addDocumentVersionTag(
+                      store.root,
+                      p.id,
+                      documentId,
+                      b.versionId,
+                      b.tag,
+                    ),
+                  );
+                }
+                if (b.operation === "remove-tag") {
+                  return json(
+                    res,
+                    200,
+                    await removeDocumentVersionTag(
+                      store.root,
+                      p.id,
+                      documentId,
+                      b.versionId,
+                      { tagId: b.tagId, tag: b.tag },
+                    ),
+                  );
+                }
+                throw Error("未知文档版本操作");
+              } catch (err) {
+                if (err?.status === 404)
+                  return json(res, 404, { error: err.message });
+                throw err;
+              }
+            }
+            res.setHeader("Allow", singleVersion ? "GET" : "GET, POST");
+            return json(res, 405, { error: "文档版本方法无效" });
+          }
 
           if (action === "error-codes-preview" && req.method === "POST") {
             const data = await body(req);
+            const { parseErrorCodeList } = await loadErrorCodes();
             return json(res, 200, { codes: parseErrorCodeList(data.source) });
           }
           if (
@@ -1706,11 +2181,14 @@ export async function createApp({
             )
               throw Error("文档格式无效");
             const nativeState = validateNativeInheritanceProject(p);
+            const prevRequestById = new Map(
+              (p.requests || []).map((request) => [request.id, request]),
+            );
             const archivedRequests = new Map(
               (nativeState?.recycled || []).flatMap(({ requestIds }) =>
                 requestIds.map((requestId) => [
                   requestId,
-                  p.requests.find((request) => request.id === requestId),
+                  prevRequestById.get(requestId),
                 ]),
               ),
             );
@@ -1723,13 +2201,11 @@ export async function createApp({
                 throw Error("回收目录内接口定义不可修改，请先整批恢复");
               return request;
             });
+            const prevPlanById = new Map(
+              (p.plans || []).map((plan) => [plan.id, plan]),
+            );
             b.plans = b.plans.map((plan) =>
-              versionPlan(
-                p.plans.find((old) => old.id === plan.id),
-                plan,
-                "manual",
-                b,
-              ),
+              versionPlan(prevPlanById.get(plan.id), plan, "manual", b),
             );
             b.runs = p.runs;
             b.history = p.history;
@@ -1743,6 +2219,7 @@ export async function createApp({
               importLease = await autoImports.suspend(p.id);
             let websocketArchiveDrain;
             const saveWithArchiveRevocation = async () => {
+              const { saveProjectArchive } = await loadProjectArchiveGrants();
               const saved = await saveProjectArchive(
                 b,
                 () => ownerPutOutcome.save(() => store.save(b)),
@@ -1767,6 +2244,12 @@ export async function createApp({
               saved = b.archived
                 ? await mcpPublication.run(saveWithArchiveRevocation)
                 : await saveWithArchiveRevocation();
+              await syncProjectDocumentVersions(
+                store.root,
+                saved.id,
+                saved.documents,
+                p.documents,
+              );
               await autoImports.reactivate(importLease);
             } finally {
               await websocketArchiveDrain;
@@ -1836,11 +2319,15 @@ export async function createApp({
           if (action === "import" && req.method === "POST") {
             const b = await body(req);
             try {
+              const [{ requirePostmanEnvironmentText }, { importIntoProject }] =
+                await Promise.all([loadPostmanEnvImport(), loadCore()]);
               requirePostmanEnvironmentText(b.document);
               importIntoProject(p, b.document, {
                 postmanVariableMode: b.postmanVariableMode,
                 modelNameMode: b.modelNameMode,
                 inheritanceMode: b.inheritanceMode,
+                format: b.format,
+                openAPIServers: b.openAPIServers,
               });
             } catch (error) {
               return json(res, 400, {
@@ -1862,6 +2349,8 @@ export async function createApp({
             // The request body may have arrived after an earlier configuration
             // read. Use a fresh locked Store snapshot for preview and export.
             const current = await store.get(p.id);
+            const { previewDefinitionExport, exportDefinitionSelection } =
+              await loadScopedDefinitionExport();
             return json(
               res,
               200,
@@ -1869,6 +2358,7 @@ export async function createApp({
                 ? previewDefinitionExport
                 : exportDefinitionSelection)(current, input, {
                 allowOpenAPI: true,
+                includeFileBytes: true,
               }),
             );
           }
@@ -1909,6 +2399,8 @@ export async function createApp({
               (modelNameMode !== undefined || databaseMode !== undefined)
             )
               throw Error("项目导出选项仅支持Apipost原生格式");
+            const { modelNameMode: resolveModelNameMode } =
+              await loadApipostModels();
             resolveModelNameMode(modelNameMode);
             if (databaseMode !== undefined && databaseMode !== "rebind")
               throw Error("数据库导出模式仅支持显式 rebind");
@@ -1916,17 +2408,20 @@ export async function createApp({
               res,
               200,
               format === "apipost-directory"
-                ? exportApipostDirectory(p, {
-                    modelNameMode,
-                    databaseMode,
-                  })
+                ? (await loadApipostDirectoryExport()).exportApipostDirectory(
+                    p,
+                    {
+                      modelNameMode,
+                      databaseMode,
+                    },
+                  )
                 : format === "apipost"
-                  ? exportApipost(p, {
+                  ? (await loadApipostExport()).exportApipost(p, {
                       modelNameMode,
                       databaseMode,
                     })
                   : format === "openapi"
-                    ? exportOpenAPI(p)
+                    ? (await loadCore()).exportOpenAPI(p)
                     : p,
               { completeProject: true },
             );
@@ -1942,6 +2437,9 @@ export async function createApp({
               input.request.postmanCollectionId,
             );
             const inherited = resolveNativeInheritance(p, input.request);
+            const { interpolateManualParameters } = await import(
+              "./manual-send-parameters.mjs"
+            );
             const resolved = resolveServiceRequest(
               p,
               interpolateManualParameters(
@@ -1968,6 +2466,8 @@ export async function createApp({
             const abort = () => controller.abort();
             res.once("close", abort);
             try {
+              const { graphQLSchemaRequestBody, schemaCacheFromResponse } =
+                await loadGraphQLIntrospection();
               const headers = (resolved.headers || []).filter(
                 ({ key }) => String(key).toLowerCase() !== "content-type",
               );
@@ -1988,12 +2488,16 @@ export async function createApp({
           }
           if (action === "grpc-reflection" && req.method === "POST") {
             const { runId, ...input } = await body(req);
+            const { reflectGrpc } = await loadGrpcReflection();
             return await withGrpcTask(runId, async (runId, signal) =>
               json(res, 200, { ...(await reflectGrpc(input, signal)), runId }),
             );
           }
-          if (action === "grpc-request-example" && req.method === "POST")
+          if (action === "grpc-request-example" && req.method === "POST") {
+            const { generateGrpcRequestExample } =
+              await loadGrpcRequestExample();
             return json(res, 200, generateGrpcRequestExample(await body(req)));
+          }
           if (action === "grpc-schema" && req.method === "POST")
             return json(res, 200, inspectGrpcSchema(await body(req)));
           if (action === "grpc-definitions") {
@@ -2539,6 +3043,8 @@ export async function createApp({
             const input = await body(req),
               prepared = prepareWireExecution(p, input);
             const scripts = normalizeProtocolScripts(input.protocolScripts);
+            const { captureSSE, exchangeTCP, exchangeWebSocket } =
+              await loadProtocols();
             const fn = {
               sse: captureSSE,
               tcp: exchangeTCP,
@@ -2550,7 +3056,8 @@ export async function createApp({
             const scriptLogs = [];
             try {
               try {
-                if (scripts?.before.trim())
+                if (scripts?.before.trim()) {
+                  const { runWireTabScript } = await loadWireTabScripts();
                   scriptLogs.push(
                     ...(await runWireTabScript(
                       scripts.before,
@@ -2560,6 +3067,7 @@ export async function createApp({
                       controller.signal,
                     )),
                   );
+                }
                 result = await withWireSlot(() =>
                   fn(prepared.request, controller.signal),
                 );
@@ -2572,6 +3080,7 @@ export async function createApp({
                 scripts?.after.trim()
               ) {
                 try {
+                  const { runWireTabScript } = await loadWireTabScripts();
                   scriptLogs.push(
                     ...(await runWireTabScript(
                       scripts.after,
@@ -2664,6 +3173,7 @@ export async function createApp({
             res.once("close", cancel);
             if (res.destroyed) return;
             try {
+              const { testRemoteDatabase } = await loadRemoteDatabase();
               const result = await testRemoteDatabase(
                 config,
                 controller.signal,
@@ -2682,11 +3192,19 @@ export async function createApp({
               throw Error("SQLite暂不支持SSH；已拒绝本地执行");
             if (b.allowWrite === true) {
               if (b.type === "postgres")
-                return json(res, 200, await mutatePostgres(b));
+                return json(
+                  res,
+                  200,
+                  await (await loadPostgresWrite()).mutatePostgres(b),
+                );
               if (b.type === "mysql")
-                return json(res, 200, await mutateMySQL(b));
+                return json(
+                  res,
+                  200,
+                  await (await loadMySQLWrite()).mutateMySQL(b),
+                );
               if (b.type === "redis")
-                return json(res, 200, await mutateRedis(b));
+                return json(res, 200, await (await loadRedis()).mutateRedis(b));
               if (b.type && b.type !== "sqlite")
                 throw Error(
                   "显式写入目前仅支持 SQLite / PostgreSQL / MySQL / Redis SET",
@@ -2694,11 +3212,9 @@ export async function createApp({
               return json(
                 res,
                 200,
-                await mutateSQLiteBounded(
-                  b.filename,
-                  b.sql,
-                  b.parameters || [],
-                ),
+                await (
+                  await loadDatabase()
+                ).mutateSQLiteBounded(b.filename, b.sql, b.parameters || []),
               );
             }
 
@@ -2713,8 +3229,12 @@ export async function createApp({
             try {
               const result =
                 b.type && b.type !== "sqlite"
-                  ? await queryRemoteDatabase(b, { signal: controller.signal })
-                  : await querySQLiteBounded(
+                  ? await (
+                      await loadRemoteDatabase()
+                    ).queryRemoteDatabase(b, { signal: controller.signal })
+                  : await (
+                      await loadDatabase()
+                    ).querySQLiteBounded(
                       b.filename,
                       b.sql,
                       b.parameters || [],
@@ -2726,15 +3246,81 @@ export async function createApp({
               res.removeListener("close", disconnected);
             }
           }
+          if (action === "dictionary-database" && req.method === "POST") {
+            const data = await body(req);
+            const controller = new AbortController();
+            const disconnected = () => {
+              if (!res.writableFinished) controller.abort();
+            };
+            res.once("close", disconnected);
+            try {
+              if (res.destroyed) return;
+              const { mysqlDictionaryMetadata, previewParameterImport } =
+                await loadParameterDictionary();
+              const metadata = await mysqlDictionaryMetadata(
+                databaseSessions,
+                p.id,
+                data,
+                controller.signal,
+              );
+              if (!res.destroyed)
+                json(
+                  res,
+                  200,
+                  data.table === undefined
+                    ? metadata
+                    : previewParameterImport(
+                        metadata,
+                        p.parameterDictionary || [],
+                        data.naming,
+                      ),
+                );
+              return;
+            } finally {
+              res.removeListener("close", disconnected);
+            }
+          }
           if (action === "dictionary-preview" && req.method === "POST") {
             const data = await body(req);
+            const {
+              parseParameterImport,
+              previewParameterImport,
+              parameterDefinitionsFromRequests,
+            } = await loadParameterDictionary();
             return json(
               res,
               200,
               previewParameterImport(
-                parseParameterImport(data.source, data.format),
+                data.format === "requests"
+                  ? parameterDefinitionsFromRequests(
+                      p.requests,
+                      data.requestIds,
+                    )
+                  : parseParameterImport(data.source, data.format),
                 p.parameterDictionary || [],
+                data.naming,
               ),
+            );
+          }
+          if (
+            action === "mock-preview" &&
+            parts.length === 4 &&
+            req.method === "POST"
+          ) {
+            const { request, response } = await body(req);
+            if (
+              !request ||
+              !Array.isArray(request.responses) ||
+              !Array.isArray(request.examples)
+            )
+              throw Error("Mock 预览缺少接口响应定义");
+            const { previewWorkspaceMock } = await import(
+              "./mock-workspace-runtime.mjs"
+            );
+            return json(
+              res,
+              200,
+              await previewWorkspaceMock(p, request, response),
             );
           }
           if (action === "sample" && req.method === "POST") {
@@ -2742,37 +3328,23 @@ export async function createApp({
             return json(res, 200, {
               sample:
                 b.socketioExample === true
-                  ? sampleSocketIOExample(p, b.schema ?? {})
-                  : sampleProjectSchema(p, b.schema ?? {}),
+                  ? (
+                      await import("./socketio-example-sample.mjs")
+                    ).sampleSocketIOExample(p, b.schema ?? {})
+                  : (await import("./mock-fields.mjs")).sampleProjectSchema(
+                      p,
+                      b.schema ?? {},
+                    ),
             });
           }
           if (action === "environments" && req.method === "POST") {
             const b = await body(req);
-            const allowedOperations = [
-              "list_environments",
-              "switch_environment",
-              "create_environment",
-              "update_environment",
-              "delete_environment",
-              "list_environment_servers",
-              "create_environment_server",
-              "update_environment_server",
-              "delete_environment_server",
-              "get_environment_variables",
-              "upsert_environment_variable",
-              "delete_environment_variable",
-              "get_global_variables",
-              "upsert_global_variable",
-              "delete_global_variable",
-            ];
-            if (!allowedOperations.includes(b.operation))
-              throw Error("环境操作不存在");
-            const result = manageEnvironment(p, b.operation, b.arguments || {});
-            if (
-              !b.operation.startsWith("list_") &&
-              !b.operation.startsWith("get_")
-            )
-              await store.save(p);
+            const result = await applyEnvironmentOperation(
+              store,
+              p,
+              b.operation,
+              b.arguments || {},
+            );
             return json(res, 200, { result, project: p });
           }
           if (action === "dynamic-preview" && req.method === "POST") {
@@ -2793,6 +3365,7 @@ export async function createApp({
           }
           if (action === "function-preview" && req.method === "POST") {
             const b = await body(req);
+            const { previewFunction } = await loadCustomFunctions();
             return json(res, 200, await previewFunction(b.function, b.value));
           }
           if (
@@ -2800,8 +3373,16 @@ export async function createApp({
             req.method === "POST"
           ) {
             const data = await body(req);
-            if (action === "code-generation")
-              assertCodeTarget(data.target, data.client);
+            const [
+              { assertSDKCurlDefinition, sdkCurlDefinition },
+              codeGeneration,
+            ] = await Promise.all([
+              loadScriptUrlExport(),
+              action === "code-generation"
+                ? import("./request-code-generation.mjs")
+                : null,
+            ]);
+            codeGeneration?.assertCodeTarget(data.target, data.client);
             rejectHTTPPreWait(data.request, "cURL／代码导出");
             const inheritedRequest = resolveNativeInheritance(p, data.request);
             const exportRequest =
@@ -2837,10 +3418,19 @@ export async function createApp({
               res,
               200,
               action === "curl"
-                ? { curl: toCurl(resolved, { collectionResolved: true }) }
-                : generateRequestCode(resolved, data.target, data.client, {
-                    collectionResolved: true,
-                  }),
+                ? {
+                    curl: (await loadCore()).toCurl(resolved, {
+                      collectionResolved: true,
+                    }),
+                  }
+                : codeGeneration.generateRequestCode(
+                    resolved,
+                    data.target,
+                    data.client,
+                    {
+                      collectionResolved: true,
+                    },
+                  ),
             );
           }
           if (action === "execute" && req.method === "POST") {
@@ -2874,6 +3464,11 @@ export async function createApp({
                 p,
                 context.environment.id,
               );
+              const manualParams =
+                b.recognizeMock === undefined
+                  ? null
+                  : await import("./manual-send-parameters.mjs");
+              const { runPlan } = await loadCore();
               const single = await runPlan(
                 snapshotPlan(
                   {
@@ -2889,7 +3484,12 @@ export async function createApp({
                   ...scoped,
                   preWaitAdmission: manualHTTPPreWait,
                   databaseQuery: (operation, signal) =>
-                    databaseSessions.query(p.id, operation, signal),
+                    databaseSessions.query(
+                      p.id,
+                      operation,
+                      signal,
+                      context.environment.id,
+                    ),
                   cookieSession: projectCookieSession(
                     store,
                     p,
@@ -2897,13 +3497,13 @@ export async function createApp({
                   ),
                   signal: controller.signal,
                   interpolateRequestValue:
-                    b.recognizeMock === undefined
+                    manualParams === null
                       ? undefined
-                      : interpolateManualParameters,
+                      : manualParams.interpolateManualParameters,
                   prepareRequest: (value) =>
                     resolveService(
                       b.recognizeMock
-                        ? expandManualMockParameters(value)
+                        ? manualParams.expandManualMockParameters(value)
                         : value,
                     ),
                 },
@@ -2918,7 +3518,17 @@ export async function createApp({
                   ),
                   variables: structuredClone(single.variables),
                 });
-              if (!result) throw Error("请求已取消");
+              const cancelled =
+                single.status === "cancelled" && !result?.response;
+              if (!result) {
+                if (cancelled)
+                  return json(res, 200, {
+                    runId,
+                    cancelled: true,
+                    error: "请求已取消",
+                  });
+                throw Error("请求未返回执行记录");
+              }
               const receipt = await appendExecutionRecord(
                 store,
                 p.id,
@@ -2935,9 +3545,10 @@ export async function createApp({
               );
               return json(res, 200, {
                 ...result.response,
-                textPreviewBytes: manualTextPreviewBytes(result.response),
+                ...manualResponsePreview(result.response),
                 runId,
                 ...receipt,
+                ...(cancelled ? { cancelled: true } : {}),
                 outcome: result.status,
                 failure: result.failure,
                 redirectFailure: result.redirectFailure,
@@ -3055,6 +3666,15 @@ export async function createApp({
             const b = await body(req);
             const { controller, runId } = claimRun(b.runId || undefined);
             try {
+              const [
+                { hasLiveReferences, materializeLivePlan },
+                { runPlan },
+                { recordPlanRun },
+              ] = await Promise.all([
+                loadLivePlanMaterialize(),
+                loadCore(),
+                loadPlanEvidence(),
+              ]);
               let executionProject = p;
               let definition = p.plans.find((x) => x.id === b.planId);
               if (!definition) throw Error("计划不存在");
@@ -3083,11 +3703,13 @@ export async function createApp({
                 grpcCredentials: b.grpcCredentials,
                 executeProtocol: executePlanWire,
                 protocolCredentials: b.protocolCredentials,
-                executeSocketIO: (input, signal) =>
-                  executeSocketIOFlow(input, signal, {
+                executeSocketIO: async (input, signal) => {
+                  const { executeSocketIOFlow } = await loadSocketIOPlan();
+                  return executeSocketIOFlow(input, signal, {
                     projectId: p.id,
                     sessions: socketioSessions,
-                  }),
+                  });
+                },
                 socketioCredentials: b.socketioCredentials,
                 ...scopedExecution(store, executionProject, environmentId),
                 // Manual sessions authorize all potential declarative reads.
@@ -3095,7 +3717,12 @@ export async function createApp({
                 databasePreflight: (ids, signal) =>
                   databaseSessions.assertAuthorizedMany(p.id, ids, signal),
                 databaseQuery: (operation, signal) =>
-                  databaseSessions.query(p.id, operation, signal),
+                  databaseSessions.query(
+                    p.id,
+                    operation,
+                    signal,
+                    environmentId,
+                  ),
                 cookieSession: projectCookieSession(
                   store,
                   executionProject,
@@ -3157,6 +3784,13 @@ export async function createApp({
                 if (!begun.record) return json(res, 503, begun.receipt);
                 pendingReport = begun.record;
               }
+              const [
+                { hasLiveReferences, materializeLivePlan },
+                { prepareStagedLoad, runStagedLoad },
+              ] = await Promise.all([
+                loadLivePlanMaterialize(),
+                loadStagedLoadPlan(),
+              ]);
               let executionProject = p;
               let definition = p.plans.find((item) => item.id === b.planId);
               if (!definition) throw Error("计划不存在");
@@ -3248,6 +3882,8 @@ export async function createApp({
           }
           if (action === "load" && req.method === "POST") {
             const b = await body(req);
+            if (b.logs !== undefined && typeof b.logs !== "boolean")
+              throw Error("压测日志设置必须是布尔值");
             if (
               b.persistReport !== undefined &&
               typeof b.persistReport !== "boolean"
@@ -3287,6 +3923,7 @@ export async function createApp({
                 if (!begun.record) return json(res, 503, begun.receipt);
                 pendingReport = begun.record;
               }
+              const { runLoad } = await loadLoadRunner();
               const result = await runLoad(p, b.request, {
                 cookieState: await projectCookieSession(
                   store,
@@ -3296,6 +3933,7 @@ export async function createApp({
                 mode: b.mode,
                 durationSeconds: b.durationSeconds,
                 dataCSV: b.dataCSV,
+                logs: b.logs,
                 count: b.count,
                 concurrency: b.concurrency,
                 environmentId: context.environment.id,
@@ -3326,27 +3964,21 @@ export async function createApp({
             }
           }
         }
+        if (u.pathname === "/api/bootstrap-project" && req.method === "POST") {
+          const project = await store.create("默认项目", undefined, {
+            initialOrigin: base,
+          });
+          return json(res, 200, { id: project.id });
+        }
         return json(res, 404, { error: "API not found" });
       }
-      const pathname = u.pathname === "/" ? "/index.html" : u.pathname;
-      const file = path.resolve(publicDir, "." + pathname);
-      if (!file.startsWith(publicDir))
-        return json(res, 403, { error: "Path rejected" });
-      const data = await readFile(file);
-      res.setHeader(
-        "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'",
-      );
-      res.setHeader(
-        "Content-Type",
-        {
-          ".html": "text/html; charset=utf-8",
-          ".css": "text/css",
-          ".js": "text/javascript",
-          ".svg": "image/svg+xml",
-        }[path.extname(file)] || "application/octet-stream",
-      );
-      res.end(data);
+      const asset = shareReaderAssets.get(u.pathname);
+      if (!asset || !["GET", "HEAD"].includes(req.method))
+        return json(res, 404, { error: "Not found" });
+      const [contentType, location, prefix] = asset;
+      const data = await readFile(location);
+      res.setHeader("Content-Type", contentType);
+      res.end(prefix ? Buffer.concat([prefix, data]) : data);
     } catch (e) {
       json(res, e.code === "ENOENT" ? 404 : 400, {
         error: e.message,

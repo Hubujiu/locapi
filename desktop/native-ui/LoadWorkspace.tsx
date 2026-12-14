@@ -1,39 +1,52 @@
-import { cleanup, Picker, signal, View, windowSize, type JSX } from "nsh";
-import { AlertDialog } from "nsh/base";
-import { parseLoadCSV } from "../../public/load-data.js";
-import { loadTiming } from "../../public/load-timing.js";
+import { CodeField, CodePreview } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import {
+  cleanup,
+  Picker,
+  Scroll,
+  signal,
+  View,
+  type JSX,
+} from "nsh";
+import { confirmDialog } from "./ConfirmDialog";
+import { EmptyState, RadioOption, RadioOptionGroup } from "./primitives";
+import { parseLoadCSV } from "../../src/shared/load-data.js";
+import { requestParameterItems } from "../../src/shared/http-request-tab-model.js";
+import {
+  usesDesignPathDraft,
+} from "../../src/shared/design-path-model.js";
+import { loadTiming } from "../../src/shared/load-timing.js";
 import {
   Button,
-  Choice,
   Field,
   Glyph,
   Label,
   caption,
   colors,
-  points,
+  Toggle,
+  TooltipBubble,
   row,
 } from "./controls";
+import { createHTTPEditorDraft } from "./http-editor-draft";
 import type { RecordData, Workspace } from "./workspace";
 
-function SetupRow(p: { label: string; children: JSX.Element }) {
-  const stacked = () => windowSize().width <= 700;
+function SetupRow(p: {
+  label: string;
+  labelWidth?: number;
+  children: JSX.Element;
+}) {
+  const stacked = () => p.labelWidth == null;
   return (
     <View
       style={{
         flexDirection: stacked() ? "column" : "row",
         alignItems: stacked() ? "stretch" : "center",
         minHeight: 48,
-        gap: stacked() ? 6 : 0,
+        gap: stacked() ? 6 : 12,
         marginBottom: stacked() ? 10 : 0,
       }}
     >
-      <Label
-        style={{
-          width: stacked()
-            ? undefined
-            : Math.min(328, Math.round(windowSize().width * 0.32)),
-        }}
-      >
+      <Label wrap style={{ width: p.labelWidth, flexShrink: 0 }}>
         {p.label}
       </Label>
       <View
@@ -47,88 +60,245 @@ function SetupRow(p: { label: string; children: JSX.Element }) {
 const defaults = {
   mode: "count",
   duration: "10",
-  count: "10",
+  count: "1",
   concurrency: "1",
   csv: "",
   file: "",
+  dataEnabled: false,
+  logs: false,
 };
 const reasons: Record<string, string> = {
-  count: "请求数完成",
+  count: "压测轮次完成",
   "count-limit": "达到请求上限",
   duration: "达到持续时长",
-  cancelled: "手动取消",
+  cancelled: "手动停止",
+  "wire-budget": "达到网络请求上限",
 };
-function LoadReport(p: { data: RecordData }) {
-  const width = signal(850);
-  const stats = () => {
-    const v = p.data;
-    return [
-      ["已记录", v.count],
-      ["停止原因", reasons[v.stopReason] || "未知"],
-      ["通过", v.passed],
-      ["未通过（含中断）", v.count - v.passed],
-      ["总耗时", v.elapsed + " ms"],
-      ["主请求调用", v.mainRequests ?? v.count],
-      ["脚本子请求", v.scriptRequests ?? 0],
-      ["P50", v.timingSamples === 0 ? "—" : v.p50 + " ms"],
-      ["P95", v.timingSamples === 0 ? "—" : v.p95 + " ms"],
-    ];
-  };
+const modes = [
+  { key: "count", label: "按轮次" },
+  { key: "duration", label: "按压测时长" },
+];
+type Metric = [string, string];
+const number = (value: number) => value.toFixed(2);
+const segments = [10, 25, 50, 75, 90, 95, 99, 99.99];
+
+function Metrics(p: { title: string; values: Metric[] }) {
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 7 }}>
+      <Label bold>{caption(p.title)}</Label>
       <View
-        onLayout={(e) => width.set(e.bounds.size.width)}
         style={{
-          display: "grid",
-          gap: 12,
-          gridTemplateColumns:
-            windowSize().width <= 650 || width() < 545
-              ? "1fr 1fr"
-              : "1fr 1fr 1fr 1fr",
+          ...row,
+          flexWrap: "wrap",
+          borderWidth: 1,
+          borderColor: colors().line,
+          borderRadius: cornerRadius + 4,
+          backgroundImage: colors().headerFill,
         }}
       >
-        <Each of={stats()} key={(v) => v[0]}>
-          {(v) => (
+        <Each of={p.values} key={(entry) => entry[0]}>
+          {(entry) => (
             <View
-              style={{
-                minWidth: 0,
-                padding: 18,
-                gap: 9,
-                backgroundColor: colors().panel,
-                borderRadius: 6,
-              }}
+              testID={"load-metric-" + entry()[0]}
+              style={{ flexGrow: 1, minWidth: 100, padding: 11, gap: 4 }}
             >
-              <Label wrap>{v()[0]}</Label>
-              <Label bold wrap size={26}>
-                {String(v()[1])}
+              <Label size={12} wrap color={colors().muted}>
+                {caption(entry()[0])}
+              </Label>
+              <Label size={16} tabular bold color={colors().link}>
+                {entry()[1]}
               </Label>
             </View>
           )}
         </Each>
       </View>
-      <Label
-        id="load-records"
-        wrap
-        size={12}
-        style={{
-          fontFamily: "monospace",
-          lineHeight: points(19),
-          padding: 14,
-          userSelect: "text",
-        }}
-      >
-        {JSON.stringify(p.data.results, null, 2)}
-      </Label>
     </View>
   );
 }
-export function LoadWorkspace(p: { w: Workspace }) {
+
+function LoadReport(p: { w: Workspace; data: RecordData; logs: boolean }) {
+  const seconds = () => p.data.elapsed / 1000;
+  const rate = (value: number) => number(seconds() > 0 ? value / seconds() : 0);
+  const results = () => p.data.results as RecordData[];
+  const timings = () =>
+    results()
+      .filter((entry) => !entry.interrupted)
+      .map((entry) => entry.duration)
+      .filter((value): value is number => Number.isFinite(value))
+      .sort((a, b) => a - b);
+  const megabytes = () => (p.data.receivedBytes || 0) / 1000000;
+  const duration = (value: number | undefined) =>
+    value === undefined ? "—" : number(value);
+  const percentile = (p: number) => {
+    const values = timings();
+    return duration(
+      values[Math.max(0, Math.ceil((values.length * p) / 100) - 1)],
+    );
+  };
+  const summary = (): Metric[] => {
+    const { count, passed } = p.data;
+    const interrupted = results().filter((entry) => entry.interrupted).length;
+    const completed = count - interrupted;
+    const failed = completed - passed;
+    return [
+      ["总请求数", String(count)],
+      ["执行时间（s）", number(seconds())],
+      ["成功请求数", String(passed)],
+      ["失败请求数", String(failed)],
+      ...(interrupted ? [["中断请求数", String(interrupted)] as Metric] : []),
+      ["错误率", completed ? number((failed * 100) / completed) + "%" : "—"],
+      ["总接收数据（MB）", number(megabytes())],
+    ];
+  };
+  const showLogs = signal(false);
+  const exporting = signal(false);
+  const exportStatus = signal<{ text: string; error?: boolean } | null>(null);
+  async function exportLogs() {
+    if (exporting() || !p.w.desktop?.saveFile) return;
+    exporting.set(true);
+    exportStatus.set(null);
+    try {
+      const saved = await p.w.desktop.saveFile(
+        "load-log.json",
+        new Blob([JSON.stringify(results(), null, 2)], {
+          type: "application/json",
+        }),
+      );
+      exportStatus.set({ text: saved ? "已导出压测日志" : "已取消导出" });
+    } catch (error) {
+      exportStatus.set({ text: (error as Error).message, error: true });
+    } finally {
+      exporting.set(false);
+    }
+  }
+  return (
+    <View testID="load-report" style={{ gap: 14, paddingBottom: 16 }}>
+      <Label bold size={14} color={colors().blue}>
+        {caption("压测结果")}
+      </Label>
+      <View style={{ ...row, gap: 10, flexWrap: "wrap" }}>
+        <Each
+          of={[
+            ["每秒请求数", rate(p.data.count) + " r/s"],
+            ["下载速度", rate(megabytes()) + " MB/s"],
+          ]}
+          key={(item) => item[0]}
+        >
+          {(item) => (
+            <View
+              style={{
+                minWidth: 144,
+                gap: 5,
+                padding: 12,
+                borderRadius: cornerRadius,
+                backgroundColor: colors().subtle,
+              }}
+            >
+              <Label color={colors().secondary}>{caption(item()[0])}</Label>
+              <Label color={colors().blue} size={19} bold tabular>
+                {item()[1]}
+              </Label>
+            </View>
+          )}
+        </Each>
+        <Label color={colors().muted}>
+          {caption(reasons[p.data.stopReason] || "未知")}
+        </Label>
+      </View>
+      <Metrics title="总结果" values={summary()} />
+      <Metrics
+        title="主要指标"
+        values={[
+          ["每秒请求数", rate(p.data.count)],
+          ["每秒成功请求数", rate(p.data.passed)],
+          ["每秒接收数据（MB）", rate(megabytes())],
+          ["最大响应时间（ms）", duration(timings().at(-1))],
+          ["最小响应时间（ms）", duration(timings()[0])],
+          [
+            "平均响应时间（ms）",
+            duration(
+              timings().length
+                ? timings().reduce((sum, value) => sum + value, 0) /
+                    timings().length
+                : undefined,
+            ),
+          ],
+        ]}
+      />
+      <Metrics
+        title="分段指标（ms）"
+        values={segments.map((value) => [
+          value.toFixed(2) + "%",
+          percentile(value),
+        ])}
+      />
+      <If when={p.logs}>
+        {() => (
+          <View style={{ gap: 8 }}>
+            <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+              <Button
+                id="load-log-toggle"
+                label={caption(showLogs() ? "收起压测日志" : "查看压测日志")}
+                expanded={showLogs()}
+                outline
+                onPress={() => showLogs.set(!showLogs())}
+              />
+              <Button
+                id="load-log-export"
+                label={caption(exporting() ? "等待选择保存位置…" : "导出日志")}
+                outline
+                disabled={!p.w.desktop?.saveFile || exporting()}
+                onPress={() => void exportLogs()}
+              />
+            </View>
+            <If when={exportStatus()}>
+              {() => (
+                <Label
+                  id="load-log-export-status"
+                  wrap
+                  color={exportStatus()!.error ? colors().red : colors().muted}
+                >
+                  {caption(exportStatus()!.text)}
+                </Label>
+              )}
+            </If>
+            <If when={showLogs()}>
+              {() => (
+                <CodePreview
+                  id="load-records"
+                  label="运行结果"
+                  language="json"
+                  value={JSON.stringify(p.data.results, null, 2)}
+                />
+              )}
+            </If>
+          </View>
+        )}
+      </If>
+    </View>
+  );
+}
+
+type Tab = { key: string; label: string; count?: number };
+export function LoadWorkspace(p: {
+  w: Workspace;
+  endpoint: (
+    draft: Workspace,
+    disabled: () => boolean,
+    stacked: () => boolean,
+  ) => JSX.Element;
+  parameters: (draft: Workspace, items: () => Tab[]) => JSX.Element;
+}) {
   const w = p.w,
     owner = w.project()!.id,
     id = w.selected(),
     key = JSON.stringify([owner, id]);
-  const form = signal(w.loadOptions.get(key) || { ...defaults }),
-    help = signal(false),
+  const form = signal({ ...defaults, ...w.loadOptions.get(key) }),
+    request = signal<RecordData | undefined>(
+      w.loadDrafts.get(key) || w.current(),
+    ),
+    parameter = signal("setup"),
+    editCSV = signal(false),
     problem = signal(""),
     confirming = signal(false),
     picking = signal(false);
@@ -141,6 +311,34 @@ export function LoadWorkspace(p: { w: Workspace }) {
       w.mode() === "一键压测" &&
       w.project()?.id === owner &&
       w.selected() === id;
+  function replace(next: RecordData) {
+    request.set(next);
+    w.loadDrafts.set(key, next);
+    problem.set("");
+  }
+  const { draft, issue, reset } = createHTTPEditorDraft(w, request, {
+    available: () => owns() && !disabled(),
+    parameter,
+    replace,
+  });
+  const items = () => [
+    { key: "setup", label: "压测设置" },
+    ...requestParameterItems(
+      { bodyType: "none", ...request() },
+      usesDesignPathDraft(w.project(), request()),
+      caption,
+    ).filter((item) =>
+      [
+        "headers",
+        "query",
+        "graphql",
+        "path",
+        "body",
+        "auth",
+        "cookies",
+      ].includes(item.key),
+    ),
+  ];
   let live = true;
   cleanup(() => {
     live = false;
@@ -170,7 +368,7 @@ export function LoadWorkspace(p: { w: Workspace }) {
       );
       parseLoadCSV(text);
       if (owns() && !disabled() && form().csv === before)
-        update({ csv: text, file: chosen.name });
+        update({ csv: text, file: chosen.name, dataEnabled: true });
     } catch (e) {
       if (owns()) problem.set((e as Error).message);
     } finally {
@@ -181,29 +379,40 @@ export function LoadWorkspace(p: { w: Workspace }) {
     if (disabled() || picking() || !owns()) return;
     confirming.set(true);
     problem.set("");
-    const scope = w.current()!,
+    const scope = request()!,
       env = w.environment(),
       options = form(),
       path = w.projectPath();
     try {
       w.checkDraft(id);
+      const draftError = issue();
+      if (draftError) throw Error(draftError);
       const timing = loadTiming({
         mode: options.mode,
         durationSeconds: Number(options.duration),
       });
-      parseLoadCSV(options.csv);
-      const count = Number(options.count),
-        concurrency = Number(options.concurrency);
+      if (!scope.url?.trim()) throw Error("请先输入压测 URL");
+      const dataCSV = options.dataEnabled ? options.csv : "";
+      if (options.dataEnabled && !dataCSV.trim())
+        throw Error("请先选择或填写测试数据");
+      parseLoadCSV(dataCSV);
+      const rounds = Number(options.count),
+        concurrency = Number(options.concurrency),
+        count = timing.mode === "duration" ? 100 : rounds * concurrency;
       if (
         !Number.isInteger(count) ||
+        (timing.mode === "count" && !Number.isInteger(rounds)) ||
         count < 1 ||
         count > 100 ||
         !Number.isInteger(concurrency) ||
         concurrency < 1 ||
         concurrency > 10
       )
-        throw Error("压测次数须为1至100整数，并发须为1至10整数");
-      const { action } = await AlertDialog.show({
+        throw Error(
+          "并发数须为 1 至 10 的整数，轮次 × 并发数最多为 100 次请求",
+        );
+      const { action } = await confirmDialog.show({
+        tone: "warning",
         title: "开始压测",
         description:
           "确认你有权对当前接口执行此次压测，以及其中脚本和子请求可能产生的副作用？\n" +
@@ -227,14 +436,20 @@ export function LoadWorkspace(p: { w: Workspace }) {
         action !== "run" ||
         !owns() ||
         busy() ||
-        w.current() !== scope ||
+        request() !== scope ||
         w.environment() !== env ||
         form() !== options
       )
         return;
       w.checkDraft(id);
       const runId = crypto.randomUUID(),
-        attempt = { id: runId, owner: key, running: true, stopping: false };
+        attempt = {
+          id: runId,
+          owner: key,
+          running: true,
+          stopping: false,
+          logs: options.logs,
+        };
       w.loadRun.set(attempt);
       w.running.set(runId);
       try {
@@ -245,7 +460,8 @@ export function LoadWorkspace(p: { w: Workspace }) {
           runId,
           count,
           concurrency,
-          dataCSV: options.csv,
+          dataCSV,
+          logs: options.logs,
         });
         if (
           !Array.isArray(result?.results) ||
@@ -286,178 +502,73 @@ export function LoadWorkspace(p: { w: Workspace }) {
       if (owns()) problem.set((e as Error).message);
     }
   }
-  const numeric = { width: 120, height: 34 };
+  const paneWidth = signal(0);
+  const compact = () => paneWidth() < 510;
+  const setupLabelWidth = () =>
+    paneWidth() < 335
+      ? undefined
+      : Math.min(300, Math.round((paneWidth() - 32) / 3));
+  const numeric = { width: 104, height: 33 };
   return (
-    <View style={{ flexGrow: 1, minWidth: 0 }}>
-      <View style={{ minHeight: windowSize().width >= 1240 ? 404 : undefined }}>
-        <View style={{ borderBottomWidth: 1, borderColor: colors().line }}>
-          <View
-            style={{
-              alignSelf: "flex-start",
-              height: windowSize().width >= 1240 ? 43 : 38,
-              justifyContent: "center",
-              borderBottomColor: colors().blue,
-              borderBottomWidth: 2,
-              paddingHorizontal: 8,
-            }}
-          >
-            <Label color={colors().blue} size={14}>
-              {caption("压测设置")}
-            </Label>
+    <View
+      style={{
+        flex: 1,
+        minHeight: 0,
+        minWidth: 0,
+        backgroundColor: colors().bg,
+      }}
+      onLayout={(e) => paneWidth.set(e.bounds.size.width)}
+    >
+      <View style={{ paddingHorizontal: 16, gap: 6 }}>
+        <View
+          style={{
+            ...row,
+            gap: 6,
+            flexDirection: compact() ? "column" : "row",
+            alignItems: compact() ? "stretch" : "center",
+          }}
+        >
+          {p.endpoint(draft, disabled, compact)}
+          <View style={{ ...row, gap: 6, justifyContent: "flex-end" }}>
+            <Button
+              id={receipt()?.running ? "load-stop" : "load-start"}
+              label={caption(
+                receipt()?.running
+                  ? receipt()?.stopping
+                    ? "正在停止…"
+                    : "停止"
+                  : "压测",
+              )}
+              primary
+              disabled={
+                receipt()?.running
+                  ? receipt()?.stopping
+                  : disabled() || picking()
+              }
+              style={{ height: 40, minWidth: 65 }}
+              onPress={() => (receipt()?.running ? void stop() : void start())}
+            />
+            <Button
+              id="load-refresh"
+              label={caption("更新数据")}
+              outline
+              disabled={disabled()}
+              style={{ height: 40 }}
+              description={caption(
+                "从当前接口重新载入请求参数，替换压测中的临时修改",
+              )}
+              onPress={() => {
+                if (!owns() || !w.current()) return;
+                reset();
+                replace(w.current()!);
+                w.say("已更新压测请求数据");
+              }}
+            />
           </View>
         </View>
-        <View style={{ paddingTop: 8 }}>
-          <SetupRow label={caption("导入 CSV（可选）")}>
-            <View
-              style={{
-                ...row,
-                gap: 8,
-                borderWidth: 1,
-                borderRadius: 5,
-                borderColor: colors().edge,
-                height: 32,
-                maxWidth: 340,
-                paddingHorizontal: 5,
-              }}
-            >
-              <Button
-                id="load-file"
-                label="选择文件"
-                outline
-                style={{ height: 24 }}
-                disabled={disabled() || picking()}
-                onPress={pick}
-              />
-              <Label color={colors().muted} style={{ flex: 1 }}>
-                {form().file || "未选择文件"}
-              </Label>
-            </View>
-          </SetupRow>
-          <SetupRow label={caption("并发数")}>
-            <Field
-              id="load-concurrency"
-              label="压测并发数"
-              value={form().concurrency}
-              change={(v) => update({ concurrency: v })}
-              disabled={disabled()}
-              style={numeric}
-            />
-          </SetupRow>
-          <SetupRow label={caption("模式")}>
-            <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-              <Choice
-                id="load-mode"
-                label="压测模式"
-                value={form().mode}
-                options={[
-                  { value: "count", label: "按请求数" },
-                  { value: "duration", label: "按持续时长" },
-                ]}
-                change={(v) => update({ mode: v })}
-                disabled={disabled()}
-                style={{
-                  width: 108,
-                  height: 38,
-                  borderWidth: 1,
-                  borderColor: colors().edge,
-                  borderRadius: 5,
-                }}
-              />
-              <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
-                <Label>请求数 / 上限</Label>
-                <Field
-                  id="load-count"
-                  label="请求数 / 上限"
-                  value={form().count}
-                  change={(v) => update({ count: v })}
-                  disabled={disabled()}
-                  style={numeric}
-                />
-              </View>
-              <View style={{ ...row, gap: 5, flexWrap: "wrap" }}>
-                <Label>时长（秒，仅时长模式）</Label>
-                <Field
-                  id="load-duration"
-                  label="时长（秒）"
-                  value={form().duration}
-                  change={(v) => update({ duration: v })}
-                  disabled={disabled()}
-                  style={numeric}
-                />
-              </View>
-            </View>
-          </SetupRow>
-        </View>
-        <View style={{ gap: 8, marginVertical: 9 }}>
-          <Label>参数化数据（UTF-8 CSV，可选）</Label>
-          <Label color={colors().muted} wrap>
-            首行为变量名，后续行依次循环供 {"{{变量名}}"}{" "}
-            使用，仅覆盖本次运行。最多 64 KiB、100 行、50
-            列；数据只保留在当前页面会话，不保存到项目。
-          </Label>
-          <Field
-            id="load-csv"
-            label="参数化 CSV 数据"
-            multiline
-            placeholder={"id,name\n1,示例"}
-            value={form().csv}
-            change={(csv) => update({ csv, file: "" })}
-            disabled={disabled()}
-            style={{
-              height: 101,
-              maxWidth: 640,
-              fontFamily: "monospace",
-              padding: 8,
-            }}
-          />
-        </View>
-        <View style={{ ...row, gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-          <Button
-            id="load-start"
-            label="开始压测"
-            primary
-            style={{ height: 35, paddingHorizontal: 12 }}
-            disabled={disabled() || picking()}
-            onPress={start}
-          />
-          <If when={receipt()?.running}>
-            {() => (
-              <Button
-                id="load-stop"
-                label={receipt()?.stopping ? "正在停止…" : "停止"}
-                outline
-                disabled={receipt()?.stopping}
-                onPress={stop}
-              />
-            )}
-          </If>
-          <Button
-            id="load-help"
-            icon={help() ? "chevron-down" : "chevron-right"}
-            label="压测范围与安全说明"
-            expanded={help()}
-            color={colors().muted}
-            onPress={() => help.set(!help())}
-          />
-        </View>
-        <If when={help()}>
+        <If when={problem()}>
           {() => (
-            <View style={{ gap: 8, marginBottom: 12 }}>
-              <Label wrap color={colors().muted}>
-                仅对你有权测试的接口使用。最多 100 次主请求执行、并发
-                10，支持取消。包含脚本、动态值和断言；每次执行的变量独立，不回写项目。脚本子请求另计。P50/P95
-                是主请求耗时，逐次 elapsed 另含脚本等待。
-              </Label>
-              <Label wrap color={colors().muted}>
-                按时长模式限定 1 至 60
-                秒，仍受请求上限约束。先到时长或请求上限即停止。到时会中断尚未完成的请求和脚本，并保留记录。
-              </Label>
-            </View>
-          )}
-        </If>
-        <If when={!!problem()}>
-          {() => (
-            <Label wrap color={colors().red} style={{ marginBottom: 10 }}>
+            <Label wrap color={colors().red}>
               {problem()}
             </Label>
           )}
@@ -465,40 +576,215 @@ export function LoadWorkspace(p: { w: Workspace }) {
       </View>
       <View
         style={{
-          flexGrow: 1,
-          minHeight: 190,
+          flex:
+            compact() && parameter() === "setup" && !receipt()?.result ? 1.35 : 1,
+          minHeight: 120,
+          paddingHorizontal: 16,
+        }}
+      >
+        {p.parameters(draft, items)}
+        <If when={parameter() === "setup"}>
+          {() => (
+            <Scroll style={{ flex: 1, minHeight: 0 }}>
+              <View style={{ paddingVertical: 8 }}>
+                <SetupRow
+                  label={caption("公共压测数据")}
+                  labelWidth={setupLabelWidth()}
+                >
+                  <View style={{ gap: 3, paddingVertical: 4, minWidth: 0 }}>
+                    <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
+                      <Toggle
+                        id="load-data-enabled"
+                        label="公共压测数据"
+                        compact
+                        checked={form().dataEnabled}
+                        disabled={disabled()}
+                        change={(dataEnabled) => update({ dataEnabled })}
+                      />
+                      <Button
+                        id="load-file"
+                        label={caption("测试数据")}
+                        disabled={disabled() || picking()}
+                        onPress={pick}
+                        description={caption(
+                          "选择 UTF-8 CSV，首行为变量名，后续数据行循环使用",
+                        )}
+                      />
+                      <Button
+                        id="load-csv-edit"
+                        label={caption("编辑 CSV")}
+                        disabled={disabled()}
+                        expanded={editCSV()}
+                        onPress={() => editCSV.set(!editCSV())}
+                      />
+                    </View>
+                    <If when={form().file}>
+                      {() => (
+                        <Label wrap size={12} color={colors().muted}>
+                          {form().file}
+                        </Label>
+                      )}
+                    </If>
+                  </View>
+                </SetupRow>
+                <If when={editCSV()}>
+                  {() => (
+                    <SetupRow
+                      label={caption("参数化 CSV 数据")}
+                      labelWidth={setupLabelWidth()}
+                    >
+                      <CodeField
+                        id="load-csv"
+                        label="参数化 CSV 数据"
+                        value={form().csv}
+                        change={(csv) =>
+                          update({ csv, file: "", dataEnabled: !!csv.trim() })
+                        }
+                        language="text"
+                        disabled={disabled()}
+                        placeholder={"id,name\n1,示例"}
+                        style={{
+                          height: 92,
+                          marginBottom: 8,
+                          maxWidth: 440,
+                        }}
+                      />
+                    </SetupRow>
+                  )}
+                </If>
+                <SetupRow
+                  label={caption("并发数")}
+                  labelWidth={setupLabelWidth()}
+                >
+                  <Field
+                    id="load-concurrency"
+                    label="压测并发数"
+                    value={form().concurrency}
+                    change={(concurrency) => update({ concurrency })}
+                    disabled={disabled()}
+                    style={numeric}
+                  />
+                </SetupRow>
+                <SetupRow label={caption("模式")} labelWidth={setupLabelWidth()}>
+                  <View style={{ ...row, gap: 7, flexWrap: "wrap" }}>
+                    <RadioOptionGroup
+                      label="压测模式"
+                      axis="horizontal"
+                      style={{ gap: 10 }}
+                    >
+                      <Each of={modes} key={(item) => item.key}>
+                        {(item) => (
+                          <RadioOption
+                            id={"load-mode-" + item().key}
+                            label={item().label}
+                            checked={form().mode === item().key}
+                            disabled={disabled()}
+                            onSelect={() => update({ mode: item().key })}
+                          />
+                        )}
+                      </Each>
+                    </RadioOptionGroup>
+                    <If
+                      when={form().mode === "duration"}
+                      else={
+                        <View style={{ ...row, gap: 5 }}>
+                          <Label color={colors().secondary}>
+                            {caption("压测轮次")}
+                          </Label>
+                          <Field
+                            id="load-count"
+                            label="压测轮次"
+                            value={form().count}
+                            change={(count) => update({ count })}
+                            disabled={disabled()}
+                            style={numeric}
+                          />
+                        </View>
+                      }
+                    >
+                      {() => (
+                        <View style={{ ...row, gap: 5 }}>
+                          <Label color={colors().secondary}>
+                            {caption("持续时长")}
+                          </Label>
+                          <Field
+                            id="load-duration"
+                            label="持续时长（秒）"
+                            value={form().duration}
+                            change={(duration) => update({ duration })}
+                            disabled={disabled()}
+                            style={numeric}
+                          />
+                          <Label color={colors().muted}>s</Label>
+                        </View>
+                      )}
+                    </If>
+                  </View>
+                </SetupRow>
+                <SetupRow
+                  label={caption("调试日志")}
+                  labelWidth={setupLabelWidth()}
+                >
+                  <Toggle
+                    id="load-logging"
+                    label="开启日志"
+                    compact
+                    checked={form().logs}
+                    disabled={disabled()}
+                    tooltip={
+                      <TooltipBubble text={caption("开启日志（仅用于调试）")} />
+                    }
+                    change={(logs) => update({ logs })}
+                  />
+                </SetupRow>
+              </View>
+            </Scroll>
+          )}
+        </If>
+      </View>
+      <View
+        style={{
+          flex: 1,
+          minHeight: 135,
           borderTopWidth: 1,
           borderColor: colors().line,
-          paddingVertical: 12,
         }}
       >
         <If
           when={receipt()?.result}
           else={
-            <View
-              style={{
-                flexGrow: 1,
-                gap: 20,
-                justifyContent: "center",
-                alignItems: "center",
-                padding: 12,
-              }}
-            >
-              <View style={{ opacity: 0.45 }}>
-                <Glyph name="body-empty" size={68} color={colors().blue} />
-              </View>
-              <Label
-                id="load-status"
-                wrap
-                color={receipt()?.error ? colors().red : colors().muted}
-              >
-                {receipt()?.error ||
-                  (receipt()?.running ? "压测运行中…" : "暂无压测结果")}
-              </Label>
-            </View>
+            <EmptyState
+              icon="load-empty"
+              iconSize={34}
+              iconColor={receipt()?.error ? colors().red : colors().blue}
+              titleId="load-status"
+              title={
+                receipt()?.error ||
+                (receipt()?.running
+                  ? receipt()?.stopping
+                    ? "正在停止压测…"
+                    : "压测运行中…"
+                  : "点击压测查看结果")
+              }
+              titleColor={receipt()?.error ? colors().red : colors().secondary}
+              description={
+                !receipt()?.running && !receipt()?.error
+                  ? "在上方设置并发数与轮次或时长，压测临时修改不会改写接口定义"
+                  : undefined
+              }
+              style={{ flex: 1, paddingVertical: 16 }}
+            />
           }
         >
-          {() => <LoadReport data={receipt()!.result!} />}
+          {() => (
+            <Scroll style={{ flex: 1, padding: 16 }}>
+              <LoadReport
+                w={w}
+                data={receipt()!.result!}
+                logs={!!receipt()?.logs}
+              />
+            </Scroll>
+          )}
         </If>
       </View>
     </View>

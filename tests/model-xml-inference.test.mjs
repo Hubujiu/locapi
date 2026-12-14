@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DOMParser } from "@xmldom/xmldom";
-import { inferSchemaFromXML } from "../public/schema-inference.js";
+import { inferSchemaFromXML } from "../src/shared/schema-inference.js";
 import { sampleFromSchema } from "../src/core.mjs";
+import { xmlToValue } from "../src/shared/xml-value.js";
 
 test("XML model inference shares the explicit JSON mapping without guessing text types", () => {
   const schema = inferSchemaFromXML(
@@ -16,6 +17,49 @@ test("XML model inference shares the explicit JSON mapping without guessing text
   assert.deepEqual(sampleFromSchema(schema), expected);
   assert.equal(schema.properties.root.properties.flag.type, "string");
   assert.equal(schema.properties.root.required, undefined);
+});
+
+test("qualified names, attributes and leaf content retain their text across ignored nodes", () => {
+  const schema = inferSchemaFromXML(
+    '<x:r xmlns:x="urn:example"><x:a id="7">01<!--ignore--><?skip unused?><![CDATA[2]]></x:a><b>middle</b><x:a>03</x:a></x:r>',
+    DOMParser,
+  );
+  assert.deepEqual(schema.example, {
+    "x:r": {
+      $: { "xmlns:x": "urn:example" },
+      "x:a": [{ $: { id: "7" }, _: "012" }, "03"],
+      b: "middle",
+    },
+  });
+});
+
+test("XML and converted model each enforce their own structural limits", () => {
+  const nested = (n) => "<r>".repeat(n) + "</r>".repeat(n);
+  assert.doesNotThrow(() => xmlToValue(nested(32), DOMParser));
+  assert.throws(() => xmlToValue(nested(33), DOMParser), /深度/);
+  assert.throws(
+    () => xmlToValue("<r>" + "<b/>".repeat(10000) + "</r>", DOMParser),
+    /节点/,
+  );
+  assert.throws(
+    () => inferSchemaFromXML("<r>" + "<b/>".repeat(2000) + "</r>", DOMParser),
+    /2000/,
+  );
+  const variants = (n) =>
+    "<r>" +
+    Array.from({ length: n }, (_, i) => "<e><k" + i + "/></e>").join("") +
+    "</r>";
+  assert.equal(
+    inferSchemaFromXML(variants(16), DOMParser).example.r.e.length,
+    16,
+  );
+  assert.throws(() => inferSchemaFromXML(variants(17), DOMParser), /16/);
+  const quotes = "<r>" + '"'.repeat(33000) + "</r>";
+  assert.doesNotThrow(() => xmlToValue(quotes, DOMParser));
+  assert.throws(
+    () => inferSchemaFromXML(quotes, DOMParser),
+    /JSON样例最多64KiB/,
+  );
 });
 test("XML model inference rejects DTD entities malformed and mixed-content input before draft mutation", () => {
   for (const source of [

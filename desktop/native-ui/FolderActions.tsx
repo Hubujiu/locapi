@@ -1,5 +1,6 @@
+import { CodeField } from "./CodeEditor";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { signal } from "nsh";
-import { Checkbox } from "nsh/base";
 import {
   activeFolderPaths,
   directoryOptions,
@@ -8,20 +9,19 @@ import {
   folderPathForWrite,
   moveFolderTree,
   setFolderDisplayName,
-} from "../../public/folder-tree.js";
+} from "../../src/shared/folder-tree.js";
 import {
   directoryClipboardField,
   directoryClipboardFields,
   isDirectoryClipboard,
-} from "../../public/directory-clipboard.js";
+} from "../../src/shared/directory-clipboard.js";
 import {
+  Check,
   Field,
-  Glyph,
   Label,
   MenuChoice,
   caption,
   colors,
-  row,
 } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import type { RecordData, Workspace } from "./workspace";
@@ -38,6 +38,46 @@ export const insideFolder = (path: string | undefined, root: string) =>
 const revision = (owner: RecordData) => owner.configRevision ?? owner.revision;
 const parentOf = (path: string) =>
   path.slice(0, Math.max(0, path.lastIndexOf("/")));
+
+export async function saveInheritedFolderLocation(
+  w: Workspace,
+  owner: RecordData,
+  path: string,
+  destination: string,
+  displayName: string,
+  ready: () => boolean,
+) {
+  const folders = owner.settings?.nativeInheritance?.folders || [];
+  const source = folders.find((folder: RecordData) => folder.path === path);
+  if (!source) throw Error("当前目录缺少原生继承绑定");
+  const parent = parentOf(destination);
+  const parentId = parent
+    ? folders.find((folder: RecordData) => folder.path === parent)?.sourceId
+    : "0";
+  if (!parentId) throw Error("目标目录不属于活动继承图");
+  await w.commitDirectoryOperation(
+    owner,
+    ready,
+    (url, saved) => w.api(url + "/native-inheritance-edit", "POST", {
+      configRevision: revision(saved),
+      operation: {
+        type: "edit-folder",
+        sourceId: source.sourceId,
+        parentId,
+        name: destination.split("/").at(-1),
+        displayName,
+      },
+    }),
+    (saved) =>
+      activeFolderPaths(saved).has(destination) &&
+      !activeFolderPaths(saved).has(path) &&
+      folderDisplayName(destination, saved.settings) === displayName &&
+      saved.settings?.nativeInheritance?.folders.some(
+        (folder: RecordData) => folder.sourceId === source.sourceId &&
+          folder.path === destination && folder.parentId === parentId,
+      ),
+  );
+}
 
 export async function pasteFolder(
   w: Workspace,
@@ -243,42 +283,19 @@ export function FolderActionDialog(p: {
       p.changed(path, destination, false);
       return;
     }
-    const target = parentOf(destination!);
-    const parentId = target
-      ? graph?.folders.find((folder: RecordData) => folder.path === target)
-          ?.sourceId
-      : "0";
-    if (graph && !parentId) throw Error("目标目录不属于活动继承图");
-    const next = graph ? null : moveFolderTree(owner, path, destination);
-    if (next) setFolderDisplayName(next.settings, destination!, label);
-    await w.commitDirectoryOperation(
-      owner,
-      ready,
-      (url, saved) =>
-        graph
-          ? w.api(url + "/native-inheritance-edit", "POST", {
-              configRevision: revision(saved),
-              operation: {
-                type: "edit-folder",
-                sourceId: source.sourceId,
-                parentId,
-                name: destination!.split("/").at(-1),
-                displayName: label,
-              },
-            })
-          : w.api(url, "PUT", { ...next, history: [], runs: [] }),
-      (saved) =>
-        activeFolderPaths(saved).has(destination!) &&
-        !activeFolderPaths(saved).has(path) &&
-        folderDisplayName(destination!, saved.settings) === label &&
-        (!graph ||
-          saved.settings.nativeInheritance?.folders.some(
-            (folder: RecordData) =>
-              folder.sourceId === source.sourceId &&
-              folder.path === destination &&
-              folder.parentId === parentId,
-          )),
-    );
+    if (graph) await saveInheritedFolderLocation(w, owner, path, destination!, label, ready);
+    else {
+      const next = moveFolderTree(owner, path, destination);
+      setFolderDisplayName(next.settings, destination!, label);
+      await w.commitDirectoryOperation(
+        owner,
+        ready,
+        (url) => w.api(url, "PUT", { ...next, history: [], runs: [] }),
+        (saved) => activeFolderPaths(saved).has(destination!) &&
+          !activeFolderPaths(saved).has(path) &&
+          folderDisplayName(destination!, saved.settings) === label,
+      );
+    }
     p.changed(path, destination, false);
     w.say(action === "move" ? "已移动目录" : "已保存到本地");
   }
@@ -304,6 +321,7 @@ export function FolderActionDialog(p: {
       }
       canSave={supported && (action !== "paste" || !!text().trim())}
       cancelFocus={action === "trash"}
+      danger={action === "trash"}
       submitLabel={action === "edit" && graph ? "保存" : "确定"}
       focus={() => first?.focus()}
       bindSubmit={(fn) => (submit = fn)}
@@ -337,7 +355,7 @@ export function FolderActionDialog(p: {
                   <MenuChoice
                     id="folder-action-service"
                     disabled={pending()}
-                    label={caption("目录默认服务")}
+                    customNames label={caption("目录默认服务")}
                     value={service()}
                     options={serviceOptions}
                     change={service.set}
@@ -350,34 +368,20 @@ export function FolderActionDialog(p: {
                   <Label wrap color={colors().muted} style={{ marginTop: 6 }}>
                     {caption("目录服务用于未绑定服务的相对路径接口。")}
                   </Label>
-                  <Checkbox
+                  <Check
+                    id="folder-action-ungroup"
                     checked={ungroup()}
-                    testID="folder-action-ungroup"
                     disabled={pending()}
-                    onChange={(event) => ungroup.set(event.checked)}
-                    style={{ ...row, gap: 5, marginTop: 4, minHeight: 26 }}
-                    indicatorStyle={{
-                      width: 13,
-                      height: 13,
-                      borderRadius: 4,
-                      borderWidth: 1,
-                      borderColor: colors().edge,
-                      backgroundColor: ungroup()
-                        ? colors().blue
-                        : colors().surface,
-                    }}
-                    indicator={
-                      <If when={ungroup()}>
-                        {() => <Glyph name="check" size={11} color="#ffffff" />}
-                      </If>
-                    }
+                    size={13}
+                    onChange={(checked) => ungroup.set(checked)}
+                    style={{ gap: 5, marginTop: 4, minHeight: 26 }}
                   >
                     <Label wrap style={{ flex: 1 }}>
                       {caption(
                         "将此目录和子目录中的内容移至未分组，并移除目录共享配置",
                       )}
                     </Label>
-                  </Checkbox>
+                  </Check>
                 </>
               )}
             </If>
@@ -389,7 +393,7 @@ export function FolderActionDialog(p: {
           <MenuChoice
             id="folder-action-destination"
             disabled={pending()}
-            label={caption("目标目录")}
+            customNames label={caption("目标目录")}
             value={parent()}
             change={parent.set}
             options={targetOptions.map(([value, label]) => ({
@@ -417,16 +421,15 @@ export function FolderActionDialog(p: {
             <Label wrap color={colors().muted}>
               {caption("目标目录")} · {folderDisplayPath(path, owner.settings)}
             </Label>
-            <Field
+            <CodeField
               id="folder-action-text"
               disabled={pending()}
               label={caption("粘贴接口/文本")}
-              multiline
               value={text()}
               change={text.set}
               bind={(v) => (first = v)}
               placeholder={caption("粘贴已复制的目录内容")}
-              style={{ height: 148, fontFamily: "monospace" }}
+              style={{ height: 148, }}
             />
           </>
         )}

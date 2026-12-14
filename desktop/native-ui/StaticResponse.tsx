@@ -1,3 +1,5 @@
+import { codeFontFamily, uiFontFamily } from "./typography";
+import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { computed, Scroll, signal, View } from "nsh";
 import {
   TextView,
@@ -6,7 +8,8 @@ import {
   type TextViewInline,
   type TextViewDocument,
 } from "nsh/base";
-import { Label, points } from "./controls";
+import { Label, colors, points } from "./controls";
+import { CodePreview } from "./CodeEditor";
 import {
   previewTable,
   previewTableTags,
@@ -142,7 +145,9 @@ function ResponseText(p: { document: TextViewDocument; header?: boolean }) {
       document={p.document}
       selectable
       links="report"
-      codeBlockActions={[]}
+      renderCodeBlock={(block) => (
+        <CodePreview label={block.language || "代码预览"} language={block.language} value={block.code} />
+      )}
       renderImage={() => null}
       renderCustom={(node) =>
         node.name === "table" ? (
@@ -151,17 +156,19 @@ function ResponseText(p: { document: TextViewDocument; header?: boolean }) {
       }
       styles={{
         root: {
-          color: "#262626",
+          color: colors().text,
+          fontFamily: uiFontFamily,
           fontSize: points(14),
           fontWeight: p.header ? "700" : undefined,
         },
-        table: { borderColor: "#cccccc" },
+        code: { fontFamily: codeFontFamily },
+        table: { borderColor: colors().line },
         tableHeaderCell: {
-          backgroundColor: "#f3f3f3",
-          color: "#262626",
+          backgroundColor: colors().subtle,
+          color: colors().text,
           fontWeight: "700",
         },
-        tableCell: { padding: 8, borderColor: "#cccccc", borderWidth: 1 },
+        tableCell: { padding: 8, borderColor: colors().line, borderWidth: 1 },
       }}
     />
   );
@@ -170,7 +177,7 @@ function ResponseText(p: { document: TextViewDocument; header?: boolean }) {
 function MergedTable(p: { table: PreviewTable }) {
   const available = signal(0);
   const gridWidth = () => Math.max(available(), p.table.columns * points(104));
-  const line = "#cccccc";
+  const line = () => colors().line;
   return (
     <View style={{ minWidth: 0, gap: 4 }}>
       <If when={p.table.caption.length > 0}>
@@ -188,7 +195,7 @@ function MergedTable(p: { table: PreviewTable }) {
             display: "grid",
             width: gridWidth(),
             gridTemplateColumns: `repeat(${p.table.columns}, minmax(0px, 1fr))`,
-            borderColor: line,
+            borderColor: line(),
             borderTopWidth: 1,
             borderLeftWidth: 1,
           }}
@@ -202,10 +209,10 @@ function MergedTable(p: { table: PreviewTable }) {
                   gridColumn: `${cell().column + 1} / span ${cell().columnSpan}`,
                   minWidth: 0,
                   padding: 8,
-                  borderColor: line,
+                  borderColor: line(),
                   borderBottomWidth: 1,
                   borderRightWidth: 1,
-                  backgroundColor: cell().header ? "#f3f3f3" : "#ffffff",
+                  backgroundColor: cell().header ? colors().subtle : colors().bg,
                 }}
               >
                 <ResponseText
@@ -233,15 +240,15 @@ export function StaticResponse(p: { source: string }) {
     <View
       style={{
         padding: 16,
-        backgroundColor: "#ffffff",
-        borderRadius: 5,
+        backgroundColor: colors().bg,
+        borderRadius: cornerRadius,
         minHeight: 200,
       }}
     >
       <If
         when={data().document}
         else={
-          <Label wrap color="#475569">
+          <Label wrap color={colors().muted}>
             {data().error}
           </Label>
         }

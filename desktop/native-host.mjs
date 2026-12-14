@@ -10,12 +10,10 @@ import { pipeline } from "node:stream/promises";
 import {
   readDocumentShares,
   selectedShareProject,
-} from "../public/document-share-model.js";
-import { exportDocumentation } from "../public/document-export.js";
+} from "../src/shared/document-share-model.js";
 import { systemPickers } from "./system-pickers.mjs";
 import { chooseImportDirectory } from "./native-import-directory.mjs";
-import { DOMParser } from "@xmldom/xmldom";
-import { inferSchemaFromXML } from "../public/schema-inference.js";
+import { inferSchemaFromXML } from "../src/shared/schema-inference.js";
 import { terminalLaunch } from "./terminal.mjs";
 
 // These actions belong to the desktop window. The project service and its API
@@ -25,10 +23,12 @@ export async function openNativeHost({
   preferences,
   fileDialogs,
   pickerDirectory,
+  pickerOwnerProcess,
 }) {
   const key = randomBytes(32).toString("hex");
   let address;
-  const dialogs = fileDialogs ?? systemPickers(pickerDirectory);
+  const dialogs =
+    fileDialogs ?? systemPickers(pickerDirectory, pickerOwnerProcess);
   const pickerPaths = new Set(
     [
       "save-file",
@@ -100,8 +100,13 @@ export async function openNativeHost({
           options: { detached: true, stdio: "ignore" },
         };
     const child = spawn(spec.command, spec.args, spec.options);
-    await once(child, "spawn");
-    child.unref();
+    if (spec.options.detached) {
+      await once(child, "spawn");
+      child.unref();
+    } else {
+      const [code] = await once(child, "exit");
+      if (code !== 0) throw Error("无法打开项目终端");
+    }
   }
   const server = createServer(async (req, res) => {
     if (
@@ -126,8 +131,20 @@ export async function openNativeHost({
         res.flushHeaders();
       }
       if (url.pathname === "/api/desktop/infer-xml") {
-        const { source } = await readArgs(req, 512 * 1024);
+        const [{ source }, { DOMParser }] = await Promise.all([
+          readArgs(req, 512 * 1024),
+          import("@xmldom/xmldom"),
+        ]);
         reply(res, 200, inferSchemaFromXML(source, DOMParser));
+        return;
+      }
+      if (url.pathname === "/api/desktop/form-code") {
+        const { formCode } = await import("./form-code.mjs");
+        reply(
+          res,
+          200,
+          await formCode(await readArgs(req, 1024 * 1024 + 8192)),
+        );
         return;
       }
       if (url.pathname === "/api/desktop/save-file") {
@@ -152,6 +169,9 @@ export async function openNativeHost({
             !["html", "markdown"].includes(args.format)
           )
             throw Error("文档格式或接口无效");
+          const { exportDocumentation } = await import(
+            "../src/shared/document-export.js"
+          );
           const content = exportDocumentation(
             {
               ...project,
@@ -185,6 +205,9 @@ export async function openNativeHost({
             attributes.some((k) => typeof k !== "string")
           )
             throw Error("字段选择无效");
+          const { exportDocumentation } = await import(
+            "../src/shared/document-export.js"
+          );
           const content = exportDocumentation(project, args.format, {
             attributeKeys: attributes,
             language: args.language === "en" ? "en" : "zh-CN",
