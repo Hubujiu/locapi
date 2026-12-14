@@ -11140,6 +11140,7 @@ test("native directory parameters use the retained folder identity and never rep
   await app.press("id:directory-parameters-tab");
   expect(app.value("id:directory-param-value-0")).toBe("before");
   await app.clear("id:directory-param-value-0");
+  await app.waitUntil(() => app.value("id:directory-param-value-0") === "");
   await app.type("id:directory-param-value-0", "after");
   await app.press("id:directory-save");
   await app.waitFor("text:已保存到本地");

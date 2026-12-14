@@ -58,7 +58,7 @@ def button_painted(png):
             length = 0
             for x in range(width // 2, width, 3):
                 r, g, b = image.getpixel((x, y))
-                length = length + 3 if b > 160 and b - r > 100 and b - g > 80 else 0
+                length = length + 3 if b > 150 and b - r > 90 and b - g > 60 else 0
                 if length >= 42:
                     return True
     return False
