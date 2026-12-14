@@ -132,8 +132,12 @@ class Inventory:
         if platform != "win32":
             require(self.modes[executable] & 0o111, "Launcher lost executable mode")
         app = "LocalAPI.app/Contents/Resources/app/" if platform == "darwin" else "resources/app/"
-        for filename in ("package.json", "desktop/main.mjs", "src/runtime.mjs"):
+        for filename in ("package.json", "desktop/main.mjs"):
             require(self.entries.get(app + filename, (None,))[0] == "file", "Missing application entrypoint")
+        require(
+            any(self.entries.get(app + name, (None,))[0] == "file" for name in ("src/server.mjs", "src/runtime.mjs")),
+            "Missing application entrypoint",
+        )
         # A pinned Windows upgrade baseline can predate the NSH desktop host.
         if platform == "win32" and self.entries.get(app + "public/app.js", (None,))[0] == "file":
             require(app + "desktop/native-launch.mjs" not in self.entries, "Mixed desktop runtimes")
