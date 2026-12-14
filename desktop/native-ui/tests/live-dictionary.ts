@@ -27,11 +27,13 @@ export async function exerciseDictionary(app: App) {
   await app.press("id:share-confirm");
   await app.waitFor("label:编辑 reviewImported");
   await app.press("label:数据模型");
-  await app.press("label:＋ 新建目录");
+  await app.press("id:dictionary-create-bottom");
+  await app.press("label:新建模型目录");
   await app.type("label:目录名称", "订单模型");
   await app.press("id:share-window >> label:保存");
   await app.waitFor("text:订单模型");
-  await app.press("label:＋ 新建数据模型");
+  await app.press("id:dictionary-create-bottom");
+  await app.press("label:新建数据模型");
   await app.waitFor("label:模型名称");
   await app.type("label:模型名称", "本机订单模型");
   await app.press("label:添加根字段");

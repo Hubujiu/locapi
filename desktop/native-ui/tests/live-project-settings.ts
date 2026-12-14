@@ -19,14 +19,14 @@ export async function exerciseProjectSettings(app: App, databaseFile: string) {
   await app.press("id:settings-nav-env");
   await app.press("text:＋ 新建环境");
   await app.type("label:环境名称", "核对环境");
+  await app.press("label:JSON 编辑");
   await app.clear("id:environment-variables");
   await app.type("id:environment-variables", '{"site":"本地"}');
   await app.press("id:project-form-submit");
   await app.waitFor("text:核对环境");
   await app.press("id:settings-nav-parameters");
-  await app.press("label:新增 Header 参数");
-  await app.type("label:Header参数名", "X-Review");
-  await app.type("label:Header参数值", "native");
+  await app.type("id:global-param-key-0", "X-Review");
+  await app.type("id:global-param-value-0", "native");
   await app.press("text:保存配置");
   await app.waitFor("text:已保存到本地");
   await app.press("id:settings-nav-import");
@@ -73,7 +73,7 @@ export async function exerciseProjectSettings(app: App, databaseFile: string) {
   await app.press("label:开启本机 MCP 服务");
   await app.press("label:允许写入项目");
   await app.press("label:允许执行请求");
-  await app.press("label:协议工作台");
+  await app.press("id:project-form >> label:协议工作台");
   await app.press("id:project-form-submit");
   await app.waitFor("text:已保存 MCP 授权");
   await app.press("text:查看本机配置");

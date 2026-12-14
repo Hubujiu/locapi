@@ -318,7 +318,7 @@ test("completion is persisted before process exit and cancellation stays nonzero
     process.execPath,
     [
       "--test",
-      "--test-isolation=none",
+      "--test-concurrency=1",
       `--test-reporter=${reporter}`,
       `--test-reporter-destination=${destination}`,
       "tests/live.test.mjs",

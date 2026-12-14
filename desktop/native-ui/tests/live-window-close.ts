@@ -3,6 +3,14 @@ import { chooseConfirmAction, waitConfirmDialog } from "./confirm-dialog-helper"
 
 export async function exerciseWindowClose(app: App) {
   await app.waitFor("id:url");
+  await app.press("id:appearance-settings");
+  await app.waitFor("id:settings-tab-extension");
+  await app.press("id:settings-tab-extension");
+  await app.waitFor("label:客户端点击关闭按钮后");
+  await app.press("label:客户端点击关闭按钮后");
+  await app.press("text:退出");
+  await app.press("id:appearance-close");
+  await app.waitFor("id:appearance-dialog", { state: "gone" });
   const draft = "http://127.0.0.1/close-cancellation-draft";
   await app.clear("id:url");
   await app.type("id:url", draft);
