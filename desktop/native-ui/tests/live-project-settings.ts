@@ -95,5 +95,5 @@ export async function exerciseProjectSettings(app: App, databaseFile: string) {
   await app.press("label:开启本机 CLI 访问");
   await app.press("id:project-form-submit");
   await app.waitFor("text:CLI 访问已关闭");
-  expect(app.enabled("text:复制配置")).toBe(false);
+  expect(app.enabled("id:cli-db-add")).toBe(false);
 }
