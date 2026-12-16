@@ -37,7 +37,7 @@ try {
   });
   assert.equal(auth.status, 200);
   assert.equal(
-    (await auth.json()).binDirectory,
+    await realpath((await auth.json()).binDirectory),
     await realpath(path.join(resources, "bin")),
   );
   const windows = process.platform === "win32";

@@ -8701,6 +8701,7 @@ test("a post-request database operation opens nested connection setup without le
   await app.press("id:add-request-operation");
   await app.press("label:数据库");
   expect(app.shows("text:配置数据库连接")).toBe(false);
+  await app.waitUntil(() => app.shows("id:db-select-0") && app.enabled("id:db-select-0"));
   await app.press("id:db-select-0");
   await app.waitFor("text:暂无数据");
   await app.press("id:db-manage");
@@ -11198,6 +11199,7 @@ test("a native directory parameter draft cannot overwrite a scope refreshed from
   await app.waitFor("id:tree-folder-业务");
   await app.press("id:tree-folder-业务");
   await app.press("id:directory-parameters-tab");
+  await app.waitUntil(() => app.value("id:directory-param-value-0") === "old");
   await app.clear("id:directory-param-value-0");
   await app.type("id:directory-param-value-0", "local draft");
   changed = true;
@@ -14681,6 +14683,7 @@ test("response example saves JSONC descriptions, reloads and tracks comment-only
   expect(star.y + star.height / 2).toBe(placeholder.y + placeholder.height / 2);
   await app.keyboard.press("Escape");
   await app.press("id:example-choice-0");
+  await app.waitUntil(() => app.value(editor) === stored.body);
   await app.clear(editor);
   await app.type(editor, source);
   await app.keyboard.press("mod+s");
