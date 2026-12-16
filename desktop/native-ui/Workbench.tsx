@@ -1766,7 +1766,7 @@ export function Workbench(
         "design-preview": "接口预览",
         "curl-preview": "生成 cURL",
         env: "环境管理",
-        status: "本地 MCP",
+        status: "本地 CLI",
         helpers: "参数助手",
       }) as Record<string, string>
     )[popup()] || popup();
@@ -1795,9 +1795,9 @@ export function Workbench(
         plansActive={w.pane() === "plans"}
         appearanceOpen={popup() === "appearance"}
         theme={w.theme()}
-        mcp={w.mcp()}
-        mcpUnavailable={w.mcpUnavailable()}
-        mcpToggling={w.mcpToggling()}
+        cli={w.cli()}
+        cliUnavailable={w.cliUnavailable()}
+        cliToggling={w.cliToggling()}
         onTopMenuOpen={topMenuOpen.set}
         onCreateProject={(opener) => show("newProject", opener)}
         onImportProject={() => enterPage("settings", "import")}
@@ -1806,8 +1806,8 @@ export function Workbench(
         onReloadProject={() => w.act(() => switchProject(w.project()!.id))}
         onSaveProject={() => w.act(saveAll)}
         onOpenPlans={() => enterPage("plans")}
-        onOpenMcpSettings={() => enterPage("settings", "mcp")}
-        onToggleMcp={(next) => w.act(() => w.toggleMcp(next))}
+        onOpenCliSettings={() => enterPage("settings", "cli")}
+        onToggleCli={(next) => w.act(() => w.toggleCli(next))}
         onToggleTheme={() => w.act(w.setTheme)}
         onOpenAppearance={() => show("appearance")}
         bindProject={(v) => {
@@ -2277,7 +2277,7 @@ export function Workbench(
                           >
                             {() => (
                               <WorkspaceWelcome
-                                settings={() => enterPage("settings", "mcp")}
+                                settings={() => enterPage("settings", "cli")}
                                 importProject={() => enterPage("settings", "import")}
                                 create={() => {
                                   folderTarget.set("");

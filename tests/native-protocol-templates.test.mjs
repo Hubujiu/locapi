@@ -231,7 +231,7 @@ async function sdkRun(
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [
-      fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+      fileURLToPath(new URL("./helpers/legacy-stdio.mjs", import.meta.url)),
       "--project",
       p.id,
       ...(execute ? ["--write", "--execute"] : []),

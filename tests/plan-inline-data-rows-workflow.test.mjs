@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 
 test(
   "owner and official MCP SDK execute frozen data rows across restore",

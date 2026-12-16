@@ -13,6 +13,8 @@ export async function ignoreLocalDataFiles(root) {
   }
   const lines = new Set(existing.split(/\r?\n/));
   const missing = [
+    ".cli-config.json",
+    ".cli-config.json.*.tmp",
     ".mcp-config.json",
     ".mcp-config.json.*.tmp",
     ".document-share-key",

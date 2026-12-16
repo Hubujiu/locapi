@@ -686,7 +686,7 @@ test("Postman query auth survives frozen plans, real Store backup/restart and co
 });
 
 test("native S3 Query import preserves inherited mode through HTTP frozen execution, backup and restart without crossing identities", async (t) => {
-  const { createApp } = await import("../src/server.mjs"),
+  const { createApp } = await import("./helpers/legacy-server.mjs"),
     { importIntoProject } = await import("../src/core.mjs"),
     { modernApipostFixture } = await import("./fixtures/apipost-modern.mjs");
   const upstream = await endpoint(t),

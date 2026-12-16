@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { Store } from "../src/runtime.mjs";
 
 const policy = { mode: "same-origin", maxHops: 2 };
@@ -146,7 +146,9 @@ for (const transport of ["http", "stdio"])
           channel = new StdioClientTransport({
             command: process.execPath,
             args: [
-              fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+              fileURLToPath(
+                new URL("./helpers/legacy-stdio.mjs", import.meta.url),
+              ),
               "--project",
               allowed.id,
               ...(execute ? ["--write", "--execute"] : []),

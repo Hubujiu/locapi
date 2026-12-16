@@ -18,7 +18,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { Store } from "../src/runtime.mjs";
 import { ProjectCommitUncertain } from "../src/project-commit-outcome.mjs";
 import { snapshotPlan } from "../src/core.mjs";
@@ -233,7 +233,9 @@ for (const mode of ["owner", "http", "stdio", "stateless"])
               "--import",
               new URL("./helpers/scope-save-lock-preload.mjs", import.meta.url)
                 .href,
-              fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+              fileURLToPath(
+                new URL("./helpers/legacy-stdio.mjs", import.meta.url),
+              ),
               ...projects.flatMap((p) => ["--project", p.id]),
               "--write",
               "--execute",
@@ -776,7 +778,9 @@ test(
           : new StdioClientTransport({
               command: process.execPath,
               args: [
-                fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+                fileURLToPath(
+                  new URL("./helpers/legacy-stdio.mjs", import.meta.url),
+                ),
                 ...projects.flatMap((id) => ["--project", id]),
               ],
               env: { LOCAL_API_DATA: root },

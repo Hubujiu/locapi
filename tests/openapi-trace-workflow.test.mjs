@@ -9,7 +9,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { importDocument, importIntoProject } from "../src/core.mjs";
 import { syncMCPOpenAPI } from "../src/mcp-openapi-sync.mjs";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 
 const modes = ["url_and_folder", "url", "ignore", "both"];
 function document(withTrace = false) {
@@ -208,7 +208,7 @@ test(
       new StdioClientTransport({
         command: process.execPath,
         args: [
-          fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+          fileURLToPath(new URL("./helpers/legacy-stdio.mjs", import.meta.url)),
           "--project",
           project.id,
           "--write",

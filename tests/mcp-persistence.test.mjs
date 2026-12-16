@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 test("MCP persistence is explicit, retains endpoint on restart and rotation revokes the old key", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "mcp-persist-"));
   let app = await createApp({ root, port: 0 });

@@ -5,7 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -299,7 +299,9 @@ test(
         new StdioClientTransport({
           command: process.execPath,
           args: [
-            fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+            fileURLToPath(
+              new URL("./helpers/legacy-stdio.mjs", import.meta.url),
+            ),
             "--project",
             f.p.id,
             "--execute",

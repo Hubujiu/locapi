@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { normalizeRequest } from "../src/core.mjs";
 import { exportApipost } from "../src/apipost-export.mjs";
 import { exportApipostDirectory } from "../src/apipost-directory-export.mjs";
@@ -192,7 +192,9 @@ async function fixture(t) {
         const pipe = new StdioClientTransport({
           command: process.execPath,
           args: [
-            fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+            fileURLToPath(
+              new URL("./helpers/legacy-stdio.mjs", import.meta.url),
+            ),
             "--project",
             id,
             "--write",

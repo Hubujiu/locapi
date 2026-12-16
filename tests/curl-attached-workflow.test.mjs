@@ -74,7 +74,7 @@ async function fixture(t) {
         new StdioClientTransport({
           command: process.execPath,
           args: [
-            path.resolve(import.meta.dirname, "../src/mcp.mjs"),
+            path.resolve(import.meta.dirname, "./helpers/legacy-stdio.mjs"),
             "--project",
             project.id,
             "--write",

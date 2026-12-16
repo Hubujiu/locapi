@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { Store } from "../src/runtime.mjs";
 import { getImportedExecutionRun } from "../src/imported-execution-history.mjs";
 
@@ -125,7 +125,7 @@ async function stdioClient(context, projectId) {
     new StdioClientTransport({
       command: process.execPath,
       args: [
-        fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+        fileURLToPath(new URL("./helpers/legacy-stdio.mjs", import.meta.url)),
         "--project",
         projectId,
       ],

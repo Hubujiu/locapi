@@ -197,7 +197,7 @@ test(
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [
-        path.join(rootDirectory, "src/mcp.mjs"),
+        path.join(rootDirectory, "tests/helpers/legacy-stdio.mjs"),
         "--project",
         f.project.id,
         "--write",

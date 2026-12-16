@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Store } from "../src/runtime.mjs";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { buildManualImportSourceGraph } from "../src/manual-import-source.mjs";
 import { modernApipostFixture } from "./fixtures/apipost-modern.mjs";
 import { nativeDirectoryFixture } from "./fixtures/apipost-directory.mjs";
