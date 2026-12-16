@@ -2688,8 +2688,10 @@ test("compact global settings and response tabs remain usable at maximum font sc
   await app.press("id:param-more-before");
   await app.waitFor("id:param-before");
   expect(app.layout("id:param-before")!.clipped).toBe(false);
+  await app.waitUntil(() => app.accessibility("id:param-before")?.selected === true);
+  await app.wait(50);
   await app.keyboard.press("Home");
-  await app.waitFor("id:param-headers");
+  await app.waitUntil(() => app.accessibility("id:param-headers")?.selected === true);
   expect(app.accessibility("id:param-headers")?.selected).toBe(true);
   expect(app.layout("id:param-headers")!.clipped).toBe(false);
   await app.press("id:param-overflow");
@@ -6214,7 +6216,7 @@ test("Mock schema fields expose row controls and commit neighboring fields and s
     } } } },
   }] };
   const app = await open("./workbench-fixture.tsx", {
-    width: 1188, height: 900, platform: "linux", network: {
+    width: 1188, height: 900, platform: "linux", clock: {}, network: {
       ...server({ requests: [api] }),
       ["POST " + origin + "/api/projects/demo/mock-preview"]: { body: { status: 200, body: "{}", headers: {} } },
     },
@@ -6236,8 +6238,10 @@ test("Mock schema fields expose row controls and commit neighboring fields and s
   await app.press("label:integer");
   await app.press(scope + "id:mock-field-settings-" + countPath);
   await app.press("label:编辑源码");
+  await app.waitUntil(() => app.value("id:mock-field-source")?.includes("integer") === true);
   await app.clear("id:mock-field-source");
   await app.type("id:mock-field-source", '{"type":"integer","description":"总数","x-schema-mock":"9"}');
+  await app.waitUntil(() => app.value("id:mock-field-source")?.includes("总数") === true);
   await app.press("id:mock-field-settings-apply");
   const countRow = scope + "id:mock-schema-row-" + countPath;
   await app.hover(countRow);
@@ -10406,7 +10410,7 @@ test("every native tree type isolates its collection and request actions stay on
 test("native folder edits follow the owning folder tab and are staged until Save", async () => {
   const fixture = workspaceTreeFixture(origin);
   const app = await open("./workbench-fixture.tsx", {
-    platform: "linux",
+    platform: "linux", clock: {},
     width: 1363,
     height: 1023,
     network: server({
@@ -10434,6 +10438,7 @@ test("native folder edits follow the owning folder tab and are staged until Save
   await app.keyboard.press("Escape");
   await app.waitFor("id:folder-action-name", { state: "gone" });
   await app.keyboard.press("ArrowDown");
+  await app.waitFor("id:tree-folder-action-edit");
   await app.press("id:tree-folder-action-edit");
   await app.clear("id:folder-action-name");
   await app.type("id:folder-action-name", "接口示例");
