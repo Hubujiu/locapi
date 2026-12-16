@@ -2665,7 +2665,7 @@ test("global animation effects show the system status and restore the default", 
 });
 
 test("compact global settings and response tabs remain usable at maximum font scale", async () => {
-  const app = await launch(520, 420);
+  const app = await open("./workbench-fixture.tsx", { width: 520, height: 420, platform: "linux", clock: {}, network: server() });
   await app.press("id:appearance-settings");
   await app.waitFor("id:settings-category");
   await app.press("label:增大字体");
@@ -2686,22 +2686,26 @@ test("compact global settings and response tabs remain usable at maximum font sc
   expect(app.layout("id:response-layout")!.clipped).toBe(false);
   await app.press("id:param-overflow");
   await app.press("id:param-more-before");
+  await app.wait(100);
   await app.waitFor("id:param-before");
   expect(app.layout("id:param-before")!.clipped).toBe(false);
   await app.waitUntil(() => app.accessibility("id:param-before")?.selected === true);
   await app.wait(50);
   await app.keyboard.press("Home");
+  await app.wait(100);
   await app.waitUntil(() => app.accessibility("id:param-headers")?.selected === true);
   expect(app.accessibility("id:param-headers")?.selected).toBe(true);
   expect(app.layout("id:param-headers")!.clipped).toBe(false);
   await app.press("id:param-overflow");
   await app.press("id:param-more-before");
+  await app.wait(100);
   await app.waitUntil(() => app.accessibility("id:param-before")?.selected === true);
   await app.wait(50);
   await app.keyboard.press("End");
   await app.waitUntil(() => app.accessibility("id:param-after")?.selected === true);
   await app.wait(50);
   await app.keyboard.press("Home");
+  await app.wait(100);
   await app.waitUntil(() => app.accessibility("id:param-headers")?.selected === true);
   await app.press("id:appearance-settings");
   await app.waitFor("text:120%");
@@ -3000,7 +3004,7 @@ test("the wide body editor expands from its corner, closes on Escape and retains
 });
 
 test("a response can be copied into the native body editor and sent from the preserved draft", async () => {
-  const app = await launch();
+  const app = await open("./workbench-fixture.tsx", { width: 1188, height: 848, platform: "linux", clock: {}, network: server() });
   await app.waitFor("id:send");
   await app.press("id:send");
   await app.waitFor("text:200");
@@ -3008,6 +3012,7 @@ test("a response can be copied into the native body editor and sent from the pre
   const body = app.clipboard();
   expect(JSON.parse(body!)).toEqual({ ok: true });
   await app.press("id:expand-body");
+  await app.wait(100);
   await app.keyboard.press("mod+a");
   await app.keyboard.press("mod+v");
   await app.press("id:expand-body");
@@ -5315,6 +5320,7 @@ test("response settings migrate bound examples and retain independent media, inv
     width: 1188,
     height: 848,
     platform: "linux",
+    clock: {},
     network: server({ requests: [api] }),
   });
   await app.waitFor("id:url");
@@ -5327,6 +5333,7 @@ test("response settings migrate bound examples and retain independent media, inv
   await app.keyboard.press("mod+s");
   expect(app.requests().some((x) => x.method === "PUT")).toBe(false);
   await app.press("id:apply-response-settings");
+  await app.wait(100);
   await app.press("id:design-response-view-headers");
   await app.waitFor("id:response-header-parameter-table");
   expect(app.shows("label:使用 JSON 添加响应头")).toBe(false);
