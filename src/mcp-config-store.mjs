@@ -2,11 +2,9 @@ import { ignoreLocalDataFiles } from "./data-root-files.mjs";
 import { readFile, writeFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-export async function loadMCPConfig(root) {
+export async function loadMCPConfig(root, filename = ".mcp-config.json") {
   try {
-    const value = JSON.parse(
-      await readFile(path.join(root, ".mcp-config.json"), "utf8"),
-    );
+    const value = JSON.parse(await readFile(path.join(root, filename), "utf8"));
     if (value.remember !== true) return null;
     if (
       !Array.isArray(value.projects) ||
@@ -16,7 +14,7 @@ export async function loadMCPConfig(root) {
       value.port < 1 ||
       value.port > 65535
     )
-      throw Error("MCP持久配置格式无效");
+      throw Error("持久配置格式无效");
     return {
       enabled: value.enabled === true,
       remember: true,
@@ -28,22 +26,28 @@ export async function loadMCPConfig(root) {
     };
   } catch (error) {
     if (error.code === "ENOENT") return null;
-    return { warning: "MCP配置无法安全读取，已禁用服务。请重新授权。" };
+    return { warning: "授权配置无法安全读取，已禁用访问。请重新授权。" };
   }
 }
-export async function saveMCPConfig(root, config) {
+export async function saveMCPConfig(
+  root,
+  config,
+  filename = ".mcp-config.json",
+) {
   await ignoreLocalDataFiles(root);
   const value = config.remember
     ? config
-    : {
-        remember: false,
-        enabled: false,
-        projects: [],
-        write: false,
-        execute: false,
-        token: "",
-      };
-  const target = path.join(root, ".mcp-config.json"),
+    : filename === ".cli-config.json" && config.enabled
+      ? { remember: false, port: config.port, token: config.token }
+      : {
+          remember: false,
+          enabled: false,
+          projects: [],
+          write: false,
+          execute: false,
+          token: "",
+        };
+  const target = path.join(root, filename),
     temporary = target + "." + randomUUID() + ".tmp";
   try {
     await writeFile(temporary, JSON.stringify(value, null, 2) + "\n", {

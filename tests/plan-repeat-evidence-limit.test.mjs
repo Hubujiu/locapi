@@ -111,7 +111,7 @@ test("real repeated HTTP evidence stops before the next occurrence, preserves te
     new StdioClientTransport({
       command: process.execPath,
       args: [
-        path.resolve(import.meta.dirname, "../src/mcp.mjs"),
+        path.resolve(import.meta.dirname, "./helpers/legacy-stdio.mjs"),
         "--project",
         p.id,
         "--execute",

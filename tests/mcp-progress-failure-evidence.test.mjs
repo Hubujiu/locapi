@@ -9,7 +9,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { Store, executeRequest } from "../src/runtime.mjs";
 import { snapshotPlan, runPlan } from "../src/core.mjs";
-const main = fileURLToPath(new URL("../src/mcp.mjs", import.meta.url));
+const main = fileURLToPath(
+  new URL("./helpers/legacy-stdio.mjs", import.meta.url),
+);
 const decode = (response) => {
   assert.notEqual(response.isError, true, response.content?.[0]?.text);
   return JSON.parse(response.content[0].text);

@@ -116,7 +116,7 @@ function server(overrides = {}) {
       };
       return { body: { item, project } };
     },
-    ["GET " + origin + "/api/mcp/config"]: {
+    ["GET " + origin + "/api/cli/config"]: {
       body: { enabled: false, activities: [] },
     },
     ["POST " + origin + "/api/projects/demo/curl"]: {
@@ -9316,7 +9316,7 @@ test("workspace tab actions ask before discarding an unpublished HTTP draft and 
   expect(app.requests().some((r) => r.url.endsWith("/execute"))).toBe(false);
 });
 
-test("workspace welcome lays out its four real setup steps at desktop and phone widths and opens settings without enabling MCP", async () => {
+test("workspace welcome lays out its four real setup steps at desktop and phone widths and opens settings without enabling CLI", async () => {
   const app = await open("./workbench-fixture.tsx", {
     width: 1363,
     height: 1023,
@@ -9339,8 +9339,8 @@ test("workspace welcome lays out its four real setup steps at desktop and phone 
     expect(action.x + action.width <= small.x + small.width).toBe(true);
     expect(action.y + action.height < small.y).toBe(true);
   }
-  await app.press("id:welcome-mcp");
-  await app.waitFor("text:开启 MCP 服务");
+  await app.press("id:welcome-cli");
+  await app.waitFor("text:开启 CLI 访问");
   expect(
     app
       .requests()

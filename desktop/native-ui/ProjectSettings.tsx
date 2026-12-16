@@ -15,7 +15,7 @@ import {
 import { InterfaceStatuses } from "./InterfaceStatuses";
 import { ProjectEnvironment } from "./ProjectEnvironment";
 import { ProjectParameters } from "./ProjectParameters";
-import { ProjectMCP } from "./ProjectMCP";
+import { ProjectCLI } from "./ProjectCLI";
 import { ProjectImport } from "./ProjectImport";
 import { DatabaseConnection } from "./Database";
 import { DatabaseManager } from "./DatabaseManager";
@@ -54,7 +54,7 @@ const groups = [
       ["export", "导出项目"],
     ],
   },
-  { id: "mcp", name: "MCP 连接", icon: "mcp", links: [] },
+  { id: "cli", name: "CLI 访问", icon: "import-curl", links: [] },
   {
     id: "more",
     name: "更多配置",
@@ -112,7 +112,7 @@ export function ProjectSettings(p: {
   }
   const title = () => links.find(([key]) => key === section())?.[1] || "";
   const general = () =>
-    ["mock", "import", "export", "mcp", "parameters", "env"].includes(section());
+    ["mock", "import", "export", "cli", "parameters", "env"].includes(section());
   return (
     <View
       onLayout={(event) => layoutWidth.set(event.bounds.size.width)}
@@ -291,7 +291,7 @@ export function ProjectSettings(p: {
                       gap: 8,
                       justifyContent: "space-between",
                       minHeight: 32,
-                      marginBottom: section() === "mcp" ? 6 : 16,
+                      marginBottom: section() === "cli" ? 6 : 16,
                     }}
                   >
                     <Label id="project-section-heading" size={18} bold>
@@ -357,7 +357,7 @@ export function ProjectSettings(p: {
                   />
                 )}
               </If>
-              <If when={section() === "mcp"}>{() => <ProjectMCP w={w} />}</If>
+              <If when={section() === "cli"}>{() => <ProjectCLI w={w} />}</If>
               <If when={section() === "import"}>
                 {() => <ProjectImport w={w} prepare={p.prepareImport} />}
               </If>

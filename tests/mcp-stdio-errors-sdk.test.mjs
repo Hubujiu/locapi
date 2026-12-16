@@ -10,7 +10,9 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { ReadBuffer } from "@modelcontextprotocol/sdk/shared/stdio.js";
 import { Store } from "../src/runtime.mjs";
 
-const main = fileURLToPath(new URL("../src/mcp.mjs", import.meta.url));
+const main = fileURLToPath(
+  new URL("./helpers/legacy-stdio.mjs", import.meta.url),
+);
 
 test(
   "official SDK stdio accepts invalid-ID errors, never dispatches them, and preserves valid duplicate IDs",

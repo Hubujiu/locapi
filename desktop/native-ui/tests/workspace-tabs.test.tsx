@@ -94,7 +94,7 @@ function tabsFixture(
         };
         return { body: project };
       },
-      ["GET " + api + "/mcp/config"]: {
+      ["GET " + api + "/cli/config"]: {
         body: {
           enabled: false,
           write: false,
@@ -102,7 +102,7 @@ function tabsFixture(
           remember: true,
           projects: ["demo"],
           activities: [],
-          endpoint: "http://127.0.0.1:4318/mcp",
+          endpoint: "http://127.0.0.1:4318/cli",
           token: "",
         },
       },

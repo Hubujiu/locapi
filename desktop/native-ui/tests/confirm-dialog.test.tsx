@@ -63,7 +63,7 @@ function stubServer() {
     [`PUT ${origin}/api/projects/demo`]: { body: project },
     [`GET ${origin}/api/preferences`]: { body: {} },
     [`PUT ${origin}/api/preferences`]: { body: {} },
-    [`GET ${origin}/api/mcp/status`]: {
+    [`GET ${origin}/api/cli/status`]: {
       body: { enabled: false, running: 0, available: true },
     },
   };

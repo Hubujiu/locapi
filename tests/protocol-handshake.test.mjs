@@ -7,7 +7,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Store } from "../src/runtime.mjs";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { importIntoProject, snapshotPlan, runPlan } from "../src/core.mjs";
 import { executeWireFlow } from "../src/wire-plan.mjs";
 import { normalizeProtocol } from "../src/protocol-definitions.mjs";
