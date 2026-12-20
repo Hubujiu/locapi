@@ -11214,6 +11214,7 @@ test("a native directory parameter draft cannot overwrite a scope refreshed from
   await app.waitUntil(() => app.value("id:directory-param-value-0") === "old");
   await app.clear("id:directory-param-value-0");
   await app.type("id:directory-param-value-0", "local draft");
+  await app.waitUntil(() => app.value("id:directory-param-value-0") === "local draft");
   changed = true;
   await app.press("id:directory-list-tab");
   await app.press("id:directory-refresh");
@@ -14698,6 +14699,7 @@ test("response example saves JSONC descriptions, reloads and tracks comment-only
   await app.waitUntil(() => app.value(editor) === stored.body);
   await app.clear(editor);
   await app.type(editor, source);
+  await app.waitUntil(() => app.value(editor) === source);
   await app.keyboard.press("mod+s");
   await app.waitUntil(() => puts().length === 1);
   const saved = JSON.parse(puts()[0].body!).requests[0].examples[0];
@@ -15059,3 +15061,4 @@ test("settings interactions save a named status on leaving the row", async () =>
   await app.press("id:settings-nav-statuses");
   await app.waitFor("text:Review");
 });
+
