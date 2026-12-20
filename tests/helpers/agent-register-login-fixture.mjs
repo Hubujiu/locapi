@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createApp } from "../../src/server.mjs";
+import { createApp } from "./legacy-server.mjs";
 
 // Synthetic accounts only. Explicit stop prevents login after failed registration;
 // it cannot undo registration, or promise exactly-once remote business effects.

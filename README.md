@@ -5,7 +5,7 @@
 <h1 align="center">Locapi</h1>
 
 <p align="center">
-  <strong>Local-first, offline-capable native desktop API workbench, multi-protocol client &amp; MCP server.</strong>
+  <strong>Local-first, offline-capable native desktop API workbench, multi-protocol client &amp; CLI for agents.</strong>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D24-339933.svg" alt="Node.js >= 24" />
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="Windows | macOS | Linux" />
-  <img src="https://img.shields.io/badge/MCP-ready-6f42c1.svg" alt="Model Context Protocol Ready" />
+  <img src="https://img.shields.io/badge/CLI-ready-6f42c1.svg" alt="CLI Ready" />
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 ---
 
-**Locapi** is a local-first API workbench and open-source desktop alternative to Postman, Apipost, Apifox, and Insomnia. Built with a native cross-platform UI (**NSH**, no Electron browser wrapper), an isolated **QuickJS** scripting sandbox, a loopback HTTP API, and a project-scoped **Model Context Protocol (MCP)** server, Locapi keeps all API definitions, environments, mock rules, test plans, and execution history strictly on your machine — with zero mandatory cloud account or vendor lock-in.
+**Locapi** is a local-first API workbench and open-source desktop alternative to Postman, Apipost, Apifox, and Insomnia. Built with a native cross-platform UI (**NSH**, no Electron browser wrapper), an isolated **QuickJS** scripting sandbox, a loopback HTTP API, and a project-scoped **Locapi CLI**, Locapi keeps all API definitions, environments, mock rules, test plans, and execution history strictly on your machine — with zero mandatory cloud account or vendor lock-in.
 
 ## Key Capabilities
 
@@ -35,7 +35,7 @@
 | **API Design, Mock & Docs** | Visual **Data Models / JSON Schema**, **Parameter Description Library**, conditional local **Mock Server**, versioned **Markdown** docs, offline HTML export, standalone share reader, and multi-language request code generation |
 | **Test Plans & Load Runs** | Multi-step execution plans across HTTP, gRPC, Socket.IO, Wire/TCP, and Database operations with `if` branches, loops/repeat intervals, CSV/runtime data rows, failure policies, batch case reports, and staged load execution |
 | **Universal Migration** | Import **OpenAPI 3 / Swagger 2** (file or HTTP/HTTPS URL), **Postman** (Collection & Environment), **Apipost** (JSON & local project directory), **Apifox**, **YApi**, **Insomnia** (v4/v5), **HAR 1.2**, **Apidoc**, **Apizza**, **Eolink**, **cURL**, **Markdown**, and **Locapi** full project backups; export scoped resources with dependency preview or full JSON backups |
-| **AI Agent Ready (MCP)** | Native **stdio MCP server** (`src/mcp.mjs`) with explicit per-project scoping and progressive capability flags: read-only by default, `--write` for edits, `--write --execute` for running saved test plans |
+| **AI Agent Ready** | Built-in `locapi` CLI with project permissions, separate write and execution grants, command discovery and JSON input/output |
 | **Native & Bilingual UX** | Cross-platform native desktop interface (Windows, macOS, Linux) with **English & Simplified Chinese (`zh-CN`)** UI, light/dark themes, and Git-friendly local project directories |
 
 ## Why Locapi?
@@ -47,7 +47,7 @@
 | **Protocols Beyond REST** | HTTP, SSE, GraphQL, gRPC, WebSocket, Socket.IO, TCP/Wire | Varies by tier | Mostly HTTP / GraphQL |
 | **Database & SSH Tooling** | Built-in MySQL, Postgres, SQLite, MongoDB, Redis, ClickHouse + SQL Server/Oracle/DM8 preview | Paid tier or unavailable | Unavailable |
 | **Script Isolation** | Tracked QuickJS-Emscripten sandbox with heap & time budgets | Node VM / host runtime | Host Node runtime |
-| **AI Coding Agent MCP** | Built-in stdio MCP server with scoped read / write / execute grants | External plugin or cloud API | Usually unavailable |
+| **AI Coding Agents** | Built-in CLI with scoped read / write / execute grants | External plugin or cloud API | Usually unavailable |
 
 ## Quick Start
 
@@ -90,7 +90,7 @@ Run `node scripts/delivery-index.mjs` to query the latest verified `main` portab
 - **Full Backup with History**: To preserve local execution history, choose **Locapi** under **Export Project** to save a complete backup JSON, and restore via **Import Project → Locapi**.
 - Reference docs: [Scoped Definition Export](docs/ADR-SCOPED-DEFINITION-EXPORT.md) · [Native Project Export Scope](docs/ADR-NATIVE-PROJECT-EXPORT.md)
 
-## Loopback HTTP API & MCP Server (For AI Agents)
+## Loopback HTTP API & Locapi CLI
 
 ### Loopback HTTP Server
 
@@ -102,33 +102,28 @@ npm run start:server
 
 The terminal prints the local session URL. Pass the fragment value after `#token=` in the `x-local-token` HTTP header (for example, when calling `GET /api/projects`). Data is stored in `.local-api/` by default and can be overridden with `LOCAL_API_DATA`.
 
-### Model Context Protocol (MCP) Server
+### Locapi CLI
 
-Connect AI coding assistants (Claude Desktop, Cursor, Windsurf, Antigravity, VS Code, etc.) to Locapi over stdio with explicit project-level access control:
+1. For a source checkout, run `npm link` once at the repository root or use `node src/cli.mjs --help` directly. Desktop packages include a launcher. Add the `bin` directory shown in settings to PATH and restart your terminal or agent.
+2. Open **Project settings → CLI access**, select projects, choose **Save permissions**, enable CLI access in the dialog and save. Keep the workbench open.
+3. Ask your agent to use locapi, run `locapi commands` and `locapi project list`, then inspect the APIs in an authorized project.
+
+Replace the uppercase IDs with values returned by the list commands. Running plans requires both write and execute access.
 
 ```sh
-# Read-only access (default)
-node src/mcp.mjs --project <project-id>
-
-# Enable creating/updating project definitions
-node src/mcp.mjs --project <project-id> --write
-
-# Enable executing saved test plans
-node src/mcp.mjs --project <project-id> --write --execute
+locapi status
+locapi commands
+locapi project list --json
+locapi api list --project PROJECT_ID
+locapi api view --project PROJECT_ID --api-id API_ID
+locapi env list --project PROJECT_ID
+locapi plan run --project PROJECT_ID --plan-id PLAN_ID
+locapi openapi sync --help --json
 ```
 
-Example MCP client configuration:
+Use `locapi --help` for groups and `locapi commands` for currently granted commands. Append `--help --json` to a command to inspect its input schema. Use flags like `--project` (or `-p`) and `--api-id`. For complex arguments, pass `--data FILE` or pipe a JSON object into `--data -` using keys like `projectId` and `apiId`. Deletes require explicit confirmation. Results go to stdout and errors to stderr. Commands and executions that fail return a nonzero exit code. Check history before retrying.
 
-```json
-{
-  "mcpServers": {
-    "locapi": {
-      "command": "node",
-      "args": ["/absolute/path/to/locapi/src/mcp.mjs", "--project", "<project-id>"]
-    }
-  }
-}
-```
+The CLI discovers the local desktop workbench by default. For headless use, set `LOCAL_API_DATA` to the server's data directory in the CLI environment. Locapi manages the connection automatically. Keep the workbench owner token private.
 
 ## Development, Testing & Architecture Checks
 
@@ -154,8 +149,8 @@ Yes. Locapi supports importing OpenAPI 3 / Swagger 2 (local JSON/YAML or URL), P
 **How does Locapi isolate pre-request and post-response scripts?**
 Scripts execute inside an isolated QuickJS-Emscripten worker sandbox with explicit heap accounting and time/activity budgets rather than running directly in your host Node.js process.
 
-**How do AI agents safely interact with Locapi via MCP?**
-`src/mcp.mjs` enforces explicit `--project <project-id>` scoping and defaults to read-only mode. Writing definitions requires `--write`, and running saved execution plans requires `--write --execute`. Database, WebSocket, and gRPC sessions use dedicated opt-in grants.
+**How do I control agent access?**
+CLI access starts disabled and defaults to read-only. Write access allows creating projects and editing authorized projects. Execution requires a separate grant in addition to write access. Read-only database connections need temporary grants. Turn access off from the top bar. Only explicitly remembered grants survive a restart. Old MCP grants are ignored. Local processes under the same OS account share the CLI permissions. Restrict the agent's filesystem access separately.
 
 **Why does Locapi use NSH instead of Electron?**
 NSH renders a native desktop interface directly across Windows, macOS, and Linux, avoiding bundled Chromium overhead while keeping fast startup, low idle memory, and deterministic lifecycle shutdown.

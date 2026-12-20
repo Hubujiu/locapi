@@ -31,8 +31,7 @@ const optionalUninstalledExternals = new Set([
 const backendEntries = [
   "desktop/native-launch.mjs",
   "src/server.mjs",
-  "src/mcp.mjs",
-  "src/mcp-stdio.mjs",
+  "src/cli.mjs",
   "src/database-process-entry.mjs",
   "src/database-execution-worker.mjs",
   "src/mongodb-worker.mjs",
@@ -338,23 +337,6 @@ export async function bundleDesktopBackend({
     "THIRD-PARTY-NOTICES.txt",
   ]) {
     await cp(path.join(nativeDirectory, file), path.join(nativeTarget, file));
-  }
-
-  // Retain MCP SDK package metadata + LICENSE for production smoke verification and compliance.
-  const mcpSdkSource = path.join(
-    prodNodeModules,
-    "@modelcontextprotocol",
-    "sdk",
-  );
-  const mcpSdkTarget = path.join(
-    appDir,
-    "node_modules",
-    "@modelcontextprotocol",
-    "sdk",
-  );
-  await mkdir(mcpSdkTarget, { recursive: true });
-  for (const file of ["package.json", "LICENSE"]) {
-    await cp(path.join(mcpSdkSource, file), path.join(mcpSdkTarget, file));
   }
 
   // Collect third-party open-source license notices from production/node_modules.

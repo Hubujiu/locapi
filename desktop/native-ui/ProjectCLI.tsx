@@ -1,15 +1,12 @@
-import { codeFontFamily, uiFontFamily } from "./typography";
+import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { lifecycle as appLifecycle, Clipboard, View, cleanup, effect, signal } from "nsh";
+import { Clipboard, View, cleanup, effect, signal } from "nsh";
 import { Button, Check, Glyph, Label, caption, colors, row } from "./controls";
-import { UnderlineTabs } from "./UnderlineTabs";
-import { CodePreview } from "./CodeEditor";
 import { ProjectDialog } from "./ProjectDialog";
-import { ProjectMCPDatabase } from "./ProjectMCPDatabase";
+import { ProjectCLIDatabase } from "./ProjectCLIDatabase";
 import { SettingRow, Toggle } from "./SettingRow";
 import { InlineSkeleton } from "./Skeleton";
 import { Badge, Callout } from "./primitives";
-import { clientConfiguration, mcpClients } from "../../src/shared/mcp-client-config.js";
 import type { RecordData, Workspace } from "./workspace";
 
 function recentActivity(config: RecordData | null) {
@@ -28,12 +25,10 @@ function recentActivity(config: RecordData | null) {
   return Number.isFinite(latest) ? new Date(latest).toLocaleString() : "暂无记录";
 }
 
-export function ProjectMCP(p: { w: Workspace }) {
+export function ProjectCLI(p: { w: Workspace }) {
   const w = p.w,
     owner = w.project()!.id;
-  const client = signal("Codex"),
-    shown = signal<RecordData | null>(null),
-    config = signal<RecordData | null>(null),
+  const config = signal<RecordData | null>(null),
     editing = signal(false),
     draft = signal<RecordData>({}),
     problem = signal(""),
@@ -43,55 +38,36 @@ export function ProjectMCP(p: { w: Workspace }) {
   const projects = (): string[] => selected() ?? config()?.projects ?? [];
   const projectStamp = (v: RecordData) =>
     JSON.stringify([v.enabled, v.projects, v.write, v.execute]);
-  const clients = [
-    "Codex",
-    "Claude Code",
-    ...mcpClients.filter((x) => x !== "Codex" && x !== "Claude Code"),
-  ];
+
   let live = true,
     seq = 0,
-    pendingKeyRead = false,
     opener: any,
     openedStamp = "";
   cleanup(() => {
     live = false;
     seq++;
-    shown.set(null);
   });
   const active = () => live && w.project()?.id === owner;
-  const safe = (detail: RecordData) => {
-    const { token, ...status } = detail;
-    return status;
-  };
+  const stamp = (v: RecordData) =>
+    JSON.stringify([projectStamp(v), v.remember, v.databaseGrantEpoch]);
   function publish(data: RecordData) {
     if (typeof data?.enabled !== "boolean" || !Array.isArray(data.projects))
-      throw Error("MCP 配置回执不完整");
-    if (
-      shown() &&
-      (!data.enabled || data.token !== shown()!.token || data.endpoint !== shown()!.endpoint)
-    )
-      shown.set(null);
-    config.set(safe(data));
-    w.publishMcp(data);
+      throw Error("CLI 配置回执不完整");
+    w.publishCli(data);
+    config.set(w.cli());
   }
-  const stamp = (v: RecordData) =>
-    JSON.stringify([v.enabled, v.write, v.execute, v.remember, v.projects, v.endpoint, v.token]);
-  async function read(action: "status" | "reveal" | "copy" | "edit", rotate = false) {
+  async function read(action: "status" | "edit") {
     const ticket = ++seq;
-    pendingKeyRead = action === "reveal" || action === "copy";
     problem.set("");
     loading.set(true);
     try {
-      const data = await w.api("/mcp/config");
+      const data = await w.api("/cli/config");
       if (!active() || ticket !== seq) return;
-      if ((action === "reveal" || action === "copy") && appLifecycle() === "background") return;
-      const previous = shown();
       publish(data);
       if (action === "edit") {
-        shown.set(null);
         if (selected() && selectionStamp !== projectStamp(data)) {
           selected.set(null);
-          throw Error("MCP 授权已变化，请重新选择项目");
+          throw Error("CLI 授权已变化，请重新选择项目");
         }
         openedStamp = stamp(data);
         draft.set({
@@ -100,79 +76,31 @@ export function ProjectMCP(p: { w: Workspace }) {
           execute: !!data.execute,
           remember: !!data.remember,
           projects: [...(selected() ?? data.projects)],
-          rotate,
         });
         editing.set(true);
       }
-      if (action === "reveal" || action === "copy") {
-        if (
-          !data.enabled ||
-          typeof data.token !== "string" ||
-          !data.token ||
-          typeof data.endpoint !== "string"
-        )
-          throw Error("本机 MCP 配置尚不可用");
-        if (action === "copy") {
-          if (
-            !previous ||
-            !shown() ||
-            previous.token !== data.token ||
-            previous.endpoint !== data.endpoint
-          )
-            throw Error("连接配置已变更，请重新查看");
-          await Clipboard.write({ text: clientConfiguration(client(), data) });
-          w.say("已复制配置");
-        } else shown.set({ token: data.token, endpoint: data.endpoint });
-      }
     } catch (e) {
-      if (active() && ticket === seq) {
-        shown.set(null);
-        problem.set((e as Error).message);
-      }
+      if (active() && ticket === seq) problem.set((e as Error).message);
     } finally {
-      if (active() && ticket === seq) {
-        pendingKeyRead = false;
-        loading.set(false);
-      }
+      if (active() && ticket === seq) loading.set(false);
     }
   }
   void read("status");
   effect(() => {
-    if (appLifecycle() === "background" && pendingKeyRead) {
-      seq++;
-      pendingKeyRead = false;
-      loading.set(false);
-    }
-    const status = w.mcp();
+    const status = w.cli();
     if (status) config.set(status);
-    if (!status?.enabled || w.mcpUnavailable() || appLifecycle() === "background") shown.set(null);
   });
-  effect(() => {
-    const visible = shown();
-    if (!visible) return;
-    let checking = false;
-    const interval = setInterval(async () => {
-      if (checking || shown() !== visible || !active()) return;
-      checking = true;
-      try {
-        const latest = await w.api("/mcp/config");
-        if (
-          active() &&
-          shown() === visible &&
-          (!latest.enabled ||
-            latest.token !== visible.token ||
-            latest.endpoint !== visible.endpoint)
-        )
-          shown.set(null);
-      } catch {
-        if (active() && shown() === visible) shown.set(null);
-      } finally {
-        checking = false;
-      }
-    }, 3500);
-    cleanup(() => clearInterval(interval));
-  });
-  const change = (key: string, value: any) => draft.set({ ...draft(), [key]: value });
+  function change(key: string, value: any) {
+    draft.set({
+      ...draft(),
+      [key]: value,
+      ...(key === "write" && !value ? { execute: false } : {}),
+    });
+  }
+  const command = () =>
+    config()?.projects?.includes(owner) && /^[a-zA-Z0-9_-]+$/.test(owner)
+      ? "locapi api list --project " + owner
+      : "locapi project list";
   const close = () => {
     editing.set(false);
     draft.set({});
@@ -182,15 +110,14 @@ export function ProjectMCP(p: { w: Workspace }) {
     }, 0);
   };
   async function save() {
-    const data = await w.api("/mcp/config");
+    const data = await w.api("/cli/config");
     if (!active() || !editing() || stamp(data) !== openedStamp)
-      throw Error("MCP 授权已变化，请重新打开配置");
-    const applied = await w.api("/mcp/config", "POST", draft());
+      throw Error("CLI 授权已变化，请重新打开配置");
+    const applied = await w.api("/cli/config", "POST", draft());
     if (active()) {
-      shown.set(null);
       selected.set(null);
       publish(applied);
-      w.say(applied.enabled ? "已保存 MCP 授权" : "MCP 已关闭，令牌已撤销");
+      w.say(caption(applied.enabled ? "已保存 CLI 授权" : "CLI 访问已关闭"));
     }
   }
   const card = () => ({
@@ -215,14 +142,14 @@ export function ProjectMCP(p: { w: Workspace }) {
         <Label>{number}</Label>
       </View>
       <Label size={20} bold>
-        {title}
+        {caption(title)}
       </Label>
     </View>
   );
   return (
     <View style={{ gap: 20 }}>
       <Label color={colors().muted} wrap style={{ marginBottom: 6 }}>
-        让本地 AI 编程工具读取项目与接口，或将 AI 编程工具生成的接口同步到 Locapi。
+        {caption("让 Agent 使用 locapi 命令查看接口、同步定义和执行测试计划。")}
       </Label>
       <View
         style={{
@@ -237,7 +164,7 @@ export function ProjectMCP(p: { w: Workspace }) {
       >
         <Glyph name="info" size={14} />
         <Label wrap style={{ flex: 1 }}>
-          仅在本机运行。使用 MCP 时请保持 Locapi 处于打开状态。
+          {caption("请保持 Locapi 打开。同一系统用户下的本机程序共享以下授权。")}
         </Label>
       </View>
       <View
@@ -250,7 +177,7 @@ export function ProjectMCP(p: { w: Workspace }) {
         }}
       >
         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-          {step("1", "开启 MCP 服务")}
+          {step("1", "开启 CLI 访问")}
           <If when={config()} else={<InlineSkeleton width={72} height={14} label="读取中…" />}>
             {() => (
               <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
@@ -278,18 +205,20 @@ export function ProjectMCP(p: { w: Workspace }) {
             )}
           </If>
           <Toggle
-            label="本机 MCP 服务"
+            label="本机 CLI 访问"
             checked={!!config()?.enabled}
-            disabled={loading() || w.mcpToggling() || !config() || w.mcpUnavailable()}
-            change={(v) => w.act(() => w.toggleMcp(v))}
+            disabled={loading() || w.cliToggling() || !config() || w.cliUnavailable()}
+            change={(v) => w.act(() => w.toggleCli(v))}
           />
         </View>
         <View style={{ paddingLeft: 48, gap: 18, marginTop: 10 }}>
           <Label wrap color={colors().muted}>
-            控制本机 MCP 服务的启停。服务关闭后，客户端配置仍可保留，重新开启后请更新连接密钥。
+            {caption("关闭后立即撤销 CLI 访问。重新开启时沿用已保存的项目和权限。")}
           </Label>
           <Label wrap size={12} color={colors().muted}>
-            {"最近活动 · " + (w.mcpUnavailable() ? "状态不可用" : recentActivity(config()))}
+            {caption("最近活动") +
+              " · " +
+              caption(w.cliUnavailable() ? "状态不可用" : recentActivity(config()))}
           </Label>
         </View>
       </View>
@@ -297,7 +226,7 @@ export function ProjectMCP(p: { w: Workspace }) {
         {step("2", "授权项目")}
         <View style={{ paddingLeft: 48, gap: 12 }}>
           <Label wrap color={colors().muted}>
-            选择允许 AI 客户端访问的项目。保存时可确认读写和执行权限。
+            {caption("勾选允许访问的项目。默认只读，保存时可调整写入和执行权限。")}
           </Label>
           <View style={{ gap: 2 }}>
             <Each of={w.projects().filter((v) => !v.archived && !v.error)} key={(v) => v.id}>
@@ -326,7 +255,7 @@ export function ProjectMCP(p: { w: Workspace }) {
             <Button
               label="保存授权设置"
               title="配置授权"
-              id="mcp-native-permissions"
+              id="cli-native-permissions"
               primary
               disabled={loading()}
               style={{ height: 32, minWidth: 118 }}
@@ -341,111 +270,68 @@ export function ProjectMCP(p: { w: Workspace }) {
       </View>
       <View style={card()}>
         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-          {step("3", "连接 AI 客户端")}
+          {step("3", "使用 locapi 命令")}
           <Button
-            label="重新生成连接密钥"
-            style={{ minWidth: 146, height: 32 }}
+            label={caption("复制命令")}
+            id="cli-copy-command"
+            icon="copy-request"
             outline
-            disabled={loading()}
-            onPress={() => void read("edit", true)}
+            onPress={() =>
+              w.act(async () => {
+                await Clipboard.write({ text: command() });
+                w.say(caption("已复制命令"));
+              })
+            }
           />
         </View>
         <View style={{ paddingLeft: 48, gap: 12 }}>
           <Label wrap color={colors().muted}>
-            使用时请保持 Locapi 打开，并开启 MCP 服务。
+            {config()?.binDirectory
+              ? caption("将此目录加入 PATH，然后重启终端或 Agent。")
+              : caption("在源码目录运行 npm link 安装 locapi，或直接使用 node src/cli.mjs。")}
           </Label>
-          <UnderlineTabs
-            label="MCP 客户端"
-            items={clients.map((key) => ({ key, label: key }))}
-            value={client()}
-            onChange={client.set}
-            height={40}
-            fontSize={14}
-            gap={0}
-            tabPadding={8}
-          />
+          <If when={config()?.binDirectory}>
+            {() => (
+              <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+                <Label wrap style={{ fontFamily: codeFontFamily, flex: 1, minWidth: 150 }}>
+                  {config()!.binDirectory}
+                </Label>
+                <Button
+                  id="cli-copy-bin"
+                  label={caption("复制目录路径")}
+                  outline
+                  onPress={() =>
+                    w.act(async () => {
+                      await Clipboard.write({ text: config()!.binDirectory });
+                      w.say(caption("已复制目录路径"));
+                    })
+                  }
+                />
+              </View>
+            )}
+          </If>
           <Label
             wrap
             style={{
-              fontFamily: shown() ? codeFontFamily : uiFontFamily,
-              padding: 8,
-              backgroundColor: colors().soft,
+              fontFamily: codeFontFamily,
+              padding: 12,
+              backgroundColor: colors().subtle,
+              borderRadius: cornerRadius,
             }}
           >
-            {shown()
-              ? clientConfiguration(client(), shown() as any)
-              : "连接密钥默认隐藏。点击“查看本机配置”后才显示。"}
+            {command()}
           </Label>
-          <View style={{ ...row, flexWrap: "wrap", gap: 7 }}>
-            <Button
-              label={shown() ? "隐藏配置" : "查看本机配置"}
-              outline
-              disabled={!config()?.enabled || (loading() && !shown())}
-              onPress={() => {
-                if (shown()) {
-                  seq++;
-                  pendingKeyRead = false;
-                  shown.set(null);
-                  loading.set(false);
-                } else void read("reveal");
-              }}
-            />
-            <Button
-              label="复制配置"
-              outline
-              disabled={!shown() || loading()}
-              onPress={() => void read("copy")}
-            />
-          </View>
+          <Label wrap size={12} color={colors().secondary}>
+            {caption(
+              "告诉 Agent 使用 locapi。运行 locapi commands 查看已授权命令，用 --help 查看参数。",
+            )}
+          </Label>
         </View>
       </View>
-      <View style={card()}>
-        <View style={{ ...row, justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-          <Label bold>stdio 独立授权方式</Label>
-          <Button
-            label={caption("复制命令")}
-            icon="copy-request"
-            size={12}
-            outline
-            style={{ height: 26, paddingHorizontal: 8 }}
-            onPress={() => {
-              void Clipboard.write({
-                text: "node src/mcp.mjs --project " + owner,
-              });
-              w.say("已复制命令");
-            }}
-          />
-        </View>
-        <If when={config()?.dataRoot}>
-          {() => (
-            <Label wrap size={12} color={colors().secondary}>
-              {"LOCAL_API_DATA · " + config()!.dataRoot}
-            </Label>
-          )}
-        </If>
-        <View
-          style={{
-            paddingHorizontal: 10,
-            paddingVertical: 8,
-            borderRadius: cornerRadius,
-            borderWidth: 1,
-            borderColor: colors().line,
-            backgroundColor: colors().subtle,
-          }}
-        >
-          <CodePreview
-            label="MCP 启动命令"
-            language="bash"
-            value={"node src/mcp.mjs --project " + owner}
-            style={{ backgroundColor: "transparent" }}
-            styles={{ content: { padding: 0 } }}
-          />
-        </View>
-        <Label wrap size={12} color={colors().muted}>
-          需要写入时添加 --write，需要执行时同时添加 --write 和 --execute。
-        </Label>
-      </View>
-      <ProjectMCPDatabase w={w} config={config()} />
+      <If when={config()?.warning}>
+        {() => <Callout tone="warning" message={config()!.warning} />}
+      </If>
+      <ProjectCLIDatabase w={w} config={config()} />
       <If when={problem()}>
         {() => (
           <View style={{ gap: 4 }}>
@@ -458,15 +344,18 @@ export function ProjectMCP(p: { w: Workspace }) {
       </If>
       <If when={editing()}>
         {() => (
-          <ProjectDialog settingsForm title="配置 MCP 授权" save={save} close={close} height={495}>
+          <ProjectDialog settingsForm title="配置 CLI 授权" save={save} close={close} height={495}>
             <Each
               of={
                 [
-                  ["enabled", "开启本机 MCP 服务", "仅在本机回环地址提供服务，不会暴露到外部网络"],
-                  ["write", "允许写入项目", "授权 AI 修改已勾选项目中的接口、目录与文档"],
-                  ["execute", "允许执行请求", "高权限：授权 AI 发起实际网络请求并返回结果"],
+                  ["enabled", "开启本机 CLI 访问", "仅在本机回环地址提供服务，不会暴露到外部网络"],
+                  ["write", "允许写入项目", "允许新建项目、修改已授权项目的定义和环境变量"],
+                  [
+                    "execute",
+                    "允许执行请求",
+                    "需开启写入。允许发起实际网络请求、执行计划并保存结果",
+                  ],
                   ["remember", "记住本机授权", "下次启动应用时自动恢复上述本机授权状态"],
-                  ["rotate", "轮换连接密钥", "立即作废现有令牌，需重新复制配置给已连接客户端"],
                 ] as const
               }
             >
@@ -475,20 +364,13 @@ export function ProjectMCP(p: { w: Workspace }) {
                   <Toggle
                     label={f()[1]}
                     checked={!!draft()[f()[0]]}
-                    activeColor={f()[0] === "rotate" ? colors().amber : undefined}
+                    disabled={f()[0] === "execute" && !draft().write}
                     change={(v) => change(f()[0], v)}
                   />
                 </SettingRow>
               )}
             </Each>
-            <If when={Boolean(draft().rotate)}>
-              {() => (
-                <Callout
-                  tone="warning"
-                  message="保存后将立即作废旧连接密钥，已连接的 AI 客户端需更新配置后才能继续访问。"
-                />
-              )}
-            </If>
+
             <Label bold>{caption("授权项目")}</Label>
             <Each of={w.projects().filter((p) => !p.archived && !p.error)} key={(v) => v.id}>
               {(item) => (

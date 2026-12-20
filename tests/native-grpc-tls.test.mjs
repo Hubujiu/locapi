@@ -8,7 +8,7 @@ import * as loader from "@grpc/proto-loader";
 import protobuf from "protobufjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { importIntoProject } from "../src/core.mjs";
 import {
   extendedProtocolFixture,

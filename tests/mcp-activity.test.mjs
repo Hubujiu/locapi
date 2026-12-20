@@ -9,7 +9,7 @@ import { once } from "node:events";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { MCPActivity, readMCPActivities } from "../src/mcp-activity.mjs";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { snapshotPlan } from "../src/core.mjs";
 test("MCP activity journal tracks safe progress and does not leave stale work running", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "mcp-activity-"));
@@ -88,7 +88,7 @@ test(
     child = spawn(
       process.execPath,
       [
-        fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+        fileURLToPath(new URL("./helpers/legacy-stdio.mjs", import.meta.url)),
         "--project",
         project.id,
         "--write",

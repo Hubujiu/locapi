@@ -1,0 +1,70 @@
+// Only explicitly named operations are available to the CLI. The workbench
+// intersects this list with the active policy before advertising or executing it.
+export const commands = {
+  "project list": "list_projects",
+  "project create": "create_project",
+  "project export": "export_project",
+  "project import": "import_project",
+  "project preview-export": "preview_project_export",
+  "project export-selection": "export_project_selection",
+  "api list": "list_apis",
+  "api view": "get_api_detail",
+  "api run": "execute_api",
+  "api delete": "delete_apis",
+  "api history": "list_api_definition_history",
+  "api version": "get_api_definition_version",
+  "api tag": "tag_api_definition_version",
+  "api restore": "restore_api_definition",
+  "api clear-history": "clear_api_definition_history",
+  "openapi sync": "sync_openapi",
+  "import preview": "preview_import",
+  "import apply": "apply_import",
+  "plan list": "list_plans",
+  "plan view": "get_execution_flow",
+  "plan save": "save_plan",
+  "plan delete": "delete_execution_flow",
+  "plan run": "run_plan",
+  "flow list": "list_execution_flows",
+  "flow create": "create_execution_flow",
+  "flow update": "update_execution_flow",
+  "flow run": "execute_flow",
+  "run list": "list_execution_runs",
+  "run view": "get_run",
+  "run result": "get_execution_result",
+  "run chunk": "get_execution_result_chunk",
+  "run imported": "list_imported_execution_runs",
+  "run imported-view": "get_imported_execution_run",
+  "env list": "list_environments",
+  "env create": "create_environment",
+  "env update": "update_environment",
+  "env delete": "delete_environment",
+  "env switch": "switch_environment",
+  "server list": "list_environment_servers",
+  "server create": "create_environment_server",
+  "server update": "update_environment_server",
+  "server delete": "delete_environment_server",
+  "variable list": "get_environment_variables",
+  "variable set": "upsert_environment_variable",
+  "variable delete": "delete_environment_variable",
+  "global list": "get_global_variables",
+  "global set": "upsert_global_variable",
+  "global delete": "delete_global_variable",
+  "load list": "list_load_reports",
+  "load view": "get_load_report",
+  "protocol list": "list_protocol_runs",
+  "protocol view": "get_protocol_run",
+  "socketio list": "list_socketio_definitions",
+  "socketio view": "get_socketio_definition",
+  "grpc list": "list_grpc_definitions",
+  "grpc view": "get_grpc_definition",
+  "grpc example": "generate_grpc_request_example",
+};
+for (const protocol of ["websocket", "tcp", "grpc"]) {
+  const actions =
+    protocol === "grpc" ? ["half_close", "cancel"] : ["stop", "renew"];
+  for (const action of ["start", "get", "send", ...actions])
+    commands[protocol + " " + action.replace("_", "-")] =
+      action + "_" + protocol + "_session";
+  commands[protocol + " operation"] = "get_" + protocol + "_operation";
+}
+export const cliConfigFile = ".cli-config.json";

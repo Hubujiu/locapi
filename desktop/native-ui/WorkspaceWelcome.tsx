@@ -77,7 +77,7 @@ export function WorkspaceWelcome(p: {
                 style={{ ...description, marginTop: 7 }}
               >
                 {caption(
-                  "创建或导入接口，也可通过 MCP 让受信任的客户端访问已授权项目。",
+                  "创建或导入接口，也可让 Agent 通过 locapi 访问已授权项目。",
                 )}
               </Label>
               <View style={{ ...row, flexWrap: "wrap", gap: 8, marginTop: 18 }}>
@@ -121,7 +121,7 @@ export function WorkspaceWelcome(p: {
               wrap
               style={{ lineHeight: points(23), marginBottom: 4 }}
             >
-              {caption("四步连接本机 MCP")}
+              {caption("四步启用 Locapi CLI")}
             </Label>
             <Label wrap color={colors().secondary} style={description}>
               {caption("以下配置均由你确认。打开设置不会启用服务或授予权限。")}
@@ -190,10 +190,10 @@ export function WorkspaceWelcome(p: {
               </Each>
             </View>
             <Button
-              id="welcome-mcp"
+              id="welcome-cli"
               outline
-              label={caption("打开 MCP 设置")}
-              icon="mcp"
+              label={caption("打开 CLI 设置")}
+              icon="import-curl"
               onPress={p.settings}
               style={{
                 height: 34,

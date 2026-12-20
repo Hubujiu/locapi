@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as grpc from "@grpc/grpc-js";
 import * as loader from "@grpc/proto-loader";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { Store } from "../src/runtime.mjs";
 import { snapshotPlan, runPlan } from "../src/core.mjs";
 import { executeGrpc } from "../src/grpc.mjs";

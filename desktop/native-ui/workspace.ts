@@ -34,7 +34,7 @@ import {
 } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
 import { caption } from "./controls";
-import { isMCPActivityReceipt } from "../../src/shared/mcp-activity-model.js";
+import { isCLIActivityReceipt } from "../../src/shared/cli-activity-model.js";
 import { interfaceDefaultStatus, interfaceStatuses } from "../../src/shared/interface-status-model.js";
 import { createRequest } from "../../src/shared/request-data.js";
 import { defaultResponseExpectations } from "../../src/shared/design-response-model.js";
@@ -260,82 +260,81 @@ export function createWorkspace(session: string, desktop?: any) {
     results = signal<Record<string, RecordData>>({});
   const responseFormats = signal<Record<string, string>>({});
   const theme = signal<"dark" | "light">("light");
-  const mcp = signal<RecordData | null>(null),
-    mcpUnavailable = signal(false),
-    mcpToggling = signal(false);
-  let mcpPoll = 0;
-  let mcpTimer: ReturnType<typeof setTimeout> | undefined;
-  function scheduleMcpPoll() {
+  const cli = signal<RecordData | null>(null),
+    cliUnavailable = signal(false),
+    cliToggling = signal(false);
+  let cliPoll = 0;
+  let cliTimer: ReturnType<typeof setTimeout> | undefined;
+  function scheduleCliPoll() {
     if (disposed) return;
-    if (mcpTimer) clearTimeout(mcpTimer);
-    mcpTimer = setTimeout(() => void readMcpActivity(), 3500);
+    if (cliTimer) clearTimeout(cliTimer);
+    cliTimer = setTimeout(() => void readCliActivity(), 3500);
   }
-  function publishMcp(data: RecordData) {
-    ++mcpPoll;
+  function publishCli(data: RecordData) {
+    ++cliPoll;
     const { token, ...status } = data;
-    if (!sameProjectData(mcp(), status)) mcp.set(status);
-    const unavailable = !isMCPActivityReceipt(data);
-    if (mcpUnavailable() !== unavailable) mcpUnavailable.set(unavailable);
+    if (!sameProjectData(cli(), status)) cli.set(status);
+    const unavailable = !isCLIActivityReceipt(data);
+    if (cliUnavailable() !== unavailable) cliUnavailable.set(unavailable);
   }
-  async function readMcpActivity() {
-    if (appLifecycle() === "background" || mcpToggling()) {
-      scheduleMcpPoll();
+  async function readCliActivity() {
+    if (appLifecycle() === "background" || cliToggling()) {
+      scheduleCliPoll();
       return;
     }
-    const ticket = ++mcpPoll;
+    const ticket = ++cliPoll;
     try {
-      const data = await api("/mcp/config");
-      if (!isMCPActivityReceipt(data)) throw Error("状态不可用");
-      if (!disposed && ticket === mcpPoll && !mcpToggling()) publishMcp(data);
+      const data = await api("/cli/config");
+      if (!isCLIActivityReceipt(data)) throw Error("状态不可用");
+      if (!disposed && ticket === cliPoll && !cliToggling()) publishCli(data);
     } catch {
-      if (!disposed && ticket === mcpPoll && !mcpToggling())
-        mcpUnavailable.set(true);
+      if (!disposed && ticket === cliPoll && !cliToggling())
+        cliUnavailable.set(true);
     } finally {
-      scheduleMcpPoll();
+      scheduleCliPoll();
     }
   }
-  async function toggleMcp(nextEnabled: boolean) {
-    if (disposed || mcpToggling()) return;
-    mcpToggling.set(true);
-    ++mcpPoll;
-    if (mcpTimer) clearTimeout(mcpTimer);
+  async function toggleCli(nextEnabled: boolean) {
+    if (disposed || cliToggling()) return;
+    cliToggling.set(true);
+    ++cliPoll;
+    if (cliTimer) clearTimeout(cliTimer);
     try {
-      const latest = await api("/mcp/config");
-      if (!isMCPActivityReceipt(latest)) {
-        if (!disposed) mcpUnavailable.set(true);
-        throw Error(caption("MCP · 状态不可用"));
+      const latest = await api("/cli/config");
+      if (!isCLIActivityReceipt(latest)) {
+        if (!disposed) cliUnavailable.set(true);
+        throw Error(caption("CLI · 状态不可用"));
       }
       if (disposed) return;
       if (Boolean(latest.enabled) === nextEnabled) {
-        publishMcp(latest);
+        publishCli(latest);
         return;
       }
-      const applied = await api("/mcp/config", "POST", {
+      const applied = await api("/cli/config", "POST", {
         enabled: nextEnabled,
         write: !!latest.write,
         execute: !!latest.execute,
         remember: !!latest.remember,
         projects: Array.isArray(latest.projects) ? [...latest.projects] : [],
-        rotate: false,
       });
-      if (!isMCPActivityReceipt(applied)) throw Error("MCP 配置回执不完整");
+      if (!isCLIActivityReceipt(applied)) throw Error("CLI 配置回执不完整");
       if (disposed) return;
-      publishMcp(applied);
+      publishCli(applied);
       if (applied.enabled) {
         say(
           caption(
             applied.projects?.length
-              ? "MCP 服务已开启"
-              : "MCP 服务已开启，请在 MCP 设置中授权项目并查看配置",
+              ? "CLI 访问已开启"
+              : "CLI 访问已开启，请在 CLI 设置中授权项目",
           ),
         );
       } else {
-        say(caption("MCP 已关闭，令牌已撤销"));
+        say(caption("CLI 访问已关闭"));
       }
     } finally {
       if (!disposed) {
-        mcpToggling.set(false);
-        scheduleMcpPoll();
+        cliToggling.set(false);
+        scheduleCliPoll();
       }
     }
   }
@@ -506,7 +505,7 @@ export function createWorkspace(session: string, desktop?: any) {
   let transport: ReturnType<typeof serviceFetch>, token: string;
   cleanup(() => {
     disposed = true;
-    if (mcpTimer) clearTimeout(mcpTimer);
+    if (cliTimer) clearTimeout(cliTimer);
     ++generation;
     if (timer) clearTimeout(timer);
   });
@@ -1033,7 +1032,7 @@ export function createWorkspace(session: string, desktop?: any) {
       if (!disposed) {
         await choose(first.id);
         if (preferences()["notify-updates"] === "on") void checkUpdates(true);
-        void readMcpActivity();
+        void readCliActivity();
       }
     } catch (error) {
       if (!disposed) problem.set(String((error as Error).message || error));
@@ -2694,11 +2693,11 @@ export function createWorkspace(session: string, desktop?: any) {
     generateBody,
     refresh,
     importText,
-    mcp,
-    mcpUnavailable,
-    mcpToggling,
-    publishMcp,
-    toggleMcp,
+    cli,
+    cliUnavailable,
+    cliToggling,
+    publishCli,
+    toggleCli,
     clone,
     recycle,
     restoreEntry,

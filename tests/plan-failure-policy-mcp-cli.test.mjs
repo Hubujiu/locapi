@@ -8,7 +8,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { Store } from "../src/runtime.mjs";
@@ -95,7 +95,7 @@ async function fixture(t) {
         new StdioClientTransport({
           command: process.execPath,
           args: [
-            path.resolve(import.meta.dirname, "../src/mcp.mjs"),
+            path.resolve(import.meta.dirname, "./helpers/legacy-stdio.mjs"),
             "--project",
             allowed.id,
             ...(options.write === false ? [] : ["--write"]),

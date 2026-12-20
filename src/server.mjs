@@ -120,7 +120,7 @@ import { OAuth1Manager } from "./oauth1-flow.mjs";
 import { applySharedAuth } from "./shared-auth.mjs";
 import { applyGlobalParameters } from "./global-parameters.mjs";
 import { projectCookieSession } from "./cookie-jar.mjs";
-import { readMCPActivities } from "./mcp-activity.mjs";
+import { createCLIAccess } from "./cli-access.mjs";
 import {
   resolveDynamicValue,
   resolveDynamicRequest,
@@ -135,7 +135,7 @@ import {
   MCPConfigPublication,
   immediateMCPReduction,
 } from "./mcp-config-publication.mjs";
-import { loadMCPConfig, saveMCPConfig } from "./mcp-config-store.mjs";
+
 import { selectMockResponse } from "./mock.mjs";
 import { snapshotCase } from "./cases.mjs";
 import {
@@ -187,7 +187,7 @@ const lazy = (load) => {
   return () => (cached ??= load());
 };
 const loadCore = lazy(() => import("./core.mjs"));
-const loadMcp = lazy(() => import("./mcp.mjs"));
+const loadAgentOperations = lazy(() => import("./agent-operations.mjs"));
 const loadLivePlanMaterialize = lazy(
   () => import("./live-plan-materialize.mjs"),
 );
@@ -283,6 +283,7 @@ export async function createApp({
   rememberPort = false,
   resolveSystemProxy,
   legacyEnvironmentProxy = false,
+  agentAccess = createCLIAccess(),
 } = {}) {
   const networkSettings = new WorkbenchNetworkSettings(path.resolve(root), {
     legacyEnvironmentProxy,
@@ -427,7 +428,7 @@ export async function createApp({
     mcpSessionProjects = [],
     mcpToken = "",
     mcpLastActivity = null;
-  const persistedMCP = await loadMCPConfig(path.resolve(root));
+  const persistedMCP = await agentAccess.load(path.resolve(root));
   let mcpWarning = persistedMCP?.warning || "";
   if (persistedMCP && !mcpWarning) {
     const {
@@ -436,7 +437,10 @@ export async function createApp({
       ...configuration
     } = persistedMCP;
     mcp = configuration;
-    mcpToken = savedToken;
+    mcpToken =
+      agentAccess.source === "cli" && mcp.enabled
+        ? randomBytes(32).toString("hex")
+        : savedToken;
     if (port === 0) port = savedPort;
   }
   const previousWorkbenchPort =
@@ -454,7 +458,7 @@ export async function createApp({
           port: server.address().port,
         }
       : null;
-  const persistMCP = (value) => saveMCPConfig(path.resolve(root), value);
+  const persistMCP = (value) => agentAccess.save(path.resolve(root), value);
   const mcpPublication = new MCPConfigPublication({
     identity: () => mcp,
     snapshot: rememberedMCPSnapshot,
@@ -665,119 +669,95 @@ export async function createApp({
           "<!doctype html><meta charset=utf-8><title>授权完成</title><p>授权完成。请回到 Local API 工作台；可以关闭此页。</p>",
         );
       }
-      if (u.pathname === "/mcp") {
+      if (u.pathname === agentAccess.path) {
         if (!mcp.enabled || req.headers.authorization !== "Bearer " + mcpToken)
-          return json(res, 403, { error: "MCP disabled or unauthorized" });
-        const sessionHeader = req.headers["mcp-session-id"];
-        if (sessionHeader !== undefined && !mcpHTTPSessions.get(sessionHeader))
-          return json(res, 404, { error: "Unknown MCP session" });
-        if (req.method === "DELETE" && sessionHeader !== undefined) {
-          mcpHTTPSessions.delete(sessionHeader);
-          await mcpHTTPSessions.drain();
-          res.writeHead(204);
-          return res.end();
-        }
-        if (req.method !== "POST") {
-          res.setHeader("Allow", "POST, DELETE");
-          return json(res, 405, {
-            error: "Only POST and session DELETE are supported",
+          return json(res, 403, {
+            error:
+              agentAccess.source.toUpperCase() + " disabled or unauthorized",
           });
-        }
+
         const mcpEpoch = mcpDatabaseGrants.capture();
         const requestEpoch = mcpHTTPSessions.capture();
         const incomingToken = mcpToken;
-        const message = await body(req);
-        if (
-          mcpEpoch !== mcpDatabaseGrants.capture() ||
-          requestEpoch !== mcpHTTPSessions.capture() ||
-          incomingToken !== mcpToken
-        )
-          return json(res, 403, { error: "MCP authorization changed" });
-        if (sessionHeader !== undefined && !mcpHTTPSessions.get(sessionHeader))
-          return json(res, 404, { error: "Unknown MCP session" });
-        if (!message || Array.isArray(message) || message.jsonrpc !== "2.0")
-          return json(res, 400, { error: "Invalid JSON-RPC request" });
-        let sessionId = sessionHeader;
-        if (message.method === "initialize" && message.id !== undefined) {
-          if (sessionId !== undefined)
-            return json(res, 400, { error: "Session already initialized" });
-          sessionId = mcpHTTPSessions.create(message.id);
-          res.setHeader("Mcp-Session-Id", sessionId);
-        }
-        if (
-          message.method === "notifications/cancelled" &&
-          message.id === undefined
-        ) {
-          if (sessionId !== undefined)
-            mcpHTTPSessions.cancel(sessionId, message.params?.requestId);
-          res.writeHead(202);
-          return res.end();
-        }
+        const valid = () =>
+          mcpEpoch === mcpDatabaseGrants.capture() &&
+          requestEpoch === mcpHTTPSessions.capture() &&
+          incomingToken === mcpToken;
+        const request = await agentAccess.read({
+          req,
+          res,
+          body,
+          json,
+          valid,
+          sessions: mcpHTTPSessions,
+        });
+        if (!request) return;
+        if (!valid()) return json(res, 403, { error: "Authorization changed" });
+        const { sessionId, isCall, params } = request;
         const isExecution =
-          message.method === "tools/call" &&
+          isCall &&
           [
             "localapi_execute_api",
             "localapi_execute_flow",
             "localapi_run_plan",
             "apipost_execute_api",
             "apipost_execute_flow",
-          ].includes(message.params?.name);
+          ].includes(params?.name);
         const isDefinitionHistoryMutation =
-          message.method === "tools/call" &&
+          isCall &&
           [
             "localapi_tag_api_definition_version",
             "localapi_restore_api_definition",
             "localapi_clear_api_definition_history",
-          ].includes(message.params?.name);
+          ].includes(params?.name);
         const isManualImport =
-          message.method === "tools/call" &&
+          isCall &&
           ["localapi_preview_import", "localapi_apply_import"].includes(
-            message.params?.name,
+            params?.name,
           );
         const isScopedExport =
-          message.method === "tools/call" &&
+          isCall &&
           [
             "localapi_preview_project_export",
             "localapi_export_project_selection",
-          ].includes(message.params?.name);
+          ].includes(params?.name);
         const cancellable =
           isExecution ||
           isDefinitionHistoryMutation ||
           isManualImport ||
           isScopedExport;
         const execution =
-          sessionId !== undefined && message.id !== undefined
-            ? mcpHTTPSessions.begin(sessionId, message.id, cancellable)
-            : message.id !== undefined && cancellable
+          sessionId !== undefined &&
+          request.id !== undefined &&
+          !request.transient
+            ? mcpHTTPSessions.begin(sessionId, request.id, cancellable)
+            : request.id !== undefined && cancellable
               ? mcpHTTPSessions.beginTransient()
               : { signal: undefined, finish() {} };
         const activityId = id();
-        if (message.method === "tools/call") {
+        if (isCall) {
           const active = [...mcpActivities.values()].filter(
             (a) => a.status === "running",
           );
           if (active.length >= 10) {
             execution.finish();
-            return json(res, 429, { error: "MCP并发任务达到上限" });
+            return json(res, 429, { error: "并发任务达到上限" });
           }
           mcpActivities.set(activityId, {
             id: activityId,
-            tool: message.params?.name,
+            tool: request.command ?? params?.name,
             projectId:
-              message.params?.arguments?.projectId ??
-              message.params?.arguments?.project_id,
-            planId:
-              message.params?.arguments?.planId ??
-              message.params?.arguments?.flow_id,
+              params?.arguments?.projectId ?? params?.arguments?.project_id,
+            planId: params?.arguments?.planId ?? params?.arguments?.flow_id,
             status: "running",
             startedAt: new Date().toISOString(),
             completed: 0,
           });
         }
-        // History writes belong to both the MCP grant/session and the incoming
+        // History writes belong to both the agent grant/session and the incoming
         // HTTP caller. Existing execution tools retain their evidence lifecycle.
         const callerController =
-          isDefinitionHistoryMutation || isManualImport
+          isDefinitionHistoryMutation || isManualImport || request.transient
             ? new AbortController()
             : undefined;
         const disconnected = () => {
@@ -796,8 +776,10 @@ export async function createApp({
         const dispatchPolicy = mcp;
         let result;
         try {
-          const { createMCP } = await loadMcp();
-          const dispatch = createMCP({
+          const { createAgentOperations } = await loadAgentOperations();
+          if (!valid()) throw Error("Authorization changed");
+          const operations = createAgentOperations({
+            source: agentAccess.source,
             store,
             ...mcp,
             sessionProjects: mcpSessionProjects,
@@ -831,31 +813,35 @@ export async function createApp({
                 });
             },
           });
-          result = await dispatch(message, {
-            signal,
-            grpcOwner:
-              sessionId === undefined
-                ? undefined
-                : mcpHTTPSessions.owner(sessionId),
-            websocketOwner:
-              sessionId === undefined
-                ? undefined
-                : mcpHTTPSessions.owner(sessionId),
-            manualImportSessionId:
-              sessionId === undefined
-                ? undefined
-                : `${manualImportInstanceId}:mcp:${sessionId}:${requestEpoch}:${mcpEpoch}`,
-          });
+          result = await agentAccess.dispatch(
+            operations,
+            request,
+            {
+              signal,
+              grpcOwner:
+                sessionId === undefined
+                  ? undefined
+                  : mcpHTTPSessions.owner(sessionId),
+              websocketOwner:
+                sessionId === undefined
+                  ? undefined
+                  : mcpHTTPSessions.owner(sessionId),
+              manualImportSessionId:
+                sessionId === undefined
+                  ? undefined
+                  : `${manualImportInstanceId}:${agentAccess.source}:${sessionId}:${requestEpoch}:${mcpEpoch}`,
+            },
+            dispatchPolicy,
+          );
         } catch {
           result = {
-            jsonrpc: "2.0",
-            id: message.id,
+            id: request.id,
             result: {
               isError: true,
               content: [
                 {
                   type: "text",
-                  text: "MCP执行异常；请检查活动与历史，不要自动重放",
+                  text: "执行异常；请检查活动与历史，不要自动重放",
                 },
               ],
             },
@@ -865,7 +851,7 @@ export async function createApp({
           res.off("close", disconnected);
           execution.finish();
         }
-        if (message.method === "tools/call") {
+        if (isCall) {
           const activity = mcpActivities.get(activityId);
           let output;
           try {
@@ -897,7 +883,7 @@ export async function createApp({
           mcpLastActivity = activity;
           if (
             mcp.remember &&
-            message.params?.name === "localapi_create_project" &&
+            params?.name === "localapi_create_project" &&
             !result?.result?.isError
           )
             await mcpPublication.persist(dispatchPolicy);
@@ -914,17 +900,13 @@ export async function createApp({
           res.writeHead(202);
           return res.end();
         }
-        if (requestEpoch !== mcpHTTPSessions.capture())
-          return json(res, 200, {
-            jsonrpc: "2.0",
-            id: message.id,
-            error: {
-              code: -32000,
-              message:
-                "MCP authorization changed; inspect authorized history for operation outcome",
-            },
-          });
-        return json(res, 200, result);
+        return agentAccess.respond(
+          json,
+          res,
+          result,
+          request,
+          requestEpoch !== mcpHTTPSessions.capture(),
+        );
       }
       const nativeMockAlias =
         parts[0] === "app" && parts[1] === "mock" && parts[2] === "project";
@@ -1225,7 +1207,7 @@ export async function createApp({
             );
           return json(res, 405, { error: "此网络设置操作不受支持" });
         }
-        if (u.pathname === "/api/mcp/config") {
+        if (u.pathname === "/api" + agentAccess.path + "/config") {
           if (req.method === "POST") {
             const generation = mcpPublication.captureRevocation();
             const config = await body(req);
@@ -1240,7 +1222,7 @@ export async function createApp({
               const reducedGeneration = mcpPublication.advanceRevocation();
               await mcpHTTPSessions.drain();
               mcpWarning =
-                "当前进程已限制MCP权限，持久化尚未确认；重启可能恢复旧授权。";
+                "当前进程已限制访问权限，持久化尚未确认；重启可能恢复旧授权。";
               try {
                 await mcpPublication.run(async () => {
                   mcpPublication.assertRevocation(reducedGeneration);
@@ -1255,7 +1237,7 @@ export async function createApp({
                 });
               } catch (error) {
                 throw Error(
-                  "当前进程已限制MCP权限，但持久化未确认；重启可能恢复旧授权。" +
+                  "当前进程已限制访问权限，但持久化未确认；重启可能恢复旧授权。" +
                     error.message,
                 );
               }
@@ -1280,11 +1262,13 @@ export async function createApp({
                   execute: config.write === true && config.execute === true,
                 };
                 const nextToken = next.enabled
-                  ? !mcpToken || config.rotate === true
+                  ? agentAccess.source === "cli" ||
+                    !mcpToken ||
+                    config.rotate === true
                     ? randomBytes(32).toString("hex")
                     : mcpToken
                   : "";
-                await saveMCPConfig(path.resolve(root), {
+                await agentAccess.save(path.resolve(root), {
                   ...next,
                   token: nextToken,
                   port: server.address().port,
@@ -1304,15 +1288,14 @@ export async function createApp({
             return json(res, 405, { error: "Method not allowed" });
           return json(res, 200, {
             ...mcp,
-            endpoint: base + "/mcp",
+            ...agentAccess.details(base, mcpToken),
             dataRoot: store.root,
             warning: mcpWarning,
             databaseGrantEpoch: mcpDatabaseGrants.capture(),
-            token: mcpToken,
             lastActivity: mcpLastActivity,
             activities: [
               ...mcpActivities.values(),
-              ...(await readMCPActivities(store.root)),
+              ...(await agentAccess.activities(store.root)),
             ],
           });
         }
@@ -1807,7 +1790,7 @@ export async function createApp({
               const {
                 requestDefinitionHistoryChangeInput,
                 requestDefinitionHistoryChangeResult,
-              } = await loadMcp();
+              } = await loadAgentOperations();
               const input = requestDefinitionHistoryChangeInput(
                 await body(req),
               );
@@ -3124,7 +3107,7 @@ export async function createApp({
               controllers.delete(runId);
             }
           }
-          if (action === "mcp-database-connections") {
+          if (action === agentAccess.database) {
             const epoch = requestDatabaseEpoch;
             mcpDatabaseGrants.assertProject(p.id, epoch);
             if (req.method === "GET")
@@ -4015,9 +3998,9 @@ export async function createApp({
         mcp.enabled = false;
         mcpToken = "";
         mcpWarning =
-          "保存的本地端口被占用，已改用新端口并关闭MCP。请重新授权并复制连接配置。";
+          "保存的本地端口被占用，已改用新端口并关闭外部访问。请重新授权。";
         await listenForWorkbench(server, 0);
-        await saveMCPConfig(path.resolve(root), {
+        await agentAccess.save(path.resolve(root), {
           ...mcp,
           token: "",
           port: server.address().port,
@@ -4040,6 +4023,16 @@ export async function createApp({
     }
   }
 
+  if (agentAccess.source === "cli" && mcp.enabled) {
+    // Publish the new process credential with the actual bound port.
+    try {
+      await persistMCP(rememberedMCPSnapshot());
+    } catch {
+      mcp.enabled = false;
+      mcpToken = "";
+      mcpWarning = "无法保存 CLI 连接信息，已禁用访问。请检查数据目录权限。";
+    }
+  }
   // Only the final listener owns application shutdown. Rebinding an OS-assigned
   // port above must not tear down protocol sessions or agent permissions.
   server.on("close", () => {

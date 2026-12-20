@@ -4,7 +4,7 @@ import http from "node:http";
 import { createHash } from "node:crypto";
 import { executeRequest, Store } from "../src/runtime.mjs";
 import { digestAuthorization } from "../src/digest.mjs";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -420,7 +420,9 @@ for (const transport of ["owner", "mcp-http", "mcp-stdio"]) {
             new StdioClientTransport({
               command: process.execPath,
               args: [
-                fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
+                fileURLToPath(
+                  new URL("./helpers/legacy-stdio.mjs", import.meta.url),
+                ),
                 "--project",
                 project.id,
                 "--execute",

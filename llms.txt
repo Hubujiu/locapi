@@ -1,6 +1,6 @@
 # Locapi
 
-> Locapi is an open-source, local-first, offline-capable native desktop API workbench, multi-protocol API client, and Model Context Protocol (MCP) server for Windows, macOS, and Linux.
+> Locapi is an open-source, local-first, offline-capable native desktop API workbench, multi-protocol API client, and CLI for agents on Windows, macOS, and Linux.
 
 Repository: https://github.com/Hubujiu/locapi
 License: MIT
@@ -9,7 +9,7 @@ Languages (UI): English (`en`), Simplified Chinese (`zh-CN`)
 
 ## Core Identity & Positioning
 
-Locapi serves as a local-first, account-free alternative to Postman, Apipost, Apifox, and Insomnia. Instead of wrapping a Chromium browser in Electron or requiring cloud sync, Locapi pairs a native cross-platform NSH desktop interface with a local Node.js core, an isolated QuickJS-Emscripten scripting sandbox, a loopback HTTP API, and a project-scoped stdio MCP server for AI coding agents.
+Locapi serves as a local-first, account-free alternative to Postman, Apipost, Apifox, and Insomnia. Instead of wrapping a Chromium browser in Electron or requiring cloud sync, Locapi pairs a native cross-platform NSH desktop interface with a local Node.js core, an isolated QuickJS-Emscripten scripting sandbox, a loopback HTTP API, and a project-scoped CLI for AI coding agents.
 
 ## Verified Feature Matrix
 
@@ -25,11 +25,11 @@ Locapi serves as a local-first, account-free alternative to Postman, Apipost, Ap
 - **Interfaces**:
   - Native Desktop App: `npm start` / `npm run dev` (NSH hot reload on `127.0.0.1:8790`), `npm run preview` (`127.0.0.1:8791`), `npm run start:packaged`, `scripts/start.cmd` (Windows). Default data dir: `<OS AppData>/local-api-desktop-nsh` (overridable via `LOCAL_API_DESKTOP_DATA`).
   - Loopback HTTP API: `npm run start:server` (token auth via `x-local-token` header; default data dir `.local-api/`, overridable via `LOCAL_API_DATA`).
-  - MCP Server (stdio): `node src/mcp.mjs --project <project-id>` (read-only by default; `--write` enables edits; `--write --execute` enables running saved execution plans).
+  - Use the locapi CLI. Keep the desktop workbench open and authorize projects in Settings → CLI access. Run `locapi --help`, `locapi commands` and `locapi project list --json`. Then use `locapi api list --project PROJECT_ID`. Append `--help --json` to a command for its schema. Use `--data -` for JSON input on stdin. Never request the owner token or edit local grant files. Inspect execution history before retrying a failed request.
 
 ## Documentation
 
-- [README (English)](https://github.com/Hubujiu/locapi/blob/main/README.md): Project overview, feature matrix, quick start, MCP configuration, and FAQ.
+- [README (English)](https://github.com/Hubujiu/locapi/blob/main/README.md): Project overview, feature matrix, quick start, CLI setup, and FAQ.
 - [README (Simplified Chinese)](https://github.com/Hubujiu/locapi/blob/main/README.zh-CN.md): Full Simplified Chinese documentation.
 - [Architecture Boundaries](https://github.com/Hubujiu/locapi/blob/main/docs/ADR-ARCHITECTURE-BOUNDARIES.md): Module boundaries, runtime dependency graph, and TLA+ host shutdown verification.
 - [Portable Package Quickstart](https://github.com/Hubujiu/locapi/blob/main/docs/PORTABLE-QUICKSTART.md): Downloading, SHA-256 verification, and isolated trial launch for Windows, macOS, and Linux portable packages.
@@ -44,7 +44,7 @@ Locapi serves as a local-first, account-free alternative to Postman, Apipost, Ap
 - `desktop/native-ui/`: NSH native desktop UI components and tests.
 - `desktop/native-start.mjs`, `desktop/native-host.mjs`: Desktop host lifecycle and NSH dev/packaged runner.
 - `src/server.mjs`: Loopback HTTP server.
-- `src/mcp.mjs`: Project-scoped stdio Model Context Protocol server.
+- `src/cli.mjs` runs the CLI. Use `npm link` from a source checkout or add the packaged bin directory to PATH.
 - `src/core.mjs`, `src/runtime.mjs`: Core request/plan normalization, execution, and transactional project storage.
 - `src/http-transport.mjs`: HTTP/SSE execution and wire evidence.
 - `src/workbench-updates.mjs`: GitHub release version checker (`https://api.github.com/repos/Hubujiu/locapi/releases/latest`).

@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "../src/server.mjs";
+import { createApp } from "./helpers/legacy-server.mjs";
 import { Store } from "../src/runtime.mjs";
 import { readMCPActivities } from "../src/mcp-activity.mjs";
 const exec = promisify(execFile);
@@ -284,7 +284,7 @@ for (const nested of [false, true]) {
         new StdioClientTransport({
           command: process.execPath,
           args: [
-            path.join(repo, "src/mcp.mjs"),
+            path.join(repo, "tests/helpers/legacy-stdio.mjs"),
             "--project",
             restored.id,
             "--write",

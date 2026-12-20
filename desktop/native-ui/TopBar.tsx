@@ -18,7 +18,7 @@ import {
   row,
   textScale,
 } from "./controls";
-import { mcpTopStatus } from "../../src/shared/mcp-activity-model.js";
+import { cliTopStatus } from "../../src/shared/cli-activity-model.js";
 import type { RecordData } from "./workspace";
 
 const windowButtonSize = 26;
@@ -108,9 +108,9 @@ export function TopBar(p: {
   plansActive: boolean;
   appearanceOpen: boolean;
   theme: "dark" | "light";
-  mcp: RecordData | null;
-  mcpUnavailable: boolean;
-  mcpToggling: boolean;
+  cli: RecordData | null;
+  cliUnavailable: boolean;
+  cliToggling: boolean;
   onTopMenuOpen: (open: boolean) => void;
   onCreateProject: (opener: any) => void;
   onImportProject: (opener: any) => void;
@@ -119,16 +119,16 @@ export function TopBar(p: {
   onReloadProject: () => void;
   onSaveProject: () => void;
   onOpenPlans: () => void;
-  onOpenMcpSettings: () => void;
-  onToggleMcp: (enabled: boolean) => void;
+  onOpenCliSettings: () => void;
+  onToggleCli: (enabled: boolean) => void;
   onToggleTheme: () => void;
   onOpenAppearance: () => void;
   bindProject: (node: any) => void;
   bindAppearance: (node: any) => void;
 }) {
-  const mcpSwitchHintDismissed = signal(false);
+  const cliSwitchHintDismissed = signal(false);
   const projectHovered = signal(false);
-  const mcpHovered = signal(false);
+  const cliHovered = signal(false);
   const clippedProjectName = signal<string | undefined>(undefined);
   const showWindowControls = () =>
     Boolean(p.onWindowClose) && windowState()?.mode !== "fullScreen";
@@ -141,51 +141,51 @@ export function TopBar(p: {
   const compact = () => toolbarWidth() < scaled(610);
   const showOpenLocation = () => toolbarWidth() >= scaled(740) && !compact();
   const showPlanLabel = () => toolbarWidth() >= scaled(980) && !compact();
-  const showMcp = () => toolbarWidth() >= scaled(680) && !compact();
+  const showCli = () => toolbarWidth() >= scaled(680) && !compact();
 
-  const mcpStatus = () => mcpTopStatus(p.mcp, p.mcpUnavailable);
-  const mcpRunning = () =>
-    Array.isArray(p.mcp?.activities)
-      ? p.mcp!.activities.filter((item: any) => item?.status === "running")
+  const cliStatus = () => cliTopStatus(p.cli, p.cliUnavailable);
+  const cliRunning = () =>
+    Array.isArray(p.cli?.activities)
+      ? p.cli!.activities.filter((item: any) => item?.status === "running")
           .length
       : 0;
-  const mcpEnabled = () => Boolean(p.mcp?.enabled) && !p.mcpUnavailable;
-  const mcpDisabled = () => !p.mcp || p.mcpUnavailable || p.mcpToggling;
-  const mcpStatusText = () => {
-    const running = mcpRunning();
-    if (running > 0 && locale() === "en") return `MCP · ${running} running`;
-    return caption(mcpStatus().text);
+  const cliEnabled = () => Boolean(p.cli?.enabled) && !p.cliUnavailable;
+  const cliDisabled = () => !p.cli || p.cliUnavailable || p.cliToggling;
+  const cliStatusText = () => {
+    const running = cliRunning();
+    if (running > 0 && locale() === "en") return `CLI · ${running} running`;
+    return caption(cliStatus().text);
   };
-  const mcpDotColor = () =>
-    mcpEnabled()
+  const cliDotColor = () =>
+    cliEnabled()
       ? colors().green
-      : mcpRunning() > 0
+      : cliRunning() > 0
         ? colors().blue
-        : p.mcpUnavailable
+        : p.cliUnavailable
           ? colors().amber
           : colors().edge;
-  const mcpInkColor = () =>
-    mcpEnabled()
+  const cliInkColor = () =>
+    cliEnabled()
       ? colors().green
-      : mcpRunning() > 0
+      : cliRunning() > 0
         ? colors().blue
-        : p.mcpUnavailable
+        : p.cliUnavailable
           ? colors().amber
           : colors().secondary;
-  const mcpPillBg = () =>
-    mcpEnabled()
+  const cliPillBg = () =>
+    cliEnabled()
       ? colors().greenSoft
-      : mcpRunning() > 0
+      : cliRunning() > 0
         ? colors().soft
-        : p.mcpUnavailable
+        : p.cliUnavailable
           ? colors().amberSoft
           : "transparent";
-  const mcpSwitchTooltip = () =>
-    p.mcpUnavailable
-      ? caption("MCP · 状态不可用")
-      : !p.mcp
-        ? caption("MCP · 读取中")
-        : caption(mcpEnabled() ? "关闭本机 MCP 服务" : "开启本机 MCP 服务");
+  const cliSwitchTooltip = () =>
+    p.cliUnavailable
+      ? caption("CLI · 状态不可用")
+      : !p.cli
+        ? caption("CLI · 读取中")
+        : caption(cliEnabled() ? "关闭本机 CLI 访问" : "开启本机 CLI 访问");
 
   const capsuleHeight = () => (compact() ? 30 : 32);
 
@@ -381,10 +381,10 @@ export function TopBar(p: {
           />
         </View>
 
-        <If when={showMcp()}>
+        <If when={showCli()}>
           {() => (
             <View
-              testID="mcp-pill"
+              testID="cli-pill"
               desktop={{ windowDrag: false }}
               style={{
                 ...row,
@@ -393,7 +393,7 @@ export function TopBar(p: {
                 paddingRight: 8,
                 gap: 4,
                 borderRadius: cornerRadius,
-                backgroundColor: mcpPillBg(),
+                backgroundColor: cliPillBg(),
                 transitionProperty: reduceAppMotion()
                   ? "none"
                   : "background-color, border-color",
@@ -401,12 +401,12 @@ export function TopBar(p: {
               }}
             >
               <Button
-                id="mcp-status"
-                onHoverChange={mcpHovered.set}
+                id="cli-status"
+                onHoverChange={cliHovered.set}
                 hoverStyle={{ backgroundColor: "transparent" }}
-                title={caption("打开 MCP 连接设置")}
-                description={mcpStatusText()}
-                tooltip={mcpStatusText() + " · " + caption("打开 MCP 连接设置")}
+                title={caption("打开 CLI 访问设置")}
+                description={cliStatusText()}
+                tooltip={cliStatusText() + " · " + caption("打开 CLI 访问设置")}
                 style={{
                   height: 26,
                   paddingHorizontal: 8,
@@ -414,7 +414,7 @@ export function TopBar(p: {
                   borderRadius: cornerRadius,
                   backgroundColor: "transparent",
                 }}
-                onPress={p.onOpenMcpSettings}
+                onPress={p.onOpenCliSettings}
               >
                 <View
                   accessibilityElementsHidden
@@ -422,7 +422,7 @@ export function TopBar(p: {
                     width: 6,
                     height: 6,
                     borderRadius: 3,
-                    backgroundColor: mcpDotColor(),
+                    backgroundColor: cliDotColor(),
                     flexShrink: 0,
                     transitionProperty: reduceAppMotion()
                       ? "none"
@@ -432,28 +432,28 @@ export function TopBar(p: {
                 />
                 <Label
                   size={14}
-                  color={mcpHovered() ? colors().link : mcpInkColor()}
+                  color={cliHovered() ? colors().link : cliInkColor()}
                   style={{ fontWeight: "500" }}
                 >
-                  {mcpRunning() > 0 ? `MCP · ${mcpRunning()}` : "MCP"}
+                  {cliRunning() > 0 ? `CLI · ${cliRunning()}` : "CLI"}
                 </Label>
               </Button>
               <Toggle
                 compact
-                id="mcp-toggle"
-                label="本机 MCP 开关"
-                checked={mcpEnabled()}
-                disabled={mcpDisabled()}
+                id="cli-toggle"
+                label="本机 CLI 开关"
+                checked={cliEnabled()}
+                disabled={cliDisabled()}
                 activeColor={colors().green}
                 tooltip={
-                  !mcpSwitchHintDismissed()
-                    ? tooltipBox(mcpSwitchTooltip())
+                  !cliSwitchHintDismissed()
+                    ? tooltipBox(cliSwitchTooltip())
                     : undefined
                 }
-                onMouseEnter={() => mcpSwitchHintDismissed.set(false)}
+                onMouseEnter={() => cliSwitchHintDismissed.set(false)}
                 change={(checked) => {
-                  mcpSwitchHintDismissed.set(true);
-                  p.onToggleMcp(checked);
+                  cliSwitchHintDismissed.set(true);
+                  p.onToggleCli(checked);
                 }}
                 hitSlop={{ top: 6, bottom: 6, left: 3, right: 5 }}
               />

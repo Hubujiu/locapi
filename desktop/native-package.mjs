@@ -111,6 +111,20 @@ export async function stageNativeDesktop(layout, scratch, version) {
   );
   await copyFile(process.execPath, node);
   if (layout.platform !== "win32") await chmod(node, 0o755);
+
+  const bin = path.join(resources, "bin");
+  await mkdir(bin, { recursive: true });
+  if (layout.platform === "win32")
+    await writeFile(
+      path.join(bin, "locapi.cmd"),
+      '@echo off\r\n"%~dp0..\\node.exe" "%~dp0..\\app\\src\\cli.mjs" %*\r\n',
+    );
+  else
+    await writeFile(
+      path.join(bin, "locapi"),
+      '#!/bin/sh\nbase=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd) || exit 1\nexec "$base/node" "$base/app/src/cli.mjs" "$@"\n',
+      { mode: 0o755 },
+    );
   await stageNativeHelpers(path.join(hostDir, "pickers"));
   const relative = path
     .relative(resources, windowPath)
