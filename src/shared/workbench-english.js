@@ -24,23 +24,23 @@ export const english = {
   "项目 JSON": "Project JSON",
   本地项目目录: "Local project folder",
   "在本机管理和调试 API": "Manage and test APIs locally",
-  "创建或导入接口，也可让 Agent 通过 locapi 访问已授权项目。":
-    "Create or import APIs, or let a trusted CLI client access the projects you authorize.",
-  "四步启用 Locapi CLI": "Connect to local CLI in four steps",
+  "创建或导入接口，也可通过 MCP 让受信任的客户端访问已授权项目。":
+    "Create or import APIs, or let a trusted MCP client access the projects you authorize.",
+  "四步连接本机 MCP": "Connect to local MCP in four steps",
   "以下配置均由你确认。打开设置不会启用服务或授予权限。":
     "You control these settings. Opening settings does not start the service or grant access.",
-  "打开 CLI 设置": "Open CLI settings",
-  "允许本机命令行访问。使用期间请保持工作台打开。":
-    "Enable local command-line access. Keep the workbench open while using it.",
+  "打开 MCP 设置": "Open MCP settings",
+  "按需启动本机服务。只使用 HTTP 调试时，可跳过这一步。":
+    "Start the local service when needed. You can skip this step for manual HTTP testing.",
   选择项目与权限: "Choose projects and permissions",
   "只授权需要访问的项目；写入与执行需要分别允许。":
     "Grant access only to the projects you need. Allow writing and execution separately.",
-  安装命令行工具: "Install the command-line tool",
-  "将 locapi 加入 PATH，然后重启终端或 Agent。":
-    "Add locapi to PATH, then restart the terminal or agent.",
-  查看授权项目: "Check authorized projects",
-  "运行 locapi project list，核对可访问的项目。":
-    "Run locapi project list to check which projects are available.",
+  连接受信任的客户端: "Connect a trusted client",
+  "选择适用的配置，把连接密钥保留在本机。":
+    "Choose your client configuration and keep its connection key on this computer.",
+  先验证一项小任务: "Try a small task",
+  "例如读取接口定义。执行前先核对接口地址、数据和权限。":
+    "Try reading an API definition. Check the URL, data and permissions before executing requests.",
   "新建 HTTP 接口": "New HTTP request",
   "新建/导入项目": "Create or import",
   "＋ 新建/导入项目": "＋ Create or import",
@@ -209,11 +209,11 @@ export const english = {
   退出应用: "Quit application",
   最小化到托盘: "Minimize to tray",
   "✓ 已保存": "✓ Saved",
-  "打开 CLI 访问设置": "Open CLI settings",
-  "CLI · 未开启": "CLI · Off",
-  "CLI · 已开启": "CLI · On",
-  "CLI · 读取中": "CLI · Loading",
-  "CLI · 状态不可用": "CLI · Unavailable",
+  "打开 MCP 连接设置": "Open MCP settings",
+  "MCP · 未开启": "MCP · Off",
+  "MCP · 已开启": "MCP · On",
+  "MCP · 读取中": "MCP · Loading",
+  "MCP · 状态不可用": "MCP · Unavailable",
   调试: "Debug",
   设计: "Design",
   用例: "Cases",
@@ -763,7 +763,7 @@ export const english = {
   接口属性: "API attributes",
   参数说明库: "Parameter descriptions",
   "导入 / 导出": "Import / export",
-  "CLI 访问": "CLI access",
+  "MCP 连接": "MCP connection",
   更多配置: "More settings",
   数据库连接: "Database connections",
   切换项目: "Switch project",
@@ -1867,8 +1867,8 @@ export const english = {
     "You have unsaved changes. Do you want to discard them and quit?",
   留在应用: "Stay in workbench",
   放弃并退出: "Discard and quit",
-  "已保存 CLI 授权": "CLI access saved",
-  "CLI 访问已关闭": "CLI access disabled",
+  "已保存 MCP 授权": "MCP access saved",
+  "MCP 已关闭，令牌已撤销": "MCP disabled and token revoked",
   启用动态值: "Enable dynamic value",
   "依次处理函数（逗号分隔）": "Processing functions in order (comma-separated)",
   Mock类型: "Mock type",
@@ -2063,57 +2063,13 @@ export const english = {
   刷新授权列表: "Refresh authorizations",
   原生导入连接绑定: "Native import connection binding",
   "验证 TLS": "Verify TLS",
+  "MCP 服务": "MCP service",
   写入项目: "Write projects",
   执行已有计划: "Run existing plans",
   客户端配置: "Client configuration",
-
-  "让 Agent 使用 locapi 命令查看接口、同步定义和执行测试计划。":
-    "Let agents use locapi to inspect APIs, sync definitions and run test plans.",
-  "请保持 Locapi 打开。同一系统用户下的本机程序共享以下授权。":
-    "Keep Locapi open. Programs running under the same OS account share these permissions.",
-  "关闭后立即撤销 CLI 访问。重新开启时沿用已保存的项目和权限。":
-    "Turning this off revokes access immediately. Enabling it again restores the selected projects and permissions.",
-  "勾选允许访问的项目。默认只读，保存时可调整写入和执行权限。":
-    "Select the projects to share. Access is read-only by default. You can enable writes and execution when saving.",
-  允许执行请求: "Allow execution",
-  "仅在本机回环地址提供服务，不会暴露到外部网络":
-    "Listen only on the local loopback address",
-  记住本机授权: "Remember access on this computer",
-  下次启动应用时自动恢复上述本机授权状态:
-    "Restore these permissions next time Locapi starts",
-  保存授权设置: "Save permissions",
-  配置授权: "Edit permissions",
-  复制命令: "Copy command",
-  已复制命令: "Command copied",
-  复制目录路径: "Copy directory path",
-  已复制目录路径: "Directory path copied",
-  重置选择: "Reset selection",
-  状态不可用: "Status unavailable",
-  "授权仅对本项目的 CLI 生效。更改 CLI 授权或重启服务后连接失效。":
-    "Only this project can use the connection. Changing CLI access or restarting Locapi revokes it.",
-  "请先开启本机 CLI 访问，并为当前项目授予写入和执行权限。":
-    "Enable CLI access and grant write and execute permissions to this project first.",
-  "当前项目暂无 CLI 数据库授权。":
-    "No CLI database access granted for this project.",
-  "开启 CLI 访问": "Enable CLI access",
-  "使用 locapi 命令": "Use the locapi command",
-  "将此目录加入 PATH，然后重启终端或 Agent。":
-    "Add this directory to PATH, then restart the terminal or agent.",
-  "在源码目录运行 npm link 安装 locapi，或直接使用 node src/cli.mjs。":
-    "Run npm link in the source directory to install locapi, or use node src/cli.mjs directly.",
-  "告诉 Agent 使用 locapi。运行 locapi commands 查看已授权命令，用 --help 查看参数。":
-    "Tell your agent to use locapi. Run locapi commands to see granted commands and --help to see arguments.",
-  "本机 CLI 访问": "Local CLI access",
-  "配置 CLI 授权": "Configure CLI access",
-  "允许新建项目、修改已授权项目的定义和环境变量":
-    "Allow project creation and editing definitions and variables in authorized projects",
-  "需开启写入。允许发起实际网络请求、执行计划并保存结果":
-    "Requires write access. Allow network requests, running plans and saving results",
-  "允许本项目 CLI 读取查询结果":
-    "Allow the CLI to read query results in this project",
-  "CLI 数据库临时授权": "Temporary CLI database access",
-  "CLI 数据库类型": "CLI database type",
-  "新增 CLI 数据库授权": "Grant CLI database access",
+  "MCP 客户端": "MCP client",
+  查看本机配置: "View local configuration",
+  "stdio 独立授权方式": "Separate stdio authorization",
   "启用内置姓名、邮箱、电话、URL、整数 ID 与离线头像规则":
     "Enable built-in name, email, phone, URL, integer ID and offline avatar rules",
   新建字段规则: "New field rule",
@@ -2452,7 +2408,7 @@ export const english = {
   未读取: "Not loaded",
   未开启: "Off",
   隐藏配置: "Hide configuration",
-  "CLI · {count} 个任务运行中": "CLI · {count} running",
+  "MCP · {count} 个任务运行中": "MCP · {count} running",
   请选择文件: "Select a file",
   请输入有效主机名: "Enter a valid hostname",
   确认: "Confirm",
@@ -2470,10 +2426,10 @@ export const english = {
     "Request samples use the explicit example first. Update or remove example when you edit the schema.",
   重新加载项目: "Reload project",
   选择项目: "Select project",
-  "本机 CLI 开关": "Local CLI toggle",
-  "开启本机 CLI 访问": "Enable local CLI access",
-  "关闭本机 CLI 访问": "Disable local CLI access",
-  "CLI 访问已开启": "CLI access enabled",
-  "CLI 访问已开启，请在 CLI 设置中授权项目":
-    "CLI access enabled. Authorize projects in CLI settings.",
+  "本机 MCP 开关": "Local MCP toggle",
+  "开启本机 MCP 服务": "Enable local MCP service",
+  "关闭本机 MCP 服务": "Disable local MCP service",
+  "MCP 服务已开启": "MCP service enabled",
+  "MCP 服务已开启，请在 MCP 设置中授权项目并查看配置":
+    "MCP service enabled. Authorize projects and copy client config in MCP settings.",
 };

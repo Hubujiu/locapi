@@ -3,21 +3,21 @@ import { expect, open, test } from "nsh/test";
 const api = "http://127.0.0.1:4318/api";
 
 function topBarFixture(
-  initialCli?: Record<string, any>,
+  initialMcp?: Record<string, any>,
   projectName = "默认项目",
 ) {
-  let cliConfig: Record<string, any> = {
+  let mcpConfig: Record<string, any> = {
     enabled: false,
     write: false,
     execute: false,
     remember: true,
     projects: ["demo"],
     activities: [],
-    endpoint: "http://127.0.0.1:4318/cli",
+    endpoint: "http://127.0.0.1:4318/mcp",
     token: "",
-    ...initialCli,
+    ...initialMcp,
   };
-  let cliFail = false;
+  let mcpFail = false;
   const posts: Record<string, any>[] = [];
   const project = {
     id: "demo",
@@ -54,11 +54,11 @@ function topBarFixture(
   };
   return {
     get config() {
-      return cliConfig;
+      return mcpConfig;
     },
     posts,
     setFail(value: boolean) {
-      cliFail = value;
+      mcpFail = value;
     },
     network: {
       ["GET " + api + "/session"]: {
@@ -78,15 +78,15 @@ function topBarFixture(
           path: "/local/默认项目/project.json",
         },
       },
-      ["GET " + api + "/cli/config"]: () =>
-        cliFail
-          ? { status: 500, body: { error: "cli unavailable" } }
-          : { body: cliConfig },
-      ["POST " + api + "/cli/config"]: (req: any) => {
+      ["GET " + api + "/mcp/config"]: () =>
+        mcpFail
+          ? { status: 500, body: { error: "mcp unavailable" } }
+          : { body: mcpConfig },
+      ["POST " + api + "/mcp/config"]: (req: any) => {
         const body = JSON.parse(req.body);
         posts.push(body);
-        cliConfig = {
-          ...cliConfig,
+        mcpConfig = {
+          ...mcpConfig,
           enabled: Boolean(body.enabled),
           write: Boolean(body.write),
           execute: Boolean(body.write && body.execute),
@@ -94,7 +94,7 @@ function topBarFixture(
           projects: Array.isArray(body.projects) ? [...body.projects] : [],
           token: body.enabled ? "b".repeat(64) : "",
         };
-        return { body: cliConfig };
+        return { body: mcpConfig };
       },
     },
   };
@@ -108,11 +108,11 @@ test("top bar groups controls into aligned non-overlapping capsules at desktop a
     height: 800,
     network: f.network,
   });
-  await app.waitFor("id:cli-toggle");
+  await app.waitFor("id:mcp-toggle");
   const capsules = [
     "project-toolbar-capsule",
     "top-plans",
-    "cli-pill",
+    "mcp-pill",
     "utility-toolbar-capsule",
   ];
   let right = 0;
@@ -144,10 +144,10 @@ test("top bar groups controls into aligned non-overlapping capsules at desktop a
   }
 
   await app.setViewport(820, 640);
-  await app.waitFor("id:cli-toggle");
-  const mediumCli = app.layout("id:cli-pill")!;
+  await app.waitFor("id:mcp-toggle");
+  const mediumMcp = app.layout("id:mcp-pill")!;
   const mediumUtil = app.layout("id:utility-toolbar-capsule")!;
-  expect(mediumCli.x + mediumCli.width).toBeLessThanOrEqual(mediumUtil.x);
+  expect(mediumMcp.x + mediumMcp.width).toBeLessThanOrEqual(mediumUtil.x);
   expect(mediumUtil.x + mediumUtil.width).toBeLessThanOrEqual(820);
 });
 
@@ -167,7 +167,7 @@ test("the top bar exposes the full project name to accessibility in a narrow win
   await app.waitFor("id:project-picker-row-demo");
 });
 
-test("top bar CLI switch toggles service directly while preserving permissions and keeps settings shortcut", async () => {
+test("top bar MCP switch toggles service directly while preserving permissions and keeps settings shortcut", async () => {
   const f = topBarFixture({
     enabled: false,
     write: true,
@@ -181,15 +181,15 @@ test("top bar CLI switch toggles service directly while preserving permissions a
     height: 800,
     network: f.network,
   });
-  await app.waitFor("id:cli-toggle");
-  await app.waitUntil(() => app.enabled("id:cli-toggle"));
+  await app.waitFor("id:mcp-toggle");
+  await app.waitUntil(() => app.enabled("id:mcp-toggle"));
 
-  expect(app.accessibility("id:cli-toggle")?.checked).toBe("false");
-  expect(app.accessibility("id:cli-status")?.description).toBe("CLI · 未开启");
+  expect(app.accessibility("id:mcp-toggle")?.checked).toBe("false");
+  expect(app.accessibility("id:mcp-status")?.description).toBe("MCP · 未开启");
 
-  await app.press("id:cli-toggle");
+  await app.press("id:mcp-toggle");
   await app.waitUntil(
-    () => app.accessibility("id:cli-toggle")?.checked === "true",
+    () => app.accessibility("id:mcp-toggle")?.checked === "true",
   );
   expect(f.posts.length).toBe(1);
   expect(f.posts[0]).toEqual({
@@ -198,13 +198,14 @@ test("top bar CLI switch toggles service directly while preserving permissions a
     execute: false,
     remember: true,
     projects: ["demo"],
+    rotate: false,
   });
-  expect(app.accessibility("id:cli-status")?.description).toBe("CLI · 已开启");
-  await app.waitFor("text:CLI 访问已开启");
+  expect(app.accessibility("id:mcp-status")?.description).toBe("MCP · 已开启");
+  await app.waitFor("text:MCP 服务已开启");
 
-  await app.press("id:cli-toggle");
+  await app.press("id:mcp-toggle");
   await app.waitUntil(
-    () => app.accessibility("id:cli-toggle")?.checked === "false",
+    () => app.accessibility("id:mcp-toggle")?.checked === "false",
   );
   expect(f.posts.length).toBe(2);
   expect(f.posts[1]).toEqual({
@@ -213,16 +214,17 @@ test("top bar CLI switch toggles service directly while preserving permissions a
     execute: false,
     remember: true,
     projects: ["demo"],
+    rotate: false,
   });
-  expect(app.accessibility("id:cli-status")?.description).toBe("CLI · 未开启");
-  await app.waitFor("text:CLI 访问已关闭");
+  expect(app.accessibility("id:mcp-status")?.description).toBe("MCP · 未开启");
+  await app.waitFor("text:MCP 已关闭，令牌已撤销");
 
-  await app.press("id:cli-status");
-  await app.waitFor("text:开启 CLI 访问");
+  await app.press("id:mcp-status");
+  await app.waitFor("text:开启 MCP 服务");
   expect(f.posts.length).toBe(2);
 });
 
-test("top bar CLI switch stays truthful for running tasks and unavailable status", async () => {
+test("top bar MCP switch stays truthful for running stdio tasks and unavailable status", async () => {
   const runningFixture = topBarFixture({
     enabled: false,
     projects: [],
@@ -234,16 +236,16 @@ test("top bar CLI switch stays truthful for running tasks and unavailable status
     height: 800,
     network: runningFixture.network,
   });
-  await app.waitFor("id:cli-toggle");
-  await app.waitUntil(() => app.enabled("id:cli-toggle"));
-  expect(app.accessibility("id:cli-toggle")?.checked).toBe("false");
-  expect(app.shows("text:CLI · 1")).toBe(true);
+  await app.waitFor("id:mcp-toggle");
+  await app.waitUntil(() => app.enabled("id:mcp-toggle"));
+  expect(app.accessibility("id:mcp-toggle")?.checked).toBe("false");
+  expect(app.shows("text:MCP · 1")).toBe(true);
 
-  await app.press("id:cli-toggle");
+  await app.press("id:mcp-toggle");
   await app.waitUntil(
-    () => app.accessibility("id:cli-toggle")?.checked === "true",
+    () => app.accessibility("id:mcp-toggle")?.checked === "true",
   );
-  await app.waitFor("text:CLI 访问已开启，请在 CLI 设置中授权项目");
+  await app.waitFor("text:MCP 服务已开启，请在 MCP 设置中授权项目并查看配置");
 
   const failFixture = topBarFixture();
   failFixture.setFail(true);
@@ -253,13 +255,13 @@ test("top bar CLI switch stays truthful for running tasks and unavailable status
     height: 800,
     network: failFixture.network,
   });
-  await unavailableApp.waitFor("id:cli-toggle");
+  await unavailableApp.waitFor("id:mcp-toggle");
   await unavailableApp.waitUntil(
     () =>
-      unavailableApp.accessibility("id:cli-status")?.description ===
-      "CLI · 状态不可用",
+      unavailableApp.accessibility("id:mcp-status")?.description ===
+      "MCP · 状态不可用",
   );
-  expect(unavailableApp.enabled("id:cli-toggle")).toBe(false);
-  await unavailableApp.press("id:cli-status");
-  await unavailableApp.waitFor("text:开启 CLI 访问");
+  expect(unavailableApp.enabled("id:mcp-toggle")).toBe(false);
+  await unavailableApp.press("id:mcp-status");
+  await unavailableApp.waitFor("text:开启 MCP 服务");
 });

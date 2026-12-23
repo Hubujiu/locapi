@@ -1,6 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, effect, signal } from "nsh";
-import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
+import { Button, Choice, Field, Label, colors, row } from "./controls";
 import { DatabaseConnectionFields } from "./Database";
 import {
   databaseChoices,
@@ -25,10 +25,13 @@ function listed(value: unknown): ListedGrant[] {
   }));
 }
 
-export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null }) {
+export function ProjectMCPDatabase(p: {
+  w: Workspace;
+  config: RecordData | null;
+}) {
   const w = p.w,
     projectId = w.project()!.id;
-  const path = w.projectPath() + "/cli-database-connections";
+  const path = w.projectPath() + "/mcp-database-connections";
   const grants = signal<ListedGrant[]>([]),
     ready = signal(false),
     busy = signal(false);
@@ -45,7 +48,7 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
   const allowed = () => {
     const config = p.config;
     return (
-      !w.cliUnavailable() &&
+      !w.mcpUnavailable() &&
       w.project()?.id === projectId &&
       config?.enabled === true &&
       config.write === true &&
@@ -57,7 +60,12 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
     );
   };
   const authority = () =>
-    JSON.stringify([allowed(), p.config?.databaseGrantEpoch, w.serviceInstance()]);
+    JSON.stringify([
+      allowed(),
+      p.config?.databaseGrantEpoch,
+      p.config?.endpoint,
+      w.serviceInstance(),
+    ]);
   const current = (ticket: number) =>
     active && ticket === generation && allowed() && previous === authority();
   function clearDraft() {
@@ -114,7 +122,8 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
     })
     .catch(() => {});
   async function mutate(method: "POST" | "DELETE", input: RecordData) {
-    if (!active || !allowed() || !ready() || busy() || previous !== authority()) return;
+    if (!active || !allowed() || !ready() || busy() || previous !== authority())
+      return;
     const ticket = ++generation;
     busy.set(true);
     ready.set(false);
@@ -123,7 +132,8 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
       const receipt = await w.api(path, method, input);
       if (method === "POST") listed([receipt]);
       else if (receipt?.revoked !== true) throw Error();
-      if (current(ticket)) notice.set(method === "POST" ? "已授权此连接。" : "已撤销此连接。");
+      if (current(ticket))
+        notice.set(method === "POST" ? "已授权此连接。" : "已撤销此连接。");
     } catch {
       if (current(ticket)) notice.set("操作回执未确认。请核对最新授权列表。");
     } finally {
@@ -133,7 +143,8 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
   async function create() {
     if (!consent() || !editing() || !allowed() || !name().trim()) return false;
     const form = connection();
-    if (form.type === "sqlite" && !form.filename.trim()) throw Error("请输入 SQLite 文件路径");
+    if (form.type === "sqlite" && !form.filename.trim())
+      throw Error("请输入 SQLite 文件路径");
     if (form.type !== "sqlite" && !form.host.trim()) throw Error("请输入主机");
     const data = readConnection(form, capabilities());
     if (!form.port.trim()) delete data.port;
@@ -156,18 +167,16 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
       }}
     >
       <Label bold size={16}>
-        {caption("CLI 数据库临时授权")}
+        MCP 数据库临时授权
       </Label>
       <Label wrap>
-        {caption(
-          allowed()
-            ? "授权仅对本项目的 CLI 生效。更改 CLI 授权或重启服务后连接失效。"
-            : "请先开启本机 CLI 访问，并为当前项目授予写入和执行权限。",
-        )}
+        {allowed()
+          ? "授权仅对本项目的 MCP 客户端生效。更改 MCP 授权或重启服务后连接失效。"
+          : "请先开启本机 MCP 服务，并为当前项目授予写入和执行权限。"}
       </Label>
       <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
         <Button
-          id="cli-db-add"
+          id="mcp-db-add"
           label="新增数据库授权"
           outline
           disabled={!allowed() || !ready() || busy()}
@@ -177,7 +186,7 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
           }}
         />
         <Button
-          id="cli-db-refresh"
+          id="mcp-db-refresh"
           label="刷新授权列表"
           outline
           disabled={!allowed() || busy()}
@@ -186,7 +195,9 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
       </View>
       <If when={notice()}>{() => <Label wrap>{notice()}</Label>}</If>
       <If when={allowed() && ready() && !grants().length}>
-        {() => <Label color={colors().muted}>{caption("当前项目暂无 CLI 数据库授权。")}</Label>}
+        {() => (
+          <Label color={colors().muted}>当前项目暂无 MCP 数据库授权。</Label>
+        )}
       </If>
       <Each of={grants()} key={(g) => g.id}>
         {(g) => (
@@ -198,7 +209,7 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
               </Label>
             </View>
             <Button
-              id={"cli-db-revoke-" + g().id}
+              id={"mcp-db-revoke-" + g().id}
               label="撤销授权"
               outline
               disabled={!allowed() || !ready() || busy()}
@@ -210,15 +221,17 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
       <If when={editing()}>
         {() => (
           <ProjectDialog
-            title="新增 CLI 数据库授权"
+            title="新增 MCP 数据库授权"
             submitLabel="授权连接"
             height={580}
             close={clearDraft}
             save={create}
-            canSave={allowed() && ready() && !busy() && !!name().trim() && consent()}
+            canSave={
+              allowed() && ready() && !busy() && !!name().trim() && consent()
+            }
           >
             <Field
-              id="cli-db-name"
+              id="mcp-db-name"
               label="连接名称"
               placeholder="连接名称"
               maxLength={100}
@@ -230,7 +243,7 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
             />
             <SettingRow label="数据库类型">
               <Choice
-                label="CLI 数据库类型"
+                label="MCP 数据库类型"
                 value={connection().type}
                 options={databaseChoices(capabilities())}
                 change={(v) => {
@@ -250,8 +263,7 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
               {() => (
                 <SettingRow label="原生导入连接绑定">
                   <Choice
-                    customNames
-                    label="原生导入连接绑定"
+                    customNames label="原生导入连接绑定"
                     value={binding()}
                     options={[
                       { value: "", label: "不绑定" },
@@ -272,18 +284,19 @@ export function ProjectCLIDatabase(p: { w: Workspace; config: RecordData | null 
             </If>
             <DatabaseConnectionFields
               connection={connection}
-              idPrefix="cli-db"
+              idPrefix="mcp-db"
               change={(patch) => {
                 connection.set({ ...connection(), ...patch });
                 consent.set(false);
               }}
             />
             <Label wrap>
-              查询结果可进入客户端、变量、HTTP 请求和历史。手动数据库调试使用独立授权。
+              查询结果可进入客户端、变量、HTTP
+              请求和历史。手动数据库调试使用独立授权。
             </Label>
-            <SettingRow label="允许本项目 CLI 读取查询结果">
+            <SettingRow label="允许本项目 MCP 客户端读取查询结果">
               <Toggle
-                label="允许本项目 CLI 读取查询结果"
+                label="允许本项目 MCP 客户端读取查询结果"
                 checked={consent()}
                 change={consent.set}
               />

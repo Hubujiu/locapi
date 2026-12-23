@@ -217,7 +217,7 @@ test("MCP covers project/environment/service/global lifecycle and plan CRUD with
 });
 
 test("MCP HTTP execution uses selected service/global variables and exposes runtime extraction", async (t) => {
-  const { createApp } = await import("./helpers/legacy-server.mjs");
+  const { createApp } = await import("../src/server.mjs");
   const { manageEnvironment } = await import("../src/environments.mjs");
   const root = await mkdtemp(path.join(os.tmpdir(), "mcp-execute-"));
   const app = await createApp({ root, port: 0 });
@@ -302,7 +302,7 @@ test("MCP HTTP execution uses selected service/global variables and exposes runt
 test("MCP plan execution reports ordered progress and preserves final evidence", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "mcp-progress-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const { createApp } = await import("./helpers/legacy-server.mjs");
+  const { createApp } = await import("../src/server.mjs");
   const app = await createApp({ root, port: 0 });
   t.after(() => new Promise((resolve) => app.server.close(resolve)));
   const p = await app.store.create("Progress");

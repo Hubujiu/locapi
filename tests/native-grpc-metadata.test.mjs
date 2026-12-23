@@ -12,7 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { importIntoProject, snapshotPlan, runPlan } from "../src/core.mjs";
 import {
   executeGrpc,

@@ -19,9 +19,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { Store } from "../src/runtime.mjs";
 import { snapshotPlan } from "../src/core.mjs";
 import { readMCPActivities } from "../src/mcp-activity.mjs";
-const main = fileURLToPath(
-  new URL("./helpers/legacy-stdio.mjs", import.meta.url),
-);
+const main = fileURLToPath(new URL("../src/mcp.mjs", import.meta.url));
 const waitFor = async (predicate) => {
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {
@@ -519,11 +517,7 @@ test(
     await client.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: [
-          path.join(alias, "tests/helpers/legacy-stdio.mjs"),
-          "--project",
-          p.id,
-        ],
+        args: [path.join(alias, "src", "mcp.mjs"), "--project", p.id],
         env: { LOCAL_API_DATA: data },
         stderr: "pipe",
       }),

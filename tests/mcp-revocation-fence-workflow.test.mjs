@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { acquireFileLock } from "../src/file-lock.mjs";
 import { MCPConfigPublication } from "../src/mcp-config-publication.mjs";
 

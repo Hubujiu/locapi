@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -146,7 +146,7 @@ test(
           : new StdioClientTransport({
               command: process.execPath,
               args: [
-                repo + "/tests/helpers/legacy-stdio.mjs",
+                repo + "/src/mcp.mjs",
                 "--project",
                 p.id,
                 "--write",

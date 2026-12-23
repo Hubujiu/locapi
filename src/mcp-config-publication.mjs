@@ -21,7 +21,7 @@ export class MCPConfigPublication {
   }
   assertRevocation(generation) {
     if (generation !== this.#revocation)
-      throw Error("授权更新已被较新的减权请求替代，不能重新发布旧权限");
+      throw Error("MCP授权更新已被较新的减权请求替代，不能重新发布旧权限");
   }
   persist(identity) {
     return this.run(async () => {

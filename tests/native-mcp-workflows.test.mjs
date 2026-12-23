@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { normalizeRequest, restoreProject } from "../src/core.mjs";
 const decode = (r) => {
   assert.notEqual(r.isError, true, r.content?.[0]?.text);
@@ -487,9 +487,7 @@ test(
         new StdioClientTransport({
           command: process.execPath,
           args: [
-            fileURLToPath(
-              new URL("./helpers/legacy-stdio.mjs", import.meta.url),
-            ),
+            fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
             "--project",
             projectId,
             ...(write ? ["--write"] : []),

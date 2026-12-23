@@ -283,7 +283,7 @@ test("Socket.IO CLI executes a saved anonymous flow and persists native result e
 });
 
 test("HTTP and MCP Socket.IO plans share live limits, cancel, restore new copies and retain results after disk failure", async (t) => {
-  const { createApp } = await import("./helpers/legacy-server.mjs");
+  const { createApp } = await import("../src/server.mjs");
   const f = await fixture(t),
     root = await mkdtemp(path.join(tmpdir(), "socketio-plan-api-")),
     app = await createApp({ root, port: 0 });

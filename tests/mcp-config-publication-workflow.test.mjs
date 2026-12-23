@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { MCPConfigPublication } from "../src/mcp-config-publication.mjs";
 
 const deferred = () => {
@@ -386,7 +386,7 @@ test(
       grant([f.allowed.id], { enabled: false }),
       400,
     );
-    assert.match(failed.error, /当前进程已限制访问权限.*重启可能恢复旧授权/);
+    assert.match(failed.error, /当前进程已限制MCP权限.*重启可能恢复旧授权/);
     assert.equal((await readFile(file)).equals(beforeBytes), true);
     assert.equal((await f.policy()).enabled, false);
     await rejectedBearer(f, before.token);

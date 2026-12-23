@@ -116,7 +116,7 @@ function server(overrides = {}) {
       };
       return { body: { item, project } };
     },
-    ["GET " + origin + "/api/cli/config"]: {
+    ["GET " + origin + "/api/mcp/config"]: {
       body: { enabled: false, activities: [] },
     },
     ["POST " + origin + "/api/projects/demo/curl"]: {
@@ -2665,7 +2665,7 @@ test("global animation effects show the system status and restore the default", 
 });
 
 test("compact global settings and response tabs remain usable at maximum font scale", async () => {
-  const app = await open("./workbench-fixture.tsx", { width: 520, height: 420, platform: "linux", clock: {}, network: server() });
+  const app = await launch(520, 420);
   await app.press("id:appearance-settings");
   await app.waitFor("id:settings-category");
   await app.press("label:增大字体");
@@ -2686,26 +2686,20 @@ test("compact global settings and response tabs remain usable at maximum font sc
   expect(app.layout("id:response-layout")!.clipped).toBe(false);
   await app.press("id:param-overflow");
   await app.press("id:param-more-before");
-  await app.wait(100);
   await app.waitFor("id:param-before");
   expect(app.layout("id:param-before")!.clipped).toBe(false);
-  await app.waitUntil(() => app.accessibility("id:param-before")?.selected === true);
-  await app.wait(50);
   await app.keyboard.press("Home");
-  await app.wait(100);
-  await app.waitUntil(() => app.accessibility("id:param-headers")?.selected === true);
+  await app.waitFor("id:param-headers");
   expect(app.accessibility("id:param-headers")?.selected).toBe(true);
   expect(app.layout("id:param-headers")!.clipped).toBe(false);
   await app.press("id:param-overflow");
   await app.press("id:param-more-before");
-  await app.wait(100);
   await app.waitUntil(() => app.accessibility("id:param-before")?.selected === true);
   await app.wait(50);
   await app.keyboard.press("End");
   await app.waitUntil(() => app.accessibility("id:param-after")?.selected === true);
   await app.wait(50);
   await app.keyboard.press("Home");
-  await app.wait(100);
   await app.waitUntil(() => app.accessibility("id:param-headers")?.selected === true);
   await app.press("id:appearance-settings");
   await app.waitFor("text:120%");
@@ -3004,7 +2998,7 @@ test("the wide body editor expands from its corner, closes on Escape and retains
 });
 
 test("a response can be copied into the native body editor and sent from the preserved draft", async () => {
-  const app = await open("./workbench-fixture.tsx", { width: 1188, height: 848, platform: "linux", clock: {}, network: server() });
+  const app = await launch();
   await app.waitFor("id:send");
   await app.press("id:send");
   await app.waitFor("text:200");
@@ -3012,7 +3006,6 @@ test("a response can be copied into the native body editor and sent from the pre
   const body = app.clipboard();
   expect(JSON.parse(body!)).toEqual({ ok: true });
   await app.press("id:expand-body");
-  await app.wait(100);
   await app.keyboard.press("mod+a");
   await app.keyboard.press("mod+v");
   await app.press("id:expand-body");
@@ -5320,7 +5313,6 @@ test("response settings migrate bound examples and retain independent media, inv
     width: 1188,
     height: 848,
     platform: "linux",
-    clock: {},
     network: server({ requests: [api] }),
   });
   await app.waitFor("id:url");
@@ -5333,7 +5325,6 @@ test("response settings migrate bound examples and retain independent media, inv
   await app.keyboard.press("mod+s");
   expect(app.requests().some((x) => x.method === "PUT")).toBe(false);
   await app.press("id:apply-response-settings");
-  await app.wait(100);
   await app.press("id:design-response-view-headers");
   await app.waitFor("id:response-header-parameter-table");
   expect(app.shows("label:使用 JSON 添加响应头")).toBe(false);
@@ -6223,7 +6214,7 @@ test("Mock schema fields expose row controls and commit neighboring fields and s
     } } } },
   }] };
   const app = await open("./workbench-fixture.tsx", {
-    width: 1188, height: 900, platform: "linux", clock: {}, network: {
+    width: 1188, height: 900, platform: "linux", network: {
       ...server({ requests: [api] }),
       ["POST " + origin + "/api/projects/demo/mock-preview"]: { body: { status: 200, body: "{}", headers: {} } },
     },
@@ -6245,10 +6236,8 @@ test("Mock schema fields expose row controls and commit neighboring fields and s
   await app.press("label:integer");
   await app.press(scope + "id:mock-field-settings-" + countPath);
   await app.press("label:编辑源码");
-  await app.waitUntil(() => app.value("id:mock-field-source")?.includes("integer") === true);
   await app.clear("id:mock-field-source");
   await app.type("id:mock-field-source", '{"type":"integer","description":"总数","x-schema-mock":"9"}');
-  await app.waitUntil(() => app.value("id:mock-field-source")?.includes("总数") === true);
   await app.press("id:mock-field-settings-apply");
   const countRow = scope + "id:mock-schema-row-" + countPath;
   await app.hover(countRow);
@@ -8712,7 +8701,6 @@ test("a post-request database operation opens nested connection setup without le
   await app.press("id:add-request-operation");
   await app.press("label:数据库");
   expect(app.shows("text:配置数据库连接")).toBe(false);
-  await app.waitUntil(() => app.shows("id:db-select-0") && app.enabled("id:db-select-0"));
   await app.press("id:db-select-0");
   await app.waitFor("text:暂无数据");
   await app.press("id:db-manage");
@@ -9328,7 +9316,7 @@ test("workspace tab actions ask before discarding an unpublished HTTP draft and 
   expect(app.requests().some((r) => r.url.endsWith("/execute"))).toBe(false);
 });
 
-test("workspace welcome lays out its four real setup steps at desktop and phone widths and opens settings without enabling CLI", async () => {
+test("workspace welcome lays out its four real setup steps at desktop and phone widths and opens settings without enabling MCP", async () => {
   const app = await open("./workbench-fixture.tsx", {
     width: 1363,
     height: 1023,
@@ -9351,8 +9339,8 @@ test("workspace welcome lays out its four real setup steps at desktop and phone 
     expect(action.x + action.width <= small.x + small.width).toBe(true);
     expect(action.y + action.height < small.y).toBe(true);
   }
-  await app.press("id:welcome-cli");
-  await app.waitFor("text:开启 CLI 访问");
+  await app.press("id:welcome-mcp");
+  await app.waitFor("text:开启 MCP 服务");
   expect(
     app
       .requests()
@@ -10417,7 +10405,7 @@ test("every native tree type isolates its collection and request actions stay on
 test("native folder edits follow the owning folder tab and are staged until Save", async () => {
   const fixture = workspaceTreeFixture(origin);
   const app = await open("./workbench-fixture.tsx", {
-    platform: "linux", clock: {},
+    platform: "linux",
     width: 1363,
     height: 1023,
     network: server({
@@ -10445,7 +10433,6 @@ test("native folder edits follow the owning folder tab and are staged until Save
   await app.keyboard.press("Escape");
   await app.waitFor("id:folder-action-name", { state: "gone" });
   await app.keyboard.press("ArrowDown");
-  await app.waitFor("id:tree-folder-action-edit");
   await app.press("id:tree-folder-action-edit");
   await app.clear("id:folder-action-name");
   await app.type("id:folder-action-name", "接口示例");
@@ -11211,10 +11198,8 @@ test("a native directory parameter draft cannot overwrite a scope refreshed from
   await app.waitFor("id:tree-folder-业务");
   await app.press("id:tree-folder-业务");
   await app.press("id:directory-parameters-tab");
-  await app.waitUntil(() => app.value("id:directory-param-value-0") === "old");
   await app.clear("id:directory-param-value-0");
   await app.type("id:directory-param-value-0", "local draft");
-  await app.waitUntil(() => app.value("id:directory-param-value-0") === "local draft");
   changed = true;
   await app.press("id:directory-list-tab");
   await app.press("id:directory-refresh");
@@ -14696,10 +14681,8 @@ test("response example saves JSONC descriptions, reloads and tracks comment-only
   expect(star.y + star.height / 2).toBe(placeholder.y + placeholder.height / 2);
   await app.keyboard.press("Escape");
   await app.press("id:example-choice-0");
-  await app.waitUntil(() => app.value(editor) === stored.body);
   await app.clear(editor);
   await app.type(editor, source);
-  await app.waitUntil(() => app.value(editor) === source);
   await app.keyboard.press("mod+s");
   await app.waitUntil(() => puts().length === 1);
   const saved = JSON.parse(puts()[0].body!).requests[0].examples[0];
@@ -15061,4 +15044,3 @@ test("settings interactions save a named status on leaving the row", async () =>
   await app.press("id:settings-nav-statuses");
   await app.waitFor("text:Review");
 });
-

@@ -11,7 +11,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import {
   importIntoProject,
   normalizeRequest,
@@ -307,9 +307,7 @@ for (const mode of ["http", "stdio"])
           : new StdioClientTransport({
               command: process.execPath,
               args: [
-                fileURLToPath(
-                  new URL("./helpers/legacy-stdio.mjs", import.meta.url),
-                ),
+                fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
                 "--project",
                 p.id,
                 "--write",
@@ -847,9 +845,7 @@ test(
         transport = new StdioClientTransport({
           command: process.execPath,
           args: [
-            fileURLToPath(
-              new URL("./helpers/legacy-stdio.mjs", import.meta.url),
-            ),
+            fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
             "--project",
             restored.id,
             "--write",

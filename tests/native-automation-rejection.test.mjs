@@ -75,7 +75,7 @@ test("synthetic complete native automation is atomically rejected by direct, own
     new StdioClientTransport({
       command: process.execPath,
       args: [
-        fileURLToPath(new URL("./helpers/legacy-stdio.mjs", import.meta.url)),
+        fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
         "--project",
         project.id,
         "--write",

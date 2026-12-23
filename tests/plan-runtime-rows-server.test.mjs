@@ -239,11 +239,11 @@ test("owner cancellation preserves only started rows and saves cancellation evid
   assert.equal((await f.app.store.get(f.p.id)).runs[0].status, "cancelled");
 });
 
-test("CLI-only database grants never authorize a canonical manual runtime rows run", async (t) => {
+test("MCP-only database grants never authorize a canonical manual runtime rows run", async (t) => {
   const f = await fixture(t, []);
   assert.equal(
     (
-      await f.call("cli/config", {
+      await f.call("mcp/config", {
         enabled: true,
         write: true,
         execute: true,
@@ -252,8 +252,8 @@ test("CLI-only database grants never authorize a canonical manual runtime rows r
     ).status,
     200,
   );
-  const grant = await f.action("cli-database-connections", {
-    name: "CLI only",
+  const grant = await f.action("mcp-database-connections", {
+    name: "MCP only",
     filename: join(f.root, "unused.sqlite"),
   });
   assert.equal(grant.status, 200, JSON.stringify(grant.body));

@@ -10,7 +10,7 @@ import { spawn } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { Store } from "../src/runtime.mjs";
 
 async function fixture(t) {
@@ -197,7 +197,7 @@ async function executor(t, f, transport, { preload } = {}) {
       command: process.execPath,
       args: [
         ...(preload ? ["--import", pathToFileURL(preload).href] : []),
-        fileURLToPath(new URL("./helpers/legacy-stdio.mjs", import.meta.url)),
+        fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
         "--project",
         f.project.id,
         "--write",

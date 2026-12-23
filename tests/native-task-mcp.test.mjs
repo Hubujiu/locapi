@@ -7,7 +7,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { snapshotPlan } from "../src/core.mjs";
 test("official MCP SDK cannot inherit manual HTTP database grants for saved native plans", async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "native-mcp-"));

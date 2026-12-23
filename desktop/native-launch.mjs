@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { desktopData } from "../src/desktop-data.mjs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "../src/server.mjs";
@@ -8,12 +8,22 @@ import { openNativeHost } from "./native-host.mjs";
 import { openWorkbenchPreferences } from "./workbench-preferences.mjs";
 import { windowsSystemProxy } from "./windows-system-proxy.mjs";
 
+const configHome = () => {
+  if (process.platform === "darwin")
+    return path.join(homedir(), "Library", "Application Support");
+  if (process.platform === "win32")
+    return process.env.APPDATA || path.join(homedir(), "AppData", "Roaming");
+  return process.env.XDG_CONFIG_HOME || path.join(homedir(), ".config");
+};
+
 export async function launchWorkbench(
   executable,
   helperDirectory = fileURLToPath(new URL("./pickers/", import.meta.url)),
   { args = [], cwd } = {},
 ) {
-  const data = desktopData();
+  const data =
+    process.env.LOCAL_API_DESKTOP_DATA ||
+    path.join(configHome(), "local-api-desktop-nsh");
   let child,
     host,
     service,

@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cliTopStatus } from "../src/shared/cli-activity-model.js";
+import { mcpTopStatus } from "../src/shared/mcp-activity-model.js";
 
 test("loading, off, enabled, failed and shared activities are different truthful statuses", () => {
   const off = { enabled: false, activities: [] };
-  assert.equal(cliTopStatus(null).kind, "loading");
-  assert.deepEqual(cliTopStatus(off), { kind: "off", text: "CLI · 未开启" });
-  assert.equal(cliTopStatus({ ...off, enabled: true }).kind, "enabled");
+  assert.equal(mcpTopStatus(null).kind, "loading");
+  assert.deepEqual(mcpTopStatus(off), { kind: "off", text: "MCP · 未开启" });
+  assert.equal(mcpTopStatus({ ...off, enabled: true }).kind, "enabled");
   assert.equal(
-    cliTopStatus({ ...off, enabled: true }, true).kind,
+    mcpTopStatus({ ...off, enabled: true }, true).kind,
     "unavailable",
   );
   assert.deepEqual(
-    cliTopStatus({
+    mcpTopStatus({
       ...off,
       activities: [{ status: "running" }, { status: "done" }],
     }),
     {
       kind: "running",
-      text: "CLI · 1 个任务运行中",
+      text: "MCP · 1 个任务运行中",
     },
   );
 });

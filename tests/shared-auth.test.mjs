@@ -81,7 +81,7 @@ test("shared authentication validation rejects malformed or oversized scope defi
 });
 
 test("shared authentication and scripts reach owner, load and MCP while old plan auth stays frozen", async (t) => {
-  const { createApp } = await import("./helpers/legacy-server.mjs");
+  const { createApp } = await import("../src/server.mjs");
   const { mkdtemp, rm } = await import("node:fs/promises");
   const os = await import("node:os");
   const path = await import("node:path");
