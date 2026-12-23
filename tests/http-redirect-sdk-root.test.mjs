@@ -14,7 +14,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { Store } from "../src/runtime.mjs";
 import { snapshotPlan } from "../src/core.mjs";
 import { readMCPActivities } from "../src/mcp-activity.mjs";
@@ -247,7 +247,7 @@ for (const kind of ["http", "stdio"])
           args: [
             "--import",
             pathToFileURL(preload).href,
-            path.join(repo, "tests/helpers/legacy-stdio.mjs"),
+            path.join(repo, "src/mcp.mjs"),
             "--project",
             project.id,
             "--write",

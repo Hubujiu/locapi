@@ -9,7 +9,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import {
   runPlan,
   normalizeRequest,
@@ -109,7 +109,7 @@ async function fixture(t) {
         new StdioClientTransport({
           command: process.execPath,
           args: [
-            path.join(repo, "tests/helpers/legacy-stdio.mjs"),
+            path.join(repo, "src/mcp.mjs"),
             "--project",
             projectId,
             "--write",

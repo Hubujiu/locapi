@@ -251,7 +251,7 @@ test("gRPC project APIs persist definitions, real results, cancellation and fail
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const { createApp } = await import("./helpers/legacy-server.mjs");
+  const { createApp } = await import("../src/server.mjs");
   const { Store } = await import("../src/runtime.mjs");
   const remote = await fixture(t),
     root = await mkdtemp(join(tmpdir(), "grpc-api-")),
@@ -468,7 +468,7 @@ test("gRPC backend concurrency slots are bounded and released after cancellation
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const { createApp } = await import("./helpers/legacy-server.mjs");
+  const { createApp } = await import("../src/server.mjs");
   const remote = await fixture(t),
     root = await mkdtemp(join(tmpdir(), "grpc-slots-")),
     app = await createApp({ root, port: 0 });

@@ -15,15 +15,13 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { Store } from "../src/runtime.mjs";
 import { importIntoProject, snapshotPlan } from "../src/core.mjs";
 import { readMCPActivities } from "../src/mcp-activity.mjs";
 import { nativeDatabaseFixture } from "./fixtures/apipost-database.mjs";
 
-const main = fileURLToPath(
-  new URL("./helpers/legacy-stdio.mjs", import.meta.url),
-);
+const main = fileURLToPath(new URL("../src/mcp.mjs", import.meta.url));
 async function waitFor(predicate, message, timeout = 5000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {

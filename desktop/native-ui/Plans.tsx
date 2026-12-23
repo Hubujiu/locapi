@@ -433,7 +433,8 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
             AI执行计划
           </Label>
           <Label color={colors().muted} wrap>
-            手动编排接口步骤，执行后查看报告。AI 也可通过已授权的 CLI 协助操作。
+            手动编排接口步骤，执行后查看报告；AI 可通过已授权的 MCP
+            连接协助操作。
           </Label>
         </View>
         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>

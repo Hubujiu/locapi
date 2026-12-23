@@ -638,7 +638,7 @@ test("official SDK stdio runs frozen template plans with explicit grants and res
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [
-        fileURLToPath(new URL("./helpers/legacy-stdio.mjs", import.meta.url)),
+        fileURLToPath(new URL("../src/mcp.mjs", import.meta.url)),
         "--project",
         f.p.id,
         ...(execute ? ["--write", "--execute"] : []),

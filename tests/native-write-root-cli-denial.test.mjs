@@ -307,7 +307,7 @@ test(
       new StdioClientTransport({
         command: process.execPath,
         args: [
-          path.join(cwd, "tests/helpers/legacy-stdio.mjs"),
+          path.join(cwd, "src/mcp.mjs"),
           "--project",
           f.p.id,
           "--write",

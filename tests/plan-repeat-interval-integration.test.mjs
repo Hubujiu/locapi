@@ -9,7 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { snapshotPlan, runPlan } from "../src/core.mjs";
 import { planOccurrences } from "../src/plan-repeat.mjs";
 import { Store } from "../src/runtime.mjs";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { prepareStagedLoad, runStagedLoad } from "../src/staged-load-plan.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";

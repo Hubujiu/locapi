@@ -7,7 +7,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { createApp } from "./helpers/legacy-server.mjs";
+import { createApp } from "../src/server.mjs";
 import { readMCPActivities } from "../src/mcp-activity.mjs";
 
 const decode = (result) => {
@@ -106,7 +106,7 @@ async function fixture(t) {
         new StdioClientTransport({
           command: process.execPath,
           args: [
-            path.resolve(import.meta.dirname, "./helpers/legacy-stdio.mjs"),
+            path.resolve(import.meta.dirname, "../src/mcp.mjs"),
             "--project",
             allowed.id,
             "--write",
@@ -437,7 +437,7 @@ for (const transport of ["http", "stdio"])
           new StdioClientTransport({
             command: process.execPath,
             args: [
-              path.resolve(import.meta.dirname, "./helpers/legacy-stdio.mjs"),
+              path.resolve(import.meta.dirname, "../src/mcp.mjs"),
               "--project",
               f.allowed.id,
               "--write",
