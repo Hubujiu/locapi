@@ -10,19 +10,27 @@ import { blankTCPRow, tcpDelimiters, tcpPads, type TCPRow, type TCPForm } from "
 const pick = (values: string[][]) => values.map(([value, label]) => ({ value, label: caption(label) }));
 type Rule = Pick<TCPRow, "width" | "align" | "pad">;
 
-function FixedRule(p: { current: Rule; all: boolean; apply: (rule: Rule) => void; close: () => void }) {
+function FixedRule(p: { current: TCPRow; all: boolean; apply: (rule: Rule) => void; close: () => void }) {
   const width = signal(p.current.width || "0");
   const align = signal(p.current.align);
   const pad = signal(p.current.pad);
   const common = signal(false);
   return (
-    <ProjectDialog title={caption(p.all ? "统一设置" : "定长规则")} width={395} height={336}
+    <ProjectDialog title={caption(p.all ? "统一设置" : "定长规则")} width={395} height={p.all ? 336 : 404}
       close={p.close} save={async () => {
         if (!/^\d+$/.test(width()) || Number(width()) > 1048576)
           throw Error(caption("字段长度须为 0 至 1048576 字节"));
         if (!/^[\x00-\x7f]$/.test(pad())) throw Error(caption("定长填充符必须为单字节文本"));
         p.apply({ width: width(), align: align(), pad: pad() });
       }}>
+      <If when={!p.all}>
+        {() => (
+          <View style={{ gap: 4 }}>
+            <Label wrap>{caption("当前参数名") + " " + (p.current.key || "—")}</Label>
+            <Label wrap>{caption("当前参数值") + " " + (p.current.value || "—")}</Label>
+          </View>
+        )}
+      </If>
       <Label>{caption("长度")}</Label>
       <Field id="tcp-rule-width" label={caption("长度")} value={width()} change={width.set} />
       <View style={{ ...row, gap: 10 }}>
@@ -46,7 +54,9 @@ function FixedRule(p: { current: Rule; all: boolean; apply: (rule: Rule) => void
         <Field id="tcp-pad-text" label={caption("填充字符")} maxLength={1} value={pad()} change={pad.set} />
       }>
         {() => <MenuChoice bordered id="tcp-pad-symbol" label={caption("填充字符")}
-          value={pad()} options={pick(tcpPads)} change={pad.set} />}
+          value={pad()} options={pick(tcpPads).map((item) => item.value.length === 1 ? item : {
+            ...item, disabled: true, label: item.label + " · " + caption("定长填充符必须为单字节文本"),
+          })} change={pad.set} />}
       </If>
     </ProjectDialog>
   );

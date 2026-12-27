@@ -1,5 +1,7 @@
+import { tcpProcessingOptions } from "../../src/shared/tcp-method-options.js";
+import { exampleEditorBody } from "../../src/shared/response-example-json.js";
 import { DraftSharePrompt } from "./DraftSharePrompt";
-import { View, cleanup, signal } from "nsh";
+import { View, cleanup, computed, signal } from "nsh";
 import { Button, Choice, Field, Label, caption, colors, points, row } from "./controls";
 import { DesignMetadata } from "./DesignMetadata";
 import { CodePreview } from "./CodeEditor";
@@ -182,11 +184,33 @@ export function WirePreview(p: { w: Workspace; tab: Wire }) {
   const { w, tab } = p;
   const sync = createMarkdownSync({ active: () => true, canMirror: () => false });
   const fields = () => tab.websocket?.fields() || tab.sse?.draft();
-  const entries = () => {
+  function tcpEntries() {
+    const tcp = tab.tcp!;
+    const { format, body } = tcp.message();
+    const data = tab.design.http();
+    const formats: Record<string, string> = { fixed: "定长报文", delimited: "分隔符报文", iso8583: "ISO 8583" };
+    const steps = (side: "request" | "response") => tcp.processing()[side].map(({ kind, value }) => {
+      const option = tcpProcessingOptions[side].find((item) => item.value === kind);
+      return caption(option?.label || kind) + (value ? " " + JSON.stringify(value) : "");
+    }).join("\n");
+    return [
+      ["数据格式", caption(formats[format] || format)],
+      ["请求数据结构", Object.keys(data.schema || {}).length ? JSON.stringify(data.schema, null, 2) : ""],
+      ["请求报文", body || "—"],
+      ...data.responses.map((v: RecordData) => [caption("响应") + " " + v.status, v.description || "—"]),
+      ...data.examples.map((v: RecordData, i: number) => [
+        [caption("响应示例"), v.name || i + 1, v.status].filter(Boolean).join(" "), exampleEditorBody(v) || "—",
+      ]),
+      ["请求数据处理函数", steps("request")],
+      ["返回数据处理函数", steps("response")],
+    ].filter(([, value]) => !!value);
+  }
+  const entries = computed(() => {
+    if (tab.tcp) return tcpEntries();
     const message = tab.socket?.messages() || tab.websocket?.messages() || [];
     return [
       ["请求参数", fields()?.query || tab.socket?.snapshot().query],
-      ["Body", tab.sse?.draft().body || tab.tcp?.message().body],
+      ["Body", tab.sse?.draft().body],
       ...(tab.design.http().responses || []).map((v: RecordData) => [caption("响应") + " " + v.status, v.description || "—"]),
       ["握手路径", tab.def().path],
       ["客户端版本", tab.socket && "v" + tab.def().version],
@@ -197,7 +221,7 @@ export function WirePreview(p: { w: Workspace; tab: Wire }) {
         ["响应", m.response?.body]]),
       ...(tab.sse?.examples() || []).map((text, i) => [caption("响应示例") + " " + (i + 1), text]),
     ].filter(([, value]) => value && value !== "{}");
-  };
+  });
   return (
     <View testID="wire-document" style={{ gap: 12, paddingVertical: 12 }}>
       <Label size={19} bold wrap>{tab.def().name}</Label>

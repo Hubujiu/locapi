@@ -112,6 +112,10 @@ export function ProtoImport(p: {
         <Label color={colors().muted} style={{ flex: 1, minWidth: 0 }}>
           {file()?.name || "UTF-8 · 64 KiB"}
         </Label>
+        <If when={!!file()}>
+          {() => <Button id="grpc-remove-entry" icon="delete" title={caption("移除") + " " + file()?.name}
+            disabled={picking()} onPress={() => { file.set(null); groups.set([]); error.set(""); }} />}
+        </If>
         <If when={!!p.manual}>
           {() => <Button id="grpc-manual" label={caption("手动编辑")} disabled={picking()} onPress={() => p.manual?.()} />}
         </If>

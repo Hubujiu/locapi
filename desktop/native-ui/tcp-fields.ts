@@ -28,7 +28,7 @@ export const tcpDelimiters = [
 ];
 export const tcpPads = [
   [" ", "空格 (space)"], ["0", "零 (0)"], ["#", "井号 (#)"], ["+", "加号 (+)"],
-  ...tcpDelimiters.filter(([value]) => ![" ", "\r", "\r\n"].includes(value)),
+  ...tcpDelimiters.filter(([value]) => value !== " "),
 ];
 
 export function blankTCPRow(): TCPRow {

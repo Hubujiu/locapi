@@ -1,3 +1,4 @@
+import { SidePanel } from "./SidePanel";
 import { GrpcBrowser } from "./GrpcBrowser";
 import { WireHeading, WireMetadata } from "./WireDesign";
 import { codeFontFamily } from "./typography";
@@ -958,6 +959,18 @@ export function ProtocolEditor(p: {
   }
   if (t.stream && def().proto && !t.savedGrpc() && !t.services().length)
     listImportedMethods();
+  const showReflection = signal(false);
+  const reflectionControls = (panel: boolean) => (
+    <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
+      <Button id={panel ? "grpc-panel-list" : "grpc-reflect-list"} label="列出反射服务" disabled={t.pending() || !def().target}
+        onPress={() => w.act(() => exclusive(() => reflect()))} />
+      <If when={reflected().length}>
+        {() => <Choice customNames label="反射服务" value={reflectedService()} options={options(reflected())} change={reflectedService.set} />}
+      </If>
+      <Button id={panel ? "grpc-panel-schema" : "grpc-reflect-schema"} label="读取所选服务定义" disabled={t.pending() || !reflected().length}
+        onPress={() => w.act(() => exclusive(() => reflect(reflectedService())))} />
+    </View>
+  );
   const compactMethods = () => p.width < 780;
   const form = (short: boolean) => (
     <View style={{ ...(short ? {} : { flex: 1 }), minHeight: 0, gap: 10 }}>
@@ -1036,15 +1049,18 @@ export function ProtocolEditor(p: {
                 ms
               </Label>
             </View>
-            <View style={{ ...row, gap: 6 }}>
-              <Button id="grpc-reflect-list" label="列出反射服务" disabled={t.pending() || !def().target}
-                onPress={() => w.act(() => exclusive(() => reflect()))} />
-              <If when={reflected().length}>
-                {() => <Choice customNames label="反射服务" value={reflectedService()} options={options(reflected())} change={reflectedService.set} />}
-              </If>
-              <Button id="grpc-reflect-schema" label="读取所选服务定义" disabled={t.pending() || !reflected().length}
-                onPress={() => w.act(() => exclusive(() => reflect(reflectedService())))} />
-            </View>
+            {reflectionControls(false)}
+            <If when={showReflection()}>
+              {() => (
+                <SidePanel id="grpc-reflection" title={caption("服务反射")} width={490} modal
+                  closePlacement="leading" close={() => showReflection.set(false)}>
+                  <View style={{ padding: 16, gap: 10 }}>
+                    <Label wrap>{def().target || caption("请先填写连接地址")}</Label>
+                    {reflectionControls(true)}
+                  </View>
+                </SidePanel>
+              )}
+            </If>
             <If
               when={t.services().length}
               else={
@@ -1375,6 +1391,11 @@ export function ProtocolEditor(p: {
                 <If when={!!t.stream}>
                   {() => <GrpcBrowser tab={t} compact={compactMethods()}
                     select={(service, method) => edit({ service, method })}
+                    reflect={() => showReflection.set(true)}
+                    removeProto={() => {
+                      t.services.set([]);
+                      edit({ proto: undefined, files: undefined, protoName: undefined, schema: undefined, service: "", method: "" });
+                    }}
                     importProto={() => importingProto.set(true)} />}
                 </If>
                 <Scroll testID="protocol-form-scroll" style={{ flex: 1, minHeight: 0, minWidth: 0 }}>
