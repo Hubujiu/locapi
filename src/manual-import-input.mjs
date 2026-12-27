@@ -63,8 +63,8 @@ const folder = (value, empty = false) => {
 const modes = Object.freeze({
   api: ["both", "ignore", "url", "url_and_folder", "clear"],
   samples: ["both", "name"],
-  models: ["both", "name"],
-  environments: ["both"],
+  models: ["both", "name", "ignore", "clear"],
+  environments: ["both", "name", "ignore", "clear"],
   documents: ["both"],
   globals: ["safe"],
 });
@@ -82,7 +82,14 @@ export function normalizeManualImportInput(raw) {
   exact(
     value,
     ["format", "document", "selection"],
-    ["policies", "folderMap", "bindings", "options", "clearScope"],
+    [
+      "policies",
+      "folderMap",
+      "bindings",
+      "options",
+      "clearScope",
+      "resourceScope",
+    ],
   );
   if (!manualImportFormats.includes(value.format)) fail();
   if (
@@ -109,6 +116,17 @@ export function normalizeManualImportInput(raw) {
       value.policies[key] = key === "globals" ? "safe" : "both";
     if (!allowed.includes(value.policies[key])) fail();
   }
+  const catalogs = [];
+  if (["ignore", "clear"].includes(value.policies.models))
+    catalogs.push("models");
+  if (value.policies.environments !== "both") catalogs.push("environments");
+  if (catalogs.length) {
+    exact(value.resourceScope, catalogs);
+    for (const key of catalogs) {
+      keys(value.resourceScope[key]);
+      value.resourceScope[key].sort();
+    }
+  } else if (Object.hasOwn(value, "resourceScope")) fail();
   for (const key of ["folderMap", "bindings"]) {
     if (!Object.hasOwn(value, key)) value[key] = {};
     if (!object(value[key]) || Object.keys(value[key]).length > 5000) fail();
@@ -126,8 +144,14 @@ export function normalizeManualImportInput(raw) {
   exact(
     value.options,
     [],
-    ["modelNameMode", "postmanVariableMode", "openAPIServers", "swaggerPath"],
+    ["modelNameMode", "postmanVariableMode", "openAPIServers", "swaggerPath", "fileParsingRules"],
   );
+  if (
+    Object.hasOwn(value.options, "fileParsingRules") &&
+    (!["normal", "use_case"].includes(value.options.fileParsingRules) ||
+      !["auto", "apipost", "postman", ...EXTRA_IMPORT_FORMATS].includes(value.format))
+  )
+    fail();
   if (
     (Object.hasOwn(value.options, "modelNameMode") &&
       !["namespaced", "preserve"].includes(value.options.modelNameMode)) ||

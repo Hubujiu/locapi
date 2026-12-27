@@ -15,11 +15,11 @@ export function isPopulatedHTTPResponse(response) {
 }
 
 export const formats = [
-  ["auto", "Auto"],
   ["json", "JSON"],
   ["xml", "XML"],
   ["html", "HTML"],
   ["text", "Text"],
+  ["auto", "Auto"],
 ];
 export function detectedFormat(response, pretty) {
   const type = String(response.headers?.["content-type"] || "").toLowerCase();

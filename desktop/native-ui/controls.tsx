@@ -250,37 +250,22 @@ export function DragHandle(p: {
   color?: string;
 }) {
   const compact = compactIcons();
-  const dot = compact ? 2 : p.size === "md" ? 3 : 2.5;
-  const gap = compact ? 3 : 4;
-  const dotStyle = () => ({
-    width: dot,
-    height: dot,
-    borderRadius: dot / 2,
-    backgroundColor: p.color || colors().muted,
-  });
+  const size = compact ? 14 : p.size === "md" ? 16 : 15;
   return (
     <View
       accessibilityElementsHidden
       style={{
-        flexDirection: "column",
-        gap,
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
       }}
     >
-      <View style={{ ...row, gap }}>
-        <View style={dotStyle()} />
-        <View style={dotStyle()} />
-      </View>
-      <View style={{ ...row, gap }}>
-        <View style={dotStyle()} />
-        <View style={dotStyle()} />
-      </View>
-      <View style={{ ...row, gap }}>
-        <View style={dotStyle()} />
-        <View style={dotStyle()} />
-      </View>
+      <Glyph
+        name="drag-handle"
+        exactSize
+        size={size}
+        color={p.color || colors().muted}
+      />
     </View>
   );
 }
@@ -1345,6 +1330,7 @@ export function Field(p: {
         fontFamily: p.mono ? codeFontFamily : uiFontFamily,
         fontSmoothing: uiFontSmoothing,
         ...(p.mono ? { fontFeatureSettings: codeFontFeatures } : undefined),
+        fontWeight: "400",
         height: 32,
         minWidth: 0,
         paddingHorizontal: p.inline ? 0 : 8,
@@ -1390,6 +1376,8 @@ type ChoiceProps = {
   customNames?: boolean;
   defaultLabel?: string;
   popupAlign?: "start" | "end";
+  popupRows?: number;
+  optionHeight?: number;
   valueTooltip?: string;
   displayValue?: string;
   bordered?: boolean;
@@ -1487,7 +1475,7 @@ function ChoiceOptionLabel(p: {
 export function Choice(p: ChoiceProps) {
   const open = signal(false);
   const skipExit = signal(false);
-  const itemHeight = () => safeLineHeight(points(14)) + 6;
+  const itemHeight = () => Math.max(p.optionHeight ?? 0, safeLineHeight(points(14)) + 6);
   const highlight = createSelectHighlight(itemHeight);
   const selected = () =>
     p.displayValue ?? (p.options.find((x) => x.value === p.value)?.label || p.value);
@@ -1548,7 +1536,7 @@ export function Choice(p: ChoiceProps) {
       }}
       popupStyle={{
         width: popupWidth(),
-        maxHeight: Math.min(itemHeight() * 12 + 10, windowSize().height * 0.54),
+        maxHeight: Math.min(itemHeight() * (p.popupRows ?? 12) + 10, windowSize().height * 0.54),
         padding: 4,
         transformOrigin: "top center",
         ...dropdownSurface(),

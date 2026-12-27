@@ -1,4 +1,5 @@
 import { parseNativeMockLibrary } from "./manual-mock-call.mjs";
+import { fieldExamples, isFieldVariable } from "./shared/mock-field-presets.js";
 import {
   parseApipostMockDate,
   parseApipostMockNow,
@@ -453,6 +454,22 @@ export function nativeStringExpression(value) {
     args: [args[0], args[1], args[2] ?? args[1]],
   };
 }
+const examples = new Set(fieldExamples.map(({ key }) => key));
+
+// Variable expansion is opt-in so a saved literal starting with $ stays literal.
+export function localFieldExpression(rule) {
+  if (rule.mockVariable === true) {
+    if (!isFieldVariable(rule.mock)) throw Error("未支持的内置字段变量");
+    return { name: "field-preset", args: [rule.mock] };
+  }
+  if (examples.has(rule.mock)) {
+    const name = rule.mock.slice(1, rule.mock.indexOf("("));
+    if (!functions.has(name) || name === "string" || rule.mock === "@county(true)")
+      return { name: "field-preset", args: [rule.mock] };
+  }
+  return expression(rule.mock);
+}
+
 export function normalizeMockFieldRules(rules = []) {
   if (!Array.isArray(rules) || rules.length > 100)
     throw Error("字段Mock规则最多100条");
@@ -460,6 +477,9 @@ export function normalizeMockFieldRules(rules = []) {
   let tokens = 0;
   return rules.map((rule) => {
     if (!rule || typeof rule !== "object") throw Error("字段Mock规则无效");
+    if (rule.mockVariable !== undefined &&
+        (typeof rule.mockVariable !== "boolean" || rule.apipostSource !== undefined))
+      throw Error("字段规则来源无效");
     if (rule.apipostSource !== undefined) {
       const source = rule.apipostSource;
       if (
@@ -494,7 +514,7 @@ export function normalizeMockFieldRules(rules = []) {
     if (rule.apipostSource) {
       if (rule.type === "string") nativeStringExpression(rule.mock);
       else nativeNumericExpression(rule.mock, rule.type);
-    } else expression(rule.mock);
+    } else localFieldExpression(rule);
     const type = rule.type || "any";
     if (!types.includes(type)) throw Error("字段Mock类型无效");
     const id = rule.id || randomUUID();
@@ -508,6 +528,7 @@ export function normalizeMockFieldRules(rules = []) {
       ...(exact ? { exact } : {}),
       type,
       mock: rule.mock,
+      ...(rule.mockVariable === true ? { mockVariable: true } : {}),
       enabled: rule.enabled !== false,
       ignoreCase: rule.ignoreCase === true,
       ...(rule.apipostSource

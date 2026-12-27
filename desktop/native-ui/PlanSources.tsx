@@ -1,7 +1,6 @@
 import { createRequestFilters, ListFilters } from "./ListFilters";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, Scroll, signal, effect, windowSize } from "nsh";
-import { authTypes } from "../../src/shared/auth-model.js";
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { planPickerEntries } from "../../src/shared/plan-picker-model.js";
 import {
@@ -270,19 +269,10 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
 }
 
 export function PlanInspection(p: {
-  request?: RecordData;
   environment?: RecordData;
   project?: RecordData;
 }) {
   const tab = signal(0);
-  const req = p.request;
-  const pairs = (data: RecordData[], empty: string) =>
-    data.length
-      ? data.map((v) => [
-          v.key || "（未命名）",
-          v.enabled === false ? "已禁用" : "值已隐藏",
-        ])
-      : [["暂无" + empty, ""]];
   function scopes(current: RecordData = {}, defined: RecordData = {}) {
     return [...new Set([...Object.keys(current), ...Object.keys(defined)])].map(
       (k) => [k, Object.hasOwn(current, k) ? "当前值已隐藏" : "仅有初始定义"],
@@ -292,61 +282,22 @@ export function PlanInspection(p: {
     project = p.project || {},
     local = scopes(env.variables, env.variableDefinitions),
     global = scopes(project.globalVariables, project.globalVariableDefinitions);
-  const tabs = req
-    ? ["请求头", "Query 参数", "路径参数", "请求体", "认证", "Cookie", "脚本"]
-    : ["环境变量(" + local.length + ")", "全局变量(" + global.length + ")"];
+  const tabs = ["环境变量(" + local.length + ")", "全局变量(" + global.length + ")"];
   const rows = (): string[][] => {
-    if (!req) {
-      if (tab() === 1) return global.length ? global : [["暂无变量", ""]];
-      const services = (project.servers || []).map((v: RecordData) => [
-        v.name,
-        env.serverUrls?.[v.id] ? "地址已配置（已隐藏）" : "未配置地址",
-      ]);
-      return [
-        ...(services.length ? services : [["暂无共享服务", ""]]),
-        ...(local.length ? local : [["暂无变量", ""]]),
-      ];
-    }
-    const script = (name: string) =>
-      req[name + "Script"]?.trim() ||
-      req[name === "before" ? "sharedBeforeScripts" : "sharedAfterScripts"]
-        ?.length
-        ? "已记录（源码已隐藏）"
-        : "未记录源码";
-    switch (tab()) {
-      case 0:
-        return pairs(req.headers || [], "请求头");
-      case 1:
-        return pairs(req.query || [], "Query 参数");
-      case 2:
-        return pairs(req.path || [], "路径参数");
-      case 3:
-        return [
-          ["类型", req.bodyType || "none"],
-          ["快照正文", req.body ? "已记录（内容已隐藏）" : "空"],
-          ["表单字段", String(req.form?.length || 0)],
-        ];
-      case 4:
-        return [
-          [
-            "快照认证类型",
-            authTypes.includes(req.auth?.type) ? req.auth.type : "其他类型",
-          ],
-          ["凭据", "不显示"],
-        ];
-      case 5:
-        return pairs(req.cookies || [], "Cookie");
-      default:
-        return [
-          ["发送前", script("before")],
-          ["发送后", script("after")],
-        ];
-    }
+    if (tab() === 1) return global.length ? global : [["暂无变量", ""]];
+    const services = (project.servers || []).map((v: RecordData) => [
+      v.name,
+      env.serverUrls?.[v.id] ? "地址已配置（已隐藏）" : "未配置地址",
+    ]);
+    return [
+      ...(services.length ? services : [["暂无共享服务", ""]]),
+      ...(local.length ? local : [["暂无变量", ""]]),
+    ];
   };
   return (
     <View style={{ gap: 8 }}>
       <SegmentedTabs
-        label="步骤请求明细"
+        label="执行环境"
         compact
         scrollable
         items={tabs.map((k, i) => ({ key: String(i), label: k }))}

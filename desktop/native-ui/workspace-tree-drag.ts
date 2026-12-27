@@ -14,12 +14,9 @@ import type {
 } from "./workspace-tree-move";
 import type { RecordData } from "./workspace";
 
-export const treeRowHeight = 36;
-const rowStride = treeRowHeight + sidebarRowGap;
 const holdDelay = 450;
 const mouseDragSlop = 4;
 const touchHoldSlop = 6;
-const dropEdge = Math.round(treeRowHeight / 4);
 type Point = { x: number; y: number };
 type HeldRow = {
   owner: RecordData;
@@ -32,6 +29,7 @@ type HeldRow = {
 };
 
 export function workspaceTreeDrag(p: {
+  rowHeight: () => number;
   owner: () => RecordData | null;
   tree: () => ViewRef | undefined;
   viewport: () => ScrollRef | undefined;
@@ -96,6 +94,9 @@ export function workspaceTreeDrag(p: {
       pointer().y > bounds.bottom
     )
       return null;
+    const treeRowHeight = p.rowHeight();
+    const rowStride = treeRowHeight + sidebarRowGap;
+    const dropEdge = Math.round(treeRowHeight / 4);
     const y = point.y - sidebarRowGap;
     if (y < -sidebarRowGap) return null;
     const index = Math.floor((y + sidebarRowGap / 2) / rowStride);
@@ -104,7 +105,7 @@ export function workspaceTreeDrag(p: {
       return source.parent && index >= p.rows().length
         ? { position: "inside", path: "" }
         : null;
-    if (row.key === source.key) return null;
+    if (row.key === source.key || row.tcpParent) return null;
     if (
       !source.item &&
       (row.path === source.path || row.path.startsWith(source.path + "/"))
@@ -227,7 +228,7 @@ export function workspaceTreeDrag(p: {
           return;
         }
         if (hold) cancel();
-        if (!p.canStart()) return;
+        if (!p.canStart() || entry().tcpParent) return;
         const owner = p.owner();
         if (!owner) return;
         suppressPress = "";

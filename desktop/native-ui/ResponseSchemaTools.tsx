@@ -1,18 +1,14 @@
-import { codeFormatColor } from "./code-format-colors";
+import { SchemaImportDialog } from "./SchemaImportDialog";
 import { signal, View, type JSX, type ViewRef } from "nsh";
 import { CodeEditor, CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { inferSchemaFromJSON } from "../../src/shared/schema-inference.js";
-import { Button, Choice, Label, caption, colors, points, row } from "./controls";
+import { Button, Label, caption, colors, points, row } from "./controls";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { segmentedTabsWidth } from "./SegmentedTabs";
-import { MockHoverAction, mockBorder, mockChoices } from "./MockConditions";
+import { MockHoverAction } from "./MockConditions";
 import { OriginSpringSurface, SPRING_SNAPPY } from "./Motion";
-import {
-  inferResponseSchema,
-  mergeResponseSchema,
-  readResponseSchema,
-} from "./mock-response-tools";
+import { readResponseSchema } from "./mock-response-tools";
 import { ShareWindow } from "./ShareWindow";
 import { EditorColumns } from "./EditorColumns";
 import { FormCodeDialog, type ModelCodePreferences } from "./FormCodeDialog";
@@ -21,13 +17,6 @@ import type { Workspace } from "./workspace";
 
 export type SchemaToolKind = "raw" | "preview" | "code" | "import";
 export type BodyTabItem = { key: string; label: string; id?: string };
-
-const importFormats = mockChoices([
-  ["json", "JSON"],
-  ["xml", "XML"],
-  ["schema", "JSON Schema"],
-  ["ddl", "建表 SQL (DDL)"],
-]);
 
 const dumpJson = (value: unknown) => JSON.stringify(value, null, 2) || "";
 const defaultSchema = () => ({ type: "object", properties: {} });
@@ -204,13 +193,17 @@ export function ResponseSchemaToolDialog(p: {
       close={p.close}
     />;
   }
+  if (p.tool === "import") {
+    return <SchemaImportDialog
+      w={p.w}
+      idPrefix={p.idPrefix}
+      schema={p.schema}
+      onApply={(schema) => p.onApplySchema?.(schema)}
+      close={p.close}
+    />;
+  }
   const raw = signal(dumpJson(p.schema ?? defaultSchema()));
-  const source = signal("");
-  const format = signal("json");
-  const merge = signal("merge");
-  const inferred = signal<any>(undefined);
   const error = signal("");
-  const busy = signal(false);
 
   function guard(action: () => void | Promise<void>) {
     error.set("");
@@ -219,33 +212,9 @@ export function ResponseSchemaToolDialog(p: {
       .catch((e) => error.set((e as Error).message));
   }
 
-  async function infer() {
-    const input = source();
-    const kind = format();
-    busy.set(true);
-    try {
-      const next = await inferResponseSchema(p.w, kind, input);
-      if (source() === input && format() === kind) {
-        inferred.set(
-          merge() === "merge" && p.schema !== undefined
-            ? mergeResponseSchema(p.schema, next)
-            : next,
-        );
-      }
-    } finally {
-      busy.set(false);
-    }
-  }
-
   function submit(dismiss: () => void) {
     if (p.tool === "raw") {
       p.onApplySchema?.(readResponseSchema(raw()));
-      dismiss();
-      return;
-    }
-    if (p.tool === "import") {
-      if (inferred() === undefined) throw Error("请先生成导入预览");
-      p.onApplySchema?.(inferred());
       dismiss();
       return;
     }
@@ -255,9 +224,7 @@ export function ResponseSchemaToolDialog(p: {
   const title = () =>
     p.tool === "raw"
       ? "Raw 编辑"
-      : p.tool === "import"
-        ? "智能导入"
-        : p.previewExample ? p.previewHeading || "响应预览" : "预览";
+      : p.previewExample ? p.previewHeading || "响应预览" : "预览";
 
   const previewEditorId = () =>
     p.idPrefix === "mock-response"
@@ -315,7 +282,7 @@ export function ResponseSchemaToolDialog(p: {
       splitStyle={schemaPreview
         ? { paddingTop: 8, paddingHorizontal: 28, paddingBottom: 16 }
         : undefined}
-      locked={busy() || (!!p.previewBusy && !schemaPreview)}
+      locked={!!p.previewBusy && !schemaPreview}
       action={schemaPreview ? undefined : caption(readOnly ? "返回" : "确定")}
       close={p.close}
       submit={schemaPreview ? undefined : (dismiss) => guard(() => submit(dismiss))}
@@ -328,7 +295,8 @@ export function ResponseSchemaToolDialog(p: {
             value={raw()}
             change={raw.set}
             language="json"
-            style={{ ...codeBoxStyle, height: 320, }}
+            lineNumbers
+            style={{ ...codeBoxStyle, height: 364 }}
           />
         )}
       </If>
@@ -364,81 +332,6 @@ export function ResponseSchemaToolDialog(p: {
               {() => <Label size={12} color={colors().secondary} wrap>{p.previewMeta}</Label>}
             </If>
             {SampleEditor()}
-          </View>
-        )}
-      </If>
-      <If when={p.tool === "import"}>
-        {() => (
-          <View style={{ gap: 8 }}>
-            <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-              <Choice
-                label="导入格式"
-                valueColor={codeFormatColor}
-                options={importFormats}
-                value={format()}
-                change={(type) => {
-                  format.set(type);
-                  inferred.set(undefined);
-                }}
-                style={{
-                  width: 146,
-                  borderWidth: 1,
-                  borderColor: colors().edge,
-                }}
-              />
-              <If when={p.schema !== undefined}>
-                {() => (
-                  <Choice
-                    label="覆盖模式"
-                    options={mockChoices([
-                      ["merge", "智能合并"],
-                      ["replace", "完整替换"],
-                    ])}
-                    value={merge()}
-                    change={(mode) => {
-                      merge.set(mode);
-                      inferred.set(undefined);
-                    }}
-                    style={{
-                      width: 118,
-                      borderWidth: 1,
-                      borderColor: colors().edge,
-                    }}
-                  />
-                )}
-              </If>
-              <Button
-                id={p.idPrefix + "-import-preview"}
-                label="生成导入预览"
-                outline
-                disabled={!source().trim() || busy()}
-                onPress={() => guard(infer)}
-              />
-            </View>
-            <CodeField
-              id={p.idPrefix + "-import-source"}
-              label="待导入内容"
-              language={format() === "ddl" ? "sql" : format() === "xml" ? "xml" : "json"}
-              placeholder={caption("粘贴 JSON、XML、JSON Schema 或建表 SQL")}
-              value={source()}
-              change={(input) => {
-                source.set(input);
-                inferred.set(undefined);
-              }}
-              style={{ height: 142, }}
-            />
-            <If when={inferred() !== undefined}>
-              {() => (
-                <CodeEditor
-                  accessibilityLabel="导入预览"
-                  value={dumpJson(inferred())}
-                  language="json"
-                  readOnly
-                  softWrap
-                  style={{ height: 126, ...mockBorder() }}
-                />
-              )}
-            </If>
           </View>
         )}
       </If>

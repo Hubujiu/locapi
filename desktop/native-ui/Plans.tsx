@@ -8,6 +8,7 @@ import {
 } from "../../src/shared/plan-step-types.js";
 import { PlanHistory } from "./PlanHistory";
 import { PlanInspection, PlanPicker } from "./PlanSources";
+import { PlanStepRequest } from "./PlanStepRequest";
 import { PlanStepEditor, PlanStructure } from "./PlanStepEditor";
 import { ShareWindow } from "./ShareWindow";
 import { SegmentedTabs } from "./SegmentedTabs";
@@ -27,7 +28,7 @@ import {
 import type { NativePlans } from "./plan-state";
 import type { RecordData, Workspace } from "./workspace";
 
-export function Plans(p: { w: Workspace; s: NativePlans }) {
+export function Plans(p: { w: Workspace; s: NativePlans; openGuide: () => void }) {
   const { w, s } = p;
   const modal = signal(""),
     text = signal(""),
@@ -72,7 +73,7 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
   }
   const createButton = () => (
     <Button id="plan-new" primary label="新建计划" disabled={locked()}
-      style={{ height: 32, paddingHorizontal: 14 }} onPress={newPlan} />
+      style={{ height: compact() ? 32 : 26, paddingHorizontal: 13 }} onPress={newPlan} />
   );
   async function change(patch: RecordData) {
     const stored = existing();
@@ -384,7 +385,9 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                 }
               </If>
               <If when={isHTTPPlanStep(step()) && inspection() === step().id}>
-                {() => <PlanInspection request={step().request} />}
+                {() => <PlanStepRequest w={w} s={s} id={step().id}
+                  active={() => !locked() && inspection() === step().id && !modal()}
+                  edit={() => edit("step", step())} />}
               </If>
             </View>
           )}
@@ -423,22 +426,28 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
     >
       <View
         style={{
-          paddingHorizontal: compact() ? 16 : 32,
-          paddingVertical: compact() ? 20 : 24,
+          paddingLeft: compact() ? 16 : 32,
+          paddingRight: compact() ? 16 : 24,
+          paddingTop: compact() ? 20 : 18,
+          paddingBottom: 24,
           gap: 16,
         }}
       >
-        <View style={{ gap: 2, minHeight: 49 }}>
+        <View style={{ gap: 2, minHeight: 45 }}>
           <Label bold size={19}>
             AI执行计划
           </Label>
-          <Label color={colors().muted} wrap>
-            手动编排接口步骤，执行后查看报告；AI 可通过已授权的 MCP
-            连接协助操作。
-          </Label>
+          <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+            <Label color={colors().muted} wrap>
+              编排接口步骤，执行后查看报告。授权 MCP 连接后，AI 也能协助编排和分析结果。
+            </Label>
+            <Button id="plan-mcp-guide" label="打开 MCP 连接教程" icon="info"
+              style={{ height: 22, paddingHorizontal: 4 }} onPress={p.openGuide} />
+          </View>
         </View>
         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
           <SegmentedTabs
+            compact
             label="执行计划视图"
             items={[
               { key: "plans", label: "执行计划", id: "plan-tab-plans" },
@@ -483,24 +492,24 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
             </View>
           )}
         </If>
-        <View
+        <View testID="plan-workspace"
           style={{
             backgroundColor: colors().panel,
             borderRadius: cornerRadius,
-            paddingVertical: empty() && s.tab() === "plans" ? 20 : 24,
-            minHeight: s.tab() === "runs" ? 132 : empty() ? 0 : 468,
+            paddingVertical: compact() && empty() && s.tab() === "plans" ? 20 : 24,
+            minHeight: s.tab() === "runs" ? (compact() ? 132 : 420) : compact() && empty() ? 0 : 468,
           }}
         >
           <If
             when={s.tab() === "runs"}
-            else={<If when={empty()} else={
+            else={<If when={compact() && empty()} else={
               <View
                 style={{
                   flexDirection: compact() ? "column" : "row",
                   minHeight: 420,
                 }}
               >
-                <View
+                <View testID="plan-sidebar"
                   style={{
                     width: compact() ? undefined : 264,
                     paddingLeft: 24,
@@ -518,6 +527,9 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
                     </Label>
                     {createButton()}
                   </View>
+                  <If when={empty()}>
+                    {() => <Label color={colors().muted}>暂无执行计划</Label>}
+                  </If>
                   <Each of={s.rows()} key={(it) => it.id}>
                     {(it) => (
                       <Button
@@ -802,6 +814,9 @@ export function Plans(p: { w: Workspace; s: NativePlans }) {
           {() => (
             <PlanStepEditor
               w={p.w}
+              previous={menuOwner()!.steps.slice(0, menuOwner()!.steps.findIndex(
+                (step: RecordData) => step.id === stepId(),
+              ))}
               step={menuOwner()!.steps.find(
                 (v: RecordData) => v.id === stepId(),
               )}

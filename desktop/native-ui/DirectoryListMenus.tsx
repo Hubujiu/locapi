@@ -57,17 +57,33 @@ export function DirectoryColumnsMenu(p: {
   move: (key: string, destination: string) => void;
 }) {
   const search = signal(""), opened = signal(false);
-  const matches = computed(() =>
-    p.columns.filter(([, label]) =>
-      caption(label).toLocaleLowerCase().includes(search().trim().toLocaleLowerCase()),
-    ),
+  const matches = computed(() => {
+    const term = search().trim().toLocaleLowerCase();
+    return p.columns
+      .filter(([, label]) => caption(label).toLocaleLowerCase().includes(term))
+      .sort(([a], [b]) => Number(p.hidden.has(a)) - Number(p.hidden.has(b)));
+  });
+  const shownCount = computed(() => matches().filter(([key]) => !p.hidden.has(key)).length);
+  // The separator is outside the drag area. Only reorder rows in the same group.
+  const firstMovable = (index: number) => {
+    const start = index < shownCount() ? 0 : shownCount();
+    const end = groupEnd(index);
+    const first = matches().findIndex(([key], i) =>
+      i >= start && i < end && !directoryPinnedColumns.has(key),
+    );
+    return first < 0 ? start : first;
+  };
+  const groupEnd = (index: number) => index < shownCount() ? shownCount() : matches().length;
+  const hiddenHeading = () => (
+    <View style={{ justifyContent: "center", height: 28, borderTopWidth: 1, borderColor: colors().line }}>
+      <Label size={12} color={colors().muted}>{caption("未显示字段")}</Label>
+    </View>
   );
-  const firstMovable = () => matches().findIndex(([key]) => !directoryPinnedColumns.has(key));
   const drag = signal<{ key: string; from: number; to: number; dx: number; dy: number } | null>(null);
   let scroll = 0, startScroll = 0;
   let trigger: any, field: any;
   function destination(from: number, delta: number) {
-    return Math.min(matches().length - 1, Math.max(firstMovable(), from + delta));
+    return Math.min(groupEnd(from) - 1, Math.max(firstMovable(from), from + delta));
   }
   const translated = (dy: number) => dy + scroll - startScroll;
   const dropIndex = (from: number, dy: number) =>
@@ -123,10 +139,13 @@ export function DirectoryColumnsMenu(p: {
         <Scroll
           onScroll={(event) => (scroll = event.offset.y)}
           style={{
-            height: Math.min(292, windowSize().height * 0.56, Math.max(38, matches().length * columnHeight)),
+            height: Math.min(282, windowSize().height * 0.56, 56 + Math.max(38, matches().length * columnHeight)),
             paddingRight: 2,
           }}
         >
+          <View style={{ justifyContent: "center", height: 28 }}>
+            <Label size={12} color={colors().muted}>{caption("显示字段")}</Label>
+          </View>
           <If when={!matches().length}>
             {() => (
               <Label color={colors().muted} style={{ padding: 8 }}>
@@ -185,74 +204,79 @@ export function DirectoryColumnsMenu(p: {
                 onPanResponderTerminate: () => drag.set(null),
               });
               return (
-                <View
-                  style={{
-                    ...row,
-                    height: columnHeight,
-                    borderRadius: cornerRadius,
-                    backgroundColor: dragging() ? colors().soft : colors().bg,
-                    transform: [
-                      { translateX: dragging() ? drag()!.dx : 0 },
-                      { translateY: dragging() ? drag()!.dy : shiftFor(index()) },
-                    ],
-                    transitionProperty: !reduceAppMotion() && drag() && !dragging() ? "transform" : "none",
-                    transitionDuration: 140,
-                    zIndex: dragging() ? 1 : 0,
-                  }}
-                >
+                <>
+                  <If when={index() === shownCount()}>{hiddenHeading}</If>
                   <View
-                    {...gripDrag.panHandlers}
-                    ref={(v) => (grip = v)}
-                    testID={"directory-column-grip-" + key}
-                    role="adjustable"
-                    focusable={movable()}
-                    accessible={!pinned}
-                    disabled={!movable()}
-                    accessibilityLabel={caption("移动列") + " " + label()}
-                    accessibilityValue={{ min: firstMovable() + 1, max: matches().length, now: index() + 1 }}
-                    tooltip={movable() && !dragging() ? <TooltipBubble text={caption("拖动行，或使用上下方向键")} maxWidth={188} wrap /> : undefined}
-                    onFocus={() => focused.set(true)}
-                    onBlur={() => focused.set(false)}
-                    onPress={() => grip?.focus()}
                     style={{
                       ...row,
-                      justifyContent: "center",
-                      width: 26,
-                      height: 27,
+                      height: columnHeight,
                       borderRadius: cornerRadius,
-                      cursor: movable() ? dragging() ? "grabbing" : "grab" : "default",
+                      backgroundColor: dragging() ? colors().soft : colors().bg,
+                      transform: [
+                        { translateX: dragging() ? drag()!.dx : 0 },
+                        { translateY: dragging() ? drag()!.dy : shiftFor(index()) },
+                      ],
+                      transitionProperty: !reduceAppMotion() && drag() && !dragging() ? "transform" : "none",
+                      transitionDuration: 140,
+                      zIndex: dragging() ? 1 : 0,
                     }}
-                    hoverStyle={movable() ? { backgroundColor: colors().hover } : undefined}
-                    focusVisibleStyle={{ outlineColor: colors().blue, outlineWidth: 2, outlineOffset: -2 }}
                   >
-                    <If when={!pinned}>
-                      {() => (
-                        <DragHandle
-                          color={
-                            dragging()
-                              ? colors().blue
-                              : movable()
-                                ? colors().secondary
-                                : colors().muted
-                          }
-                        />
-                      )}
-                    </If>
+                    <View
+                      {...gripDrag.panHandlers}
+                      ref={(v) => (grip = v)}
+                      testID={"directory-column-grip-" + key}
+                      role="adjustable"
+                      focusable={movable()}
+                      accessible={!pinned}
+                      disabled={!movable()}
+                      accessibilityLabel={caption("移动列") + " " + label()}
+                      accessibilityValue={{ min: firstMovable(index()) + 1, max: groupEnd(index()), now: index() + 1 }}
+                      tooltip={movable() && !dragging() ? <TooltipBubble text={caption("拖动行，或使用上下方向键")} maxWidth={188} wrap /> : undefined}
+                      onFocus={() => focused.set(true)}
+                      onBlur={() => focused.set(false)}
+                      onPress={() => grip?.focus()}
+                      style={{
+                        ...row,
+                        justifyContent: "center",
+                        width: 26,
+                        height: 27,
+                        borderRadius: cornerRadius,
+                        cursor: movable() ? dragging() ? "grabbing" : "grab" : "default",
+                      }}
+                      hoverStyle={movable() ? { backgroundColor: colors().hover } : undefined}
+                      focusVisibleStyle={{ outlineColor: colors().blue, outlineWidth: 2, outlineOffset: -2 }}
+                    >
+                      <If when={!pinned}>
+                        {() => (
+                          <DragHandle
+                            color={
+                              dragging()
+                                ? colors().blue
+                                : movable()
+                                  ? colors().secondary
+                                  : colors().muted
+                            }
+                          />
+                        )}
+                      </If>
+                    </View>
+                    <Check
+                      layout="row"
+                      id={"directory-column-" + key}
+                      label={label()}
+                      checked={!p.hidden.has(key)}
+                      disabled={key === "name"}
+                      style={{ flex: 1, flexDirection: "row-reverse", justifyContent: "space-between" }}
+                      onChange={(show) => p.change(key, show)}
+                    >
+                      <Label size={13}>{label()}</Label>
+                    </Check>
                   </View>
-                  <Check
-                    layout="row"
-                    id={"directory-column-" + key}
-                    label={label()}
-                    checked={!p.hidden.has(key)}
-                    disabled={key === "name"}
-                    onChange={(show) => p.change(key, show)}
-                  >
-                    <Label size={13}>{label()}</Label>
-                  </Check>
-                </View>
+                </>
               );
             }}
           </Each>
+          <If when={shownCount() === matches().length}>{hiddenHeading}</If>
         </Scroll>
       </View>
     </DropdownPopover>

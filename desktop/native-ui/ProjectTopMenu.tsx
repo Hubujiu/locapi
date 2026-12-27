@@ -1,5 +1,5 @@
 import { cornerRadius } from "./theme";
-import { View, signal } from "nsh";
+import { View, cleanup, signal } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
   DropdownItem,
@@ -23,6 +23,9 @@ export function ProjectTopMenu(p: {
   const open = signal(false);
   const hovered = signal(false);
   const hintDismissed = signal(false);
+  cleanup(() => {
+    if (open()) p.expanded(false);
+  });
   let trigger: any, first: any;
   function setOpen(value: boolean) {
     open.set(value);
@@ -70,11 +73,15 @@ export function ProjectTopMenu(p: {
           }}
           style={{
             ...row,
-            width: 26,
-            height: 26,
+            width: p.compact ? 26 : undefined,
+            height: p.compact ? 26 : 32,
+            gap: 5,
+            paddingHorizontal: p.compact ? 0 : 9,
             justifyContent: "center",
             borderRadius: 6,
-            backgroundColor: open() ? colors().soft : hovered() ? colors().hover : "transparent",
+            backgroundColor: open() ? colors().soft : hovered() ? colors().hover : p.compact ? "transparent" : colors().surface,
+            borderWidth: p.compact ? 0 : 1,
+            borderColor: colors().line,
             cursor: p.disabled ? "default" : "pointer",
             opacity: p.disabled ? 0.48 : 1,
             flexShrink: 0,
@@ -98,6 +105,9 @@ export function ProjectTopMenu(p: {
             size={16}
             color={open() || (hovered() && !p.disabled) ? colors().link : colors().secondary}
           />
+          <If when={!p.compact}>
+            {() => <Label size={13} color={hovered() ? colors().link : colors().secondary}>{caption("新建/导入项目")}</Label>}
+          </If>
         </View>
       }
       popupStyle={{

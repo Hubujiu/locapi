@@ -1,3 +1,4 @@
+import { nativeFolderLayer } from "./directory-parameter-model.js";
 import { copyProjectData } from "./project-data-copy.js";
 import { authTypes } from "./auth-model.js";
 
@@ -70,4 +71,31 @@ export function captureDebugAuthOperation(project, request) {
     candidate.auth === config &&
     usesDebugAuthChoice(owner, candidate) &&
     fingerprint(candidate) === original;
+}
+
+export function resolveEffectiveAuth(project, definition) {
+  const own = definition.auth;
+  if (own?.type && own.type !== "none") return own;
+  if (definition.inheritAuth === false || definition.authSnapshot === true) {
+    return { type: "none" };
+  }
+  const settings = project?.settings;
+  if (!settings) return { type: "none" };
+  const folder =
+    typeof definition.folder === "string" ? definition.folder.trim() : "";
+  if (folder) {
+    const parts = folder.split("/").filter(Boolean);
+    for (let i = parts.length; i > 0; i--) {
+      const path = parts.slice(0, i).join("/");
+      const nativeAuth = nativeFolderLayer(settings, path)?.auth;
+      if (nativeAuth?.mode === "none") return { type: "none" };
+      if (nativeAuth?.value?.type && nativeAuth.value.type !== "none")
+        return nativeAuth.value;
+      const folderAuth = settings.folderAuth?.[path];
+      if (folderAuth?.type && folderAuth.type !== "none") return folderAuth;
+    }
+  }
+  const projectAuth = settings.auth;
+  if (projectAuth?.type && projectAuth.type !== "none") return projectAuth;
+  return { type: "none" };
 }

@@ -327,6 +327,7 @@ export function LoadWorkspace(p: {
       { bodyType: "none", ...request() },
       usesDesignPathDraft(w.project(), request()),
       caption,
+      w.project(),
     ).filter((item) =>
       [
         "headers",
@@ -507,8 +508,11 @@ export function LoadWorkspace(p: {
   const setupLabelWidth = () =>
     paneWidth() < 335
       ? undefined
-      : Math.min(300, Math.round((paneWidth() - 32) / 3));
-  const numeric = { width: 104, height: 33 };
+      : Math.min(287, Math.round((paneWidth() - 32) / 3));
+  const numeric = { width: 120, height: 35 };
+  const inset = () => paneWidth() < 420 ? 8 : 16;
+  const refreshHelp = () => caption("从当前接口重新载入请求参数，替换压测中的临时修改");
+  const fileHelp = () => caption("选择 UTF-8 CSV，首行为变量名，后续数据行循环使用");
   return (
     <View
       style={{
@@ -519,17 +523,17 @@ export function LoadWorkspace(p: {
       }}
       onLayout={(e) => paneWidth.set(e.bounds.size.width)}
     >
-      <View style={{ paddingHorizontal: 16, gap: 6 }}>
+      <View style={{ paddingLeft: inset(), paddingRight: 8, gap: 6 }}>
         <View
           style={{
             ...row,
-            gap: 6,
+            gap: 8,
             flexDirection: compact() ? "column" : "row",
             alignItems: compact() ? "stretch" : "center",
           }}
         >
           {p.endpoint(draft, disabled, compact)}
-          <View style={{ ...row, gap: 6, justifyContent: "flex-end" }}>
+          <View style={{ ...row, gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
             <Button
               id={receipt()?.running ? "load-stop" : "load-start"}
               label={caption(
@@ -545,7 +549,7 @@ export function LoadWorkspace(p: {
                   ? receipt()?.stopping
                   : disabled() || picking()
               }
-              style={{ height: 40, minWidth: 65 }}
+              style={{ height: 40, minWidth: 70 }}
               onPress={() => (receipt()?.running ? void stop() : void start())}
             />
             <Button
@@ -553,17 +557,18 @@ export function LoadWorkspace(p: {
               label={caption("更新数据")}
               outline
               disabled={disabled()}
-              style={{ height: 40 }}
-              description={caption(
-                "从当前接口重新载入请求参数，替换压测中的临时修改",
-              )}
+              style={{ height: 40, minWidth: compact() ? 88 : 112 }}
+              description={refreshHelp()}
+              tooltip={refreshHelp()}
               onPress={() => {
                 if (!owns() || !w.current()) return;
                 reset();
                 replace(w.current()!);
                 w.say("已更新压测请求数据");
               }}
-            />
+            >
+              <Glyph name="info" size={13} color={colors().muted} />
+            </Button>
           </View>
         </View>
         <If when={problem()}>
@@ -579,7 +584,8 @@ export function LoadWorkspace(p: {
           flex:
             compact() && parameter() === "setup" && !receipt()?.result ? 1.35 : 1,
           minHeight: 120,
-          paddingHorizontal: 16,
+          paddingLeft: inset(),
+          paddingRight: 8,
         }}
       >
         {p.parameters(draft, items)}
@@ -606,10 +612,11 @@ export function LoadWorkspace(p: {
                         label={caption("测试数据")}
                         disabled={disabled() || picking()}
                         onPress={pick}
-                        description={caption(
-                          "选择 UTF-8 CSV，首行为变量名，后续数据行循环使用",
-                        )}
-                      />
+                        description={fileHelp()}
+                        tooltip={fileHelp()}
+                      >
+                        <Glyph name="info" size={13} color={colors().muted} />
+                      </Button>
                       <Button
                         id="load-csv-edit"
                         label={caption("编辑 CSV")}
@@ -653,7 +660,7 @@ export function LoadWorkspace(p: {
                   )}
                 </If>
                 <SetupRow
-                  label={caption("并发数")}
+                  label={caption(paneWidth() < 760 ? "并发数" : "并发数（同时执行的请求数）")}
                   labelWidth={setupLabelWidth()}
                 >
                   <Field
@@ -722,7 +729,7 @@ export function LoadWorkspace(p: {
                   </View>
                 </SetupRow>
                 <SetupRow
-                  label={caption("调试日志")}
+                  label={caption(paneWidth() < 760 ? "开启日志" : "开启日志（记录日志会影响性能，仅用于调试）")}
                   labelWidth={setupLabelWidth()}
                 >
                   <Toggle

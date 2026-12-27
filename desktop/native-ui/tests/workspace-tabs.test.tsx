@@ -174,14 +174,17 @@ test("workspace tab bar follows inline-left actions and right-aligned utilities 
   const rightTools = app.layout("id:workspace-tab-right-tools")!;
   const envCapsule = app.layout("id:environment-capsule")!;
 
-  expect(frame.height).toBe(44);
+  expect(frame.height).toBe(36);
   const closeIcon = "id:close-icon-http/first";
   expect(app.viewStyle(closeIcon)?.opacity).toBe(0);
   await app.hover("id:workspace-tab-http/first");
   expect(app.viewStyle(closeIcon)?.opacity).toBe(1);
   await app.hover("id:tree-search");
   expect(app.viewStyle(closeIcon)?.opacity).toBe(0);
-  // Inline actions (+, ..., v) sit immediately to the right of the tab, not pushed to the far right
+  // The list, add and actions buttons sit directly after the last tab.
+  const add = app.layout("id:workspace-add")!;
+  expect(app.layout("id:tab-list")!.x).toBeLessThan(add.x);
+  expect(app.layout("id:tab-actions")!.x).toBeGreaterThan(add.x);
   expect(inline.x).toBeGreaterThanOrEqual(tab.x + tab.width - 1);
   expect(inline.x - (tab.x + tab.width)).toBeLessThan(20);
   expect(rightTools.x).toBeGreaterThan(inline.x + inline.width + 100);
@@ -190,7 +193,10 @@ test("workspace tab bar follows inline-left actions and right-aligned utilities 
     frame.x + frame.width,
   );
   expect(envCapsule.clipped).toBe(false);
-  expect(app.layout("id:environment")!.width).toBe(120);
+  const env = app.layout("id:environment")!;
+  expect(env.width).toBe(106);
+  expect(app.layout("id:open-environment-manager")!.x).toBeLessThan(env.x);
+  expect(app.layout("id:open-cookie-manager")!.x).toBeGreaterThanOrEqual(env.x + env.width);
   // No overflow fades when all tabs fit
   expect(app.shows("id:tab-fade-left")).toBe(false);
   expect(app.shows("id:tab-fade-right")).toBe(false);

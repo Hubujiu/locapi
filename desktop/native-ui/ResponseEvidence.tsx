@@ -16,7 +16,7 @@ import {
   assertionOperatorLabels,
   assertionState,
 } from "../../src/shared/assertion-state.js";
-import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
+import { Button, Field, Glyph, Label, caption, colors, points, row } from "./controls";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { StaticResponse } from "./StaticResponse";
 import { CodePreview } from "./CodeEditor";
@@ -24,15 +24,18 @@ import { SkeletonStatusPill } from "./Skeleton";
 import { EmptyState, MethodBadge } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
+// The history drawer has 550 points of content at its standard width.
+// Each column supplies the live flex, live minimum, and compact width.
 const cookieHeadings = [
-  ["Name", 1.1, 132],
-  ["Value", 2.2, 0],
-  ["Domain", 1.1, 0],
-  ["Path", 0.75, 70],
-  ["Expires", 1.6, 136],
-  ["HttpOnly", 0.72, 88],
-  ["Secure", 0.65, 80],
+  ["Name", 1.1, 132, 66],
+  ["Value", 2.2, 0, 88],
+  ["Domain", 1.1, 0, 72],
+  ["Path", 0.75, 70, 60],
+  ["Expires", 1.6, 136, 96],
+  ["HttpOnly", 0.72, 88, 74],
+  ["Secure", 0.65, 80, 64],
 ] as const;
+const historyCookieWidth = cookieHeadings.reduce((sum, column) => sum + column[3], 0);
 const cookieScrollKeys = ["ArrowLeft", "ArrowRight", "Home", "End"];
 const unsentSections = [
   ["header", "Header", "未定义请求头"],
@@ -106,11 +109,12 @@ function UnsentActual(p: { w: Workspace }) {
     </Scroll>
   );
 }
-export function CookieTable(p: { lines: string[] }) {
+export function CookieTable(p: { lines: string[]; history?: boolean }) {
+  const order = p.history ? [0, 1, 5, 2, 4, 3, 6] : [0, 1, 2, 3, 4, 5, 6];
   const width = signal(0);
   const raw = signal(false);
   const scrollFocused = signal(false);
-  const tableWidth = () => Math.max(points(756), width());
+  const tableWidth = () => Math.max(points(p.history ? historyCookieWidth : 756), width());
   let viewport: ScrollRef | undefined;
   let offset = 0;
   function moveTable(key: string) {
@@ -139,25 +143,25 @@ export function CookieTable(p: { lines: string[] }) {
           borderColor: colors().line,
         }}
       >
-        <Each of={values}>
-          {(value, index) => (
+        <Each of={order}>
+          {(index) => (
             <View
               role={heading ? "columnheader" : "cell"}
               style={{
-                flex: cookieHeadings[index()][1],
-                minWidth: points(cookieHeadings[index()][2]),
-                paddingHorizontal: 8,
+                flex: cookieHeadings[index()][p.history ? 3 : 1],
+                minWidth: p.history ? 0 : points(cookieHeadings[index()][2]),
+                paddingHorizontal: p.history ? 5 : 8,
                 justifyContent: "center",
                 alignItems: index() >= 5 ? "center" : "stretch",
               }}
             >
               <Label
                 wrap
-                size={14}
-                color={heading || value() === null ? colors().muted : colors().text}
+                size={p.history ? 13 : 14}
+                color={heading || values[index()] === null ? colors().muted : colors().text}
                 style={heading ? { fontWeight: "500" } : { userSelect: "text" }}
               >
-                {value() ?? "—"}
+                {values[index()] ?? "—"}
               </Label>
             </View>
           )}
@@ -232,6 +236,115 @@ export function CookieTable(p: { lines: string[] }) {
     </View>
   );
 }
+function logText(value: unknown) {
+  return typeof value === "string" ? value : (JSON.stringify(value) ?? "");
+}
+
+function consoleRow(value: unknown, index: number) {
+  const item = value && typeof value === "object" ? (value as RecordData) : {};
+  const phase = String(item.phase || item.level || "");
+  const source =
+    phase === "before" ? caption("预执行操作") : phase === "after" ? caption("后执行操作") : phase;
+  const at = item.at ?? item.time ?? item.timestamp;
+  const date = typeof at === "string" || typeof at === "number" ? new Date(at) : undefined;
+  // Older records have no per-line clock. Never substitute the time of this preview.
+  const stamp =
+    date && Number.isFinite(date.getTime())
+      ? [date.getHours(), date.getMinutes(), date.getSeconds()]
+          .map((n) => String(n).padStart(2, "0"))
+          .join(":")
+      : typeof at === "string" && /^\d\d:\d\d:\d\d$/.test(at)
+        ? at
+        : "";
+  return {
+    stamp: stamp || (source ? "" : "#" + (index + 1)),
+    source,
+    text: logText(item.message === undefined ? value : item.message),
+  };
+}
+
+export function ConsoleEntries(p: { logs: unknown; history?: boolean }) {
+  const logs = p.logs;
+  if (logs == null || (Array.isArray(logs) && !logs.length))
+    return <EmptyData message={p.history ? "暂无数据" : "暂无脚本日志"} />;
+  const raw = signal(false);
+  const limit = signal(100);
+  const prefix = p.history ? "sent" : "response";
+  const literal = () => <ResultLiteral id={prefix + "-evidence-控制台"} label="控制台" value={logs} />;
+  if (!Array.isArray(logs)) return literal();
+  const rows = logs.map(consoleRow);
+  const hasTimes = rows.some((item) => !!item.stamp);
+  const hasSource = rows.some((item) => !!item.source);
+  return (
+    <View style={{ gap: 6, minWidth: 0 }}>
+      <Button
+        id={prefix + "-console-view"}
+        outline
+        label={caption(raw() ? "日志列表" : "原始 JSON")}
+        pressed={raw()}
+        style={{ alignSelf: "flex-end", height: 28 }}
+        onPress={() => raw.set(!raw())}
+      />
+      <If
+        when={raw()}
+        else={
+          <View>
+            <Each of={rows.slice(0, limit())}>
+              {(item) => (
+                <View
+                  style={{
+                    ...row,
+                    gap: 10,
+                    minHeight: 36,
+                    paddingHorizontal: 8,
+                    paddingVertical: 8,
+                    alignItems: "flex-start",
+                    borderBottomWidth: 1,
+                    borderColor: colors().line,
+                  }}
+                >
+                  <If when={hasTimes}>
+                    {() => (
+                      <Label
+                        size={12}
+                        tabular
+                        color={colors().muted}
+                        style={{ width: points(60), userSelect: "text" }}
+                      >
+                        {item().stamp}
+                      </Label>
+                    )}
+                  </If>
+                  <If when={hasSource}>
+                    {() => (
+                      <Label
+                        wrap
+                        size={13}
+                        color={colors().secondary}
+                        style={{ width: points(83), userSelect: "text" }}
+                      >
+                        {item().source}
+                      </Label>
+                    )}
+                  </If>
+                  <Label wrap style={{ flex: 1, minWidth: 0, userSelect: "text" }}>
+                    {item().text}
+                  </Label>
+                </View>
+              )}
+            </Each>
+            <If when={limit() < rows.length}>
+              {() => <Button label={caption("加载更多")} onPress={() => limit.set(limit() + 100)} />}
+            </If>
+          </View>
+        }
+      >
+        {literal}
+      </If>
+    </View>
+  );
+}
+
 function UnsentTable(p: { cookie: boolean }) {
   return (
     <Scroll style={{ flex: 1, paddingTop: 12 }}>
@@ -241,16 +354,101 @@ function UnsentTable(p: { cookie: boolean }) {
     </Scroll>
   );
 }
-function Headers(p: { w: Workspace; rows: string[][]; request?: boolean }) {
-  if (!p.rows.length)
-    return <EmptyEvidence message={p.request ? unsentSections[0][2] : undefined} />;
+export function HeaderEvidence(p: { w: Workspace; rows: string[][]; prefix: string }) {
+  // Keep edits in a disposable view. Raw request and response records never change.
+  const draft = signal<RecordData[]>(p.rows.map(([key, value]) => ({ key, value })));
+  const expanded = signal(false);
+  const changes = signal(false);
+  function update(next: RecordData[]) {
+    draft.set(next);
+    changes.set(true);
+  }
   return (
-    <ParameterDraftTable
-      w={p.w}
-      prefix={p.request ? "actual-header" : "wire-header"}
-      initial={p.rows.map(([key, value]) => ({ key, value }))}
-    />
+    <View style={{ gap: 6 }}>
+      <If
+        when={expanded()}
+        else={
+          <View style={{ borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}>
+            <Each of={draft()} key={(_, i) => i}>
+              {(item, index) => {
+                const height = signal(32);
+                return (
+                  <View
+                    style={{
+                      ...row,
+                      minHeight: 36,
+                      borderColor: colors().line,
+                      borderTopWidth: index() ? 1 : 0,
+                      paddingVertical: 2,
+                    }}
+                  >
+                    <Label
+                      wrap
+                      size={13}
+                      color={colors().secondary}
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        paddingHorizontal: 8,
+                        userSelect: "text",
+                      }}
+                    >
+                      {item().key}
+                    </Label>
+                    <Field
+                      id={p.prefix + "-value-" + index()}
+                      cell
+                      multiline
+                      label={item().key || caption("参数值")}
+                      style={{
+                        flex: 1,
+                        fontSize: 13,
+                        height: height(),
+                        backgroundColor: "transparent",
+                      }}
+                      value={item().value ?? ""}
+                      onContentSizeChange={(e) =>
+                        height.set(Math.min(168, Math.max(32, e.size.height)))
+                      }
+                      change={(value) => {
+                        const next = draft().slice();
+                        next[index()] = { ...item(), value };
+                        update(next);
+                      }}
+                    />
+                  </View>
+                );
+              }}
+            </Each>
+          </View>
+        }
+      >
+        {() => <ParameterDraftTable w={p.w} prefix={p.prefix} initial={draft()} change={update} />}
+      </If>
+      <View style={{ ...row, justifyContent: "flex-end", gap: 8 }}>
+        <If when={changes() || expanded()}>
+          {() => (
+            <Label wrap size={12} color={colors().muted} style={{ flex: 1 }}>
+              {caption("临时编辑不影响原始记录")}
+            </Label>
+          )}
+        </If>
+        <Button
+          id={p.prefix + "-view"}
+          label={caption(expanded() ? "简洁视图" : "临时编辑")}
+          pressed={expanded()}
+          color={colors().blue}
+          style={{ height: 26 }}
+          onPress={() => expanded.set(!expanded())}
+        />
+      </View>
+    </View>
   );
+}
+
+function Headers(p: { w: Workspace; rows: string[][]; request?: boolean }) {
+  if (!p.rows.length) return <EmptyEvidence message={p.request ? unsentSections[0][2] : undefined} />;
+  return <HeaderEvidence w={p.w} prefix={p.request ? "actual-header" : "wire-header"} rows={p.rows} />;
 }
 
 type RedirectHop = { url: string; method: string; status: number };
@@ -786,11 +984,7 @@ export function ResponseEvidence(p: {
       const lines = httpResponseCookieLines(r);
       if (lines) return <CookieTable lines={lines} />;
     }
-    if (
-      section === "控制台" &&
-      (r.logs == null || (Array.isArray(r.logs) && !r.logs.length))
-    )
-      return <EmptyData message="暂无脚本日志" />;
+    if (section === "控制台") return <ConsoleEntries logs={r.logs} />;
     if (section === "断言结果") return <AssertionResults checks={r.assertions || []} />;
     if (section === "可视化")
       return typeof r.visualization === "string" ? (

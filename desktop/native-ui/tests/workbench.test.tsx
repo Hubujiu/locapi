@@ -222,6 +222,9 @@ test("environment manager saves scoped parameters, variables, and system Header 
   await app.type("id:environment-variable-name-0", "projectRegion");
   await app.type("id:environment-variable-value-0", "test");
   await app.press("label:全局参数");
+  expect(app.shows("id:public-parameter-table")).toBe(false);
+  await app.press("id:global-system-headers");
+  await app.waitFor("id:public-parameter-table");
   await app.press("id:global-system-headers");
   await app.waitFor("id:public-parameter-table", { state: "gone" });
   await app.press("id:global-system-headers");
@@ -765,8 +768,8 @@ test("HTTP empty artwork and shortcuts yield to the response with reduced motion
 test("HTTP sends the untouched draft including quotes, entities and Unicode after changing tabs", async () => {
   const app = await launch();
   await app.waitFor("id:url");
-  expect(app.layout("id:send")?.y).toBe(152);
-  expect(app.layout("id:body-code")?.y).toBe(337);
+  expect(app.layout("id:send")?.y).toBe(138);
+  expect(app.layout("id:body-code")?.y).toBe(315);
   const row = (number: number) =>
     app.layout(`id:body-code >> text:/^${number}$/`)!.y;
   expect(row(3) - row(2)).toBe(20);
@@ -960,7 +963,7 @@ test("GraphQL named queries preserve exact bodies and clear the previous query r
 });
 
 test("a locally picked GraphQL type directory survives tab switches without contacting a server", async () => {
-  const app = await launch();
+  const app = await launch(1080, 848);
   await app.waitFor("id:add-request");
   await app.press("id:add-request");
   await app.press("text:GraphQL");
@@ -1006,7 +1009,9 @@ test("a locally picked GraphQL type directory survives tab switches without cont
   await app.press(
     "id:workspace-tab-strip >> label:GraphQL 未命名 GraphQL 查询",
   );
-  if (app.shows("text:Schema")) await app.press("text:Schema");
+  await app.setViewport(1366, 956);
+  await app.waitFor("text:GraphQL Schema");
+  expect(app.shows("text:Schema")).toBe(false);
   await app.waitFor("text:LocalQuery · OBJECT");
   await app.press("text:清除");
   await app.waitFor("text:暂无数据");
@@ -1028,22 +1033,25 @@ test("native SSE composes edited request fields, persists the definition once an
   await app.type("id:protocol-url", origin + "/orders/{id}?existing=yes");
   await app.press("id:sse-method");
   await app.press("id:sse-method-PUT");
-  await app.press("id:sse-body-type");
-  await app.press("id:sse-body-type-json");
+  await app.press("id:body-family-raw");
   await app.type("id:sse-body", '{"note":"雪"}');
   await app.press("id:sse-panel-body");
   await app.keyboard.press("ArrowLeft");
+  await app.press("id:sse-path-text");
   await app.type("id:sse-path", "id=east wing");
   await app.press("id:sse-panel-query");
+  await app.press("id:sse-query-text");
   await app.type("id:sse-query", "page=2");
   await app.press("id:sse-panel-headers");
+  await app.press("id:sse-headers-text");
   await app.type("id:sse-headers", "X-Fixture: one");
   await app.press("id:sse-panel-cookies");
+  await app.press("id:sse-cookies-text");
   await app.type("id:sse-cookies", "fixture=temporary cookie");
   await app.press("id:sse-panel-auth");
   await app.press("id:sse-auth-type");
-  await app.press("id:sse-auth-type-bearer");
-  await app.type("id:sse-auth-value", "temporary-token");
+  await app.press("text:Bearer Token");
+  await app.type("id:auth-field-token", "temporary-token");
   await app.press("id:sse-panel-before");
   await app.type("id:sse-before", 'console.log("local preflight");');
   await app.press("id:sse-panel-after");
@@ -1352,13 +1360,18 @@ test("native WebSocket keeps separate messages and sends only the chosen binary 
   await app.type("id:ws-message-text", "备选文本");
   await app.press("id:ws-message-add");
   await app.press("id:ws-message-format");
-  await app.press("id:ws-message-format-Hex");
+  await app.press("id:ws-message-format-Binary");
+  await app.press("id:ws-message-encoding");
+  await app.press("id:ws-message-encoding-Hex");
   await app.type("id:ws-message-text", "00ff");
   await app.press("id:ws-panel-headers");
+  await app.press("id:ws-headers-text");
   await app.type("id:ws-headers", "X-Fixture: temporary");
   await app.press("id:ws-panel-query");
+  await app.press("id:ws-query-text");
   await app.type("id:ws-query", "topic=orders");
   await app.press("id:ws-panel-cookies");
+  await app.press("id:ws-cookies-text");
   await app.type("id:ws-cookies", "fixture=runtime cookie");
   await app.press("id:ws-panel-settings");
   await app.type("id:ws-subprotocols", "fixture.v1, trace.v2");
@@ -1407,7 +1420,8 @@ test("native WebSocket keeps separate messages and sends only the chosen binary 
   await app.press("id:tree-websocket-" + definition.id);
   await app.press("id:ws-message-1");
   expect(app.value("id:ws-message-text")).toBe("00ff");
-  expect(app.shows("id:ws-message-format >> text:Hex")).toBe(true);
+  expect(app.shows("id:ws-message-format >> text:Binary")).toBe(true);
+  expect(app.shows("id:ws-message-encoding >> text:Hexadecimal")).toBe(true);
 });
 
 test("compact tab actions omit protocol tools and keep tab actions available", async () => {
@@ -1641,8 +1655,9 @@ test("native TCP sends one framed method and persists only the selected response
   });
   await app.waitFor("id:tree-tcp-tcp-method");
   await app.press("id:tree-tcp-tcp-method");
-  await app.press("id:tcp-message-format");
-  await app.press("id:tcp-message-format-delimited");
+  await app.press("id:tcp-family-delimited");
+  await app.press("id:tcp-format-mode");
+  await app.clear("id:tcp-message-body");
   await app.type("id:tcp-message-body", body);
   await app.press("id:tcp-panel-after");
   await app.type("id:tcp-after", script);
@@ -1686,10 +1701,48 @@ test("native TCP sends one framed method and persists only the selected response
   });
   await app.press("label:关闭 报文查询");
   await app.press("id:tree-tcp-tcp-method");
-  expect(app.shows("id:tcp-message-format >> text:分隔符报文")).toBe(true);
+  expect(app.accessibility("id:tcp-family-delimited")?.checked).toBe("true");
+  await app.press("id:tcp-format-mode");
   expect(JSON.parse(app.value("id:tcp-message-body")!)).toEqual(
     JSON.parse(body),
   );
+});
+
+test("gRPC transport sits before the address, preserves the endpoint and sends the chosen scheme", async () => {
+  const app = await unaryApp({}, null);
+  await app.waitFor("id:add-request");
+  await app.press("id:add-request");
+  await app.press("text:gRPC");
+  await app.press("id:project-form-submit");
+  await app.press("id:grpc-manual");
+  const transport = "id:grpc-transport", url = "id:protocol-url";
+  await app.waitFor(transport);
+  const selector = app.layout(transport)!, address = app.layout(url)!;
+  expect(selector.x + selector.width <= address.x).toBe(true);
+  expect(Math.abs(selector.y - address.y) < 5).toBe(true);
+  await app.type(url, "grpc://[::1]:50051");
+  await app.press(transport);
+  expect(app.layout("role:option[gRPC]")!.y < app.layout("role:option[gRPC TLS]")!.y).toBe(true);
+  await app.press("role:option[gRPC TLS]");
+  expect(app.value(url)).toBe("grpcs://[::1]:50051");
+  await app.press(transport);
+  await app.press("role:option[gRPC]");
+  expect(app.value(url)).toBe("grpc://[::1]:50051");
+  await app.clear(url);
+  await app.type(url, "grpcs://demo.test:443");
+  await app.press(transport);
+  await app.press("role:option[gRPC]");
+  expect(app.value(url)).toBe("grpc://demo.test:443");
+  await app.press(transport);
+  await app.press("role:option[gRPC TLS]");
+  await app.type("label:Proto 定义", 'syntax="proto3"; package demo; service Echo { rpc Say(Note) returns(Note); } message Note { string text=1; }');
+  await app.type("label:服务", "demo.Echo");
+  await app.type("label:方法", "Say");
+  await app.press("id:protocol-connect");
+  await app.waitFor("text:gRPC 0 · OK");
+  const calls = app.requests().filter((r) => r.url.endsWith("/grpc-draft-run"));
+  expect(calls.length).toBe(1);
+  expect(JSON.parse(calls[0].body!).draft.target).toBe("grpcs://demo.test:443");
 });
 
 test("gRPC calls the selected unary method without saving a draft or sending HTTP", async () => {
@@ -1697,6 +1750,8 @@ test("gRPC calls the selected unary method without saving a draft or sending HTT
   await app.waitFor("id:add-request");
   await app.press("id:add-request");
   await app.press("text:gRPC");
+  await app.press("id:project-form-submit");
+  await app.press("id:grpc-manual");
   await app.type("id:protocol-url", "grpc://127.0.0.1:50051");
   await app.type(
     "label:Proto 定义",
@@ -1811,6 +1866,7 @@ test("opening a saved session uses its stored handshake and selected environment
   await app.waitFor("text:项目事件流");
   await app.press("text:项目事件流");
   await app.press("id:sse-panel-headers");
+  await app.press("id:sse-headers-text");
   await app.type("id:sse-headers", "x-demo: test");
   await app.press("id:protocol-connect");
   await app.waitFor("text:接收中");
@@ -2764,8 +2820,8 @@ test("global settings open clones in the background and apply XML to new request
 test("toolbar preferences change only new HTTP requests and Escape restores the draft and keyboard focus", async () => {
   const app = await launch();
   await app.waitFor("id:appearance-settings");
-  expect(app.shows("label:精简模式")).toBe(false);
-  expect(app.shows("text:‹ 精简模式")).toBe(false);
+  expect(app.shows("id:workspace-footer >> label:精简模式")).toBe(true);
+  expect(app.shows("id:workspace-footer >> id:appearance-settings")).toBe(true);
   await app.press("id:appearance-settings");
   await app.waitFor("id:appearance-content");
   const frame = app.layout("id:appearance-frame")!;
@@ -3251,7 +3307,7 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
   expect(bounds("project-settings-sidebar")).toEqual(sidebar);
   await app.press("id:page-apis");
   await app.setViewport(1440, 960);
-  await app.waitUntil(() => bounds("workspace-tree-sidebar").width === 305);
+  await app.waitUntil(() => bounds("workspace-tree-sidebar").width === 396);
   const resized = bounds("workspace-tree-sidebar");
   await app.press("id:page-dictionary");
   await app.press("id:dictionary-nav-dictionary");
@@ -3855,7 +3911,7 @@ test("recent versions preview the stored definition and bulk removal stays in th
   expect(app.viewStyle(savedRow)?.backgroundColor).not.toBe(idleBackground);
   expect(app.viewStyle(rowPreview)?.backgroundColor).toBe(undefined);
   const tabs = app.layout("id:recent-tabs")!;
-  expect([tabs.x, tabs.y, tabs.height]).toEqual([84, 68, 36]);
+  expect([tabs.x, tabs.y, tabs.height]).toEqual([66, 64, 36]);
   const apiButton = app.layout("id:page-apis")!;
   expect(2 * apiButton.x + apiButton.width).toBe(
     app.layout("id:workspace-card")!.x,
@@ -3870,18 +3926,21 @@ test("recent versions preview the stored definition and bulk removal stays in th
     position: { x: bounds.width * 0.7, y: bounds.height / 2 },
   });
   await app.waitFor("text:磁盘上的说明");
-  await app.waitFor("text:/起始版本（首次记录）/");
+  await app.waitFor("id:recent-preview-meta");
+  await app.waitFor("text:/创建人：local/");
+  await app.waitFor("text:/更新人：local/");
+  await app.waitFor("text:/创建时间：/");
+  await app.waitFor("text:/更新时间：/");
   await app.waitFor("text:开发中");
   await app.waitFor("id:recent-preview-body-schema >> text:count");
-  await app.waitFor("id:recent-body-description-0");
-  expect(app.value("id:recent-body-description-0")).toBe("数量说明");
+  await app.waitFor("id:recent-body-description-0 >> text:数量说明");
   const exampleCode = "id:recent-preview-example-code";
   await app.waitFor(exampleCode);
   expect(app.value(exampleCode)).toContain('"name": "liu"');
   expect(app.viewStyle(exampleCode)?.backgroundColor).toBe(
     app.viewStyle("id:recent-preview-body-schema")?.backgroundColor,
   );
-  expect(app.viewStyle("id:recent-preview-example-title")?.backgroundColor).toBeUndefined();
+  expect(app.viewStyle("id:recent-preview-example-title")?.backgroundColor).toBeDefined();
   const previewString = exampleCode + " >> text:/liu/";
   const previewNumber = exampleCode + " >> text:/12/";
   await app.waitUntil(() => app.spanStyle(previewString).color !== app.spanStyle(previewNumber).color);
@@ -3925,8 +3984,7 @@ test("recent versions preview the stored definition and bulk removal stays in th
   definition.body = '{"count":17}';
   await app.press(rowPreview);
   await app.waitFor("text:磁盘上的说明");
-  await app.waitFor("id:recent-body-value-0");
-  expect(app.value("id:recent-body-value-0")).toBe("17");
+  await app.waitFor("id:recent-body-value-0 >> text:17");
   expect(app.viewStyle(savedRow)?.backgroundColor).toBe(activeBackground);
   await app.press("id:recent-saved-tab");
   await app.waitFor("id:recent-preview-frame", { state: "gone" });
@@ -3963,6 +4021,177 @@ test("recent versions preview the stored definition and bulk removal stays in th
     !!JSON.parse(app.requests().find((r) => r.method === "PUT")!.body!)
       .requests[0].deletedAt,
   ).toBe(true);
+});
+
+test("recent saved preview renders tags, custom attributes, auth guidance, read-only parameter tables, and response schema tree", async () => {
+  const when = "2026-12-26T07:25:31.000Z";
+  const settings = {
+    attributes: [
+      {
+        key: "auditPriority",
+        label: "auditPriority",
+        type: "select",
+        options: [{ value: "urgent", label: "Urgent" }],
+      },
+      {
+        key: "auditCoverage",
+        label: "auditCoverage",
+        type: "multiselect",
+        options: [
+          { value: "functional", label: "Functional" },
+          { value: "visual", label: "Visual" },
+        ],
+      },
+    ],
+  };
+  const definition = {
+    ...request,
+    id: "rich",
+    name: "订单创建接口",
+    method: "POST",
+    url: "/api/v1/orders/{orderId}",
+    tags: ["核心接口", "v2"],
+    attributes: {
+      auditPriority: "urgent",
+      auditCoverage: ["functional", "visual"],
+    },
+    description: "## 订单说明\n\n支持 **幂等** 校验。",
+    auth: { type: "bearer", token: "tok_123" },
+    inheritAuth: false,
+    headers: [
+      {
+        key: "X-Trace-Id",
+        value: "trace-001",
+        required: true,
+        description: "链路ID",
+        schema: { type: "string" },
+      },
+      {
+        key: "X-Optional",
+        value: "",
+        required: false,
+        description: "",
+        schema: { type: "string" },
+      },
+    ],
+    path: [
+      {
+        key: "orderId",
+        value: "ord_123",
+        required: true,
+        description: "订单编号",
+        schema: { type: "string" },
+      },
+    ],
+    bodyType: "form-data",
+    form: [],
+    responses: [
+      {
+        status: "200",
+        description: "成功",
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                auditResponseDeclared: {
+                  type: "boolean",
+                  description: "Audit response field",
+                },
+                auditResponseItems: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      auditResponseLeaf: {
+                        type: "number",
+                        description: "Audit nested response field",
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      {
+        status: "404",
+        description: "失败",
+        content: {
+          "application/json": { schema: { type: "object", properties: {} } },
+        },
+      },
+    ],
+    examples: [],
+  };
+  const base = origin + "/api/projects/demo";
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    reducedMotion: true,
+    network: {
+      ...server({
+        configRevision: 1,
+        _diskFingerprint: "initial",
+        settings,
+        requests: [definition],
+      }),
+      ["GET " + base + "/recent-saved-definitions"]: {
+        body: {
+          projectId: "demo",
+          configRevision: 1,
+          tracked: 1,
+          untracked: 0,
+          rows: [
+            {
+              requestId: definition.id,
+              method: definition.method,
+              name: definition.name,
+              version: 1,
+              currentCreatedAt: when,
+            },
+          ],
+        },
+      },
+      ["GET " +
+      base +
+      "/definition-history/version?requestId=rich&historyId=current"]: {
+        body: {
+          projectId: "demo",
+          configRevision: 1,
+          requestId: "rich",
+          version: 1,
+          createdAt: when,
+          definition,
+        },
+      },
+    },
+  });
+  await app.waitFor("id:url");
+  await app.press("id:page-recent");
+  await app.waitFor("label:预览 订单创建接口");
+  await app.press("label:预览 订单创建接口");
+  await app.waitFor("id:recent-preview-tags >> text:核心接口");
+  await app.waitFor("id:recent-preview-attributes >> text:/auditPriority：\\s*Urgent/");
+  await app.waitFor("id:recent-preview-attributes >> text:Functional");
+  await app.waitFor("id:recent-preview-attributes >> text:Visual");
+  await app.waitFor("id:recent-preview-description >> text:订单说明");
+  await app.waitFor("id:recent-preview-auth-detail >> text:Authorization");
+  await app.waitFor("id:recent-preview-auth-detail >> text:/Bearer your_access_token/");
+  await app.waitFor("text:Header请求参数");
+  await app.waitFor("id:recent-headers-required-0 >> text:是");
+  await app.waitFor("id:recent-headers-required-1 >> text:否");
+  await app.waitFor("id:recent-headers-value-1 >> text:-");
+  await app.waitFor("text:路径参数");
+  await app.waitFor("text:Body请求参数（form-data）");
+  await app.waitFor("id:recent-preview-response-schema-pane >> text:auditResponseDeclared");
+  await app.waitFor("id:recent-preview-response-schema-pane >> text:array[object]");
+  await app.waitFor("id:recent-preview-response-schema-pane >> text:auditResponseLeaf");
+  expect(app.shows("id:recent-preview-response-example-pane")).toBe(false);
+  await app.press("id:recent-preview-example-1");
+  await app.waitFor("id:recent-preview-response-empty >> text:暂无数据");
 });
 
 test("recent saved sharing lets the user switch to custom sharing and open the share list", async () => {
@@ -4117,7 +4346,7 @@ test("project settings place the details beside the navigation and isolate metad
     identity.x,
     identity.y,
     identity.height,
-  ]).toEqual([68, 52, 263, 355, 140, 48]);
+  ]).toEqual([50, 48, 281, 355, 136, 48]);
   await app.press("id:project-edit-name");
   await app.waitFor("id:project-metadata-input");
   await app.clear("id:project-metadata-input");
@@ -4431,7 +4660,7 @@ test("the selected protocol tab stays in view when the window narrows and the si
     () =>
       JSON.parse(app.storage()["native.preferences"] || "{}")[
         "api-sidebar-width"
-      ] === "275",
+      ] === "293",
   );
   await app.keyboard.press("home");
   await app.waitUntil(
@@ -4776,6 +5005,8 @@ test("model aliases combine with folder filters and name sort stays local to the
   expect(app.shows("label:编辑模型 Alpha")).toBe(false);
   await app.press("id:models-filter-folders");
   await app.press("id:directory-filter-add");
+  await app.press("id:directory-filter-field-1");
+  await app.press("id:directory-filter-field-1-folderId");
   await app.press("id:directory-filter-values-1");
   await app.type("id:directory-filter-option-search-1", "no matching directory");
   await app.waitFor("text:没有匹配的选项");
@@ -4860,7 +5091,7 @@ test("native request schema edits preserve constraints, cancel atomically and re
   await app.press("label:设计");
   await app.press("id:design-tab-body");
   await app.hover("id:design-body-card");
-  await app.press("id:design-request-schema-raw");
+  await app.press("id:design-request-schema-inline");
   await app.waitFor("id:request-schema-json");
   const initial = {
     type: "object",
@@ -4911,7 +5142,7 @@ test("invalid native request schema survives tab navigation and blocks saving or
   await app.press("label:设计");
   await app.press("id:design-tab-body");
   await app.hover("id:design-body-card");
-  await app.press("id:design-request-schema-raw");
+  await app.press("id:design-request-schema-inline");
   const initial = JSON.parse(app.value("id:request-schema-json")!);
   await app.clear("id:request-schema-json");
   await app.type("id:request-schema-json", "{incomplete");
@@ -5563,6 +5794,7 @@ test("design response expectations default to an editable JSON root and use an a
   await app.waitFor("id:design-response-schema-table >> text:object");
   expect(app.accessibility("id:design-response-view-body")?.selected).toBe(true);
   expect(app.accessibility("id:design-response-body-schema")?.selected).toBe(true);
+  await app.scroll("id:design-canvas", 190);
   expect(app.layout("id:design-response-body-schema >> text:数据结构")?.clipped).toBe(false);
   expect(app.layout("id:design-response-body-examples >> text:示例")?.clipped).toBe(false);
 
@@ -6015,6 +6247,8 @@ test("native Mock saves conditional branches and previews the fallback independe
   const status = branch + "label:返回HTTP状态码";
   await app.press("id:mock-expectation-" + branchId);
   await app.press("text:新建响应期望");
+  await app.press("id:share-window >> label:确定");
+  await app.waitFor("id:share-window", { state: "gone" });
   await app.press(branch + "label:期望设置");
   await app.clear(status);
   await app.type(status, "404");
@@ -6923,6 +7157,15 @@ test("native OAuth applies a requested grant to the current method and can cance
               grantType: "client_credentials",
             },
           },
+          {
+            ...request,
+            id: "oauth1-oob",
+            name: "OAuth1 OOB",
+            auth: {
+              type: "oauth1",
+              requestTokenEndpoint: origin + "/oauth1/request",
+            },
+          },
         ],
       }),
       ["POST " + url + "/oauth/token"]: {
@@ -6960,8 +7203,9 @@ test("native OAuth applies a requested grant to the current method and can cance
       .requests()
       .some((v) => v.method === "PUT" || v.url.endsWith("/execute")),
   ).toBe(false);
-  await app.press("id:request-auth");
-  await app.press("text:OAuth 1.0");
+  await app.press("text:OAuth1 OOB");
+  await app.waitFor("id:auth-more-toggle");
+  await app.press("id:auth-more-toggle");
   await app.press("id:auth-grant");
   await chooseConfirmAction(app, "begin");
   await app.waitFor("label:Verifier / PIN");
@@ -6989,10 +7233,10 @@ test("native OAuth applies a requested grant to the current method and can cance
       app.requests().find((v) => v.url.endsWith("/oauth1/complete"))!.body!,
     ),
   ).toEqual({ id: "test-flow", verifier: "345321" });
-  await app.press("id:request-auth");
-  await app.press("text:OAuth 2.0");
+  await app.press("text:创建用户 >> nth=0");
+  await app.waitFor("label:授权方式");
   await app.press("label:授权方式");
-  await app.press("text:authorization_code");
+  await app.press("text:Authorization Code");
   await app.press("id:auth-grant");
   await app.waitFor("label:回调地址");
   expect(app.value("label:回调地址")).toBe(origin + "/callback");
@@ -7243,6 +7487,8 @@ test("native response evidence distinguishes an unsent request, network evidence
   await app.waitFor("id:response-evidence-脚本子请求");
   expect(JSON.parse(app.value("id:response-evidence-脚本子请求")!)).toEqual(sent.subrequests);
   await app.press("id:response-控制台");
+  await app.waitFor("text:one log");
+  await app.press("id:response-console-view");
   await app.waitFor("id:response-evidence-控制台");
   expect(JSON.parse(app.value("id:response-evidence-控制台")!)).toEqual(sent.logs);
   await app.press("id:response-more-views");
@@ -7556,6 +7802,8 @@ test("native response layout follows window width and restores the saved split p
   await app.press(grip);
   await app.keyboard.press("ArrowDown");
   await app.waitUntil(() => Math.abs(gripBounds().y - stackedBefore.y + 8) < 2);
+  await app.keyboard.press("ArrowUp");
+  await app.waitUntil(() => Math.abs(gripBounds().y - stackedBefore.y + 24) < 2);
   expect(
     app.requests().filter((request) => request.url.endsWith("/execute")),
   ).toHaveLength(1);
@@ -8823,7 +9071,7 @@ test("saved Markdown shares the API tab strip, opens in preview and applies meta
   const tool = app.layout("id:document-tool-image")!,
     source = app.layout("id:workspace-document-source")!,
     preview = app.layout("id:workspace-document-preview")!;
-  expect([tool.x, tool.y, tool.width, tool.height]).toEqual([540, 194, 36, 32]);
+  expect([tool.x, tool.y, tool.width, tool.height]).toEqual([540, 182, 36, 32]);
   expect(source.y).toBe(preview.y);
   await app.press("id:http-tab-first");
   await app.waitFor("id:send");
@@ -8953,7 +9201,7 @@ test("raw helper filters the applicable dictionary and adds one JSON field witho
   await app.press("id:raw-helper-toggle");
   await app.waitFor("id:raw-helper-panel");
   const box = app.layout("id:raw-helper-panel")!;
-  expect([box.x, box.y, box.width]).toEqual([1035, 337, 296]);
+  expect([box.x, box.y, box.width]).toEqual([1051, 315, 296]);
   await app.press("id:theme");
   await app.waitFor("id:raw-tab-dictionary");
   expect(app.layout("id:raw-helper-panel")).toEqual(box);
@@ -9337,7 +9585,7 @@ test("workspace welcome lays out its four real setup steps at desktop and phone 
   });
   await app.waitFor("id:welcome-card");
   const wide = app.layout("id:welcome-card")!;
-  expect([Math.round(wide.x), wide.width]).toEqual([558, 620]);
+  expect([Math.round(wide.x), wide.width]).toEqual([595, 620]);
   for (const id of ["welcome-add", "welcome-import"]) {
     const action = app.layout("id:" + id)!;
     expect(action.y + action.height < wide.y).toBe(true);
@@ -9709,10 +9957,13 @@ test("project menu opens settings import with aligned sources and independent UR
   const second = card("openapi-url");
   expect(first.y).toBe(second.y);
   expect(second.x).toBeGreaterThan(first.x);
-  expect(card("yapi-file").x).toBe(first.x);
-  expect(card("yapi-file").y).toBeGreaterThan(first.y);
-  expect(card("eolink-file").x).toBe(first.x);
-  expect(card("eolink-file").y).toBeGreaterThan(card("apizza-file").y);
+  expect(card("yapi-file").x).toBeGreaterThan(card("apifox-file").x);
+  expect(card("yapi-file").y).toBe(first.y);
+  expect(card("apipost-file").x).toBe(first.x);
+  expect(card("apipost-file").y).toBeGreaterThan(first.y);
+  expect(card("eolink-file").x).toBe(card("postman-file").x);
+  expect(card("eolink-file").y).toBe(card("apizza-file").y);
+  expect(card("restore").x).toBe(card("apifox-file").x);
   await app.press("id:import-source-openapi-url");
   await app.waitFor("id:manual-import-url");
   expect(app.shows("id:manual-import-file")).toBe(false);
@@ -10149,7 +10400,7 @@ test("the native resource tree preserves row spacing, collapsed folders and a lo
     expect(coords("id:sidebar-new")[1] - (rows.at(-1)!.y + rows.at(-1)!.height)).toBe(8);
   };
   checkRowSpacing();
-  expect(coords(doc)).toEqual([80, 148, 280, 36]);
+  expect(coords(doc)).toEqual([62, 132, 371, 26]);
   const checkLeafSpacing = () => {
     const badge = app.layout("id:tree-badge-http/create")!,
       title = app.layout("id:tree-title-http/create")!,
@@ -10198,7 +10449,7 @@ test("the native resource tree preserves row spacing, collapsed folders and a lo
   expect(app.value("id:request-name")).toBe("本地未保存草稿");
   await app.setViewport(600, 780);
   await app.waitUntil(() => app.layout(child)?.x === 64);
-  expect(coords(child)).toEqual([64, 220, 138, 36]);
+  expect(coords(child)).toEqual([64, 208, 138, 36]);
   checkRowSpacing();
   checkLeafSpacing();
   expect(
@@ -12031,7 +12282,7 @@ test("native schema reference editing rejects an external target and saves a loc
   await app.press("label:设计");
   await app.press("id:design-tab-body");
   await app.hover("id:design-body-card");
-  await app.press("id:design-request-schema-raw");
+  await app.press("id:design-request-schema-inline");
   await app.clear("id:request-schema-json");
   await app.type("id:request-schema-json", JSON.stringify(source));
   await app.hover("id:design-body-card");
@@ -12977,7 +13228,14 @@ test("native OAuth opens only a currently pending authorization and drops a late
     network: {
       ...server({
         requests: [
-          { ...request, auth: { type: "oauth1", consumerKey: "example" } },
+          {
+            ...request,
+            auth: {
+              type: "oauth1",
+              consumerKey: "example",
+              requestTokenEndpoint: origin + "/oauth1/request",
+            },
+          },
         ],
       }),
       ["POST " + origin + "/api/oauth1/start"]: {
@@ -12995,6 +13253,7 @@ test("native OAuth opens only a currently pending authorization and drops a late
   });
   await app.waitFor("id:param-auth");
   await app.press("id:param-auth");
+  await app.press("id:auth-more-toggle");
   await app.press("id:auth-grant");
   await chooseConfirmAction(app, "begin");
   await app.waitFor("label:Verifier / PIN");
@@ -13468,6 +13727,196 @@ test("native AWS signing explains how repeated fields are transmitted", async ()
   await app.waitFor("text:" + authNotes.aws);
 });
 
+test("native JWT Bearer form groups advanced fields under more and toggles header/query controls", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: server({ requests: [{ ...request, auth: { type: "jwt" } }] }),
+  });
+  await app.waitFor("id:param-auth");
+  await app.press("id:param-auth");
+  await app.waitFor("id:auth-field-addTokenTo");
+  await app.waitFor("id:auth-field-algorithm");
+  await app.waitFor("id:auth-field-secret");
+  await app.waitFor("id:auth-field-isSecretBase64Encoded");
+  await app.waitFor("id:auth-field-payload");
+  expect(app.shows("id:auth-field-headerPrefix")).toBe(false);
+  expect(app.shows("id:auth-field-header")).toBe(false);
+  await app.press("id:auth-field-isSecretBase64Encoded");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-headerPrefix");
+  await app.waitFor("id:auth-field-header");
+  expect(app.shows("id:auth-field-queryParamKey")).toBe(false);
+  expect(app.shows("text:Locapi会自动为其中某些字段生成默认值，除非指定了值")).toBe(true);
+  const { authNotes } = await import("../../../src/shared/auth-field-model.js");
+  expect(app.shows("text:" + authNotes.jwt)).toBe(false);
+  await app.press("id:auth-field-addTokenTo");
+  await app.press("text:Query Param");
+  await app.waitFor("id:auth-field-queryParamKey");
+  expect(app.shows("id:auth-field-headerPrefix")).toBe(false);
+  await app.keyboard.press("mod+s");
+  await app.waitUntil(() => app.requests().some((v) => v.method === "PUT"));
+  const saved = JSON.parse(
+    app.requests().find((v) => v.method === "PUT")!.body!,
+  );
+  expect(saved.requests[0].auth).toEqual({
+    type: "jwt",
+    isSecretBase64Encoded: true,
+    addTokenTo: "queryParam",
+  });
+});
+
+test("native Digest auth supports disable-retry policy and optional advanced fields under more", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: server({ requests: [{ ...request, auth: { type: "digest" } }] }),
+  });
+  await app.waitFor("id:param-auth");
+  await app.press("id:param-auth");
+  await app.waitFor("id:auth-field-disableRetryRequest");
+  await app.waitFor("id:auth-field-username");
+  await app.waitFor("id:auth-field-password");
+  expect(app.shows("id:auth-field-realm")).toBe(false);
+  expect(app.shows("id:auth-field-algorithm")).toBe(false);
+  await app.press("id:auth-field-disableRetryRequest");
+  await app.type("id:auth-field-username", "Mufasa");
+  await app.type("id:auth-field-password", "secret");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-realm");
+  await app.waitFor("id:auth-field-nonce");
+  await app.waitFor("id:auth-field-algorithm");
+  await app.waitFor("id:auth-field-qop");
+  await app.waitFor("id:auth-field-nc");
+  await app.waitFor("id:auth-field-cnonce");
+  await app.waitFor("id:auth-field-opaque");
+  await app.type("id:auth-field-realm", "testrealm@example.com");
+  await app.type("id:auth-field-nonce", "abc123");
+  await app.press("id:auth-field-algorithm");
+  await app.press("text:SHA-256");
+  await app.type("id:auth-field-qop", "auth-int");
+  await app.type("id:auth-field-nc", "00000001");
+  await app.type("id:auth-field-cnonce", "0a4f113b");
+  await app.type("id:auth-field-opaque", "op1");
+  await app.keyboard.press("mod+s");
+  await app.waitUntil(() => app.requests().some((v) => v.method === "PUT"));
+  const saved = JSON.parse(
+    app.requests().find((v) => v.method === "PUT")!.body!,
+  );
+  expect(saved.requests[0].auth).toEqual({
+    type: "digest",
+    username: "Mufasa",
+    password: "secret",
+    realm: "testrealm@example.com",
+    nonce: "abc123",
+    qop: "auth-int",
+    nc: "00000001",
+    cnonce: "0a4f113b",
+    opaque: "op1",
+    challengePolicy: { algorithm: "SHA-256", retry: false },
+  });
+});
+
+test("native OAuth1, Hawk, AWS, NTLM, EdgeGrid and ASAP forms align advanced controls under more", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: server({ requests: [{ ...request, auth: { type: "oauth1" } }] }),
+  });
+  await app.waitFor("id:param-auth");
+  await app.press("id:param-auth");
+  await app.waitFor("id:auth-field-placement");
+  await app.waitFor("id:auth-field-signatureMethod");
+  expect(app.shows("id:auth-grant")).toBe(false);
+  await app.press("id:auth-field-signatureMethod");
+  for (const method of [
+    "HMAC-SHA1",
+    "HMAC-SHA256",
+    "HMAC-SHA512",
+    "RSA-SHA1",
+    "RSA-SHA256",
+    "RSA-SHA512",
+    "PLAINTEXT",
+  ]) {
+    expect(app.shows("text:" + method)).toBe(true);
+  }
+  await app.press("text:RSA-SHA256");
+  await app.waitFor("id:auth-field-privateKey");
+  expect(app.shows("id:auth-field-consumerSecret")).toBe(false);
+  await app.press("id:auth-field-signatureMethod");
+  await app.press("text:HMAC-SHA1");
+  await app.waitFor("id:auth-field-consumerSecret");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-includeBodyHash");
+  await app.waitFor("id:auth-field-includeEmptyParams");
+  expect(app.value("id:auth-field-version")).toBe("1.0");
+  await app.press("id:auth-field-placement");
+  await app.press("text:Request Headers");
+  await app.press("id:auth-field-includeBodyHash");
+  await app.press("id:auth-field-includeEmptyParams");
+  await app.keyboard.press("mod+s");
+  await app.waitUntil(() => app.requests().some((v) => v.method === "PUT"));
+  const saved = JSON.parse(
+    app.requests().find((v) => v.method === "PUT")!.body!,
+  );
+  expect(saved.requests[0].auth.parameterPolicy).toEqual({
+    placement: "header",
+    includeBodyHash: false,
+    includeEmptyParams: false,
+    headerEncoding: "percent",
+  });
+
+  await app.press("id:request-auth");
+  await app.press("text:OAuth 2.0");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-refreshTokenUrl");
+  await app.waitFor("id:oauth2-more-tab-auth");
+  await app.type("id:oauth2-param-key-0", "prompt");
+  await app.type("id:oauth2-param-value-0", "consent");
+  await app.press("id:oauth2-more-tab-token");
+  await app.waitFor("id:oauth2-param-sendin-0");
+  await app.type("id:oauth2-param-key-0", "audience");
+  await app.type("id:oauth2-param-value-0", "https://api.example");
+  await app.press("id:oauth2-more-tab-refresh");
+  await app.waitFor("text:在添加或更新参数时，需要生成并使用新的访问令牌以应用更改。");
+
+  await app.press("id:request-auth");
+  await app.press("text:NTLM Authentication [Beta]");
+  await app.waitFor("id:auth-field-disableRetryRequest");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-domain");
+  await app.waitFor("id:auth-field-workstation");
+
+  await app.press("id:request-auth");
+  await app.press("text:Hawk authentication");
+  await app.waitFor("id:auth-field-id");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-payloadHash");
+
+  await app.press("id:request-auth");
+  await app.press("text:AWS Signature");
+  await app.waitFor("id:auth-field-addAuthDataToQuery");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-region");
+  await app.waitFor("id:auth-field-service");
+
+  await app.press("id:request-auth");
+  await app.press("text:Akamai EdgeGrid");
+  await app.waitFor("id:auth-field-accessToken");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-baseURL");
+
+  await app.press("id:request-auth");
+  await app.press("text:ASAP(Atlassian)");
+  await app.waitFor("id:auth-field-alg");
+  await app.press("id:auth-more-toggle");
+  await app.waitFor("id:auth-field-claims");
+  await app.waitFor("id:auth-field-ttlSeconds");
+});
+
 test("native DDL preview explains an unevaluated default before the user saves it", async () => {
   const note = "默认表达式未求值: CURRENT_TIMESTAMP";
   const app = await open("./workbench-fixture.tsx", {
@@ -13727,7 +14176,7 @@ test("native visual schema keeps headings and actions in view, and applies typed
     } else await app.press("label:设计");
     await app.press("id:design-tab-body");
     await app.hover("id:design-body-card");
-    await app.press("id:design-request-schema-raw");
+    await app.press("id:design-request-schema-inline");
     await app.clear("id:request-schema-json");
     await app.type("id:request-schema-json", JSON.stringify(source));
     await app.hover("id:design-body-card");
@@ -14983,6 +15432,72 @@ test("document share deselection clears row hover when the pointer leaves a focu
   await app.hover(checkbox);
   await app.wait(180);
   expect(app.viewStyle(edit)?.effectiveOpacity).toBe(1);
+});
+
+test("document shares page replaces dropdown filters with category underline tabs", async () => {
+  const httpId = "69efc06f-0813-48a0-ac81-1a70d74749ad";
+  const customId = "79efc06f-0813-48a0-ac81-1a70d74749ae";
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1280,
+    height: 848,
+    platform: "windows",
+    network: server({
+      settings: {
+        documentShares: [
+          {
+            id: httpId,
+            name: "HTTP 接口分享",
+            kind: "http",
+            refs: ["http:first"],
+            attributes: [],
+            access: "public",
+            period: "permanent",
+            updatedAt: Date.now(),
+            expiresAt: null,
+          },
+          {
+            id: customId,
+            name: "自定义组合分享",
+            kind: "custom",
+            refs: ["http:first"],
+            attributes: [],
+            access: "public",
+            period: "permanent",
+            updatedAt: Date.now(),
+            expiresAt: null,
+          },
+        ],
+      },
+    }),
+  });
+  await app.waitFor("id:page-docs");
+  await app.press("id:page-docs");
+  await app.waitFor("id:share-kind-tabs");
+  expect(app.shows("id:share-list-filters")).toBe(false);
+  for (const key of [
+    "all",
+    "custom",
+    "folder",
+    "http",
+    "sse",
+    "document",
+    "grpc",
+    "tcp",
+    "websocket",
+    "socketio",
+    "graphql",
+  ]) {
+    await app.waitFor("id:share-tab-" + key);
+  }
+  expect(app.shows("id:share-row-" + httpId)).toBe(true);
+  expect(app.shows("id:share-row-" + customId)).toBe(true);
+  await app.press("id:share-tab-http");
+  await app.waitFor("id:share-row-" + httpId);
+  expect(app.shows("id:share-row-" + customId)).toBe(false);
+  await app.press("id:share-tab-graphql");
+  await app.waitFor("text:暂无数据");
+  await app.press("id:share-tab-all");
+  await app.waitFor("id:share-row-" + customId);
 });
 
 test("settings interactions reorder code drafts and saved attribute rows with shared handles", async () => {

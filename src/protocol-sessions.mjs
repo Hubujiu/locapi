@@ -137,6 +137,8 @@ export class ProtocolSessions {
     protocolRequestOptions(input);
     if (input.completion === "delimiter" || input.delimiterHex !== undefined)
       throw Error("TCP delimiter 完成规则仅支持单次响应，不支持交互会话");
+    if (input.frameBytes !== undefined)
+      throw Error("TCP 按长度接收仅支持单次响应，不支持交互会话");
     if (this.sessions.size >= 50)
       for (const old of this.sessions.values()) {
         if (!["open", "connecting"].includes(old.state)) {
@@ -209,6 +211,7 @@ export class ProtocolSessions {
       if (type === "websocket") {
         const socket = openWebSocket(input);
         session.socket = socket;
+        session.maxPayload = input.maxPayload ?? 1048576;
         socket.once("upgrade", (response) => {
           session.status = response.statusCode;
           session.responseHeaders = [];
@@ -352,7 +355,8 @@ export class ProtocolSessions {
             },
             { maxWireBytes: 8 * 1024 * 1024 },
           );
-          for await (const chunk of response.body) parser.feed(chunk);
+          if (options.method !== "HEAD")
+            for await (const chunk of response.body) parser.feed(chunk);
           parser.finish();
           if (scripts?.after.trim()) {
             try {
@@ -401,6 +405,8 @@ export class ProtocolSessions {
     else if (session.definition?.templateMode === "literal")
       validateProtocolTemplate(session.definition, message);
     const payload = protocolPayload(message);
+    if (session.type === "websocket" && payload.buffer.length > session.maxPayload)
+      throw Error("消息超过 WebSocket 最大内容大小");
     this.event(
       session,
       "sent",

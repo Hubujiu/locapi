@@ -12,7 +12,7 @@ import {
   selectedShareProject,
 } from "../src/shared/document-share-model.js";
 import { systemPickers } from "./system-pickers.mjs";
-import { chooseImportDirectory } from "./native-import-directory.mjs";
+import { chooseImportDirectory, chooseProtoDirectory } from "./native-import-directory.mjs";
 import { inferSchemaFromXML } from "../src/shared/schema-inference.js";
 import { terminalLaunch } from "./terminal.mjs";
 
@@ -34,6 +34,7 @@ export async function openNativeHost({
       "save-file",
       "directory",
       "import-directory",
+      "proto-directory",
       "export-document",
       "export-project-docs",
     ].map((action) => "/api/desktop/" + action),
@@ -223,6 +224,9 @@ export async function openNativeHost({
           break;
         case "/api/desktop/preference":
           await preferences.write(args.key, args.value);
+          break;
+        case "/api/desktop/proto-directory":
+          value = await chooseProtoDirectory(dialogs);
           break;
         case "/api/desktop/import-directory":
           value = await chooseImportDirectory(dialogs);

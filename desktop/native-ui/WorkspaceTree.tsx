@@ -1,7 +1,7 @@
 import type { createListFilters } from "./ListFilters";
 import { sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import { cornerRadius } from "./theme";
-import { computed, effect, signal, View, type ScrollRef, type ViewRef } from "nsh";
+import { computed, effect, signal, View, windowSize, type ScrollRef, type ViewRef } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
   workspaceTreeEntries,
@@ -23,8 +23,8 @@ import {
   row,
 } from "./controls";
 import { MenuDivider, MethodBadge } from "./primitives";
-import { treeRowHeight, workspaceTreeDrag } from "./workspace-tree-drag";
-import type { WorkspaceTreeDrop, WorkspaceTreeEntry } from "./workspace-tree-move";
+import { workspaceTreeDrag } from "./workspace-tree-drag";
+import { nestTCPMethods, type WorkspaceTreeDrop, type WorkspaceTreeEntry } from "./workspace-tree-move";
 import type { RecordData, Workspace } from "./workspace";
 
 type TreeRow = WorkspaceTreeEntry & {
@@ -34,6 +34,10 @@ type TreeRow = WorkspaceTreeEntry & {
 };
 
 const requestActions = [
+  ["share", "share", "分享", ""],
+  ["curl", "generate-code", "复制为cURL", ""],
+  ["move", "folder-move", "移动至", "divider"],
+  ["copy", "copy-request", "复制", ""],
   ["clone", "copy-request", "克隆", ""],
   ["trash", "delete", "删除", "divider"],
 ];
@@ -50,11 +54,15 @@ const folderActions = [
 
 const actionSize = 24;
 const actionInset = 4;
-const actionTop = (treeRowHeight - actionSize) / 2;
+const treeRowHeight = () => windowSize().width > 900 ? Math.max(26, points(22)) : 36;
+const actionTop = () => (treeRowHeight() - actionSize) / 2;
 const actionStep = actionSize + sidebarRowGap;
 
 function TreeRowMenu(p: {
   folder?: boolean;
+  disableClone?: boolean;
+  kind?: string;
+  tcpClient?: boolean;
   rowKey: string;
   name: string;
   visible: boolean;
@@ -64,7 +72,14 @@ function TreeRowMenu(p: {
 }) {
   let trigger: any, first: any;
   const hovered = signal(false);
-  const actions = p.folder ? folderActions : requestActions;
+  const actions = () => {
+    if (p.folder) return folderActions;
+    if (p.kind === "tcp" && !p.tcpClient)
+      return requestActions.filter(([action]) => ["share", "clone", "trash"].includes(action));
+    if (p.kind === "http" || p.kind === "sse") return requestActions;
+    const standard = requestActions.filter(([action]) => action !== "curl");
+    return p.tcpClient ? [["method", "folder-add", "新建TCP方法", ""], ...standard] : standard;
+  };
   function openAtFirst() {
     p.setOpen(true);
   }
@@ -79,14 +94,14 @@ function TreeRowMenu(p: {
       style={{
         position: "absolute",
         right: actionInset,
-        top: actionTop,
+        top: actionTop(),
         width: actionSize,
         height: actionSize,
       }}
     >
       <DropdownMenu
         open={p.open}
-        align="end"
+        align="start"
         offset={-9}
         margin={4}
         onOpenChange={(e) => {
@@ -144,7 +159,7 @@ function TreeRowMenu(p: {
           width: p.folder ? 172 : 140,
         }}
       >
-        <Each of={actions} key={(v) => v[0]}>
+        <Each of={actions()} key={(v) => v[0]}>
           {(action, index) => (
             <View>
               <If when={action()[3] === "divider"}>
@@ -161,6 +176,7 @@ function TreeRowMenu(p: {
                   action()[0]
                 }
                 accessibilityLabel={caption(action()[2])}
+                disabled={action()[0] === "clone" && p.disableClone}
                 style={{ ...row, height: 31, paddingHorizontal: 12, gap: 8 }}
                 hoverStyle={{ backgroundColor: colors().hover }}
                 focusVisibleStyle={{ backgroundColor: colors().hover }}
@@ -196,6 +212,7 @@ export function WorkspaceTree(p: {
   openFolder: (path: string) => void;
   newInFolder: (path: string, anchor: any) => void;
   folderCommand: (path: string, action: string, anchor: any) => void;
+  requestCommand: (source: WorkspaceTreeEntry, action: string, anchor: ViewRef) => void;
   chooseHTTP: (id: string) => void;
   chooseDocument: (id: string) => void;
   chooseWire: (kind: string, id: string) => void;
@@ -227,12 +244,27 @@ export function WorkspaceTree(p: {
     };
     return workspaceTreeItems(filtered, p.search, "all").filter(p.filters.matches);
   });
+  const expandedTCP = signal(new Set<string>());
+  const tcpKey = (id: string) => w.project()?.id + "/" + id;
+  function expandClient(id: string, open: boolean) {
+    const next = new Set(expandedTCP());
+    if (open) next.add(tcpKey(id));
+    else next.delete(tcpKey(id));
+    expandedTCP.set(next);
+  }
   const visible = computed(() => {
-    const entries: WorkspaceTreeEntry[] = workspaceTreeEntries(w.project(), inventory());
+    const searching = !!p.search || p.filters.active();
+    const project = w.project();
+    const entries: WorkspaceTreeEntry[] = workspaceTreeEntries(
+      searching ? { ...project, folders: [] } : project,
+      inventory(),
+    );
     const result: TreeRow[] = [];
     function append(rows: WorkspaceTreeEntry[], depth: number) {
-      for (const row of rows) {
-        const open = row.children ? !!p.search || !p.closed.includes(row.path) : undefined;
+      for (const row of nestTCPMethods(rows, project)) {
+        const open = row.children
+          ? searching || (row.item ? expandedTCP().has(tcpKey(row.item.id)) : !p.closed.includes(row.path))
+          : undefined;
         const entry: TreeRow = { ...row, depth: Math.min(4, depth), open };
         result.push(entry);
         if (open) {
@@ -246,6 +278,7 @@ export function WorkspaceTree(p: {
   });
   let treeView: ViewRef | undefined;
   const drag = workspaceTreeDrag({
+    rowHeight: treeRowHeight,
     owner: w.project,
     tree: () => treeView,
     viewport: () => p.viewport(),
@@ -293,6 +326,10 @@ export function WorkspaceTree(p: {
     });
   }
   p.bindLocate((kind, id) => {
+    if (kind === "tcp") {
+      const parent = w.project()?.settings?.tcpWorkspaces?.[id]?.parentId;
+      if (parent) expandClient(parent, true);
+    }
     pendingLocate = kind + "/" + id;
     focusLocated(pendingLocate);
   });
@@ -301,6 +338,7 @@ export function WorkspaceTree(p: {
     focusLocated(pendingLocate);
   });
   const textInset = () => p.compact ? 24 : 28;
+  const tightRow = () => p.compact && p.sidebarWidth <= points(200);
   const toggleWidth = () => p.compact ? 20 : 24;
   const rowIndent = (rowDepth: number) => Math.min(
     rowDepth * (p.compact ? Math.min(12, p.indent) : p.indent),
@@ -357,10 +395,12 @@ export function WorkspaceTree(p: {
               : item().kind === "socketio"
                 ? "Socket.IO " + text()
                 : text();
-          const httpMenu = () =>
-            !folder() &&
-            item().kind === "http" &&
-            !w.project()?.settings?.nativeInheritance;
+          const resourceMenu = () => !folder() && !!item().id;
+          const tcpClient = () => {
+            if (item().kind !== "tcp") return false;
+            const meta = w.project()?.settings?.tcpWorkspaces?.[item().id];
+            return !!meta && !meta.parentId;
+          };
           let add: any;
           return (
             <View
@@ -370,7 +410,7 @@ export function WorkspaceTree(p: {
               onMouseEnter={() => hover.set(key)}
               onMouseLeave={() => { if (hover() === key) hover.set(""); }}
               style={{
-                height: treeRowHeight,
+                height: treeRowHeight(),
                 minWidth: 0,
                 borderRadius: cornerRadius,
                 backgroundColor: receiving() ? colors().soft : isSelected(value())
@@ -423,22 +463,23 @@ export function WorkspaceTree(p: {
                       onPress={(event) => {
                         if (drag.consumesPress(key, event.clickCount)) return;
                         refs.get(key)?.focus();
+                        if (tcpClient()) expandClient(item().id, true);
                         activate(item());
                       }}
                       onContextMenu={
-                        httpMenu() ? () => menuOpen.set(true) : undefined
+                        resourceMenu() ? () => menuOpen.set(true) : undefined
                       }
-                      captureKeys={drag.active() ? ["Escape"] : httpMenu() ? ["Shift+F10"] : undefined}
+                      captureKeys={drag.active() ? ["Escape"] : resourceMenu() ? ["Shift+F10"] : undefined}
                       onKeyDown={(e) => {
                         if (e.key === "Escape" && drag.active()) drag.cancel();
-                        if (httpMenu() && e.key === "F10" && e.modifiers.shift)
+                        if (resourceMenu() && e.key === "F10" && e.modifiers.shift)
                           menuOpen.set(true);
                       }}
                       style={{
                         ...row,
-                        height: treeRowHeight,
+                        height: treeRowHeight(),
                         minWidth: 0,
-                        paddingLeft: textInset() + depth(),
+                        paddingLeft: (tightRow() && !tcpClient() ? 2 : textInset()) + depth(),
                         paddingRight: actionInset,
                         borderRadius: cornerRadius,
                         cursor: dragging() ? "grabbing" : "pointer",
@@ -450,9 +491,10 @@ export function WorkspaceTree(p: {
                         outlineColor: colors().blue,
                       }}
                     >
-                      <View style={{ minWidth: points(p.compact ? 48 : 52), paddingRight: 8, flexShrink: 0, alignItems: "flex-start" }}>
+                      <View style={{ minWidth: points(p.compact && !tightRow() ? 48 : 36), paddingRight: tightRow() ? 6 : 8, flexShrink: 0, alignItems: "flex-start" }}>
                         <MethodBadge
                           id={"tree-badge-" + value().key}
+                          size={tightRow() ? "sm" : "md"}
                           method={item().graphqlEditorVersion === 1 ? "GQL" : item().kind === "http" ? item().method : item().kind}
                           label={item().kind === "socketio" ? "IO" : item().label}
                           style={{ height: 24 }}
@@ -473,7 +515,7 @@ export function WorkspaceTree(p: {
                       >
                         {text()}
                       </Label>
-                      <If when={status() || httpMenu()}>
+                      <If when={status() || resourceMenu()}>
                         {() => (
                           <View
                             style={{
@@ -481,11 +523,11 @@ export function WorkspaceTree(p: {
                               width: actionSize,
                               height: actionSize,
                               justifyContent: "center",
-                              marginLeft: 4,
+                              marginLeft: tightRow() ? 0 : 4,
                               flexShrink: 0,
                             }}
                           >
-                            <If when={status() && !(httpMenu() && showActions())}>
+                            <If when={status() && !(resourceMenu() && showActions())}>
                               {() => (
                                 <View testID={"tree-status-" + key}>
                                   <StatusDot color={status()!.color} />
@@ -496,24 +538,51 @@ export function WorkspaceTree(p: {
                         )}
                       </If>
                     </View>
-                    <If when={httpMenu()}>
+                    <If when={tcpClient()}>
+                      {() => (
+                        <Button
+                          id={"tree-tcp-toggle-" + item().id}
+                          title={caption("折叠或展开 TCP 方法") + " " + text()}
+                          expanded={!!value().open}
+                          style={{
+                            position: "absolute",
+                            left: depth(),
+                            top: 0,
+                            width: toggleWidth(),
+                            height: treeRowHeight(),
+                            paddingHorizontal: 0,
+                          }}
+                          onPress={() => expandClient(item().id, !value().open)}
+                        >
+                          <View style={{ transform: [{ rotate: value().open ? "90deg" : "0deg" }] }}>
+                            <Glyph name="chevron-right" size={12} />
+                          </View>
+                        </Button>
+                      )}
+                    </If>
+                    <If when={resourceMenu()}>
                       {() => (
                         <TreeRowMenu
                           rowKey={key}
                           name={text()}
+                          kind={item().kind}
+                        tcpClient={tcpClient()}
+                        disableClone={item().kind === "http" && !!w.project()?.settings?.nativeInheritance}
                           visible={showActions()}
                           open={menuOpen()}
                           setOpen={menuOpen.set}
-                          choose={(action) => {
+                          choose={(action, trigger) => {
                             const id = item().id;
-                            if (
-                              !httpMenu() ||
-                              !w.listedRequests().some((r) => r.id === id)
-                            )
+                            if (!resourceMenu()) return;
+                            if (item().kind !== "http") {
+                              p.requestCommand(value(), action, trigger);
                               return;
+                            }
+                            if (!w.listedRequests().some((r) => r.id === id)) return;
                             if (action === "clone")
                               w.act(() => w.clone(id, false, p.chooseHTTP));
-                            else w.act(() => w.recycle(id));
+                            else if (action === "trash") w.act(() => w.recycle(id));
+                            else p.requestCommand(value(), action, trigger);
                           }}
                         />
                       )}
@@ -527,7 +596,7 @@ export function WorkspaceTree(p: {
                     <View
                       style={{
                         ...row,
-                        height: treeRowHeight,
+                        height: treeRowHeight(),
                         paddingLeft: textInset() - toggleWidth() - 4 + depth(),
                         minWidth: 0,
                       }}
@@ -543,7 +612,7 @@ export function WorkspaceTree(p: {
                         pointerHighlight={false}
                         activeStyle={{ backgroundColor: colors().blue + "18" }}
                         onFocusChange={disclosureFocused.set}
-                        style={{ width: toggleWidth(), height: treeRowHeight, paddingHorizontal: 0 }}
+                        style={{ width: toggleWidth(), height: treeRowHeight(), paddingHorizontal: 0 }}
                         onPress={() => p.toggleFolder(path())}
                       >
                         <View
@@ -604,7 +673,7 @@ export function WorkspaceTree(p: {
                         }}
                         style={{
                           ...row,
-                          height: treeRowHeight,
+                          height: treeRowHeight(),
                           flex: 1,
                           minWidth: 0,
                           gap: 4,
@@ -655,7 +724,7 @@ export function WorkspaceTree(p: {
                             style={{
                               position: "absolute",
                               right: actionInset + actionStep,
-                              top: actionTop,
+                              top: actionTop(),
                               width: actionSize,
                               height: actionSize,
                               paddingHorizontal: 0,
@@ -684,7 +753,7 @@ export function WorkspaceTree(p: {
                   <View
                     testID={"tree-drop-" + insert()!.position + "-" + key}
                     style={{ position: "absolute", zIndex: 1, left: insert()!.left, right: 4,
-                      top: insert()!.position === "before" ? -2 : treeRowHeight, height: 2,
+                      top: insert()!.position === "before" ? -2 : treeRowHeight(), height: 2,
                       borderRadius: 1, backgroundColor: colors().blue, pointerEvents: "none" }}
                   />
                 )}

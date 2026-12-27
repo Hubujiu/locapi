@@ -50,8 +50,9 @@ export function ImportSources(p: {
   const smallWindow = () => windowSize().width <= 640;
   const narrow = () => !p.settings && smallWindow();
   const gridWidth = signal(0);
+  const maxColumns = () => p.settings && gridWidth() >= points(840) ? 5 : 4;
   const columns = () =>
-    gridWidth() ? Math.max(1, Math.min(4, Math.floor((gridWidth() + cardGap) / 154))) : 4;
+    gridWidth() ? Math.max(1, Math.min(maxColumns(), Math.floor((gridWidth() + cardGap) / 154))) : 4;
   const stacked = () => (p.settings ? columns() === 1 : smallWindow());
   const relaxed = () => (p.settings && stacked()) || narrow();
   const cardWidth = () => {
@@ -83,7 +84,7 @@ export function ImportSources(p: {
         style={{
           flexDirection: stacked() ? "column" : "row",
           flexWrap: stacked() ? "nowrap" : "wrap",
-          maxWidth: p.settings ? 760 : undefined,
+          maxWidth: p.settings ? settingsCardWidth * 5 + cardGap * 4 : undefined,
           columnGap: cardGap,
           rowGap: p.settings ? (stacked() ? 8 : 20) : narrow() ? 21 : 16,
           marginTop: p.settings ? 16 : 24,

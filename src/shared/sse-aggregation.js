@@ -3,11 +3,16 @@ import { wireEventData } from "./protocol-tab-model.js";
 
 export const SSE_AGGREGATE_FORMATS = Object.freeze([
   { value: "raw", label: "原始数据" },
-  { value: "openai", label: "OpenAI" },
-  { value: "gemini", label: "Gemini" },
-  { value: "claude", label: "Claude" },
-  { value: "ollama", label: "Ollama" },
-  { value: "path", label: "JSON 文本字段" },
+  { value: "openai", label: "OpenAI 格式" },
+  { value: "gemini", label: "Gemini 格式" },
+  { value: "claude", label: "Claude 格式" },
+  { value: "deepseek", label: "DeepSeek 格式" },
+  { value: "doubao", label: "豆包 格式" },
+  { value: "kimi", label: "KIMI 格式" },
+  { value: "ollama_generate", label: "Ollama-Generate" },
+  { value: "ollama_chat", label: "Ollama-Chat" },
+  { value: "path", label: "自定义JSONPath提取" },
+  { value: "ollama", label: "Ollama 自动识别" },
 ]);
 
 function eventNameOf(entry) {
@@ -263,7 +268,7 @@ function processClaudeFrame(entry, eventName, raw, state) {
   }
 }
 
-function processOllamaFrame(entry, eventName, raw, state) {
+function processOllamaFrame(entry, eventName, raw, state, format) {
   const trimmed = raw.trim();
   if (!trimmed) return;
   const parsed = parseJSON(trimmed);
@@ -276,10 +281,10 @@ function processOllamaFrame(entry, eventName, raw, state) {
     pushError(state.errors, entry, eventName, parsed, raw);
     return;
   }
-  if (typeof parsed?.message?.content === "string") {
+  if (format !== "ollama_generate" && typeof parsed?.message?.content === "string") {
     state.chunks.push(parsed.message.content);
     if (parsed.message.content) state.matchedChunks++;
-  } else if (typeof parsed?.response === "string") {
+  } else if (format !== "ollama_chat" && typeof parsed?.response === "string") {
     state.chunks.push(parsed.response);
     if (parsed.response) state.matchedChunks++;
   }
@@ -363,13 +368,14 @@ export function aggregateSSEEvents(events, { format = "raw", path = "" } = {}) {
   for (const entry of list) {
     const eventName = eventNameOf(entry);
     const raw = eventDataOf(entry);
-    if (format === "openai") processOpenAIFrame(entry, eventName, raw, state);
+    if (format === "openai" || format === "deepseek" || format === "doubao" || format === "kimi")
+      processOpenAIFrame(entry, eventName, raw, state);
     else if (format === "gemini")
       processGeminiFrame(entry, eventName, raw, state);
     else if (format === "claude")
       processClaudeFrame(entry, eventName, raw, state);
-    else if (format === "ollama")
-      processOllamaFrame(entry, eventName, raw, state);
+    else if (format === "ollama" || format === "ollama_generate" || format === "ollama_chat")
+      processOllamaFrame(entry, eventName, raw, state, format);
   }
 
   return {

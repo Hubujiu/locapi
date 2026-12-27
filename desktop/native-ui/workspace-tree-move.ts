@@ -27,7 +27,34 @@ export type WorkspaceTreeEntry = {
   count?: number;
   item?: RecordData;
   children?: WorkspaceTreeEntry[];
+  tcpParent?: string;
 };
+
+// Methods are stored beside their client. Group only visible siblings so a
+// search that matches a method alone still exposes that method.
+export function nestTCPMethods(rows: WorkspaceTreeEntry[], project: RecordData | null) {
+  const metadata = project?.settings?.tcpWorkspaces;
+  if (!metadata) return rows;
+  const clients = new Map<string, WorkspaceTreeEntry>();
+  for (const row of rows) {
+    const item = row.item;
+    if (item?.kind === "tcp" && metadata[item.id] && !metadata[item.id].parentId)
+      clients.set(item.id, { ...row, children: [] });
+  }
+  const result: WorkspaceTreeEntry[] = [];
+  for (const row of rows) {
+    const item = row.item;
+    if (item?.kind !== "tcp") {
+      result.push(row);
+      continue;
+    }
+    const parentId = metadata[item.id]?.parentId;
+    const parent = clients.get(parentId);
+    if (parent) parent.children!.push({ ...row, tcpParent: parentId });
+    else result.push(clients.get(item.id) ?? { ...row, tcpParent: parentId });
+  }
+  return result;
+}
 
 export type WorkspaceTreeDrop =
   | { position: "inside"; path: string; key?: string }

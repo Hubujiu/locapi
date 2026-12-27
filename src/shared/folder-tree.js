@@ -114,6 +114,16 @@ export function directoryOptions(project) {
     folderDisplayPath(path, project.settings),
   ]);
   options.sort((a, b) => a[1].localeCompare(b[1]));
+  // Imported folders can have the same visible path but distinct identities.
+  const names = new Set(["根目录"]);
+  const repeated = new Set();
+  for (const [, name] of options) {
+    if (names.has(name)) repeated.add(name);
+    names.add(name);
+  }
+  for (const option of options) {
+    if (repeated.has(option[1])) option[1] += " · " + option[0];
+  }
   return [["", "根目录"], ...options];
 }
 

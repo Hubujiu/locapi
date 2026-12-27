@@ -1,5 +1,6 @@
 import { rejectGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
 import { postmanRawBodyPolicy } from "./postman-raw-body.mjs";
+import { rawBodyFormat } from "./shared/http-body-family.js";
 import {
   preflightApipostAttributes,
   prepareApipostAttributeExport,
@@ -510,7 +511,7 @@ export function exportApipost(project, options = {}) {
       name: r.name,
       description: r.description,
       method: r.method,
-      protocol: r.httpVersion === "2" ? "http/2" : "http/1.1",
+      protocol: r.httpVersion === "auto" ? "auto" : "http/" + r.httpVersion,
       url,
       sort: apis.length + 1,
       version: 0,
@@ -531,7 +532,7 @@ export function exportApipost(project, options = {}) {
           cookie_encode: r.cookieEncoding === "apipost" ? 1 : -1,
         },
         body: {
-          mode: r.bodyType === "raw" ? "plain" : r.bodyType,
+          mode: r.bodyType === "raw" ? rawBodyFormat(r) : r.bodyType,
           raw: r.body,
           parameter: rows(r.form, "body"),
           raw_parameter: [],

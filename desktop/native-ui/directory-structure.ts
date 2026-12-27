@@ -30,7 +30,10 @@ function inheritanceFolder(owner: RecordData, path: string) {
 
 export function directoryMoveChoices(intent: DirectoryStructureIntent) {
   const { owner, items } = intent;
-  const bound = items.some((item) => item.nativeInheritance);
+  return directoryMoveDestinations(owner, items.some((item) => item.nativeInheritance));
+}
+
+export function directoryMoveDestinations(owner: RecordData, bound: boolean) {
   return directoryOptions(owner).filter(
     ([path]) => !bound || !path || !!inheritanceFolder(owner, path),
   );

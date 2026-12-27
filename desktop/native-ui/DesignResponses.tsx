@@ -1,3 +1,4 @@
+import { createResponseExampleTools } from "./ResponseExampleTools";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, computed, effect, keymap, signal, windowSize, type JSX, type ViewRef } from "nsh";
@@ -98,7 +99,7 @@ const bodyTabs = [
 const columns = { flex: 1, minWidth: 0 };
 const emptySchema = () => ({ type: "object", properties: {} });
 
-export function DesignResponses(p: { w: Workspace }) {
+export function DesignResponses(p: { w: Workspace; title?: string }) {
   const w = p.w;
   const r = () => w.current()!;
   const defaults = defaultResponseExpectations();
@@ -403,6 +404,16 @@ export function DesignResponses(p: { w: Workspace }) {
     );
   }
 
+  const exampleKey = () => [r().id, item().status, media(), example().key].join("/");
+  const exampleToolsActive = () =>
+    view().bodyView === "examples" && (!view().view || view().view === "body") &&
+    examplesAvailable() && !!example().key && exampleLanguage() === "json";
+  const exampleTools = createResponseExampleTools({
+    w, id: "design-example", active: exampleToolsActive, key: exampleKey,
+    read: exampleBody, write: editExampleBody, schema, hovered: bodyHovered,
+    openFind: () => exampleFindOpen.set(true),
+  });
+
   function openExpandedExample() {
     if (inline() && inline()?.kind !== "example") {
       run(guard);
@@ -426,7 +437,8 @@ export function DesignResponses(p: { w: Workspace }) {
   }
 
   effect(() => {
-    if (!exampleFindOpen() || dialog() || tool() || expandedExample()) return;
+    if (!exampleFindOpen() || dialog() || tool() || expandedExample() ||
+        exampleTools.menu() || exampleTools.descriptions()) return;
     cleanup(keymap.bind(
       { escape: closeExampleFind },
       { scope: "app", when: "always", overFocused: true },
@@ -485,7 +497,12 @@ export function DesignResponses(p: { w: Workspace }) {
           if (expanded) expandedEditor = v;
           else inlineExampleEditor = v;
         }}
-        owner={() => [r().id, item().status, media(), example().key].join("/")}
+        owner={exampleKey}
+        height={exampleToolsActive() ? Math.max(220, Math.min(364, windowSize().height - 484)) : undefined}
+        expand={expanded ? undefined : openExpandedExample}
+        bindExpand={(v) => (exampleExpandButton = v)}
+        bindSelection={expanded ? undefined : exampleTools.bind}
+        onSelection={expanded ? undefined : exampleTools.select}
         change={expanded ? expandedBody.set : editExampleBody}
       />
     );
@@ -819,19 +836,6 @@ export function DesignResponses(p: { w: Workspace }) {
                       />
                     )}
                   </If>
-                  <If when={!!example().key}>
-                    {() => (
-                      <Button
-                        id="design-example-expand"
-                        title="展开编辑器"
-                        icon="editor-expand"
-                        size={13}
-                        outline
-                        bind={(v) => (exampleExpandButton = v)}
-                        onPress={openExpandedExample}
-                      />
-                    )}
-                  </If>
                 </View>
               </View>
               <If
@@ -847,7 +851,7 @@ export function DesignResponses(p: { w: Workspace }) {
                     <If when={binary()}>
                       {() => binaryExampleDetails(exampleBody)}
                     </If>
-                    {exampleEditor()}
+                    {exampleTools.wrap(exampleEditor())}
                     {inlineActions(
                       "example",
                       example().example ? "应用示例正文" : "添加示例到草稿",
@@ -1016,10 +1020,10 @@ export function DesignResponses(p: { w: Workspace }) {
 
   return (
     <View style={{ gap: 10 }}>
-      <DesignHeading label="设计响应参数" icon="design-responses" />
+      <DesignHeading label={p.title || "设计响应参数"} icon="design-responses" />
       <View
         onKeyDown={(e) => {
-          if (e.key !== "Escape" || exampleFindOpen()) return;
+          if (e.key !== "Escape" || exampleFindOpen() || exampleTools.menu() || exampleTools.descriptions()) return;
           const active = inline();
           if (active && active.kind !== "schema-field") restoreInline();
         }}
@@ -1121,6 +1125,7 @@ export function DesignResponses(p: { w: Workspace }) {
                         onSelect={(key) => choose({ bodyView: key })}
                         label="响应体视图"
                         hovered={bodyHovered()}
+                        actions={<If when={exampleToolsActive()}>{exampleTools.actions}</If>}
                         extra={
                           pick().mediaTypes.length > 1 ? (
                             <Choice
@@ -1165,7 +1170,7 @@ export function DesignResponses(p: { w: Workspace }) {
                                     : undefined,
                                 onImport: () => openTool("import"),
                               }
-                            : examplesAvailable() && !!example().key
+                            : !exampleToolsActive() && examplesAvailable() && !!example().key
                               ? {
                                   idPrefix: "design-example",
                                   onFind: () => exampleFindOpen.set(true),

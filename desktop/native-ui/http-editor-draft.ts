@@ -4,6 +4,7 @@ import {
   usesDesignPathDraft,
 } from "../../src/shared/design-path-model.js";
 import { expireLiteralURLQueryRows } from "../../src/shared/debug-url-query-model.js";
+import { applyBodyEdit } from "../../src/shared/http-body-family.js";
 import type { RecordData, Workspace } from "./workspace";
 
 export function createHTTPEditorDraft(
@@ -27,7 +28,7 @@ export function createHTTPEditorDraft(
   function edit(patch: RecordData, scope?: RecordData) {
     const before = request();
     if (!options.available() || !before) return;
-    const next = { ...before, ...patch };
+    const next = applyBodyEdit(before, patch);
     if (scope) projectPatch.set({ ...projectPatch(), ...scope });
     if (options.replace) options.replace(next);
     else request.set(next);

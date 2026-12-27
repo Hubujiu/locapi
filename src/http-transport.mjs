@@ -55,7 +55,11 @@ import {
   readHttpFinalizationFailure,
 } from "./http-finalization.mjs";
 import { prepareConnection } from "./connection.mjs";
-import { digestAuthorization, digestChallengePolicy } from "./digest.mjs";
+import {
+  digestAuthorization,
+  digestChallengePolicy,
+  preemptiveDigestAuthorization,
+} from "./digest.mjs";
 import { responseContentDecoder } from "./http-response-content.mjs";
 import { performance } from "node:perf_hooks";
 
@@ -130,7 +134,15 @@ async function executeRequestWithinDeadline(
     applyNativeOAuth2(u, headers, r.auth);
   if (!tokenPolicy && (r.auth.type === "bearer" || r.auth.type === "oauth2")) {
     if (!r.auth.token) throw Error("请填写或获取 Bearer Token");
-    headers.authorization = "Bearer " + r.auth.token;
+    if (r.auth.type === "oauth2" && r.auth.addTokenTo === "queryParams") {
+      setURLQuery(u, "access_token", r.auth.token);
+    } else {
+      const prefix =
+        r.auth.type === "oauth2" && r.auth.headerPrefix !== undefined
+          ? String(r.auth.headerPrefix)
+          : "Bearer";
+      headers.authorization = (prefix ? prefix + " " : "") + r.auth.token;
+    }
   }
   if (r.auth.type === "basic")
     headers.authorization =
@@ -214,6 +226,15 @@ async function executeRequestWithinDeadline(
       for (const key of Object.keys(headers)) delete headers[key];
     Object.assign(headers, signed.headers);
   }
+  if (r.auth.type === "digest") {
+    const preemptive = preemptiveDigestAuthorization(
+      r.auth,
+      r.method,
+      u.pathname + u.search,
+      body || "",
+    );
+    if (preemptive) headers.authorization = preemptive;
+  }
   if (r.auth.type === "hawk")
     headers.authorization = hawkAuthorization(
       u.href,
@@ -257,26 +278,30 @@ async function executeRequestWithinDeadline(
   const connectionBudget = deadline - performance.now();
   if (connectionBudget <= 0) throw requestTimeout();
   networkBudget?.reserve();
+  const newTracker = () => createHttpTimingTracker({
+    url: u,
+    isHttps: u.protocol === "https:",
+    httpVersion: r.httpVersion || "1.1",
+    viaProxy: Boolean(r.proxy),
+    startAt: start,
+  });
+  const initialTracker = newTracker();
   const connection = await prepareConnection(
     u,
     { ...r, timeout: Math.min(r.timeout, connectionBudget) },
     headers,
     signal,
+    initialTracker,
   );
+  const httpVersion = connection.httpVersion || "1.1";
   let authSocket;
   const requestOnce = async (headers, expectedSocket) => {
     throwIfInactive(controls);
     const remainingTimeout = deadline - performance.now();
     if (remainingTimeout <= 0) throw requestTimeout();
     return await new Promise((resolve, reject) => {
-      const tracker = createHttpTimingTracker({
-        url: u,
-        isHttps: u.protocol === "https:",
-        httpVersion: r.httpVersion || "1.1",
-        viaProxy: Boolean(r.proxy),
-        startAt: start,
-      });
-      const systemConnection = systemConnectionHeader(r, headers);
+      const tracker = expectedSocket ? newTracker() : initialTracker;
+      const systemConnection = systemConnectionHeader(r, headers, httpVersion);
       if (systemConnection) headers.connection = systemConnection;
       const req = connection.client.request(
         connection.url,
@@ -285,7 +310,7 @@ async function executeRequestWithinDeadline(
           headers,
           signal,
           ...connection.options,
-          ...(r.httpVersion === "2" ? { timingTracker: tracker } : {}),
+          ...(httpVersion === "2" ? { timingTracker: tracker } : {}),
         },
         (res) => {
           tracker.markFirstByte();
@@ -381,7 +406,7 @@ async function executeRequestWithinDeadline(
       // Keep Node's existing default range visible to ordinary requests. Set the
       // public parser cap before socket/parser binding, never the smaller native
       // extraction cap. Saturated/oversized evidence is rejected independently.
-      if (r.httpVersion !== "2") req.maxHeadersCount = HTTP1_HEADER_PAIR_LIMIT;
+      if (httpVersion !== "2") req.maxHeadersCount = HTTP1_HEADER_PAIR_LIMIT;
       const totalTimer = setTimeout(
         () => req.destroy(requestTimeout()),
         remainingTimeout,
@@ -410,7 +435,12 @@ async function executeRequestWithinDeadline(
   };
   const response = await (async () => {
     const first = await requestOnce(headers);
-    if (r.auth.type !== "ntlm" || first.status !== 401) return first;
+    if (
+      r.auth.type !== "ntlm" ||
+      first.status !== 401 ||
+      r.auth.disableRetryRequest === true
+    )
+      return first;
     const challenge = parseNtlmChallenge(first.headers["www-authenticate"]);
     if (
       !authSocket ||

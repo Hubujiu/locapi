@@ -83,6 +83,7 @@ export function dictionaryEntry(
     format: form.format,
   };
   if (type === "string") hints.pattern = form.pattern;
+  if (type === "array" && form.uniqueItems) hints.uniqueItems = true;
   if (form.useConstant) {
     hints.constant = read("constant", "常量值", entry.hints?.constant);
     if (hints.constant === undefined) throw Error("请输入常量值");
@@ -98,6 +99,6 @@ export function numericRules(type: string): string[][] {
   if (type === "string" || type === "array") return dictionaryNumberRules[type];
   if (type === "integer") return dictionaryNumberRules.numeric;
   if (type === "number")
-    return [...dictionaryNumberRules.numeric, ["precision", "精度"]];
+    return [...dictionaryNumberRules.numeric, ["precision", "保留小数位数"]];
   return [];
 }

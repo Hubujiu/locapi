@@ -1,3 +1,5 @@
+import { validDateFormat } from "./date-formats.js";
+
 export const apipostHashStages = Object.freeze([
   "md5",
   "sha1",
@@ -143,17 +145,9 @@ export function parseApipostFunctionTemplate(value, allowField = true) {
             const parts = argument.split(","),
               pattern = parts[0] || "YYYY-MM-DD HH:mm:ss",
               offset = (parts[1] || "+00:00").trim() || "+00:00";
-            if (
-              parts.length > 2 ||
-              pattern.length > 256 ||
-              pattern.replace(
-                /\[[^\[\]]*\]|YYYY|YY|SSS|MM|DD|HH|mm|ss|ZZ|Z|M|D|H|m|s|[-/: .T]/g,
-                "",
-              ) ||
-              !/^[+-](?:0[0-9]|1[0-4]):00$/.test(offset)
-            )
+            if (parts.length > 2 || !validDateFormat(pattern, offset))
               throw Error(
-                "日期加工链仅支持数值日期格式及-14:00至+14:00整小时时区",
+                "日期加工链仅支持预设或数值日期格式及-14:00至+14:00整小时时区",
               );
           } else if (argument) throw Error("此原版加工链阶段暂不支持参数");
           return { name, argument };

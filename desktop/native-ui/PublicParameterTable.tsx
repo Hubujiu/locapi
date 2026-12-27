@@ -11,7 +11,7 @@ export function PublicParameterTable(p: {
   embedded?: boolean;
   system?: boolean;
 }) {
-  const visible = signal(!p.embedded);
+  const visible = signal(!p.embedded && !p.system);
   const hovered = signal(false);
   const settingsFocused = signal(false);
   const showSettings = () => hovered() || settingsFocused();

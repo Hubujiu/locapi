@@ -8,21 +8,8 @@ import { Button, Choice, Field, Label, Toggle, caption, colors, points, row } fr
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";
 
-export const scopes = [
-  ["runtime", "运行时"],
-  ["local", "本请求"],
-  ["environment", "环境（保存）"],
-  ["global", "全局（保存）"],
-].map(([value, label]) => ({ value, label }));
-export const sources = [
-  ["json", "Response JSON"],
-  ["header", "Response Header"],
-  ["cookie", "Response Cookie"],
-  ["duration", "响应时间 (ms)"],
-  ["text", "完整响应文本"],
-  ["regex", "文本正则"],
-  ["xml", "XML / XPath"],
-].map(([value, label]) => ({ value, label }));
+import { scopes, sources, noExtractionPath, extractionPathLabel } from "../../src/shared/request-extraction-model.js";
+export { scopes, sources, noExtractionPath, extractionPathLabel };
 const examples = {
   assertions: [{ target: "status", op: "eq", value: 200 }],
   extract: [
@@ -291,6 +278,7 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup; draft?: Chec
                         {cell(
                           labels[1],
                           <Choice
+                            id={(p.draft ? "global-" : "") + "extract-scope-" + index()}
                             label="变量保存至"
                             value={item().scope || "runtime"}
                             options={withOriginal(
@@ -304,6 +292,7 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup; draft?: Chec
                         {cell(
                           labels[2],
                           <Choice
+                            id={(p.draft ? "global-" : "") + "extract-source-" + index()}
                             label="提取来源"
                             value={item().source || "json"}
                             options={withOriginal(
@@ -319,8 +308,9 @@ export function RequestChecks(p: { w: Workspace; group: CheckGroup; draft?: Chec
                           <Field
                             id={"extract-path-" + index()}
                             label="提取路径"
-                            placeholder="$.data.token 或 /token=(.+)/"
-                            value={item().path ?? ""}
+                            placeholder={caption(extractionPathLabel(item().source))}
+                            disabled={noExtractionPath(item().source)}
+                            value={noExtractionPath(item().source) ? "" : item().path ?? ""}
                             change={(path) => update({ path })}
                           />,
                         )}

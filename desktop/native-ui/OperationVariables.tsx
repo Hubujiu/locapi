@@ -9,6 +9,7 @@ import {
   row,
 } from "./controls";
 import { createRowDragMotion, rowPanActivation } from "./row-drag";
+import { scopes } from "./RequestChecks";
 import type { RecordData } from "./workspace";
 
 const types = [
@@ -20,6 +21,7 @@ export function OperationVariables(p: {
   index: number;
   database?: boolean;
   pathLabel: string;
+  noPath?: boolean;
   values: RecordData[];
   change: (v: RecordData[]) => void;
   tools?: () => void;
@@ -75,12 +77,17 @@ export function OperationVariables(p: {
         </Label>
         <View style={{ ...row, paddingLeft: 10 }}>
           <Label color={colors().muted}>{p.pathLabel}</Label>
-          <Button
-            icon="info"
-            title="路径说明"
-            tooltip="使用 JSONPath 选择值，例如 $.rows[0].value"
-            style={tool}
-          />
+          <If when={!p.noPath}>
+            {() => (
+              <Button
+                icon="info"
+                title="路径说明"
+                tooltip={p.database || p.pathLabel === "JSONPath表达式"
+                  ? "使用 JSONPath 选择值，例如 $.rows[0].value" : p.pathLabel}
+                style={tool}
+              />
+            )}
+          </If>
         </View>
         <If when={!!p.tools}>
           {() => (
@@ -173,7 +180,7 @@ export function OperationVariables(p: {
                 id={prefix() + "scope-" + suffix(i())}
                 label="变量类型"
                 options={
-                  v().scope === "local"
+                  !p.database ? scopes : v().scope === "local"
                     ? [...types, { value: "local", label: "本请求" }]
                     : types
                 }
@@ -186,7 +193,8 @@ export function OperationVariables(p: {
                 cell
                 id={prefix() + "path-" + suffix(i())}
                 label="提取路径"
-                value={v().path || ""}
+                disabled={p.noPath}
+                value={p.noPath ? "" : v().path || ""}
                 focus={() => focus.set("path")}
                 blur={() => focus.set("")}
                 change={(path) => edit(i(), { path })}

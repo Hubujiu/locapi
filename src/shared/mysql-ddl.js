@@ -151,6 +151,28 @@ const attributes = new Set([
   "INVISIBLE",
   "VISIBLE",
 ]);
+// Reuse the parser's token offsets so quoted commas, comments and nested
+// parameters survive the import editor's formatting action verbatim.
+export function formatMySQLTable(source) {
+  parseMySQLColumns(source);
+  const tokens = tokenize(source);
+  const open = tokens.findIndex((t) => t.kind === "symbol" && t.value === "(");
+  const close = groupEnd(tokens, open);
+  let start = tokens[open].end;
+  const lines = [source.slice(0, start).trimStart()];
+  for (let i = open + 1; i < close; i++) {
+    const token = tokens[i];
+    if (token.kind !== "symbol") continue;
+    if (token.value === "(") i = groupEnd(tokens, i);
+    if (token.value !== ",") continue;
+    lines.push("  " + source.slice(start, token.end).trim());
+    start = token.end;
+  }
+  lines.push("  " + source.slice(start, tokens[close].start).trim());
+  lines.push(source.slice(tokens[close].start).trimEnd());
+  return lines.join("\n");
+}
+
 export function parseMySQLColumns(source) {
   if (
     typeof source !== "string" ||

@@ -21,7 +21,7 @@ const monthNames = new Intl.DateTimeFormat("en", { month: "short" });
 const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
 const englishWeekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-function calendarItem(item: CalendarEntry, day: () => string | null) {
+export function calendarItem(item: CalendarEntry, day: () => string | null) {
   if (item.kind === "previous" || item.kind === "next")
     return (
       <Glyph

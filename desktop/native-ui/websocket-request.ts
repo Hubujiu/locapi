@@ -3,15 +3,59 @@ import { wireMessage } from "../../src/shared/protocol-tab-model.js";
 import { wireHTTPHeaders, wireHTTPURL } from "../../src/shared/wire-http-model.js";
 import type { RecordData } from "./workspace";
 
-export const websocketFormats = ["Text", "JSON", "Hex", "Base64"] as const;
-export type WebSocketMessage = { name: string; format: string; body: string };
+export const websocketFormats = ["Text", "JSON", "XML", "HTML", "Binary"] as const;
+export const websocketEncodings = [
+  { value: "Base64", label: "Base64" },
+  { value: "Hex", label: "Hexadecimal" },
+];
+export function websocketLanguage(format: string) {
+  switch (format) {
+    case "JSON": return "json";
+    case "XML": return "xml";
+    case "HTML": return "html";
+    default: return "text";
+  }
+}
+export type WebSocketMessage = {
+  name: string;
+  format: string;
+  body: string;
+  requestSchema?: RecordData;
+  response?: { body: string; format: string; schema?: RecordData };
+};
 
 export type WebSocketFields = {
   headers: string;
   query: string;
   cookies: string;
   subprotocols: string;
+  timeout: string;
+  retries: string;
+  interval: string;
+  size: string;
 };
+
+export const websocketDefaults = {
+  timeout: "3000", retries: "0", interval: "1000", size: "1",
+};
+
+export function websocketLimits(fields: WebSocketFields) {
+  function integer(value: string, min: number, max: number, label: string) {
+    const n = Number(value);
+    if (!/^\d+$/.test(value) || !Number.isInteger(n) || n < min || n > max)
+      throw Error(label + "须为 " + min + " 至 " + max);
+    return n;
+  }
+  const size = Number(fields.size);
+  if (!Number.isFinite(size) || size < 0.001 || size > 1)
+    throw Error("最大内容大小须为 0.001 至 1 MiB");
+  return {
+    handshakeTimeout: integer(fields.timeout, 100, 30000, "连接超时（毫秒）"),
+    attempts: integer(fields.retries, 0, 10, "重连尝试次数"),
+    interval: integer(fields.interval, 500, 60000, "重新连接间隔（毫秒）"),
+    maxPayload: Math.floor(size * 1048576),
+  };
+}
 
 function initialMessage(source: unknown): WebSocketMessage {
   if (source && typeof source === "object") {
@@ -49,6 +93,7 @@ export function createWebSocketRequest(
     : [];
   return {
     panel: signal("message"),
+    retrying: signal(false),
     response: signal("result"),
     actual: signal<RecordData | null>(null),
     operation: signal<"start" | "stop" | "">(""),
@@ -58,6 +103,12 @@ export function createWebSocketRequest(
       messages.length ? messages : [initialMessage(definition.message)],
     ),
     fields: signal<WebSocketFields>({
+      ...websocketDefaults,
+      ...Object.fromEntries(
+        Object.keys(websocketDefaults)
+          .filter((key) => typeof editor?.connection?.[key] === "string")
+          .map((key) => [key, editor!.connection[key]]),
+      ),
       headers: "",
       query: "",
       cookies: "",
@@ -100,6 +151,7 @@ export function websocketSessionInput(
   environmentId: string,
 ) {
   const headers = wireHTTPHeaders(fields, definition.handshake);
+  const { handshakeTimeout, maxPayload } = websocketLimits(fields);
   const target: RecordData = persisted
     ? { definitionId: definition.id }
     : {
@@ -111,6 +163,8 @@ export function websocketSessionInput(
         templateMode: definition.templateMode,
       };
   if (Object.keys(headers).length) target.headers = headers;
+  if (handshakeTimeout !== 3000) target.handshakeTimeout = handshakeTimeout;
+  if (maxPayload !== 1048576) target.maxPayload = maxPayload;
   if (fields.subprotocols.trim())
     target.protocols = fields.subprotocols
       .split(",")

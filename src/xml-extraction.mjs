@@ -1,5 +1,13 @@
 import { Worker } from "node:worker_threads";
 export function extractXML(body, expression, namespaces = {}) {
+  return readXML(body, expression, namespaces, false);
+}
+
+export function xmlJSONPreview(body) {
+  return readXML(body, "/", {}, true);
+}
+
+function readXML(body, expression, namespaces, jsonPreview) {
   if (typeof body !== "string" || Buffer.byteLength(body) > 1024 * 1024)
     throw Error("XML 提取响应最多 1 MiB");
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(body))
@@ -29,7 +37,7 @@ export function extractXML(body, expression, namespaces = {}) {
     const worker = new Worker(
       new URL("./xml-extraction-worker.mjs", import.meta.url),
       {
-        workerData: { body, expression, namespaces },
+        workerData: { body, expression, namespaces, jsonPreview },
         resourceLimits: { maxOldGenerationSizeMb: 64, stackSizeMb: 2 },
       },
     );

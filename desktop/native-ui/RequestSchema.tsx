@@ -26,6 +26,7 @@ const pendingMessage = "请先确认或取消正在添加的请求字段";
 
 export function RequestSchema(p: {
   w: Workspace;
+  response?: boolean;
   tabs?: readonly { key: string; label: string; id?: string }[];
   view?: string;
   onSelect?: (key: string) => void;
@@ -92,6 +93,7 @@ export function RequestSchema(p: {
     try {
       next = JSON.parse(text);
       assertModelSchema(next);
+      w.edit({ schema: next });
     } catch (failure) {
       w.pendingSchema(request().id, {
         text,
@@ -102,7 +104,6 @@ export function RequestSchema(p: {
     lastId = request().id;
     lastValue = next;
     w.pendingSchema(request().id);
-    w.edit({ schema: next });
   }
   function apply(next: any) {
     if (invalid()) throw Error("请先修正或撤回请求 JSON Schema");
@@ -195,19 +196,33 @@ export function RequestSchema(p: {
       <ResponseBodyHeader
         tabs={p.tabs || schemaTab}
         selected={view()}
-        label="请求正文视图"
+        label={p.response ? "响应正文视图" : "请求正文视图"}
         onSelect={(key) => {
           if (field()) return error.set(pendingMessage);
           error.set("");
           p.onSelect?.(key);
         }}
         hovered={hovered()}
-        actions={actions}
+        actions={view() !== "schema" ? actions : p.response ? (
+          <Button
+            id="visual-schema"
+            label={caption("可视化编辑结构")}
+            bind={(ref) => (visualTrigger = ref)}
+            onPress={openVisual}
+          />
+        ) : (
+          <Button
+            id="design-request-schema-inline"
+            label={caption(editingRaw() || invalid() ? "返回结构" : "行内编辑")}
+            disabled={!!invalid()}
+            onPress={toggleSource}
+          />
+        )}
         tools={
           view() === "schema"
             ? {
                 idPrefix: "design-request-schema",
-                onRaw: toggleSource,
+                onRaw: () => openTool("raw"),
                 onPreview: () => openTool("preview"),
                 onCode: () => openTool("code"),
                 onImport: () => openTool("import"),
@@ -280,7 +295,7 @@ export function RequestSchema(p: {
               {() => (
                 <View style={{ gap: 8, padding: 10 }}>
                   <CodeField
-                    label="请求 JSON Schema"
+                    label={p.response ? "响应 JSON Schema" : "请求 JSON Schema"}
                     id="request-schema-json"
                     value={raw()}
                     change={changeRaw}
@@ -350,17 +365,19 @@ export function RequestSchema(p: {
               tool={opened.kind}
               idPrefix="design-request-schema"
               schema={opened.schema}
-              defaultModelName="RequestBody"
-              previewHeading="请求示例预览"
+              schemaLabel={p.response ? "响应 JSON Schema" : "请求 JSON Schema"}
+              defaultModelName={p.response ? "ResponseModel" : "RequestBody"}
+              previewHeading={p.response ? "响应示例预览" : "请求示例预览"}
               previewText={preview().text}
               previewMeta={preview().error || undefined}
               previewBusy={preview().busy}
               onRefreshPreview={loadPreview}
-              modelCodePreferences={codePreferences()}
+              modelCodePreferences={codePreferences() ?? (p.response
+                ? { language: "cjson", optionsByLanguage: {} } : undefined)}
               onCodePreferences={codePreferences.set}
               onApplySchema={(next) => {
                 if (!owns(opened) || field())
-                  throw Error("请求结构已经变化，请重新打开");
+                  throw Error(p.response ? "响应结构已经变化，请重新打开" : "请求结构已经变化，请重新打开");
                 apply(next);
                 editingRaw.set(false);
               }}
@@ -372,7 +389,7 @@ export function RequestSchema(p: {
       <If when={editor()}>
         {() => (
           <VisualSchema
-            title="编辑请求结构"
+            title={p.response ? "编辑响应结构" : "编辑请求结构"}
             initial={
               emptySchema(editor()!.original) ? defaultRoot : editor()!.original
             }
@@ -386,7 +403,7 @@ export function RequestSchema(p: {
                 opening.id !== request()?.id ||
                 !sameProjectData(schema(), opening.original)
               )
-                throw Error("请求结构已经变化，请重新打开");
+                throw Error(p.response ? "响应结构已经变化，请重新打开" : "请求结构已经变化，请重新打开");
               apply(next);
             }}
           />

@@ -90,6 +90,18 @@ const header = () => ({
   flexWrap: "wrap" as const,
 });
 
+export async function pickSSHKey(active: () => boolean) {
+    const [entry] = await Picker.pickFiles({ multiple: false, maxSize: 65536 });
+    if (!entry || !active()) return;
+    if (!entry.file || !entry.size || entry.status === "tooLarge")
+      throw Error("请选择不超过 64 KiB 的 SSH 私钥文件");
+    const value = new TextDecoder("utf-8", { fatal: true }).decode(
+      new Uint8Array(await entry.file.arrayBuffer()),
+    );
+    if (!value.trim()) throw Error("SSH 私钥为空");
+  return value;
+}
+
 export function DatabaseConnectionFields(p: {
   connection: () => Connection;
   change: (value: Partial<Connection>) => void;
@@ -116,6 +128,7 @@ export function DatabaseConnectionFields(p: {
           placeholder={placeholder}
           multiline={multiline}
           secret={secret}
+          disabled={p.locked || (p.tab === "ssh" && !d().tunnel)}
           value={d()[key]}
           change={(value) => change({ [key]: value })}
           style={{
@@ -158,13 +171,13 @@ export function DatabaseConnectionFields(p: {
                   {() =>
                     input(
                       "database",
-                      d().type === "redis" ? "Redis 数据库索引" : "数据库名",
-                      p.tab && d().type !== "redis" ? "请输入数据库名称" : "",
+                      d().type === "redis" ? "Redis 数据库索引" : d().type === "oracle" ? "服务名" : "数据库名",
+                      p.tab && d().type !== "redis" ? d().type === "oracle" ? "请输入服务名" : "请输入数据库名称" : "",
                     )
                   }
                 </If>
                 <If when={d().type === "mongodb"}>
-                  {() => input("authSource", "MongoDB 认证库")}
+                  {() => input("authSource", p.tab ? "验证数据库" : "MongoDB 认证库")}
                 </If>
                 <Tick
                   label="验证 TLS"
@@ -213,6 +226,7 @@ export function DatabaseConnectionFields(p: {
             <Tick
               label="通过 SSH 连接"
               checked={d().tunnel}
+              disabled={p.locked}
               change={(tunnel) =>
                 change({
                   tunnel,
@@ -222,22 +236,23 @@ export function DatabaseConnectionFields(p: {
                 })
               }
             />
-            <If when={d().tunnel}>
+            <If when={p.tab === "ssh" || d().tunnel}>
               {() => (
                 <View style={{ gap: 8 }}>
-                  {input("sshHost", "SSH 主机")}
+                  {input("sshHost", "SSH 主机", "请输入 SSH 地址")}
                   {input("sshPort", "SSH 端口")}
-                  {input("sshUser", "SSH 用户名")}
-                  {input("fingerprint", "SSH 主机指纹", "SHA256:…")}
-                  <Pair label="SSH 认证方式">
+                  {input("sshUser", "SSH 用户名", "请输入 SSH 用户名")}
+                  <Pair label="SSH 认证方式" narrowLabel={!!p.tab}>
                     <Choice
+                      id={p.idPrefix + "-ssh-auth"}
                       label="SSH 认证方式"
-                      value={d().sshAuth}
-                      options={[
+                      disabled={p.locked || !d().tunnel}
+                      value={d().tunnel ? d().sshAuth : ""}
+                      options={d().tunnel ? [
                         { value: "password", label: "密码" },
-                        { value: "privateKey", label: "私钥" },
-                        { value: "both", label: "密码 + 私钥" },
-                      ]}
+                        { value: "privateKey", label: p.tab ? "公钥" : "私钥" },
+                        { value: "both", label: p.tab ? "密码与公钥" : "密码 + 私钥" },
+                      ] : [{ value: "", label: "未启用 SSH" }]}
                       change={(sshAuth) =>
                         change({
                           sshAuth,
@@ -249,13 +264,13 @@ export function DatabaseConnectionFields(p: {
                     />
                   </Pair>
                   <If
-                    when={d().sshAuth === "password" || d().sshAuth === "both"}
+                    when={d().tunnel && (d().sshAuth === "password" || d().sshAuth === "both")}
                   >
                     {() => input("sshPassword", "SSH 密码", "", false, true)}
                   </If>
                   <If
                     when={
-                      d().sshAuth === "privateKey" || d().sshAuth === "both"
+                      d().tunnel && (d().sshAuth === "privateKey" || d().sshAuth === "both")
                     }
                   >
                     {() => (
@@ -264,6 +279,7 @@ export function DatabaseConnectionFields(p: {
                           {() => (
                             <Button
                               outline
+                              disabled={p.locked}
                               label="选择私钥文件"
                               style={{ alignSelf: "flex-start" }}
                               onPress={() => p.pickKey?.()}
@@ -274,6 +290,9 @@ export function DatabaseConnectionFields(p: {
                         {input("passphrase", "SSH 私钥口令", "", false, true)}
                       </View>
                     )}
+                  </If>
+                  <If when={d().tunnel}>
+                    {() => input("fingerprint", "SSH 主机指纹", "SHA256:…")}
                   </If>
                 </View>
               )}
@@ -487,15 +506,8 @@ export function DatabaseConnection(p: { w: Workspace; manage: () => void }) {
   }
   async function pickKey() {
     const before = revision;
-    const [entry] = await Picker.pickFiles({ multiple: false, maxSize: 65536 });
-    if (!entry || !current() || before !== revision) return;
-    if (!entry.file || !entry.size || entry.status === "tooLarge")
-      throw Error("请选择不超过 64 KiB 的 SSH 私钥文件");
-    const value = new TextDecoder("utf-8", { fatal: true }).decode(
-      new Uint8Array(await entry.file.arrayBuffer()),
-    );
-    if (!value.trim()) throw Error("SSH 私钥为空");
-    if (current() && before === revision) change({ privateKey: value });
+    const value = await pickSSHKey(() => current() && before === revision);
+    if (value && current() && before === revision) change({ privateKey: value });
   }
   const nonSql = () => ["redis", "mongodb"].includes(d().type);
   const canWrite = () => supportsWrite(d().type);

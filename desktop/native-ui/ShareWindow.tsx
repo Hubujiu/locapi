@@ -22,11 +22,13 @@ import {
 } from "./controls";
 
 export function ShareWindow(p: {
+  id?: string;
   title: string;
   titleInContent?: boolean;
   closeOnly?: boolean;
   height: number;
   width?: number;
+  topInset?: number;
   splitEditor?: boolean;
   splitStyle?: ViewStyle;
   sidebar?: JSX.Element;
@@ -56,7 +58,7 @@ export function ShareWindow(p: {
     Math.min(p.width ?? (p.form ? 600 : 768), windowSize().width - 24);
   const height = () => Math.min(p.height, windowSize().height - 24);
   const left = () => (windowSize().width - width()) / 2;
-  const top = () => (windowSize().height - height()) / 2;
+  const top = () => Math.min(p.topInset ?? Infinity, (windowSize().height - height()) / 2);
   let live = true;
   cleanup(() => { live = false; });
   const dismiss = () => {
@@ -90,7 +92,7 @@ export function ShareWindow(p: {
   });
   return (
     <Dialog
-      testID="share-window"
+      testID={p.id || "share-window"}
       accessibilityLabel={p.title}
       animation={reduceAppMotion() ? "none" : "fade"}
       onOpen={() => {
@@ -211,7 +213,7 @@ export function ShareWindow(p: {
                     borderColor: colors().line,
                     paddingHorizontal: p.framed ? 20 : p.form ? 24 : 20,
                     paddingTop: p.framed ? 14 : p.form ? 12 : 14,
-                    paddingBottom: p.framed ? 14 : p.form ? 18 : 14,
+                    paddingBottom: p.closeOnly && p.titleInContent ? 12 : p.framed ? 14 : p.form ? 18 : 14,
                     gap: 8,
                   }}
                 >
@@ -240,6 +242,7 @@ export function ShareWindow(p: {
                   <If when={!!p.secondaryAction}>{() => p.secondaryAction}</If>
                   <Button
                     id="share-confirm"
+                    bind={p.titleInContent && p.closeOnly ? (v) => (closeButton = v) : undefined}
                     outline={p.closeOnly}
                     primary={!p.danger&&!p.closeOnly}
                     danger={p.danger}

@@ -164,7 +164,7 @@ export function prepareModernSamples(
       throw Error("Apipost样例说明须为文本");
     if (
       sample.protocol !== undefined &&
-      !["http/1.1", "http/2"].includes(sample.protocol)
+      !["auto", "http/1.1", "http/2"].includes(sample.protocol)
     )
       throw Error("Apipost样例协议暂不支持");
     const sort = sample.sort === undefined ? index : sample.sort;

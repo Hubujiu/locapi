@@ -157,7 +157,7 @@ export function MethodBadge(p: {
         ...p.style,
       }}
     >
-      <Label size={14} tabular color={protocolBadgeColor(p.method)} style={{ fontWeight: "500" }}>
+      <Label size={p.size === "sm" && text().length > 4 ? 12 : 14} tabular color={protocolBadgeColor(p.method)} style={{ fontWeight: "500" }}>
         {text()}
       </Label>
     </View>

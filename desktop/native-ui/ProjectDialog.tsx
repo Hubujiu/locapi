@@ -43,6 +43,7 @@ export function ProjectDialog(p: {
   titleSize?: number;
   settingsForm?: boolean;
   fileReview?: boolean;
+  footerNote?: string;
   blurBackdrop?: boolean;
   bindDismiss?: (dismiss: () => void) => void;
   bindSubmit?: (fn: () => void) => void;
@@ -191,6 +192,13 @@ export function ProjectDialog(p: {
             borderColor: colors().line,
           }}
         >
+          <If when={p.footerNote && !error()}>
+            {() => (
+              <Scroll style={{ flex: 1, minWidth: 0, maxHeight: 52 }}>
+                <Label wrap size={12} color={colors().secondary}>{p.footerNote}</Label>
+              </Scroll>
+            )}
+          </If>
           <If when={error() && p.footerError}>
             {() => (
               <Scroll style={{ flex: 1, minWidth: 0, maxHeight: 42 }}>

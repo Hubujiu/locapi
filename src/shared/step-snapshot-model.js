@@ -1,4 +1,7 @@
+import { sources, scopes } from "./request-extraction-model.js";
+import { applyBodyEdit, rawFormatPatch } from "./http-body-family.js";
 import { assertionOperatorLabels } from "./assertion-state.js";
+import { isHTTPVersion } from "./http-methods.js";
 import { normalizeScriptDialect } from "./script-dialect-model.js";
 import { validateAuth } from "./auth-model.js";
 import { copyProjectData } from "./project-data-copy.js";
@@ -10,7 +13,6 @@ export function applyStepEdits(step, fields, pairGroups, rules = {}) {
   for (const key of [
     "method",
     "url",
-    "bodyType",
     "body",
     "beforeScript",
     "afterScript",
@@ -26,7 +28,7 @@ export function applyStepEdits(step, fields, pairGroups, rules = {}) {
     next.request.timeout = timeout;
   }
   if (Object.hasOwn(fields, "httpVersion")) {
-    if (!["1.1", "2"].includes(fields.httpVersion)) throw Error("协议版本无效");
+    if (!isHTTPVersion(fields.httpVersion)) throw Error("协议版本无效");
     next.request.httpVersion = fields.httpVersion;
   }
   if (fields.tls) {
@@ -80,6 +82,18 @@ export function applyStepEdits(step, fields, pairGroups, rules = {}) {
       }
       return result;
     });
+  }
+  if (Object.hasOwn(fields, "bodyType"))
+    next.request = applyBodyEdit(next.request, { bodyType: fields.bodyType });
+  if (
+    Object.hasOwn(fields, "rawFormat") &&
+    ["raw", "json"].includes(next.request.bodyType)
+  ) {
+    next.request = applyBodyEdit(
+      next.request,
+      rawFormatPatch(next.request, fields.rawFormat),
+    );
+    if (next.request.rawFormat === undefined) delete next.request.rawFormat;
   }
   if (Object.hasOwn(fields, "bodyDynamic")) {
     const definitions = fields.bodyDynamic;
@@ -136,18 +150,8 @@ export function applyStepEdits(step, fields, pairGroups, rules = {}) {
         )
           throw Error("提取变量名称无效");
         if (
-          ![
-            "json",
-            "header",
-            "cookie",
-            "duration",
-            "text",
-            "regex",
-            "xml",
-            "requestHeader",
-            "requestBody",
-          ].includes(row.source) ||
-          !["runtime", "local", "environment", "global"].includes(row.scope)
+          !sources.some(({ value }) => value === row.source) ||
+          !scopes.some(({ value }) => value === row.scope)
         )
           throw Error("提取来源或作用域无效");
         const group = Number(row.group || 0);

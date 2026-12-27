@@ -6,7 +6,6 @@ import { MarkdownSplitEditor, createMarkdownSync } from "./MarkdownEditor";
 import { directoryDetails, editDirectoryDetails } from "./directory-scopes";
 import type { DirectoryListState } from "./directory-list-state";
 import {
-  Button,
   Label,
   MenuChoice,
   caption,
@@ -15,12 +14,6 @@ import {
   row,
 } from "./controls";
 import type { RecordData, Workspace } from "./workspace";
-
-const layouts = [
-  { value: "source", label: "仅编辑", icon: "doc-edit-only" },
-  { value: "both", label: "双栏", icon: "doc-split" },
-  { value: "preview", label: "仅预览", icon: "preview" },
-] as const;
 
 export function DirectorySettings(p: {
   w: Workspace;
@@ -204,6 +197,13 @@ export function DirectorySettings(p: {
         </View>
       </View>
       <MarkdownSplitEditor
+        w={w}
+        scrollableToolbar
+        viewPrefix="directory-description-"
+        setMode={mode.set}
+        zoomed={expanded()}
+        zoom={() => expanded.set(!expanded())}
+        bindZoom={(v) => (zoom = v)}
         testID="directory-description"
         accessibilityLabel={caption("目录说明")}
         sync={sync}
@@ -236,37 +236,6 @@ export function DirectorySettings(p: {
           image = v;
         }}
         onAction={format}
-        toolbarRight={
-          <View style={{ ...row, flexGrow: 1, justifyContent: "flex-end" }}>
-            <Each of={layouts} key={(layout) => layout.value}>
-              {(layout) => (
-                <Button
-                  id={"directory-description-" + layout().value}
-                  title={caption(layout().label)}
-                  icon={layout().icon}
-                  iconVariant="outline"
-                  size={iconSize}
-                  selected={mode() === layout().value}
-                  pressed={mode() === layout().value}
-                  style={iconStyle}
-                  onPress={() => mode.set(layout().value)}
-                />
-              )}
-            </Each>
-            <Button
-              id="directory-description-zoom"
-              title={caption(expanded() ? "退出全屏" : "全屏编辑")}
-              icon="editor-expand"
-              iconVariant="outline"
-              size={iconSize}
-              selected={expanded()}
-              pressed={expanded()}
-              bind={(v) => (zoom = v)}
-              style={iconStyle}
-              onPress={() => expanded.set(!expanded())}
-            />
-          </View>
-        }
         sourcePaneTestID="directory-description-source-pane"
         inputTestID="directory-description-text"
         inputLabel={caption("目录 Markdown 正文")}

@@ -449,6 +449,7 @@ const pool = [
   '<path d="M4 14.25V17.25A2.75 2.75 0 0 0 6.75 20H17.25A2.75 2.75 0 0 0 20 17.25V14.25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 15.6L12 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 9L12 4L17 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   '<path d="M4 14.25L20 14.25L20 15.05C20 17.093 20 18.389 19.195 19.195C18.389 20 17.093 20 15.05 20L8.95 20C6.907 20 5.611 20 4.805 19.195C4 18.389 4 17.093 4 15.05Z" fill="__KUBAI_FILL__"/><path d="M4 14.25V17.25A2.75 2.75 0 0 0 6.75 20H17.25A2.75 2.75 0 0 0 20 17.25V14.25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 15.6L12 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 9L12 4L17 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   '<path d="M12 15.6L12 4" fill="none" stroke="__KUBAI_LIGHT__" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 9L12 4L17 9" fill="none" stroke="__KUBAI_LIGHT__" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 14.25V17.25A2.75 2.75 0 0 0 6.75 20H17.25A2.75 2.75 0 0 0 20 17.25V14.25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  '<path d="M7.16 6A1.84 1.84 0 1 1 10.84 6A1.84 1.84 0 1 1 7.16 6Z" fill="currentColor"/><path d="M7.16 12A1.84 1.84 0 1 1 10.84 12A1.84 1.84 0 1 1 7.16 12Z" fill="currentColor"/><path d="M7.16 18A1.84 1.84 0 1 1 10.84 18A1.84 1.84 0 1 1 7.16 18Z" fill="currentColor"/><path d="M13.16 6A1.84 1.84 0 1 1 16.84 6A1.84 1.84 0 1 1 13.16 6Z" fill="currentColor"/><path d="M13.16 12A1.84 1.84 0 1 1 16.84 12A1.84 1.84 0 1 1 13.16 12Z" fill="currentColor"/><path d="M13.16 18A1.84 1.84 0 1 1 16.84 18A1.84 1.84 0 1 1 13.16 18Z" fill="currentColor"/>',
 ];
 // Each entry is [outlineIdx, fillIdx, solidTintIdx, lineDuoIdx].
 const icons = {
@@ -586,6 +587,7 @@ const icons = {
   "settings-license": [439, 440, 441, 442],
   "settings-back": [443, 443, 443, 443],
   "settings-upload": [444, 444, 445, 446],
+  "drag-handle": [447, 447, 447, 447],
 };
 
 let maskCounter = 0;

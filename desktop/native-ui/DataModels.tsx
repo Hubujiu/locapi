@@ -4,6 +4,7 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { formatFieldName } from "../../src/shared/field-naming.js";
 import {
   Clipboard,
+  Scroll,
   View,
   signal,
   windowSize,
@@ -32,16 +33,10 @@ import {
 } from "../../src/shared/model-workspace-required.js";
 import { modelFolderPath } from "../../src/shared/model-folders.js";
 import { saveModelFolder } from "../../src/shared/model-folder-actions.js";
-import {
-  inferSchemaFromJSON,
-  inferSchemaFromMySQL,
-  appendInferredFields,
-  nameInferredFields,
-  schemaFromMySQLMetadata,
-} from "../../src/shared/schema-inference.js";
+import { inferResponseSchema } from "./mock-response-tools";
+import { SchemaImportDialog } from "./SchemaImportDialog";
 import { copyProjectData } from "../../src/shared/project-data-copy.js";
 import {
-  Check,
   Button,
   Choice,
   DropdownItem,
@@ -89,15 +84,7 @@ export function DataModels(p: {
     busy = signal(false);
   const previewText = signal("");
   const codePreferences = signal<ModelCodePreferences>();
-  const importMode = signal("replace");
-  const importNaming = signal("original");
-  const importConnections = signal<RecordData[]>([]);
-  const importTables = signal<string[]>([]);
-  const importConnection = signal("");
-  const importTable = signal("");
-  const includeComments = signal(true);
-  const metadataLoading = signal(false);
-  let metadataRevision = 0;
+  const sourceText = new Map<string, string>();
   const folder = signal<RecordData>({}),
     oldFolder = signal<RecordData | null>(null),
     expanded = signal(true);
@@ -105,9 +92,9 @@ export function DataModels(p: {
     models = (): RecordData[] => w.project()?.dictionary || [];
   const query = () => p.query.trim().toLocaleLowerCase();
   const fields = new Map([
-    ["folderId", "模型目录"],
     ["createdBy", "创建人"],
     ["updatedBy", "最后修改人"],
+    ["folderId", "目录"],
     ["name", "名称"],
     ["alias", "别名"],
   ]);
@@ -145,7 +132,6 @@ export function DataModels(p: {
     previewTrigger: any,
     importTrigger: any,
     codeTrigger: any,
-    sampleInput: any,
     nameControl: any,
     folderName: any;
   let focusTimer: ReturnType<typeof setTimeout> | undefined;
@@ -235,7 +221,6 @@ export function DataModels(p: {
   }
   function close() {
     ++ticket;
-    ++metadataRevision;
     if (open() === "raw") focusControl(() => rawTrigger);
     if (open() === "preview") focusControl(() => previewTrigger);
     if (open() === "import") focusControl(() => importTrigger);
@@ -271,14 +256,7 @@ export function DataModels(p: {
     more.set(false);
     raw.set(JSON.stringify(draft()!.schema, null, 2));
     format.set("json");
-    importMode.set("replace");
-    importNaming.set("original");
-    importConnections.set([]);
-    importTables.set([]);
-    importConnection.set("");
-    importTable.set("");
-    includeComments.set(true);
-    metadataLoading.set(false);
+    sourceText.clear();
     sample.set("");
     generated.set(undefined);
     open.set(mode);
@@ -307,7 +285,7 @@ export function DataModels(p: {
       w.updateProject({ modelFolders: next.modelFolders });
     } else {
       ownsDraft();
-      const schema = open() === "import" ? generated() : JSON.parse(raw());
+      const schema = JSON.parse(raw());
       assertModelSchema(schema);
       state.change({ schema });
     }
@@ -336,43 +314,20 @@ export function DataModels(p: {
     const formatted = formatFieldName(draft()?.name || "", "pascal");
     return /^[$A-Z_a-z][$\w]{0,99}$/.test(formatted) ? formatted : "DataModel";
   }
+
   async function infer() {
     ownsDraft();
     if (busy()) return;
-    const id = ++ticket,
-      source = sample(),
-      f = format(),
-      naming = importNaming(),
-      mode = importMode(),
-      comments = includeComments(),
-      connectionId = importConnection(),
-      table = importTable();
-    const stillCurrent = () => id === ticket && source === sample() &&
-      f === format() && naming === importNaming() && mode === importMode();
+    const id = ++ticket;
     busy.set(true);
     try {
-      const proposal =
-        f === "database"
-          ? schemaFromMySQLMetadata(await w.api(w.projectPath() + "/dictionary-database", "POST", { connectionId, table }), comments)
-          : f === "json"
-          ? inferSchemaFromJSON(source)
-          : f === "json-schema"
-            ? JSON.parse(source)
-            : f === "mysql"
-              ? inferSchemaFromMySQL(source)
-              : await w.desktop?.inferXMLSchema?.(source);
-      if (proposal === undefined) throw Error("XML 解析服务不可用");
-      assertModelSchema(proposal);
-      if (!stillCurrent()) return;
+      const result = await inferResponseSchema(w, format(), sample());
+      if (!current() || id !== ticket) return;
       ownsDraft();
-      const named = nameInferredFields(proposal, f, naming);
-      const result = mode === "append" && f !== "json-schema"
-        ? appendInferredFields(draft()?.schema, named)
-        : named;
       assertModelSchema(result);
       generated.set(result);
     } catch (cause) {
-      if (stillCurrent()) throw cause;
+      if (current() && id === ticket) throw cause;
     } finally {
       busy.set(false);
     }
@@ -381,23 +336,6 @@ export function DataModels(p: {
     ++ticket;
     error.set("");
     generated.set(undefined);
-  }
-  async function loadMetadata(connectionId?: string) {
-    const request = ++metadataRevision;
-    metadataLoading.set(true);
-    try {
-      const result = connectionId
-        ? await w.api(w.projectPath() + "/dictionary-database", "POST", { connectionId })
-        : await w.api(w.projectPath() + "/database-connections");
-      if (!current() || open() !== "import" || format() !== "database" || request !== metadataRevision) return;
-      if (connectionId) importTables.set(result);
-      else importConnections.set(result.filter((entry: RecordData) => entry.type === "mysql"));
-    } catch (cause) {
-      if (current() && open() === "import" && format() === "database" && request === metadataRevision)
-        error.set((cause as Error).message);
-    } finally {
-      if (request === metadataRevision) metadataLoading.set(false);
-    }
   }
   function dialogNotice() {
     return (
@@ -414,6 +352,41 @@ export function DataModels(p: {
       </If>
     );
   }
+  function selectSource(value: string) {
+    if (format() === value) return;
+    sourceText.set(format(), sample());
+    sample.set(sourceText.get(value) || "");
+    format.set(value);
+    resetImportPreview();
+  }
+  function writeSample(value: string) {
+    sample.set(value);
+    resetImportPreview();
+  }
+  function generateButton() {
+    return (
+      <Button
+        label={caption("生成预览")}
+        outline
+        disabled={busy() || !sample().trim()}
+        onPress={() => act(infer)}
+      />
+    );
+  }
+  function sampleEditor() {
+    return (
+      <CodeField
+        id="model-sample"
+        label="模型样例"
+        placeholder={caption("粘贴样例或结构")}
+        lineNumbers={false}
+        language={format() === "mysql" ? "sql" : format() === "xml" ? "xml" : "json"}
+        value={sample()}
+        change={writeSample}
+        style={{ height: 95 }}
+      />
+    );
+  }
   function sampleFields() {
     return (
       <View style={{ gap: 8 }}>
@@ -426,137 +399,11 @@ export function DataModels(p: {
             { value: "xml", label: "XML" },
             { value: "json-schema", label: "JSON Schema" },
             { value: "mysql", label: "MySQL CREATE TABLE" },
-            ...(open() === "import" ? [{ value: "database", label: caption("MySQL 数据库连接") }] : []),
           ]}
-          change={(value) => {
-            format.set(value);
-            resetImportPreview();
-            ++metadataRevision;
-            importConnection.set("");
-            importTables.set([]);
-            importTable.set("");
-            metadataLoading.set(false);
-            if (value === "database") void loadMetadata();
-          }}
+          change={selectSource}
         />
-        <If when={open() === "import" && format() !== "json-schema"}>
-          <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-            <View style={{ flex: 1, minWidth: 138 }}>
-              <Label size={12} color={colors().muted}>{caption("应用方式")}</Label>
-              <Choice
-                id="model-import-mode"
-                label={caption("应用方式")}
-                value={importMode()}
-                options={[
-                  { value: "replace", label: caption("替换结构") },
-                  { value: "append", label: caption("追加新字段") },
-                ]}
-                change={(value) => {
-                  importMode.set(value);
-                  resetImportPreview();
-                }}
-              />
-            </View>
-            <View style={{ flex: 1, minWidth: 138 }}>
-              <Label size={12} color={colors().muted}>{caption("字段命名")}</Label>
-              <Choice
-                id="model-import-naming"
-                label={caption("字段命名")}
-                value={importNaming()}
-                options={[
-                  { value: "original", label: caption("保持原样") },
-                  { value: "camel", label: caption("小驼峰") },
-                  { value: "pascal", label: caption("大驼峰") },
-                  { value: "snake", label: caption("下划线") },
-                ]}
-                change={(value) => {
-                  importNaming.set(value);
-                  resetImportPreview();
-                }}
-              />
-            </View>
-          </View>
-        </If>
-        <If when={format() === "database"} else={<CodeField
-          label="模型样例"
-          placeholder={caption("粘贴样例或结构")}
-          bind={(input) => (sampleInput = input)}
-          language={format() === "json" || format() === "schema" ? "json" : format() === "mysql" ? "sql" : format() === "xml" ? "xml" : undefined}
-          value={sample()}
-          change={(value) => {
-            sample.set(value);
-            resetImportPreview();
-          }}
-          style={{ height: 95, }}
-        />}>
-          <View style={{ gap: 8 }}>
-            <Label wrap size={12} color={colors().muted}>{caption("使用当前项目已登记的 MySQL 会话读取表结构。")}</Label>
-            <Choice
-              id="model-import-db-connection"
-              customNames label={caption("数据库连接")}
-              value={importConnection()}
-              options={[
-                { value: "", label: caption("请选择数据库连接") },
-                ...importConnections().map(({ id, label, name }) => ({
-                  value: id,
-                  label: label || name || id,
-                })),
-              ]}
-              change={(connectionId) => {
-                importConnection.set(connectionId);
-                importTables.set([]);
-                importTable.set("");
-                resetImportPreview();
-                if (connectionId) void loadMetadata(connectionId);
-                else {
-                  ++metadataRevision;
-                  metadataLoading.set(false);
-                }
-              }}
-            />
-            <Choice
-              id="model-import-db-table"
-              customNames label={caption("数据库表")}
-              disabled={metadataLoading() || !importTables().length}
-              value={importTable()}
-              options={[
-                { value: "", label: caption("请选择数据库表") },
-                ...importTables().map((table) => ({ value: table, label: table })),
-              ]}
-              change={(table) => {
-                importTable.set(table);
-                resetImportPreview();
-              }}
-            />
-            <View style={{ ...row, gap: 8 }}>
-              <Check
-                layout="cell"
-                label={caption("将列注释写入字段描述")}
-                checked={includeComments()}
-                onChange={() => {
-                  includeComments.set(!includeComments());
-                  resetImportPreview();
-                }}
-              />
-              <Label wrap>{caption("将列注释写入字段描述")}</Label>
-            </View>
-            <If when={metadataLoading()}>
-              <Label wrap size={12} color={colors().muted}>{caption("正在读取数据库元数据…")}</Label>
-            </If>
-            <If when={!metadataLoading() && !error() && !importConnections().length}>
-              <Label wrap size={12} color={colors().muted}>{caption("暂无 MySQL 会话。请先在数据库管理中登记连接。")}</Label>
-            </If>
-            <If when={!metadataLoading() && !error() && importConnection() && !importTables().length}>
-              <Label wrap size={12} color={colors().muted}>{caption("该连接没有可导入的表。")}</Label>
-            </If>
-          </View>
-        </If>
-        <Button
-          label="生成预览"
-          outline
-          disabled={busy() || (format() === "database" ? metadataLoading() || !importTable() : !sample().trim())}
-          onPress={() => act(infer)}
-        />
+        {sampleEditor()}
+        {generateButton()}
       </View>
     );
   }
@@ -802,7 +649,7 @@ export function DataModels(p: {
                 <Button
                   id="model-structure-import"
                   bind={(v) => (importTrigger = v)}
-                  label={caption("从样例生成")}
+                  label={caption("智能导入")}
                   onPress={() => act(() => editRaw("import"))}
                 />
                 <Button
@@ -1161,11 +1008,13 @@ export function DataModels(p: {
       </If>
       <If when={open() === "preview"}>
         {() => (
-          <ShareWindow title={caption("模型预览")} height={458} width={790} close={close} notice={dialogNotice()}>
-            <View style={{ flexDirection: windowSize().width < 570 ? "column" : "row", gap: 12 }}>
+          <ShareWindow title={caption("模型预览")} splitEditor height={548} width={894} close={close} notice={dialogNotice()}>
+            <View style={{ flex: 1, minHeight: 0, flexDirection: windowSize().width < 570 ? "column" : "row", gap: 12 }}>
               <View style={{ flex: 1, minWidth: 0, gap: 10, padding: 12, borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}>
                 <Label bold>{caption("数据结构")}</Label>
-                {structureSummary(draft()?.schema)}
+                <Scroll style={{ flex: 1, minHeight: 0 }}>
+                  {structureSummary(draft()?.schema)}
+                </Scroll>
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 8, padding: 12, borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius }}>
                 <View style={{ ...row, justifyContent: "space-between" }}>
@@ -1177,7 +1026,8 @@ export function DataModels(p: {
                     onPress={() => void generateModelSample()}
                   />
                 </View>
-                <View accessibilityLiveRegion="polite" style={{ padding: 10, minHeight: 92, backgroundColor: colors().panel, borderRadius: cornerRadius }}>
+                <Scroll style={{ flex: 1, minHeight: 0 }}>
+                  <View accessibilityLiveRegion="polite" style={{ padding: 10, backgroundColor: colors().panel, borderRadius: cornerRadius }}>
                   <If when={previewText()} else={<Label wrap color={colors().muted}>{caption(error() ? "示例暂不可用" : "正在生成示例…")}</Label>}>
                     <CodePreview
                       id="model-preview-sample"
@@ -1186,7 +1036,8 @@ export function DataModels(p: {
                       value={previewText()}
                     />
                   </If>
-                </View>
+                  </View>
+                </Scroll>
               </View>
             </View>
           </ShareWindow>
@@ -1194,37 +1045,16 @@ export function DataModels(p: {
       </If>
       <If when={open() === "import"}>
         {() => (
-          <ShareWindow
-            title={caption("从样例生成")}
-            height={548}
-            width={790}
-            form
-            focus={() => sampleInput?.focus()}
-            action="应用到模型草稿"
+
+          <SchemaImportDialog
+            w={w}
+            idPrefix="model"
+            schema={modalOwner()?.schema}
+            modelPreview={structureSummary}
+            beforeApply={ownsDraft}
+            onApply={(schema) => state.change({ schema })}
             close={close}
-            submit={(dismiss) => act(() => save(dismiss))}
-            submitDisabled={busy() || generated() === undefined}
-            notice={dialogNotice()}
-          >
-            {sampleFields()}
-            <Label wrap color={colors().muted}>{caption(
-              importMode() === "append" && format() !== "json-schema"
-                ? "保留现有字段和同名定义，只追加新的顶层字段。"
-                : "应用后会替换当前模型草稿中的结构。",
-            )}</Label>
-            <If when={format() === "xml"}>
-              <Label wrap size={12} color={colors().muted}>{caption("XML 保留根元素与文本。")}</Label>
-            </If>
-            <View style={{ gap: 10, padding: 12, borderRadius: cornerRadius, backgroundColor: colors().panel }}>
-              <Label bold>{caption("结构预览")}</Label>
-              <If when={generated() !== undefined} else={<Label wrap color={colors().muted}>{caption("生成后可在这里查看字段和类型。")}</Label>}>
-                {() => structureSummary(generated())}
-              </If>
-            </View>
-            <If when={generated() !== undefined && format() === "json"}>
-              <Label wrap color={colors().muted}>{caption("从单个 JSON 样例推断的字段默认为可选。")}</Label>
-            </If>
-          </ShareWindow>
+          />
         )}
       </If>
       <If when={open() === "raw"}>

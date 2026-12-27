@@ -41,7 +41,8 @@ import { normalizeImportedScriptTasks } from "./shared/imported-script-source.js
 import { normalizeScriptURLMode } from "./shared/script-dialect-model.js";
 import { validateQueryRuntime } from "./script-url-runtime.mjs";
 import { normalizeCookieEncoding } from "./request-cookies.mjs";
-import { endpointMethods } from "./shared/http-methods.js";
+import { endpointMethods, isHTTPVersion } from "./shared/http-methods.js";
+import { rawBodyFormats } from "./shared/http-body-family.js";
 import { normalizeScriptDialect } from "./shared/script-dialect-model.js";
 import { scriptStages } from "./shared/shared-scripts.js";
 import { readCachedGraphQLSchema } from "./shared/graphql-schema-directory.js";
@@ -138,7 +139,7 @@ export function normalizeRequest(r = {}) {
     (typeof r.id !== "string" || !/^[a-zA-Z0-9_.-]{1,200}$/.test(r.id))
   )
     throw Error("接口 ID 无效");
-  if (r.httpVersion !== undefined && !["1.1", "2"].includes(r.httpVersion))
+  if (r.httpVersion !== undefined && !isHTTPVersion(r.httpVersion))
     throw Error("不支持的HTTP协议版本");
   const method = String(r.method || "GET").toUpperCase();
   if (!endpointMethods.includes(method)) throw Error("不支持的 HTTP 方法");
@@ -182,7 +183,7 @@ export function normalizeRequest(r = {}) {
     sharedAfterScripts: structuredClone(r.sharedAfterScripts || []),
     inheritAuth: r.inheritAuth !== false,
     inheritGlobalParameters: r.inheritGlobalParameters !== false,
-    httpVersion: r.httpVersion === "2" ? "2" : "1.1",
+    httpVersion: r.httpVersion ?? "1.1",
     folder: r.folder || "",
     description: r.description || "",
     importNotes: Array.isArray(r.importNotes)
@@ -204,6 +205,12 @@ export function normalizeRequest(r = {}) {
         ? { type: "oauth2", postmanOAuth2: postmanOAuth2Definition(r.auth) }
         : { ...(r.auth || {}), type: r.auth?.type ?? "none" },
     bodyType: r.bodyType || "none",
+    ...(r.bodyType === "raw" &&
+    rawBodyFormats.some(
+      ({ value }) => value !== "json" && value === r.rawFormat,
+    )
+      ? { rawFormat: r.rawFormat }
+      : {}),
     ...(editorVersion === undefined
       ? {}
       : { graphqlEditorVersion: editorVersion }),

@@ -1,10 +1,14 @@
 import { TreeActions } from "./TreeActions";
 import { createListFilters, ListFilters } from "./ListFilters";
+import { InterfaceStatusMenu } from "./InterfaceStatusMenu";
+import { interfaceStatuses, resolveInterfaceStatus } from "../../src/shared/interface-status-model.js";
 import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
-import { sidebarRowGap } from "../../src/shared/workbench-geometry.js";
+import { sidebarRowGap, sidebarWidthLimit } from "../../src/shared/workbench-geometry.js";
 import { cornerRadius } from "./theme";
 import { WorkspaceTree } from "./WorkspaceTree";
+import { runRequestTreeCommand } from "./request-tree-command";
+import { DirectoryStructureDialog } from "./DirectoryStructureDialog";
 import { directoryDetails, saveDirectoryScopes } from "./directory-scopes";
 import { directoryResourceList } from "../../src/shared/protocol-organization.js";
 import type { DirectorySelection } from "./directory-batch";
@@ -22,6 +26,7 @@ import { openSavedShare } from "./share-data";
 import { isDirectoryClipboard } from "../../src/shared/directory-clipboard.js";
 import {
   EnvironmentCapsule,
+  compactEnvironmentThreshold,
   WorkspaceTabBar,
   WorkspaceTabAdd,
   type WorkspaceTabNavigation,
@@ -29,7 +34,8 @@ import {
 } from "./WorkspaceTabs";
 import { ProjectCreation } from "./ProjectCreation";
 import { projectCreationState } from "./project-creation";
-import { TopBar } from "./TopBar";
+import { AppearanceButton, TopBar } from "./TopBar";
+import { GrpcCreation, type GrpcDraft } from "./GrpcCreation";
 import { ProjectImport } from "./ProjectImport";
 import { WorkspaceWelcome } from "./WorkspaceWelcome";
 import { adjacentTab } from "./DesignTabs";
@@ -52,7 +58,6 @@ import {
   type ScrollRef,
   type ViewStyle,
 } from "nsh";
-import { DocumentPreview } from "./DocumentPreview";
 import {
   ConfirmDialogHost,
   confirmDialog,
@@ -84,7 +89,6 @@ import {
 import { ShareEditor } from "./ShareEditor";
 import { Appearance } from "./Appearance";
 import { RequestEditor } from "./RequestEditor";
-import { GraphQLDesignPreview } from "./GraphQLWorkspace";
 import {
   ProtocolEditor,
   createWireTab,
@@ -92,6 +96,7 @@ import {
   saveWire,
   type Wire,
 } from "./Protocols";
+import { wireDescription, wireOrganization, wireExpectations } from "./wire-design";
 import { ProjectSettings } from "./ProjectSettings";
 import { EnvironmentManager } from "./EnvironmentManager";
 import { Resources } from "./Resources";
@@ -234,10 +239,10 @@ export function Workbench(
   } | null>(null);
   const creation = projectCreationState();
   const createDialog = signal<{ owner?: string; opener?: any } | null>(null);
-  const environmentManager = signal<{ owner: string; opener?: ViewRef; create: boolean } | null>(null);
-  function openEnvironmentManager(opener?: ViewRef, create = false) {
+  const environmentManager = signal<{ owner: string; opener?: ViewRef; initial?: "create" | "cookies" } | null>(null);
+  function openEnvironmentManager(opener?: ViewRef, initial?: "create" | "cookies") {
     const owner = w.project()?.id;
-    if (owner) environmentManager.set({ owner, opener, create });
+    if (owner) environmentManager.set({ owner, opener, initial });
   }
   const exportReview = signal<null | (() => import("nsh").JSX.Element)>(null);
   const topMenuOpen = signal(false);
@@ -246,9 +251,29 @@ export function Workbench(
     treeSearchFocused = signal(false),
     projectSearch = signal(""),
     input = signal("");
-  const treeFilters = createListFilters([
+  const treeStatus = signal("");
+  const treeTypes = createListFilters([
     { key: "kind", label: "内容类型", options: workspaceTreeTypes.slice(1) },
   ]);
+  const treeFilters = {
+    ...treeTypes,
+    active: () => !!treeStatus() || treeTypes.active(),
+    matches: (item: RecordData) => treeTypes.matches(item) && (
+      !treeStatus() || (
+        item.kind !== "document" &&
+        resolveInterfaceStatus(interfaceStatuses(w.project()?.settings), item.statusId)?.id === treeStatus()
+      )
+    ),
+    clearFilters: () => {
+      treeStatus.set("");
+      treeTypes.clearFilters();
+    },
+  };
+  effect(() => {
+    const statuses = interfaceStatuses(w.project()?.settings);
+    if (treeStatus() && !statuses.some((s: { id: string }) => s.id === treeStatus()))
+      treeStatus.set("");
+  });
   const textImportOpen = () => popup() === "curl" || popup() === "paste";
   const matchingProjects = computed(() => {
     const query = projectSearch().trim().toLowerCase();
@@ -330,6 +355,10 @@ export function Workbench(
   let locateTreeRow: ((kind: string, id: string) => void) | undefined;
   let focusTreeFolder: ((path: string) => void) | undefined;
   const folderAction = signal<FolderIntent | null>(null);
+  const requestMove = signal<{
+    intent: ReturnType<typeof treeResourceMove>["intent"];
+    restore: () => void;
+  } | null>(null);
   let folderCommandSequence = 0,
     folderReturnPath: string | null = null;
   let searchOwner: string | undefined;
@@ -347,6 +376,11 @@ export function Workbench(
     placeBesideFolder = false;
   const protocol = signal(""),
     wires = signal<Wire[]>([]);
+  const creatingGrpc = signal<{ owner: string; folder: string } | null>(null);
+  effect(() => {
+    if (creatingGrpc() && creatingGrpc()?.owner !== w.project()?.id) creatingGrpc.set(null);
+  });
+  const socketPeers = new WeakMap<Wire, string>();
   const activeWire = () =>
     w.pane() === "apis"
       ? wires().find(
@@ -369,10 +403,16 @@ export function Workbench(
     panelSequence = 0;
   const treePane = () => ["apis", "docs", "directory", "interfaces"].includes(w.pane());
   const cardGap = 8;
-  const railButtonWidth = () => width() <= 650 ? 40 : locale() === "en" ? points(60) : 52;
+  const slimRail = () => width() > 900 && locale() !== "en" && points(14) <= 14;
+  const railMargin = () => slimRail() ? 2 : 8;
+  const railButtonWidth = () => width() <= 650 ? 40 : locale() === "en" ? points(60) : slimRail() ? 46 : 52;
   const railButtonHeight = () => windowSize().height < 640 ? 48 : 56;
-  const railButtonGap = () => windowSize().height < 640 ? 4 : 12;
-  const railWidth = () => railButtonWidth() + 16;
+  const railButtonGap = () => windowSize().height < 640 ? 4 : 8;
+  const railInset = () => windowSize().height < 640 ? 4 : 0;
+  const footerVisible = () => width() >= 760 && windowSize().height >= 680;
+  const simpleMode = () => footerVisible() && w.preferences()["hide-navigation"] === "on";
+  const fullRailWidth = () => railButtonWidth() + railMargin() * 2;
+  const railWidth = () => simpleMode() ? 0 : fullRailWidth();
   const cardWidth = () => width() - railWidth() - cardGap;
   const sideMin = () =>
     width() <= 650
@@ -382,7 +422,7 @@ export function Workbench(
         : Math.max(220, Math.round(points(204)));
   const sideLimit = () =>
     Math.min(
-      370,
+      sidebarWidthLimit,
       Math.max(
         sideMin(),
         width() <= 650
@@ -399,10 +439,9 @@ export function Workbench(
           ? 155
           : width() <= 900
             ? 220
-            : width() >= 1360
-              ? 305
-              : 263),
+            : (width() >= 1360 ? 446 : 331) - fullRailWidth()),
     );
+  const settingsWidth = () => side() ? sideWidth() : Math.min(sideWidth(), 331 - fullRailWidth());
   const compactSide = () => sideWidth() < Math.max(214, Math.round(points(204)));
   const sideInset = () => sideWidth() < 240 ? 8 : 12;
   const contentWidth = () => cardWidth() - (treePane() ? sideWidth() : 0);
@@ -601,7 +640,7 @@ export function Workbench(
       return colors().link;
     return colors().secondary;
   };
-  const railPillY = createAnimatedValue(8);
+  const railPillY = createAnimatedValue(railInset());
   const railPillOpacity = createAnimatedValue(0);
   let railPillInit = false;
   effect(() => {
@@ -611,7 +650,7 @@ export function Workbench(
       railPillOpacity.set(0);
       return;
     }
-    const targetY = 8 + idx * step;
+    const targetY = railInset() + idx * step;
     if (!railPillInit || reduceAppMotion()) {
       railPillInit = true;
       railPillY.set(targetY);
@@ -681,13 +720,14 @@ export function Workbench(
       if (popup() === "create") createFirst?.focus();
     }, 0);
   }
+  const trashHeight = () => Math.min(520, windowSize().height - 24);
   const popupWidth = () => Math.min(
     popup() === "trash" ? 800 : popup() === "create" ? 446 : menuAnchor()?.width ?? 390,
     width() - 24,
   );
   const panelTop = () => Math.max(12, Math.min(
     menuAnchor()?.y ?? (popup() === "trash"
-      ? (windowSize().height - 459) / 2
+      ? (windowSize().height - trashHeight()) / 2
       : popup() === "create" ? 100 : 44),
     windowSize().height - 156,
   ));
@@ -735,7 +775,7 @@ export function Workbench(
       }) });
     });
   });
-  function openProtocol(name: string, saved?: RecordData, session?: string) {
+  function openProtocol(name: string, saved?: RecordData, session?: string, grpc?: GrpcDraft) {
     const project = w.project();
     const owner = project?.id;
     if (!owner) return;
@@ -750,7 +790,7 @@ export function Workbench(
         owner,
         name,
         saved,
-        folderTarget(),
+        { folder: (grpc && creatingGrpc()?.folder) ?? folderTarget(), grpc },
         saved && project.settings?.wireTabEditors?.[saved.id],
         saved?.type === "tcp" ? project.settings?.tcpWorkspaces?.[saved.id] : undefined,
       );
@@ -761,6 +801,54 @@ export function Workbench(
     }
     protocol.set(tab.tabId);
     w.pane.set("apis");
+  }
+  function duplicateWire(source: Wire) {
+    if (source !== activeWire() || source.pending()) return;
+    const definition = { ...source.def(), ...wireOrganization(w, source) };
+    const editor = source.sse ? { examples: source.sse.examples(), ...wireExpectations(source) }
+      : source.tcp ? { ...source.tcp.authoring(), after: source.tcp.after(), before: source.tcp.before,
+          ...wireExpectations(source), examples: source.tcp.examples() }
+      : source.socket?.editorData() || { messages: source.websocket?.messages() };
+    const duplicate = {
+      ...definition, name: String(source.def().name || protocolNames[source.type]).slice(0, 195) + " 副本",
+    };
+    const next = createWireTab(source.project, protocolNames[source.type], undefined,
+      { duplicate, tcpMethod: source.tcp?.method }, { ...editor, ...wireDescription(source) }, source.tcp?.details(), source.tcp?.parent);
+    if (next.tcp && source.tcp) {
+      next.tcp.message.set({ ...source.tcp.message() });
+      next.tcp.timeout.set(source.tcp.timeout());
+    }
+    // Runtime credentials and connection state belong to the source tab.
+    if (source.sse && next.sse) {
+      const { bodyType, body, query, path, before, after } = source.sse.draft();
+      next.sse.draft.set({ ...next.sse.draft(), bodyType, body, query, path, before, after });
+    }
+    if (source.websocket && next.websocket) {
+      const { headers, cookies, ...fields } = source.websocket.fields();
+      next.websocket.fields.set({ ...next.websocket.fields(), ...fields });
+    }
+    next.design.mode.set(source.design.mode() === "debug" ? "debug" : "design");
+    wires.set([...wires(), next]);
+    protocol.set(next.tabId);
+  }
+  function switchSocket(source: Wire) {
+    if (source !== activeWire() || source.pending() || source.session() || source.socket?.needsClosure()) return;
+    const type = source.websocket ? "socketio" : "websocket";
+    let target = projectWires().find((t) => t.tabId === socketPeers.get(source) && t.type === type);
+    if (!target) {
+      // Each protocol keeps its own messages and unsaved fields.
+      const url = String(source.def().url || "");
+      target = createWireTab(source.project, protocolNames[type], undefined, {
+        folder: source.def().folder,
+        url: type === "websocket"
+          ? url.replace(/^http(s?):\/\//i, "ws$1://")
+          : url.replace(/^ws(s?):\/\//i, "http$1://"),
+      });
+      socketPeers.set(source, target.tabId);
+      socketPeers.set(target, source.tabId);
+      wires.set([...wires(), target]);
+    }
+    protocol.set(target.tabId);
   }
   function openTCP(id: string) {
     const existing = projectWires().find((tab) => tab.type === "tcp" && tab.id === id);
@@ -779,7 +867,7 @@ export function Workbench(
       parent.project,
       protocolNames.tcp,
       undefined,
-      parent.def().folder || "",
+      { folder: parent.def().folder },
       undefined,
       undefined,
       {
@@ -831,6 +919,11 @@ export function Workbench(
       protocol.set("");
       expanded.set(false);
       w.act(() => w.newFolder(folderTarget(), caption(wireTabTitles.folder)));
+      return;
+    }
+    if (name === protocolNames.grpc) {
+      const owner = w.project()?.id;
+      if (owner) creatingGrpc.set({ owner, folder: folderTarget() });
       return;
     }
     openProtocol(name);
@@ -888,7 +981,7 @@ export function Workbench(
     locale.set(prefs["workbench-language"] === "en" ? "en" : "zh-CN");
     split.set(prefs["response-layout"] === "split");
     const saved = Number(prefs["api-sidebar-width"]);
-    if (saved >= 124 && saved <= 420) side.set(Math.min(370, saved));
+    if (saved >= 124 && saved <= sidebarWidthLimit) side.set(saved);
   });
   const changeSplit = (value: boolean) =>
     w.act(() => w.prefer("response-layout", value ? "split" : "stacked"));
@@ -920,6 +1013,7 @@ export function Workbench(
       renamed(path) !== path
     )
       focusWorkspaceTab();
+    return renamed ? renamed(path) : path;
   }
   async function saveAll() {
     const id = w.project()?.id;
@@ -1219,8 +1313,40 @@ export function Workbench(
       focusWorkspaceTab();
     }
   }
-  function tabAction(action: string) {
+  function canCloneTab(tab: WorkspaceTab) {
+    if (w.saving() || w.lifecycle()) return false;
+    if (tab.kind === "wire")
+      return projectWires().some((t) => t.tabId === tab.id && !t.pending());
+    if (tab.kind === "http") return !w.project()?.settings?.nativeInheritance;
+    if (tab.kind === "folder") return !w.savingDirectoryScopes();
+    return tab.kind === "doc";
+  }
+  function cloneTab(tab: WorkspaceTab) {
+    w.act(() => {
+      if (!canCloneTab(tab) || !workspaceTabs().some((item) => item.key === tab.key)) return;
+      if (tab.kind === "http") w.clone(tab.id, true, chooseRequest);
+      else if (tab.kind === "doc") {
+        const doc = w.documentById(tab.id);
+        if (!doc) return;
+        protocol.set("");
+        expanded.set(false);
+        w.newDocument(doc.folder, tab.name.slice(0, 195) + " 副本", doc.content);
+      } else if (tab.kind === "folder") {
+        protocol.set("");
+        expanded.set(false);
+        w.newFolder("", tab.name, tab.id);
+      } else if (tab.kind === "wire") {
+        const source = projectWires().find((t) => t.tabId === tab.id);
+        if (!source) return;
+        activateWorkspaceTab(tab);
+        duplicateWire(source);
+      }
+      focusWorkspaceTab();
+    });
+  }
+  function tabAction(action: string, target?: WorkspaceTab) {
     w.act(async () => {
+      if (target && !workspaceTabs().some((item) => item.key === target.key)) return;
       if (action === "save") {
         const owner = w.project()?.id,
           tabs = projectWires();
@@ -1237,7 +1363,7 @@ export function Workbench(
         return;
       }
       const onlyOthers = action.endsWith("others"),
-        current = selectedTabKey();
+        current = target?.key ?? selectedTabKey();
       await closeWorkspaceTabs(
         workspaceTabs().filter((t) => !onlyOthers || t.key !== current),
         { force: action.startsWith("force"), bulk: true },
@@ -1524,6 +1650,45 @@ export function Workbench(
     revealFolderPath(destination);
     w.say(caption(saved ? "已保存到本地" : "已移动，请保存项目"));
   }
+  function requestCommand(source: WorkspaceTreeEntry, action: string, opener: ViewRef) {
+    const owner = w.project(), id = source.item?.id;
+    if (!owner || !id || projectFormDepth() || popup() || !treePane()) return;
+    const seq = ++folderCommandSequence;
+    const active = () =>
+      seq === folderCommandSequence && w.project() === owner &&
+      treePane() && !popup() && !projectFormDepth() && !w.shareEditor() && !topMenuOpen();
+    const restore = () => requestAnimationFrame(() => {
+      if (w.project()?.id === owner.id && treePane()) opener?.focus();
+    });
+    const kind = source.item!.kind;
+    const saved = directoryResourceList(owner, kind).find(
+      (item: RecordData) => item.id === id && !item.deletedAt,
+    );
+    if (!saved || !active()) return;
+    if (action === "move" || action === "trash") {
+      const { intent } = treeResourceMove(owner, source);
+      requestMove.set({ intent: { ...intent, action }, restore });
+      return;
+    }
+    if (action === "clone" || action === "method") {
+      w.act(() => {
+        if (!active() || w.saving() || w.lifecycle()) return;
+        if (kind === "document") {
+          protocol.set("");
+          expanded.set(false);
+          w.newDocument(saved.folder, saved.title.slice(0, 195) + " 副本", saved.content);
+          return;
+        }
+        chooseTreeWire(kind, id);
+        const tab = activeWire();
+        if (!tab || tab.id !== id || tab.type !== kind || tab.pending()) return;
+        if (action === "method") newTCPMethod(tab);
+        else duplicateWire(tab);
+      });
+      return;
+    }
+    w.act(() => runRequestTreeCommand(w, action, id, active, restore, kind));
+  }
   function folderCommand(path: string, action: string, opener: any) {
     const owner = w.project(),
       seq = ++folderCommandSequence;
@@ -1684,6 +1849,7 @@ export function Workbench(
   function addWorkspaceTab(compact: boolean) {
     return (
       <WorkspaceTabAdd
+        id="workspace-add"
         title={caption("新建接口标签页")}
         compact={compact}
         bind={(v) => { refTabAdd = v; }}
@@ -1750,6 +1916,7 @@ export function Workbench(
       <>
         <EnvironmentCapsule
           compact
+          iconOnly={contentWidth() < compactEnvironmentThreshold}
           environments={w.project()?.environments || []}
           value={w.environment()}
           onChange={w.chooseEnvironment}
@@ -1763,13 +1930,38 @@ export function Workbench(
       ({
         share: "分享接口",
         trash: "回收站",
-        "design-preview": "接口预览",
         "curl-preview": "生成 cURL",
         env: "环境管理",
         status: "本地 MCP",
         helpers: "参数助手",
       }) as Record<string, string>
     )[popup()] || popup();
+  function workspaceFooter() {
+    return (
+      <If when={footerVisible()}>
+        {() => (
+          <View testID="workspace-footer" style={{
+            ...row, height: 28, flexShrink: 0, paddingHorizontal: 12, gap: 8,
+            borderTopWidth: 1, borderColor: colors().line,
+            backgroundColor: colors().bg,
+          }}>
+            <Button
+              id="navigation-mode"
+              icon={simpleMode() ? "chevron-right" : "chevron-left"}
+              label={caption(simpleMode() ? "普通模式" : "精简模式")}
+              tooltip={caption(simpleMode() ? "显示左侧导航" : "隐藏左侧导航")}
+              size={13}
+              style={{ height: 26, paddingHorizontal: 6 }}
+              onPress={() => w.act(() => w.prefer("hide-navigation", simpleMode() ? null : "on"))}
+            />
+            <View style={{ flex: 1 }} />
+            <AppearanceButton open={popup() === "appearance"}
+              bind={(v) => { refAppearance = v; }} show={() => show("appearance")} />
+          </View>
+        )}
+      </If>
+    );
+  }
   return (
     <View
       style={{
@@ -1794,6 +1986,7 @@ export function Workbench(
         unsaved={unsaved()}
         plansActive={w.pane() === "plans"}
         appearanceOpen={popup() === "appearance"}
+        footerVisible={footerVisible()}
         theme={w.theme()}
         mcp={w.mcp()}
         mcpUnavailable={w.mcpUnavailable()}
@@ -1821,8 +2014,11 @@ export function Workbench(
         <View
           style={{
             width: railWidth(),
+            display: simpleMode() ? "none" : undefined,
+            flexDirection: "column",
             alignItems: "center",
-            paddingVertical: 8,
+            paddingTop: railInset(),
+            paddingBottom: 8,
           }}
         >
           <View
@@ -1830,8 +2026,8 @@ export function Workbench(
             style={{
               position: "absolute",
               top: 0,
-              left: 8,
-              width: railWidth() - 16,
+              left: railMargin(),
+              width: railButtonWidth(),
               height: railButtonHeight(),
               borderRadius: 10,
               backgroundColor: colors().soft,
@@ -1840,7 +2036,7 @@ export function Workbench(
               transform: [{ translateY: railPillY }],
             }}
           />
-          <Each of={pages} key={(v) => v[0]}>
+          <Each of={simpleMode() ? [] : pages} key={(v) => v[0]}>
             {(page) => (
               <View
                 style={{
@@ -1884,7 +2080,7 @@ export function Workbench(
                     name={"nav-" + page()[0]}
                     color={railInk(page()[0])}
                   />
-                  <Label size={14} color={railInk(page()[0])}>
+                  <Label size={railButtonWidth() < 42 && page()[0] === "trash" ? 12 : 14} color={railInk(page()[0])}>
                     {locale() === "en" && page()[0] === "dictionary" ? "Dict" : caption(page()[1])}
                   </Label>
                 </Button>
@@ -1900,7 +2096,6 @@ export function Workbench(
               alignItems: "stretch",
               flex: 1,
               minHeight: 0,
-              marginTop: 4,
               marginRight: cardGap,
               marginBottom: cardGap,
               borderRadius: cornerRadius,
@@ -1923,16 +2118,16 @@ export function Workbench(
                   <View
                     style={{
                       ...row,
-                      height: compactSide() ? 56 : 64,
+                      height: 48,
                       paddingHorizontal: sideInset(),
                       paddingBottom: 0,
-                      gap: compactSide() ? 4 : 8,
+                      gap: 4,
                     }}
                   >
                     <SearchField
                       id="tree-search"
                       label="搜索接口"
-                      placeholder={compactSide() && locale() === "en" ? "Find" : "搜索"}
+                      placeholder={compactSide() ? (locale() === "en" ? "Find" : "搜索") : "关键字/URL"}
                       fontSize={14}
                       iconSize={compactSide() ? 12 : 14}
                       value={search()}
@@ -1949,12 +2144,12 @@ export function Workbench(
                         borderRadius: cornerRadius + 3,
                       }}
                       trailing={
-                        <ListFilters
-                          id="tree-type"
-                          title={caption("内容类型")}
-                          compact
-                          state={treeFilters}
-                          onFocusChange={treeSearchFocused.set}
+                        <InterfaceStatusMenu
+                          w={w}
+                          filter
+                          compact={sideWidth() < points(244)}
+                          value={treeStatus()}
+                          change={treeStatus.set}
                         />
                       }
                     />
@@ -1981,13 +2176,13 @@ export function Workbench(
                       ...row,
                       paddingHorizontal: sideInset(),
                       height: 28,
-                      gap: 4,
+                      gap: compactSide() ? 1 : 4,
                     }}
                   >
                     <Button
                       id="open-all-interfaces"
                       hoverColor={colors().link}
-                      label={caption("全部接口")}
+                      label={compactSide() ? undefined : caption("全部接口")}
                       title={caption("打开全部接口列表")}
                       icon="nav-apis"
                       size={13}
@@ -2000,7 +2195,7 @@ export function Workbench(
                       selected={w.pane() === "interfaces"}
                       style={{
                         height: 26,
-                        paddingHorizontal: compactSide() ? 0 : 4,
+                        paddingHorizontal: 4,
                         flexShrink: 1,
                         minWidth: 0,
                         gap: 4,
@@ -2008,6 +2203,12 @@ export function Workbench(
                       }}
                     />
                     <View style={{ flex: 1, minWidth: 0 }} />
+                    <ListFilters
+                      id="tree-type"
+                      title={caption("内容类型")}
+                      compact
+                      state={treeTypes}
+                    />
                     <TreeActions
                       w={w}
                       unsaved={unsaved}
@@ -2027,6 +2228,7 @@ export function Workbench(
                       flex: 1,
                       minHeight: 0,
                       paddingHorizontal: sideInset(),
+                      paddingTop: width() > 900 ? 4 : 0,
                     }}
                   >
                     <WorkspaceTree
@@ -2052,6 +2254,7 @@ export function Workbench(
                         openCreate(path, anchor, true)
                       }
                       folderCommand={folderCommand}
+                      requestCommand={requestCommand}
                       bindFolderFocus={(fn) => (focusTreeFolder = fn)}
                       chooseHTTP={chooseRequest}
                       chooseDocument={chooseDocument}
@@ -2156,6 +2359,8 @@ export function Workbench(
                 }
                 add={addWorkspaceTab}
                 action={tabAction}
+                clone={cloneTab}
+                canClone={canCloneTab}
                 utilities={workspaceTabUtilities}
               />
               <SpringStage
@@ -2177,11 +2382,20 @@ export function Workbench(
                         when={w.pane() === "plans"}
                         else={
                           <Resources
+                            footer={workspaceFooter}
                             unsaved={unsaved}
                             w={w}
                             sidebarWidth={sideWidth()}
                             saveDirectory={saveActiveDirectory}
                             directoryControls={directoryControls}
+                            recentFolders={{
+                              open: (path) => {
+                                openFolder(path);
+                                focusWorkspaceTab();
+                              },
+                              canChange: canRebaseFolder,
+                              removed: (path) => folderChanged(path, null, true, false),
+                            }}
                             openDebug={(id) => {
                               chooseRequest(id);
                               w.mode.set("调试");
@@ -2204,7 +2418,7 @@ export function Workbench(
                             of={w.project() ? [w.project()!.id] : []}
                             key={(id) => id}
                           >
-                            {() => <Plans w={w} s={plans()} />}
+                            {() => <Plans w={w} s={plans()} openGuide={() => enterPage("settings", "mcp")} />}
                           </Each>
                         )}
                       </If>
@@ -2217,8 +2431,9 @@ export function Workbench(
                       >
                         {() => (
                           <ProjectSettings
+                            footer={workspaceFooter}
                             w={w}
-                            sidebarWidth={sideWidth()}
+                            sidebarWidth={settingsWidth()}
                             section={settingsPage}
                             archive={archive}
                             exportReview={exportReview}
@@ -2299,6 +2514,7 @@ export function Workbench(
                             split={split()}
                             changeSplit={changeSplit}
                             popup={show}
+                            overlayOpen={!!popup() || topMenuOpen() || !!projectFormDepth()}
                           />
                         )}
                       </If>
@@ -2317,6 +2533,8 @@ export function Workbench(
                             tcpMethods={tcpMethods(tab())}
                             newTCPMethod={() => newTCPMethod(tab())}
                             openTCP={openTCP}
+                            switchSocket={() => switchSocket(tab())}
+                            duplicate={() => duplicateWire(tab())}
                             register={(a) => {
                               wireActions = a;
                             }}
@@ -2328,6 +2546,7 @@ export function Workbench(
                 )}
               </If>
               </SpringStage>
+              <If when={w.pane() !== "settings" && w.pane() !== "dictionary"}>{workspaceFooter}</If>
             </View>
           </View>
         </View>
@@ -2396,7 +2615,7 @@ export function Workbench(
                 maxHeight: Math.min(580, windowSize().height - panelTop() - 12),
                 height:
                   popup() === "trash"
-                    ? Math.min(459, windowSize().height - 24)
+                    ? trashHeight()
                     : undefined,
                 padding: popup() === "trash" ? 0 : 12,
                 paddingHorizontal: popup() === "trash" ? 20 : 12,
@@ -2466,46 +2685,6 @@ export function Workbench(
                         </View>
                         <If when={popup() === "trash"}>
                           {() => <RecycleBin w={w} />}
-                        </If>
-                        <If when={popup() === "design-preview"}>
-                          {() => (
-                            <Scroll style={{ maxHeight: 350 }}>
-                              <View style={{ gap: 12 }}>
-                                <Label size={17} bold>
-                                  {current()?.name}
-                                </Label>
-                                <Label
-                                  wrap
-                                  style={{
-                                    fontFamily: codeFontFamily,
-                                    userSelect: "text",
-                                  }}
-                                >
-                                  {current()?.method} {current()?.url}
-                                </Label>
-                                <DocumentPreview
-                                  source={
-                                    current()?.description || "暂无详细说明"
-                                  }
-                                  compact
-                                  error={w.say}
-                                />
-                                <GraphQLDesignPreview w={w} />
-                                <Each
-                                  of={
-                                    (current()?.examples || []) as RecordData[]
-                                  }
-                                >
-                                  {(ex) => (
-                                    <View style={{ gap: 4 }}>
-                                      <Label bold>{ex().name}</Label>
-                                       <CodePreview label="响应示例" value={String(ex().body ?? "")} />
-                                    </View>
-                                  )}
-                                </Each>
-                              </View>
-                            </Scroll>
-                          )}
                         </If>
                         <If when={popup() === "share"}>
                           {() => (
@@ -2920,7 +3099,43 @@ export function Workbench(
           </ProjectDialog>
         )}
       </If>
+      <If when={creatingGrpc() && creatingGrpc()?.owner === w.project()?.id}>
+        {() => (
+          <GrpcCreation
+            chooseDirectory={w.desktop?.chooseProtoDirectory}
+            close={() => creatingGrpc.set(null)}
+            create={(draft) => openProtocol(protocolNames.grpc, undefined, undefined, draft)}
+          />
+        )}
+      </If>
       <If when={exportReview()}>{() => exportReview()!()}</If>
+      <If when={requestMove() && requestMove()?.intent.owner.id === w.project()?.id}>
+        {() => {
+          const { intent, restore } = requestMove()!;
+          return (
+            <DirectoryStructureDialog
+              w={w}
+              intent={intent}
+              initialFolder={intent.items[0].folder}
+              current={() => treePane() && w.project() === intent.owner}
+              controls={directoryControls}
+              applied={() => {
+                const { kind, id } = intent.items[0];
+                const project = w.project();
+                if (!project || intent.action !== "move") return;
+                const target = directoryResourceList(project, kind).find(
+                  (r: RecordData) => r.id === id && !r.deletedAt,
+                );
+                if (target?.folder) revealFolderPath(target.folder);
+              }}
+              close={() => {
+                requestMove.set(null);
+                restore();
+              }}
+            />
+          );
+        }}
+      </If>
       <If when={folderAction() && folderAction()?.owner.id === w.project()?.id}>
         {() => (
           <FolderActionDialog
@@ -2967,7 +3182,7 @@ export function Workbench(
           const opened = environmentManager()!;
           return (
             <EnvironmentManager
-              create={opened.create}
+              initial={opened.initial}
               w={w}
               close={() => {
                 if (environmentManager() !== opened) return;

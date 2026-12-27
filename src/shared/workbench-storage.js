@@ -10,6 +10,7 @@ import {
 } from "./send-settings.js";
 import { afterSendResponseKey } from "./after-send-settings.js";
 import { readWorkbenchSettings } from "./workbench-preference-model.js";
+import { sidebarWidthLimit } from "./workbench-geometry.js";
 
 const sidebarWidthKey = "api-sidebar-width";
 // Keep the existing key so selections made before this applied app-wide still work.
@@ -17,7 +18,7 @@ export const motionPreference = "appearance-tab-motion";
 function normalizeSidebarWidth(value) {
   if (!/^\d{3}$/.test(value ?? "")) return;
   const width = Number(value);
-  if (width >= 124 && width <= 370) return String(width);
+  if (width >= 124 && width <= sidebarWidthLimit) return String(width);
 }
 
 const choice =
@@ -43,6 +44,7 @@ const preferences = new Map([
   ["desktop-close-mode", choice("tray", "quit")],
   ["desktop-close-remember", boolean],
   ["response-layout", choice("stacked", "split")],
+  ["hide-navigation", switchValue],
   ["request-form-column-type", choice("hidden")],
   ["request-form-column-description", choice("hidden")],
   ["request-form-column-media", choice("hidden")],

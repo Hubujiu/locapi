@@ -103,7 +103,11 @@ function inheritedParameters(request) {
 }
 export function importApipost(
   document,
-  { preserveEmptyExamples = false, documentProjectId } = {},
+  {
+    preserveEmptyExamples = false,
+    preserveEmptyBodyMode = false,
+    documentProjectId,
+  } = {},
 ) {
   const source = apipostDocument(document);
   if (!source) throw Error("不是支持的Apipost公共JSON格式");
@@ -286,9 +290,14 @@ export function importApipost(
         : typeof body.raw === "string"
           ? body.raw
           : JSON.stringify(body.raw);
-    let bodyType = ["form-data", "urlencoded"].includes(mode)
+    // Old converters wrote an empty JSON placeholder even for bodyless GETs.
+    // Current desktop definitions record the actual selected editor mode.
+    const typedEmpty =
+      preserveEmptyBodyMode &&
+      ["json", "xml", "text", "html", "javascript"].includes(mode);
+    const bodyType = ["form-data", "urlencoded"].includes(mode)
       ? mode
-      : raw
+      : raw || typedEmpty
         ? mode === "json"
           ? "json"
           : "raw"
@@ -301,11 +310,16 @@ export function importApipost(
       javascript: "application/javascript",
     };
     if (
-      raw &&
+      bodyType === "raw" &&
       media[mode] &&
       !headers.some((row) => row.key.toLowerCase() === "content-type")
     )
-      headers.push({ key: "Content-Type", value: media[mode], enabled: true });
+      headers.push({
+        key: "Content-Type",
+        value: media[mode],
+        enabled: true,
+        defaultMedia: media[mode],
+      });
     const examples = [],
       responses = [];
     for (const [name, definition] of Object.entries(node.response || {})) {
@@ -363,6 +377,9 @@ export function importApipost(
       path: rows(request.resful || request.path || []),
       cookies: rows(request.cookie || request.cookies || []),
       bodyType,
+      ...(bodyType === "raw" && media[mode]
+        ? { rawFormat: mode === "text" ? "plain" : mode }
+        : {}),
       body: raw,
       form,
       auth: auth(request.auth),

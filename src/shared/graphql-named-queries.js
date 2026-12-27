@@ -10,6 +10,7 @@ const collectionKey = "graphqlNamedQueries";
 const version = 1;
 const defaultId = "default";
 export const GRAPHQL_NAMED_QUERY_LIMIT = 32;
+export const graphQLResponseFormats = ["JSON", "XML", "HTML", "Binary", "Text"];
 const inactiveLimit = 2 * 1024 * 1024;
 const encoder = new TextEncoder();
 const identifier = /^[A-Za-z0-9_.-]{1,80}$/;
@@ -62,7 +63,7 @@ function normalizeNamedResponse(value) {
       : ["format", "body"],
   );
   if (
-    !["JSON", "Text"].includes(response.format) ||
+    !graphQLResponseFormats.includes(response.format) ||
     typeof response.body !== "string" ||
     !response.body.isWellFormed() ||
     response.body.length > inactiveLimit

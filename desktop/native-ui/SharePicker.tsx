@@ -14,9 +14,12 @@ import {
   row,
 } from "./controls";
 import { EmptyState, MethodBadge, SearchField } from "./primitives";
-import type { RecordData } from "./workspace";
+import { interfaceStatuses, resolveInterfaceStatus } from "../../src/shared/interface-status-model.js";
+import { InterfaceStatusMenu } from "./InterfaceStatusMenu";
+import type { RecordData, Workspace } from "./workspace";
 
 export function SharePicker(p: {
+  w: Workspace;
   source: RecordData;
   refs: string[];
   change: (refs: string[]) => void;
@@ -24,6 +27,8 @@ export function SharePicker(p: {
   const query = signal(""),
     closed = signal<string[]>([]);
   const assets: RecordData[] = shareAssets(p.source);
+  const statuses = interfaceStatuses(p.source.settings);
+  const status = signal("");
   const filters = createListFilters([
     { key: "kind", label: "接口类型", options: documentShareTypes.slice(3) },
     { key: "folder", label: "接口目录", value: (a) => folderDisplayPath(a.folder || "", p.source.settings) || "根目录" },
@@ -32,6 +37,7 @@ export function SharePicker(p: {
     assets.filter(
       (a) =>
         filters.matches(a) &&
+      (!status() || (a.kind !== "document" && resolveInterfaceStatus(statuses, a.statusId)?.id === status())) &&
         (a.name + " " + folderDisplayPath(a.folder || "", p.source.settings))
           .toLowerCase()
           .includes(query().trim().toLowerCase()),
@@ -73,7 +79,7 @@ export function SharePicker(p: {
   );
   const showFolder = (path: string) =>
     within(path).length > 0 ||
-    (!filters.active() &&
+    (!status() && !filters.active() &&
       folderDisplayPath(path, p.source.settings)
         .toLowerCase()
         .includes(query().trim().toLowerCase()));
@@ -168,6 +174,15 @@ export function SharePicker(p: {
           placeholder="目录/接口"
           height={34}
           style={{ flex: 1 }}
+        />
+        <InterfaceStatusMenu
+          w={p.w}
+          settings={p.source.settings}
+          filter
+          id="share-picker-status"
+          compact={false}
+          value={status()}
+          change={status.set}
         />
         <ListFilters id="share-picker-filters" state={filters} count={visible().length} />
       </View>

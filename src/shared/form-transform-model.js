@@ -1,3 +1,5 @@
+import { validDateFormat } from "./date-formats.js";
+
 export const formHashAlgorithms = [
   "sha1",
   "sha224",
@@ -22,6 +24,7 @@ export const formBuiltins = {
   number: ["转换为数字"],
   padStart: ["在开头填充", "目标长度", "填充文本"],
   padEnd: ["在结尾填充", "目标长度", "填充文本"],
+  format: ["格式化日期", "日期格式", "时区"],
 };
 
 const boundedInt = (text, low, high) =>
@@ -56,6 +59,8 @@ export function validateFormTransforms(steps, namedCount = 0) {
       throw Error("处理函数入参无效");
     if (name === "sha" && !formHashAlgorithms.includes(args[0]))
       throw Error("SHA 算法无效");
+    if (name === "format" && !validDateFormat(args[0], args[1]))
+      throw Error("日期格式或时区无效");
     if (
       name === "substr" &&
       (!boundedInt(args[0], -65536, 65536) ||

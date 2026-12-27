@@ -94,10 +94,14 @@ export function applySystemRequestHeaders(definition, headers) {
   }
 }
 
-export function systemConnectionHeader(definition, headers) {
+export function systemConnectionHeader(
+  definition,
+  headers,
+  version = definition.httpVersion,
+) {
   if (
     !definition.systemHeaders ||
-    definition.httpVersion === "2" ||
+    version === "2" ||
     Object.hasOwn(headers, "connection")
   )
     return undefined;

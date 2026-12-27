@@ -97,7 +97,7 @@ export function UnderlineTabs(p: {
 
   const total = () => (positions().at(-1)?.end ?? 0) + inset();
   const measured = () => positions().every(({ size }) => size > 0);
-  const ready = () => Boolean(p.overflow) && scrollWidth() > 0 && measured();
+  const ready = () => scrollWidth() > 0 && measured();
   const more = () =>
     Boolean(p.overflow) && viewport() > 0 && total() > viewport() + 1;
   const trailingSpace = () => {
@@ -118,8 +118,8 @@ export function UnderlineTabs(p: {
   const hidden = (key: string) => clipped().some((item) => item.key === key);
 
   function reveal(key: string) {
+    if (!ready() || !scroller || key !== p.value) return;
     if (p.overflow) {
-      if (!ready() || !scroller) return;
       const tabs = positions();
       const selected = tabs.findIndex(({ item }) => item.key === key);
       if (more() && selected >= 0 && !hidden(key)) return;
@@ -136,25 +136,23 @@ export function UnderlineTabs(p: {
       scroller.scrollTo({ x: start, animated: false });
       return;
     }
-    requestAnimationFrame(() => {
-      if (p.value !== key) return;
-      refs.get(key)?.reveal({
-        horizontal: "nearest",
-        vertical: "nearest",
+    // Only scroll the tab strip. Revealing its descendants also scrolls
+    // the enclosing document when a section below the fold mounts.
+    const tab = positions().find(({ item }) => item.key === key);
+    if (!tab) return;
+    const x = scrollOffset(), width = scrollWidth();
+    if (tab.start < x || tab.end > x + width)
+      scroller.scrollTo({
+        x: tab.start < x || tab.size >= width ? tab.start : tab.end - width,
         animated: !reduceAppMotion(),
       });
-    });
   }
 
   effect(() => {
     const key = p.value;
-    if (p.overflow) {
-      if (!ready() || !viewport()) return;
-      const timer = setTimeout(() => reveal(key), 16);
-      cleanup(() => clearTimeout(timer));
-      return;
-    }
-    reveal(key);
+    if (!ready() || !viewport()) return;
+    const timer = setTimeout(() => reveal(key), 16);
+    cleanup(() => clearTimeout(timer));
   });
 
   effect(() => {
@@ -191,10 +189,7 @@ export function UnderlineTabs(p: {
   return (
     <View
       testID={p.id}
-      onLayout={(e) => {
-        viewport.set(e.bounds.size.width);
-        if (!p.overflow) reveal(p.value);
-      }}
+      onLayout={(e) => viewport.set(e.bounds.size.width)}
       style={{
         ...row,
         height: height(),
@@ -326,7 +321,7 @@ export function UnderlineTabs(p: {
                         <Text
                           style={{
                             color: active() ? activeColor() : colors().green,
-                            fontSize: points(fontSize()),
+                            fontSize: points(prefix() === "param-" ? 12 : fontSize()),
                             fontWeight: "400",
                             fontVariant: ["tabular-nums"],
                           }}

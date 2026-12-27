@@ -6,6 +6,7 @@ import {
   compilePattern,
   matchCompiled,
   expression,
+  localFieldExpression,
   nativeNumericExpression,
   nativeStringExpression,
   matchesFieldPattern,
@@ -31,6 +32,7 @@ import {
 import { sampleFromSchema } from "./schema-sample.mjs";
 import { randomUUID } from "node:crypto";
 import { builtins } from "./shared/mock-builtins.js";
+import { createFieldPresets } from "./mock-field-presets.mjs";
 function fieldType(schema) {
   return Array.isArray(schema.type)
     ? schema.type.find((type) => type !== "null") || "null"
@@ -103,7 +105,7 @@ export function createFieldSampler(
         ? rule.type === "string"
           ? nativeStringExpression(rule.mock)
           : nativeNumericExpression(rule.mock, rule.type)
-        : expression(rule.mock),
+        : localFieldExpression(rule),
     }));
   const budget = { remaining: 2000000 };
   let seed = (settings.mockSeed ?? 0) >>> 0;
@@ -349,6 +351,7 @@ export function createFieldSampler(
         return generate(spec, schema);
     }
   };
+  const preset = createFieldPresets({ integer, pick, generate, native: generateNative, now });
   const nativeScope = (rule, name, schema, type) => {
     if (
       rule.type !== type ||
@@ -415,6 +418,8 @@ export function createFieldSampler(
               : schema.minimum !== undefined || schema.maximum !== undefined))
         )
           return undefined;
+        if (rule.expression.name === "field-preset")
+          return validateMockFieldValue(preset(rule.mock, schema, type), schema);
         const value = rule.apipostSource
           ? generateNative(rule.expression, schema)
           : generate(rule.expression, schema);

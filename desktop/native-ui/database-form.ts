@@ -6,20 +6,20 @@ import {
 import { parseDatabaseParameterJSON } from "../../src/shared/database-parameter-json.js";
 
 const engines = {
-  sqlite: ["SQLite", "SELECT name FROM sqlite_master WHERE type = 'table'", ""],
-  postgres: ["PostgreSQL", "SELECT 1 AS answer", "5432"],
   mysql: ["MySQL", "SELECT 1 AS answer", "3306"],
-  goldendb: ["GoldenDB", "SELECT 1 AS answer", "3306"],
+  sqlserver: ["SQL Server", "SELECT id FROM dbo.items", "1433"],
   clickhouse: ["ClickHouse", "SELECT 1 AS answer", "8123"],
+  dameng: ["达梦 DM8", "SELECT id FROM APP.ITEMS", "5236"],
+  postgres: ["PostgreSQL", "SELECT 1 AS answer", "5432"],
+  oracle: ["Oracle", "SELECT id FROM APP.ITEMS", "2484"],
   redis: ["Redis", '["PING"]', "6379"],
   mongodb: [
     "MongoDB",
     '{"collection":"items","filter":{},"limit":100}',
     "27017",
   ],
-  sqlserver: ["SQL Server", "SELECT id FROM dbo.items", "1433"],
-  oracle: ["Oracle", "SELECT id FROM APP.ITEMS", "2484"],
-  dameng: ["达梦 DM8", "SELECT id FROM APP.ITEMS", "5236"],
+  goldendb: ["GoldenDB", "SELECT 1 AS answer", "3306"],
+  sqlite: ["SQLite", "SELECT name FROM sqlite_master WHERE type = 'table'", ""],
 } as const;
 
 export type Engine = keyof typeof engines;

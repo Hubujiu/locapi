@@ -1,9 +1,10 @@
-import { codeFontFamily } from "./typography";
+import { SSEAuth, SSEBody } from "./SSEFields";
+import { WireParameters } from "./WireParameters";
+import { WireHeading, WireActions, WireMetadata, WirePreview } from "./WireDesign";
+import { WireExamples } from "./WireExamples";
 import { View, windowSize } from "nsh";
 import { httpMethodColor } from "./http-method-colors";
 import {
-  sseBodyHints,
-  sseBodyTypes,
   sseMethods,
   sseRequestPanels,
 } from "../../src/shared/wire-http-model.js";
@@ -14,24 +15,16 @@ import {
   Field,
   Label,
   MenuChoice,
-  StatusDot,
   caption,
   colors,
   options,
   points,
   row,
 } from "./controls";
-import { openSavedShare } from "./share-data";
 import type { Wire } from "./Protocols";
 import type { SSEFields } from "./sse-request";
 import type { RecordData, Workspace } from "./workspace";
 
-const bodyTypes = sseBodyTypes.map(([value, label]) => ({ value, label }));
-const authTypes = [
-  { value: "none", label: "无认证" },
-  { value: "bearer", label: "Bearer Token" },
-  { value: "basic", label: "Basic Auth" },
-];
 const textFields = {
   headers: ["请求头（每行名称: 值）", "Accept: text/event-stream"],
   query: ["请求参数（每行名称=值）", "page=1"],
@@ -44,28 +37,23 @@ const textFields = {
 export function SSERequestEditor(p: {
   w: Workspace;
   tab: Wire;
+  duplicate: () => void;
   width: number;
   current: () => boolean;
   connect: () => void;
-  save: () => void;
+  save: () => Promise<void>;
 }) {
   const { w, tab } = p;
+  const design = tab.design;
   const state = tab.sse!;
   const fields = state.draft;
-  const panel = state.panel;
+  const panel = () => design.mode() === "design" ? design.panel() : state.panel();
   const compact = () => p.width < points(500);
-  const stacked = () => p.width < points(370);
+  const stacked = () => p.width < points(485);
   const def = tab.def;
   const method = () => def().method || "GET";
-  const allowsBody = () => !["GET", "HEAD"].includes(method());
+  const supportedAuth = () => ["none", "basic", "bearer"].includes(fields().authType);
   const activeConnection = () => !!tab.session();
-  const saved = () =>
-    w
-      .project()
-      ?.protocols?.some(
-        (entry: RecordData) =>
-          entry.type === "sse" && entry.id === tab.id && !entry.deletedAt,
-      );
   const choiceStyle = () => ({
     height: 36,
     borderWidth: 1,
@@ -87,7 +75,7 @@ export function SSERequestEditor(p: {
     const size = () => ({ height: compact() ? 128 : 147, borderColor: colors().line });
     const bodyLanguage = () => {
       const type = fields().bodyType;
-      return type === "json" || type === "xml" ? type : "text";
+      return type === "json" || type === "xml" || type === "javascript" || type === "html" ? type : "text";
     };
     if (key === "body" || key === "before" || key === "after")
       return (
@@ -103,91 +91,18 @@ export function SSERequestEditor(p: {
         />
       );
     return (
-      <Field
-        id={"sse-" + key}
-        label={caption(label)}
-        placeholder={hint}
-        value={fields()[key]}
-        change={(value) => change(key, value)}
-        disabled={tab.pending()}
-        multiline
-        style={{ ...size(), fontFamily: codeFontFamily, textAlignVertical: "top" }}
-      />
+      <WireParameters w={w} tab={tab} id={"sse-" + key}
+        kind={key as "headers" | "query" | "path" | "cookies"}
+        label={caption(label)} placeholder={hint} value={fields()[key]}
+        change={(value) => change(key, value)} disabled={tab.pending()} />
     );
   }
   function renderPanel() {
     switch (panel()) {
       case "auth":
-        return (
-          <View
-            style={{
-              ...row,
-              flexWrap: "wrap",
-              alignItems: "flex-start",
-              gap: 8,
-            }}
-          >
-            <MenuChoice
-              id="sse-auth-type"
-              label={caption("认证类型")}
-              options={authTypes.map(({ value, label }) => ({
-                value,
-                label: caption(label),
-              }))}
-              value={fields().authType}
-              disabled={tab.pending()}
-              style={{ ...choiceStyle(), width: 133 }}
-              change={(value) => change("authType", value)}
-            />
-            <If when={fields().authType !== "none"}>
-              {() => (
-                <Field
-                  id="sse-auth-value"
-                  label={caption(
-                    fields().authType === "basic" ? "用户名:密码" : "Token",
-                  )}
-                  value={fields().authValue}
-                  change={(value) => change("authValue", value)}
-                  disabled={tab.pending()}
-                  secret
-                  style={{ height: 36, flexGrow: 1, minWidth: 110 }}
-                />
-              )}
-            </If>
-          </View>
-        );
+        return <SSEAuth w={w} tab={tab} />;
       case "body":
-        return (
-          <View style={{ gap: 8 }}>
-            <MenuChoice
-              id="sse-body-type"
-              label={caption("Body 类型")}
-              options={bodyTypes}
-              value={allowsBody() ? fields().bodyType : "none"}
-              disabled={tab.pending() || !allowsBody()}
-              style={{ ...choiceStyle(), width: 133 }}
-              change={(value) => change("bodyType", value)}
-            />
-            <If
-              when={allowsBody() && fields().bodyType !== "none"}
-              else={
-                <Label color={colors().muted} wrap>
-                  {caption("当前请求未包含 Body")}
-                </Label>
-              }
-            >
-              {() =>
-                editor(
-                  "body",
-                  "请求正文",
-                  sseBodyHints[
-                    fields().bodyType as keyof typeof sseBodyHints
-                  ] || "",
-                )
-              }
-            </If>
-          </View>
-        );
+        return <SSEBody w={w} tab={tab} width={p.width} />;
       default: {
         const key = panel() as keyof typeof textFields;
         const [label, hint] = textFields[key];
@@ -197,64 +112,8 @@ export function SSERequestEditor(p: {
   }
   return (
     <View testID="sse-workspace" style={{ gap: 12, minWidth: 0 }}>
-      <View
-        style={{ ...row, gap: 8, flexDirection: stacked() ? "column" : "row" }}
-      >
-        <View
-          style={{
-            ...row,
-            minWidth: 0,
-            gap: 5,
-            alignSelf: "stretch",
-            flexGrow: 1,
-          }}
-        >
-          <Label>{caption("名称")}</Label>
-          <Field
-            id="sse-name"
-            label={caption("名称")}
-            value={def().name || ""}
-            change={(name) => edit({ name })}
-            maxLength={200}
-            disabled={tab.pending()}
-            style={{
-              height: 36,
-              flex: 1,
-              maxWidth: 312,
-              borderColor: colors().line,
-            }}
-          />
-        </View>
-        <View
-          style={{ ...row, gap: 8, alignSelf: stacked() ? "flex-end" : "auto" }}
-        >
-          <If when={saved()}>
-            {() => (
-              <Button
-                label={caption("分享")}
-                outline
-                disabled={tab.pending()}
-                style={{ height: 36 }}
-                onPress={() =>
-                  w.act(() => openSavedShare(w, "sse", tab.id, p.current))
-                }
-              />
-            )}
-          </If>
-          <Button
-            id="sse-save"
-            label={caption("保存")}
-            outline
-            disabled={tab.pending()}
-            style={{ height: 36, paddingHorizontal: 12 }}
-            onPress={p.save}
-          >
-            <If when={tab.dirty()}>
-              {() => <StatusDot color={colors().amber} size={6} />}
-            </If>
-          </Button>
-        </View>
-      </View>
+        <WireHeading w={w} tab={tab} save={p.save} prefix="sse" width={p.width} disabled={tab.pending()}
+          editName={(name) => edit({ name })} duplicate={p.duplicate} />
       <View style={{ ...row, gap: 7, flexWrap: stacked() ? "wrap" : "nowrap" }}>
         <MenuChoice
           id="sse-method"
@@ -263,8 +122,8 @@ export function SSERequestEditor(p: {
           valueColor={httpMethodColor}
           value={method()}
           change={(method) => edit({ method })}
-          disabled={tab.pending() || activeConnection()}
-          style={{ ...choiceStyle(), width: stacked() ? 78 : 92 }}
+          disabled={tab.pending() || activeConnection() || design.mode() === "preview"}
+          style={{ ...choiceStyle(), width: method().length >= 7 ? 116 : stacked() ? 88 : 108 }}
         />
         <Field
           id="protocol-url"
@@ -273,7 +132,7 @@ export function SSERequestEditor(p: {
           placeholder={caption("输入事件流 URL")}
           value={def().url || ""}
           change={(url) => edit({ url })}
-          disabled={tab.pending() || activeConnection()}
+          disabled={tab.pending() || activeConnection() || design.mode() === "preview"}
           bind={(field) => {
             if (!field || !tab.focusURL) return;
             tab.focusURL = false;
@@ -283,37 +142,47 @@ export function SSERequestEditor(p: {
           }}
           style={{ height: 36, flex: 1, borderColor: colors().line }}
         />
-        <View
-          style={{
-            ...row,
-            width: stacked() ? "100%" : undefined,
-            justifyContent: "flex-end",
-          }}
-        >
+          <View style={{ ...row, gap: 7, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <If when={design.mode() === "debug"}>{() => (
           <Button
             id="protocol-connect"
             label={caption(activeConnection() ? "关闭连接" : "发送")}
             primary
             gradient
-            disabled={tab.pending()}
+            disabled={tab.pending() || (!activeConnection() && !supportedAuth())}
+            title={!activeConnection() && !supportedAuth() ? caption("当前事件流认证仅可预览，请先选择受支持的认证方式") : undefined}
             onPress={p.connect}
             style={{ height: 36, minWidth: 60 }}
           />
-        </View>
+            )}</If>
+            <WireActions w={w} tab={tab} id="sse-save" disabled={tab.pending()} save={() => w.act(p.save)} />
+          </View>
       </View>
+        <If when={design.mode() === "preview"}>
+          {() => <WirePreview w={w} tab={tab} />}
+        </If>
+        <If when={design.mode() === "design"}>
+          {() => <WireMetadata w={w} tab={tab} width={p.width} disabled={tab.pending()} />}
+        </If>
+        <If when={design.mode() !== "preview"}>{() => (
       <View style={{ gap: 9, minHeight: windowSize().height >= 680 && !compact() ? 210 : undefined }}>
         <WirePanelTabs
           id="sse-panel"
           label="请求参数"
-          items={sseRequestPanels as [string, string][]}
+          items={(design.mode() === "design" ? sseRequestPanels.slice(0, 5) : sseRequestPanels) as [string, string][]}
           active={panel()}
-          choose={panel.set}
+          choose={(key) => design.mode() === "design" ? design.panel.set(key) : state.panel.set(key)}
           style={{ borderBottomWidth: 1, borderColor: colors().line }}
         />
         <Each of={[panel()]} key={(key) => key}>
           {() => renderPanel()}
         </Each>
       </View>
+        )}
+        </If>
+        <If when={design.mode() === "design"}>
+          {() => <WireExamples w={w} tab={tab} disabled={tab.pending()} />}
+        </If>
     </View>
   );
 }

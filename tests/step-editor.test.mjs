@@ -1,6 +1,98 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyStepEdits } from "../src/shared/step-snapshot-model.js";
+import { rawBodyFormats } from "../src/shared/http-body-family.js";
+import { sources, scopes } from "../src/shared/request-extraction-model.js";
+import { runPlan, snapshotPlan } from "../src/core.mjs";
+
+test("plan format edits keep typed headers and only remove an automatically chosen media type", () => {
+  const source = {
+    name: "source",
+    request: { body: "untouched", bodyType: "json", headers: [] },
+  };
+  for (const { value, media } of rawBodyFormats) {
+    const next = applyStepEdits(source, { name: "next", rawFormat: value }, {});
+    assert.equal(next.request.bodyType, value === "json" ? "json" : "raw");
+    assert.equal(next.request.body, source.request.body);
+    if (value !== "json") {
+      assert.equal(next.request.headers[0].value, media);
+      const form = applyStepEdits(
+        next,
+        { name: "form", bodyType: "form-data" },
+        {},
+      );
+      assert.deepEqual(form.request.headers, []);
+      assert.equal(Object.hasOwn(form.request, "rawFormat"), false);
+      const manual = applyStepEdits(
+        next,
+        { name: "json", bodyType: "json", rawFormat: "json" },
+        {
+          headers: [
+            {
+              key: "Content-Type",
+              value: "application/custom",
+              index: 0,
+              enabled: true,
+            },
+          ],
+        },
+      );
+      assert.equal(manual.request.headers[0].value, "application/custom");
+    }
+  }
+  assert.deepEqual(source.request.headers, []);
+});
+
+test("each plan extraction choice survives editing, with typed status and size available to the next step", async () => {
+  const source = {
+    name: "before",
+    request: {
+      method: "POST",
+      url: "http://fixture.test",
+      headers: [{ key: "X-Order", value: "demo" }],
+      bodyType: "json",
+      body: '{"id":17}',
+    },
+  };
+  const edit = (extract) =>
+    applyStepEdits(source, { name: "extract" }, {}, { extract });
+  assert.equal(sources.length, 11);
+  for (const { value: scope } of scopes)
+    for (const { value: source } of sources) {
+      const step = edit([{ name: "x", source, scope, path: "test" }]);
+      assert.equal(step.request.extract[0].source, source);
+      assert.equal(step.request.extract[0].scope, scope);
+    }
+  assert.throws(
+    () => edit([{ name: "x", source: "unknown", scope: "runtime" }]),
+    /提取来源/,
+  );
+  const step = edit(
+    [
+      ["code", "status", ""],
+      ["bytes", "size", ""],
+      ["order", "requestHeader", "x-order"],
+      ["id", "requestBody", "$.id"],
+    ].map(([name, source, path]) => ({ name, source, path, scope: "runtime" })),
+  );
+  const seen = [];
+  const plan = snapshotPlan({
+    steps: [
+      step,
+      {
+        request: {
+          url: "http://fixture.test/{{code}}/{{bytes}}/{{order}}/{{id}}",
+        },
+      },
+    ],
+  });
+  await runPlan(plan, {}, async (request) => {
+    seen.push(request.url);
+    return { status: 204, size: 0, headers: {}, duration: 2, body: "" };
+  });
+  assert.equal(seen[1], "http://fixture.test/204/0/demo/17");
+  assert.equal(source.request.extract, undefined);
+});
 
 test("step form and transport edits preserve metadata and do not mutate the saved source", () => {
   const step = {

@@ -1,6 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
 import { manualImportID } from "./manual-import-token.mjs";
 import { normalizeManualImportInput } from "./manual-import-input.mjs";
+import {
+  clearImportCatalogs,
+  mergeEnvironment,
+  verifyImportCatalogs,
+} from "./manual-import-catalogs.mjs";
 import { collectManualImportModelReferences } from "./manual-import-source.mjs";
 import {
   activeAPIFolders,
@@ -123,6 +128,7 @@ export function buildManualImportPlan(
   if (target.archived || target.settings?.nativeInheritance !== undefined)
     fail("MANUAL_IMPORT_TARGET_UNSUPPORTED");
   validateAPIResourceTrash(target);
+  verifyImportCatalogs(target, input);
   const nodes = graph.nodes;
   if (
     !Array.isArray(nodes) ||
@@ -168,6 +174,9 @@ export function buildManualImportPlan(
           action: "skip",
           reason: "not_selected",
           dependencies: [...node.dependencies],
+          ...(node.kind === "api" && typeof node.value?.method === "string"
+            ? { sourceMethod: node.value.method }
+            : {}),
           ...(["apipost", ...EXTRA_IMPORT_FORMATS].includes(input.format) &&
           typeof name === "string" &&
           name
@@ -214,6 +223,10 @@ export function buildManualImportPlan(
   }
   const assignments = new Map(),
     claimed = new Map();
+  const models = [...(target.dictionary || [])];
+  const registered = new Set(models.map((entry) => entry.id));
+  for (const id of Object.keys(target.openapiComponents?.schemas || {}))
+    if (!registered.has(id)) models.push({ id, name: id });
   const allOccupied = new Set([
     ...Object.keys(primaryArrays).flatMap((kind) =>
       (target[primaryArrays[kind]] || []).map((entry) => entry.id),
@@ -437,24 +450,35 @@ export function buildManualImportPlan(
       continue;
     }
     if (node.kind === "model" || node.kind === "model-folder") {
-      const list =
-        node.kind === "model"
-          ? target.dictionary || []
-          : target.modelFolders || [];
+      const list = node.kind === "model" ? models : target.modelFolders || [];
       const parentId = mappedReference(node, "model-folder");
-      const matches =
-        input.policies.models === "name"
-          ? list.filter(
-              (old) =>
-                old.name === value.name &&
-                (node.kind === "model" || (old.parentId || "") === parentId),
-            )
-          : [];
+      const matches = ["name", "ignore"].includes(input.policies.models)
+        ? list.filter(
+            (old) =>
+              old.name === value.name &&
+              (node.kind === "model" || (old.parentId || "") === parentId),
+          )
+        : [];
       const candidates = binding
         ? matches.filter((old) => old.id === binding)
         : matches;
       if (candidates.length > 1 || (binding && candidates.length !== 1)) {
         block(node, "ambiguous_model_match");
+        continue;
+      }
+      if (candidates.length && input.policies.models === "ignore") {
+        const old = candidates[0];
+        if (
+          node.kind === "model" &&
+          !own(target.openapiComponents?.schemas ?? {}, old.id)
+        ) {
+          block(node, "model_schema_missing");
+          continue;
+        }
+        if (recordAssignment(node, old.id, true)) {
+          item.action = "reuse";
+          item.reason = "existing_model_name";
+        }
         continue;
       }
       if (
@@ -480,6 +504,27 @@ export function buildManualImportPlan(
       if (binding) {
         block(node, "unsupported_binding");
         continue;
+      }
+      if (node.kind === "environment") {
+        if (input.policies.environments === "ignore") {
+          item.action = "skip";
+          item.reason = "environment_excluded";
+          continue;
+        }
+        if (input.policies.environments === "name") {
+          const matches = (target.environments || []).filter(
+            (entry) => entry.name === value.name,
+          );
+          if (matches.length > 1) {
+            block(node, "ambiguous_environment_match");
+            continue;
+          }
+          if (matches.length) {
+            if (recordAssignment(node, matches[0].id, true))
+              item.action = "update";
+            continue;
+          }
+        }
       }
       if (node.kind === "document") {
         item.targetFolder = mapFolder(value.folder || "");
@@ -665,6 +710,7 @@ export function buildManualImportPlan(
       code: "clear_keeps_folders_and_frozen_evidence_not_whole_import_undo",
     });
   }
+  clearImportCatalogs(next, input, items, trashItems, blockers);
   const updatedTargetOwners = new Set(
     [...items.values()]
       .filter((item) => item.action === "update")
@@ -697,7 +743,9 @@ export function buildManualImportPlan(
     }
     if (
       item.action === "reuse" &&
-      item.reason === "explicit_dependency_binding"
+      ["explicit_dependency_binding", "existing_model_name"].includes(
+        item.reason,
+      )
     )
       continue;
     try {
@@ -713,19 +761,30 @@ export function buildManualImportPlan(
           put(next, path, merged);
         }
       } else if (own(primaryArrays, node.kind)) {
-        const field = primaryArrays[node.kind],
-          value = copy(at(source, node.paths[0]));
+        const field = primaryArrays[node.kind];
+        let value = copy(at(source, node.paths[0]));
         next[field] ??= [];
         const index = next[field].findIndex(
           (entry) => entry.id === item.targetId,
         );
         if (item.action === "update" && index >= 0) {
+          if (node.kind === "environment")
+            value = mergeEnvironment(next[field][index], value);
           if (isDeepStrictEqual(next[field][index], value))
             item.action = "reuse";
           else next[field][index] = value;
         } else if (index < 0) next[field].push(value);
         else block(node, "identity_collision");
       } else if (node.kind === "model") {
+        if (item.action === "update" && !node.value.dictionary) {
+          const linked = next.dictionary?.find(
+            (entry) => entry.id === item.targetId,
+          );
+          if (linked)
+            linked.schema = copy(
+              source.openapiComponents.schemas[item.targetId],
+            );
+        }
         for (const path of node.paths) {
           const mapped = rewrittenPath(path),
             value = copy(at(source, mapped));

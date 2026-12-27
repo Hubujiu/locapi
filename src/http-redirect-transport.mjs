@@ -77,14 +77,20 @@ export async function executePreparedRedirect(
     let connection;
     try {
       controls.networkBudget?.reserve();
+      const tracker = createHttpTimingTracker({
+        url,
+        isHttps: wire.protocol === "https:",
+        httpVersion: r.httpVersion || "1.1",
+        viaProxy: Boolean(r.proxy),
+      });
       connection = await prepareConnection(
         wire,
         { ...r, timeout: Math.ceil(controls.deadline - performance.now()) },
         headers,
         controls.signal,
+        tracker,
       );
       throwIfInactive(controls);
-      const hopStart = performance.now();
       latest = await exchange(
         connection,
         url,
@@ -94,10 +100,8 @@ export async function executePreparedRedirect(
         controls,
         budget,
         start,
-        hopStart,
+        tracker,
         r,
-        r.httpVersion || "1.1",
-        Boolean(r.proxy),
         (response) => {
           latest = response;
           complete = false;
@@ -215,10 +219,8 @@ function exchange(
   controls,
   budget,
   start,
-  hopStart,
+  tracker,
   definition,
-  httpVersion,
-  viaProxy,
   onHeaders,
   onStarted,
   localReasons,
@@ -231,13 +233,7 @@ function exchange(
       response,
       settled = false;
     const chunks = [];
-    const tracker = createHttpTimingTracker({
-      url,
-      isHttps: url.protocol === "https:",
-      httpVersion,
-      viaProxy,
-      startAt: hopStart,
-    });
+    const httpVersion = connection.httpVersion || "1.1";
     const refresh = (final = false) => {
       if (!response) return;
       const raw = Buffer.concat(chunks);
@@ -274,7 +270,11 @@ function exchange(
       const wire = new URL(url);
       wire.hash = "";
       const target = wire.href.slice(wire.origin.length);
-      const systemConnection = systemConnectionHeader(definition, headers);
+      const systemConnection = systemConnectionHeader(
+        definition,
+        headers,
+        httpVersion,
+      );
       const wireHeaders = systemConnection
         ? { ...headers, connection: systemConnection }
         : headers;

@@ -158,7 +158,9 @@ export function createNativeSocketIO(
           state.session?.definition?.id !== id
         )
           throw Error("请先刷新核对原会话");
-        return checkOwner(await w.api(base + action, "POST", body));
+        const input = action === "socketio-sessions" && timeoutMs() !== 5000
+          ? { ...body, connectTimeoutMs: timeoutMs() } : body;
+        return checkOwner(await w.api(base + action, "POST", input));
       },
       persistEvidence() {
         if (state.stopReceipts[state.session?.id]?.recordSaved)
@@ -207,7 +209,15 @@ export function createNativeSocketIO(
     if (needsClosure()) throw Error(state.notice || "请核对会话的停止回执");
     await writes;
   }
+  const connectTimeout = signal(String(editor?.connectTimeoutMs ?? 5000));
+  function timeoutMs() {
+    const value = Number(connectTimeout());
+    if (!/^\d+$/.test(connectTimeout()) || !Number.isInteger(value) || value < 50 || value > 30000)
+      throw Error("连接超时须为 50 至 30000 毫秒");
+    return value;
+  }
   const editorData = () => ({
+    ...(timeoutMs() !== 5000 ? { connectTimeoutMs: timeoutMs() } : {}),
     messages: messages(),
     activeMessage: active(),
     event: state.event,
@@ -216,6 +226,8 @@ export function createNativeSocketIO(
   });
   return {
     snapshot,
+    connectTimeout,
+    timeoutMs,
     ready,
     initialize,
     bind,

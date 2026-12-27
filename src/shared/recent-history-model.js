@@ -2,8 +2,15 @@ const pad = (value) => String(value).padStart(2, "0");
 const localDay = (date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-export function groupRecentHistory(history, now = new Date()) {
+export function groupRecentHistory(
+  history,
+  now = new Date(),
+  relative = false,
+) {
   const today = localDay(now);
+  const yesterday = localDay(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1),
+  );
   const grouped = new Map();
   const ordered = history
     .map((record, index) => ({
@@ -22,12 +29,20 @@ export function groupRecentHistory(history, now = new Date()) {
   for (const { record, time } of ordered) {
     const date = Number.isFinite(time) ? new Date(time) : null;
     const key = date ? localDay(date) : "unknown";
-    if (!grouped.has(key))
-      grouped.set(key, {
-        label: key === today ? "今天" : date ? key : "未知日期",
+    const bucket = relative && key < yesterday ? "更早之前" : key;
+    if (!grouped.has(bucket))
+      grouped.set(bucket, {
+        label:
+          key === today
+            ? "今天"
+            : relative && key === yesterday
+              ? "昨天"
+              : date
+                ? bucket
+                : "未知日期",
         rows: [],
       });
-    grouped.get(key).rows.push({
+    grouped.get(bucket).rows.push({
       record,
       time: date
         ? {

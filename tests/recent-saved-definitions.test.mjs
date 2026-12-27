@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp } from "../src/server.mjs";
@@ -64,6 +64,76 @@ test("saved definition projection bounds, orders and returns only active owner m
     recentSavedDefinitions({ ...project, requestDefinitionHistory: undefined })
       .rows,
     [],
+  );
+});
+
+test("recent folders follow committed changes, survive restart, and never expose folder settings", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "recent-folders-"));
+  let app = await createApp({ root, port: 0 });
+  t.after(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  let project = await app.store.create("Folder metadata");
+  const inspect = async () => {
+    const url = new URL(app.launchUrl);
+    const response = await fetch(
+      new URL("/api/projects/" + project.id + "/recent-saved-definitions", url),
+      {
+        headers: {
+          "x-local-token": new URLSearchParams(url.hash.slice(1)).get("token"),
+        },
+      },
+    );
+    assert.equal(response.status, 200);
+    const result = validateSavedVersionSummary(
+      await response.json(),
+      project.id,
+    );
+    assert.doesNotMatch(JSON.stringify(result), /private-description/);
+    return result.folders || [];
+  };
+  assert.deepEqual(await inspect(), []);
+  project.folders.push("演示目录");
+  project = await app.store.save(project);
+  const first = {
+    path: "演示目录",
+    name: "演示目录",
+    currentCreatedAt: project.updatedAt,
+  };
+  assert.deepEqual(await inspect(), [first]);
+  project.name += " renamed";
+  project = await app.store.save(project);
+  assert.deepEqual(await inspect(), [first]);
+  project.settings.folderDescriptions = { 演示目录: "private-description" };
+  project = await app.store.save(project);
+  const last = { ...first, currentCreatedAt: project.updatedAt };
+  assert.deepEqual(await inspect(), [last]);
+  const index = join(
+    app.store.root,
+    (await readdir(app.store.root)).find((n) =>
+      n.startsWith(".recent-folders-"),
+    ),
+  );
+  assert.doesNotMatch(
+    await readFile(index, "utf8"),
+    /演示目录|private-description/,
+  );
+  await app.close();
+  app = await createApp({ root, port: 0 });
+  assert.deepEqual(await inspect(), [last]);
+  project = await app.store.get(project.id);
+  delete project.settings.folderDescriptions;
+  project.folders = project.folders.filter((path) => path !== first.path);
+  project = await app.store.save(project);
+  assert.deepEqual(await inspect(), []);
+  await writeFile(index, "broken cache");
+  assert.deepEqual(await inspect(), []);
+  project.folders.push("新目录");
+  project = await app.store.save(project);
+  assert.deepEqual(
+    (await inspect()).map((row) => row.path),
+    ["新目录"],
   );
 });
 

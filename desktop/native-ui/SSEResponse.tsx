@@ -1,3 +1,5 @@
+import { DebugExamples } from "./RequestExamples";
+import { wireExampleWorkspace } from "./wire-design";
 import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
@@ -32,6 +34,7 @@ import {
   MenuChoice,
   caption,
   colors,
+  points,
   row,
 } from "./controls";
 import type { Wire } from "./Protocols";
@@ -318,23 +321,22 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
           {() => (
             <View style={{ borderBottomWidth: 1, borderColor: colors().line }}>
               <View
-                style={{ ...bar, justifyContent: "space-between", paddingVertical: 4 }}
+                style={{ ...bar, flexWrap: "wrap", justifyContent: "space-between", paddingVertical: 4 }}
               >
                 <MenuChoice
                   id="sse-aggregate-format"
-                  label={caption("聚合格式")}
+                  label={caption("选择提取规则")}
                   value={format()}
                   change={format.set}
                   options={SSE_AGGREGATE_FORMATS.map((item) => ({
                     value: item.value,
-                    label:
-                      item.value === "raw" || item.value === "path"
-                        ? caption(item.label)
-                        : item.label,
+                    label: caption(item.label),
                   }))}
                   fontSize={12}
                   style={{
-                    width: 126,
+                    width: points(178),
+                    gap: 4,
+                    paddingHorizontal: 6,
                     height: 29,
                     backgroundColor: colors().subtle,
                   }}
@@ -350,6 +352,7 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
                       maxLength={4096}
                       style={{
                         flex: 1,
+                        minWidth: 100,
                         height: 29,
                         fontFamily: codeFontFamily,
                         borderColor: invalidPath() ? colors().red : colors().edge,
@@ -523,6 +526,10 @@ export function SSEResponse(p: { w: Workspace; tab: Wire }) {
       case "examples":
         return (
           <View style={{ gap: 6, padding: 9 }}>
+            <View style={{ height: 310, minWidth: 0 }}>
+              <DebugExamples w={wireExampleWorkspace(w, tab)} availableHeight={290}
+                responseBody={() => result()?.truncated ? undefined : result()?.body ?? successful().map((event) => event.data).join("\n\n")} />
+            </View>
             <Button
               id="sse-example-capture"
               label={caption("保存当前响应为示例")}

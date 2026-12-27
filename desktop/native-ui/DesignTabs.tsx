@@ -37,7 +37,7 @@ export function DesignTabs(p: {
       <UnderlineTabs
         label={p.label}
         prefix={p.id + "-"}
-        items={p.tabs.map(([key, label]) => ({ key, label }))}
+        items={p.tabs.map(([key, label, status]) => ({ key, label, status }))}
         value={p.value}
         onChange={p.change}
         height={p.height ?? 42}

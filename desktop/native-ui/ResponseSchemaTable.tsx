@@ -432,6 +432,7 @@ function TypePicker(p: {
 }
 
 export function ResponseSchemaTable(p: {
+  minHeight?: number;
   id?: string;
   schema: any;
   inline?: boolean;
@@ -1231,7 +1232,7 @@ export function ResponseSchemaTable(p: {
       onScroll={(e) => {
         scroll = e.offset.y;
       }}
-      style={{ flex: 1, minHeight: 120, backgroundColor: colors().surface }}
+      style={{ flex: 1, minHeight: p.minHeight ?? 120, backgroundColor: colors().surface }}
     >
       {content()}
     </Scroll>

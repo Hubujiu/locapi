@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { snapshotPlan } from "../src/core.mjs";
+import { snapshotPlan, runPlan } from "../src/core.mjs";
 import { validatePlanCondition } from "../src/plan-condition.mjs";
 import { applyVisualControls } from "../src/shared/plan-control-model.js";
 import { visualControlValues } from "../src/shared/plan-control-model.js";
@@ -160,4 +160,105 @@ test("unsupported condition or data-row fields are preserved rather than project
   assert.deepEqual(next.rowsFrom, runtime.rowsFrom);
   assert.equal(next.maxRows, 10);
   assert.equal(Object.hasOwn(next, "count"), false);
+});
+
+test("a loop can move between count, inline objects and runtime data without mixing definitions", async () => {
+  const initial = {
+    id: "rows",
+    type: "repeat",
+    count: 2,
+    steps: [{ id: "row", request: { url: "http://fixture.test/row" } }],
+  };
+  const fixed = applyVisualControls(initial, {
+    "root:useData": true,
+    "root:dataRows": '[{"n":1},{"n":2},{"n":3}]',
+  });
+  assert.equal(fixed.count, 3);
+  assert.deepEqual(snapshotPlan({ steps: [fixed] }).steps[0].rows, fixed.rows);
+  assert.deepEqual(
+    applyVisualControls(fixed, visualControlValues(fixed)),
+    fixed,
+  );
+  const runtime = applyVisualControls(fixed, {
+    "root:dataSource": "runtime",
+    "root:rowVariable": "items",
+    "root:maxRows": "5",
+    "root:maxRowBytes": "256",
+  });
+  assert.deepEqual(runtime.rowsFrom, { scope: "runtime", name: "items" });
+  assert.equal(runtime.maxRowBytes, 256);
+  assert.equal(runtime.maxRows, 5);
+  assert.equal(Object.hasOwn(runtime, "count"), false);
+  assert.equal(Object.hasOwn(runtime, "rows"), false);
+  const restored = applyVisualControls(runtime, {
+    "root:useData": false,
+    "root:dataCount": "2",
+  });
+  assert.deepEqual(restored, initial);
+  assert.equal(visualControlValues(runtime)["root:maxRows"], "5");
+  const producer = {
+    id: "produce",
+    request: {
+      url: "http://fixture.test/list",
+      extract: [{ name: "items", source: "json", path: "$.items" }],
+    },
+  };
+  const requests = [];
+  await runPlan(
+    { steps: [producer, runtime] },
+    {},
+    async (request) => {
+      requests.push(request.url);
+      return {
+        status: 200,
+        duration: 0,
+        headers: {},
+        body: '{"items":[{"id":1},{"id":2}]}',
+      };
+    },
+    { allowRuntimeRows: true, variableScopes: { runtime: {} } },
+  );
+  assert.deepEqual(requests, [
+    "http://fixture.test/list",
+    "http://fixture.test/row",
+    "http://fixture.test/row",
+  ]);
+});
+
+test("loop editor rejects unsafe or invalid rows and never silently drops an early exit condition", () => {
+  const raw = group(),
+    before = structuredClone(raw);
+  for (const data of [
+    "[]",
+    "[1]",
+    "[null]",
+    "{}",
+    "invalid",
+    '[{"__proto__":{}}]',
+    JSON.stringify(Array(101).fill({})),
+  ])
+    assert.throws(() =>
+      applyVisualControls(raw, { "root:useData": true, "root:dataRows": data }),
+    );
+  const fields = {
+    "root:useData": true,
+    "root:dataSource": "runtime",
+    "root:rowVariable": "items",
+  };
+  for (const changes of [
+    { "root:rowVariable": "" },
+    { "root:maxRows": "101" },
+    { "root:maxRowBytes": "0" },
+    { "root:rowVariable": "constructor" },
+  ])
+    assert.throws(() => applyVisualControls(raw, { ...fields, ...changes }));
+  const until = applyVisualControls(raw, { "root:untilEnabled": true });
+  assert.throws(() => applyVisualControls(until, fields), /提前结束/);
+  const next = applyVisualControls(until, {
+    ...fields,
+    "root:untilEnabled": false,
+  });
+  assert.equal(Object.hasOwn(next, "untilCondition"), false);
+  assert.deepEqual(next.rowsFrom, { scope: "runtime", name: "items" });
+  assert.deepEqual(raw, before);
 });

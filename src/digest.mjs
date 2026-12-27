@@ -122,6 +122,103 @@ function selectChallenge(value) {
   return null;
 }
 
+const HASH_NAMES = {
+  MD5: "md5",
+  "SHA-256": "sha256",
+  "SHA-512-256": "sha512-256",
+};
+
+function nonEmptyString(value) {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function buildDigestHeader({
+  username = "",
+  password = "",
+  realm = "",
+  nonce,
+  algorithm,
+  algorithmName,
+  qop,
+  nc = "00000001",
+  cnonce,
+  opaque,
+  userhash,
+  method,
+  uri,
+  body = "",
+}) {
+  if (cnonce === undefined) cnonce = randomBytes(12).toString("hex");
+  const hash = (value) => createHash(algorithmName).update(value).digest("hex");
+  let ha1 = hash(`${username}:${realm}:${password}`);
+  if (algorithm.endsWith("-SESS")) ha1 = hash(`${ha1}:${nonce}:${cnonce}`);
+  const ha2 = hash(
+    `${method}:${uri}${qop === "auth-int" ? ":" + hash(body) : ""}`,
+  );
+  const response = hash(
+    qop
+      ? `${ha1}:${nonce}:${nc}:${cnonce}:${qop}:${ha2}`
+      : `${ha1}:${nonce}:${ha2}`,
+  );
+  const quote = (value) =>
+    '"' +
+    String(value)
+      .replace(/[\r\n]/g, "")
+      .replace(/\\/g, "\\\\")
+      .replace(/"/g, '\\"') +
+    '"';
+  const params = {
+    username: userhash === "true" ? hash(`${username}:${realm}`) : username,
+    realm,
+    nonce,
+    uri,
+    response,
+  };
+  if (opaque !== undefined) params.opaque = opaque;
+  const values = Object.entries(params).map(
+    ([name, value]) => name + "=" + quote(value),
+  );
+  values.push("algorithm=" + algorithm);
+  if (qop) values.push("qop=" + qop, "nc=" + nc, "cnonce=" + quote(cnonce));
+  else if (algorithm.endsWith("-SESS")) values.push("cnonce=" + quote(cnonce));
+  if (userhash === "true") values.push("userhash=true");
+  return "Digest " + values.join(", ");
+}
+
+export function preemptiveDigestAuthorization(
+  credentials,
+  method,
+  uri,
+  body = "",
+  cnonce,
+) {
+  const policy = digestChallengePolicy(credentials);
+  const realm = nonEmptyString(credentials?.realm);
+  const nonce = nonEmptyString(credentials?.nonce);
+  if (!realm || !nonce) return null;
+  const algorithm = (policy?.algorithm || "MD5").toUpperCase();
+  const algorithmName = HASH_NAMES[algorithm.replace(/-SESS$/, "")];
+  if (!algorithmName) throw Error("不支持的 Digest 算法");
+  const qop = nonEmptyString(credentials?.qop);
+  if (qop && qop !== "auth" && qop !== "auth-int")
+    throw Error("不支持的 Digest challenge 或 qop");
+  return buildDigestHeader({
+    username: credentials.username || "",
+    password: credentials.password || "",
+    realm,
+    nonce,
+    algorithm,
+    algorithmName,
+    qop,
+    nc: nonEmptyString(credentials?.nc) ?? "00000001",
+    cnonce: cnonce ?? nonEmptyString(credentials?.cnonce),
+    opaque: nonEmptyString(credentials?.opaque),
+    method,
+    uri,
+    body,
+  });
+}
+
 export function digestAuthorization(
   challenge,
   credentials,
@@ -136,46 +233,24 @@ export function digestAuthorization(
   if (!selected) return null;
   if (policy && selected.algorithm !== policy.algorithm.toUpperCase())
     throw Error("Digest challenge 不符合显式算法策略");
-  if (cnonce === undefined) cnonce = randomBytes(12).toString("hex");
-  const { fields, algorithm, algorithmName, qop } = selected;
-  const hash = (value) => createHash(algorithmName).update(value).digest("hex");
-  const username = credentials.username || "",
-    password = credentials.password || "",
-    realm = fields.realm || "",
-    nc = "00000001";
-  let ha1 = hash(`${username}:${realm}:${password}`);
-  if (algorithm.endsWith("-SESS"))
-    ha1 = hash(`${ha1}:${fields.nonce}:${cnonce}`);
-  const ha2 = hash(
-    `${method}:${uri}${qop === "auth-int" ? ":" + hash(body) : ""}`,
-  );
-  const response = hash(
-    qop
-      ? `${ha1}:${fields.nonce}:${nc}:${cnonce}:${qop}:${ha2}`
-      : `${ha1}:${fields.nonce}:${ha2}`,
-  );
-  const quote = (value) =>
-    '"' +
-    String(value)
-      .replace(/[\r\n]/g, "")
-      .replace(/\\/g, "\\\\")
-      .replace(/"/g, '\\"') +
-    '"';
-  const params = {
-    username:
-      fields.userhash === "true" ? hash(`${username}:${realm}`) : username,
-    realm,
-    nonce: fields.nonce,
+  const { fields, algorithm, algorithmName } = selected;
+  const overrideQop = nonEmptyString(credentials?.qop);
+  if (overrideQop && overrideQop !== "auth" && overrideQop !== "auth-int")
+    throw Error("不支持的 Digest challenge 或 qop");
+  return buildDigestHeader({
+    username: credentials.username || "",
+    password: credentials.password || "",
+    realm: nonEmptyString(credentials?.realm) ?? (fields.realm || ""),
+    nonce: nonEmptyString(credentials?.nonce) ?? fields.nonce,
+    algorithm,
+    algorithmName,
+    qop: overrideQop ?? selected.qop,
+    nc: nonEmptyString(credentials?.nc) ?? "00000001",
+    cnonce: cnonce ?? nonEmptyString(credentials?.cnonce),
+    opaque: nonEmptyString(credentials?.opaque) ?? fields.opaque,
+    userhash: fields.userhash,
+    method,
     uri,
-    response,
-  };
-  if (fields.opaque !== undefined) params.opaque = fields.opaque;
-  const values = Object.entries(params).map(
-    ([name, value]) => name + "=" + quote(value),
-  );
-  values.push("algorithm=" + algorithm);
-  if (qop) values.push("qop=" + qop, "nc=" + nc, "cnonce=" + quote(cnonce));
-  else if (algorithm.endsWith("-SESS")) values.push("cnonce=" + quote(cnonce));
-  if (fields.userhash === "true") values.push("userhash=true");
-  return "Digest " + values.join(", ");
+    body,
+  });
 }

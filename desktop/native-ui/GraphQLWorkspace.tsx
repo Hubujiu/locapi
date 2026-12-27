@@ -2,6 +2,8 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Picker, Scroll, View, cleanup, computed, effect, signal, windowSize } from "nsh";
 import { confirmDialog } from "./ConfirmDialog";
 import { CodeField, CodePreview } from "./CodeEditor";
+import { DesignTabs } from "./DesignTabs";
+import { DesignHeading } from "./DesignMetadata";
 import {
   Button,
   Choice,
@@ -16,6 +18,8 @@ import {
 import type { RecordData, Workspace } from "./workspace";
 import {
   defaultNamedQuery,
+  graphQLResponseFormats,
+  normalizeGraphQLNamedQueries,
   prepareGraphQLNamedQueryChange,
   readGraphQLNamedQueries,
   readGraphQLNamedResponse,
@@ -35,7 +39,7 @@ import {
   selectedLeaves,
 } from "../../src/shared/graphql-field-selection.js";
 
-export function NamedQueries(p: { w: Workspace; compact?: boolean }) {
+export function NamedQueries(p: { w: Workspace; compact?: boolean; design?: boolean }) {
   const w = p.w,
     request = () => w.current()!,
     data = () => readGraphQLNamedQueries(request());
@@ -43,8 +47,23 @@ export function NamedQueries(p: { w: Workspace; compact?: boolean }) {
     value = signal(""),
     form = signal(""),
     format = signal("JSON");
+  const pendingName = () => w.designInputs()[w.selected()]?.["graphql-query-name"];
   const available = () =>
-    !w.graphqlDrafts()[w.selected()] && !w.saving() && !w.running();
+    !w.graphqlDrafts()[w.selected()] && !w.saving() && !w.running() &&
+    !w.schemaInputs()[w.selected()] && !Object.keys(w.designInputs()[w.selected()] || {}).some(
+      (name) => name.startsWith("graphql-") || name === "request-schema-field"
+    );
+  function rename(text: string) {
+    const id = data()?.activeId;
+    if (!id) return;
+    try {
+      const patch = prepareGraphQLNamedQueryChange(request(), { type: "rename", id, name: text });
+      if (patch) w.edit(patch);
+      w.pendingDesign(request().id, "graphql-query-name");
+    } catch (error) {
+      w.pendingDesign(request().id, "graphql-query-name", { text, error: (error as Error).message });
+    }
+  }
   function apply(action: RecordData) {
     if (!available()) throw Error("请先完成当前编辑或请求");
     const current = request(),
@@ -141,6 +160,40 @@ export function NamedQueries(p: { w: Workspace; compact?: boolean }) {
         name: defaultNamedQuery(data()!.items),
       }),
     );
+  if (p.design) return (
+    <If when={data()}>
+      {() => (
+        <View style={{ gap: 8 }}>
+          <DesignHeading label="Query" icon="design-params" />
+          <View style={{ ...row, gap: 6 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <DesignTabs id="graphql-design-query" label="GraphQL 查询列表"
+                tabs={(data()?.items || []).map(({ id, name }) => [id, name])}
+                value={data()?.activeId || ""}
+                change={(id) => w.act(() => apply({ type: "select", id }))} />
+            </View>
+            <Button id="graphql-add-query" icon="add" label={caption("新增")}
+              disabled={!available()} onPress={addQuery} />
+          </View>
+          <View style={{ ...row, gap: 6 }}>
+            <Field id="graphql-query-name" label={caption("查询名称")}
+              value={pendingName()?.text ?? data()?.items.find((i) => i.id === data()?.activeId)?.name ?? ""}
+              change={rename} style={{ flex: 1 }} />
+            <If when={(data()?.items.length ?? 0) > 1}>
+              {() => <Button id="graphql-delete-query" title={caption("删除查询")} icon="delete"
+                disabled={!available()} onPress={() => w.act(() => remove(data()!.activeId))} />}
+            </If>
+          </View>
+          <If when={pendingName()}>
+            {() => <View style={row}>
+              <Label wrap color={colors().red} style={{ flex: 1 }}>{pendingName()?.error}</Label>
+              <Button label="撤回" onPress={() => w.pendingDesign(request().id, "graphql-query-name")} />
+            </View>}
+          </If>
+        </View>
+      )}
+    </If>
+  );
   return (
     <If when={data()}>
       {() => (
@@ -222,10 +275,7 @@ export function NamedQueries(p: { w: Workspace; compact?: boolean }) {
                     <Choice
                       label={caption("示例格式")}
                       value={format()}
-                      options={[
-                        { value: "JSON", label: "JSON" },
-                        { value: "Text", label: "Text" },
-                      ]}
+                      options={graphQLResponseFormats.map((value) => ({ value, label: value }))}
                       change={format.set}
                     />
                   )}
@@ -237,7 +287,7 @@ export function NamedQueries(p: { w: Workspace; compact?: boolean }) {
                   {() => (
                     <CodeField
                       label="响应示例正文"
-                      language={format() === "JSON" ? "json" : "text"}
+                      language={format() === "Binary" ? "text" : format().toLowerCase()}
                       value={value()}
                       change={value.set}
                       style={{ height: 55 }}
@@ -313,19 +363,26 @@ export function GraphQLDesignPreview(p: { w: Workspace }) {
     variablesSource?: string;
     operationName?: string;
   } | null>(() => readGraphQLEditor(request()));
-  const activeQuery = computed(() => {
-    if (!editor()) return;
-    const queries = readGraphQLNamedQueries(request());
-    return queries?.items.find((item) => item.id === queries.activeId)?.name;
+  const queries = computed(() => {
+    const current = request();
+    const names = readGraphQLNamedQueries(current);
+    if (!names || !current) return [];
+    const stored = normalizeGraphQLNamedQueries(current);
+    return names.items.map(({ id, name }) => {
+      const active = names.activeId === id;
+      const item = stored?.items.find((row) => row.id === id);
+      const fields: RecordData | null = active ? editor() : readGraphQLEditor({ ...current, body: item?.body });
+      const response = item?.response;
+      const sections = [
+        { title: "Query", language: "graphql", text: fields?.query },
+        { title: "Variables", language: "json", text: fields?.variablesSource },
+        { title: "Operation Name", language: "text", text: fields?.operationName },
+        { title: caption("响应") + " · " + response?.format, language: response?.format === "Binary" ? "text" : response?.format?.toLowerCase(), text: response?.body },
+        { title: caption("响应数据结构"), language: "json", text: response?.schema ? JSON.stringify(response.schema, null, 2) : "" },
+      ].filter(({ text }) => text?.trim());
+      return { id, name, active, sections };
+    });
   });
-  const sections = () => {
-    const fields = editor();
-    return [
-      { title: "Query", text: fields?.query },
-      { title: "Variables", text: fields?.variablesSource },
-      { title: "Operation Name", text: fields?.operationName },
-    ].filter(({ text }) => text?.trim());
-  };
   const schema = computed<Schema | null>(() => {
     const current = request();
     if (!current || !editor()) return null;
@@ -347,27 +404,21 @@ export function GraphQLDesignPreview(p: { w: Workspace }) {
   });
   return (
     <>
-      <If when={sections().length > 0}>
-        {() => (
-          <View testID="graphql-design-query" style={previewCard()}>
-            <Label bold>{activeQuery() || "GraphQL"}</Label>
-            <Each of={sections()}>
+      <Each of={queries()} key={(item) => item.id}>
+        {(item) => (
+          <View testID={item().active ? "graphql-design-query" : "graphql-preview-" + item().id} style={previewCard()}>
+            <Label bold>{item().name}</Label>
+            <Each of={item().sections}>
               {(section) => (
                 <View style={{ gap: 3 }}>
-                  <Label size={12} color={colors().secondary}>
-                    {section().title}
-                  </Label>
-                  <CodePreview
-                    label={section().title}
-                    language={section().title === "Query" ? "graphql" : section().title === "Variables" ? "json" : "text"}
-                    value={section().text ?? ""}
-                  />
+                  <Label size={12} color={colors().secondary}>{section().title}</Label>
+                  <CodePreview label={section().title} language={section().language} value={section().text ?? ""} />
                 </View>
               )}
             </Each>
           </View>
         )}
-      </If>
+      </Each>
       <If when={schema()}>
         {() => (
           <View testID="graphql-design-schema" style={previewCard()}>
@@ -585,9 +636,7 @@ export function SchemaDirectory(p: { w: Workspace }) {
             GraphQL Schema
           </Label>
           <Button
-            label={caption(
-              running() ? "取消" : schema() ? "刷新" : "获取 Schema",
-            )}
+            label={caption(running() ? "取消" : "刷新")}
             disabled={picking() || (!running() && !current().url)}
             onPress={() =>
               running() ? controller?.abort() : w.act(fetchSchema)
@@ -632,7 +681,11 @@ export function SchemaDirectory(p: { w: Workspace }) {
         </If>
         <If
           when={schema()}
-          else={<Label color={colors().muted}>{caption("暂无数据")}</Label>}
+          else={<View style={{ alignItems: "center", paddingVertical: 28, gap: 6 }}>
+            <Label color={colors().muted}>{caption("暂无数据")}</Label>
+            <Button id="graphql-get-schema" label={caption("获取 Schema")} outline
+              disabled={running() || picking() || !current().url} onPress={() => w.act(fetchSchema)} />
+          </View>}
         >
           {() => (
             <View style={{ gap: 7 }}>

@@ -10,6 +10,7 @@ import {
   formTextExample,
 } from "../../src/shared/form-field-types.js";
 import { assertModelSchema } from "../../src/shared/model-edit.js";
+import { queryTypeSchema } from "../../src/shared/design-query-model.js";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Check, Button, Choice, Field, Label, colors, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
@@ -72,7 +73,8 @@ export function DictionaryParameter(p: {
           description: item.description,
           required: item.required === true,
           schema: {
-            type: item.type,
+            ...queryTypeSchema(item.type),
+            ...(item.type === "array" && item.hints?.uniqueItems ? { uniqueItems: true } : {}),
             ...(item.enum ? { enum: item.enum } : {}),
           },
         };

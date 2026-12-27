@@ -1,5 +1,5 @@
 import { sseHeaders } from "./protocol-handshake.mjs";
-import { createTCPDelimiterMatcher } from "./tcp-delimiter.mjs";
+import { createTCPDelimiterMatcher, createTCPLengthMatcher, isLengthFrame } from "./tcp-delimiter.mjs";
 import {
   protocolRequestOptions,
   sseTransportOptions,
@@ -63,7 +63,9 @@ export async function captureSSE(
       if (events.length >= limit) throw reached;
     });
     try {
-      for await (const chunk of response.body) parser.feed(chunk);
+      // HEAD carries the same handshake metadata without an event body.
+      if (options.method !== "HEAD")
+        for await (const chunk of response.body) parser.feed(chunk);
       parser.finish();
     } catch (error) {
       if (error === reached) return { status, events, limited: true };
@@ -88,6 +90,7 @@ export function exchangeTCP(
     duration = 3000,
     completion,
     delimiterHex,
+    frameBytes,
     sendEmptyMessage,
   },
   signal,
@@ -99,13 +102,16 @@ export function exchangeTCP(
     type: "tcp",
     completion,
     delimiterHex,
+    frameBytes,
     sendEmptyMessage,
   });
   const payload = protocolPayload(message),
     matcher =
       options.completion === "delimiter"
         ? createTCPDelimiterMatcher(options.delimiterHex)
-        : undefined;
+        : isLengthFrame(options.completion)
+          ? createTCPLengthMatcher(options)
+          : undefined;
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0,

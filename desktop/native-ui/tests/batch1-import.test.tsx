@@ -196,6 +196,154 @@ test("OpenAPI URL preview lets user switch servers mode, refresh preview, cancel
   expect(appliedBodies[0].token).toBe("tok-services");
 });
 
+test("Catalog import menus list each model and environment choice, check both removal lists, and cancel without writing", async () => {
+  const project = baseProject({
+    dictionary: [{ id: "m1", name: "原订单模型", schema: { type: "string" } }],
+    openapiComponents: { schemas: { m1: { type: "string" } } },
+  });
+  const route = origin + "/api/projects/demo";
+  const previews: any[] = [];
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1366, height: 956, platform: "windows", reducedMotion: true,
+    network: {
+      ["GET " + origin + "/api/session"]: {
+        body: { token: "a".repeat(64), instanceId: "local-fixture", version: "0.1.1" },
+      },
+      ["GET " + origin + "/api/projects"]: { body: [{ id: project.id, name: project.name }] },
+      ["GET " + route]: () => ({ body: project }),
+      ["POST " + route + "/import-preview"]: (req) => {
+        const input = JSON.parse(req.body!);
+        previews.push(input);
+        const items = [
+          { key: "model:dictionary/0", kind: "model", sourceName: "新模型", dependencies: [], action: "create", targetId: "new" },
+          { key: "environment:environments/0", kind: "environment", sourceName: "新环境", dependencies: [], action: "create", targetId: "new-env" },
+        ];
+        if (input.policies?.models === "clear")
+          items.push({ key: "clear:model:m1", kind: "model", sourceName: "", dependencies: [], targetId: "m1", action: "trash" });
+        if (input.policies?.environments === "clear")
+          items.push({ key: "clear:environment:dev", kind: "environment", sourceName: "", dependencies: [], targetId: "dev", action: "trash" });
+        return { body: {
+          version: 1, configRevision: 1, sourceDigest: "same", expiresAt: Date.now() + 60000,
+          items, warnings: [], blockers: [], noOp: false,
+          counts: { created: 2, updated: 0, reused: 0, skipped: 0, trashed: items.length - 2 },
+          historyImpact: { createdLineages: 0, addedSnapshots: 0, prunedSnapshots: 0 },
+          token: "catalog-preview-" + previews.length,
+        } };
+      },
+    },
+  });
+  await app.waitFor("id:page-settings");
+  await app.press("id:page-settings");
+  await app.press("id:settings-nav-import");
+  await app.press("id:import-source-apipost-file");
+  app.onPick(() => [{ name: "catalog.json", type: "application/json", data: new TextEncoder().encode("{}") }]);
+  await app.press("id:manual-import-file");
+  await app.waitFor("text:catalog.json");
+  await app.press("id:manual-import-submit");
+  await app.waitFor("id:import-review-content");
+  const submit = "id:project-form-submit";
+  for (const [key, choices] of [
+    ["models", ["清空后导入", "模型相同时覆盖数据", "模型相同时不导入", "名称相同时保留两者"]],
+    ["environments", ["环境名相同时，合并数据", "清空后导入", "追加新增环境", "不导入环境"]],
+  ] as const) {
+    await app.press("id:import-policy-" + key);
+    const ys = choices.map((label) => app.layout("role:option[" + label + "]")!.y);
+    expect(ys.every((value, i) => !i || value > ys[i - 1])).toBe(true);
+    await app.press("role:option[清空后导入]");
+    expect(app.enabled(submit)).toBe(false);
+  }
+  await app.press("id:import-review-refresh");
+  await app.waitFor("id:import-policy-clear-confirm");
+  expect(previews[1].resourceScope).toEqual({ models: ["m1"], environments: ["dev"] });
+  expect(app.shows("id:import-review-content >> text:原订单模型")).toBe(true);
+  expect(app.shows("id:import-review-content >> text:默认环境")).toBe(true);
+  expect(app.enabled(submit)).toBe(false);
+  await app.press("id:import-policy-clear-confirm");
+  expect(app.enabled(submit)).toBe(true);
+  await app.press("id:import-policy-environments");
+  await app.press("role:option[不导入环境]");
+  expect(app.enabled(submit)).toBe(false);
+  await app.keyboard.press("Escape");
+  await app.waitFor("id:import-review-content", { state: "gone" });
+  expect(app.requests().some((req) => req.url.endsWith("/import-apply"))).toBe(false);
+});
+
+test("Changing a conflict policy invalidates the previous preview and clearing needs a second check", async () => {
+  const project = baseProject({
+    requests: [{ id: "r1", method: "GET", name: "本地接口", url: origin + "/item",
+      headers: [], query: [], cookies: [], form: [], bodyType: "none", body: "" }],
+  });
+  const route = origin + "/api/projects/demo";
+  const previews: any[] = [];
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1366, height: 956, platform: "windows", reducedMotion: true,
+    network: {
+      ["GET " + origin + "/api/session"]: {
+        body: { token: "a".repeat(64), instanceId: "local-fixture", version: "0.1.1" },
+      },
+      ["GET " + origin + "/api/projects"]: { body: [{ id: project.id, name: project.name }] },
+      ["GET " + route]: () => ({ body: project }),
+      ["POST " + route + "/import-preview"]: (req) => {
+        const input = JSON.parse(req.body!);
+        previews.push(input);
+        const mode = input.policies?.api;
+        const updating = mode === "url_and_folder";
+        const items = [{
+          key: "api:requests/0", kind: "api", sourceName: "传入接口", dependencies: [],
+          action: updating ? "update" : "create", targetId: updating ? "r1" : "new",
+        }];
+        if (mode === "clear") items.push({
+          key: "clear:r1", kind: "api", sourceName: "", dependencies: [], targetId: "r1", action: "trash",
+        });
+        return { body: {
+          version: 1, configRevision: 1, sourceDigest: "same", expiresAt: Date.now() + 60000,
+          items, warnings: [], blockers: [], noOp: false,
+          counts: { created: updating ? 0 : 1, updated: updating ? 1 : 0, reused: 0,
+            skipped: 0, trashed: mode === "clear" ? 1 : 0 },
+          historyImpact: { createdLineages: 0, addedSnapshots: 0, prunedSnapshots: 0 },
+          token: "preview-" + previews.length,
+        } };
+      },
+    },
+  });
+  await app.waitFor("id:page-settings");
+  await app.press("id:page-settings");
+  await app.press("id:settings-nav-import");
+  await app.press("id:import-source-apifox-file");
+  app.onPick(() => [{ name: "fixture.json", type: "application/json", data: new TextEncoder().encode("{}") }]);
+  await app.press("id:manual-import-file");
+  await app.waitFor("text:fixture.json");
+  await app.press("id:manual-import-submit");
+  await app.waitFor("id:import-review-content");
+  const submit = "id:project-form-submit", policy = "id:import-policy-api";
+  expect(previews[0].policies).toBe(undefined);
+  await app.press(policy);
+  const choices = ["清空后导入", "同 URL 覆盖", "同 URL 且同目录覆盖", "同 URL 不导入", "同 URL 保留两者"];
+  const ys = choices.map((label) => app.layout("role:option[" + label + "]")!.y);
+  expect(ys.every((value, i) => !i || value > ys[i - 1])).toBe(true);
+  await app.press("role:option[" + choices[2] + "]");
+  expect(app.enabled(submit)).toBe(false);
+  await app.press("id:import-review-refresh");
+  await app.waitUntil(() => app.enabled(submit));
+  expect(previews[1].policies).toEqual({ api: "url_and_folder" });
+  await app.press(policy);
+  await app.press("role:option[" + choices[0] + "]");
+  expect(app.enabled(submit)).toBe(false);
+  await app.press("id:import-review-refresh");
+  await app.waitFor("id:import-policy-clear-confirm");
+  expect(previews[2].clearScope).toEqual({ folder: "" });
+  expect(app.shows("id:import-review-content >> text:本地接口")).toBe(true);
+  expect(app.enabled(submit)).toBe(false);
+  await app.press("id:import-policy-clear-confirm");
+  expect(app.enabled(submit)).toBe(true);
+  await app.press(policy);
+  await app.press("role:option[" + choices[4] + "]");
+  expect(app.enabled(submit)).toBe(false);
+  await app.keyboard.press("Escape");
+  await app.waitFor("id:import-review-content", { state: "gone" });
+  expect(app.requests().some((req) => req.url.endsWith("/import-apply"))).toBe(false);
+});
+
 test("Settings import exposes Apifox, YApi, HAR, Insomnia and Apidoc cards and routes through preview", async () => {
   const route = origin + "/api/projects/demo";
   const project = baseProject();
@@ -219,6 +367,9 @@ test("Settings import exposes Apifox, YApi, HAR, Insomnia and Apidoc cards and r
       ["POST " + route + "/import-preview"]: (req) => {
         const body = JSON.parse(req.body!);
         seenFormats.push(body.format);
+        expect(body.options?.fileParsingRules || "normal").toBe(
+          body.format === "har" ? "use_case" : "normal",
+        );
         return {
           body: {
             version: 1,
@@ -262,6 +413,19 @@ test("Settings import exposes Apifox, YApi, HAR, Insomnia and Apidoc cards and r
   ]) {
     await app.waitFor("id:" + card);
     await app.press("id:" + card);
+    expect(app.shows("id:import-parsing-rule")).toBe(false);
+    if (fmt === "har") {
+      await app.press("id:import-advanced");
+      const field = "id:import-parsing-rule";
+      await app.waitFor(field);
+      expect(app.layout(field)!.y < app.layout("id:import-destination")!.y).toBe(true);
+      await app.press(field);
+      const standard = "role:option[标准模式（推荐）]";
+      const cases = "role:option[相同接口，作为用例解析]";
+      expect(app.layout(standard)!.y < app.layout(cases)!.y).toBe(true);
+      await app.press(cases);
+      await app.press("id:import-advanced");
+    }
     app.onPick(() => [
       {
         name: filename,

@@ -3,7 +3,7 @@ import { Button, Field, Label, Choice, colors, row } from "./controls";
 import { EmptyState, RadioOption, RadioOptionGroup } from "./primitives";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { SidebarOption } from "./SidebarOption";
-import { DatabaseConnectionFields } from "./Database";
+import { DatabaseConnectionFields, pickSSHKey } from "./Database";
 import {
   supportsSSH,
   databaseChoices,
@@ -71,6 +71,19 @@ function ConnectionDialog(
     controller.abort();
   });
   const current = () => live && p.owns();
+  function updateProfile(patch: Partial<Connection>) {
+    const next = { ...form(), ...patch };
+    if (selected()) profiles.set(new Map(profiles()).set(selected(), next));
+    else base.set(next);
+    message.set("");
+  }
+  async function chooseKey() {
+    if (busy() || !current()) return;
+    const owner = form(), id = selected();
+    const active = () => current() && !busy() && ssh() && selected() === id && form() === owner;
+    const value = await pickSSHKey(active);
+    if (value && active()) updateProfile({ privateKey: value });
+  }
   w.act(async () => {
     const result = await w.api("/database-capabilities");
     if (current()) caps.set(result);
@@ -280,10 +293,10 @@ function ConnectionDialog(
                 <UnderlineTabs
                   label="数据库连接方式"
                   items={
-                    supportsSSH(form().type)
+                    form().type !== "sqlite"
                       ? [
                           { key: "general", label: "常规" },
-                          { key: "ssh", label: "SSH" },
+                          { key: "ssh", label: "SSH", disabled: !supportsSSH(form().type) },
                         ]
                       : [{ key: "general", label: "常规" }]
                   }
@@ -299,13 +312,8 @@ function ConnectionDialog(
                   connection={form}
                   idPrefix="db"
                   locked={busy()}
-                  change={(patch) => {
-                    const next = { ...form(), ...patch };
-                    if (selected())
-                      profiles.set(new Map(profiles()).set(selected(), next));
-                    else base.set(next);
-                    message.set("");
-                  }}
+                  pickKey={() => w.act(chooseKey)}
+                  change={updateProfile}
                 />
               </>
             )}

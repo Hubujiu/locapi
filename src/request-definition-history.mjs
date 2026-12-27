@@ -773,6 +773,8 @@ export function getRequestDefinitionVersion(project, input) {
       requestId,
       lineageId: entry?.lineageId ?? null,
       ...metadata(entry, undefined, true),
+      firstCreatedAt:
+        entry?.versions[0]?.createdAt ?? entry?.currentCreatedAt ?? null,
       definition: request,
     };
   }
@@ -782,6 +784,8 @@ export function getRequestDefinitionVersion(project, input) {
     requestId,
     lineageId: entry.lineageId,
     ...metadata(entry, version),
+    firstCreatedAt:
+      entry.versions[0]?.createdAt ?? entry.currentCreatedAt ?? null,
     definition: version.definition,
   };
 }

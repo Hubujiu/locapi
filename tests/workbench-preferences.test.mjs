@@ -48,6 +48,9 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
     settings.setItem("appearance-font-scale", "110");
     settings.setItem("appearance-tab-motion", "off");
     settings.setItem("api-sidebar-width", "336");
+    settings.setItem("api-sidebar-width", "420");
+    settings.setItem("api-sidebar-width", "421");
+    settings.setItem("hide-navigation", "on");
     settings.setItem("after-send-open-response", "on");
     settings.removeItem("after-send-open-response");
     settings.setItem("new-http-redirect", "100");
@@ -70,7 +73,8 @@ test("workbench preferences stay bounded and survive concurrent UI edits and res
     assert.equal(restored.read()["compact-ui"], undefined);
     assert.equal(restored.read()["appearance-font-scale"], "110");
     assert.equal(restored.read()["appearance-tab-motion"], "off");
-    assert.equal(restored.read()["api-sidebar-width"], "336");
+    assert.equal(restored.read()["api-sidebar-width"], "420");
+    assert.equal(restored.read()["hide-navigation"], "on");
     assert.equal(restored.read()["after-send-open-response"], undefined);
     assert.equal(restored.read()["new-http-redirect"], undefined);
     assert.equal(restored.read()["redirect-limit"], "4");

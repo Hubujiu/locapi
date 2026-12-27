@@ -1,6 +1,31 @@
 import { type ViewStyle } from "nsh";
-import { points } from "./controls";
+import { MenuChoice, caption, points } from "./controls";
 import { UnderlineTabs } from "./UnderlineTabs";
+
+export function SocketTransportChoice(p: {
+  socketIO?: boolean;
+  disabled: boolean;
+  change: () => void;
+}) {
+  const value = () => p.socketIO ? "socketio" : "websocket";
+  return (
+    <MenuChoice
+      id="socket-transport"
+      label={caption("连接协议")}
+      bordered
+      customNames
+      value={value()}
+      options={[
+        { value: "websocket", label: "Raw" },
+        { value: "socketio", label: "Socket.IO" },
+      ]}
+      disabled={p.disabled}
+      change={(next) => { if (next !== value()) p.change(); }}
+      fontSize={13}
+      style={{ width: points(118), height: 36, gap: 4, paddingHorizontal: 6 }}
+    />
+  );
+}
 
 export function WirePanelTabs(p: {
   id: string;
@@ -26,6 +51,7 @@ export function WirePanelTabs(p: {
       fontSize={13}
       tabPadding={10}
       overflow={p.overflow !== false}
+      overflowLabel={p.label === "响应视图" ? "更多响应标签" : "更多请求参数标签"}
       borderBottom={p.borderBottom ?? false}
       style={p.style}
     />

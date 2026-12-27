@@ -111,6 +111,18 @@ for (const secureTarget of [false, true])
       assert.equal(f.seen.origin.authorization, "Bearer origin-token");
       assert.equal(f.seen.origin[":method"], "POST");
     });
+test("Auto negotiates h2 inside CONNECT without exposing proxy headers to the origin", async (t) => {
+  const f = await fixture(t, true, true);
+  const response = await executeRequest({
+    url: f.url,
+    proxy: f.proxy,
+    httpVersion: "auto",
+    tls: { ca: cert, proxyCa: cert },
+  });
+  assert.equal(response.protocol, "2.0");
+  assert.equal(response.timing.viaProxy, true);
+  assert.equal(f.seen.origin["proxy-authorization"], undefined);
+});
 test("HTTP2 proxy and origin trust stay independent and target hostname is checked inside the tunnel", async (t) => {
   const f = await fixture(t, true, true);
   await assert.rejects(

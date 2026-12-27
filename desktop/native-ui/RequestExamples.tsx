@@ -1,3 +1,4 @@
+import { ResponseExpectationSelect } from "./ResponsePresetField";
 import { BodyEditor } from "./BodyEditor";
 import { createEditorFind } from "./EditorFind";
 import { RawBodyDescriptions } from "./RawBodyDescriptions";
@@ -178,14 +179,17 @@ function Metadata(p: {
     original = p.add ? undefined : choice?.row;
     key = choice?.key ?? "";
     if (original) w.exampleDrafts.assertReplaceable(original);
-    name.set(p.add ? "" : choice?.name || "");
+    name.set(p.add ? caption("成功") : choice?.name || "");
     status.set(
       String(p.add ? 200 : (original?.status ?? choice?.status ?? 200)),
     );
     error.set("");
     open.set(true);
     setTimeout(() => {
-      if (open()) field?.focus();
+      if (open()) {
+        field?.focus();
+        if (p.add) field?.setSelection(0, name().length);
+      }
     }, 38);
   }
   function apply() {
@@ -282,13 +286,16 @@ function Metadata(p: {
         <View style={row}>
           <Glyph name="asterisk" color={colors().red} size={11} />
           <Label style={{ width: 74 }}>{caption("状态码")}</Label>
-          <Field
-            id="example-status"
-            label="示例状态码"
-            value={status()}
-            change={status.set}
-            style={{ height: 34, flex: 1 }}
-          />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <ResponseExpectationSelect
+              id="example-status"
+              kind="status"
+              label="示例状态码"
+              value={status()}
+              change={status.set}
+              submit={apply}
+            />
+          </View>
         </View>
         <If when={!!error()}>
           {() => (
@@ -336,7 +343,7 @@ export function GraphQLExamples(p: { w: Workspace }) {
     </Scroll>
   );
 }
-export function DebugExamples(p: { w: Workspace; availableHeight: number }) {
+export function DebugExamples(p: { w: Workspace; availableHeight: number; responseBody?: () => string | undefined }) {
   const w = p.w,
     id = w.selected(),
     r = () => w.current()!,
@@ -447,6 +454,12 @@ export function DebugExamples(p: { w: Workspace; availableHeight: number }) {
     editing.set(true);
   }
   function importResponse() {
+    if (p.responseBody) {
+      const source = p.responseBody();
+      if (!source) w.say(caption("没有可导入的响应正文"));
+      else body(source);
+      return;
+    }
     const response = w.activeResult();
     if (!isPopulatedHTTPResponse(response) || response?.truncated) {
       w.say(caption("没有可导入的响应正文"));

@@ -1,5 +1,5 @@
 import { createRequestFilters, ListFilters } from "./ListFilters";
-import { cleanup, signal, View, Scroll, type ViewRef } from "nsh";
+import { cleanup, computed, signal, View, Scroll, windowSize, type ViewRef } from "nsh";
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { cornerRadius } from "./theme";
 import { EmptyState, SearchField } from "./primitives";
@@ -8,8 +8,10 @@ import {
   Button,
   Check,
   Choice,
+  DropdownMenu,
   MenuChoice,
   Label,
+  caption,
   colors,
   row,
 } from "./controls";
@@ -49,6 +51,8 @@ export function DictionaryImport(p: {
     importField: ViewRef | undefined,
     requestSearchField: ViewRef | undefined;
   const drafts: Record<string, string> = { json: "{}" };
+  const compact = () => windowSize().width < 680;
+  const showPreview = signal(false);
   const databaseMode = signal("database");
   const source = signal(""),
     format = signal("kv"),
@@ -83,6 +87,7 @@ export function DictionaryImport(p: {
 
   function invalidate() {
     clearTimeout(timer);
+    showPreview.set(false);
     preview.set([]);
     checked.set([]);
     error.set("");
@@ -288,16 +293,28 @@ export function DictionaryImport(p: {
       footerTools={
         <If when={format() === "requests"}>
           {() => (
-            <Label wrap color={colors().muted}>
-              从启用的 Query、Path、Header、Cookie
-              和表单参数提取定义，不导入参数值。
-            </Label>
+            <View style={{ ...row, gap: 6, minWidth: 0 }}>
+              <If when={windowSize().width >= 790}>
+                {() => <Label color={colors().muted}>{caption("导入接口字段至字典库")}</Label>}
+              </If>
+              <DropdownMenu align="start" popupStyle={{ width: Math.min(354, windowSize().width - 36) }}
+                trigger={<Button id="dictionary-extraction-rules" icon="info"
+                  label={caption("查看获取字段规则")} color={colors().blue} />}>
+                <View style={{ padding: 12, gap: 8 }}>
+                  <Label bold>{caption("获取字段规则")}</Label>
+                  <Label wrap>{caption("从启用的 Query、Path、Header、Cookie 和表单参数提取定义，不导入参数值。")}</Label>
+                  <Label wrap color={colors().muted}>{caption("同名同类型的字段归入重复字段，默认不选。")}</Label>
+                </View>
+              </DropdownMenu>
+            </View>
           )}
         </If>
       }
     >
       <UnderlineTabs
         label="导入格式"
+        prefix="dictionary-import-format-"
+        overflow
         items={modes}
         value={format() === "mysql" ? "database" : format()}
         gap={8}
@@ -322,6 +339,17 @@ export function DictionaryImport(p: {
           />
         )}
       </If>
+      <If when={compact() && preview().length > 0}>
+        {() => (
+          <SegmentedTabs compact stretch label={caption("字典导入视图")}
+            selected={showPreview() ? "preview" : "source"}
+            items={[
+              { key: "source", id: "dictionary-source-view", label: caption("来源") },
+              { key: "preview", id: "dictionary-preview-view", label: caption("预览") + " (" + preview().length + ")" },
+            ]}
+            onSelect={(key) => showPreview.set(key === "preview")} />
+        )}
+      </If>
       <View
         style={{
           flex: 1,
@@ -335,9 +363,10 @@ export function DictionaryImport(p: {
       >
         <View
           style={{
-            ...(format() === "database" ? { width: 263 } : { flex: 1 }),
+            ...(!compact() && format() === "database" ? { width: 263 } : { flex: 1 }),
+            display: compact() && showPreview() ? "none" : "flex",
             minWidth: 0,
-            borderRightWidth: 1,
+            borderRightWidth: compact() ? 0 : 1,
             borderColor: colors().line,
           }}
         >
@@ -616,100 +645,169 @@ export function DictionaryImport(p: {
             )}
           </If>
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={header()}>
-            <Label>预览</Label>
-            <If when={preview().length > 0}>
-              {() => (
-                <Label color={colors().muted} style={{ marginLeft: "auto" }}>
-                  已选 {checked().length} / {preview().length} 项
-                </Label>
-              )}
-            </If>
-          </View>
-          <If when={!!error()}>
-            {() => (
-              <Label wrap color={colors().red} style={{ margin: 12 }}>
-                {error()}
-              </Label>
-            )}
+        <View style={{ flex: 1, minWidth: 0, display: compact() && !showPreview() ? "none" : "flex" }}>
+          <If when={!compact() && !!error()}>
+            {() => <Label wrap color={colors().red} style={{ margin: 12 }}>{error()}</Label>}
           </If>
-          <If
-            when={preview().length > 0}
+          <If when={preview().length > 0}
             else={
-              <EmptyState
-                icon="body-empty"
-                iconSize={38}
-                title={busy() ? "加载中…" : hints[format()]}
-                titleColor={colors().muted}
-                style={{ flex: 1 }}
-              />
-            }
-          >
-            {() => (
-              <Scroll style={{ flex: 1, minHeight: 0 }}>
-                <Each of={preview()} key={(v) => v.entry.id}>
+              <View style={{ flex: 1 }}>
+                <View style={header()}><Label>预览</Label></View>
+                <EmptyState
+                  icon="body-empty" iconSize={38}
+                  title={busy() ? "加载中…" : hints[format()]}
+                  titleColor={colors().muted} style={{ flex: 1 }}
+                />
+              </View>
+            }>
+            {() => <DictionaryFieldPreview entries={preview()} checked={checked()} change={checked.set} />}
+          </If>
+        </View>
+      </View>
+      <If when={compact() && !!error()}>
+        {() => <Label wrap color={colors().red}>{error()}</Label>}
+      </If>
+    </ShareWindow>
+  );
+}
+
+function DictionaryFieldPreview(p: {
+  entries: RecordData[];
+  checked: string[];
+  change: (ids: string[]) => void;
+}) {
+  const duplicates = signal(false);
+  const selected = computed(() => new Set(p.checked));
+  const groups = computed(() => [
+    p.entries.filter((v) => !v.duplicate),
+    p.entries.filter((v) => v.duplicate),
+  ]);
+  const current = () => groups()[duplicates() ? 1 : 0];
+  const count = (items: RecordData[]) =>
+    items.reduce((n, v) => n + Number(selected().has(v.entry.id)), 0);
+  const checkedCount = computed(() => count(current()));
+  const tabs = computed(() =>
+    groups().map((items, i) => ({
+      key: i ? "duplicates" : "new",
+      id: i ? "dictionary-import-duplicates" : "dictionary-import-new",
+      label: caption(i ? "重复字段" : "新增字段") + " " + count(items) + "/" + items.length,
+    })),
+  );
+  function toggle(items: RecordData[], checked: boolean) {
+    const next = new Set(selected());
+    for (const { entry } of items) {
+      if (checked) next.add(entry.id);
+      else next.delete(entry.id);
+    }
+    p.change([...next]);
+  }
+  const cols = [
+    { key: "default", label: "默认值", width: 117 },
+    { key: "note", label: "别名", width: 110 },
+    { key: "description", label: "描述", width: 196 },
+  ];
+  const cell = (entry: RecordData, key: string) => {
+    const value = entry[key];
+    if (value === undefined) return "";
+    return typeof value === "string" ? value : JSON.stringify(value);
+  };
+  return (
+    <View style={{ flex: 1, minHeight: 0, padding: 8, gap: 8 }}>
+      <SegmentedTabs
+        label={caption("预览")}
+        stretch
+        compact
+        items={tabs()}
+        selected={duplicates() ? "duplicates" : "new"}
+        onSelect={(key) => duplicates.set(key === "duplicates")}
+      />
+      <If
+        when={current().length > 0}
+        else={
+          <EmptyState
+            icon="body-empty"
+            iconSize={38}
+            title={caption(duplicates() ? "没有重复字段" : "没有新增字段，请查看重复字段")}
+            titleColor={colors().muted}
+            style={{ flex: 1 }}
+          />
+        }
+      >
+        {() => (
+          <Scroll horizontal testID="dictionary-preview-table" style={{ flex: 1, minHeight: 0 }}>
+            <View style={{ width: 646, minWidth: 646, flexShrink: 0, minHeight: 0 }}>
+              <View
+                style={{
+                  ...row,
+                  gap: 8,
+                  paddingHorizontal: 4,
+                  height: 36,
+                  borderBottomWidth: 1,
+                  borderColor: colors().line,
+                }}
+              >
+                <Check
+                  id="dictionary-preview-all"
+                  label={caption("全选当前组")}
+                  layout="cell"
+                  checked={checkedCount() === current().length}
+                  indeterminate={checkedCount() > 0 && checkedCount() < current().length}
+                  onChange={() => toggle(current(), checkedCount() !== current().length)}
+                />
+                <Label bold style={{ width: 152 }}>
+                  {caption("参数名")}
+                </Label>
+                <Each of={cols}>
+                  {(col) => (
+                    <Label bold style={{ width: col().width }}>
+                      {caption(col().label)}
+                    </Label>
+                  )}
+                </Each>
+              </View>
+              <Scroll style={{ flex: 1, minHeight: 0, width: 646 }} testID="dictionary-preview-fields">
+                <Each of={current()} key={(v) => v.entry.id}>
                   {(v) => (
                     <View
                       style={{
                         ...row,
-                        minHeight: 44,
                         gap: 8,
-                        paddingHorizontal: 10,
-                        paddingVertical: 5,
+                        minHeight: 44,
+                        paddingHorizontal: 4,
+                        paddingVertical: 6,
                         borderBottomWidth: 1,
                         borderColor: colors().line,
+                        backgroundColor: selected().has(v().entry.id) ? colors().subtle : "transparent",
                       }}
                     >
                       <Check
                         layout="cell"
                         label={"导入 " + v().entry.key}
-                        checked={checked().includes(v().entry.id)}
-                        onChange={() =>
-                          checked.set(
-                            checked().includes(v().entry.id)
-                              ? checked().filter((id) => id !== v().entry.id)
-                              : [...checked(), v().entry.id],
-                          )
-                        }
+                        checked={selected().has(v().entry.id)}
+                        onChange={(checked) => toggle([v()], checked)}
                       />
-                      <View style={{ flex: 1, gap: 3 }}>
-                        <Label bold wrap>
-                          {v().entry.key}
+                      <View style={{ width: 152, gap: 2 }}>
+                        <Label wrap>{v().entry.key}</Label>
+                        <Label size={12} color={colors().muted}>
+                          {v().entry.type +
+                            (v().entry.required === true ? " · " + caption("必填") : "")}
                         </Label>
-                        <Label wrap color={colors().muted}>
-                          {[
-                            v().entry.type,
-                            v().entry.required === true ? "必填" : "",
-                            v().entry.description,
-                            v().duplicate ? "已有" : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </Label>
-                        <If when={v().entry.default !== undefined}>
-                          {() => (
-                            <Label wrap color={colors().muted}>
-                              {`默认值 ${JSON.stringify(v().entry.default)}`}
-                            </Label>
-                          )}
-                        </If>
-                        <If when={!!v().entry.note}>
-                          {() => (
-                            <Label wrap color={colors().muted}>
-                              {v().entry.note}
-                            </Label>
-                          )}
-                        </If>
                       </View>
+                      <Each of={cols}>
+                        {(col) => (
+                          <Label wrap style={{ width: col().width }}>
+                            {cell(v().entry, col().key)}
+                          </Label>
+                        )}
+                      </Each>
                     </View>
                   )}
                 </Each>
               </Scroll>
-            )}
-          </If>
-        </View>
-      </View>
-    </ShareWindow>
+            </View>
+          </Scroll>
+        )}
+      </If>
+    </View>
   );
 }

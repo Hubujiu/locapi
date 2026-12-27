@@ -23,8 +23,12 @@ async function exchange(app: App, value?: string) {
   await app.waitFor(sse ? "text:接收中" : websocket ? "text:已连接" : "text:open", { timeout: 7000 });
   if (value !== undefined) {
     await app.type("label:消息", value);
+    await app.waitUntil(() => app.enabled("id:protocol-send"), { timeout: 7000 });
     await app.press("id:protocol-send");
   }
+  // A live peer can still be receiving the frame when the press resolves.
+  // Disconnect only after the UI has completed that pending operation.
+  await app.waitUntil(() => app.enabled("id:protocol-connect"), { timeout: 7000 });
   await app.press("id:protocol-connect");
   await app.waitFor(sse || websocket ? "text:已结束" : "text:closed", { timeout: 7000 });
 }
@@ -138,7 +142,8 @@ export async function exerciseHttpAndDatabase(app: App, peers: Peers) {
   await app.press("id:add-request");
   await app.press("text:GraphQL");
   await app.type("id:url", peers.graphql);
-  await app.press("text:Schema");
+  // At this width the directory is already beside the query editor.
+  await app.waitFor("text:GraphQL Schema");
   await app.press("text:获取 Schema");
   await app.waitFor("text:hello · String");
   await app.press("text:hello · String");

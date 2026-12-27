@@ -3,6 +3,7 @@ import { signal, View, windowSize } from "nsh";
 import { localImportFileModes } from "../../src/shared/local-import-modes.js";
 import {
   Button,
+  Choice,
   Field,
   Glyph,
   Label,
@@ -26,6 +27,8 @@ const sourceCards = localImportFileModes.filter(({ value }) => value !== "apipos
 export function ProjectImportForm(p: {
   mode: string;
   chooseMode: (mode: string) => void;
+  parsingRule: string;
+  changeParsingRule: (value: string) => void;
   newProject: boolean;
   changeDestination: (value: boolean) => void;
   name: string;
@@ -51,6 +54,7 @@ export function ProjectImportForm(p: {
   bindSubmit: (value: any) => void;
 }) {
   const help = signal(false);
+  const advanced = signal(false);
   const item = () => localImportFileModes.find((source) => source.value === p.mode)!;
   const url = () => p.mode === "openapi-url";
   const curl = () => p.mode === "curl-file";
@@ -65,6 +69,7 @@ export function ProjectImportForm(p: {
         mode={activeSource()}
         choose={(mode) => {
           help.set(false);
+          if (mode !== activeSource()) advanced.set(false);
           if (mode !== activeSource()) p.chooseMode(mode);
         }}
         busy={p.locked}
@@ -100,7 +105,7 @@ export function ProjectImportForm(p: {
         style={{
           ...divider,
           borderColor: colors().line,
-          gap: 10,
+          gap: 7,
           paddingBottom: 16,
         }}
       >
@@ -169,6 +174,44 @@ export function ProjectImportForm(p: {
           </View>
         )}
       </If>
+      <If when={!!p.parsingRule}>
+        {() => (
+          <View style={{ gap: 8, paddingBottom: 12 }}>
+            <Button
+              id="import-advanced"
+              label={caption("高级配置")}
+              icon={advanced() ? "chevron-down" : "chevron-right"}
+              style={{ alignSelf: "flex-start", paddingHorizontal: 0 }}
+              onPress={() => advanced.set(!advanced())}
+            />
+            <If when={advanced()}>
+              {() => (
+                <View style={{ ...row, flexWrap: "wrap", gap: 12 }}>
+                  <Label>{caption("文件解析规则")}</Label>
+                  <Choice
+                    id="import-parsing-rule"
+                    label={caption("文件解析规则")}
+                    bordered
+                    value={p.parsingRule}
+                    options={[
+                      { value: "normal", label: caption("标准模式（推荐）") },
+                      { value: "use_case", label: caption("相同接口，作为用例解析") },
+                    ]}
+                    disabled={p.locked}
+                    change={p.changeParsingRule}
+                    style={{ width: Math.min(360, windowSize().width - 64) }}
+                  />
+                  <If when={p.parsingRule === "use_case"}>
+                    {() => <Label size={12} color={colors().secondary}>
+                      {caption("文件内方法和路径相同的后续请求会作为用例，归到第一个匹配的接口下。")}
+                    </Label>}
+                  </If>
+                </View>
+              )}
+            </If>
+          </View>
+        )}
+      </If>
       <If when={hasPathOptions()}>
         {() => (
           <View
@@ -177,13 +220,13 @@ export function ProjectImportForm(p: {
               ...divider,
               borderColor: colors().line,
               flexWrap: "wrap",
-              gap: 20,
+              gap: 16,
               paddingTop: 20,
               paddingBottom: 24,
             }}
           >
             <View
-              style={{ ...row, gap: 7 }}
+              style={{ ...row, gap: 4 }}
               tooltip={
                 <TooltipBubble
                   text={caption("仅对 Swagger 2 生效。OpenAPI 3 使用定义中的 servers。")}

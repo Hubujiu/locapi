@@ -165,11 +165,9 @@ export function schemaFromMySQLMetadata(rows, includeComments) {
   };
 }
 
-export function appendInferredFields(current, proposal) {
-  if (
-    current?.type !== "object" ||
-    proposal?.type !== "object" ||
-    [
+export function mergeableModelObject(current) {
+  return current?.type === "object" &&
+    ![
       "$ref",
       "$dynamicRef",
       "enum",
@@ -178,8 +176,11 @@ export function appendInferredFields(current, proposal) {
       "anyOf",
       "oneOf",
       "if",
-    ].some((key) => Object.hasOwn(current, key))
-  ) {
+    ].some((key) => Object.hasOwn(current, key));
+}
+
+export function appendInferredFields(current, proposal) {
+  if (!mergeableModelObject(current) || proposal?.type !== "object") {
     throw Error("仅普通对象可追加字段，请改用替换结构");
   }
   const additions = Object.entries(proposal.properties || {}).filter(
@@ -189,4 +190,21 @@ export function appendInferredFields(current, proposal) {
     ...current,
     properties: { ...current.properties, ...Object.fromEntries(additions) },
   };
+}
+
+// Only fill missing object fields. Authored names, constraints, required
+// lists, references and conflicting leaf types always keep their meaning.
+export function mergeInferredFields(current, proposal) {
+  const next = appendInferredFields(current, proposal);
+  for (const [key, incoming] of Object.entries(proposal.properties || {})) {
+    if (!Object.hasOwn(current.properties || {}, key)) continue;
+    const field = current.properties[key];
+    if (mergeableModelObject(field) && mergeableModelObject(incoming))
+      next.properties[key] = mergeInferredFields(field, incoming);
+    else if (field?.type === "array" && incoming?.type === "array" &&
+      !field.$ref && !field.$dynamicRef && !field.prefixItems &&
+      mergeableModelObject(field.items) && mergeableModelObject(incoming.items))
+      next.properties[key] = { ...field, items: mergeInferredFields(field.items, incoming.items) };
+  }
+  return next;
 }

@@ -136,3 +136,57 @@ test("OAuth1 import retains credentials and unsupported cURL export fails explic
   assert.equal(imported[0].auth.tokenSecret, auth.tokenSecret);
   assert.throws(() => toCurl(imported[0]), /OAuth1/);
 });
+test("OAuth1 signs HMAC-SHA512, RSA-SHA256 and RSA-SHA512 with verifiable signatures", async () => {
+  const { createHmac, generateKeyPairSync, verify } = await import(
+    "node:crypto"
+  );
+  const hmac512 = oauth1Authorization(
+    "https://example.test/resource?a=1",
+    "GET",
+    {},
+    null,
+    { ...auth, signatureMethod: "HMAC-SHA512" },
+  );
+  const expected512 = createHmac(
+    "sha512",
+    `${auth.consumerSecret}&${auth.tokenSecret}`,
+  )
+    .update(hmac512.baseString)
+    .digest("base64");
+  assert.equal(hmac512.signature, expected512);
+  assert.match(hmac512.header, /oauth_signature_method="HMAC-SHA512"/);
+
+  const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const privateKey = pair.privateKey.export({ type: "pkcs8", format: "pem" });
+  for (const [method, algo] of [
+    ["RSA-SHA256", "RSA-SHA256"],
+    ["RSA-SHA512", "RSA-SHA512"],
+  ]) {
+    const signed = oauth1Authorization(
+      "https://example.test/resource",
+      "POST",
+      {},
+      "hello",
+      {
+        consumerKey: auth.consumerKey,
+        nonce: auth.nonce,
+        timestamp: auth.timestamp,
+        signatureMethod: method,
+        privateKey,
+      },
+    );
+    assert.equal(
+      verify(
+        algo,
+        Buffer.from(signed.baseString),
+        pair.publicKey,
+        Buffer.from(signed.signature, "base64"),
+      ),
+      true,
+    );
+    assert.match(
+      signed.header,
+      new RegExp(`oauth_signature_method="${method}"`),
+    );
+  }
+});

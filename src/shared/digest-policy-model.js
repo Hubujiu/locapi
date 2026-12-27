@@ -1,5 +1,5 @@
 // Browser-safe static model validation; no signing, interpolation or I/O.
-const policyAlgorithms = Object.freeze([
+export const digestAlgorithms = Object.freeze([
   "MD5",
   "MD5-sess",
   "SHA-256",
@@ -7,6 +7,7 @@ const policyAlgorithms = Object.freeze([
   "SHA-512-256",
   "SHA-512-256-sess",
 ]);
+const policyAlgorithms = digestAlgorithms;
 const invalidPolicy = () => Error("Digest challengePolicy 定义无效");
 /** Direct helper boundary: never invokes policy accessors or coercion hooks. */
 export function digestChallengePolicy(credentials) {

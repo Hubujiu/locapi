@@ -1,4 +1,6 @@
 import { apipostImportKinds } from "./import-review-model.js";
+import { importPolicyAllows, importSourceRows } from "./import-policies.js";
+import { openAPIHTTPMethods } from "./http-methods.js";
 const record = (value) =>
   value && typeof value === "object" && !Array.isArray(value);
 const knownKind = (kind) =>
@@ -9,9 +11,9 @@ const knownKind = (kind) =>
   kind === "globals";
 const MAX_OPERATIONS = 100;
 
-// The converter sorts the parsed object keys and emits api:requests/<index>.
-// Only admit direct GET path items so this browser label mapping is provable.
-function directGetLabels(document) {
+// The converter sorts paths and operation keys. Cross-check the normalized
+// method in each server receipt before making a mixed-method row selectable.
+function directOperationLabels(document, inventory) {
   let source;
   try {
     source = JSON.parse(document.replace(/^\uFEFF/, ""));
@@ -31,28 +33,45 @@ function directGetLabels(document) {
   const paths = Object.keys(source.paths).sort();
   if (!paths.length || paths.length > MAX_OPERATIONS) return null;
   const rows = new Map();
-  for (const [index, path] of paths.entries()) {
+  for (const path of paths) {
     const item = source.paths[path];
     if (
       !path.startsWith("/") ||
       path.length > 1024 ||
       /[\s?#]/.test(path) ||
       !record(item) ||
-      Object.keys(item).length !== 1 ||
-      !record(item.get) ||
-      Object.hasOwn(item.get, "$ref")
+      Object.hasOwn(item, "$ref") ||
+      Object.hasOwn(item, "trace")
     )
       return null;
-    const { summary, operationId } = item.get;
-    const label =
-      [summary, operationId].find(
-        (value) => typeof value === "string" && value.trim(),
-      ) || path;
-    rows.set("api:requests/" + index, {
-      method: "GET",
-      label: label.slice(0, 180),
-      path,
-    });
+    for (const entry of Object.keys(item).sort()) {
+      const method = entry.toUpperCase();
+      if (
+        entry !== method.toLowerCase() ||
+        !openAPIHTTPMethods.includes(method)
+      )
+        continue;
+      const op = item[entry];
+      if (
+        !record(op) ||
+        Object.hasOwn(op, "$ref") ||
+        rows.size >= MAX_OPERATIONS
+      )
+        return null;
+      const key = "api:requests/" + rows.size;
+      const proof = inventory.get(key)?.sourceMethod;
+      if (
+        proof === undefined
+          ? method !== "GET" || Object.keys(item).length !== 1
+          : proof !== method
+      )
+        return null;
+      const label =
+        [op.summary, op.operationId].find(
+          (value) => typeof value === "string" && value.trim(),
+        ) || path;
+      rows.set(key, { method, label: label.slice(0, 180), path });
+    }
   }
   // Repeated summaries must still produce distinguishable rows (without showing
   // servers, credentials, params, bodies, IDs or source snippets).
@@ -125,8 +144,8 @@ function selectionScope(labels, inventory, preview, apipost = false) {
 }
 
 export function openAPISelectionScope(document, preview) {
-  const labels = directGetLabels(document);
   const inventory = inventoryFor(preview.items);
+  const labels = inventory && directOperationLabels(document, inventory);
   if (
     !labels ||
     !inventory ||
@@ -177,10 +196,13 @@ export function scopedOpenAPIInput(input, keys, options) {
   });
 }
 
-export function assertOpenAPISubsetPlan(scope, keys, preview) {
+export function assertOpenAPISubsetPlan(scope, keys, preview, policies) {
   if (!keys.length) throw Error("请选择至少一个接口");
   const selected = scope.selectedClosure(keys);
-  const map = inventoryFor(preview.items, scope.apipost);
+  const map = inventoryFor(
+    importSourceRows(preview.items, policies),
+    scope.apipost,
+  );
   const fail = () => {
     throw Error("所选接口及其依赖与预览回执不一致，请重新预览");
   };
@@ -203,11 +225,13 @@ export function assertOpenAPISubsetPlan(scope, keys, preview) {
     const selectedAction =
       row?.action === "create" ||
       row?.action === "reuse" ||
+      (row && importPolicyAllows(row, policies)) ||
       (row?.action === "block" &&
         blockers.get(key) === row.reason &&
         blockers.has(key));
     if (
       row?.kind !== expected.kind ||
+      row.sourceMethod !== expected.sourceMethod ||
       row.dependencies.length !== expected.dependencies.length ||
       row.dependencies.some(
         (dependency) => !expected.dependencies.includes(dependency),

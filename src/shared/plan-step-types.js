@@ -18,7 +18,9 @@ export function planStepSummary(step) {
     return {
       kind: "循环",
       detail: [
-        rows
+        step.rowsFrom?.scope === "step"
+          ? `前序步骤数据，最多 ${step.maxRows} 行`
+          : rows
           ? `运行时数据行，最多 ${step.maxRows} 行`
           : `最多 ${step.count} 次`,
         step.rows ? `固定数据 ${step.rows.length} 行` : "",

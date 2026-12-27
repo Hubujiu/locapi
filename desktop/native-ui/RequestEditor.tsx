@@ -1,13 +1,14 @@
 import { assumedHTTPSNote } from "../../src/shared/import-notes.js";
-import { computed, effect, PanResponder, View, signal, windowSize, type ViewRef } from "nsh";
+import { cleanup, computed, effect, keymap, PanResponder, View, signal, windowSize, type ViewRef } from "nsh";
 import { SpringStage, reduceAppMotion } from "./Motion";
 import { RequestModes } from "./RequestModes";
 import { LoadWorkspace } from "./LoadWorkspace";
 import { RequestToolbar, requestModeWidth, type RequestPanel } from "./RequestToolbar";
 import { RequestPanels } from "./RequestPanels";
+import { RequestSaveFolders } from "./RequestSaveFolders";
 import { Button, Label, TooltipBubble, caption, colors, points, row } from "./controls";
 import type { Workspace } from "./workspace";
-import { HTTPRequestParameters, HTTPResponsePane, RequestEndpoint, RequestSplitButton, RequestButtonLabel, requestLabelStyle } from "./HTTPRequestParts";
+import { HTTPRequestParameters, HTTPResponsePane, RequestEndpoint, RequestSplitButton, RequestButtonLabel, requestEndpointMinWidth } from "./HTTPRequestParts";
 
 const paneDividerSize = 8;
 
@@ -103,6 +104,7 @@ export function RequestEditor(p: {
   expanded: boolean;
   expand: (v: boolean) => void;
   popup: (name: string) => void;
+  overlayOpen: boolean;
   split: boolean;
   changeSplit: (value: boolean) => void;
 }) {
@@ -113,7 +115,7 @@ export function RequestEditor(p: {
   const actionWidth = () =>
     (editorWidth() > 0 ? editorWidth() < 480 : windowSize().width < 630)
       ? Math.max(72, points(68))
-      : Math.max(104, points(100));
+      : Math.max(93, points(93));
   const w = p.w,
     r = () => w.current() || {};
   const requestNeedsSave = computed(() => w.requestUnsaved(w.selected()));
@@ -121,7 +123,23 @@ export function RequestEditor(p: {
     caption(
       w.saving() ? "正在保存项目" : requestNeedsSave() ? "未保存" : "保存",
     );
-  const panel = signal<{ kind: RequestPanel; id: string; opener?: any }>();
+  const panel = signal<{ kind: RequestPanel; id: string; opener?: any; full?: boolean }>();
+  const preview = signal(false);
+  let previewButton: ViewRef | undefined;
+  const previewOwner = computed(() => JSON.stringify([w.project()?.id, w.selected(), w.mode()]));
+  effect(() => {
+    previewOwner();
+    preview.set(false);
+  });
+  effect(() => {
+    if (!preview() || panel() || p.overlayOpen) return;
+    cleanup(keymap.bind({
+      escape: () => {
+        preview.set(false);
+        requestAnimationFrame(() => previewButton?.focus());
+      },
+    }, { scope: "app", when: "always" }));
+  });
   function openPanel(kind: RequestPanel, opener?: any) {
     panel.set({ kind, id: w.selected(), opener });
   }
@@ -143,11 +161,14 @@ export function RequestEditor(p: {
     }
   });
   const contentWidth = () => editorWidth() || p.width;
-  const gutter = () => contentWidth() >= 720 ? 24 : 16;
-  const compactToolbar = () => contentWidth() < requestModeWidth() + points(456) + 48;
+  const gutters = () => ({ paddingLeft: 16, paddingRight: contentWidth() >= 720 ? 8 : 16 });
+  const compactToolbar = () => contentWidth() < requestModeWidth(r().graphqlEditorVersion === 1) + points(456) + 48;
   const inlineToolbar = () => contentWidth() >= points(400);
-  const toolbarHeight = () => compactToolbar() && !inlineToolbar() ? 80 : 56;
-  const stackedURL = () => editorWidth() > 0 && editorWidth() < 360;
+  const toolbarHeight = () => compactToolbar() && !inlineToolbar() ? 80 : 54;
+  const stackedURL = () => {
+    const actions = w.mode() === "设计" ? 220 : actionWidth() * 2 + 8;
+    return contentWidth() < requestEndpointMinWidth() + actions + 40;
+  };
   const paneSize = signal({ width: 0, height: 0 });
   const short = () => paneSize().height > 0 && paneSize().height < 365;
   const widthShare = signal(0.5);
@@ -175,15 +196,13 @@ export function RequestEditor(p: {
     if (split()) return clampRequest(sharedSize() * widthShare());
     const share = heightShare();
     if (share === undefined) {
-      if (editingBody() && inlineToolbar() && editorWidth() < points(685))
-        return clampRequest(Math.max(sharedSize() * 0.52, 195));
+      if (editingBody() && editorWidth() < points(685))
+        return clampRequest(Math.max(sharedSize() * 0.52, 205));
       if (short())
         return clampRequest(Math.max(sharedSize() * 0.44, editingBody() ? 190 : 154));
       if (windowSize().width < 1000) return clampRequest(sharedSize() * 0.44);
-      const rawBody = editingBody() && ["json", "raw", "msgpack"].includes(r().bodyType);
-      return clampRequest(
-        Math.max(185, Math.round(windowSize().height * 0.323)) + 44 + (rawBody ? 52 : 0),
-      );
+      // Switching parameter tabs or body formats must not move the divider.
+      return clampRequest(Math.max(185, Math.round(windowSize().height * 0.323)) + 58);
     }
     return clampRequest(sharedSize() * share);
   }
@@ -200,7 +219,7 @@ export function RequestEditor(p: {
     >
       <If when={!p.expanded}>
         {() => (
-          <View style={{ paddingHorizontal: gutter() }}>
+          <View style={gutters()}>
             <View style={{ ...row, height: toolbarHeight(), minWidth: 0, gap: 8 }}>
               <RequestToolbar
                 w={w}
@@ -224,7 +243,7 @@ export function RequestEditor(p: {
                 <View
                   style={{
                     ...row,
-                    height: stackedURL() ? 88 : 40,
+                    height: stackedURL() ? undefined : 40,
                     gap: 8,
                     flexDirection: stackedURL() ? "column" : "row",
                     alignItems: stackedURL() ? "flex-end" : "center",
@@ -270,6 +289,7 @@ export function RequestEditor(p: {
                           id="save"
                           label={caption("保存")}
                           title="保存选项"
+                          folderMenu={() => <RequestSaveFolders w={w} />}
                           width={actionWidth()}
                           disabled={w.saving()}
                           pending={requestNeedsSave()}
@@ -278,6 +298,7 @@ export function RequestEditor(p: {
                           actions={[
                             {
                               label: caption("创建接口副本"),
+                              disabled: !!w.project()?.settings?.nativeInheritance,
                               run: () =>
                                 w.act(() => w.clone(w.selected(), true)),
                             },
@@ -296,40 +317,24 @@ export function RequestEditor(p: {
                           icon="field-settings" onPress={() => openPanel("options")} />
                         <Button
                           id="request-preview"
-                          label={caption("预 览")}
-                          labelStyle={requestLabelStyle()}
+                          label={caption(preview() ? "编辑" : "预 览")}
                           outline
-                          style={{ height: 40, minWidth: 65 }}
-                          onPress={() => p.popup("design-preview")}
+                          bind={(node) => (previewButton = node)}
+                          style={{ height: 40, minWidth: stackedURL() ? 56 : 76 }}
+                          onPress={() => preview.set(!preview())}
                         />
                         <Button
+                          id="design-save"
                           title={caption("保存")}
                           description={saveDescription()}
-                          outline
+                          primary
                           disabled={w.saving()}
-                          style={{
-                            height: 40,
-                            minWidth: 65,
-                            gap: 4,
-                            backgroundColor: colors().surface,
-                            borderColor: requestNeedsSave()
-                              ? colors().amberEdge
-                              : colors().edge,
-                          }}
-                          hoverStyle={
-                            requestNeedsSave()
-                              ? { backgroundColor: colors().amberHover }
-                              : undefined
-                          }
-                          activeStyle={
-                            requestNeedsSave()
-                              ? { backgroundColor: colors().amberDown }
-                              : undefined
-                          }
+                          style={{ height: 40, minWidth: stackedURL() ? 56 : 76, gap: 4 }}
                           onPress={() => w.act(w.save)}
                         >
                           <RequestButtonLabel
                             label={caption("保存")}
+                            primary
                             pending={requestNeedsSave()}
                           />
                         </Button>
@@ -348,7 +353,9 @@ export function RequestEditor(p: {
           else={
             <If
               when={w.mode() === "一键压测"}
-              else={<RequestModes w={w} createPlan={p.createPlan} expanded={p.expanded} expand={p.expand} />}
+              else={<RequestModes w={w} createPlan={p.createPlan} expanded={p.expanded}
+                zoomDescription={(opener) => panel.set({ kind: "description", id: w.selected(), opener, full: true })}
+                expand={p.expand} preview={preview()} narrow={contentWidth() < 580} />}
             >
               {() => (
                 <Each
@@ -395,7 +402,7 @@ export function RequestEditor(p: {
             >
               <View
                 style={{
-                  paddingHorizontal: gutter(),
+                  ...gutters(),
                   width: sizedRequest() && split() ? requestSize() : undefined,
                   height: sizedRequest() && !split() ? requestSize() : undefined,
                   flex: sizedRequest() ? undefined : 1,
@@ -437,7 +444,7 @@ export function RequestEditor(p: {
       </SpringStage>
       <Each of={panel() ? [panel()!] : []} key={(entry) => entry.kind}>
         {(entry) => (
-          <RequestPanels w={w} panel={entry().kind} close={closePanel} />
+          <RequestPanels w={w} panel={entry().kind} full={entry().full} close={closePanel} />
         )}
       </Each>
     </View>

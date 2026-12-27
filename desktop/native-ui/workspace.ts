@@ -1,3 +1,4 @@
+import { createDesignInputs } from "./design-inputs";
 import { checkedProductVersion } from "../../src/shared/product-version.js";
 import { createProjectImportGuard } from "../../src/shared/project-import-guard.js";
 import { workspaceDocumentById } from "../../src/shared/workspace-document-model.js";
@@ -42,6 +43,7 @@ import { newGraphQLEditorRequest } from "../../src/shared/graphql-editor.js";
 import { activeGraphQLRequest } from "../../src/shared/graphql-named-queries.js";
 import type { DirectoryListState } from "./directory-list-state";
 import {
+  cloneDirectoryDraft,
   directoryScopeBasis,
   type DirectoryScopeDraft,
 } from "./directory-scopes";
@@ -55,6 +57,7 @@ import {
 import { nativeRequestLifecycleOperation } from "../../src/shared/native-request-lifecycle.js";
 import { recycleBinEntries } from "../../src/shared/recycle-bin-model.js";
 import { activeFolderPaths } from "../../src/shared/folder-tree.js";
+import { applyBodyEdit } from "../../src/shared/http-body-family.js";
 import { recentSavedTrashTargets } from "../../src/shared/recent-saved-trash.js";
 import { localSession, serviceFetch } from "./session.js";
 import { createModelState } from "./model-state";
@@ -381,28 +384,7 @@ export function createWorkspace(session: string, desktop?: any) {
     void responseTab();
     responseView++;
   });
-  const schemaInputs = signal<Record<string, { text: string; error: string }>>(
-    {},
-  );
-  function pendingSchema(id: string, value?: { text: string; error: string }) {
-    const next = { ...schemaInputs() };
-    if (value) next[id] = value;
-    else if (Object.hasOwn(next, id)) delete next[id];
-    else return;
-    schemaInputs.set(next);
-  }
-  type DesignInput = { text: string; error: string; data?: RecordData };
-  const designInputs = signal<Record<string, Record<string, DesignInput>>>({});
-  function pendingDesign(id: string, field: string, value?: DesignInput) {
-    const all = { ...designInputs() },
-      fields = { ...all[id] };
-    if (value) fields[field] = value;
-    else if (Object.hasOwn(fields, field)) delete fields[field];
-    else return;
-    if (Object.keys(fields).length) all[id] = fields;
-    else delete all[id];
-    designInputs.set(all);
-  }
+  const { schemaInputs, pendingSchema, designInputs, pendingDesign } = createDesignInputs();
   const graphqlDrafts = signal<
     Record<string, { field: string; text: string; error: string }>
   >({});
@@ -744,17 +726,21 @@ export function createWorkspace(session: string, desktop?: any) {
     directoryLists.delete("");
     if (pane() === "interfaces") pane.set("apis");
   }
-  function newFolder(parent: string, name: string) {
+  function newFolder(parent: string, name: string, source?: string) {
     const owner = project();
     if (!owner || savingDirectoryScopes() || saving() || lifecycle()) return;
     if (parent && !activeFolderPaths(owner).has(parent))
       throw Error("上级目录已变化，请重新选择");
     const path = "./" + crypto.randomUUID();
-    const draft: DirectoryScopeDraft = {
+    const draft: DirectoryScopeDraft = source
+      ? cloneDirectoryDraft(owner, source, directoryScopeDrafts()[source])
+      : {
       creating: true,
       details: { name, parent, serviceId: "", description: "" },
       parameters: {},
     };
+    if (draft.details?.parent && !activeFolderPaths(owner).has(draft.details.parent))
+      throw Error("上级目录已变化，请重新选择");
     directoryScopeDrafts.set({ ...directoryScopeDrafts(), [path]: draft });
     openFolder(path);
   }
@@ -828,11 +814,7 @@ export function createWorkspace(session: string, desktop?: any) {
     const owner = project(),
       request = current();
     if (!owner || !request) return;
-    const next = { ...request, ...patch };
-    // Retire only an untouched default when leaving the raw body editor.
-    if (request.bodyType === "raw" && patch.bodyType && patch.bodyType !== "raw" && !patch.headers)
-      next.headers = (request.headers || []).filter((h: RecordData) =>
-        !h.defaultMedia || h.key !== "Content-Type" || h.value !== h.defaultMedia || !h.enabled);
+    const next = applyBodyEdit(request, patch);
     if (Array.isArray(patch.examples) && next.mockConfig && !Object.hasOwn(patch, "mockConfig") &&
         patch.examples.length !== (request.examples || []).length) {
       const refresh = (response: RecordData | undefined) => {
@@ -1517,6 +1499,42 @@ export function createWorkspace(session: string, desktop?: any) {
     updateProject({ requests: [...p.requests, value] });
     select(value.id);
     parameter.set(value.graphqlEditorVersion === 1 ? "graphql" : "body");
+    return value.id as string;
+  }
+  function sentRequestTarget(record: RecordData) {
+    const source = record.request || {};
+    const originalId = record.requestId || record.sourceRequestId || source.id;
+    const existing = requests().find((r) => r.id === originalId && !r.deletedAt);
+    if (existing) return existing.id as string;
+    const url = source.url || record.response?.request?.url || record.url;
+    const method = source.method || record.response?.request?.method || record.method;
+    if (!url || !method) throw Error("这条发送记录没有可用的请求地址");
+    if (!originalId) {
+      const matches = requests().filter((r) =>
+        !r.deletedAt && r.url === url && r.method === method && r.name === record.name);
+      if (matches.length === 1) return matches[0].id as string;
+    }
+    checkDraft();
+    if (project()?.settings?.nativeInheritance)
+      throw Error("原接口已不可用，该项目需要通过支持继承关系的导入添加接口");
+    // Reopen editable request fields only. Transport headers, cookies and scripts stay in history.
+    const draft: RecordData = {
+      name: record.name || source.name || "未命名接口", url, method, auth: { type: "none" },
+    };
+    if (Array.isArray(source.headers)) {
+      const omitted = /^(?:cookie|set-cookie|authorization|proxy-authorization|host|connection|transfer-encoding|content-length)$/i;
+      draft.headers = copyProjectData(source.headers.filter((field: RecordData) =>
+        field && typeof field.key === "string" && !omitted.test(field.key.trim())));
+    }
+    for (const key of ["query", "path", "form"]) {
+      if (Array.isArray(source[key])) draft[key] = copyProjectData(source[key]);
+    }
+    if (typeof source.body === "string") {
+      draft.body = source.body;
+      draft.bodyType = source.bodyType || "raw";
+      if (source.rawFormat) draft.rawFormat = source.rawFormat;
+    }
+    return addDraft(draft);
   }
   function clone(
     id = selected(),
@@ -2669,6 +2687,7 @@ export function createWorkspace(session: string, desktop?: any) {
     loadDrafts,
     loadRun,
     newRequest,
+    sentRequestTarget,
     listedRequests,
     unlistedRequests,
     requestUnsaved,

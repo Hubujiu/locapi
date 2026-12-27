@@ -4,6 +4,8 @@ import { extractResponseValue, runPlan, snapshotPlan } from "../src/core.mjs";
 test("response extraction supports typed JSON, case-insensitive headers, cookies, duration and whole text", () => {
   const response = {
     body: '{"zero":0}',
+    status: 206,
+    size: 0,
     duration: 0,
     headers: {
       "X-Token": "abc",
@@ -17,6 +19,12 @@ test("response extraction supports typed JSON, case-insensitive headers, cookies
   assert.equal(value("cookie", "session"), "a=b");
   assert.equal(value("cookie", "empty"), "");
   assert.equal(value("duration"), 0);
+  assert.equal(value("status"), 206);
+  assert.equal(value("size"), 0);
+  assert.throws(
+    () => extractResponseValue({ body: "x" }, { name: "n", source: "size" }),
+    /无法提取/,
+  );
   assert.equal(value("text"), response.body);
   assert.throws(() => value("xml", "/root"), /不支持/);
   assert.throws(() => value("cookie", "missing"), /无法提取/);
@@ -25,6 +33,45 @@ test("response extraction supports typed JSON, case-insensitive headers, cookies
     /名称无效/,
   );
 });
+test("request and response menu sources pass typed values to the next operation", async () => {
+  const plan = snapshotPlan({
+    steps: [
+      {
+        request: {
+          method: "POST",
+          url: "http://fixture.test",
+          headers: [{ key: "X-Example", value: "one" }],
+          bodyType: "json",
+          body: '{"order":17}',
+          extract: [
+            { name: "headerValue", source: "requestHeader", path: "x-example" },
+            { name: "order", source: "requestBody", path: "$.order" },
+            { name: "code", source: "status" },
+            { name: "bytes", source: "size" },
+          ],
+        },
+      },
+      {
+        request: {
+          url: "http://fixture.test/{{headerValue}}/{{order}}/{{code}}/{{bytes}}",
+        },
+      },
+    ],
+  });
+  const seen = [];
+  const run = await runPlan(plan, {}, async (request) => {
+    seen.push(request.url);
+    return { status: 204, size: 0, body: "", headers: {}, duration: 1 };
+  });
+  assert.deepEqual(run.results[0].extracted, {
+    headerValue: "one",
+    order: 17,
+    code: 204,
+    bytes: 0,
+  });
+  assert.equal(seen[1], "http://fixture.test/one/17/204/0");
+});
+
 test("non-JSON extraction passes values to the next request and missing headers fail with evidence", async () => {
   const plan = snapshotPlan({
     steps: [

@@ -906,6 +906,7 @@ export function CookieLibrary(p: {
                           borderColor: colors().edge,
                           color: colors().text,
                           fontFamily: uiFontFamily,
+                          fontWeight: "400",
                           fontSize: points(13),
                         }}
                       />

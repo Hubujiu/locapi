@@ -27,8 +27,8 @@ const phases = [
 ];
 const tabs = [
   ["headers", "Header"],
-  ["query", "Query"],
   ["form", "Body"],
+  ["query", "Query"],
   ["auth", "认证"],
   ["cookies", "Cookie"],
   ...phases,

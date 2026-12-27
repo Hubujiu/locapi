@@ -153,6 +153,39 @@ export async function exchangeOAuthToken(config, extra = {}, signal) {
     if (authentication === "body" && config.clientSecret !== undefined)
       fields.client_secret = config.clientSecret;
   }
+  const reservedBody = new Set([
+    "grant_type",
+    "client_id",
+    "client_secret",
+    "code",
+    "refresh_token",
+    "redirect_uri",
+    "code_verifier",
+  ]);
+  const tokenUrl = endpoint(config.tokenEndpoint);
+  const extraHeaders = [];
+  const customParams =
+    extra.grant_type === "refresh_token"
+      ? config.refreshRequestParams
+      : config.tokenRequestParams;
+  if (Array.isArray(customParams)) {
+    for (const item of customParams) {
+      if (!item || item.enabled === false) continue;
+      const key = typeof item.key === "string" ? item.key.trim() : "";
+      const value = typeof item.value === "string" ? item.value : "";
+      if (!key) continue;
+      const sendIn = item.sendIn || "body";
+      if (sendIn === "query") {
+        tokenUrl.searchParams.set(key, value);
+      } else if (sendIn === "header") {
+        const lower = key.toLowerCase();
+        if (lower !== "authorization" && lower !== "content-type")
+          extraHeaders.push({ key, value, enabled: true });
+      } else if (!reservedBody.has(key)) {
+        fields[key] = value;
+      }
+    }
+  }
   const controller = new AbortController();
   const onAbort = () => controller.abort(cancelled());
   signal?.addEventListener("abort", onAbort, { once: true });
@@ -167,8 +200,9 @@ export async function exchangeOAuthToken(config, extra = {}, signal) {
     const response = await executeRequest(
       {
         method: "POST",
-        url: config.tokenEndpoint,
+        url: tokenUrl.href,
         auth,
+        headers: extraHeaders,
         bodyType: "urlencoded",
         form: Object.entries(fields)
           .filter(([, value]) => value !== undefined)
@@ -266,6 +300,15 @@ export class OAuthManager {
     if (config.scope) params.scope = config.scope;
     for (const [key, value] of Object.entries(params))
       authorization.searchParams.set(key, value);
+    if (Array.isArray(config.authRequestParams)) {
+      for (const item of config.authRequestParams) {
+        if (!item || item.enabled === false) continue;
+        const key = typeof item.key === "string" ? item.key.trim() : "";
+        const value = typeof item.value === "string" ? item.value : "";
+        if (key && !Object.hasOwn(params, key))
+          authorization.searchParams.set(key, value);
+      }
+    }
     const flow = {
       id,
       state,

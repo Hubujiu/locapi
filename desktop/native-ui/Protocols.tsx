@@ -1,3 +1,5 @@
+import { GrpcBrowser } from "./GrpcBrowser";
+import { WireHeading, WireMetadata } from "./WireDesign";
 import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { Scroll, View, cleanup, effect, signal, windowSize } from "nsh";
@@ -20,11 +22,13 @@ import type { RecordData, Workspace } from "./workspace";
 import { openSavedShare } from "./share-data";
 import { createNativeGrpcStream } from "./grpc-stream";
 import { GrpcStream } from "./GrpcStream";
+import { ProtoImport, type GrpcDraft } from "./GrpcCreation";
 import { createNativeSocketIO } from "./socketio";
 import { SocketIOEditor } from "./SocketIOEditor";
 import { SSERequestEditor } from "./SSERequestEditor";
 import { SSEResponse } from "./SSEResponse";
 import { WebSocketWorkspace } from "./WebSocketWorkspace";
+import { createWireDesign, wireDescription, wireOrganization, wireRevision, wireExpectations } from "./wire-design";
 import { TCPSettings } from "./TCPSettings";
 import { TCPMethod } from "./TCPMethod";
 import {
@@ -35,11 +39,14 @@ import {
 } from "./sse-request";
 import {
   createWebSocketRequest,
+  websocketDefaults,
+  websocketLimits,
   websocketDefinition,
   websocketSessionInput,
 } from "./websocket-request";
 import {
   createTCPWorkspace,
+  framedTCP,
   tcpDefinition,
   tcpScripts,
   type TCPMetadata,
@@ -47,11 +54,8 @@ import {
 } from "./tcp-workspace";
 
 import { wireMessage, wireTabTitles } from "../../src/shared/protocol-tab-model.js";
+import { checkTCPProcessing } from "../../src/shared/tcp-method-options.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
-import {
-  directoryResourceList,
-  protocolOrganization,
-} from "../../src/shared/protocol-organization.js";
 
 export const protocolNames: Record<string, string> = {
   sse: "Event Stream Request",
@@ -66,7 +70,7 @@ export function createWireTab(
   project: string,
   kind: string,
   saved?: RecordData,
-  folder = "",
+  draft: { folder?: string; url?: string; grpc?: GrpcDraft; duplicate?: RecordData; tcpMethod?: boolean } = {},
   editor?: RecordData,
   tcpMetadata?: TCPMetadata,
   tcpParent?: TCPParentDraft,
@@ -79,14 +83,13 @@ export function createWireTab(
   const initialTCP = tcpParent?.definition();
   const def = signal<RecordData>(
     original || {
-      id,
       name: (wireTabTitles as Record<string, string>)[tcpParent ? "tcp-method" : type] || kind,
-      folder,
+      folder: draft.folder || "",
       ...(type === "grpc"
-        ? { target: "", proto: "", service: "", method: "", timeoutMs: 5000 }
+        ? { target: "", proto: "", service: "", method: "", timeoutMs: 5000, ...draft.grpc }
         : type === "socketio"
           ? {
-              url: "",
+              url: draft.url || "",
               path: "/socket.io/",
               events: [],
               version: 4,
@@ -94,16 +97,19 @@ export function createWireTab(
             }
           : {
               type,
-              url: initialTCP?.url || "",
+              url: initialTCP?.url || draft.url || "",
               ...(type === "tcp" ? {
                 port: initialTCP?.port || 0,
                 completion: initialTCP?.completion || "first-data",
                 duration: initialTCP ? Number(tcpParent!.timeout()) * 1000 : 10000,
                 ...(initialTCP?.delimiterHex === undefined ? {} : { delimiterHex: initialTCP.delimiterHex }),
+                ...(initialTCP?.frameBytes === undefined ? {} : { frameBytes: initialTCP.frameBytes }),
                 ...(initialTCP?.receiveEncoding === undefined ? {} : { receiveEncoding: initialTCP.receiveEncoding }),
               } : {}),
               ...(type === "sse" ? { method: "POST" } : {}),
             }),
+      ...draft.duplicate,
+      id,
     },
   );
   return {
@@ -113,10 +119,11 @@ export function createWireTab(
     type,
     focusURL: !saved,
     def,
+    design: createWireDesign(type, saved, editor),
     savedGrpc: signal<RecordData | null>(type === "grpc" ? original : null),
     sse: type === "sse" ? createSSERequest(def(), editor) : undefined,
     websocket: type === "websocket" ? createWebSocketRequest(def(), editor) : undefined,
-    tcp: type === "tcp" ? createTCPWorkspace(def(), !!saved, tcpMetadata, tcpParent, editor) : undefined,
+    tcp: type === "tcp" ? createTCPWorkspace(def(), !!saved, tcpMetadata, tcpParent, editor, !!draft.tcpMethod) : undefined,
     stream: type === "grpc" ? createNativeGrpcStream(project, id) : undefined,
     socket:
       type === "socketio"
@@ -151,6 +158,8 @@ async function persistWireEditor(
       const editors = { ...previous };
       const own = { ...editors[tab.id] };
       apply(own);
+      if (tab.design.description()) own.description = tab.design.description();
+      else delete own.description;
       if (Object.keys(own).length) editors[tab.id] = own;
       else delete editors[tab.id];
       return editors;
@@ -180,6 +189,10 @@ async function saveSSE(w: Workspace, tab: Wire, fields: RecordData) {
     authored = editor.draft(),
     examples = editor.examples();
   const definition = sseDefinition(fields, authored);
+  const design = tab.design;
+  if (Object.keys(design.inputs.schemaInputs()).length ||
+      Object.keys(design.inputs.designInputs()).length)
+    throw Error("请先完成请求或响应参数编辑");
   definition.name = definition.name.trim() || wireTabTitles.sse;
   sseScripts(authored);
   const saved = await persistWireEditor(w, tab, definition, ["name", "url", "method", "bodyType", "body"], (own) => {
@@ -189,6 +202,10 @@ async function saveSSE(w: Workspace, tab: Wire, fields: RecordData) {
     }
     if (examples.length) own.examples = examples;
     else delete own.examples;
+    delete own.requestSchema;
+    delete own.expectations;
+    delete own.responseExamples;
+    Object.assign(own, wireExpectations(tab));
   });
   if (
     !saved || w.project()?.id !== tab.project ||
@@ -205,12 +222,22 @@ async function saveWebSocket(w: Workspace, tab: Wire, fields: RecordData) {
     authored = editor.fields(),
     messages = editor.messages();
   const definition = websocketDefinition(fields, authored, messages);
+  websocketLimits(authored);
   definition.name = definition.name.trim() || wireTabTitles.websocket;
   const saved = await persistWireEditor(w, tab, definition, ["name", "url", "message"], (own) => {
-    if (messages.length > 1 || messages.some((entry) => entry.body)) own.messages = messages;
+    if (messages.length > 1 || messages.some((entry) =>
+      entry.body || entry.name !== "消息" || entry.format !== "Text" || entry.requestSchema || entry.response
+    )) own.messages = messages;
     else delete own.messages;
     if (authored.subprotocols.trim()) own.subprotocols = authored.subprotocols;
     else delete own.subprotocols;
+    const connection = Object.fromEntries(
+      (Object.keys(websocketDefaults) as Array<keyof typeof websocketDefaults>)
+        .filter((key) => authored[key] !== websocketDefaults[key])
+        .map((key) => [key, authored[key]]),
+    );
+    if (Object.keys(connection).length) own.connection = connection;
+    else delete own.connection;
   });
   if (!saved || w.project()?.id !== tab.project || tab.def() !== current ||
     editor.fields() !== authored || editor.messages() !== messages)
@@ -232,14 +259,17 @@ async function saveTCP(w: Workspace, tab: Wire, fields: RecordData) {
     after = editor.after(),
     examples = editor.examples();
   if (editor.method) {
+    checkTCPProcessing(editor.processing());
     tcpScripts(editor.before, after);
+    if (Object.keys(tab.design.inputs.schemaInputs()).length || Object.keys(tab.design.inputs.designInputs()).length)
+      throw Error("请先完成请求或响应参数编辑");
     const payload = editor.payload();
     if (payload === undefined) delete definition.message;
     else definition.message = payload;
   }
   const match = (item: RecordData, id: string) =>
     item.type === "tcp" && !item.deletedAt && item.id === id;
-  const ownFields = ["name", "url", "port", "folder", "duration", "completion", "delimiterHex", "receiveEncoding", "message"];
+  const ownFields = ["name", "url", "port", "folder", "duration", "completion", "delimiterHex", "frameBytes", "receiveEncoding", "message"];
   let newParent: RecordData | undefined;
   let methodEditor: RecordData | undefined;
   await w.commitProjectField(
@@ -263,6 +293,9 @@ async function saveTCP(w: Workspace, tab: Wire, fields: RecordData) {
       else delete references[tab.id];
       if (editor.method) {
         const own = { ...snapshot.settings?.wireTabEditors?.[tab.id] };
+        for (const key of ["requestSchema", "responseExamples", "expectations", "description", "tcpForm", "tcpProcessing"])
+          delete own[key];
+        Object.assign(own, wireDescription(tab), wireExpectations(tab), editor.authoring());
         if (after) own.after = after;
         else delete own.after;
         if (examples.length) own.examples = examples;
@@ -314,16 +347,15 @@ async function saveTCP(w: Workspace, tab: Wire, fields: RecordData) {
 
 export async function saveWire(w: Workspace, t: Wire) {
   if (t.pending()) throw Error("请等待协议操作完成");
+  if (t.design.exampleDrafts.pending([t.design.http()]))
+    throw Error("请先修正或撤回响应示例的无效正文");
   const draft = t.def(),
     project = w.project();
   if (project?.id !== t.project) throw Error("协议项目已变化");
-  const saved = directoryResourceList(project, t.type).find(
-    (item: RecordData) => item.id === t.id && !item.deletedAt,
-  );
   const { folder, statusId, tags, ...editable } = draft;
   const fields = {
     ...editable,
-    ...protocolOrganization(saved || { folder, statusId, tags }),
+    ...wireOrganization(w, t),
   };
   t.pending.set(true);
   try {
@@ -331,7 +363,7 @@ export async function saveWire(w: Workspace, t: Wire) {
     if (t.websocket) return await saveWebSocket(w, t, fields);
     if (t.tcp) return await saveTCP(w, t, fields);
     if (t.socket) {
-      const editor = t.socket.editorData();
+      const editor = { ...t.socket.editorData(), ...wireDescription(t) };
       await w.commitProjectField(
         "wireTabEditors",
         "settings",
@@ -400,6 +432,15 @@ export async function saveWire(w: Workspace, t: Wire) {
     }
     w.say("已保存到本地");
   } finally {
+    if (!t.dirty() && (t.sse || t.tcp) && w.project()?.id === t.project)
+      for (const example of t.design.http().examples) t.design.exampleDrafts.keepExample(example);
+    if (!t.dirty() && (t.websocket || t.sse || t.socket) && w.project()?.id === t.project) {
+      const versions = t.design.versions();
+      const data = wireRevision(w, t);
+      if (!sameProjectData(versions.at(-1)?.data, data))
+        t.design.versions.set([...versions.slice(-19), { at: Date.now(), data }]);
+      t.design.organization.set({});
+    }
     t.pending.set(false);
   }
 }
@@ -412,6 +453,8 @@ export function ProtocolEditor(p: {
   tcpMethods: RecordData[];
   newTCPMethod: () => void;
   openTCP: (id: string) => void;
+  switchSocket: () => void;
+  duplicate: () => void;
 }) {
   const w = p.w,
     t = p.tab,
@@ -420,17 +463,22 @@ export function ProtocolEditor(p: {
     return (
       <SocketIOEditor
         w={w}
+        duplicate={p.duplicate}
         tab={t}
+        switchSocket={p.switchSocket}
         width={p.width}
         register={p.register}
         save={() => saveWire(w, t)}
       />
     );
   if (t.tcp?.method)
-    return <TCPMethod w={w} tab={t} width={p.width} register={p.register} openTCP={p.openTCP} save={() => saveWire(w, t)} />;
+    return <TCPMethod w={w} tab={t} duplicate={p.duplicate} width={p.width} register={p.register} openTCP={p.openTCP} save={() => saveWire(w, t)} />;
   const root = "/projects/" + encodeURIComponent(t.project);
   const endpoint = "protocol-sessions";
   const httpWire = t.sse || t.websocket;
+  const saved = () =>
+    (t.type === "grpc" ? w.project()?.settings?.grpcDefinitions : w.project()?.protocols)
+      ?.some((d: RecordData) => d.id === t.id && !d.deletedAt);
   const edit = (data: RecordData) => {
     if ("target" in data && data.target !== def().target) reflected.set([]);
     def.set({ ...def(), ...data });
@@ -480,6 +528,7 @@ export function ProtocolEditor(p: {
     t.text.set(JSON.stringify(result.example, null, 2));
   }
   const connectionSettings = signal(false), runtimeMetadata = signal("");
+  const importingProto = signal(false);
   const runtimeTLS = signal<Record<string, string>>({});
   const reflected = signal<string[]>([]), reflectedService = signal("");
   const activeRun = signal(""), cancelSent = signal(false);
@@ -536,8 +585,45 @@ export function ProtocolEditor(p: {
   const routes = (id = "") =>
     root + "/" + endpoint + (id ? "/" + encodeURIComponent(id) : "");
   let disposed = false;
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryConnection: (() => void) | undefined;
+  function cancelReconnect() {
+    if (reconnectTimer !== undefined) clearTimeout(reconnectTimer);
+    reconnectTimer = undefined;
+    retryConnection = undefined;
+    t.websocket?.retrying.set(false);
+  }
+  // Only an explicit connect starts a retry budget. Never replay a message
+  // or silently continue with a different address, environment or draft.
+  function configureReconnect() {
+    const ws = t.websocket;
+    if (!ws) return;
+    const fields = ws.fields(), draft = def(), environment = w.environment();
+    const { attempts, interval } = websocketLimits(fields);
+    if (!attempts) return;
+    let remaining = attempts;
+    const current = () => !disposed && !w.lifecycle() && !t.session() &&
+      w.project()?.id === t.project && w.environment() === environment &&
+      def() === draft && ws.fields() === fields;
+    retryConnection = () => {
+      if (remaining <= 0 || !current()) return cancelReconnect();
+      remaining--;
+      ws.retrying.set(true);
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = undefined;
+        ws.retrying.set(false);
+        if (!current() || t.pending()) return cancelReconnect();
+        void w.act(() => exclusive(async () => {
+          if (!current()) return cancelReconnect();
+          w.importGuard.assertCanStart(t.project, "execution");
+          await execute(true);
+        }));
+      }, interval);
+    };
+  }
   cleanup(() => {
     disposed = true;
+    cancelReconnect();
     clearRuntime();
   });
   effect(() => {
@@ -560,6 +646,9 @@ export function ProtocolEditor(p: {
           )
         ) {
           t.session.set("");
+          if (t.websocket && !item.overflow && !t.pending() &&
+            (item.closeReason === "remote" || item.state === "error"))
+            retryConnection?.();
           return;
         }
         timer = setTimeout(() => void poll(), 700);
@@ -588,7 +677,12 @@ export function ProtocolEditor(p: {
       t.pending.set(false);
     }
   }
-  async function execute() {
+  async function execute(retry = false) {
+    if (!retry && t.websocket) {
+      const cancelling = t.websocket.retrying();
+      cancelReconnect();
+      if (cancelling) return;
+    }
     if (t.session()) {
       httpWire?.operation.set("stop");
       try {
@@ -606,6 +700,8 @@ export function ProtocolEditor(p: {
       }
     }
     const fields = def();
+    if (t.tcp && framedTCP(fields.completion))
+      throw Error(caption("此接收条件适用于 TCP 方法，请在方法中发送报文。"));
     const saved = !t.dirty();
     if (httpWire) {
       const input = t.sse
@@ -636,6 +732,7 @@ export function ProtocolEditor(p: {
         t.sse?.selectedEvent.set("");
         t.sse?.aggregate.set(false);
         httpWire.refreshError.set("");
+        if (!retry && !disposed && t.websocket) configureReconnect();
         t.session.set(snapshot.id);
         t.status.set(snapshot.state || "连接中");
         t.output.set(snapshot);
@@ -825,33 +922,70 @@ export function ProtocolEditor(p: {
       <View style={{ gap: 10 }}>
         <SSERequestEditor
           w={w}
+          duplicate={p.duplicate}
           tab={t}
           width={p.width - 26}
           current={() => !disposed}
           connect={connect}
-          save={save}
+          save={() => saveWire(w, t)}
         />
-        <SSEResponse w={w} tab={t} />
+        <If when={t.design.mode() === "debug"}>
+          {() => <SSEResponse w={w} tab={t} />}
+        </If>
       </View>
     </Scroll>
   );
   if (t.websocket) return (
     <WebSocketWorkspace
       w={w}
+      duplicate={p.duplicate}
       tab={t}
+      switchSocket={p.switchSocket}
       width={p.width}
       current={() => !disposed}
       connect={connect}
       send={() => w.act(() => exclusive(transmit))}
-      save={save}
+      save={() => saveWire(w, t)}
     />
   );
+  // Populate the browser from the imported definition, never from a live endpoint.
+  function listImportedMethods() {
+    const source = def();
+    requestAnimationFrame(() => {
+      if (!disposed && source === def() && !t.pending() && !t.session())
+        w.act(() => exclusive(inspectProto));
+    });
+  }
+  if (t.stream && def().proto && !t.savedGrpc() && !t.services().length)
+    listImportedMethods();
+  const compactMethods = () => p.width < 780;
   const form = (short: boolean) => (
     <View style={{ ...(short ? {} : { flex: 1 }), minHeight: 0, gap: 10 }}>
       <If when={t.type === "grpc"}>
         {() => (
           <View style={{ gap: 7 }}>
-            <Label bold>{caption("Proto 定义")}</Label>
+            <If when={t.design.mode() === "design"}>
+              {() => <WireMetadata w={w} tab={t} width={p.width - (compactMethods() ? 32 : 235)} disabled={t.pending()} />}
+            </If>
+            <View style={{ ...row, gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
+              <Label bold>{caption("Proto 定义")}</Label>
+              <Button id="grpc-import-proto" label={caption("导入 Proto 文件")} outline
+                disabled={t.pending() || !!t.session()} onPress={() => importingProto.set(true)} />
+            </View>
+            <If when={importingProto()}>
+              {() => (
+                <ProtoImport
+                  chooseDirectory={w.desktop?.chooseProtoDirectory}
+                  close={() => importingProto.set(false)}
+                  replacing={!!(def().proto || def().schema || def().files)}
+                  apply={({ proto, protoName, files }) => {
+                    t.services.set([]);
+                    edit({ proto, schema: undefined, files, protoName, service: "", method: "" });
+                    listImportedMethods();
+                  }}
+                />
+              )}
+            </If>
             <CodeField
               label={caption("Proto 定义")}
               language="proto"
@@ -1005,7 +1139,7 @@ export function ProtocolEditor(p: {
                       ["key", "临时客户端私钥"],
                     ] as const}>
                       {(field) => (
-                        <View style={{ flexGrow: 1, minWidth: 190, gap: 5 }}>
+                        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 0, gap: 5 }}>
                           <Label color={colors().muted}>{caption(field()[1])}</Label>
                           <Field
                             id={"grpc-unary-" + field()[0]}
@@ -1081,42 +1215,70 @@ export function ProtocolEditor(p: {
     <View
       style={{ flex: 1, minWidth: 0, minHeight: 0, gap: 10, padding: 16, backgroundColor: colors().bg }}
     >
-      <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-        <Label bold size={16}>
-          {protocolNames[t.type]}
-        </Label>
-        <Field
-          label="定义名称"
-          disabled={t.pending()}
-          value={def().name || ""}
-          change={(name) => edit({ name })}
-          maxLength={200}
-          style={{ flexGrow: 1, minWidth: 112 }}
-        />
-        <If when={t.tcp}>
+      <If when={!!t.stream} else={
+        <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
+          <Label bold size={16}>
+            {protocolNames[t.type]}
+          </Label>
+          <Field
+            label="定义名称"
+            disabled={t.pending()}
+            value={def().name || ""}
+            change={(name) => edit({ name })}
+            maxLength={200}
+            style={{ flexGrow: 1, flexShrink: 1, minWidth: 112, maxWidth: "100%" }}
+          />
+          <If when={t.tcp || saved()}>
+            {() => (
+              <Button
+                id="protocol-share"
+                icon={t.tcp ? "share" : undefined}
+                title={caption("分享")}
+                label={t.tcp ? undefined : caption("分享")}
+                disabled={t.pending()}
+                onPress={() => {
+                  if (!saved()) w.say(caption("请先保存接口"));
+                  else w.act(() => openSavedShare(w, t.type, t.id, () => !disposed));
+                }}
+              />
+            )}
+          </If>
+          <If when={t.tcp}>
+            {() => (
+              <Button id="wire-new-method" label={caption("新建TCP方法")} outline disabled={t.pending()} onPress={p.newTCPMethod} />
+            )}
+          </If>
+          <Button id="protocol-save" label={caption("保存")} primary={!!t.tcp} disabled={t.pending()} onPress={save} />
+        </View>
+      }>
+        {() => (
+          <WireHeading w={w} tab={t} prefix="grpc" width={p.width - 32}
+            disabled={t.pending()} editName={(name) => edit({ name })}
+            save={() => saveWire(w, t)} duplicate={p.duplicate} />
+        )}
+      </If>
+      <View style={{ ...row, gap: 7, flexWrap: "wrap" }}>
+        <If when={t.type === "grpc"}>
           {() => (
-            <Button id="wire-new-method" label={caption("新建TCP方法")} outline disabled={t.pending()} onPress={p.newTCPMethod} />
-          )}
-        </If>
-        <If
-          when={(t.type === "grpc"
-            ? w.project()?.settings?.grpcDefinitions
-            : w.project()?.protocols
-          )?.some((d: RecordData) => d.id === t.id && !d.deletedAt)}
-        >
-          {() => (
-            <Button
-              label={caption("分享")}
-              disabled={t.pending()}
-              onPress={() =>
-                w.act(() => openSavedShare(w, t.type, t.id, () => !disposed))
-              }
+            <Choice
+              id="grpc-transport"
+              label="gRPC 协议"
+              bordered
+              disabled={t.pending() || !!t.session()}
+              value={/^\s*grpcs:/i.test(def().target) ? "grpcs" : "grpc"}
+              options={[
+                { value: "grpc", label: "gRPC" },
+                { value: "grpcs", label: "gRPC TLS" },
+              ]}
+              change={(scheme) => {
+                const address = String(def().target || "").trim().replace(/^grpcs?:\/\//i, "");
+                const target = scheme + "://" + address;
+                if (target !== def().target) edit({ target });
+              }}
+              style={{ width: 118 }}
             />
           )}
         </If>
-        <Button id="protocol-save" label={caption("保存")} disabled={t.pending()} onPress={save} />
-      </View>
-      <View style={{ ...row, gap: 7, flexWrap: "wrap" }}>
         <Field
           id="protocol-url"
           disabled={t.pending() || !!t.session()}
@@ -1124,7 +1286,7 @@ export function ProtocolEditor(p: {
           placeholder={t.type === "grpc" ? "grpc://主机:端口" : "连接地址"}
           value={String(t.type === "grpc" ? def().target : def().url)}
           change={(v) => edit(t.type === "grpc" ? { target: v } : { url: v })}
-          style={{ flexGrow: 1, minWidth: 104 }}
+          style={{ flexGrow: 1, flexShrink: 1, minWidth: 104, maxWidth: "100%" }}
         />
         <If when={t.type === "tcp"}>
           {() => (
@@ -1159,10 +1321,13 @@ export function ProtocolEditor(p: {
                 t.session() ? "关闭连接" : t.type === "grpc" ? "调用" : "连接"
               }
               primary
-              disabled={t.pending()}
+              disabled={t.pending() || (!t.session() && !!t.tcp && framedTCP(def().completion))}
               onPress={() => w.act(() => exclusive(execute))}
             />
           )}
+        </If>
+        <If when={!!t.stream}>
+          {() => <Button id="protocol-save" label={caption("保存")} disabled={t.pending()} onPress={save} />}
         </If>
         <If when={!!activeRun()}>
           {() => <Button id="grpc-unary-cancel" label={cancelSent() ? "已请求取消，等待原操作回执" : "取消操作"}
@@ -1205,12 +1370,17 @@ export function ProtocolEditor(p: {
             else={form(false)}
           >
             {() => (
-              <Scroll
-                testID="protocol-form-scroll"
-                style={{ flex: 1, minHeight: 0 }}
-              >
-                {form(true)}
-              </Scroll>
+              <View style={{ flex: 1, minHeight: 0, minWidth: 0, gap: 12,
+                flexDirection: t.stream && !compactMethods() ? "row" : "column" }}>
+                <If when={!!t.stream}>
+                  {() => <GrpcBrowser tab={t} compact={compactMethods()}
+                    select={(service, method) => edit({ service, method })}
+                    importProto={() => importingProto.set(true)} />}
+                </If>
+                <Scroll testID="protocol-form-scroll" style={{ flex: 1, minHeight: 0, minWidth: 0 }}>
+                  {form(true)}
+                </Scroll>
+              </View>
             )}
           </If>
         }

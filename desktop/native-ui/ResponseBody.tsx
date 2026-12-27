@@ -226,6 +226,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           )}
         </If>
         <Choice
+          id="response-format"
           label={caption("响应格式")}
           valueColor={codeFormatColor}
           value={format()}

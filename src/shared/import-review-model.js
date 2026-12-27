@@ -1,3 +1,9 @@
+import {
+  clearsResources,
+  importPolicyAllows,
+  verifyClearPreview,
+} from "./import-policies.js";
+
 const countKinds = {
   create: "created",
   update: "updated",
@@ -136,6 +142,9 @@ export function assertOpenAPIReview(
   revision,
   excluded,
   apipost = false,
+  policies,
+  project,
+  targetFolder = "",
 ) {
   const receiptInvalid = () => {
     throw Error("预览回执无效或项目版本已变化，请重新加载后预览");
@@ -180,17 +189,22 @@ export function assertOpenAPIReview(
     )
       receiptInvalid();
   }
+  const clear = clearsResources(policies);
   return (
     !preview.blockers.length &&
     !preview.noOp &&
-    tallies.created > 0 &&
+    (tallies.created > 0 || tallies.updated > 0) &&
+    (!clear || verifyClearPreview(preview.items, project, policies, targetFolder)) &&
     preview.historyImpact.prunedSnapshots === 0 &&
     preview.items.every(
-      ({ key, kind, action, reason }) =>
-        Object.hasOwn(apipost ? apipostImportKinds : kindLabels, kind) &&
-        (excluded?.has(key)
-          ? action === "skip" && reason === "not_selected"
-          : action === "create" || action === "reuse"),
+      (item) =>
+        (clear && item.action === "trash") ||
+        (Object.hasOwn(apipost ? apipostImportKinds : kindLabels, item.kind) &&
+          (excluded?.has(item.key)
+            ? item.action === "skip" && item.reason === "not_selected"
+            : item.action === "create" ||
+              item.action === "reuse" ||
+              importPolicyAllows(item, policies))),
     )
   );
 }
@@ -253,7 +267,8 @@ export function importReviewPresentation(
     if (!groups.has(row.kind)) groups.set(row.kind, []);
     groups.get(row.kind).push(row);
   }
-  const count = (kind) => groups.get(kind)?.length || 0;
+  const count = (kind) =>
+    groups.get(kind)?.filter((row) => row.action !== "trash").length || 0;
   const hint =
     !apipost && count("api") === 1 ? singleOperationHint(input.document) : null;
   const counters = new Map();
@@ -271,7 +286,14 @@ export function importReviewPresentation(
     return {
       row,
       choice: !!choice,
-      method: operation ? (operation.method ?? kind) : "",
+      method:
+        row.kind === "api" &&
+        typeof row.sourceMethod === "string" &&
+        row.sourceMethod
+          ? row.sourceMethod
+          : operation
+            ? (operation.method ?? kind)
+            : "",
       name: operation ? operation.label : row.sourceName || kind + " " + index,
     };
   });

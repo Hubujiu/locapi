@@ -104,6 +104,8 @@ export function CodePreview(p: {
   label: string;
   language?: EditorProps["language"];
   softWrap?: boolean;
+  foldRanges?: EditorProps["foldRanges"];
+  initialFolds?: EditorProps["foldRanges"];
   style?: EditorProps["style"];
   styles?: EditorProps["styles"];
 }) {
@@ -114,8 +116,12 @@ export function CodePreview(p: {
       value={p.value}
       language={p.language ?? sourceCodeLanguage(p.value)}
       readOnly
-      lineNumbers={false}
-      folding={false}
+      lineNumbers={!!p.foldRanges?.length}
+      folding={!!p.foldRanges?.length}
+      foldRanges={p.foldRanges}
+      ref={(editor) => {
+        if (editor && p.initialFolds?.length) editor.setFolds(p.initialFolds);
+      }}
       softWrap={p.softWrap ?? true}
       minRows={1}
       maxRows={18}

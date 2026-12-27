@@ -8,6 +8,7 @@ import {
   Button,
   DropdownPopover,
   Field,
+  Glyph,
   Label,
   caption,
   colors,
@@ -15,20 +16,25 @@ import {
 } from "./controls";
 import type { Workspace } from "./workspace";
 
-export function RequestTags(p: { w: Workspace }) {
+export function RequestTags(p: {
+  w: Workspace;
+  value?: string[];
+  change?: (tags: string[]) => void;
+}) {
   const w = p.w;
   const query = signal("");
   const opened = signal(false);
   const focused = signal(false);
   const width = signal(0);
-  const tags = (): string[] => w.current()?.tags || [];
+  const tags = (): string[] => p.change ? p.value || [] : w.current()?.tags || [];
+  const update = (next: string[]) => p.change ? p.change(next) : w.edit({ tags: next });
   const available = computed(() => projectInterfaceTags(w.project() || {}));
+  let input: any;
   const typed = () => query().trim();
   const suggestions = () => {
     const search = typed().toLocaleLowerCase();
-    return available().filter(
-      (tag) =>
-        !tags().includes(tag) && tag.toLocaleLowerCase().includes(search),
+    return [...new Set([...available(), ...tags()])].filter(
+      (tag) => tag.toLocaleLowerCase().includes(search),
     );
   };
   const canAdd = () =>
@@ -41,9 +47,12 @@ export function RequestTags(p: { w: Workspace }) {
   function add(tag: string) {
     if (!tag || tags().includes(tag)) return;
     w.act(() => {
-      w.edit({ tags: normalizeInterfaceTags([...tags(), tag]) });
+      update(normalizeInterfaceTags([...tags(), tag]) || []);
       close();
     });
+  }
+  function remove(tag: string) {
+    update(tags().filter((item) => item !== tag));
   }
   return (
     <View
@@ -54,7 +63,8 @@ export function RequestTags(p: { w: Workspace }) {
         flexWrap: "wrap",
         minHeight: 32,
         gap: 4,
-        paddingHorizontal: 4,
+        paddingLeft: 5,
+        paddingRight: 29,
         borderWidth: 1,
         borderRadius: cornerRadius,
         borderColor: opened() || focused() ? colors().blue : colors().edge,
@@ -66,18 +76,19 @@ export function RequestTags(p: { w: Workspace }) {
           <Button
             label={tag()}
             title={caption("移除标签") + " " + tag()}
-            icon="close"
             size={12}
             selected
+            labelStyle={{ minWidth: 0, flexShrink: 1 }}
             style={{ height: 23, maxWidth: "100%", paddingHorizontal: 5 }}
-            onPress={() =>
-              w.edit({ tags: tags().filter((item) => item !== tag()) })
-            }
-          />
+            onPress={() => remove(tag())}
+          >
+            <Glyph name="close" color={colors().blue} size={11} />
+          </Button>
         )}
       </Each>
       <Field
         id="design-request-tags-input"
+        bind={(ref) => (input = ref)}
         label={caption("标签")}
         placeholder={tags().length ? "" : caption("请输入或选择标签")}
         value={query()}
@@ -89,7 +100,7 @@ export function RequestTags(p: { w: Workspace }) {
         blur={() => focused.set(false)}
         press={() => opened.set(true)}
         cancel={close}
-        submit={() => add(typed() || suggestions()[0])}
+        submit={() => add(typed() || suggestions().find((item) => !tags().includes(item)) || "")}
         change={(text) => {
           query.set(text);
           opened.set(true);
@@ -102,6 +113,23 @@ export function RequestTags(p: { w: Workspace }) {
           paddingHorizontal: 6,
           borderWidth: 0,
           backgroundColor: "transparent",
+        }}
+      />
+      <Button
+        id="design-request-tags-toggle"
+        title={caption("选择标签")}
+        icon={opened() ? "chevron-up" : "chevron-down"}
+        size={12}
+        color={colors().muted}
+        expanded={opened()}
+        hasPopup
+        style={{ position: "absolute", right: 2, height: 26, width: 24, paddingHorizontal: 0 }}
+        onPress={() => {
+          if (opened()) close();
+          else {
+            input?.focus();
+            opened.set(true);
+          }
         }}
       />
       <DropdownPopover
@@ -134,8 +162,16 @@ export function RequestTags(p: { w: Workspace }) {
             {(tag) => (
               <Button
                 label={tag()}
+                selected={tags().includes(tag())}
+                pressed={tags().includes(tag())}
+                icon={tags().includes(tag()) ? "check" : undefined}
                 style={{ justifyContent: "flex-start" }}
-                onPress={() => add(tag())}
+                onPress={() => {
+                  if (tags().includes(tag())) {
+                    remove(tag());
+                    close();
+                  } else add(tag());
+                }}
               />
             )}
           </Each>

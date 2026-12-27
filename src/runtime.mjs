@@ -16,6 +16,7 @@ import { assertStoredGraphQLNamedQueries } from "./shared/graphql-named-queries.
 import { validateCookieObjectRequest } from "./openapi-cookie-objects.mjs";
 import { validateHeaderObjectRequest } from "./openapi-header-objects.mjs";
 import { isDeepStrictEqual } from "node:util";
+import { recordSavedFolders } from "./recent-saved-folders.mjs";
 import { randomUUID as id } from "node:crypto";
 import { appendNativeInheritance } from "./native-inheritance-append.mjs";
 import { manualImportDigest, manualImportID } from "./manual-import-token.mjs";
@@ -1632,6 +1633,13 @@ export class Store {
     } catch (error) {
       this.#readCache.delete(projectDir);
       throw new ProjectCommitUncertain(p.id, error);
+    }
+    if (!activity && previous) {
+      // The project has already committed. A missing optional display index
+      // must not turn a successful write into an uncertain commit.
+      await recordSavedFolders(this.root, previous, p, (name, data) =>
+        this.#writeRegistryFile(name, data),
+      ).catch(() => {});
     }
     return pasted ? { project: p, added: pasted } : p;
   }

@@ -4,6 +4,7 @@ import { ManualImportForm } from "./ManualImportForm";
 import { ProjectImportForm } from "./ProjectImportForm";
 import { localImportFileModes } from "../../src/shared/local-import-modes.js";
 import { ImportReview } from "./ImportReview";
+import { clearsResources, importSourceRows, withImportPolicies } from "../../src/shared/import-policies.js";
 import {
   assertOpenAPIReview,
   assertOpenAPIApplyReceipt,
@@ -50,11 +51,15 @@ export function ProjectImport(p: {
     projectName = signal(""),
     projectDirectory = signal(""),
     swaggerPath = signal({ basePath: false, host: false }),
+    parsingRule = signal("normal"),
     directorySource = signal<Source | null>(null),
     format = signal("openapi"),
     files = signal<Record<string, Source | null>>({}),
     reviewLabel = signal(""),
     review = signal<RecordData | null>(null),
+    policies = signal<Record<string, string>>({}),
+    targetFolder = signal(""),
+    confirmedClear = signal(false),
     scope = signal<any>(null),
     keys = signal<string[]>([]),
     serverCandidates = signal<RecordData[]>([]),
@@ -104,6 +109,10 @@ export function ProjectImport(p: {
     files.set({ ...files(), [fileMode()]: file });
   const source = () => (directory() ? directorySource() : picked());
   const creating = () => !p.manual && newProject() && mode() !== "restore";
+  // A project preserving the original Apipost graph accepts whole-file
+  // appends only. Its inherited folders and bindings form one unit.
+  const appendOnly = () =>
+    !creating() && w.project()?.settings?.nativeInheritance !== undefined;
   const importName = (label: string) =>
     projectName().trim() ||
     label
@@ -119,6 +128,9 @@ export function ProjectImport(p: {
   }
   function clearReview() {
     seq++;
+    policies.set({});
+    targetFolder.set("");
+    confirmedClear.set(false);
     review.set(null);
     reviewLabel.set("");
     scope.set(null);
@@ -135,6 +147,8 @@ export function ProjectImport(p: {
   function changeMode(name: string) {
     if (inputLocked() || mode() === name) return;
     clearReview();
+    parsingRule.set("normal");
+    if (!p.manual && (name === "har-file" || name === "apidoc-file")) newProject.set(true);
     mode.set(name);
     problem.set("");
   }
@@ -253,6 +267,8 @@ export function ProjectImport(p: {
     const optionsChanged = subset && serverKey !== appliedServerKey;
     const chosen = keys().slice();
     const options = {
+      ...(!p.manual && !appendOnly() && previewFileFormat[mode()] === kind &&
+        parsingRule() === "use_case" ? { fileParsingRules: "use_case" } : {}),
       ...(!p.manual && kind === "openapi"
         ? { swaggerPath: swaggerPath() }
         : {}),
@@ -262,9 +278,11 @@ export function ProjectImport(p: {
       ? { ...base, options }
       : base;
     const useSubset = subset && !optionsChanged && !!scope();
+    const folder = creating() || appendOnly() ? "" : targetFolder();
+    const policyInput = withImportPolicies(baseWithOptions, policies(), w.project()!, folder);
     const input = useSubset
-      ? scopedOpenAPIInput(baseWithOptions, chosen)
-      : baseWithOptions;
+      ? scopedOpenAPIInput(policyInput, chosen)
+      : policyInput;
     const destination = creating()
       ? {
           name: importName(label),
@@ -278,13 +296,16 @@ export function ProjectImport(p: {
     );
     assertCurrent(ticket);
     const excluded = useSubset
-      ? assertOpenAPISubsetPlan(scope(), chosen, plan)
+      ? assertOpenAPISubsetPlan(scope(), chosen, plan, policies())
       : undefined;
     const allowed = assertOpenAPIReview(
       plan,
       destination ? 0 : (w.project()?.configRevision ?? w.project()?.revision),
       excluded,
       broadKinds,
+      policies(),
+      w.project(),
+      folder,
     );
     if (!subset) {
       const candidates = Array.isArray(plan.serverCandidates)
@@ -300,11 +321,14 @@ export function ProjectImport(p: {
       appliedServerKey = serverKey;
     }
     if (!useSubset) {
-      const inventory = broadKinds
-        ? apipostFileSelectionScope(plan, caption)
-        : allowed
-          ? openAPISelectionScope(input.document, plan)
-          : null;
+      const incoming = { ...plan, items: importSourceRows(plan.items, policies()) };
+      const inventory = appendOnly()
+        ? null
+        : broadKinds
+          ? apipostFileSelectionScope(incoming, caption)
+          : allowed
+            ? openAPISelectionScope(input.document, incoming)
+            : null;
       scope.set(inventory);
       keys.set(
         inventory ? (Array.from(inventory.labels.keys()) as string[]) : [],
@@ -327,6 +351,11 @@ export function ProjectImport(p: {
     } else if (!base || busy()) return;
     const ticket = ++seq;
     format.set(kind);
+    if (!subset) {
+      policies.set({});
+      targetFolder.set("");
+    }
+    confirmedClear.set(false);
     pending = null;
     reviewState.set("stale");
     busy.set("preview");
@@ -392,6 +421,8 @@ export function ProjectImport(p: {
     }
     const ticket = ++seq;
     format.set("openapi");
+    policies.set({});
+    confirmedClear.set(false);
     pending = null;
     reviewState.set("stale");
     busy.set("preview");
@@ -429,6 +460,7 @@ export function ProjectImport(p: {
   }
   function toggle(next: string[]) {
     keys.set(next);
+    confirmedClear.set(false);
     pending = null;
     reviewState.set("stale");
     problem.set("");
@@ -498,6 +530,8 @@ export function ProjectImport(p: {
     assertCurrent(ticket);
     if (!accept || accept.plan.expiresAt <= Date.now())
       throw Error("预览已失效，请重新预览");
+    if (clearsResources(accept.input.policies) && !confirmedClear())
+      throw Error("请先核对移除范围");
     pending = null;
     reviewState.set("stale");
     const operation = w.importGuard.begin(owner, "interfaces");
@@ -715,6 +749,8 @@ export function ProjectImport(p: {
           <ProjectImportForm
             mode={mode()}
             chooseMode={changeMode}
+            parsingRule={previewFileFormat[mode()] && !appendOnly() ? parsingRule() : ""}
+            changeParsingRule={(value) => updateSetting(parsingRule, value)}
             newProject={newProject()}
             changeDestination={(value) => updateSetting(newProject, value)}
             name={projectName()}
@@ -792,12 +828,31 @@ export function ProjectImport(p: {
             selectedServers={selectedServers()}
             defaultServer={defaultServer()}
             changeServers={changeServerConfig}
+            policies={policies()}
+              targetFolder={targetFolder()}
+              changeFolder={creating() || appendOnly() ? undefined : (value) => {
+                if (busy() || targetFolder() === value) return;
+                targetFolder.set(value);
+                toggle(keys());
+              }}
+            project={w.project()!}
+            changePolicy={
+              creating() || appendOnly()
+                ? undefined
+                : (field, value) => {
+                    if (busy()) return;
+                    policies.set({ ...policies(), [field]: value });
+                    toggle(keys());
+                  }
+            }
+            confirmedClear={confirmedClear()}
+            confirmClear={(value) => confirmedClear.set(value)}
             canRefresh={
               !busy() &&
               reviewState() === "stale" &&
               (currentServerKey() !== appliedServerKey
                 ? selectedServers().length > 0
-                : keys().length > 0)
+                : !scope() || keys().length > 0)
             }
             current={reviewState() !== "stale"}
             ready={reviewState() === "applicable"}

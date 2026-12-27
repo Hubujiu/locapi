@@ -38,7 +38,7 @@ export function WorkspaceWelcome(p: {
           alignItems: "center",
           paddingTop: narrow()
             ? 24
-            : Math.min(120, Math.max(28, windowSize().height * 0.11)),
+            : Math.min(104, Math.max(20, (windowSize().height - 716) / 2)),
           paddingLeft: narrow() ? 12 : 36,
           paddingRight: narrow() ? 12 : 28,
           paddingBottom: narrow() ? 24 : 28,
@@ -89,15 +89,6 @@ export function WorkspaceWelcome(p: {
                   onPress={p.create}
                   style={{ height: 38, paddingHorizontal: 13 }}
                 />
-                <Button
-                  id="welcome-import"
-                  label={caption("导入项目")}
-                  icon="import-project"
-                  outline
-                  bind={(v) => (importButton = v)}
-                  onPress={() => p.importProject(importButton)}
-                  style={{ height: 38, paddingHorizontal: 13 }}
-                />
               </View>
             </View>
             <If when={columns()}>
@@ -129,12 +120,7 @@ export function WorkspaceWelcome(p: {
             <View
               role="list"
               style={{
-                display: "grid",
-                gridTemplateColumns: columns()
-                  ? "repeat(2, minmax(0, 1fr))"
-                  : "1fr",
-                rowGap: 15,
-                columnGap: 18,
+                gap: 14,
                 marginTop: 18,
               }}
             >
@@ -199,11 +185,21 @@ export function WorkspaceWelcome(p: {
                 height: 34,
                 paddingHorizontal: 11,
                 marginTop: 16,
+                marginLeft: 31,
                 alignSelf: "flex-start",
                 backgroundColor: colors().subtle,
               }}
             />
           </View>
+          <Button
+            id="welcome-import"
+            label={caption("导入项目")}
+            icon="import-project"
+            outline
+            bind={(v) => (importButton = v)}
+            onPress={() => p.importProject(importButton)}
+            style={{ alignSelf: "center", height: 38, minWidth: 164, marginTop: 18 }}
+          />
         </View>
       </View>
     </Scroll>
