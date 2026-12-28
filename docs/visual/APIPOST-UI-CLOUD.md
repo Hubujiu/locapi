@@ -1,4 +1,6 @@
-# 云端逐项复核记录
+# 云端逐项复核记录（第一轮静态检查）
+
+后续已完成 [43 项云端截图复核](APIPOST-UI-SCREENSHOTS.md)，以下保留首次检查时的结论。
 
 [交接说明](../../HANDOFF.md) · [状态和窗口尺寸](APIPOST-UI-STATES.md) · [原菜单清单](APIPOST-UI-MENUS.md)
 

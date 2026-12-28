@@ -1378,6 +1378,7 @@ type ChoiceProps = {
   popupAlign?: "start" | "end";
   popupRows?: number;
   optionHeight?: number;
+  inlineHelp?: boolean;
   valueTooltip?: string;
   displayValue?: string;
   bordered?: boolean;
@@ -1602,14 +1603,18 @@ export function Choice(p: ChoiceProps) {
             <DropdownFocusProbe
               onChange={(focused) => highlight.track(item.index, focused)}
             />
-            <ChoiceOptionLabel
-              title={item.title}
-              color={itemInk()}
-              selected={isSelected()}
-            />
+            <If when={p.inlineHelp && !!p.options[item.index]?.help}
+              else={<ChoiceOptionLabel title={item.title} color={itemInk()} selected={isSelected()} />}>
+              {() => (
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Label color={itemInk()}>{item.title}</Label>
+                  <Label size={12} color={colors().muted}>{p.options[item.index]?.help}</Label>
+                </View>
+              )}
+            </If>
             <compactIcons.Provider value={true}>
               <View style={{ ...row, gap: 4, flexShrink: 0 }}>
-                <If when={p.options[item.index]?.help}>
+                <If when={!p.inlineHelp && p.options[item.index]?.help}>
                   {() => <Glyph name="info" size={13} color={colors().muted} />}
                 </If>
                 <If when={isSelected()}>

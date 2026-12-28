@@ -1662,6 +1662,7 @@ function MockRuleForm(p: {
           {() => (
             <Choice
               id="resource-mock-library"
+              inlineHelp optionHeight={48} popupRows={6}
               bordered
               label="内置规则"
               customNames

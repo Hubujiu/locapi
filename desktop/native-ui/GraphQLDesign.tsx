@@ -6,6 +6,8 @@ import {
   readGraphQLNamedResponse,
 } from "../../src/shared/graphql-named-queries.js";
 import { Button, Label, MenuChoice, caption, colors, options, row } from "./controls";
+import { CodeField } from "./CodeEditor";
+import { ShareWindow } from "./ShareWindow";
 import { GraphQLBody } from "./BodyFields";
 import { RequestSchema } from "./RequestSchema";
 import { RawRequestBody } from "./RawRequestBody";
@@ -46,6 +48,9 @@ function QueryResponse(p: { w: Workspace; query: string }) {
   const structured = () => ["JSON", "XML"].includes(format());
   const view = signal(draft() || !structured() ? "example" : "schema");
   const helper = signal(false);
+  const expanded = signal(false);
+  const example = signal("");
+  let editor: { focus(): void } | undefined;
   let mounted = true;
   cleanup(() => { mounted = false; });
   // A named query's example and schema are independent of the POST body.
@@ -107,7 +112,24 @@ function QueryResponse(p: { w: Workspace; query: string }) {
       </If>
       <RequestSchema w={scoped} response tabs={tabs} view={view()} onSelect={view.set}
         example={(header) => <RawRequestBody w={scoped} design inputId="graphql-response-body"
+          expand={() => { example.set(current().body); expanded.set(true); }}
           header={header} helperOpen={helper()} onHelperChange={helper.set} />} />
+      <If when={expanded()}>
+        {() => (
+          <ShareWindow title={caption("编辑响应示例")} splitEditor form width={900} height={556}
+            action="应用到正文" focus={() => editor?.focus()} close={() => expanded.set(false)}
+            submit={(dismiss) => {
+              if (example() !== current().body) edit({ body: example() });
+              dismiss();
+            }}>
+            <CodeField id="graphql-expanded-example" label={caption("响应示例")} lineNumbers
+              bind={(value) => { editor = value; }}
+              language={format() === "JSON" ? "json" : current().rawFormat}
+              value={example()} change={example.set}
+              style={{ flex: 1, minHeight: 0 }} />
+          </ShareWindow>
+        )}
+      </If>
     </View>
   );
 }

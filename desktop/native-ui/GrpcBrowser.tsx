@@ -150,7 +150,7 @@ export function GrpcBrowser(p: {
                               {(method) => (
                                 <Button
                                   id={"grpc-method-" + service().name + "-" + method().name}
-                                  label={method().name}
+                                  label={[method().name, methodKind(method())].filter(Boolean).join(" · ")}
                                   title={[service().name + "/" + method().name, methodKind(method())].filter(Boolean).join(" · ")}
                                   selected={tab.def().service === service().name && tab.def().method === method().name}
                                   disabled={busy()}
