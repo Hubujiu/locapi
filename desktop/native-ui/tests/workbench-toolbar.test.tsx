@@ -1,7 +1,7 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
 import { sidebarRowGap } from "../../../src/shared/workbench-geometry.js";
-import { replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
+import { clearField, replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
 import config from "../nsh.json";
 
 test("design mode opens a native document preview and never sends a request", async () => {
@@ -452,12 +452,12 @@ test("the project switcher identifies same-name projects and filters by descript
   expect(app.accessibility(northRow)?.description).toBe(`North workspace · ID ${north.id}`);
   expect(app.shows(`${southRow} >> text:ID ${south.id}`)).toBe(true);
 
-  await app.clear(search);
+  await clearField(app, search);
   await app.type(search, south.id);
   await app.waitFor(northRow, { state: "gone" });
   expect(app.shows(southRow)).toBe(true);
 
-  await app.clear(search);
+  await clearField(app, search);
   await app.type(search, "North workspace");
   await app.waitFor(southRow, { state: "gone" });
   await app.press(northRow);
@@ -496,7 +496,7 @@ test("the text import dialog keeps invalid input and opens unsent HTTP drafts ov
   expect(app.value("id:text-import-content")).toBe("curl --unknown-option");
   expect(app.layout("id:project-form-frame")?.y).toBe(importFrame.y);
   expect(app.layout("id:project-form-submit")?.y).toBe(importButton.y);
-  await app.clear("id:text-import-content");
+  await clearField(app, "id:text-import-content");
   await app.type("id:text-import-content", command);
   await app.press("id:project-form-submit");
   await app.waitFor("id:text-import-content", { state: "gone" });
@@ -508,7 +508,7 @@ test("the text import dialog keeps invalid input and opens unsent HTTP drafts ov
   await app.press("id:project-form-submit");
   await app.waitFor("text:请输入 cURL、HTTP URL 或单个接口的 JSON");
   expect(app.value("id:text-import-content")).toBe("audit unsupported text");
-  await app.clear("id:text-import-content");
+  await clearField(app, "id:text-import-content");
   await app.type("id:text-import-content", origin + "/audit-url");
   await app.press("id:project-form-submit");
   await app.waitFor("id:text-import-content", { state: "gone" });
@@ -578,7 +578,7 @@ test("the status code batch preview matches the input and keeps invalid or cance
   await app.type("id:bulk-status-source", "001: 保留前缀\n200: 请求成功");
   await app.waitFor("id:bulk-status-preview >> text:/^001$/");
   expect(app.shows("id:bulk-status-preview >> text:请求成功")).toBe(true);
-  await app.clear("id:bulk-status-source");
+  await clearField(app, "id:bulk-status-source");
   await app.type("id:bulk-status-source", "001: 第一条\n001: 重复");
   await app.waitFor("id:bulk-status-error");
   expect(app.accessibility("id:project-form-submit")?.disabled).toBe(true);
@@ -633,7 +633,7 @@ test("request Save marks pending edits without changing its surface color", asyn
   expect(neutral).toBe("#ffffffff");
   expect(app.shows(pending)).toBe(false);
 
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", "http://127.0.0.1:4318/changed");
   await app.waitFor(pending);
   expect(app.viewStyle(surface)?.backgroundColor).toBe(neutral);
@@ -996,11 +996,11 @@ test("toolbar preferences change only new HTTP requests and Escape restores the 
   await app.press("label:增大字体");
   await app.waitFor("text:110%");
   await app.press("id:settings-tab-send");
-  await app.clear("id:settings-timeout");
+  await clearField(app, "id:settings-timeout");
   await app.type("id:settings-timeout", "10");
   await app.keyboard.press("Enter");
   await app.waitFor("text:请输入 100 至 60000 毫秒的整数");
-  await app.clear("id:settings-timeout");
+  await clearField(app, "id:settings-timeout");
   await app.type("id:settings-timeout", "3456");
   await app.keyboard.press("Enter");
   await app.waitFor("text:已应用默认超时");
@@ -1288,7 +1288,7 @@ test("before and after actions keep their own scripts, preserve waits and send o
   await app.press("id:param-after");
   await app.press("id:add-request-operation");
   await app.press("id:add-request-operation-wait");
-  await app.clear("id:wait-ms-0");
+  await clearField(app, "id:wait-ms-0");
   await app.type("id:wait-ms-0", "25");
   await app.press("text:＋ 添加操作项");
   await app.press("text:自定义脚本");

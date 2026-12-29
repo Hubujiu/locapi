@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
-import { origin, request, server, launch } from "./workbench-helpers";
+import { clearField, origin, request, server, launch } from "./workbench-helpers";
 
 test("environment manager keeps invalid edits and closes once Save succeeds", async () => {
   const app = await launch();
@@ -14,7 +14,7 @@ test("environment manager keeps invalid edits and closes once Save succeeds", as
   expect(app.value(url)).toBe("invalid");
   const writes = () => app.requests().filter((entry) => entry.method === "PUT");
   expect(writes()).toHaveLength(0);
-  await app.clear(url);
+  await clearField(app, url);
   await app.type(url, "https://dev.example.test");
   await app.press("id:share-confirm");
   await app.waitFor("id:environment-manager", { state: "gone" });
@@ -72,7 +72,7 @@ test("environment manager saves scoped parameters, variables, and system Header 
   await app.press("id:global-param-type-0");
   await app.press("text:/^integer$/");
   await app.press("id:global-param-required-0");
-  await app.clear("id:global-param-value-0");
+  await clearField(app, "id:global-param-value-0");
   await app.type("id:global-param-value-0", "{{projectRegion}}");
   await app.press("id:global-param-enable-0");
   await app.press("id:global-parameter-form");
@@ -234,7 +234,7 @@ test("environment manager adds, edits and deletes variables, services and enviro
   await app.type(variable("value", 1), "backend");
   await app.type(variable("description", 1), "团队");
   await app.press("label:新建环境");
-  await app.clear(name);
+  await clearField(app, name);
   await app.type(name, "QA测试");
   const first = await save();
   const qa = first.environments.find((env: any) => env.name === "QA测试");
@@ -257,7 +257,7 @@ test("environment manager adds, edits and deletes variables, services and enviro
   await app.waitFor("id:project-form", { state: "gone" });
   await app.press("label:服务操作 · 内部网关");
   await app.press("label:修改名称");
-  await app.clear("id:service-name");
+  await clearField(app, "id:service-name");
   await app.type("id:service-name", "测试网关");
   await app.press("id:project-form-submit");
   await app.waitFor("id:project-form", { state: "gone" });
@@ -267,7 +267,7 @@ test("environment manager adds, edits and deletes variables, services and enviro
   await app.press(copy);
   expect(app.value(name)).toBe("QA测试 副本");
   expect(app.value(variable("value"))).toBe("local");
-  await app.clear(variable("value"));
+  await clearField(app, variable("value"));
   await app.type(variable("value"), "copy");
   const second = await save();
   const clone = second.environments.find((env: any) => env.name === "QA测试 副本");
@@ -344,18 +344,18 @@ test("environment manager shares authentication and phase controls and reopens t
   await app.type("id:global-script-code", "// global before");
   await app.press("label:启用全局脚本");
   await add("wait");
-  await app.clear("id:global-wait-ms-0");
+  await clearField(app, "id:global-wait-ms-0");
   await app.type("id:global-wait-ms-0", "20");
   await app.press("label:启用等待");
   await add("database");
   await app.waitFor("id:operation-db-sql");
-  await app.clear("label:运行时变量名");
+  await clearField(app, "label:运行时变量名");
   await app.type("label:运行时变量名", "beforeResult");
   await app.press("id:share-window >> label:添加查询");
   await app.press("label:上移操作 2");
   await app.waitFor("id:global-wait-ms-1");
   await app.press("label:编辑 / 重新绑定");
-  await app.clear("id:operation-db-sql");
+  await clearField(app, "id:operation-db-sql");
   await app.type("id:operation-db-sql", "SELECT 7 AS value");
   await app.press("label:保存查询");
   await app.press("label:编辑声明式操作");
@@ -373,7 +373,7 @@ test("environment manager shares authentication and phase controls and reopens t
   await app.waitFor("id:operation-db-sql");
   await app.press("id:share-window >> label:添加查询");
   await add("assertions");
-  await app.clear("id:assert-value-0");
+  await clearField(app, "id:assert-value-0");
   await app.type("id:assert-value-0", "201");
   await app.press("label:启用断言");
   await app.press("id:advanced-assertions");
@@ -381,16 +381,16 @@ test("environment manager shares authentication and phase controls and reopens t
   await app.press("id:share-window >> label:确定");
   await app.waitFor("id:debug-rules-json", { state: "gone" });
   await add("extract");
-  await app.clear("id:extract-name-0");
+  await clearField(app, "id:extract-name-0");
   await app.type("id:extract-name-0", "resultToken");
   await add("wait");
   await app.waitFor("id:global-wait-ms-1");
-  await app.clear("id:global-wait-ms-1");
+  await clearField(app, "id:global-wait-ms-1");
   await app.type("id:global-wait-ms-1", "10001");
   await app.press("label:保存并关闭");
   await app.waitFor("text:等待时长须为 0 至 10000 毫秒的整数");
   expect(app.requests().some((r) => r.method === "PUT")).toBe(false);
-  await app.clear("id:global-wait-ms-1");
+  await clearField(app, "id:global-wait-ms-1");
   await app.type("id:global-wait-ms-1", "35");
   await app.press("label:保存并关闭");
   await app.waitFor("id:environment-manager", { state: "gone" });
@@ -526,7 +526,7 @@ test("environment manager groups Cookies and applies changes to the selected dom
   await app.waitFor("text:newCookie_1", { state: "gone" });
   expect(calls).toHaveLength(3);
   await app.press("label:向 other.test 添加 Cookie");
-  await app.clear("id:cookie-line");
+  await clearField(app, "id:cookie-line");
   await app.type("id:cookie-line", "saved=private-save; Path=/");
   await app.press("id:cookie-set");
   await app.waitFor("label:编辑 Cookie saved");
@@ -708,7 +708,7 @@ test("Raw Body hover tools extract comments, edit schema and find and format the
   await app.keyboard.press("Escape");
   expect(app.value("id:body-code")).toContain('"name": "updated"');
 
-  await app.clear("id:body-code");
+  await clearField(app, "id:body-code");
   await app.type("id:body-code", '{"name": "updated"}');
   await app.hover("id:body-code");
   await app.press("id:raw-body-more");
@@ -782,7 +782,7 @@ test("the native GraphQL editor retains invalid input on its own tab and only su
   );
   await app.waitFor("label:GraphQL variablesSource");
   expect(app.value("label:GraphQL variablesSource")).toBe("[");
-  await app.clear("label:GraphQL variablesSource");
+  await clearField(app, "label:GraphQL variablesSource");
   await app.type("label:GraphQL variablesSource", '{"id":42}');
   await app.press("id:send");
   await app.waitFor("text:200");

@@ -1,6 +1,6 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
 import { chooseConfirmAction, waitConfirmDialog } from "./confirm-dialog-helper";
-import { origin, request, fixtureProject, server, launch, openManualImport } from "./workbench-helpers";
+import { clearField, origin, request, fixtureProject, server, launch, openManualImport } from "./workbench-helpers";
 
 const unaryFixture = {
   id: "own-unary",
@@ -61,7 +61,7 @@ test("gRPC transport sits before the address, preserves the endpoint and sends t
   await app.press(transport);
   await app.press("role:option[gRPC]");
   expect(app.value(url)).toBe("grpc://[::1]:50051");
-  await app.clear(url);
+  await clearField(app, url);
   await app.type(url, "grpcs://demo.test:443");
   await app.press(transport);
   await app.press("role:option[gRPC]");
@@ -147,10 +147,10 @@ test("native gRPC saves only its definition and preserves both drafts after a re
   const writes = () => app.requests().filter((r) => r.method === "PUT");
 
   await app.waitFor("id:url");
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", httpDraft);
   await app.press("id:tree-grpc-grpc-save");
-  await app.clear("id:protocol-url");
+  await clearField(app, "id:protocol-url");
   await app.type("id:protocol-url", editedTarget);
   await app.press("id:protocol-save");
   await app.waitFor("text:gRPC CAS stale");
@@ -200,7 +200,7 @@ test("native unary reflection uses two explicit requests and saves only its own 
     },
   });
   await app.waitFor("id:url");
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", origin + "/other-draft");
   await app.press("id:tree-grpc-own-unary");
   expect(app.requests().every((r) => r.method === "GET")).toBe(true);
@@ -439,11 +439,11 @@ test("Redis SET confirmation identifies a single target, expiry loss and the one
   await app.press("label:数据库类型");
   await app.press("text:Redis");
   await app.waitFor("id:db-host");
-  await app.clear("id:db-host");
+  await clearField(app, "id:db-host");
   await app.type("id:db-host", "redis.fixture");
-  await app.clear("id:db-database");
+  await clearField(app, "id:db-database");
   await app.type("id:db-database", "4");
-  await app.clear("id:db-sql");
+  await clearField(app, "id:db-sql");
   await app.type("id:db-sql", '["SET","order:42","sample"]');
   const grant = "label:仅本次允许 Redis SET（单键）";
   await app.press(grant);
@@ -861,11 +861,11 @@ test("native dictionary JSON import keeps malformed and empty input on the sourc
   await app.press("id:dictionary-welcome-dictionary");
   await app.press("id:dictionary-import");
   await app.press("label:Raw-Json格式");
-  await app.clear("label:字典来源");
+  await clearField(app, "label:字典来源");
   await app.type("label:字典来源", '{"audit":');
   await app.waitFor("text:JSON 格式有误，请检查引号、逗号和括号。");
   expect(app.requests().filter((entry) => entry.url.endsWith("/dictionary-preview"))).toHaveLength(0);
-  await app.clear("label:字典来源");
+  await clearField(app, "label:字典来源");
   await app.type("label:字典来源", "{}");
   expect(app.shows("text:JSON 格式有误，请检查引号、逗号和括号。")).toBe(false);
   await app.waitFor("text:未找到可导入的字段。");
@@ -1043,7 +1043,7 @@ test("native visual schema keeps headings and actions in view, and applies typed
     await app.press("id:design-tab-body");
     await app.hover("id:design-body-card");
     await app.press("id:design-request-schema-inline");
-    await app.clear("id:request-schema-json");
+    await clearField(app, "id:request-schema-json");
     await app.type("id:request-schema-json", JSON.stringify(source));
     await app.hover("id:design-body-card");
     await app.press("id:visual-schema");

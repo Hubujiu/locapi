@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
 import { directoryClipboardFixture, directoryListFixture } from "../../../tests/directory-list-fixture.js";
-import { replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
+import { clearField, replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
 
 test("native directory tables search descendants, combine filters and keep selections after tab switches", async () => {
   const fixture = directoryListFixture(origin);
@@ -46,7 +46,7 @@ test("native directory tables search descendants, combine filters and keep selec
   await app.press("id:directory-filter-values-2");
   await app.type("id:directory-filter-option-search-2", "无此目录");
   expect(app.shows("text:没有匹配的选项")).toBe(true);
-  await app.clear("id:directory-filter-option-search-2");
+  await clearField(app, "id:directory-filter-option-search-2");
   await app.type("id:directory-filter-option-search-2", "订单");
   await app.press("id:directory-filter-option-2-业务/订单");
   expect(app.value("id:directory-filter-option-search-2")).toBe("订单");
@@ -429,7 +429,7 @@ test("a native directory parameter draft cannot overwrite a scope refreshed from
   await app.press("id:tree-folder-业务");
   await app.press("id:directory-parameters-tab");
   await app.waitUntil(() => app.value("id:directory-param-value-0") === "old");
-  await app.clear("id:directory-param-value-0");
+  await clearField(app, "id:directory-param-value-0");
   await app.type("id:directory-param-value-0", "local draft");
   await app.waitUntil(() => app.value("id:directory-param-value-0") === "local draft");
   changed = true;
@@ -468,7 +468,7 @@ test("native directory creation opens a focused tab and saves its name, settings
   await app.keyboard.press("Escape");
   await app.waitFor("id:save-before-share", { state: "gone" });
   expect(app.requests().some((r) => r.method === "PUT")).toBe(false);
-  await app.clear("id:directory-heading");
+  await clearField(app, "id:directory-heading");
   await app.type("id:directory-heading", name);
   expect(app.value("id:directory-heading")).toBe(name);
   await app.press("id:directory-settings-parent");
@@ -514,7 +514,7 @@ test("native directory drafts can be discarded or saved together without collidi
     await app.press("label:新建接口标签页");
     await app.press("id:new-folder");
     await app.waitFor("id:directory-heading");
-    await app.clear("id:directory-heading");
+    await clearField(app, "id:directory-heading");
     await app.type("id:directory-heading", name);
   };
   await app.waitFor("id:http-tab-read");
@@ -566,7 +566,7 @@ test("native directory settings preserve the blue editor and save the selected f
   expect(source.y).toBe(preview.y);
   expect(source.height > 600).toBe(true);
 
-  await app.clear("id:directory-heading");
+  await clearField(app, "id:directory-heading");
   await app.type("id:directory-heading", "交易配置");
   await app.press("id:directory-settings-service");
   await app.press("id:directory-settings-service-orders");
@@ -661,7 +661,7 @@ test("native directory settings leave a rejected move editable until the service
   });
   await app.waitFor("id:tree-folder-业务");
   await app.press("id:tree-folder-业务");
-  await app.clear("id:directory-heading");
+  await clearField(app, "id:directory-heading");
   await app.type("id:directory-heading", "第一次");
   await app.type("id:directory-description-text", "保留这段说明");
   await app.press("id:directory-save");
@@ -669,7 +669,7 @@ test("native directory settings leave a rejected move editable until the service
   expect(app.shows("id:tree-folder-业务")).toBe(true);
   expect(app.shows("id:tree-folder-第一次")).toBe(false);
   expect(app.value("id:directory-description-text")).toBe("保留这段说明");
-  await app.clear("id:directory-heading");
+  await clearField(app, "id:directory-heading");
   await app.type("id:directory-heading", "第二次");
   await app.keyboard.press("mod+s");
   await app.waitFor("id:tree-folder-第二次");
@@ -686,7 +686,7 @@ test("saving native directory settings rebases open child drafts and keeps the o
   });
   await app.waitFor("id:tree-folder-业务");
   await app.press("id:tree-folder-业务");
-  await app.clear("id:directory-heading");
+  await clearField(app, "id:directory-heading");
   await app.type("id:directory-heading", "交易");
   await app.press("label:折叠或展开目录 业务");
   await app.press("id:tree-folder-业务/订单");
@@ -699,7 +699,7 @@ test("saving native directory settings rebases open child drafts and keeps the o
   );
   await app.press("id:folder-tab-交易/订单");
   expect(app.value("id:directory-description-text")).toBe("子目录草稿");
-  await app.clear("id:directory-heading");
+  await clearField(app, "id:directory-heading");
   await app.type("id:directory-heading", "子目录新名");
   await app.press("label:关闭 子目录新名");
   await chooseConfirmAction(app, "save");
@@ -735,7 +735,7 @@ test("native directory batch metadata preserves unsaved HTTP edits and updates o
   });
   await app.waitFor("id:url");
   const draftURL = origin + "/unsaved-route";
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", draftURL);
   await app.press("id:tree-folder-业务");
   await app.press("id:directory-list-tab");
@@ -838,7 +838,7 @@ test("native directory batch moving retains HTTP drafts and sends only the chose
   });
   await app.waitFor("id:url");
   const draft = origin + "/not-saved-with-move";
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", draft);
   await app.press("id:tree-folder-业务");
   await app.press("id:directory-list-tab");
@@ -906,7 +906,7 @@ test("native directory batch moving guards an edited protocol before changing th
   await app.press("id:tree-folder-业务");
   await app.press("id:directory-list-tab");
   await app.press("id:directory-sse-request-stream");
-  await app.clear("id:protocol-url");
+  await clearField(app, "id:protocol-url");
   await app.type("id:protocol-url", origin + "/stream-draft");
   await app.press("id:folder-tab-业务");
   await app.press("id:directory-select-sse:stream");
@@ -1253,7 +1253,7 @@ test("native schema reference editing rejects an external target and saves a loc
   await app.press("id:design-tab-body");
   await app.hover("id:design-body-card");
   await app.press("id:design-request-schema-inline");
-  await app.clear("id:request-schema-json");
+  await clearField(app, "id:request-schema-json");
   await app.type("id:request-schema-json", JSON.stringify(source));
   await app.hover("id:design-body-card");
   await app.press("id:visual-schema");
@@ -1261,7 +1261,7 @@ test("native schema reference editing rejects an external target and saves a loc
   await app.type("label:本地 JSON Pointer", "https://example.test/schema");
   await app.press("label:应用字段");
   await app.waitFor("text:仅支持当前结构内的JSON Pointer引用");
-  await app.clear("label:本地 JSON Pointer");
+  await clearField(app, "label:本地 JSON Pointer");
   await app.type("label:本地 JSON Pointer", "#/$defs/denied");
   await app.press("label:应用字段");
   await app.press("id:share-window >> label:关闭");
@@ -1301,7 +1301,7 @@ test("native directory sharing saves exactly the selected typed resources and pr
   });
   await app.waitFor("id:url");
   const local = origin + "/share-draft-only";
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", local);
   await app.press("id:tree-folder-业务");
   await app.press("id:directory-list-tab");

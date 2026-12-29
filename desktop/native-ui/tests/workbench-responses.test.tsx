@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
-import { origin, request, server, launch, openEnvironmentCookies } from "./workbench-helpers";
+import { clearField, origin, request, server, launch, openEnvironmentCookies } from "./workbench-helpers";
 
 test("native debug Cookie library keeps failed edits and masks receipts while parameter toggles stay independent", async () => {
   const service = origin + "/api/projects/demo/cookies";
@@ -57,7 +57,7 @@ test("native debug Cookie library keeps failed edits and masks receipts while pa
   await app.waitFor("id:cookie-toggle");
   await app.press("id:cookie-toggle");
   await app.press("label:向 example.test 添加 Cookie");
-  await app.clear("id:cookie-line");
+  await clearField(app, "id:cookie-line");
   await app.type("id:cookie-line", "review=private-example; Path=/");
   await app.press("id:cookie-set");
   await app.waitFor("text:版本已变化，请重试");
@@ -261,7 +261,7 @@ test("a delayed native OAuth grant cannot write into a changed authentication me
   await app.waitFor("id:param-auth");
   await app.press("id:param-auth");
   await app.press("id:auth-grant");
-  await app.clear("id:auth-field-clientId");
+  await clearField(app, "id:auth-field-clientId");
   await app.type("id:auth-field-clientId", "after");
   await app.wait(1500);
   await app.keyboard.press("mod+s");
@@ -294,7 +294,7 @@ test("native response examples keep invalid JSON, restore an unsaved preset and 
   expect(JSON.parse(app.value("label:响应示例 JSON")!)).toEqual([stored]);
   await app.type("label:响应示例 JSON", "\n");
   await app.keyboard.press("escape");
-  await app.clear("id:debug-example-body");
+  await clearField(app, "id:debug-example-body");
   await app.type("id:debug-example-body", "{");
   await app.keyboard.press("mod+s");
   await app.press("id:send");
@@ -338,7 +338,7 @@ test("native response examples keep invalid JSON, restore an unsaved preset and 
   expect(app.shows("id:example-choice-1")).toBe(true);
   await app.press("id:example-edit");
   await app.waitFor("id:example-name");
-  await app.clear("id:example-name");
+  await clearField(app, "id:example-name");
   await app.type("id:example-name", "保存的失败");
   await app.keyboard.press("mod+s");
   await app.waitFor("label:保存的失败");
@@ -677,7 +677,7 @@ test("native response body keeps original bytes, offers inert formatted previews
   await app.press("id:capture-body-example");
   expect(app.value("label:响应内容")).toBe(wire);
   await app.press("id:capture-section-settings");
-  await app.clear("label:示例名称");
+  await clearField(app, "label:示例名称");
   await app.type("label:示例名称", "采集");
   await app.keyboard.press("mod+s");
   await app.waitFor("label:采集");
@@ -856,7 +856,7 @@ test("a captured GraphQL response updates its named query with the original body
   await app.press("id:response-capture");
   await app.press("id:capture-choice-default");
   await app.waitFor("label:JSON 数据结构");
-  await app.clear("label:JSON 数据结构");
+  await clearField(app, "label:JSON 数据结构");
   await app.type("label:JSON 数据结构", '{"type":"object"}');
   await app.press("id:capture-body-example");
   expect(app.value("label:响应内容")).toBe('{"ok":true}');

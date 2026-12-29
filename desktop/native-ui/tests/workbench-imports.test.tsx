@@ -1,6 +1,6 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
 import { chooseConfirmAction, waitConfirmDialog } from "./confirm-dialog-helper";
-import { origin, formCodeRoute, modelCodeRequests, request, fixtureProject, server, launch, openManualImport, openEnvironmentCookies } from "./workbench-helpers";
+import { clearField, origin, formCodeRoute, modelCodeRequests, request, fixtureProject, server, launch, openManualImport, openEnvironmentCookies } from "./workbench-helpers";
 
 test("native seed settings identify the clock and timezone used by imported date rules", async () => {
   const app = await open("./workbench-fixture.tsx", {
@@ -62,7 +62,7 @@ test("native imported wildcard rules identify their matching mode in the editor"
   await app.press("label:配置智能字段 Mock");
   await app.press("label:编辑");
   await app.waitFor("text:Apipost 导入规则 · 通配符匹配");
-  await app.clear("id:resource-input-name");
+  await clearField(app, "id:resource-input-name");
   await app.type("id:resource-input-name", "Count rule");
   await app.keyboard.press("mod+s");
   await app.waitFor("text:Count rule");
@@ -145,7 +145,7 @@ test("PostgreSQL pending writes lock provider and TLS until the receipt returns"
   await app.type("id:db-host", "db.test");
   await app.type("id:db-user", "editor");
   await app.type("id:db-database", "orders");
-  await app.clear("id:db-sql");
+  await clearField(app, "id:db-sql");
   await app.type("id:db-sql", "UPDATE orders SET n=42");
   const write = "label:仅本次允许 PostgreSQL 写入（单条 DML）";
   await app.press(write);
@@ -438,7 +438,7 @@ test("native imported functions describe synchronous fallback and retain source 
       .texts()
       .some((text) => text.includes("同步异常") && text.includes("返回原输入")),
   ).toBe(true);
-  await app.clear("id:resource-input-body");
+  await clearField(app, "id:resource-input-body");
   await app.type("id:resource-input-body", "return text + '!';");
   await app.press("text:测试函数");
   await app.waitFor('text:"示例"');
@@ -477,7 +477,7 @@ test("JSON model inference previews explain example precedence and preserve the 
   await app.press("label:使用预览");
   const inferred = app.value(draft)!;
   expect(JSON.parse(inferred).example).toEqual({ name: "示例" });
-  await app.clear("label:模型样例");
+  await clearField(app, "label:模型样例");
   await app.type("label:模型样例", "{");
   await app.press("label:生成预览");
   expect(app.value(draft)).toBe(inferred);
@@ -515,7 +515,7 @@ test("model sample import stages valid fields and preview refresh reads the draf
   await app.type(sample, "{");
   await app.press("label:生成预览");
   await app.waitFor("text:JSON样例格式无效");
-  await app.clear(sample);
+  await clearField(app, sample);
   await app.type(sample, '{"auditId":"demo","ok":true}');
   await app.press("label:生成预览");
   await app.waitFor(dialog + " >> text:auditId");
@@ -616,7 +616,7 @@ test("model code uses the draft, keeps shared options and copies without saving"
   const rawModel = "id:model-raw";
   const draft = JSON.parse(app.value(rawModel)!);
   draft.properties.pending_field = { type: "boolean" };
-  await app.clear(rawModel);
+  await clearField(app, rawModel);
   await app.type(rawModel, JSON.stringify(draft));
   await app.press("id:share-window >> label:应用到模型草稿");
   await app.press("id:model-structure-code");
@@ -628,11 +628,11 @@ test("model code uses the draft, keeps shared options and copies without saving"
     schemaMode: true, format: "typescript", name: "AuditNavigationModel",
     schema: { properties: { audit_live_code: { type: "integer" }, pending_field: { type: "boolean" } } },
   });
-  await app.clear(name);
+  await clearField(app, name);
   await app.type(name, "interface");
   await app.waitFor("text:请输入有效的 TypeScript 模型名称");
   expect(app.value(output)).toBe("");
-  await app.clear(name);
+  await clearField(app, name);
   await app.type(name, "AuditEnvelope");
   await app.press("id:dictionary-model-code-just-types");
   await app.press("id:dictionary-model-code-readonly");
@@ -793,7 +793,7 @@ test("native protocol history caps local search and exports only the unchanged c
   await app.type(field, "a".repeat(201));
   expect(app.value(field)).toBe("a".repeat(200));
   await app.waitFor("text:暂无符合筛选的已保存协议记录");
-  await app.clear(field);
+  await clearField(app, field);
   await app.type(field, "UNREDACTED");
   await app.waitUntil(() => app.count("text:查看完整记录") === 1);
   expect(app.requests().length).toBe(prior);

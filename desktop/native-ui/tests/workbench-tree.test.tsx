@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { workspaceTreeFixture } from "../../../tests/workspace-tree-fixture.js";
-import { origin, request, fixtureProject, server, launch, openProjectExport } from "./workbench-helpers";
+import { clearField, origin, request, fixtureProject, server, launch, openProjectExport } from "./workbench-helpers";
 
 async function openNativeProjectForm(app: Awaited<ReturnType<typeof open>>) {
   await app.waitFor("id:new-project");
@@ -62,7 +62,7 @@ test("native creation matches the blue form, sends name, directory and multiline
   expect(app.value("id:create-project-path")).toBe("relative/path");
   expect(app.storage()["project-create-needs-review"]).toBe(undefined);
   expect(app.requests().filter((r) => r.method !== "GET")).toEqual([]);
-  await app.clear("id:create-project-path");
+  await clearField(app, "id:create-project-path");
   await app.type("id:create-project-path", input.directory);
   await app.waitFor("id:create-project-path-error", { state: "gone" });
   await app.type("id:create-project-description", input.description);
@@ -255,7 +255,7 @@ test("the native resource tree swaps row actions on hover and expands or refresh
   await app.press(refresh);
   await app.waitFor("id:tree-request-refreshed");
   const reads = app.requests().filter((entry) => entry.url === lane).length;
-  await app.clear("id:request-name");
+  await clearField(app, "id:request-name");
   await app.type("id:request-name", "未保存的名字");
   await app.press(refresh);
   await app.waitFor("text:请先保存当前项目草稿，再刷新接口列表");
@@ -393,7 +393,7 @@ test("the native resource tree preserves row spacing, collapsed folders and a lo
   expect(app.shows(child)).toBe(false);
   await app.press(toggle);
   await app.press(child);
-  await app.clear("id:request-name");
+  await clearField(app, "id:request-name");
   await app.type("id:request-name", "本地未保存草稿");
   await app.press(toggle);
   await filterTree(app, "document", 1);
@@ -668,7 +668,7 @@ test("native folder edits follow the owning folder tab and are staged until Save
   await app.keyboard.press("ArrowDown");
   await app.waitFor("id:tree-folder-action-edit");
   await app.press("id:tree-folder-action-edit");
-  await app.clear("id:folder-action-name");
+  await clearField(app, "id:folder-action-name");
   await app.type("id:folder-action-name", "接口示例");
   await app.press("id:folder-action-service");
   await app.press("text:本机服务");

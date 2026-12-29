@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
-import { origin, modelCodeRequests, request, server, launch } from "./workbench-helpers";
+import { clearField, origin, modelCodeRequests, request, server, launch } from "./workbench-helpers";
 
 test("native Mock validates examples and opens a separate debug draft without changing the source", async () => {
   const api = {
@@ -31,15 +31,15 @@ test("native Mock validates examples and opens a separate debug draft without ch
   await app.press("label:Mock");
   expect(app.value("id:mock-url")).toBe(origin + "/mock/demo/first");
   await app.press("id:mock-edit-0");
-  await app.clear("label:示例名称");
+  await clearField(app, "label:示例名称");
   await app.type("label:示例名称", "可用");
-  await app.clear("label:示例状态码");
+  await clearField(app, "label:示例状态码");
   await app.type("label:示例状态码", "700");
   await app.keyboard.press("mod+s");
   await app.waitFor("text:响应状态须为100至599的整数");
-  await app.clear("label:示例状态码");
+  await clearField(app, "label:示例状态码");
   await app.type("label:示例状态码", "202");
-  await app.clear("label:示例延迟");
+  await clearField(app, "label:示例延迟");
   await app.type("label:示例延迟", "15");
   await app.keyboard.press("mod+s");
   expect(app.requests().some((x) => x.method === "PUT")).toBe(false);
@@ -119,7 +119,7 @@ test("native Mock saves conditional branches and previews the fallback independe
   await app.press("id:share-window >> label:确定");
   await app.waitFor("id:share-window", { state: "gone" });
   await app.press(branch + "label:期望设置");
-  await app.clear(status);
+  await clearField(app, status);
   await app.type(status, "404");
   expect(app.value(status)).toBe("404");
   expect(app.shows(branch + "label:返回延迟")).toBe(true);
@@ -193,7 +193,7 @@ test("Mock default and response editor reveal actions on hover and persist struc
   expect(app.viewStyle("id:mock-response-raw")?.opacity).toBeLessThan(1);
   await app.hover("id:mock-response-editor-body");
   await app.press("id:mock-response-raw");
-  await app.clear("id:mock-response-raw-input");
+  await clearField(app, "id:mock-response-raw-input");
   await app.type("id:mock-response-raw-input", '{"type":"object","properties":{"active":{"type":"boolean"}}}');
   await app.press("id:share-window >> label:确定");
   await app.hover("id:mock-response-editor-body");
@@ -259,7 +259,7 @@ test("Mock form shares the schema, Header and expectation inputs and saves edite
   await app.type("id:response-header-value-0", "shared");
   await app.press("id:mock-expectation-fallback-settings");
   await app.waitFor("id:mock-settings-form");
-  await app.clear("id:mock-settings-delay");
+  await clearField(app, "id:mock-settings-delay");
   await app.type("id:mock-settings-delay", "25");
   await app.press("id:mock-save");
   await app.waitFor("text:已保存到本地");
@@ -349,7 +349,7 @@ test("Mock schema fields expose row controls and commit neighboring fields and s
   await app.press(scope + "id:mock-field-settings-" + countPath);
   await app.press("label:编辑源码");
   await app.waitUntil(() => app.value("id:mock-field-source")?.includes("integer") === true);
-  await app.clear("id:mock-field-source");
+  await clearField(app, "id:mock-field-source");
   await app.type("id:mock-field-source", '{"type":"integer","description":"总数","x-schema-mock":"9"}');
   await app.waitUntil(() => app.value("id:mock-field-source")?.includes("总数") === true);
   await app.press("id:mock-field-settings-apply");
@@ -402,7 +402,7 @@ test("native load settings keep CSV in the request session, validate limits and 
   await app.waitFor("id:url");
   await app.press("label:一键压测");
   expect(app.shows("id:send")).toBe(false);
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", origin + "/load-only");
   await app.press("label:调试");
   expect(app.value("id:url")).toBe(request.url);
@@ -410,17 +410,17 @@ test("native load settings keep CSV in the request session, validate limits and 
   expect(app.value("id:url")).toBe(origin + "/load-only");
   await app.press("id:load-refresh");
   expect(app.value("id:url")).toBe(request.url);
-  await app.clear("id:load-count");
+  await clearField(app, "id:load-count");
   await app.type("id:load-count", "101");
   await app.press("id:load-start");
   await app.waitFor("text:并发数须为 1 至 10 的整数，轮次 × 并发数最多为 100 次请求");
-  await app.clear("id:load-count");
+  await clearField(app, "id:load-count");
   await app.type("id:load-count", "1");
-  await app.clear("id:load-concurrency");
+  await clearField(app, "id:load-concurrency");
   await app.type("id:load-concurrency", "2");
   await app.press("id:load-mode-duration");
   expect(app.shows("id:load-count")).toBe(false);
-  await app.clear("id:load-duration");
+  await clearField(app, "id:load-duration");
   await app.type("id:load-duration", "2");
   const csv = "id,name\n1,退款";
   app.onPick(() => [
@@ -551,9 +551,9 @@ test("native case drawer creates and edits a frozen snapshot, moves it into a fo
   expect(app.requests().some((entry) => entry.url.endsWith("/cases"))).toBe(false);
   await app.press("id:case-snapshot-toggle");
   await app.waitFor("id:case-snapshot");
-  await app.clear("id:case-name");
+  await clearField(app, "id:case-name");
   await app.type("id:case-name", "原生订单");
-  await app.clear("id:case-snapshot");
+  await clearField(app, "id:case-snapshot");
   await app.type("id:case-snapshot", "{");
   await app.keyboard.press("mod+s");
   expect(app.requests().some((x) => x.url.endsWith("/cases"))).toBe(false);
@@ -619,7 +619,7 @@ test("native case drawer creates and edits a frozen snapshot, moves it into a fo
   expect(JSON.parse(app.value("id:case-snapshot")!).url).toBe(
     origin + "/frozen",
   );
-  await app.clear("id:case-name");
+  await clearField(app, "id:case-name");
   await app.type("id:case-name", "草稿");
   await app.keyboard.press("escape");
   await app.waitFor("id:case-editor-drawer", { state: "gone" });
@@ -765,17 +765,17 @@ test("native debug checks keep typed JSON and pending capture groups with their 
   await app.press("id:add-request-operation-extract");
   await app.waitFor("id:extract-name-3");
   await app.press("id:extract-remove-3");
-  await app.clear("id:assert-value-0");
+  await clearField(app, "id:assert-value-0");
   await app.type("id:assert-value-0", '{"ok":true}');
   await app.press("id:extract-tool-0");
   await app.waitFor("id:path-input");
-  await app.clear("id:path-input");
+  await clearField(app, "id:path-input");
   await app.type("id:path-input",'{"rows":[{"name":"Ada"}]}');
   await app.type("id:path-expression","$.rows[0].name");
   expect(app.value("id:path-result")).toBe('"Ada"');
   await app.keyboard.press("escape");
   await app.waitFor("id:share-window", { state: "gone" });
-  await app.clear("id:extract-group-2");
+  await clearField(app, "id:extract-group-2");
   await app.type("id:extract-group-2", "122");
   await app.type("id:extract-group-1", "-5");
   await app.press("id:extract-remove-0");
@@ -790,9 +790,9 @@ test("native debug checks keep typed JSON and pending capture groups with their 
       .filter((v) => v.method === "PUT" || v.url.endsWith("/execute")).length,
   ).toBe(0);
   await app.press("id:param-after");
-  await app.clear("id:extract-group-0");
+  await clearField(app, "id:extract-group-0");
   await app.type("id:extract-group-0","2");
-  await app.clear("id:extract-group-1");
+  await clearField(app, "id:extract-group-1");
   await app.type("id:extract-group-1","3");
   expect(app.value("id:extract-group-0")).toBe("2");
   expect(app.value("id:extract-group-1")).toBe("3");
@@ -829,13 +829,13 @@ test("native debug projected query edits and toggles preserve exact URL spelling
   await app.waitFor("id:param-query");
   await app.press("id:param-query");
   await app.waitFor("id:literal-value-0");
-  await app.clear("id:literal-value-0");
+  await clearField(app, "id:literal-value-0");
   await app.type("id:literal-value-0", "%");
   await app.press("id:send");
   expect(app.requests().filter((v) => v.url.endsWith("/execute")).length).toBe(
     0,
   );
-  await app.clear("id:literal-value-0");
+  await clearField(app, "id:literal-value-0");
   await app.type("id:literal-value-0", "A%2Fb");
   await app.press("label:启用 URL 查询项 1：tag");
   await app.press("label:保留 URL 查询空值的等号");
@@ -863,7 +863,7 @@ test("native debug projected query edits and toggles preserve exact URL spelling
     JSON.parse(app.requests().find((v) => v.url.endsWith("/execute"))!.body!)
       .request.url,
   ).toBe(payload.requests[0].url);
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", origin + "/changed");
   await app.keyboard.press("mod+s");
   await app.waitUntil(

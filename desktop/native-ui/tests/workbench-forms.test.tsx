@@ -1,6 +1,6 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
-import { origin, request, server, launch } from "./workbench-helpers";
+import { clearField, origin, request, server, launch } from "./workbench-helpers";
 
 test("native multipart composer keeps exact names, bytes and selection until an explicit conversion or send", async () => {
   const app = await launch();
@@ -115,7 +115,7 @@ test("legacy URLencoded file rows keep their bytes private while native form edi
   expect(app.texts().includes(legacy.value)).toBe(false);
   expect(app.shows("id:debug-form-file-0")).toBe(false);
   await app.press("label:启用全部表单参数");
-  await app.clear("id:debug-form-key-1");
+  await clearField(app, "id:debug-form-key-1");
   await app.type("id:debug-form-key-1", "renamed");
   await app.type("id:debug-form-key-2", "   ");
   await app.press("label:添加表单参数");
@@ -163,7 +163,7 @@ test("editing example-only form values preserves their undeclared status until a
     }),
   });
   await app.waitFor("id:debug-form-value-0");
-  await app.clear("id:debug-form-value-0");
+  await clearField(app, "id:debug-form-value-0");
   await app.type("id:debug-form-value-0", "edited");
   await app.hover("id:debug-form-row-1");
   await app.rightClick("id:debug-form-row-1");
@@ -875,7 +875,7 @@ test("native wait validation follows its row across reorder, tabs and removal an
     await app.press("id:add-request-operation");
     await app.press("label:等待");
   }
-  await app.clear("id:wait-ms-0");
+  await clearField(app, "id:wait-ms-0");
   await app.type("id:wait-ms-0", "invalid");
   await app.press("label:下移操作 1");
   expect(app.value("id:wait-ms-1")).toBe("invalid");
@@ -892,11 +892,11 @@ test("native wait validation follows its row across reorder, tabs and removal an
   await app.press("label:删除等待 >> nth=1");
   await chooseConfirmAction(app, "cancel");
   expect(app.value("id:wait-ms-1")).toBe("invalid");
-  await app.clear("id:wait-ms-1");
+  await clearField(app, "id:wait-ms-1");
   await app.type("id:wait-ms-1", "9500");
   await app.waitFor("text:启用的前置等待累计不能超过 10000 毫秒");
   await app.press("label:启用等待 >> nth=0");
-  await app.clear("id:wait-ms-1");
+  await clearField(app, "id:wait-ms-1");
   await app.type("id:wait-ms-1", "9500");
   await app.keyboard.press("mod+s");
   await app.waitUntil(() => app.requests().some((x) => x.method === "PUT"));
@@ -1000,13 +1000,13 @@ test("native database operation forms require explicit rebind and keep data edit
   await app.waitFor("text:请明确选择一个已授权的会话连接");
   await app.press("id:operation-db-connection");
   await app.press("text:会话只读 · sqlite");
-  await app.clear("id:operation-db-parameters");
+  await clearField(app, "id:operation-db-parameters");
   await app.type("id:operation-db-parameters", "[9e99]");
   await app.press("label:保存查询");
   await app.waitFor(
     "text:数据库参数数字须有限且整数须安全；精确数字请使用字符串",
   );
-  await app.clear("id:operation-db-parameters");
+  await clearField(app, "id:operation-db-parameters");
   await app.type("id:operation-db-parameters", '["001",true]');
   await app.press("label:保存查询");
   await app.waitFor("id:share-window", { state: "gone" });
@@ -1060,7 +1060,7 @@ test("a post-request database operation opens nested connection setup without le
   await app.press("label:单独配置");
   await app.waitFor("id:db-host");
   expect(app.value("id:db-host")).toBe("default.local");
-  await app.clear("id:db-host");
+  await clearField(app, "id:db-host");
   await app.type("id:db-host","dev.local");
   await app.press("label:使用默认配置");
   await app.waitFor("id:db-host", {state:"gone"});

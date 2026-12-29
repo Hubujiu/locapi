@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
-import { origin, request, server, launch } from "./workbench-helpers";
+import { clearField, origin, request, server, launch } from "./workbench-helpers";
 
 test("a native dictionary model can be saved and applied to a request in QuickJS", async () => {
   const app = await launch();
@@ -294,14 +294,14 @@ test("native database input remains local until a user confirms a write or a tem
   await app.press("id:settings-navigation");
   await app.press("text:数据库连接");
   await app.type("id:db-filename", "/tmp/local-fixture.db");
-  await app.clear("label:绑定参数 JSON");
+  await clearField(app, "label:绑定参数 JSON");
   await app.type("label:绑定参数 JSON", "[1,");
   await app.press("id:db-query");
   await app.waitFor("text:绑定参数必须是有效的 JSON 数组");
   expect(app.requests().some((r) => r.method === "POST")).toBe(false);
-  await app.clear("id:db-sql");
+  await clearField(app, "id:db-sql");
   await app.type("id:db-sql", "UPDATE example SET n = ?");
-  await app.clear("label:绑定参数 JSON");
+  await clearField(app, "label:绑定参数 JSON");
   await app.type("label:绑定参数 JSON", "[42]");
   await app.press("label:仅本次允许 SQLite 写入（单条 DML）");
   await app.press("id:db-query");
@@ -407,7 +407,7 @@ test("restoring a stored request from the centered recycle bin leaves an unrelat
     }),
   });
   await app.waitFor("id:url");
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", "http://127.0.0.1/unsaved");
   await app.press("id:page-trash");
   await app.waitFor("text:已回收接口");
@@ -1164,7 +1164,7 @@ test("a changed saved-version receipt leaves unrelated drafts untouched and neve
     },
   });
   await app.waitFor("id:url");
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", "http://127.0.0.1/draft");
   await app.press("id:page-recent");
   await app.waitFor("label:预览 创建用户");
@@ -1181,7 +1181,7 @@ test("a changed saved-version receipt leaves unrelated drafts untouched and neve
 test("project settings place the details beside the navigation and isolate metadata, cancellation and the Git action from an unsaved request", async () => {
   const app = await launch();
   await app.waitFor("id:url");
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", "http://127.0.0.1/unsaved");
   await app.press("id:page-git");
   await chooseConfirmAction(app, "copy");
@@ -1273,7 +1273,7 @@ test("interface attribute options edit display text without changing saved value
   expect(app.value("label:显示文本（选填） 1")).toBe("Urgent");
   await app.drag("id:attribute-drag-0", { x: 0, y: 46 });
   expect(app.value("label:选项值 1")).toBe("Normal");
-  await app.clear("label:显示文本（选填） 2");
+  await clearField(app, "label:显示文本（选填） 2");
   await app.type("label:显示文本（选填） 2", "Urgent request");
   await app.press("label:添加选项");
   await app.press("id:project-form-submit");
@@ -1312,7 +1312,7 @@ test("project resource navigation collapses and a function can be saved only for
   await app.waitFor("id:project-form-error");
   await app.press("text:测试函数");
   await app.waitFor('text:"示例"');
-  await app.clear("id:resource-input-body");
+  await clearField(app, "id:resource-input-body");
   await app.type("id:resource-input-body", "return text + '!';");
   await app.press("id:project-form-submit");
   expect(app.requests().filter((r) => r.method === "PUT").length).toBe(0);

@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
 import { parseDocument } from "../DocumentPreview";
-import { origin, request, fixtureProject, server, launch, openManualImport } from "./workbench-helpers";
+import { clearField, origin, request, fixtureProject, server, launch, openManualImport } from "./workbench-helpers";
 
 test("saved Markdown shares the API tab strip, opens in preview and applies metadata only to its project draft", async () => {
   const initial = {
@@ -35,16 +35,16 @@ test("saved Markdown shares the API tab strip, opens in preview and applies meta
   expect(app.shows("id:workspace-document-share")).toBe(true);
   await app.press("id:workspace-document-settings");
   await app.waitFor("id:document-settings-title");
-  await app.clear("id:document-settings-title");
+  await clearField(app, "id:document-settings-title");
   await app.type("id:document-settings-title", "放弃");
   await app.keyboard.press("Escape");
   await app.waitFor("id:project-form", { state: "gone" });
   expect(app.shows("label:关闭 项目说明")).toBe(true);
   await app.press("id:workspace-document-settings");
   await app.waitFor("id:document-settings-title");
-  await app.clear("id:document-settings-title");
+  await clearField(app, "id:document-settings-title");
   await app.type("id:document-settings-title", "修改标题");
-  await app.clear("label:负责人");
+  await clearField(app, "label:负责人");
   await app.type("label:负责人", "组二");
   await app.keyboard.press("mod+s");
   await app.waitFor("id:project-form", { state: "gone" });
@@ -119,7 +119,7 @@ test("Markdown inserts a format at a Unicode caret, undoes it and refuses non-im
   await app.press("id:sidebar-document-format");
   await app.press("id:workspace-document-toggle");
   await app.waitFor("id:workspace-document-text");
-  await app.clear("id:workspace-document-text");
+  await clearField(app, "id:workspace-document-text");
   await app.type("id:workspace-document-text", body);
   await app.press("id:document-tool-bold");
   await app.waitUntil(
@@ -380,11 +380,11 @@ test("raw helper previews a stored rule in its owner scope and removes only that
   await app.press("id:raw-tab-dynamic");
   await app.press("label:编辑 old");
   expect(app.value("label:动态值内容")).toBe('"before"');
-  await app.clear("label:动态值内容");
+  await clearField(app, "label:动态值内容");
   await app.type("label:动态值内容", "broken");
   await app.press("id:project-form-submit");
   await app.waitFor("text:固定动态值必须是有效JSON");
-  await app.clear("label:动态值内容");
+  await clearField(app, "label:动态值内容");
   await app.type("label:动态值内容", '"  after "');
   await app.type("label:处理函数", "trim");
   await app.press("label:预览");
@@ -789,7 +789,7 @@ test("manual import validates backup JSON before posting and adopts only the fre
   await app.press("id:manual-import-submit");
   await app.waitFor("id:manual-import-error");
   expect(restored).toBe(false);
-  await app.clear("id:manual-import-text");
+  await clearField(app, "id:manual-import-text");
   await app.type("id:manual-import-text", JSON.stringify({ name: "备份 😀" }));
   await app.press("id:manual-import-submit");
   await app.waitFor("id:http-tab-restored");

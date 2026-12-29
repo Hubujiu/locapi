@@ -1,7 +1,7 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
 import { workspaceTreeFixture } from "../../../tests/workspace-tree-fixture.js";
-import { origin, request, fixtureProject, server, launch, openProjectExport } from "./workbench-helpers";
+import { clearField, origin, request, fixtureProject, server, launch, openProjectExport } from "./workbench-helpers";
 
 const imagePNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC";
 const imageJPEG = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAACAAIBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8Ab//Z";
@@ -96,13 +96,13 @@ test("native global variable reset stays in the draft until confirmed", async ()
   expect(app.requests().some((r) => r.method === "PUT")).toBe(false);
   await app.press("label:初始值 / 当前值 >> nth=1");
   expect(app.value("label:当前值 JSON")).toBe("false");
-  await app.clear("label:初始值 JSON");
+  await clearField(app, "label:初始值 JSON");
   await app.type("label:初始值 JSON", "{");
   await app.press("label:从初始值恢复");
   await app.press("id:project-form-submit");
   await app.waitFor("id:project-form-error");
   expect(app.requests().some((r) => r.method === "PUT")).toBe(false);
-  await app.clear("label:初始值 JSON");
+  await clearField(app, "label:初始值 JSON");
   await app.type("label:初始值 JSON", '{"items":[0]}');
   await app.press("label:从初始值恢复");
   await app.press("id:project-form-submit");
@@ -265,7 +265,7 @@ for (const location of ["tab", "workspace"] as const) {
       },
     });
     await app.waitFor("id:url");
-    await app.clear("id:url");
+    await clearField(app, "id:url");
     await app.type("id:url", "/owned-history-draft");
     await app.press("id:top-plans");
     await app.press("id:plan-tab-runs");
@@ -384,7 +384,7 @@ for (const oldStatus of [200, 400]) {
     await app.press("label:编辑 example");
     await app.press("label:预览");
     await app.waitUntil(() => previews === 1);
-    await app.clear("label:动态值内容");
+    await clearField(app, "label:动态值内容");
     await app.type("label:动态值内容", '"after"');
     await app.wait(900);
     expect(app.enabled("label:预览")).toBe(true);
@@ -451,7 +451,7 @@ test("a late function preview error cannot overwrite changed native input", asyn
   await app.type("id:resource-input-name", "identity");
   await app.press("text:测试函数");
   await app.waitUntil(() => app.requests().some((r) => r.url === endpoint));
-  await app.clear("id:resource-input-body");
+  await clearField(app, "id:resource-input-body");
   await app.type("id:resource-input-body", "return 'new';");
   await app.waitUntil(() => app.enabled("text:测试函数"));
   expect(app.shows("text:old preview error")).toBe(false);
@@ -569,12 +569,12 @@ test("invalid response example survives navigation and blocks reload or replacem
   const body = "id:debug-example-body";
   await app.waitFor("id:response-响应示例");
   await app.press("id:response-响应示例");
-  await app.clear(body);
+  await clearField(app, body);
   await app.type(body, "{");
   await app.press("label:设计");
   await app.press("label:Mock");
   await app.press("id:mock-edit-0");
-  await app.clear("label:示例名称");
+  await clearField(app, "label:示例名称");
   await app.type("label:示例名称", "不应替换");
   await app.keyboard.press("mod+s");
   await app.waitFor("text:/请返回调试的响应示例/");
@@ -596,7 +596,7 @@ test("invalid response example survives navigation and blocks reload or replacem
   await app.keyboard.press("Escape");
   expect(app.value(body)).toBe(stored.body);
   expect(app.accessibility("id:save-project")?.description).toBe("保存");
-  await app.clear(body);
+  await clearField(app, body);
   await app.type(body, "{");
   await app.press("label:Mock");
   await app.press("id:mock-delete-0");
@@ -647,10 +647,10 @@ test("native Socket.IO definition save uses project CAS and preserves another di
     },
   });
   await app.waitFor("id:url");
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", origin + "/unsaved-http");
   await app.press("id:tree-socketio-socket-save");
-  await app.clear("id:protocol-url");
+  await clearField(app, "id:protocol-url");
   await app.type("id:protocol-url", origin + "/socket-draft");
   await app.press("id:socketio-save");
   await app.waitFor("text:Socket CAS stale");
@@ -868,7 +868,7 @@ test("shared parameter tables keep errors visible and separate inherited, previe
     network: server({ requests: [{ ...request, body: "{}", inheritGlobalParameters: false }] }),
   });
   await app.waitFor("id:body-code");
-  await app.clear("id:body-code");
+  await clearField(app, "id:body-code");
   await app.type("id:body-code", "{");
   await app.hover("id:body-code");
   await app.press("id:raw-body-descriptions");
@@ -919,7 +919,7 @@ test("response example saves JSONC descriptions, reloads and tracks comment-only
   await app.keyboard.press("Escape");
   await app.press("id:example-choice-0");
   await app.waitUntil(() => app.value(editor) === stored.body);
-  await app.clear(editor);
+  await clearField(app, editor);
   await app.type(editor, source);
   await app.waitUntil(() => app.value(editor) === source);
   await app.keyboard.press("mod+s");
@@ -1008,7 +1008,7 @@ test("response example toolbar follows editor hover and keeps helper edits isola
   expect(app.value("id:debug-example-body")).toBe(changed);
   await app.press("id:example-expand");
   await app.waitFor("id:example-expanded-body");
-  await app.clear("id:example-expanded-body");
+  await clearField(app, "id:example-expanded-body");
   await app.type("id:example-expanded-body", stored.body);
   await app.press("id:share-window >> label:确定");
   await app.waitFor("id:example-expanded-body", { state: "gone" });
@@ -1146,7 +1146,7 @@ test("action expansion keeps its grip centered and preserves the editor across f
   await app.press("id:assert-tool-0");
   await app.waitFor("id:path-expression");
   expect(app.value("id:path-expression")).toBe("$.name");
-  await app.clear("id:path-input");
+  await clearField(app, "id:path-input");
   await app.type("id:path-input", '{"name":"Ada"}');
   expect(app.value("id:path-result")).toBe('"Ada"');
 });

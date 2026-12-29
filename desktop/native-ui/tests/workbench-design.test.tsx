@@ -1,6 +1,6 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
-import { origin, modelCodeRequests, request, fixtureProject, server, launch } from "./workbench-helpers";
+import { clearField, origin, modelCodeRequests, request, fixtureProject, server, launch } from "./workbench-helpers";
 
 test("saving a captured dictionary definition keeps its HTTP draft local and it can be reused on another parameter", async () => {
   const app = await open("./workbench-fixture.tsx", {
@@ -118,7 +118,7 @@ test("model tree tools refresh clean tabs, locate nested models and protect draf
   await app.waitFor("text:已刷新模型列表");
   expect(app.value("label:模型名称")).toBe("Updated");
   const reads = app.requests().filter((r) => r.url === lane).length;
-  await app.clear("label:模型名称");
+  await clearField(app, "label:模型名称");
   await app.type("label:模型名称", "Draft");
   await app.press(refresh);
   await app.waitFor("text:请先保存当前项目草稿，再刷新模型列表");
@@ -276,7 +276,7 @@ test("native request schema edits preserve constraints, cancel atomically and re
     properties: { id: { type: "string", format: "uuid" } },
     additionalProperties: false,
   };
-  await app.clear("id:request-schema-json");
+  await clearField(app, "id:request-schema-json");
   await app.type("id:request-schema-json", JSON.stringify(initial));
   await app.hover("id:design-body-card");
   await app.press("id:visual-schema");
@@ -322,7 +322,7 @@ test("invalid native request schema survives tab navigation and blocks saving or
   await app.hover("id:design-body-card");
   await app.press("id:design-request-schema-inline");
   const initial = JSON.parse(app.value("id:request-schema-json")!);
-  await app.clear("id:request-schema-json");
+  await clearField(app, "id:request-schema-json");
   await app.type("id:request-schema-json", "{incomplete");
   await app.keyboard.press("mod+s");
   await app.waitFor("text:请先修正或撤回请求 JSON Schema");
@@ -615,7 +615,7 @@ test("native design parameters keep name entry focused and discard only untouche
   await app.type("id:design-query-key-0", "Number");
   await app.type("id:design-query-value-0", "0");
   await app.press("label:空值 Query 参数添加等号");
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", "/orders/{orderId}/items/{itemId}");
   await app.press("id:design-tab-path");
   await app.waitFor("id:design-path-value-1");
@@ -626,7 +626,7 @@ test("native design parameters keep name entry focused and discard only untouche
   expect(app.shows("label:＋ 添加参数")).toBe(false);
   expect(app.value("id:design-path-value-0")).toBe("42");
   await app.press("label:设计");
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", "/orders");
   await app.keyboard.press("mod+s");
   await app.waitFor("text:已保存到本地");
@@ -681,13 +681,13 @@ test("native Path keeps a saved placeholder read-only and restores its authored 
   const value = "id:design-path-value-0";
   expect(app.accessibility(key)?.disabled).toBe(true);
   expect(app.accessibility("id:design-path-key-1")?.disabled).toBe(false);
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", origin + "/audit/fixed/{partId}");
   expect(app.accessibility(key)?.disabled).toBe(false);
   expect(app.value(value)).toBe("A42");
   expect(app.value("id:design-path-key-2")).toBe("partId");
   expect(app.accessibility("id:design-path-key-2")?.disabled).toBe(true);
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", savedUrl);
   expect(app.accessibility(key)?.disabled).toBe(true);
   expect(app.value(value)).toBe("A42");
@@ -735,7 +735,7 @@ test("response settings migrate bound examples and retain independent media, inv
   await app.waitFor("id:url");
   await app.press("label:设计");
   await app.press("id:design-response-view-settings");
-  await app.clear("id:response-settings-status");
+  await clearField(app, "id:response-settings-status");
   await app.type("id:response-settings-status", "201");
   await app.press("id:design-response-view-headers");
   expect(app.shows("id:response-settings-status")).toBe(true);
@@ -878,7 +878,7 @@ test("native response examples validate JSON and route edits only to the active 
   await app.waitFor("text:JSON 响应示例正文无效");
   await app.press("id:design-response-1");
   expect(app.value("id:design-example-body")).toBe("[");
-  await app.clear("id:design-example-body");
+  await clearField(app, "id:design-example-body");
   await app.type("id:design-example-body", '{"ok":true}');
   await app.press("id:apply-response-example");
   await app.press("id:design-response-1");
@@ -996,7 +996,7 @@ test("design response expectations default to an editable JSON root and use an a
   await app.press("label:/201.*已创建/");
   await app.press("id:response-schema-media-presets");
   await app.press("role:option[自定义…]");
-  await app.clear("id:response-schema-media");
+  await clearField(app, "id:response-schema-media");
   await app.type("id:response-schema-media", "application/problem+json");
   await app.press("id:confirm-response-expectation");
   await app.waitFor("id:new-response-expectation", { state: "gone" });
@@ -1048,7 +1048,7 @@ test("design response model picker, settings and delete work in the selected exp
     expect(app.layout("id:response-settings-" + id)!.y).toBe(y);
   await app.press("id:response-settings-media-presets");
   await app.press("role:option[纯文本]");
-  await app.clear("id:response-settings-delay");
+  await clearField(app, "id:response-settings-delay");
   await app.type("id:response-settings-delay", "350");
   await app.press("id:apply-response-settings");
   await app.keyboard.press("mod+s");
@@ -1097,7 +1097,7 @@ test("native response presets and overflow keep HTML search and edits in the sel
   await app.press("id:response-schema-media-presets");
   await app.press("role:option[HTML]");
   await app.waitFor("id:response-schema-media-presets >> text:HTML");
-  await app.clear("id:response-schema-description");
+  await clearField(app, "id:response-schema-description");
   await app.type("id:response-schema-description", "Audit HTML fallback");
   await app.press("id:confirm-response-expectation");
   await app.press("id:design-response-overflow");
@@ -1155,7 +1155,7 @@ test("narrow binary example expansion keeps validation and draft state with redu
   await app.press("id:design-response-body-examples");
   await app.press("id:design-example-expand");
   await app.waitFor("id:design-example-expanded-encoding");
-  await app.clear("id:design-example-expanded-body");
+  await clearField(app, "id:design-example-expanded-body");
   await app.type("id:design-example-expanded-body", "AP9BCh==");
   await app.waitFor("text:请输入有效的标准 Base64 正文");
   await app.press("id:share-confirm");
@@ -1164,7 +1164,7 @@ test("narrow binary example expansion keeps validation and draft state with redu
   await app.waitFor("id:design-example-body");
   expect(app.value("id:design-example-body")).toBe("AP9BCg==");
   await app.press("id:design-example-expand");
-  await app.clear("id:design-example-expanded-body");
+  await clearField(app, "id:design-example-expanded-body");
   await app.type("id:design-example-expanded-body", "AA==");
   await app.press("id:share-confirm");
   await app.waitFor("text:1 B");
@@ -1220,7 +1220,7 @@ test("design request options keep invalid typed attributes local and preserve hi
   expect(app.shows("id:design-request-options")).toBe(false);
   await app.press("id:request-options-open");
   await app.waitFor("id:request-options-panel");
-  await app.clear("label:超时（ms）");
+  await clearField(app, "label:超时（ms）");
   await app.type("label:超时（ms）", "2500");
   await app.type("label:客户端证书（PEM）", "CERT");
   await app.keyboard.press("Escape");

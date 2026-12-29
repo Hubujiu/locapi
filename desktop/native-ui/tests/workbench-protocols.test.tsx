@@ -1,5 +1,5 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
-import { replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
+import { clearField, replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
 
 test("GraphQL named queries preserve exact bodies and clear the previous query response", async () => {
   const app = await launch();
@@ -16,7 +16,7 @@ test("GraphQL named queries preserve exact bodies and clear the previous query r
   await app.type("label:GraphQL query", "query Second { second }");
   await app.press("label:查询操作 自定义查询 2");
   await app.press("text:重命名");
-  await app.clear("label:查询名称");
+  await clearField(app, "label:查询名称");
   await app.type("label:查询名称", "本地查询");
   await app.press("text:应用");
   await app.press("text:自定义查询");
@@ -351,10 +351,10 @@ test("native SSE keeps the chosen event while responses arrive and captures an e
   await app.type("id:sse-aggregate-path", "$['constructor']");
   await app.waitFor("text:请输入有效的 JSON 路径");
   expect(app.value("id:sse-event-code")).toBe("");
-  await app.clear("id:sse-aggregate-path");
+  await clearField(app, "id:sse-aggregate-path");
   await app.type("id:sse-aggregate-path", "$.missing");
   await app.waitFor("text:当前事件中没有匹配的文本");
-  await app.clear("id:sse-aggregate-path");
+  await clearField(app, "id:sse-aggregate-path");
   await app.type("id:sse-aggregate-path", "$.message");
   expect(app.value("id:sse-event-code")).toBe("初始事件后续事件");
 
@@ -573,7 +573,7 @@ test("the HTTP address reveals only scrollable directions and keeps pasted text 
   await app.waitFor(left, { state: "gone" });
   expect(field().x).toBe(viewport().x);
   expect(app.value("id:url")).toBe(url);
-  await app.clear("id:url");
+  await clearField(app, "id:url");
   await app.type("id:url", "/short");
   await app.waitFor(right, { state: "gone" });
   expect(app.shows(left)).toBe(false);
@@ -725,7 +725,7 @@ test("native TCP sends one framed method and persists only the selected response
   await app.press("id:tree-tcp-tcp-method");
   await app.press("id:tcp-family-delimited");
   await app.press("id:tcp-format-mode");
-  await app.clear("id:tcp-message-body");
+  await clearField(app, "id:tcp-message-body");
   await app.type("id:tcp-message-body", body);
   await app.press("id:tcp-panel-after");
   await app.type("id:tcp-after", script);
