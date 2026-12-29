@@ -1,7 +1,10 @@
 import { expect, type App } from "nsh/test";
 export async function exerciseDictionary(app: App) {
+  // The navigation bar mounts before the live project restores its initial page.
+  await app.waitFor("text:计划样例");
   await app.waitFor("id:page-dictionary");
   await app.press("id:page-dictionary");
+  await app.waitFor("id:dictionary-welcome-dictionary");
   await app.press("id:dictionary-welcome-dictionary");
   await app.waitFor("id:dictionary-tab-custom");
   await app.press("id:dictionary-tab-builtin");
