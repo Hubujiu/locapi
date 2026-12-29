@@ -582,7 +582,7 @@ export function SchemaImportDialog(p: {
 
   return (
     <ShareWindow
-      title={caption("导入")}
+      title={caption("智能导入")}
       splitEditor
       height={650}
       width={960}

@@ -1,5 +1,5 @@
 import { cornerRadius } from "./theme";
-import { View, colorScheme, signal, windowSize, type JSX, type ViewStyle } from "nsh";
+import { View, computed, effect, colorScheme, signal, windowSize, type JSX, type ViewStyle } from "nsh";
 import {
   DiffView,
   MenuSeparator,
@@ -9,6 +9,8 @@ import {
   Toast,
   ToastStack,
   type DiffViewProps,
+  type DiffViewRef,
+  type DiffDecoration,
   type PaginationItemState,
 } from "nsh/base";
 import { pressSpring, reduceAppMotion, toggleSpring } from "./Motion";
@@ -668,7 +670,7 @@ export function Callout(p: {
 }
 
 export function TextDiff(p: {
-  id?: string;
+  id: string;
   oldValue: string;
   newValue: string;
   language?: string;
@@ -678,42 +680,163 @@ export function TextDiff(p: {
   style?: ViewStyle;
 }) {
   const dark = () => colorScheme() === "dark";
+  const limit = 5000;
+  const query = signal("");
+  const index = signal(0);
+  let diff: DiffViewRef | undefined;
+  const matches = computed(() => {
+    const hits: DiffDecoration[] = [];
+    const term = query();
+    if (!term) return hits;
+    const pattern = new RegExp(
+      term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      "gi",
+    );
+    for (const side of ["old", "new"] as const) {
+      const lines = (side === "old" ? p.oldValue : p.newValue).split(/\r?\n/);
+      for (let line = 0; line < lines.length; line++) {
+        for (const hit of lines[line].matchAll(pattern)) {
+          const column = hit.index!;
+          hits.push({
+            side,
+            range: {
+              start: { line, column },
+              end: { line, column: column + hit[0].length },
+            },
+          });
+          if (hits.length === limit) return hits;
+        }
+      }
+    }
+    return hits;
+  });
+  effect(() => {
+    matches();
+    index.set(0);
+  });
+  const active = () => matches()[index()];
+  effect(() => {
+    const hit = active();
+    if (hit)
+      diff?.revealLine(hit.side, hit.range.start.line, {
+        vertical: "center",
+        animated: false,
+      });
+  });
+  function step(delta: number) {
+    const count = matches().length;
+    if (count) index.set((index() + delta + count) % count);
+  }
   return (
-    <DiffView
-      testID={p.id}
-      oldValue={p.oldValue}
-      newValue={p.newValue}
-      language={p.language}
-      layout={p.layout ?? "unified"}
-      softWrap={p.softWrap ?? true}
-      expandAll={p.expandAll ?? false}
-      lineNumbers
-      inline="word"
-      indicators="bars"
-      fontFamily={codeFontFamily}
-      fontSize={points(12)}
-      lineHeight={20}
+    <View
       style={{
-        flex: 1,
+        flex: p.style?.height ? undefined : 1,
         minHeight: 160,
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderRadius: cornerRadius,
-        backgroundColor: colors().bg,
-        overflow: "hidden",
+        gap: 4,
         ...p.style,
       }}
-      styles={{
-        gutter: { backgroundColor: colors().subtle, borderRightWidth: 1, borderColor: colors().line },
-        lineNumber: { color: colors().muted, fontVariant: ["tabular-nums"] },
-        lineAdded: { backgroundColor: dark() ? "rgba(52,211,153,0.14)" : "rgba(14,159,118,0.11)" },
-        lineDeleted: { backgroundColor: dark() ? "rgba(248,113,113,0.15)" : "rgba(220,38,38,0.10)" },
-        wordAdded: { backgroundColor: dark() ? "rgba(52,211,153,0.28)" : "rgba(14,159,118,0.22)" },
-        wordDeleted: { backgroundColor: dark() ? "rgba(248,113,113,0.30)" : "rgba(220,38,38,0.22)" },
-        indicatorAdded: { backgroundColor: colors().green },
-        indicatorDeleted: { backgroundColor: colors().red },
-      }}
-    />
+    >
+      <View style={{ ...row, gap: 4 }}>
+        <Field
+          id={p.id + "-search"}
+          label={caption("搜索版本差异")}
+          placeholder={caption("搜索两个版本")}
+          value={query()}
+          change={query.set}
+          submit={() => step(1)}
+          cancel={() => query.set("")}
+          style={{ flex: 1, minWidth: 0 }}
+        />
+        <Label color={colors().muted}>
+          {active()
+            ? (active().side === "old" ? caption("旧版") : caption("新版")) +
+              " " +
+              (index() + 1) +
+              "/" +
+              matches().length +
+              (matches().length === limit ? "+" : "")
+            : query()
+              ? caption("无匹配")
+              : ""}
+        </Label>
+        <Button
+          id={p.id + "-prev"}
+          title={caption("上一个")}
+          icon="arrow-up"
+          disabled={!active()}
+          onPress={() => step(-1)}
+        />
+        <Button
+          id={p.id + "-next"}
+          title={caption("下一个")}
+          icon="arrow-down"
+          disabled={!active()}
+          onPress={() => step(1)}
+        />
+      </View>
+      <DiffView
+        ref={(node) => {
+          diff = node;
+        }}
+        decorations={
+          active()
+            ? [{ ...active(), style: { backgroundColor: colors().amberRing } }]
+            : []
+        }
+        testID={p.id}
+        oldValue={p.oldValue}
+        newValue={p.newValue}
+        language={p.language}
+        layout={p.layout ?? "unified"}
+        softWrap={p.softWrap ?? true}
+        expandAll={p.expandAll ?? false}
+        lineNumbers
+        inline="word"
+        indicators="bars"
+        fontFamily={codeFontFamily}
+        fontSize={points(12)}
+        lineHeight={20}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          borderWidth: 1,
+          borderColor: colors().line,
+          borderRadius: cornerRadius,
+          backgroundColor: colors().bg,
+          overflow: "hidden",
+        }}
+        styles={{
+          gutter: {
+            backgroundColor: colors().subtle,
+            borderRightWidth: 1,
+            borderColor: colors().line,
+          },
+          lineNumber: { color: colors().muted, fontVariant: ["tabular-nums"] },
+          lineAdded: {
+            backgroundColor: dark()
+              ? "rgba(52,211,153,0.14)"
+              : "rgba(14,159,118,0.11)",
+          },
+          lineDeleted: {
+            backgroundColor: dark()
+              ? "rgba(248,113,113,0.15)"
+              : "rgba(220,38,38,0.10)",
+          },
+          wordAdded: {
+            backgroundColor: dark()
+              ? "rgba(52,211,153,0.28)"
+              : "rgba(14,159,118,0.22)",
+          },
+          wordDeleted: {
+            backgroundColor: dark()
+              ? "rgba(248,113,113,0.30)"
+              : "rgba(220,38,38,0.22)",
+          },
+          indicatorAdded: { backgroundColor: colors().green },
+          indicatorDeleted: { backgroundColor: colors().red },
+        }}
+      />
+    </View>
   );
 }
 

@@ -5,12 +5,12 @@ export async function exerciseDictionary(app: App) {
   await app.press("id:dictionary-welcome-dictionary");
   await app.waitFor("id:dictionary-tab-custom");
   await app.press("id:dictionary-tab-builtin");
-  await app.waitFor("text:唯一标识");
+  await app.waitFor("text:认证令牌");
   await app.type("label:搜索系统内置参数名称或描述", "页码");
   await app.waitFor("text:页码");
-  expect(app.shows("text:唯一标识")).toBe(false);
+  expect(app.shows("text:认证令牌")).toBe(false);
   await app.press("id:dictionary-tab-custom");
-  await app.press("label:新增参数");
+  await app.press("id:dictionary-add");
   await app.type("id:dict-key", "reviewCode");
   await app.type("id:dict-note", "原生字典");
   await app.type("id:dict-default", "A-01");
@@ -21,7 +21,7 @@ export async function exerciseDictionary(app: App) {
   await app.clear("id:dict-default");
   await app.type("id:dict-default", "unapplied");
   await app.keyboard.press("escape");
-  await app.press("label:导入字典");
+  await app.press("id:dictionary-import");
   await app.type("label:字典来源", "reviewImported: 导入字段");
   await app.waitFor("label:导入 reviewImported");
   await app.press("id:share-confirm");

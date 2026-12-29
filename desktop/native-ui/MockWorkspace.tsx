@@ -28,6 +28,7 @@ import {
   Field,
   Label,
   Toggle,
+  TooltipBubble,
   caption,
   colors,
   row,
@@ -667,7 +668,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                         <View
                           testID={"mock-drag-" + id}
                           accessibilityLabel={caption("拖动排序条件分支")}
-                          tooltip={canDrag() ? caption("拖动排序条件分支") : undefined}
+                          tooltip={canDrag() ? <TooltipBubble text={caption("拖动排序条件分支")} /> : undefined}
                           accessibilityState={{ disabled: !canDrag() }}
                           pan={canDrag() ? motion.pan : undefined}
                           panActivation={rowPanActivation}
@@ -822,7 +823,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                     }}
                     accessibilityLabel={caption("默认分支固定在末尾")}
                     accessibilityState={{ disabled: true }}
-                    tooltip={caption("默认分支固定在末尾")}
+                    tooltip={<TooltipBubble text={caption("默认分支固定在末尾")} />}
                   >
                     <If when={rules().length > 0}>
                       {() => (

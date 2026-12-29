@@ -385,6 +385,7 @@ function VersionChanges(p: {
                 >
                   {() => (
                     <TextDiff
+                      id={"request-version-diff-" + field()}
                       oldValue={formatVal(left())}
                       newValue={formatVal(right())}
                       language="json"
@@ -590,7 +591,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
       </View>
     );
   }
-  return (
+  const drawer = (
     <SidePanel
       id="request-versions-panel"
       title="版本管理"
@@ -764,10 +765,10 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                 <View style={{ flex: 1 }} />
                 <Button
                   id="request-version-compare"
-                  label={caption(compareTarget() ? "查看定义" : "对比版本")}
+                  label={caption("对比版本")}
                   outline
                   disabled={!definition() || !alternatives().length}
-                  onPress={() => compareWith.set(compareTarget() ? "" : alternatives()[0]?.id ?? "")}
+                  onPress={() => compareWith.set(alternatives()[0]?.id ?? "")}
                 />
                 <If when={!detail()?.current}>
                   {() => (
@@ -785,7 +786,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                   )}
                 </If>
               </View>
-              <If when={compareTarget()} else={<If
+              <If
                 when={definition()}
                 else={
                   <Label color={colors().muted}>
@@ -804,60 +805,67 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                     style={{ flex: 1 }}
                   />
                 )}
-              </If>}>
-                {(target) => (
-                  <ShareWindow
-                    id="request-version-comparison"
-                    title={caption("历史记录对比")}
-                    width={1420}
-                    height={950}
-                    splitEditor
-                    stacked
-                    locked={pending()}
-                    close={() => compareWith.set("")}
-                  >
-                    <View style={{
-                      flexDirection: windowSize().width < 660 ? "column" : "row",
-                      gap: 12,
-                    }}>
-                      {versionPicker(true)}
-                      {versionPicker(false)}
-                    </View>
-                    <If when={error() || comparisonError()}>
-                      {() => (
-                        <View style={{ ...row, gap: 6 }}>
-                          <Label wrap style={{ flex: 1 }} color={colors().red}>
-                            {error() || comparisonError()}
-                          </Label>
-                          <Button label={caption("刷新")} onPress={() => {
-                            if (error()) void show(detail()!, compareWith());
-                            else compareRetry.set(compareRetry() + 1);
-                          }} />
-                        </View>
-                      )}
-                    </If>
-                    <If when={definition() && comparison()?.target === target() ? comparison()?.definition : undefined} else={
-                      <Label color={colors().muted}>
-                        {error() || comparisonError() ? "" : caption("正在读取版本…")}
-                      </Label>
-                    }>
-                      {(other) => (
-                        <VersionChanges
-                          source={definition()!}
-                          target={other()}
-                          sourceVersion={detail()!}
-                          targetVersion={target()}
-                        />
-                      )}
-                    </If>
-                  </ShareWindow>
-                )}
               </If>
             </View>
           )}
         </If>
       </View>
     </SidePanel>
+  );
+  // Keep the window-sized dialog outside the sheet’s clipping bounds.
+  return (
+    <>
+      {drawer}
+      <If when={compareTarget()}>
+        {(target) => (
+          <ShareWindow
+            id="request-version-comparison"
+            title={caption("历史记录对比")}
+            width={1420}
+            height={950}
+            splitEditor
+            stacked
+            locked={pending()}
+            close={() => compareWith.set("")}
+          >
+            <View style={{
+              flexDirection: windowSize().width < 660 ? "column" : "row",
+              gap: 12,
+            }}>
+              {versionPicker(true)}
+              {versionPicker(false)}
+            </View>
+            <If when={error() || comparisonError()}>
+              {() => (
+                <View style={{ ...row, gap: 6 }}>
+                  <Label wrap style={{ flex: 1 }} color={colors().red}>
+                    {error() || comparisonError()}
+                  </Label>
+                  <Button label={caption("刷新")} onPress={() => {
+                    if (error()) void show(detail()!, compareWith());
+                    else compareRetry.set(compareRetry() + 1);
+                  }} />
+                </View>
+              )}
+            </If>
+            <If when={definition() && comparison()?.target === target() ? comparison()?.definition : undefined} else={
+              <Label color={colors().muted}>
+                {error() || comparisonError() ? "" : caption("正在读取版本…")}
+              </Label>
+            }>
+              {(other) => (
+                <VersionChanges
+                  source={definition()!}
+                  target={other()}
+                  sourceVersion={detail()!}
+                  targetVersion={target()}
+                />
+              )}
+            </If>
+          </ShareWindow>
+        )}
+      </If>
+    </>
   );
 }
 

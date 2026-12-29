@@ -114,7 +114,7 @@ test("A loop accepts fixed rows and can select only earlier runtime outputs from
       { id: "later", name: "后续", request: { ...request, extract: [{ name: "late", source: "json", path: "$" }] } },
     ] };
   const app = await launch(1366, false, 956, false, {}, [plan]);
-  await app.waitFor("id:top-plans");
+  await app.waitUntil(() => app.enabled("id:top-plans"));
   await app.press("id:top-plans");
   await app.press("label:选择计划 循环测试");
   await app.press("label:编辑循环/条件");
@@ -183,7 +183,7 @@ test("A plan snapshot uses the debug formats, all assertion operators and all ex
   const plan = { id: "p1", name: "选项测试", environmentId: "dev", statusPolicy: "strict200",
     steps: [{ id: "s1", name: "请求快照", request }] };
   const app = await launch(1366, false, 956, false, {}, [plan]);
-  await app.waitFor("id:top-plans");
+  await app.waitUntil(() => app.enabled("id:top-plans"));
   await app.press("id:top-plans");
   await app.press("label:选择计划 选项测试");
   await app.press("label:编辑");
@@ -388,16 +388,17 @@ test("Event streams keep the raw draft when switching format and suppress the bo
   await app.type("id:protocol-url", origin + "/stream");
   await app.press("id:sse-method");
   await app.press("id:sse-method-PROPFIND");
-  await app.press("id:sse-body-type");
-  await app.press("id:sse-body-type-javascript");
+  await app.press("id:body-family-raw");
+  await app.press("id:raw-body-format");
+  await app.press("role:option[JavaScript]");
   await app.type("id:sse-body", "draft");
   await app.press("id:sse-method");
   await app.press("id:sse-method-HEAD");
-  expect(app.enabled("id:sse-body-type")).toBe(false);
+  expect(app.shows("id:sse-body")).toBe(false);
   await app.press("id:sse-method");
   await app.press("id:sse-method-VIEW");
-  await app.press("id:sse-body-type");
-  await app.press("id:sse-body-type-html");
+  await app.press("id:raw-body-format");
+  await app.press("role:option[HTML]");
   await app.press("id:sse-save");
   await app.waitFor("text:项目设置已保存");
   const saved = saves(app)[0].protocols[0];
@@ -823,7 +824,7 @@ test("Compact mode hides only navigation and always leaves a way back to the ful
 
 test("Empty plans retain a desktop sidebar and the connection guide opens without enabling MCP", async () => {
   const app = await launch(1366, false, 956);
-  await app.waitFor("id:top-plans");
+  await app.waitUntil(() => app.enabled("id:top-plans"));
   await app.press("id:top-plans");
   await app.waitFor("id:plan-sidebar");
   const panel = app.layout("id:plan-workspace")!;

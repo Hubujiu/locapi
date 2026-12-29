@@ -1,3 +1,4 @@
+import type { EditorViewState } from "./CodeEditor";
 import { createDesignInputs } from "./design-inputs";
 import { checkedProductVersion } from "../../src/shared/product-version.js";
 import { createProjectImportGuard } from "../../src/shared/project-import-guard.js";
@@ -175,6 +176,24 @@ export function createWorkspace(session: string, desktop?: any) {
   }
   const selected = signal("");
   const tabs = signal<string[]>([]);
+  const views = new Map<string, Map<string, EditorViewState>>();
+  let viewProject = project()?.id;
+  effect(() => {
+    if (viewProject !== project()?.id) {
+      views.clear();
+      viewProject = project()?.id;
+    }
+    const open = new Set(tabs());
+    for (const id of views.keys()) if (!open.has(id)) views.delete(id);
+  });
+  function editorView(field: string) {
+    const id = selected();
+    let fields = views.get(id);
+    if (!fields) views.set(id, (fields = new Map()));
+    let state = fields.get(field);
+    if (!state) fields.set(field, (state = {}));
+    return state;
+  }
   const unlistedRequests = signal<string[]>([]);
   const directoryLists = new Map<string, DirectoryListState>();
   const projectInterfacesOpen = signal(false);
@@ -2626,6 +2645,7 @@ export function createWorkspace(session: string, desktop?: any) {
     projects,
     selected,
     tabs,
+    editorView,
     directoryLists,
     projectInterfacesOpen,
     openProjectInterfaces,

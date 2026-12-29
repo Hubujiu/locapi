@@ -105,6 +105,7 @@ export function RequestEditor(p: {
   expand: (v: boolean) => void;
   popup: (name: string) => void;
   overlayOpen: boolean;
+  showRequestPanel: (kind: "versions" | "code", opener?: ViewRef) => void;
   split: boolean;
   changeSplit: (value: boolean) => void;
 }) {
@@ -141,6 +142,7 @@ export function RequestEditor(p: {
     }, { scope: "app", when: "always" }));
   });
   function openPanel(kind: RequestPanel, opener?: any) {
+    if (kind === "versions" || kind === "code") return p.showRequestPanel(kind, opener);
     panel.set({ kind, id: w.selected(), opener });
   }
   function closePanel() {
@@ -188,7 +190,7 @@ export function RequestEditor(p: {
   const requestMax = () =>
     sharedSize() - Math.min(
       split() ? 248 : 176,
-      Math.floor(sharedSize() * (!split() && short() ? 0.36 : 0.45)),
+      Math.floor(sharedSize() * (!split() && short() && windowSize().height >= 500 ? 0.4 : 0.45)),
     );
   const clampRequest = (value: number) =>
     Math.max(requestMin(), Math.min(requestMax(), Math.round(value)));

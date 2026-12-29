@@ -88,6 +88,7 @@ import {
 } from "./ProjectDialog";
 import { ShareEditor } from "./ShareEditor";
 import { Appearance } from "./Appearance";
+import { RequestPanels } from "./RequestPanels";
 import { RequestEditor } from "./RequestEditor";
 import {
   ProtocolEditor,
@@ -246,6 +247,18 @@ export function Workbench(
   }
   const exportReview = signal<null | (() => import("nsh").JSX.Element)>(null);
   const topMenuOpen = signal(false);
+  // Window-sized drawers must sit outside the clipped workspace card.
+  const requestPanel = signal<{ kind: "versions" | "code"; owner: string; opener?: ViewRef }>();
+  const panelOwner = () => JSON.stringify([w.project()?.id, w.pane(), selectedTabKey()]);
+  effect(() => {
+    const active = requestPanel();
+    if (active && active.owner !== panelOwner()) requestPanel.set(undefined);
+  });
+  function closeRequestPanel() {
+    const opener = requestPanel()?.opener;
+    requestPanel.set(undefined);
+    requestAnimationFrame(() => opener?.focus());
+  }
   const popup = signal(""),
     search = signal(""),
     treeSearchFocused = signal(false),
@@ -2514,6 +2527,7 @@ export function Workbench(
                             split={split()}
                             changeSplit={changeSplit}
                             popup={show}
+                            showRequestPanel={(kind, opener) => requestPanel.set({ kind, owner: panelOwner(), opener })}
                             overlayOpen={!!popup() || topMenuOpen() || !!projectFormDepth()}
                           />
                         )}
@@ -2551,6 +2565,9 @@ export function Workbench(
           </View>
         </View>
       </View>
+      <If when={requestPanel()}>
+        {(entry) => <RequestPanels w={w} panel={entry().kind} close={closeRequestPanel} />}
+      </If>
       <If when={popup() === "appearance"}>
         {() => <Appearance w={w} close={dismiss} />}
       </If>

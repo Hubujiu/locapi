@@ -56,6 +56,23 @@ export function RawRequestBody(p: {
     if (p.onHelperChange) p.onHelperChange(next);
     else helper.set(next);
   }
+  const curl = signal<{ text: string; insert: () => void; owner: string } | null>(null);
+  const importing = signal(false);
+  effect(() => {
+    if (curl() && curl()!.owner !== owner()) curl.set(null);
+  });
+  async function importCurl() {
+    const pending = curl();
+    if (!pending || importing()) return;
+    importing.set(true);
+    try {
+      if (await w.importText(pending.text, request().folder || "",
+        () => mounted && pending === curl() && pending.owner === owner()))
+        curl.set(null);
+    } finally {
+      importing.set(false);
+    }
+  }
   const hovered = signal(false);
   const menu = signal(false);
   const focusTool = signal("");
@@ -348,6 +365,18 @@ export function RawRequestBody(p: {
           {tools()}
         </View>
       )}
+      <If when={!!curl()}>
+        {() => (
+          <View style={{ ...row, gap: 6, flexWrap: "wrap", padding: 6 }}>
+            <Label>{caption("检测到 cURL")}</Label>
+            <Button id="paste-curl-draft" label={caption("新建请求")} disabled={importing()}
+              onPress={() => w.act(importCurl)} />
+            <Button id="paste-curl-text" label={caption("粘贴原文")}
+              onPress={() => { curl()?.insert(); curl.set(null); }} />
+            <Button id="paste-curl-cancel" label={caption("取消")} onPress={() => curl.set(null)} />
+          </View>
+        )}
+      </If>
       <View style={{ ...row, flex: 1, minHeight: 0, alignItems: "stretch" }}>
         <View
           onLayout={(e) => {
@@ -360,6 +389,9 @@ export function RawRequestBody(p: {
             id={p.inputId || (p.design ? "design-body-code" : "body-code")}
             value={body()}
             owner={owner}
+            viewState={w.editorView("body")}
+            smartJSON={json() || rawBodyFormat(request()) === "plain"}
+            onCurl={(text, insert) => curl.set({ text, insert, owner: owner() })}
             language={json() ? "json" : rawBodyFormat(request()) === "plain" ? sourceCodeLanguage(body()) : rawBodyFormat(request())}
             font={14}
             line={20}

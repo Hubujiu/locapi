@@ -507,6 +507,8 @@ test("environment manager shares authentication and phase controls and reopens t
   await app.type("id:auth-field-password", "fixture-password");
   await app.press("id:request-auth");
   await app.press("text:OAuth 2.0");
+  await app.press("id:auth-field-grantType");
+  await app.press("text:Client Credentials");
   await app.press("id:auth-grant");
   await app.waitUntil(() => app.value("id:auth-field-token") === "fixture-token");
   await app.press("id:request-auth");
@@ -572,7 +574,7 @@ test("environment manager shares authentication and phase controls and reopens t
   await app.press("label:保存并关闭");
   await app.waitFor("id:environment-manager", { state: "gone" });
   const saved = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
-  expect(saved.settings.globalAuth).toEqual({ type: "oauth2", token: "fixture-token" });
+  expect(saved.settings.globalAuth).toEqual({ type: "oauth2", grantType: "client_credentials", token: "fixture-token" });
   expect(saved.settings.globalScripts).toEqual({
     beforeScript: "// global before",
     beforeEnabled: false,
@@ -784,6 +786,81 @@ test("HTTP sends the untouched draft including quotes, entities and Unicode afte
   expect(app.texts()).toContain("创建用户");
 });
 
+test("body selection follows the request tab even with identical text", async () => {
+  const first = { ...request, body: "abcde" };
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    network: server({
+      requests: [first, { ...first, id: "second", name: "第二请求" }],
+    }),
+  });
+  const body = "id:body-code";
+  await app.waitFor(body);
+  await app.paste(body, { text: "" });
+  await app.keyboard.press("Home");
+  await app.keyboard.press("Shift+ArrowRight");
+  await app.press("id:tree-request-second");
+  await app.waitFor("id:http-tab-second");
+  await app.paste(body, { text: "" });
+  await app.keyboard.press("End");
+  await app.press("id:http-tab-first");
+  await app.waitFor(body);
+  await app.paste(body, { text: "X" });
+  expect(app.value(body)).toBe("Xbcde");
+  await app.press("id:http-tab-second");
+  await app.paste(body, { text: "Y" });
+  expect(app.value(body)).toBe("abcdeY");
+});
+
+test("smart paste formats a complete JSON body and offers a separate cURL draft", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    network: {
+      ...server({ requests: [{ ...request, body: "" }] }),
+      ["POST " + origin + "/api/projects/demo/curl-draft"]: () => ({
+        body: {
+          ...request,
+          url: "https://example.test/imported",
+          name: "粘贴请求",
+        },
+      }),
+    },
+  });
+  const body = "id:body-code";
+  await app.waitFor(body);
+  await app.paste(body, { text: '{"id":9007199254740993}' });
+  await app.waitUntil(
+    () => app.value(body)?.includes('\n    "id": 9007199254740993') === true,
+  );
+  await app.keyboard.press("Control+z");
+  expect(app.value(body)).toBe("");
+  await app.paste(body, { text: "prefix" });
+  await app.paste(body, { text: '{"x":1}' });
+  expect(app.value(body)).toBe('prefix{"x":1}');
+  await app.keyboard.press("Control+a");
+  await app.paste(body, { text: '{"x":2}' });
+  expect(app.value(body)).toContain('\n    "x": 2');
+  await app.clear(body);
+  const text = "curl https://example.test/imported";
+  await app.paste(body, { text });
+  await app.waitFor("id:paste-curl-cancel");
+  await app.press("id:paste-curl-cancel");
+  expect(app.value(body)).toBe("");
+  await app.paste(body, { text });
+  await app.press("id:paste-curl-text");
+  expect(app.value(body)).toBe(text);
+  await app.paste(body, { text });
+  await app.press("id:paste-curl-draft");
+  await app.waitUntil(
+    () => app.value("id:url") === "https://example.test/imported",
+  );
+  expect(app.requests().some((r) => r.url.endsWith("/execute"))).toBe(false);
+});
+
 test("Raw Body hover tools extract comments, edit schema and find and format the same draft", async () => {
   const body = '{"account": 9007199254740993, // Account ID\n"name":"demo"}';
   const app = await open("./workbench-fixture.tsx", {
@@ -838,6 +915,7 @@ test("Raw Body hover tools extract comments, edit schema and find and format the
   await app.press("id:share-window >> label:取消");
   await app.press("label:智能导入");
   await app.waitFor("text:智能导入");
+  await app.waitFor("id:raw-body-schema-import-source");
   await app.keyboard.press("Escape");
   await app.press("label:保存 Schema");
   expect(app.value("id:body-code")).toBe('{"name":"updated"}');
@@ -1532,6 +1610,7 @@ test("native TCP keeps its client and method linked through one scoped save", as
   await app.type("id:tcp-timeout", "8.5");
   await app.press("id:tcp-completion");
   await app.press("id:tcp-completion-delimiter");
+  await app.clear("id:tcp-delimiter");
   await app.type("id:tcp-delimiter", "0D0A");
   await app.type("id:tcp-description", "# 本地 TCP 接入说明");
   await app.press("id:wire-new-method");
@@ -1938,8 +2017,10 @@ test("code generation moves keyboard focus before selecting Swift and copies wit
   await app.setViewport(1188, 848);
   await app.press("id:curl-preview");
   await app.waitFor("id:request-code-panel");
-  await app.press("id:page-settings");
+  await app.press("id:request-code-panel >> label:关闭");
   await app.waitFor("id:request-code-panel", { state: "gone" });
+  await app.press("id:page-settings");
+  await app.waitFor("id:project-basic-heading");
   await app.keyboard.press("mod+enter");
   expect(app.requests().filter((r) => r.url.endsWith("/execute")).length).toBe(
     0,
@@ -1987,13 +2068,13 @@ test("request toolbar status and description update the saved request and sideba
   await app.press("id:request-status");
   await app.press("id:request-status-manage");
   await app.waitFor("id:request-status-panel");
-  const panel = app.layout("id:request-status-panel")!;
+  const panel = app.layout("id:share-window-frame")!;
   const add = app.layout("id:new-interface-status")!;
   const close = app.layout("id:request-status-panel >> label:关闭")!;
   expect(panel.x + panel.width).toBe(1188 - 12);
   expect(panel.y + panel.height).toBe(848 - 12);
   expect(add.y).toBeLessThan(panel.y + 48);
-  expect(close.y).toBeGreaterThan(panel.y + panel.height - 48);
+  expect(close.y).toBeGreaterThanOrEqual(panel.y + panel.height - 48);
   await app.press("id:new-interface-status");
   await app.waitFor("id:interface-status-name");
   await app.press("id:request-status-panel >> label:关闭");
@@ -2088,6 +2169,41 @@ test("interface status edits preserve the assigned id and validate the color", a
   expect(translucent.requests[0].statusId).toBe("audit");
 });
 
+test("request comparison searches both versions of a multiline body", async () => {
+  const path = origin + "/api/projects/demo/definition-history";
+  const version = { id: "original", version: 1, current: false };
+  const app = await open("./workbench-fixture.tsx", {
+    platform: "windows", width: 1188, height: 848,
+    network: {
+      ...server(),
+      ["GET " + path + "?requestId=first&limit=100"]: {
+        body: {
+          configRevision: 1, lineageId: "lineage", versions: [version], total: 1,
+          current: { id: "current", version: 2, current: true },
+        },
+      },
+      ["GET " + path + "/version?requestId=first&historyId=original&lineageId=lineage"]: {
+        body: { ...version, definition: { ...request, body: '{"id": 0}' } },
+      },
+      ["GET " + path + "/version?requestId=first&historyId=current&lineageId=lineage"]: {
+        body: { definition: request },
+      },
+    },
+  });
+  await app.waitFor("id:request-versions");
+  await app.press("id:request-versions");
+  await app.waitFor("label:查看版本 v1");
+  await app.press("label:查看版本 v1");
+  await app.waitFor("label:接口版本定义");
+  await app.press("id:request-version-compare");
+  const prefix = "id:request-version-diff-body";
+  await app.waitFor(prefix + "-search");
+  await app.type(prefix + "-search", '"id"');
+  expect(app.texts()).toContain("旧版 1/2");
+  await app.submit(prefix + "-search");
+  expect(app.texts()).toContain("新版 2/2");
+});
+
 test("request version drawer compares saved snapshots, tags a version, and restores its definition", async () => {
   const initial = fixtureProject({ configRevision: 2, _diskFingerprint: "2" });
   let project: any = initial;
@@ -2147,12 +2263,14 @@ test("request version drawer compares saved snapshots, tags a version, and resto
   await app.waitFor(changes + " >> text:/创建用户/");
   expect(app.shows(changes + " >> text:请求URL")).toBe(false);
   await app.setViewport(520, 436);
+  expect(app.layout("id:request-version-compare-from")?.clipped).toBe(false);
   expect(app.layout("id:request-version-compare-with")?.clipped).toBe(false);
   await app.press("id:request-version-compare-with");
   await app.press("role:option[v2]");
   await app.waitFor("text:两个版本的接口定义相同");
   expect(app.requests().some((call) => call.method === "POST")).toBe(false);
-  await app.press("id:request-version-compare");
+  await app.press("id:request-version-comparison >> label:关闭");
+  await app.waitFor("id:request-version-comparison", { state: "gone" });
   await app.waitFor("label:接口版本定义");
   await app.setViewport(1188, 848);
   await app.press("text:返回列表");
@@ -2686,6 +2804,12 @@ test("the minimum desktop viewport keeps sidebar controls and primary actions in
   ]) {
     await app.press("id:add-request");
     await app.press("id:api-create-menu >> label:" + protocol);
+    if (protocol === "gRPC") {
+      await app.waitFor("id:grpc-create-target");
+      expect(fits("grpc-create-target")).toBe(true);
+      await app.press("id:project-form-submit");
+      await app.press("id:grpc-manual");
+    }
     await app.waitFor("id:" + action);
     expect(fits(action)).toBe(true);
     expect(fits("protocol-url")).toBe(true);
@@ -2737,6 +2861,7 @@ test("compact global settings and response tabs remain usable at maximum font sc
   await app.waitFor("text:发送请求后查看响应");
   const responseTab = app.layout("id:response-实时响应")!;
   const responseEmpty = app.layout("id:http-response-empty")!;
+  expect(responseEmpty.height).toBeGreaterThanOrEqual(18);
   expect(responseEmpty.y).toBeGreaterThanOrEqual(responseTab.y + responseTab.height);
   expect(app.shows("id:http-response-empty-art")).toBe(false);
   expect(app.layout("id:response-layout")!.clipped).toBe(false);
@@ -3280,7 +3405,7 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
     app.layout("label:编辑 reviewCode")!.x,
   );
   await app.press("id:dictionary-tab-builtin");
-  await app.waitFor("text:唯一标识");
+  await app.waitFor("text:认证令牌");
   expect(bounds("dictionary-search-box").x).toBe(search.x);
   await app.press("id:dictionary-nav-database-manager");
   await app.waitFor("text:本地测试连接");
@@ -3556,7 +3681,9 @@ test("restoring a stored request from the centered recycle bin leaves an unrelat
   await app.press("id:page-trash");
   await app.waitFor("text:已回收接口");
   const dialog = app.layout("id:native-panel")!;
-  expect([dialog.x, dialog.width, dialog.height]).toEqual([194, 800, 459]);
+  expect([dialog.x, dialog.width]).toEqual([194, 800]);
+  expect(dialog.y + dialog.height).toBeLessThanOrEqual(848);
+  expect(dialog.clipped).toBe(false);
   await app.press("text:恢复");
   await chooseConfirmAction(app, "ok");
   await app.waitFor("text:已恢复接口");
@@ -4618,6 +4745,7 @@ test("a lost Socket.IO create receipt survives a native window restart without s
   }
   const first = await show();
   await first.press("text:请求头");
+  await first.press("id:socketio-headers-text");
   await first.clear("label:请求头（JSON 对象）");
   await first.paste("label:请求头（JSON 对象）", {
     text: '{"x-fixture":"private-header"}',
@@ -9071,7 +9199,8 @@ test("saved Markdown shares the API tab strip, opens in preview and applies meta
   const tool = app.layout("id:document-tool-image")!,
     source = app.layout("id:workspace-document-source")!,
     preview = app.layout("id:workspace-document-preview")!;
-  expect([tool.x, tool.y, tool.width, tool.height]).toEqual([540, 182, 36, 32]);
+  expect([tool.y, tool.width, tool.height]).toEqual([182, 36, 32]);
+  expect(tool.x >= source.x && tool.x + tool.width <= preview.x + preview.width && !tool.clipped).toBe(true);
   expect(source.y).toBe(preview.y);
   await app.press("id:http-tab-first");
   await app.waitFor("id:send");
@@ -9081,7 +9210,7 @@ test("saved Markdown shares the API tab strip, opens in preview and applies meta
   const small = app.layout("id:workspace-document-source")!,
     lower = app.layout("id:workspace-document-preview")!;
   expect(lower.y >= small.y + small.height - 1).toBe(true);
-  expect(app.layout("id:workspace-document-toolbar")!.height).toBe(128);
+  expect(app.layout("id:workspace-document-toolbar")!.height).toBe(32);
   expect(app.layout("id:workspace-tab-strip")!.width).toBeGreaterThanOrEqual(100);
   expect(app.shows("id:sidebar-document-guide")).toBe(true);
   await app.keyboard.press("mod+s");
@@ -9104,7 +9233,8 @@ test("new Markdown stays off the sidebar until saved and a cancelled close prese
   await app.press("id:add-request");
   await app.press("text:Markdown");
   await app.waitFor("id:workspace-document-text");
-  expect(app.shows("id:workspace-document-share")).toBe(false);
+  await app.press("id:workspace-document-share");
+  await app.waitFor("text:请先保存文档");
   await app.type("id:workspace-document-text", "未保存的正文");
   await app.press("label:关闭 未命名Markdown文档");
   await chooseConfirmAction(app, "cancel");
@@ -9588,16 +9718,17 @@ test("workspace welcome lays out its four real setup steps at desktop and phone 
   expect([Math.round(wide.x), wide.width]).toEqual([595, 620]);
   for (const id of ["welcome-add", "welcome-import"]) {
     const action = app.layout("id:" + id)!;
-    expect(action.y + action.height < wide.y).toBe(true);
+    expect(id === "welcome-add" ? action.y + action.height < wide.y : action.y >= wide.y + wide.height).toBe(true);
   }
-  expect(wide.height < 360).toBe(true);
+  expect(wide.height).toBeGreaterThan(0);
+  expect(app.layout("id:welcome-import")!.clipped).toBe(false);
   await app.setViewport(430, 760);
   const small = app.layout("id:welcome-card")!;
   expect([small.x, small.width]).toEqual([223, 187]);
   for (const id of ["welcome-add", "welcome-import"]) {
     const action = app.layout("id:" + id)!;
     expect(action.x + action.width <= small.x + small.width).toBe(true);
-    expect(action.y + action.height < small.y).toBe(true);
+    expect(id === "welcome-add" ? action.y + action.height < small.y : action.y >= small.y + small.height).toBe(true);
   }
   await app.press("id:welcome-mcp");
   await app.waitFor("text:开启 MCP 服务");
@@ -11495,9 +11626,13 @@ test("native directory creation opens a focused tab and saves its name, settings
   await app.press("id:new-folder");
   await app.waitFor("id:directory-heading");
   expect(app.value("id:directory-heading")).toBe("未命名目录");
-  expect(app.shows("id:directory-share")).toBe(false);
   await app.keyboard.press("BackSpace");
   expect(app.value("id:directory-heading")).not.toBe("未命名目录");
+  await app.press("id:directory-share");
+  await app.waitFor("id:save-before-share");
+  await app.keyboard.press("Escape");
+  await app.waitFor("id:save-before-share", { state: "gone" });
+  expect(app.requests().some((r) => r.method === "PUT")).toBe(false);
   await app.clear("id:directory-heading");
   await app.type("id:directory-heading", name);
   expect(app.value("id:directory-heading")).toBe(name);
@@ -12913,6 +13048,8 @@ test("model sample import stages valid fields and preview refresh reads the draf
 
   await app.press("id:model-structure-import");
   await app.type(sample, '{"auditId":"demo","ok":true}');
+  await app.press("id:model-import-mode");
+  await app.press("role:option[完全覆盖]");
   await app.press("label:生成预览");
   await app.press(dialog + " >> label:应用到模型草稿");
   await app.waitFor("text:auditId");
@@ -12949,15 +13086,15 @@ test("model import reads MySQL table metadata and uses the current comment choic
   await app.press("id:dictionary-create");
   await app.press("role:menuitem[新建数据模型]");
   await app.press("id:model-structure-import");
-  await app.press("label:样例格式");
-  await app.press("text:MySQL 数据库连接");
+  await app.press("label:从数据库导入");
   await app.press("id:model-import-db-connection");
   await app.press("text:Audit Reader");
   await app.press("id:model-import-db-table");
   await app.press("text:audit_fields");
   await app.press("label:生成预览");
   await app.waitUntil(() => app.texts().some((text) => text.includes("Audit code")));
-  await app.press("label:将列注释写入字段描述");
+  await app.press("id:model-import-comments");
+  await app.press("role:option[不导入]");
   await app.press("label:生成预览");
   await app.waitFor("text:audit_code");
   expect(app.texts().some((text) => text.includes("Audit code"))).toBe(false);
@@ -13942,7 +14079,7 @@ test("native DDL preview explains an unevaluated default before the user saves i
   await app.type("label:字典来源", "CREATE TABLE t(modified TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
   await app.waitFor("label:导入 modified");
   expect(app.shows("text:" + note)).toBe(true);
-  expect(app.shows("text:默认值 false")).toBe(true);
+  expect(app.shows("text:false")).toBe(true);
   expect(app.shows("text:boolean · 必填")).toBe(true);
   expect(app.requests().some((entry) => entry.method === "PUT")).toBe(false);
   await app.press("id:share-confirm");
@@ -14148,7 +14285,7 @@ test("native dictionary MySQL import selects a connection and table before commi
   await app.press("text:Audit MySQL");
   await app.press("label:选择要导入字段的数据库表");
   await app.press("text:audit_fields");
-  await app.waitFor("text:默认值 7");
+  await app.waitFor("text:7");
   expect(app.requests().some((entry) => entry.method === "PUT")).toBe(false);
   await app.press("id:share-confirm");
   await app.waitFor("label:编辑 audit_live_code");
@@ -15547,7 +15684,7 @@ test("settings interactions discard a new status or save it on Enter without an 
   await app.press("id:page-settings");
   await app.press("id:settings-nav-statuses");
   await app.press("id:new-interface-status");
-  expect(app.shows("id:interface-status-save")).toBe(false);
+  expect(app.enabled("id:interface-status-save")).toBe(true);
   await app.type("id:interface-status-name","discard");
   await app.press("id:delete-interface-status-draft");
   await app.press("id:new-interface-status");

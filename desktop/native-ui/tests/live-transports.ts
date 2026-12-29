@@ -14,7 +14,13 @@ async function start(app: App, name: string, address: string) {
   await app.waitFor("id:add-request");
   await app.press("id:add-request");
   await app.press("id:api-create-menu >> label:" + name);
-  await app.type("id:protocol-url", address);
+  if (name === "gRPC") {
+    await app.type("id:grpc-create-target", address);
+    await app.press("id:project-form-submit");
+    await app.press("id:grpc-manual");
+  } else {
+    await app.type("id:protocol-url", address);
+  }
 }
 async function exchange(app: App, value?: string) {
   const sse = app.shows("id:sse-workspace");
@@ -137,6 +143,7 @@ export async function exerciseHttpAndDatabase(app: App, peers: Peers) {
   await app.waitFor("text:带环境的事件流");
   await app.press("text:带环境的事件流");
   await app.press("id:sse-panel-headers");
+  await app.press("id:sse-headers-text");
   await app.type("id:sse-headers", "x-local-demo: fixture");
   await exchange(app);
   await app.press("id:add-request");
@@ -148,7 +155,7 @@ export async function exerciseHttpAndDatabase(app: App, peers: Peers) {
   await app.waitFor("text:hello · String");
   await app.press("text:hello · String");
   await app.press("text:应用所选字段");
-  await app.press("label:GraphQL 面板 >> text:Query");
+  await app.waitFor("label:GraphQL query");
   expect(app.value("label:GraphQL query")).toContain("hello");
   await app.press("id:send");
   await app.waitFor("text:200");

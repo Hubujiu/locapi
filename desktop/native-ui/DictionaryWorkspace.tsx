@@ -613,7 +613,7 @@ export function DictionaryWorkspace(p: {
               <View style={rowStyle()}>
                 <Each of={fields}>
                   {(col) => (
-                    <Label bold style={{ width: width(col()[2]), paddingHorizontal: 6 }}>{col()[1]}</Label>
+                    <View style={{ width: width(col()[2]), paddingHorizontal: 6 }}><Label bold>{col()[1]}</Label></View>
                   )}
                 </Each>
               </View>
@@ -641,7 +641,7 @@ export function DictionaryWorkspace(p: {
           </Scroll>
         </View>
         <View style={{ width: 84, borderLeftWidth: 1, borderColor: colors().line }}>
-          <View style={{ ...rowStyle(), paddingHorizontal: 10 }}><Label bold>操作</Label></View>
+          <View style={{ ...rowStyle(), paddingHorizontal: 6 }}><Label bold>操作</Label></View>
           <Each of={dictionaryRows()} key={(v) => v.id}>
             {(v) => (
               <View style={{ ...rowStyle(v().id), paddingHorizontal: 6 }}

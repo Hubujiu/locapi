@@ -6,6 +6,7 @@ export async function exerciseProjectSettings(app: App, databaseFile: string) {
   await app.press("id:project-edit-description");
   await app.type("id:project-metadata-input", "本机原生配置验证");
   await app.press("id:project-form-submit");
+  await app.waitFor("id:project-metadata-input", { state: "gone" });
   await app.waitFor("text:本机原生配置验证");
   await app.press("id:settings-nav-statuses");
   await app.press("id:new-interface-status");

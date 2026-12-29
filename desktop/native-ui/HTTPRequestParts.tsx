@@ -688,7 +688,8 @@ export function RequestEndpoint(p: {
   const tightEndpoint = () => endpointWidth() > 0 && endpointWidth() < points(340);
   const fixedMethod = () => r().graphqlEditorVersion === 1;
   const wrapAddress = () =>
-    !fixedMethod() && p.stacked && endpointWidth() > 0 && endpointWidth() < requestEndpointMinWidth();
+    !fixedMethod() && p.stacked && endpointWidth() > 0 && endpointWidth() <
+      (windowSize().height < 500 ? 248 : requestEndpointMinWidth());
   const shortVersion = () =>
     tightEndpoint() && (!wrapAddress() || endpointWidth() < Math.max(220, points(220)));
   const version = () => r().httpVersion || "1.1";

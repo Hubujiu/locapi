@@ -413,12 +413,13 @@ test("Settings import exposes Apifox, YApi, HAR, Insomnia and Apidoc cards and r
   ]) {
     await app.waitFor("id:" + card);
     await app.press("id:" + card);
+    await app.press("id:import-destination-current");
     expect(app.shows("id:import-parsing-rule")).toBe(false);
     if (fmt === "har") {
       await app.press("id:import-advanced");
       const field = "id:import-parsing-rule";
       await app.waitFor(field);
-      expect(app.layout(field)!.y < app.layout("id:import-destination")!.y).toBe(true);
+      expect(app.layout(field)!.y > app.layout("id:import-advanced")!.y).toBe(true);
       await app.press(field);
       const standard = "role:option[标准模式（推荐）]";
       const cases = "role:option[相同接口，作为用例解析]";

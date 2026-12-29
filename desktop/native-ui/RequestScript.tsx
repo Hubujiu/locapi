@@ -302,7 +302,8 @@ export function InlineScript(p: {
         )}
         language="javascript"
         lineNumbers={true}
-        folding={false}
+        viewState={p.source ? undefined : w.editorView(key)}
+        folding={!p.source}
         softWrap
         ref={(v) => {
           input = v;
