@@ -1064,7 +1064,10 @@ export function collectManualImportModelReferences(project) {
 // Group the incoming file before assigning preview keys. A case is a frozen
 // copy of its own variant, with a dependency on the first matching API.
 function groupRequestVariants(source, context) {
-  const first = new Map(), owners = new Map(), keep = [], variants = [];
+  const first = new Map(),
+    owners = new Map(),
+    keep = [],
+    variants = [];
   const ids = new Set();
   for (const [index, request] of source.requests.entries()) {
     if (ids.has(request.id)) fail("来源接口标识重复");
@@ -1081,13 +1084,15 @@ function groupRequestVariants(source, context) {
     }
     if (variants.length + source.cases.length >= 1000) fail("用例最多1000个");
     owners.set(request.id, owner);
-    variants.push(snapshotCase({
-      id: manualImportID(context, "request-variant:" + index),
-      name: request.name || request.method + " " + path,
-      sourceRequestId: owner,
-      request: freezeServiceBinding(source, request),
-      functions: source.settings?.functions,
-    }));
+    variants.push(
+      snapshotCase({
+        id: manualImportID(context, "request-variant:" + index),
+        name: request.name || request.method + " " + path,
+        sourceRequestId: owner,
+        request: freezeServiceBinding(source, request),
+        functions: source.settings?.functions,
+      }),
+    );
   }
   if (!variants.length) return;
   for (const item of [...source.cases, ...(source.caseFolders || [])]) {
@@ -1121,9 +1126,14 @@ export async function prepareManualImportSource(
     "fileParsingRules",
   ]);
   const { fileParsingRules, ...conversionOptions } = options;
-  if (fileParsingRules !== undefined &&
-      (preserveNative || !["normal", "use_case"].includes(fileParsingRules) ||
-        !["auto", "postman", "apipost", ...EXTRA_IMPORT_FORMATS].includes(checked.format)))
+  if (
+    fileParsingRules !== undefined &&
+    (preserveNative ||
+      !["normal", "use_case"].includes(fileParsingRules) ||
+      !["auto", "postman", "apipost", ...EXTRA_IMPORT_FORMATS].includes(
+        checked.format,
+      ))
+  )
     fail("文件解析规则");
   if (
     options.modelNameMode !== undefined &&

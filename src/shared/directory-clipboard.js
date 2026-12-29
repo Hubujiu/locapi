@@ -51,16 +51,32 @@ export function copyRequestClipboard(project, requestId) {
 // method belongs to its client, so it travels only with that client.
 export function copyResourceClipboard(project, kind, id) {
   if (kind === "http") return copyRequestClipboard(project, id);
-  const key = { document: "documents", grpc: "grpcDefinitions", socketio: "socketioDefinitions" }[kind] || "protocols";
+  const key =
+    {
+      document: "documents",
+      grpc: "grpcDefinitions",
+      socketio: "socketioDefinitions",
+    }[kind] || "protocols";
   const rows = directoryClipboardField(project, key)?.[key] || [];
-  const source = rows.find((row) => row.id === id && !row.deletedAt &&
-    (key !== "protocols" || row.type === kind));
+  const source = rows.find(
+    (row) =>
+      row.id === id &&
+      !row.deletedAt &&
+      (key !== "protocols" || row.type === kind),
+  );
   if (!source) throw Error("所选内容已变化，请重新选择");
   const items = [source];
   if (kind === "tcp") {
     const meta = project.settings?.tcpWorkspaces;
     if (meta?.[id]?.parentId) throw Error("请复制所属 TCP 客户端");
-    items.push(...rows.filter((row) => !row.deletedAt && row.type === "tcp" && meta?.[row.id]?.parentId === id));
+    items.push(
+      ...rows.filter(
+        (row) =>
+          !row.deletedAt &&
+          row.type === "tcp" &&
+          meta?.[row.id]?.parentId === id,
+      ),
+    );
   }
   const payload = {
     format: directoryClipboardFormat,
@@ -69,13 +85,19 @@ export function copyResourceClipboard(project, kind, id) {
     folders: [],
     folderSettings: {},
     ...Object.fromEntries(directoryClipboardFields.map((field) => [field, []])),
-    [key]: items.map(({ apipostSource, sourceOperationId, ...row }) => ({ ...row, folder: "" })),
+    [key]: items.map(({ apipostSource, sourceOperationId, ...row }) => ({
+      ...row,
+      folder: "",
+    })),
   };
   if (key !== "documents") {
     const ids = new Set(items.map((item) => item.id));
     for (const map of directoryProtocolMaps) {
-      const entries = Object.entries(project.settings?.[map] || {}).filter(([itemId]) => ids.has(itemId));
-      if (entries.length) (payload.protocolSettings ??= {})[map] = Object.fromEntries(entries);
+      const entries = Object.entries(project.settings?.[map] || {}).filter(
+        ([itemId]) => ids.has(itemId),
+      );
+      if (entries.length)
+        (payload.protocolSettings ??= {})[map] = Object.fromEntries(entries);
     }
   }
   const text = JSON.stringify(payload);

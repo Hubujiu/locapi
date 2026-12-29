@@ -88,7 +88,11 @@ export function websocketConfiguration(input) {
   }
   const handshakeTimeout = input.handshakeTimeout ?? 3000;
   const maxPayload = input.maxPayload ?? 1048576;
-  if (!Number.isInteger(handshakeTimeout) || handshakeTimeout < 100 || handshakeTimeout > 30000)
+  if (
+    !Number.isInteger(handshakeTimeout) ||
+    handshakeTimeout < 100 ||
+    handshakeTimeout > 30000
+  )
     throw Error("WebSocket 连接超时须为 100 至 30000 毫秒");
   if (!Number.isInteger(maxPayload) || maxPayload < 1 || maxPayload > 1048576)
     throw Error("WebSocket 最大内容大小须为 1 至 1048576 字节");

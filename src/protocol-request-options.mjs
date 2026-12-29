@@ -1,4 +1,8 @@
-import { isLengthFrame, normalizeFrameBytes, normalizeTCPDelimiter } from "./tcp-delimiter.mjs";
+import {
+  isLengthFrame,
+  normalizeFrameBytes,
+  normalizeTCPDelimiter,
+} from "./tcp-delimiter.mjs";
 import { sseBodyTypes, sseMethods } from "./shared/wire-http-model.js";
 import { rawBodyFormats } from "./shared/http-body-family.js";
 import { createRequire } from "node:module";
@@ -55,7 +59,9 @@ export function protocolRequestOptions(input) {
       (!["end", "first-data", "delimiter"].includes(input.completion) &&
         !isLengthFrame(input.completion))
     )
-      throw Error("TCP 完成规则仅支持 end/first-data/delimiter/length-prefix/fixed-length");
+      throw Error(
+        "TCP 完成规则仅支持 end/first-data/delimiter/length-prefix/fixed-length",
+      );
     result.completion = input.completion;
   }
   if (input.completion === "delimiter")

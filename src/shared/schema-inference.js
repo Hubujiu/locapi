@@ -166,7 +166,8 @@ export function schemaFromMySQLMetadata(rows, includeComments) {
 }
 
 export function mergeableModelObject(current) {
-  return current?.type === "object" &&
+  return (
+    current?.type === "object" &&
     ![
       "$ref",
       "$dynamicRef",
@@ -176,7 +177,8 @@ export function mergeableModelObject(current) {
       "anyOf",
       "oneOf",
       "if",
-    ].some((key) => Object.hasOwn(current, key));
+    ].some((key) => Object.hasOwn(current, key))
+  );
 }
 
 export function appendInferredFields(current, proposal) {
@@ -201,10 +203,19 @@ export function mergeInferredFields(current, proposal) {
     const field = current.properties[key];
     if (mergeableModelObject(field) && mergeableModelObject(incoming))
       next.properties[key] = mergeInferredFields(field, incoming);
-    else if (field?.type === "array" && incoming?.type === "array" &&
-      !field.$ref && !field.$dynamicRef && !field.prefixItems &&
-      mergeableModelObject(field.items) && mergeableModelObject(incoming.items))
-      next.properties[key] = { ...field, items: mergeInferredFields(field.items, incoming.items) };
+    else if (
+      field?.type === "array" &&
+      incoming?.type === "array" &&
+      !field.$ref &&
+      !field.$dynamicRef &&
+      !field.prefixItems &&
+      mergeableModelObject(field.items) &&
+      mergeableModelObject(incoming.items)
+    )
+      next.properties[key] = {
+        ...field,
+        items: mergeInferredFields(field.items, incoming.items),
+      };
   }
   return next;
 }

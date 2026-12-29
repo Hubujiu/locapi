@@ -12,7 +12,10 @@ import {
   selectedShareProject,
 } from "../src/shared/document-share-model.js";
 import { systemPickers } from "./system-pickers.mjs";
-import { chooseImportDirectory, chooseProtoDirectory } from "./native-import-directory.mjs";
+import {
+  chooseImportDirectory,
+  chooseProtoDirectory,
+} from "./native-import-directory.mjs";
 import { inferSchemaFromXML } from "../src/shared/schema-inference.js";
 import { terminalLaunch } from "./terminal.mjs";
 

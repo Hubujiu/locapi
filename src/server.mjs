@@ -1754,22 +1754,41 @@ export async function createApp({
               manualImportControllers.delete(controller);
             }
           }
-          if (action === "sent-history" && parts.length === 4 && req.method === "DELETE") {
+          if (
+            action === "sent-history" &&
+            parts.length === 4 &&
+            req.method === "DELETE"
+          ) {
             const input = await body(req);
             const ids = input?.ids;
-            if (input?.confirm !== true || !Array.isArray(ids) || !ids.length || ids.length > 50 ||
-                ids.some((id) => typeof id !== "string" || !id) || new Set(ids).size !== ids.length)
+            if (
+              input?.confirm !== true ||
+              !Array.isArray(ids) ||
+              !ids.length ||
+              ids.length > 50 ||
+              ids.some((id) => typeof id !== "string" || !id) ||
+              new Set(ids).size !== ids.length
+            )
               return json(res, 400, { error: "请确认要删除的发送记录" });
             const history = p.history || [];
             const selected = new Set(ids);
-            if (input.revision !== p.revision || ids.some((id) =>
-              history.filter((entry) => entry.id === id).length !== 1))
-              return json(res, 409, { error: "发送记录已变化，请刷新后重新选择" });
+            if (
+              input.revision !== p.revision ||
+              ids.some(
+                (id) => history.filter((entry) => entry.id === id).length !== 1,
+              )
+            )
+              return json(res, 409, {
+                error: "发送记录已变化，请刷新后重新选择",
+              });
             p.history = history.filter((entry) => !selected.has(entry.id));
             const saved = await store.save(p, { activity: true });
             return json(res, 200, {
-              projectId: saved.id, deleted: ids, revision: saved.revision,
-              updatedAt: saved.updatedAt, _diskFingerprint: saved._diskFingerprint,
+              projectId: saved.id,
+              deleted: ids,
+              revision: saved.revision,
+              updatedAt: saved.updatedAt,
+              _diskFingerprint: saved._diskFingerprint,
             });
           }
           if (action === "definition-history") {
@@ -3138,14 +3157,20 @@ export async function createApp({
               } catch (failure) {
                 receipt = recordSaveFailure(p.id, record?.id ?? null, failure);
               }
-              const display = prepared.definition.type === "tcp" &&
-                input.tcpProcessing?.response?.length && typeof result?.base64 === "string"
-                ? await (await import("./tcp-method-format.mjs")).formatTCPResponse(
-                    result.base64, input.tcpProcessing.response,
-                  )
-                : {};
+              const display =
+                prepared.definition.type === "tcp" &&
+                input.tcpProcessing?.response?.length &&
+                typeof result?.base64 === "string"
+                  ? await (
+                      await import("./tcp-method-format.mjs")
+                    ).formatTCPResponse(
+                      result.base64,
+                      input.tcpProcessing.response,
+                    )
+                  : {};
               return json(res, error ? 400 : 200, {
-                ...(result || {}), ...display,
+                ...(result || {}),
+                ...display,
                 ...(error ? { error: error.message } : {}),
                 ...(scriptLogs.length ? { scriptLogs } : {}),
                 runId,

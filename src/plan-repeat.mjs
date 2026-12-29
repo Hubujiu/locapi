@@ -184,7 +184,12 @@ export function validateRuntimeRowsDefinition(step) {
   object(step, "运行时数据行定义");
   object(step.rowsFrom, "运行时数据行来源");
   if (step.rowsFrom.scope === "step") {
-    object(step.rowsFrom, "前序步骤来源", ["scope", "stepId", "source", "path"]);
+    object(step.rowsFrom, "前序步骤来源", [
+      "scope",
+      "stepId",
+      "source",
+      "path",
+    ]);
     validateStepRowSource(step.rowsFrom);
   } else {
     object(step.rowsFrom, "运行时数据行来源", ["scope", "name"]);
@@ -213,7 +218,11 @@ export function validateRuntimeRowsDefinition(step) {
 // before any child runs. No truncation, JSON coercion, or lazy row validation.
 const isolatedRowValidation = Symbol("isolated row validation");
 export function validateRuntimeRows(step, value) {
-  validateRepeatGraph([step], { requireIds: true, allowRuntimeRows: true }, isolatedRowValidation);
+  validateRepeatGraph(
+    [step],
+    { requireIds: true, allowRuntimeRows: true },
+    isolatedRowValidation,
+  );
   if (
     types.isProxy(value) ||
     !Array.isArray(value) ||
@@ -528,9 +537,12 @@ export function validateRepeatGraph(
       if (runtimeRows) {
         if (!allowRuntimeRows) throw Error("当前入口尚未启用运行时数据行循环");
         validateRuntimeRowsDefinition(step);
-        if (step.rowsFrom.scope === "step" &&
-            (depth !== 0 || (validation !== isolatedRowValidation &&
-              !availableHTTP.has(step.rowsFrom.stepId))))
+        if (
+          step.rowsFrom.scope === "step" &&
+          (depth !== 0 ||
+            (validation !== isolatedRowValidation &&
+              !availableHTTP.has(step.rowsFrom.stepId)))
+        )
           throw Error("循环数据源须为此循环之前已启用的顶层 HTTP 步骤");
         if (dataDepth) throw Error("数据行循环暂不支持嵌套数据行循环");
         runtimeControls = Math.min(
@@ -637,7 +649,8 @@ export function validateRepeatGraph(
   };
   for (const step of steps) {
     visit(step, 0, 1);
-    if (step.enabled !== false && isHTTPPlanStep(step)) availableHTTP.add(step.id);
+    if (step.enabled !== false && isHTTPPlanStep(step))
+      availableHTTP.add(step.id);
   }
   return true;
 }

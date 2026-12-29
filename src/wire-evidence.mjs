@@ -103,9 +103,10 @@ export function prepareWireExecution(project, input) {
   const resolved = context
     ? resolveProtocolDefinition(sourceDefinition, context.variables)
     : sourceDefinition;
-  const definition = type === "tcp" && input.tcpProcessing !== undefined
-    ? formatTCPRequest(resolved, input.tcpProcessing)
-    : resolved;
+  const definition =
+    type === "tcp" && input.tcpProcessing !== undefined
+      ? formatTCPRequest(resolved, input.tcpProcessing)
+      : resolved;
   const templateProvenance = context
     ? {
         sourceDefinitionHash: protocolEvidenceHash(sourceDefinition),
@@ -336,7 +337,10 @@ export function validateWireRecord(record) {
           "partial",
           "decoded",
           "decodeError",
-          ...(definition.completion === "delimiter" || isLengthFrame(definition.completion) ? ["framing"] : []),
+          ...(definition.completion === "delimiter" ||
+          isLengthFrame(definition.completion)
+            ? ["framing"]
+            : []),
         ]) ||
         !text(r.base64, 1400000) ||
         !Number.isInteger(r.size) ||
@@ -349,7 +353,10 @@ export function validateWireRecord(record) {
         (r.decodeError !== undefined && !text(r.decodeError, 4096))
       )
         throw Error("TCP 执行证据无效");
-      if (definition.completion === "delimiter" || isLengthFrame(definition.completion))
+      if (
+        definition.completion === "delimiter" ||
+        isLengthFrame(definition.completion)
+      )
         validateTCPFrameEvidence(definition, r);
       if (definition.message?.format === "iso8583") {
         let decoded;

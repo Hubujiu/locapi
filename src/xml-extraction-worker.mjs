@@ -10,7 +10,8 @@ function elementValue(element, depth = 0) {
   }
   const text = [];
   for (let child = element.firstChild; child; child = child.nextSibling) {
-    if (child.nodeType === 3 || child.nodeType === 4) text.push(child.nodeValue);
+    if (child.nodeType === 3 || child.nodeType === 4)
+      text.push(child.nodeValue);
     if (child.nodeType !== 1) continue;
     const name = child.nodeName;
     const value = elementValue(child, depth + 1);
@@ -30,8 +31,15 @@ try {
     },
   }).parseFromString(workerData.body, "application/xml");
   const result = workerData.jsonPreview
-    ? JSON.stringify({ [document.documentElement.nodeName]: elementValue(document.documentElement) })
-    : xpath.useNamespaces(workerData.namespaces)(workerData.expression, document);
+    ? JSON.stringify({
+        [document.documentElement.nodeName]: elementValue(
+          document.documentElement,
+        ),
+      })
+    : xpath.useNamespaces(workerData.namespaces)(
+        workerData.expression,
+        document,
+      );
   let value = result;
   if (Array.isArray(result)) {
     if (!result.length) throw Error("XPath 没有匹配节点");

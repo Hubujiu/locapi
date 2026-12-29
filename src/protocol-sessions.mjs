@@ -405,7 +405,10 @@ export class ProtocolSessions {
     else if (session.definition?.templateMode === "literal")
       validateProtocolTemplate(session.definition, message);
     const payload = protocolPayload(message);
-    if (session.type === "websocket" && payload.buffer.length > session.maxPayload)
+    if (
+      session.type === "websocket" &&
+      payload.buffer.length > session.maxPayload
+    )
       throw Error("消息超过 WebSocket 最大内容大小");
     this.event(
       session,

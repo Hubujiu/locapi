@@ -35,20 +35,29 @@ test("file parsing groups only incoming route variants and freezes the chosen re
   const project = await store.create("Variants");
   const session = { sessionId: "variant-import" };
   const endpoint = "https://api.example.test/orders";
-  const item = (name, method, url, body = "") => ({ name, method, url, bodyType: "raw", body });
+  const item = (name, method, url, body = "") => ({
+    name,
+    method,
+    url,
+    bodyType: "raw",
+    body,
+  });
   const input = {
     selection: { mode: "all" },
     format: "auto",
-    document: { requests: [
-      item("first", "POST", endpoint, "initial"),
-      item("second", "POST", endpoint + "?page=2", "second body"),
-      item("other method", "GET", endpoint),
-      item("other path", "POST", endpoint + "/"),
-      item("other service", "POST", "https://billing.example.test/orders"),
-      item("third", "POST", endpoint, "third body"),
-    ] },
+    document: {
+      requests: [
+        item("first", "POST", endpoint, "initial"),
+        item("second", "POST", endpoint + "?page=2", "second body"),
+        item("other method", "GET", endpoint),
+        item("other path", "POST", endpoint + "/"),
+        item("other service", "POST", "https://billing.example.test/orders"),
+        item("third", "POST", endpoint, "third body"),
+      ],
+    },
   };
-  const preview = (data) => store.previewManualImport(project.id, data, session);
+  const preview = (data) =>
+    store.previewManualImport(project.id, data, session);
   const standard = await preview(input);
   assert.equal(standard.items.filter((row) => row.kind === "api").length, 6);
   const grouped = { ...input, options: { fileParsingRules: "use_case" } };
@@ -60,15 +69,30 @@ test("file parsing groups only incoming route variants and freezes the chosen re
   assert.equal(cases.length, 2);
   assert.ok(cases.every((row) => row.dependencies.includes(apis[0].key)));
   assert.equal((await store.get(project.id)).requests.length, 0);
-  await assert.rejects(store.applyManualImport(project.id, { token: standard.token, input: grouped }, session));
-  await assert.rejects(preview({ ...input, options: { fileParsingRules: "invalid" } }));
+  await assert.rejects(
+    store.applyManualImport(
+      project.id,
+      { token: standard.token, input: grouped },
+      session,
+    ),
+  );
+  await assert.rejects(
+    preview({ ...input, options: { fileParsingRules: "invalid" } }),
+  );
   const subset = scopedOpenAPIInput(grouped, [cases[0].key]);
   const chosen = await preview(subset);
   assert.deepEqual(chosen.blockers, []);
-  const receipt = await store.applyManualImport(project.id, { token: chosen.token, input: subset }, session);
+  const receipt = await store.applyManualImport(
+    project.id,
+    { token: chosen.token, input: subset },
+    session,
+  );
   assertOpenAPIApplyReceipt(receipt, chosen);
   const saved = await new Store(root).get(project.id);
-  assert.deepEqual(saved.requests.map((r) => r.name), ["first"]);
+  assert.deepEqual(
+    saved.requests.map((r) => r.name),
+    ["first"],
+  );
   assert.equal(saved.cases.length, 1);
   assert.equal(saved.cases[0].sourceRequestId, saved.requests[0].id);
   assert.equal(saved.cases[0].request.body, "second body");

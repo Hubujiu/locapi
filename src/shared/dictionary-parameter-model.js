@@ -39,7 +39,19 @@ export const dictionaryFormats = {
     "byte",
     "char",
   ],
-  integer: ["int32", "int64", "int8", "int16", "uint8", "uint16", "uint32", "uint64", "long", "short", "byte"],
+  integer: [
+    "int32",
+    "int64",
+    "int8",
+    "int16",
+    "uint8",
+    "uint16",
+    "uint32",
+    "uint64",
+    "long",
+    "short",
+    "byte",
+  ],
   number: ["float", "double", "float32", "float64"],
 };
 

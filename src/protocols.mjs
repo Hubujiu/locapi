@@ -1,5 +1,9 @@
 import { sseHeaders } from "./protocol-handshake.mjs";
-import { createTCPDelimiterMatcher, createTCPLengthMatcher, isLengthFrame } from "./tcp-delimiter.mjs";
+import {
+  createTCPDelimiterMatcher,
+  createTCPLengthMatcher,
+  isLengthFrame,
+} from "./tcp-delimiter.mjs";
 import {
   protocolRequestOptions,
   sseTransportOptions,

@@ -53,7 +53,12 @@ export function isLengthFrame(completion) {
 
 export function normalizeFrameBytes(completion, value) {
   const limit = completion === "length-prefix" ? 4 : 1048576;
-  if (!isLengthFrame(completion) || !Number.isInteger(value) || value < 1 || value > limit)
+  if (
+    !isLengthFrame(completion) ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > limit
+  )
     throw Error("TCP 报文或包头字节长度无效");
   return value;
 }
@@ -61,7 +66,10 @@ export function normalizeFrameBytes(completion, value) {
 // The prefix is a big-endian, unsigned body length. Keep the prefix in the
 // raw response just as the delimiter stays in a delimiter-terminated frame.
 function expectedLength(definition, data) {
-  const bytes = normalizeFrameBytes(definition.completion, definition.frameBytes);
+  const bytes = normalizeFrameBytes(
+    definition.completion,
+    definition.frameBytes,
+  );
   if (definition.completion === "fixed-length") return bytes;
   if (data.length < bytes) return undefined;
   const length = bytes + data.readUIntBE(0, bytes);
@@ -71,12 +79,14 @@ function expectedLength(definition, data) {
 
 export function createTCPLengthMatcher(definition) {
   const received = Buffer.alloc(1048576);
-  let total = 0, end;
+  let total = 0,
+    end;
   return {
     push(chunk) {
       if (end !== undefined) throw Error("TCP 报文已完整接收");
       if (!Buffer.isBuffer(chunk)) throw Error("TCP 响应分块须为字节");
-      if (total + chunk.length > received.length) throw Error("TCP 响应超过 1 MiB");
+      if (total + chunk.length > received.length)
+        throw Error("TCP 响应超过 1 MiB");
       received.set(chunk, total);
       total += chunk.length;
       const size = expectedLength(definition, received.subarray(0, total));
@@ -95,7 +105,8 @@ export function createTCPLengthMatcher(definition) {
 
 // Shared data-only evidence check. It cannot create or repair a historical record.
 export function validateTCPDelimiterEvidence(definition, result) {
-  if (definition?.completion !== "delimiter") throw Error("TCP 结束标记证据无效");
+  if (definition?.completion !== "delimiter")
+    throw Error("TCP 结束标记证据无效");
   return validateTCPFrameEvidence(definition, result);
 }
 export function validateTCPFrameEvidence(definition, result) {
@@ -104,7 +115,8 @@ export function validateTCPFrameEvidence(definition, result) {
   };
   const framing = result?.framing;
   if (
-    (definition?.completion !== "delimiter" && !isLengthFrame(definition?.completion)) ||
+    (definition?.completion !== "delimiter" &&
+      !isLengthFrame(definition?.completion)) ||
     !framing ||
     typeof framing !== "object" ||
     ![Object.prototype, null].includes(Object.getPrototypeOf(framing)) ||
@@ -135,7 +147,11 @@ export function validateTCPFrameEvidence(definition, result) {
     const length = expectedLength(definition, frame);
     if (framing.matched) {
       if (length !== frame.length || result.partial || result.timedOut) fail();
-    } else if ((length !== undefined && frame.length >= length) || tail.length || !result.partial)
+    } else if (
+      (length !== undefined && frame.length >= length) ||
+      tail.length ||
+      !result.partial
+    )
       fail();
     return true;
   }

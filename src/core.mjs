@@ -1078,7 +1078,10 @@ export async function runPlan(
       if (kind === "runtime-rows-enter") {
         try {
           if (step.rowsFrom.scope === "step") {
-            runtimeFrames.set(frameId, validateRuntimeRows(step, stepRows(step, results, jsonPath)));
+            runtimeFrames.set(
+              frameId,
+              validateRuntimeRows(step, stepRows(step, results, jsonPath)),
+            );
             continue;
           }
           const name = step.rowsFrom.name;
@@ -1702,10 +1705,14 @@ export async function runPlan(
           {
             // Row placeholders live for this HTTP occurrence only. Explicit
             // variables keep precedence and hidden names stay unavailable.
-            ...(dataContext ? Object.fromEntries(
-              [...Object.entries(dataContext.iterationData), ["$key", dataContext.iteration]]
-                .filter(([key]) => !scopes.hidden.includes(key)),
-            ) : {}),
+            ...(dataContext
+              ? Object.fromEntries(
+                  [
+                    ...Object.entries(dataContext.iterationData),
+                    ["$key", dataContext.iteration],
+                  ].filter(([key]) => !scopes.hidden.includes(key)),
+                )
+              : {}),
             ...vars,
             ...localVariables,
           },

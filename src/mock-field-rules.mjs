@@ -464,7 +464,11 @@ export function localFieldExpression(rule) {
   }
   if (examples.has(rule.mock)) {
     const name = rule.mock.slice(1, rule.mock.indexOf("("));
-    if (!functions.has(name) || name === "string" || rule.mock === "@county(true)")
+    if (
+      !functions.has(name) ||
+      name === "string" ||
+      rule.mock === "@county(true)"
+    )
       return { name: "field-preset", args: [rule.mock] };
   }
   return expression(rule.mock);
@@ -477,8 +481,11 @@ export function normalizeMockFieldRules(rules = []) {
   let tokens = 0;
   return rules.map((rule) => {
     if (!rule || typeof rule !== "object") throw Error("字段Mock规则无效");
-    if (rule.mockVariable !== undefined &&
-        (typeof rule.mockVariable !== "boolean" || rule.apipostSource !== undefined))
+    if (
+      rule.mockVariable !== undefined &&
+      (typeof rule.mockVariable !== "boolean" ||
+        rule.apipostSource !== undefined)
+    )
       throw Error("字段规则来源无效");
     if (rule.apipostSource !== undefined) {
       const source = rule.apipostSource;

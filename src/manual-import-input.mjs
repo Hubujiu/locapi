@@ -144,12 +144,20 @@ export function normalizeManualImportInput(raw) {
   exact(
     value.options,
     [],
-    ["modelNameMode", "postmanVariableMode", "openAPIServers", "swaggerPath", "fileParsingRules"],
+    [
+      "modelNameMode",
+      "postmanVariableMode",
+      "openAPIServers",
+      "swaggerPath",
+      "fileParsingRules",
+    ],
   );
   if (
     Object.hasOwn(value.options, "fileParsingRules") &&
     (!["normal", "use_case"].includes(value.options.fileParsingRules) ||
-      !["auto", "apipost", "postman", ...EXTRA_IMPORT_FORMATS].includes(value.format))
+      !["auto", "apipost", "postman", ...EXTRA_IMPORT_FORMATS].includes(
+        value.format,
+      ))
   )
     fail();
   if (

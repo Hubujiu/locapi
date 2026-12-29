@@ -281,7 +281,10 @@ function processOllamaFrame(entry, eventName, raw, state, format) {
     pushError(state.errors, entry, eventName, parsed, raw);
     return;
   }
-  if (format !== "ollama_generate" && typeof parsed?.message?.content === "string") {
+  if (
+    format !== "ollama_generate" &&
+    typeof parsed?.message?.content === "string"
+  ) {
     state.chunks.push(parsed.message.content);
     if (parsed.message.content) state.matchedChunks++;
   } else if (format !== "ollama_chat" && typeof parsed?.response === "string") {
@@ -368,13 +371,22 @@ export function aggregateSSEEvents(events, { format = "raw", path = "" } = {}) {
   for (const entry of list) {
     const eventName = eventNameOf(entry);
     const raw = eventDataOf(entry);
-    if (format === "openai" || format === "deepseek" || format === "doubao" || format === "kimi")
+    if (
+      format === "openai" ||
+      format === "deepseek" ||
+      format === "doubao" ||
+      format === "kimi"
+    )
       processOpenAIFrame(entry, eventName, raw, state);
     else if (format === "gemini")
       processGeminiFrame(entry, eventName, raw, state);
     else if (format === "claude")
       processClaudeFrame(entry, eventName, raw, state);
-    else if (format === "ollama" || format === "ollama_generate" || format === "ollama_chat")
+    else if (
+      format === "ollama" ||
+      format === "ollama_generate" ||
+      format === "ollama_chat"
+    )
       processOllamaFrame(entry, eventName, raw, state, format);
   }
 

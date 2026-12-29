@@ -212,7 +212,11 @@ export function normalizeWireScriptContext(value) {
       fail();
     if (
       isLengthFrame(request.completion)
-        ? !integer(request.frameBytes, 1, request.completion === "length-prefix" ? 4 : 1048576)
+        ? !integer(
+            request.frameBytes,
+            1,
+            request.completion === "length-prefix" ? 4 : 1048576,
+          )
         : request.frameBytes !== undefined
     )
       fail();
@@ -292,7 +296,10 @@ export function normalizeWireScriptContext(value) {
         bytes.toString("utf8") !== result.body
       )
         fail();
-      if (request.completion === "delimiter" || isLengthFrame(request.completion))
+      if (
+        request.completion === "delimiter" ||
+        isLengthFrame(request.completion)
+      )
         validateTCPFrameEvidence(request, result);
       else if (result.framing !== undefined) fail();
     } else if (type === "websocket") {

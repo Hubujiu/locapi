@@ -90,7 +90,12 @@ export const scopedExportResourceGroups = [
   ["model", "数据模型", ["model", "model-folder"]],
   ["environment", "环境", ["environment"]],
 ];
-export function makeScopedExportInput(format, selected, rebind, swaggerOptions) {
+export function makeScopedExportInput(
+  format,
+  selected,
+  rebind,
+  swaggerOptions,
+) {
   const openapi = Object.hasOwn(directoryOpenAPIVersions, format);
   if (!openapi && !Object.hasOwn(scopedExportFormats, format))
     throw Error("导出格式无效");
@@ -103,10 +108,15 @@ export function makeScopedExportInput(format, selected, rebind, swaggerOptions) 
     throw Error("Postman 集合仅支持选择接口或目录");
   if (rebind && format === "postman-collection-v2.1")
     throw Error("Postman 格式不支持数据库重绑定选项，请取消勾选");
-  if (openapi && (
-    rebind || !selected.some((r) => r.kind === "api") ||
-    selected.some((r) => r.kind !== "api" && !(swaggerOptions && r.kind === "environment"))
-  ))
+  if (
+    openapi &&
+    (rebind ||
+      !selected.some((r) => r.kind === "api") ||
+      selected.some(
+        (r) =>
+          r.kind !== "api" && !(swaggerOptions && r.kind === "environment"),
+      ))
+  )
     throw Error("Swagger 需要选择 HTTP 接口，可同时选择环境");
   return {
     format,
@@ -206,8 +216,10 @@ export function assertScopedExportPreview(preview, input, project) {
     preview.options?.modelNameMode !==
       scopedModelNameMode(input, project.name, models) ||
     preview.options?.databaseMode !== (input.databaseMode || null) ||
-    preview.options?.swaggerOptions?.includeSort !== input.swaggerOptions?.includeSort ||
-    preview.options?.swaggerOptions?.folderTags !== input.swaggerOptions?.folderTags
+    preview.options?.swaggerOptions?.includeSort !==
+      input.swaggerOptions?.includeSort ||
+    preview.options?.swaggerOptions?.folderTags !==
+      input.swaggerOptions?.folderTags
   )
     throw Error("预览格式选项不匹配");
   if (

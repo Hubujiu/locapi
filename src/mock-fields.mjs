@@ -351,7 +351,13 @@ export function createFieldSampler(
         return generate(spec, schema);
     }
   };
-  const preset = createFieldPresets({ integer, pick, generate, native: generateNative, now });
+  const preset = createFieldPresets({
+    integer,
+    pick,
+    generate,
+    native: generateNative,
+    now,
+  });
   const nativeScope = (rule, name, schema, type) => {
     if (
       rule.type !== type ||
@@ -419,7 +425,10 @@ export function createFieldSampler(
         )
           return undefined;
         if (rule.expression.name === "field-preset")
-          return validateMockFieldValue(preset(rule.mock, schema, type), schema);
+          return validateMockFieldValue(
+            preset(rule.mock, schema, type),
+            schema,
+          );
         const value = rule.apipostSource
           ? generateNative(rule.expression, schema)
           : generate(rule.expression, schema);

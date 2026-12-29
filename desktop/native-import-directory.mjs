@@ -95,9 +95,10 @@ export async function chooseProtoDirectory(dialogs) {
   if (!picked) return null;
   const root = await realpath(picked);
   const files = [];
-  let total = 0, visited = 0;
+  let total = 0,
+    visited = 0;
   async function walk(folder, relative) {
-    if (await realpath(folder) !== folder) throw changed();
+    if ((await realpath(folder)) !== folder) throw changed();
     for await (const entry of await opendir(folder)) {
       if (++visited > 10000) throw Error("请选择更具体的 Proto 依赖目录");
       if (entry.name.startsWith(".") || entry.isSymbolicLink()) continue;
@@ -115,7 +116,12 @@ export async function chooseProtoDirectory(dialogs) {
       total += file.size;
       if (file.size > 65536 || total > 262144)
         throw Error("单个 Proto 文件不得超过 64 KiB，合计不得超过 256 KiB");
-      files.push({ name, source: new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()) });
+      files.push({
+        name,
+        source: new TextDecoder("utf-8", { fatal: true }).decode(
+          await file.arrayBuffer(),
+        ),
+      });
     }
   }
   await walk(root, "");

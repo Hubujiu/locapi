@@ -66,10 +66,15 @@ export function scopedExportArguments(
   const openAPI =
     allowOpenAPI && ["openapi", "openapi31", "swagger2"].includes(value.format);
   const swagger = value.swaggerOptions;
-  if (swagger !== undefined && (
-    !openAPI || !plain(swagger) || Object.keys(swagger).length !== 2 ||
-    typeof swagger.includeSort !== "boolean" || typeof swagger.folderTags !== "boolean"
-  )) fail("Swagger 导出格式选项无效");
+  if (
+    swagger !== undefined &&
+    (!openAPI ||
+      !plain(swagger) ||
+      Object.keys(swagger).length !== 2 ||
+      typeof swagger.includeSort !== "boolean" ||
+      typeof swagger.folderTags !== "boolean")
+  )
+    fail("Swagger 导出格式选项无效");
   if (!formats.includes(value.format) && !openAPI)
     fail("format 必须为已支持的定义格式");
   if (
@@ -83,8 +88,10 @@ export function scopedExportArguments(
     (value.selection.mode !== "explicit" ||
       !Array.isArray(value.selection.resources) ||
       !value.selection.resources.some((resource) => resource?.kind === "api") ||
-      value.selection.resources.some((resource) =>
-        resource?.kind !== "api" && !(swagger && resource?.kind === "environment")
+      value.selection.resources.some(
+        (resource) =>
+          resource?.kind !== "api" &&
+          !(swagger && resource?.kind === "environment"),
       ) ||
       value.modelNameMode !== undefined ||
       value.databaseMode !== undefined)
@@ -137,7 +144,9 @@ export function scopedExportArguments(
 // Only include explicitly selected service URLs, never variables or environments
 // that were added to the dependency graph automatically.
 function addSelectedServers(document, project, resources, format) {
-  const ids = new Set(resources.filter((r) => r.kind === "environment").map((r) => r.id));
+  const ids = new Set(
+    resources.filter((r) => r.kind === "environment").map((r) => r.id),
+  );
   if (!ids.size) return;
   const servers = [];
   for (const env of project.environments) {
@@ -145,20 +154,31 @@ function addSelectedServers(document, project, resources, format) {
     for (const [id, raw] of Object.entries(env.serverUrls ?? {})) {
       if (!raw) continue;
       const url = new URL(raw);
-      if (!["http:", "https:"].includes(url.protocol) ||
-          url.username || url.password || url.search || url.hash)
+      if (
+        !["http:", "https:"].includes(url.protocol) ||
+        url.username ||
+        url.password ||
+        url.search ||
+        url.hash
+      )
         throw Error("环境服务地址含凭据、参数或不支持的协议");
       const service = project.servers?.find((entry) => entry.id === id);
-      servers.push({ url: raw, description: [env.name, service?.name].filter(Boolean).join(" / ") });
+      servers.push({
+        url: raw,
+        description: [env.name, service?.name].filter(Boolean).join(" / "),
+      });
     }
   }
   if (!servers.length) return;
   if (format === "swagger2") {
     // Version 2 can only describe a single shared host and base path.
-    const addresses = new Set(servers.map((server) => new URL(server.url).href));
+    const addresses = new Set(
+      servers.map((server) => new URL(server.url).href),
+    );
     for (const path of Object.values(document.paths))
       for (const operation of Object.values(path))
-        for (const endpoint of operation.servers ?? []) addresses.add(new URL(endpoint.url).href);
+        for (const endpoint of operation.servers ?? [])
+          addresses.add(new URL(endpoint.url).href);
     if (addresses.size !== 1) throw Error("Swagger 2.0 仅支持一个服务地址");
     document.servers = [servers[0]];
   } else document.servers = servers;
@@ -239,7 +259,12 @@ function build(project, args, includeFileBytes) {
     document = convert(prepared.project, options);
     if (["openapi", "openapi31", "swagger2"].includes(args.format)) {
       if (args.swaggerOptions)
-        addSelectedServers(document, prepared.project, args.selection.resources, args.format);
+        addSelectedServers(
+          document,
+          prepared.project,
+          args.selection.resources,
+          args.format,
+        );
       document = directoryOpenAPIVersion(document, args.format);
       const methods = new Set([
         "get",
@@ -278,7 +303,9 @@ function build(project, args, includeFileBytes) {
     options: {
       modelNameMode: options.modelNameMode,
       databaseMode: options.databaseMode ?? null,
-      ...(options.swaggerOptions ? { swaggerOptions: options.swaggerOptions } : {}),
+      ...(options.swaggerOptions
+        ? { swaggerOptions: options.swaggerOptions }
+        : {}),
     },
     scope: { ...prepared.scope, digest },
     documentBytes,

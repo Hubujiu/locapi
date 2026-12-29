@@ -278,13 +278,14 @@ async function executeRequestWithinDeadline(
   const connectionBudget = deadline - performance.now();
   if (connectionBudget <= 0) throw requestTimeout();
   networkBudget?.reserve();
-  const newTracker = () => createHttpTimingTracker({
-    url: u,
-    isHttps: u.protocol === "https:",
-    httpVersion: r.httpVersion || "1.1",
-    viaProxy: Boolean(r.proxy),
-    startAt: start,
-  });
+  const newTracker = () =>
+    createHttpTimingTracker({
+      url: u,
+      isHttps: u.protocol === "https:",
+      httpVersion: r.httpVersion || "1.1",
+      viaProxy: Boolean(r.proxy),
+      startAt: start,
+    });
   const initialTracker = newTracker();
   const connection = await prepareConnection(
     u,

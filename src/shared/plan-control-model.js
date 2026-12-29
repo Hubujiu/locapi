@@ -90,21 +90,30 @@ export function visualControlValues(step) {
       if (!owns(node, "rowsFrom") && !owns(node, "rows"))
         values[key(path, "count")] = String(node.count);
       const runtime = owns(node, "rowsFrom");
-      const earlier = !path.length && runtime &&
+      const earlier =
+        !path.length &&
+        runtime &&
         exact(node.rowsFrom, ["scope", "stepId", "source", "path"]) &&
-        node.rowsFrom.scope === "step" && owns(stepRowSources, node.rowsFrom.source);
+        node.rowsFrom.scope === "step" &&
+        owns(stepRowSources, node.rowsFrom.source);
       const fixed = owns(node, "rows");
       if (
-        (!runtime || earlier ||
+        (!runtime ||
+          earlier ||
           (exact(node.rowsFrom, ["name", "scope"]) &&
             node.rowsFrom.scope === "runtime")) &&
         (!fixed || Array.isArray(node.rows)) &&
         !(runtime && fixed)
       ) {
         values[key(path, "useData")] = runtime || fixed;
-        values[key(path, "dataSource")] = earlier ? "step" : runtime ? "runtime" : "fixed";
+        values[key(path, "dataSource")] = earlier
+          ? "step"
+          : runtime
+            ? "runtime"
+            : "fixed";
         values[key(path, "rowStep")] = node.rowsFrom?.stepId ?? "";
-        values[key(path, "rowSource")] = node.rowsFrom?.source ?? "responseBody";
+        values[key(path, "rowSource")] =
+          node.rowsFrom?.source ?? "responseBody";
         values[key(path, "rowPath")] = node.rowsFrom?.path ?? "";
         values[key(path, "dataCount")] = String(node.count ?? 1);
         values[key(path, "dataRows")] = fixed
@@ -278,7 +287,8 @@ function editRepeatData(node, path, values, changed) {
     node.count = rows.length;
     return;
   }
-  if (!["runtime", "step"].includes(get("dataSource"))) throw Error("循环数据源无效");
+  if (!["runtime", "step"].includes(get("dataSource")))
+    throw Error("循环数据源无效");
   if (
     get("untilEnabled") ||
     (owns(node, "untilCondition") && !changed("untilEnabled"))
@@ -287,8 +297,14 @@ function editRepeatData(node, path, values, changed) {
   delete node.rows;
   delete node.count;
   if (get("dataSource") === "step") {
-    const stepId = get("rowStep"), source = get("rowSource");
-    if (path.length || typeof stepId !== "string" || !stepId || !owns(stepRowSources, source))
+    const stepId = get("rowStep"),
+      source = get("rowSource");
+    if (
+      path.length ||
+      typeof stepId !== "string" ||
+      !stepId ||
+      !owns(stepRowSources, source)
+    )
       throw Error("请选择前序 HTTP 步骤和提取来源");
     const field = stepRowField(source);
     const expression = field === "none" ? "" : get("rowPath").trim();

@@ -194,7 +194,8 @@ export function assertOpenAPIReview(
     !preview.blockers.length &&
     !preview.noOp &&
     (tallies.created > 0 || tallies.updated > 0) &&
-    (!clear || verifyClearPreview(preview.items, project, policies, targetFolder)) &&
+    (!clear ||
+      verifyClearPreview(preview.items, project, policies, targetFolder)) &&
     preview.historyImpact.prunedSnapshots === 0 &&
     preview.items.every(
       (item) =>

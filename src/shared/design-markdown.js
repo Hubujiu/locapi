@@ -30,12 +30,14 @@ const prefix = {
 
 const diagramExamples = {
   flow: "flowchart LR\n  A[请求] --> B[响应]",
-  sequence: "sequenceDiagram\n  Client->>Server: GET /orders\n  Server-->>Client: 200 OK",
+  sequence:
+    "sequenceDiagram\n  Client->>Server: GET /orders\n  Server-->>Client: 200 OK",
   class: "classDiagram\n  Order --> Item",
   state: "stateDiagram-v2\n  [*] --> Pending\n  Pending --> Completed",
   entity: "erDiagram\n  ORDER ||--|{ ITEM : contains",
   journey: "journey\n  title 接口调试\n  section 调试\n    发送请求: 5: 开发者",
-  gantt: "gantt\n  title 迭代计划\n  dateFormat YYYY-MM-DD\n  接口设计 :a, 2026-01-01, 1d\n  联调 :after a, 1d",
+  gantt:
+    "gantt\n  title 迭代计划\n  dateFormat YYYY-MM-DD\n  接口设计 :a, 2026-01-01, 1d\n  联调 :after a, 1d",
   pie: 'pie title 请求结果\n  "成功" : 95\n  "失败" : 5',
 };
 
@@ -89,39 +91,77 @@ export function markdownEdit(action, text, start, end) {
     if (previous && selected && (end === text.length || text[end] === "\n")) {
       const from = start - previous[1].length;
       const head = "> [!" + marker + "]  \n> ";
-      return { start: from, end, replacement: head + selected, anchor: from + head.length,
-        length: selected.length };
+      return {
+        start: from,
+        end,
+        replacement: head + selected,
+        anchor: from + head.length,
+        length: selected.length,
+      };
     }
     const prefix = start && text[start - 1] !== "\n" ? "\n\n" : "";
     const suffix = end < text.length && text[end] !== "\n" ? "\n\n" : "";
     const head = prefix + "> [!" + marker + "]  \n> ";
-    const body = (selected || (colored ? "高亮内容" : option[1])).replaceAll("\n", "\n> ");
-    return { start, end, replacement: head + body + suffix, anchor: start + head.length,
-      length: body.length };
+    const body = (selected || (colored ? "高亮内容" : option[1])).replaceAll(
+      "\n",
+      "\n> ",
+    );
+    return {
+      start,
+      end,
+      replacement: head + body + suffix,
+      anchor: start + head.length,
+      length: body.length,
+    };
   }
   if (/^heading[1-6]$/.test(action)) {
     const line = start === 0 ? 0 : text.lastIndexOf("\n", start - 1) + 1;
     const next = text.indexOf("\n", Math.max(start, end - 1));
     const stop = next < 0 ? text.length : next;
     const marker = "#".repeat(Number(action.slice(-1))) + " ";
-    const replacement = text.slice(line, stop).split("\n")
+    const replacement = text
+      .slice(line, stop)
+      .split("\n")
       .map((part) => marker + (part.replace(/^ {0,3}#{1,6}\s+/, "") || "标题"))
       .join("\n");
-    return { start: line, end: stop, replacement, anchor: line + marker.length,
-      length: replacement.length - marker.length };
+    return {
+      start: line,
+      end: stop,
+      replacement,
+      anchor: line + marker.length,
+      length: replacement.length - marker.length,
+    };
   }
-  if (Object.hasOwn(diagramExamples, action) ||
-      ["notice", "highlight", "details", "divider"].includes(action)) {
+  if (
+    Object.hasOwn(diagramExamples, action) ||
+    ["notice", "highlight", "details", "divider"].includes(action)
+  ) {
     const before = start && text[start - 1] !== "\n" ? "\n\n" : "";
     const after = end < text.length && text[end] !== "\n" ? "\n\n" : "";
     const fence = "\x60".repeat(Math.max(3, fenceLength(selected)));
-    const block = action === "notice" ? "> [!NOTE]\n> " + (selected || "告示").replaceAll("\n", "\n> ")
-      : action === "highlight" ? "> **" + (selected || "高亮内容") + "**"
-      : action === "details" ? "<details>\n<summary>详情</summary>\n\n" + (selected || "这是详情内容") + "\n\n</details>"
-      : action === "divider" ? (selected ? selected + "\n\n" : "") + "---"
-      : fence + "mermaid\n" + (selected || diagramExamples[action]) + "\n" + fence;
-    return { start, end, replacement: before + block + after,
-      anchor: start + before.length + block.length, length: 0 };
+    const block =
+      action === "notice"
+        ? "> [!NOTE]\n> " + (selected || "告示").replaceAll("\n", "\n> ")
+        : action === "highlight"
+          ? "> **" + (selected || "高亮内容") + "**"
+          : action === "details"
+            ? "<details>\n<summary>详情</summary>\n\n" +
+              (selected || "这是详情内容") +
+              "\n\n</details>"
+            : action === "divider"
+              ? (selected ? selected + "\n\n" : "") + "---"
+              : fence +
+                "mermaid\n" +
+                (selected || diagramExamples[action]) +
+                "\n" +
+                fence;
+    return {
+      start,
+      end,
+      replacement: before + block + after,
+      anchor: start + before.length + block.length,
+      length: 0,
+    };
   }
   if (Object.hasOwn(inline, action) || action === "code") {
     const marker = action === "code" ? "`".repeat(fenceLength(selected)) : "";

@@ -308,7 +308,9 @@ function exportProtocol(kind, item, project, base) {
     unsupported(
       !message ||
         typeof message.body !== "string" ||
-        !["Text", "JSON", "XML", "HTML", "Hex", "Base64"].includes(message.format),
+        !["Text", "JSON", "XML", "HTML", "Hex", "Base64"].includes(
+          message.format,
+        ),
     );
     return {
       param_id: nativeId(item, "message/" + index),

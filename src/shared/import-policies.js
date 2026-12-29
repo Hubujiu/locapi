@@ -47,7 +47,12 @@ export function resourcePolicyScope(project, modes) {
 }
 
 // Keep the default plan byte-for-byte compatible with existing previews.
-export function withImportPolicies(base, modes, project = {}, targetFolder = "") {
+export function withImportPolicies(
+  base,
+  modes,
+  project = {},
+  targetFolder = "",
+) {
   // The empty source prefix maps the root and every nested API or document.
   if (targetFolder) base = { ...base, folderMap: { "": targetFolder } };
   const policies = {};
@@ -67,7 +72,9 @@ export function withImportPolicies(base, modes, project = {}, targetFolder = "")
     ...base,
     policies,
     ...(Object.keys(resourceScope).length ? { resourceScope } : {}),
-    ...(policies.api === "clear" ? { clearScope: { folder: targetFolder } } : {}),
+    ...(policies.api === "clear"
+      ? { clearScope: { folder: targetFolder } }
+      : {}),
   };
 }
 
@@ -145,8 +152,12 @@ export function verifyClearPreview(
     ]) {
       for (const row of list) {
         if (row.deletedAt) continue;
-        if (targetFolder && row.folder !== targetFolder &&
-            !row.folder?.startsWith(targetFolder + "/")) continue;
+        if (
+          targetFolder &&
+          row.folder !== targetFolder &&
+          !row.folder?.startsWith(targetFolder + "/")
+        )
+          continue;
         if (!expect(kind, row.id)) return false;
       }
     }
