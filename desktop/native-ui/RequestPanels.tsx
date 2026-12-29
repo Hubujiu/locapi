@@ -1,3 +1,4 @@
+import { VersionTabs } from "./VersionTabs";
 import { RequestOptions } from "./RequestOptions";
 import {
   Clipboard,
@@ -33,11 +34,12 @@ import {
   points,
   row,
 } from "./controls";
-import { DesignMetadata } from "./DesignMetadata";
+import { DesignMetadata, type DescriptionSource } from "./DesignMetadata";
 import { adjacentTab } from "./DesignTabs";
 import { InterfaceStatuses } from "./InterfaceStatuses";
 import { mountProjectDialog } from "./ProjectDialog";
 import { SidePanel } from "./SidePanel";
+import { ShareWindow } from "./ShareWindow";
 import { EmptyState, TextDiff } from "./primitives";
 import { CodeBlockSkeleton } from "./Skeleton";
 import type { RequestPanel } from "./RequestToolbar";
@@ -46,7 +48,7 @@ import type { RecordData, Workspace } from "./workspace";
 const codeTargetIds = requestCodeTargets.map((target) => target.id);
 const codeTargetKeys = ["ArrowUp", "ArrowDown", "Home", "End", "Enter", "Space"];
 
-function CodePanel(p: { w: Workspace; close: () => void }) {
+export function CodePanel(p: { w: Workspace; close: () => void; request?: () => RecordData }) {
   const w = p.w;
   const selected = signal(requestCodeTargets[0]);
   const focusedTarget = signal(selected().id);
@@ -83,12 +85,18 @@ function CodePanel(p: { w: Workspace; close: () => void }) {
     }
   }
   effect(() => {
-    const request = w.current();
     const environmentId = w.environment();
     const format = selected();
     code.set("");
     error.set("");
     copied.set(false);
+    let request;
+    try {
+      request = p.request ? p.request() : w.current();
+    } catch (e) {
+      error.set((e as Error).message);
+      return;
+    }
     if (!request) return;
     const controller = new AbortController();
     cleanup(() => controller.abort());
@@ -117,7 +125,10 @@ function CodePanel(p: { w: Workspace; close: () => void }) {
     <SidePanel
       id="request-code-panel"
       title="生成代码"
-      width={810}
+      modal
+      closePlacement="leading"
+      closeOnOutsidePress
+      width={Math.max(810, Math.round(windowSize().width * 0.9))}
       close={p.close}
       action={
         <Button
@@ -136,6 +147,11 @@ function CodePanel(p: { w: Workspace; close: () => void }) {
         />
       }
     >
+      <If when={!!p.request}>
+        {() => <Label wrap color={colors().muted} size={12}>
+          {caption("代码仅包含初始 HTTP 请求，不含连接凭据、Cookie 或事件处理脚本。")}
+        </Label>}
+      </If>
       <View style={{ ...row, alignItems: "stretch", flex: 1, minHeight: 0 }}>
         <Scroll
           testID="request-code-targets"
@@ -186,11 +202,11 @@ function CodePanel(p: { w: Workspace; close: () => void }) {
                     outlineOffset: -2,
                   }}
                 >
-                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                    <Label wrap size={14} color={codeFormatColor(item().language)} style={{ fontWeight: "500" }}>
+                  <View style={{ ...row, flex: 1, minWidth: 0, gap: 5, flexWrap: "wrap" }}>
+                    <Label wrap size={13} color={codeFormatColor(item().language)} style={{ fontWeight: "500" }}>
                       {item().name}
                     </Label>
-                    <Label wrap size={14}>{item().title}</Label>
+                    <Label wrap size={13}>{item().title}</Label>
                   </View>
                 </Button>
               )}
@@ -263,6 +279,8 @@ const versionFieldNames: Record<string, string> = {
 };
 const versionLabel = (version: Version) =>
   version.version === null ? caption("当前版本") : "v" + version.version;
+const versionTime = (version: Version) =>
+  version.createdAt ? new Date(version.createdAt).toLocaleString() : "";
 const comparisonVersionLabel = (version: Version) =>
   versionLabel(version) +
   (version.current && version.version !== null ? " · " + caption("当前版本") : "");
@@ -367,6 +385,7 @@ function VersionChanges(p: {
                 >
                   {() => (
                     <TextDiff
+                      id={"request-version-diff-" + field()}
                       oldValue={formatVal(left())}
                       newValue={formatVal(right())}
                       language="json"
@@ -477,8 +496,8 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
         if (!controller.signal.aborted) loading.set(false);
       });
   });
-  async function show(version: Version) {
-    compareWith.set("");
+  async function show(version: Version, otherId = "") {
+    compareWith.set(otherId);
     detail.set(version);
     definition.set(undefined);
     error.set("");
@@ -495,7 +514,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
     tagName?: string,
   ) {
     const state = history();
-    if (busy() || !state?.lineageId) return;
+    if (busy() || !state?.lineageId || (kind === "restore" && (version.current || w.requestUnsaved(id)))) return;
     pending.set(true);
     error.set("");
     try {
@@ -509,7 +528,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
             { id: "restore", label: caption("恢复"), role: "default" },
           ],
         });
-        if (!active || decision.action !== "restore") return;
+        if (!active || decision.action !== "restore" || w.requestUnsaved(id) || history() !== state) return;
       }
       await w.changeRequestVersion({
         kind,
@@ -520,6 +539,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
         ...(tagName === undefined ? {} : { tag: tagName }),
       });
       if (!active) return;
+      compareWith.set("");
       detail.set(undefined);
       tagging.set(undefined);
       reload.set(reload() + 1);
@@ -529,45 +549,66 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
       if (active) pending.set(false);
     }
   }
-  return (
+  function versionPicker(left: boolean) {
+    const activeVersion = () => left ? detail()! : compareTarget()!;
+    const label = () => caption(left ? "对比版本" : activeVersion()?.current ? "当前版本" : "对照版本");
+    return (
+      <View style={{ flex: windowSize().width < 660 ? undefined : 1, minWidth: 0, gap: 5 }}>
+        <Label color={colors().muted}>{label()}</Label>
+        <View style={{ ...row, gap: 6 }}>
+          <Choice
+            id={left ? "request-version-compare-from" : "request-version-compare-with"}
+            customNames bordered label={label()}
+            disabled={busy()}
+            value={activeVersion()?.id || ""}
+            options={records().map((version) => ({
+              value: version.id,
+              label: comparisonVersionLabel(version) + (version.tag ? " · " + version.tag : ""),
+              help: versionTime(version) || undefined,
+            }))}
+            change={(value) => {
+              if (value === activeVersion()?.id) return;
+              const selected = records().find((item) => item.id === value);
+              if (!selected || busy()) return;
+              if (left) void show(selected, compareWith());
+              else compareWith.set(value);
+            }}
+            style={{ flex: 1, height: 36, minWidth: 0 }}
+          />
+          <If when={activeVersion() && !activeVersion().current}>
+            {() => (
+              <Button
+                id={left ? "request-version-restore-from" : "request-version-restore-with"}
+                label={caption("恢复此版本")}
+                disabled={busy() || w.requestUnsaved(id) || !history()?.lineageId ||
+                  (left ? !definition() : comparison()?.target !== activeVersion())}
+                description={w.requestUnsaved(id) ? caption("请先保存当前接口的修改") : undefined}
+                onPress={() => void change("restore", activeVersion())}
+              />
+            )}
+          </If>
+        </View>
+      </View>
+    );
+  }
+  const drawer = (
     <SidePanel
       id="request-versions-panel"
       title="版本管理"
-      width={compareTarget() ? 768 : 412}
+      modal
+      closeOnOutsidePress
+      closePlacement="leading"
+      locked={!!tagging() || !!compareTarget() || pending()}
+      width={Math.min(540, Math.max(412, Math.round(windowSize().width * 0.4)))}
       close={p.close}
     >
       <View style={{ flex: 1, minHeight: 0, padding: 12, gap: 10 }}>
-        <View
-          style={{
-            ...row,
-            gap: 4,
-            backgroundColor: colors().panel,
-            borderRadius: cornerRadius,
-            padding: 3,
-          }}
-        >
-          <Each
-            of={[
-              ["history", "历史记录"],
-              ["tags", "Tag 版本"],
-            ]}
-          >
-            {(item) => (
-              <Button
-                label={caption(item()[1])}
-                pressed={section() === item()[0]}
-                selected={section() === item()[0]}
-                onPress={() => {
-                  section.set(item()[0]);
-                  compareWith.set("");
-                  detail.set(undefined);
-                  tagging.set(undefined);
-                }}
-                style={{ flex: 1 }}
-              />
-            )}
-          </Each>
-        </View>
+        <VersionTabs value={section()} change={(value) => {
+          section.set(value);
+          compareWith.set("");
+          detail.set(undefined);
+          tagging.set(undefined);
+        }} />
         <If when={error()}>
           {() => (
             <View style={{ ...row, gap: 6 }}>
@@ -583,47 +624,41 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
           )}
         </If>
         <If when={tagging()}>
-          {() => (
-            <View
-              style={{
-                gap: 6,
-                padding: 9,
-                backgroundColor: colors().panel,
-                borderRadius: cornerRadius,
-              }}
+          {(version) => (
+            <ShareWindow
+              id="version-tag-dialog"
+              title={caption("设置 Tag 名称")}
+              stacked
+              form
+              height={error() ? 248 : 186}
+              width={544}
+              locked={pending()}
+              close={() => tagging.set(undefined)}
+              action={caption("保存 Tag")}
+              submitDisabled={busy() || !tag().trim()}
+              submit={() => void change("tag", version(), tag().trim())}
+              secondaryAction={
+                <If when={version().tag}>
+                  {() => (
+                    <Button label={caption("移除 Tag")} disabled={busy()}
+                      onPress={() => void change("tag", version(), "")} />
+                  )}
+                </If>
+              }
             >
-              <Label bold>{caption("设置 Tag 名称")}</Label>
               <Field
                 id="request-version-tag"
                 label={caption("Tag 名称")}
                 value={tag()}
                 change={tag.set}
+                disabled={busy()}
                 maxLength={200}
                 placeholder="v1.0.0"
               />
-              <View style={{ ...row, justifyContent: "flex-end", gap: 5 }}>
-                <Button
-                  label={caption("取消")}
-                  disabled={busy()}
-                  onPress={() => tagging.set(undefined)}
-                />
-                <If when={tagging()?.tag}>
-                  {() => (
-                    <Button
-                      label={caption("移除 Tag")}
-                      disabled={busy()}
-                      onPress={() => void change("tag", tagging()!, "")}
-                    />
-                  )}
-                </If>
-                <Button
-                  label={caption("保存 Tag")}
-                  primary
-                  disabled={busy() || !tag().trim()}
-                  onPress={() => void change("tag", tagging()!, tag().trim())}
-                />
-              </View>
-            </View>
+              <If when={error()}>
+                {() => <Label wrap color={colors().red}>{error()}</Label>}
+              </If>
+            </ShareWindow>
           )}
         </If>
         <If
@@ -651,7 +686,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                     <View
                       style={{
                         ...row,
-                        height: 39,
+                        minHeight: 52,
                         gap: 4,
                         borderBottomWidth: 1,
                         borderColor: colors().line,
@@ -665,31 +700,47 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                         onPress={() => void show(version())}
                         style={{
                           flex: 1,
+                          height: "auto",
+                          minHeight: 36,
                           minWidth: 0,
+                          paddingVertical: 5,
                           justifyContent: "flex-start",
                         }}
                       >
                         <Label bold color={colors().text}>
                           {versionLabel(version())}
                         </Label>
-                        <Label
-                          size={12}
-                          style={{ flex: 1, minWidth: 0 }}
-                          color={colors().muted}
-                        >
-                          {version().tag ||
-                            (version().createdAt
-                              ? new Date(version().createdAt!).toLocaleString()
-                              : "")}
-                        </Label>
+                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                          <If when={!!version().tag}>
+                            {() => <Label size={12} color={colors().link}>{version().tag}</Label>}
+                          </If>
+                          <If when={!!version().createdAt}>
+                            {() => <Label size={12} color={colors().muted}>{versionTime(version())}</Label>}
+                          </If>
+                        </View>
                       </Button>
+                      <If when={records().length > 1}>
+                        {() => (
+                          <Button
+                            id={"request-version-quick-compare-" + version().id}
+                            title={caption("对比版本")}
+                            icon="version-history"
+                            disabled={busy()}
+                            onPress={() => {
+                              const selected = version();
+                              const other = records().find((v) => v.id !== selected.id);
+                              if (other) void show(selected.current ? other : selected, selected.current ? selected.id : other.id);
+                            }}
+                          />
+                        )}
+                      </If>
                       <Button
                         id={"request-version-tag-" + version().id}
                         title={caption("设置 Tag 名称")}
                         icon="tag-add"
                         disabled={busy() || !history()?.lineageId}
                         onPress={() => {
-                          tag.set(version().tag);
+                          tag.set(version().tag || "");
                           tagging.set(version());
                         }}
                       />
@@ -714,10 +765,10 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                 <View style={{ flex: 1 }} />
                 <Button
                   id="request-version-compare"
-                  label={caption(compareTarget() ? "查看定义" : "对比版本")}
+                  label={caption("对比版本")}
                   outline
                   disabled={!definition() || !alternatives().length}
-                  onPress={() => compareWith.set(compareTarget() ? "" : alternatives()[0]?.id ?? "")}
+                  onPress={() => compareWith.set(alternatives()[0]?.id ?? "")}
                 />
                 <If when={!detail()?.current}>
                   {() => (
@@ -735,7 +786,7 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                   )}
                 </If>
               </View>
-              <If when={compareTarget()} else={<If
+              <If
                 when={definition()}
                 else={
                   <Label color={colors().muted}>
@@ -754,47 +805,6 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
                     style={{ flex: 1 }}
                   />
                 )}
-              </If>}>
-                {(target) => (
-                  <>
-                    <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
-                      <Label bold>{caption("所选版本")} {versionLabel(detail()!)}</Label>
-                      <Choice
-                        id="request-version-compare-with"
-                        customNames label={caption("对照版本")}
-                        value={target().id}
-                        options={alternatives().map((version) => ({
-                          value: version.id,
-                          label: comparisonVersionLabel(version) +
-                            (version.tag ? " · " + version.tag : ""),
-                        }))}
-                        change={compareWith.set}
-                        style={{ minWidth: 132, maxWidth: "100%" }}
-                      />
-                    </View>
-                    <If when={comparison()?.target === target() ? comparison()?.definition : undefined} else={
-                      <View style={{ ...row, gap: 6 }}>
-                        <Label wrap style={{ flex: 1 }} color={colors().muted}>
-                          {comparisonError() || caption("正在读取版本…")}
-                        </Label>
-                        <If when={comparisonError()}>
-                          {() => (
-                            <Button label={caption("刷新")} onPress={() => compareRetry.set(compareRetry() + 1)} />
-                          )}
-                        </If>
-                      </View>
-                    }>
-                      {(other) => (
-                        <VersionChanges
-                          source={definition()!}
-                          target={other()}
-                          sourceVersion={detail()!}
-                          targetVersion={target()}
-                        />
-                      )}
-                    </If>
-                  </>
-                )}
               </If>
             </View>
           )}
@@ -802,11 +812,67 @@ function VersionsPanel(p: { w: Workspace; close: () => void }) {
       </View>
     </SidePanel>
   );
+  // Keep the window-sized dialog outside the sheet’s clipping bounds.
+  return (
+    <>
+      {drawer}
+      <If when={compareTarget()}>
+        {(target) => (
+          <ShareWindow
+            id="request-version-comparison"
+            title={caption("历史记录对比")}
+            width={1420}
+            height={950}
+            splitEditor
+            stacked
+            locked={pending()}
+            close={() => compareWith.set("")}
+          >
+            <View style={{
+              flexDirection: windowSize().width < 660 ? "column" : "row",
+              gap: 12,
+            }}>
+              {versionPicker(true)}
+              {versionPicker(false)}
+            </View>
+            <If when={error() || comparisonError()}>
+              {() => (
+                <View style={{ ...row, gap: 6 }}>
+                  <Label wrap style={{ flex: 1 }} color={colors().red}>
+                    {error() || comparisonError()}
+                  </Label>
+                  <Button label={caption("刷新")} onPress={() => {
+                    if (error()) void show(detail()!, compareWith());
+                    else compareRetry.set(compareRetry() + 1);
+                  }} />
+                </View>
+              )}
+            </If>
+            <If when={definition() && comparison()?.target === target() ? comparison()?.definition : undefined} else={
+              <Label color={colors().muted}>
+                {error() || comparisonError() ? "" : caption("正在读取版本…")}
+              </Label>
+            }>
+              {(other) => (
+                <VersionChanges
+                  source={definition()!}
+                  target={other()}
+                  sourceVersion={detail()!}
+                  targetVersion={target()}
+                />
+              )}
+            </If>
+          </ShareWindow>
+        )}
+      </If>
+    </>
+  );
 }
 
 export function RequestPanels(p: {
   w: Workspace;
   panel: RequestPanel;
+  full?: boolean;
   close: () => void;
 }) {
   if (p.panel === "options")
@@ -826,29 +892,38 @@ export function RequestPanels(p: {
       <InterfaceStatuses
         w={p.w}
         layout={(addAction, content) => (
-          <SidePanel
+          <ShareWindow
             id="request-status-panel"
-            title="接口状态管理"
-            width={760}
+            title={caption("接口状态管理")}
+            titleInContent
+            splitEditor
+            width={1260}
+            height={840}
+            action={caption("关闭")}
+            submit="close"
+            closeOnly
             close={p.close}
-            action={addAction}
-            closePlacement="footer"
           >
-            <Scroll style={{ flex: 1, minHeight: 0, padding: 16 }}>
+            <View style={{ ...row, justifyContent: "space-between" }}>
+              <Label size={18} bold>{caption("接口状态")}</Label>
+              {addAction}
+            </View>
+            <Scroll style={{ flex: 1, minHeight: 0 }}>
               {content}
             </Scroll>
-          </SidePanel>
+          </ShareWindow>
         )}
       />
     );
-  return <DescriptionPanel w={p.w} close={p.close} />;
+  return <DescriptionPanel w={p.w} close={p.close} full={p.full} />;
 }
 
-function DescriptionPanel(p: { w: Workspace; close: () => void }) {
+export function DescriptionPanel(p: { w: Workspace; close: () => void; full?: boolean; source?: DescriptionSource }) {
   mountProjectDialog();
   let input: any;
-  const width = () => Math.min(850, windowSize().width - 24);
-  const height = () => Math.min(568, windowSize().height - 24);
+  const wide = signal(!!p.full);
+  const width = () => Math.min(wide() ? Infinity : 850, windowSize().width - 24);
+  const height = () => Math.min(wide() ? Infinity : 568, windowSize().height - 24);
   const left = () => (windowSize().width - width()) / 2;
   const top = () => (windowSize().height - height()) / 2;
   const close = () => p.close();
@@ -899,7 +974,10 @@ function DescriptionPanel(p: { w: Workspace; close: () => void }) {
         <View style={{ padding: 12 }}>
           <DesignMetadata
             w={p.w}
+            source={p.source}
             height={height() - 132}
+            zoomed={wide()}
+            zoom={() => p.full ? close() : wide.set(!wide())}
             bindInput={(v) => (input = v)}
           />
         </View>

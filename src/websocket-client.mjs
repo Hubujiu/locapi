@@ -86,6 +86,16 @@ export function websocketConfiguration(input) {
       throw Error("WebSocket mTLS 证书和私钥须同时提供");
     createSecureContext(tls);
   }
+  const handshakeTimeout = input.handshakeTimeout ?? 3000;
+  const maxPayload = input.maxPayload ?? 1048576;
+  if (
+    !Number.isInteger(handshakeTimeout) ||
+    handshakeTimeout < 100 ||
+    handshakeTimeout > 30000
+  )
+    throw Error("WebSocket 连接超时须为 100 至 30000 毫秒");
+  if (!Number.isInteger(maxPayload) || maxPayload < 1 || maxPayload > 1048576)
+    throw Error("WebSocket 最大内容大小须为 1 至 1048576 字节");
   return {
     url,
     protocols,
@@ -93,8 +103,8 @@ export function websocketConfiguration(input) {
       ...tls,
       headers,
       rejectUnauthorized: true,
-      handshakeTimeout: 3000,
-      maxPayload: 1024 * 1024,
+      handshakeTimeout,
+      maxPayload,
       followRedirects: false,
       perMessageDeflate: false,
       agent: false,

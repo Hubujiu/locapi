@@ -3,6 +3,8 @@ import http from "node:http";
 import https from "node:https";
 import tls from "node:tls";
 import net from "node:net";
+import { once } from "node:events";
+import { throwIfInactive, waitForControl } from "./request-control.mjs";
 
 const unbracketHost = (host) => host.replace(/^\[|\]$/g, "");
 function proxyOptions(request) {
@@ -68,9 +70,11 @@ async function openProxyTunnel(target, request, signal) {
   });
 }
 
-function http2Connection(target, request, tlsOptions, tunnel) {
-  let session, transportSocket;
+function http2Connection(target, tlsOptions, tunnel, negotiatedSocket) {
+  let session,
+    transportSocket = negotiatedSocket;
   return {
+    httpVersion: "2",
     url: target,
     options: {},
     cleanup: () => {
@@ -148,7 +152,55 @@ function http2Connection(target, request, tlsOptions, tunnel) {
     },
   };
 }
-export async function prepareConnection(target, request, headers, signal) {
+// Negotiate on the socket that carries the request. No probe request, replay,
+// or second TLS connection is needed, including inside a CONNECT tunnel.
+async function negotiateHTTPS(target, request, tlsOptions, signal, tracker) {
+  const deadline = performance.now() + request.timeout;
+  const host = unbracketHost(target.hostname);
+  const tunnel = request.proxy
+    ? await openProxyTunnel(target, request, signal)
+    : undefined;
+  let socket;
+  try {
+    throwIfInactive({ signal, deadline });
+    socket = tls.connect({
+      ...tlsOptions,
+      ...(tunnel ? { socket: tunnel } : { port: Number(target.port || 443) }),
+      host,
+      servername: net.isIP(host) ? "" : host,
+      ALPNProtocols: ["h2", "http/1.1"],
+    });
+    tracker?.attachSocket(socket);
+    await waitForControl(once(socket, "secureConnect"), { signal, deadline });
+    if (socket.alpnProtocol === "h2")
+      return http2Connection(target, tlsOptions, undefined, socket);
+    const agent = new https.Agent({ keepAlive: false });
+    agent.createConnection = () => socket;
+    return {
+      httpVersion: "1.1",
+      client: https,
+      url: target,
+      options: { ...tlsOptions, agent },
+      cleanup: () => {
+        agent.destroy();
+        socket.destroy();
+        tunnel?.destroy();
+      },
+    };
+  } catch (error) {
+    socket?.destroy();
+    tunnel?.destroy();
+    throw error;
+  }
+}
+
+export async function prepareConnection(
+  target,
+  request,
+  headers,
+  signal,
+  tracker,
+) {
   const certificates = request.tls || {};
   const tlsOptions = {
     rejectUnauthorized: true,
@@ -158,6 +210,23 @@ export async function prepareConnection(target, request, headers, signal) {
     ...(certificates.key ? { key: certificates.key } : {}),
     ...(certificates.passphrase ? { passphrase: certificates.passphrase } : {}),
   };
+  if (request.httpVersion === "auto") {
+    // Keep explicit connection-specific headers and connection-bound auth on
+    // HTTP/1.1. For cleartext Auto, never assume HTTP/2 prior knowledge.
+    const requiresHTTP1 =
+      request.auth?.type === "ntlm" ||
+      [
+        "connection",
+        "keep-alive",
+        "proxy-connection",
+        "upgrade",
+        "transfer-encoding",
+      ].some((key) => Object.hasOwn(headers, key)) ||
+      (headers.te !== undefined && headers.te !== "trailers");
+    if (target.protocol === "https:" && !requiresHTTP1)
+      return negotiateHTTPS(target, request, tlsOptions, signal, tracker);
+    request = { ...request, httpVersion: "1.1" };
+  }
   if (request.auth?.type === "ntlm") {
     if (request.httpVersion !== "1.1") throw Error("NTLM仅支持HTTP/1.1");
     if (request.proxy) throw Error("NTLM暂不支持代理连接");
@@ -178,7 +247,7 @@ export async function prepareConnection(target, request, headers, signal) {
     const tunnel = request.proxy
       ? await openProxyTunnel(target, request, signal)
       : undefined;
-    return http2Connection(target, request, tlsOptions, tunnel);
+    return http2Connection(target, tlsOptions, tunnel);
   }
   if (!request.proxy)
     return {

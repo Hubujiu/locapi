@@ -169,7 +169,7 @@ export function SocketIOMessages(p: {
       >
         <Scroll
           horizontal={narrow()}
-          style={{ flex: narrow() ? 1 : undefined, minWidth: 0, maxHeight: narrow() ? 35 : 220 }}
+          style={{ flex: 1, minWidth: 0, maxHeight: narrow() ? 35 : 220 }}
         >
           <View style={{ flexDirection: narrow() ? "row" : "column", gap: 3 }}>
             <Each of={messages().map((_, i) => i)} key={(i) => i}>
@@ -273,17 +273,7 @@ export function SocketIOMessages(p: {
               </View>
             )}
           </If>
-          <View style={{ gap: 4, width: narrow() ? 132 : 161 }}>
-            <Label>事件名</Label>
-            <Field
-              style={{ height: 37 }}
-              label="事件"
-              value={s().event}
-              placeholder="默认 message"
-              disabled={p.locked}
-              change={(v) => p.edit("event", v)}
-            />
-          </View>
+          <View style={{ flex: 1 }} />
           <Check
             label="等待对端 Ack"
             checked={s().expectAck}
@@ -300,6 +290,17 @@ export function SocketIOMessages(p: {
           >
             <Label>Ack</Label>
           </Check>
+          <View style={{ gap: 4, width: narrow() ? 132 : 161 }}>
+            <Label>事件名</Label>
+            <Field
+              style={{ height: 37 }}
+              label="事件"
+              value={s().event}
+              placeholder="默认 message"
+              disabled={p.locked}
+              change={(v) => p.edit("event", v)}
+            />
+          </View>
           <Button
             id="protocol-send"
             label="发送"

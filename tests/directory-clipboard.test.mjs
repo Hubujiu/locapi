@@ -4,6 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { normalizeRequest } from "../src/core.mjs";
+import {
+  copyRequestClipboard,
+  isDirectoryClipboard,
+} from "../src/shared/directory-clipboard.js";
 import { folderDisplayPath } from "../src/shared/folder-tree.js";
 import { prepareGraphQLNamedQueryChange } from "../src/shared/graphql-named-queries.js";
 import { createApp } from "../src/server.mjs";
@@ -11,6 +15,51 @@ import {
   copyDirectoryClipboard,
   pasteDirectoryClipboard,
 } from "../src/directory-clipboard.mjs";
+
+test("a copied request pastes directly into its new directory without sibling or project data", () => {
+  const url = "https://example.test/orders?included=1";
+  const project = {
+    id: "demo",
+    requests: [
+      normalizeRequest({ id: "order", url, name: "Order", folder: "source" }),
+      normalizeRequest({ id: "other", url, name: "Unrelated" }),
+    ],
+    folders: ["source", "target"],
+    settings: {},
+    globalVariables: { sentinel: "outside the clipboard scope" },
+    literalQueryEditor: {
+      version: 1,
+      projectId: "demo",
+      entries: [
+        {
+          requestId: "order",
+          effectiveURL: url,
+          rows: [{ token: "included=1", enabled: true }],
+        },
+        {
+          requestId: "other",
+          effectiveURL: url,
+          rows: [{ token: "included=1", enabled: true }],
+        },
+      ],
+    },
+  };
+  const text = copyRequestClipboard(project, "order");
+  assert.equal(isDirectoryClipboard(text), true);
+  assert.doesNotMatch(text, /Unrelated|outside the clipboard scope/);
+  assert.equal(JSON.parse(text).literalQueryEntries.length, 1);
+  const added = pasteDirectoryClipboard(project, "target", text);
+  assert.equal(project.requests[0].folder, "source");
+  assert.equal(project.requests.at(-1).folder, "target");
+  assert.equal(project.requests.at(-1).name, "Order");
+  assert.notEqual(project.requests.at(-1).id, "order");
+  assert.equal(
+    project.literalQueryEditor.entries.at(-1).requestId,
+    project.requests.at(-1).id,
+  );
+  assert.deepEqual(added.folders, []);
+  assert.throws(() => copyRequestClipboard(project, "missing"), /目标接口/);
+});
 
 test("folder clipboard copies saved definitions across projects and rejects stale or invalid writes", async () => {
   const root = await mkdtemp(join(tmpdir(), "directory-clipboard-"));

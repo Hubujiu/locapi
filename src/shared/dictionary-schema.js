@@ -6,6 +6,10 @@ export const dictionaryParameterTypes = [
   "object",
   "array",
   "null",
+  "any",
+  "allOf",
+  "anyOf",
+  "oneOf",
 ];
 
 export function normalizeDictionaryHints(input) {
@@ -23,6 +27,7 @@ export function normalizeDictionaryHints(input) {
   const textFields = ["mock", "format", "pattern"];
   const result = {};
   if (input.nullable === true) result.nullable = true;
+  if (input.uniqueItems === true) result.uniqueItems = true;
   if (input.constant !== undefined) {
     const encoded = JSON.stringify(input.constant);
     if (!encoded || new TextEncoder().encode(encoded).length > 8192)

@@ -33,6 +33,28 @@ function imported(source = fixture()) {
   return p;
 }
 
+test("SSE extended request methods and typed raw payloads roundtrip in both exports", () => {
+  for (const [method, mode, raw] of [
+    ["DELETE", "javascript", "const message = '雪';"],
+    ["PROPFIND", "xml", "<propfind/>"],
+    ["VIEW", "html", "<main>order</main>"],
+  ]) {
+    const source = fixture();
+    const node = source.apis.find((entry) => entry.target_type === "sse");
+    node.method = method;
+    node.request.body = { mode, raw };
+    const p = imported(source);
+    for (const exporter of exporters) {
+      const next = imported(exporter(p, { modelNameMode: "preserve" }));
+      const sse = next.protocols.find((entry) => entry.type === "sse");
+      assert.deepEqual(
+        [sse.method, sse.bodyType, sse.body],
+        [method, mode, raw],
+      );
+    }
+  }
+});
+
 test("TCP/SSE complete resource graphs roundtrip twice in JSON and directory alongside HTTP docs models and nested folders", () => {
   for (const reverse of [false, true])
     for (const exporter of exporters) {

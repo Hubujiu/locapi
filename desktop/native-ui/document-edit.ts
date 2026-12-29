@@ -136,6 +136,13 @@ export function documentTextEditor(
         end: patch.anchor + patch.length,
       });
   }
+  function reference(kind: string, id: string, name: string) {
+    const { start, end } = selection;
+    const label = (value().slice(start, end) || name)
+      .replace(/[\r\n]+/g, " ").replace(/[\\[\]]/g, "\\$&");
+    const link = "[" + label + "](#locapi/" + kind + "/" + encodeURIComponent(id) + ")";
+    insert(start, end, link, { start: start + link.length, end: start + link.length });
+  }
   async function image(returnFocus?: () => void) {
     if (!owns() || !input) return;
     const seq = ++ticket,
@@ -196,6 +203,8 @@ export function documentTextEditor(
     select,
     reset,
     focus: () => restore(value(), selection),
+    go: (start: number) => restore(value(), { start, end: start }),
+    reference,
     focused,
     change,
     format,

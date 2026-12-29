@@ -1,4 +1,6 @@
 import { types } from "node:util";
+import { validateStepRowSource } from "./plan-step-rows.mjs";
+import { isHTTPPlanStep } from "./shared/plan-step-types.js";
 import { variableName } from "./shared/variable-definitions.js";
 import {
   validatePlanCondition,
@@ -177,15 +179,26 @@ export function runtimeRowsMaxRowBytes(step) {
   return step.maxRowBytes ?? RUNTIME_ROWS_DEFAULT_MAX_ROW_BYTES;
 }
 
-// The dynamic source is an exact runtime key, never a template or a fallback scope.
+// The source is explicit. A missing earlier result never falls back to a variable.
 export function validateRuntimeRowsDefinition(step) {
   object(step, "运行时数据行定义");
-  object(step.rowsFrom, "运行时数据行来源", ["scope", "name"]);
-  if (step.rowsFrom.scope !== "runtime")
-    throw Error("运行时数据行来源须显式指定runtime作用域");
-  variableName(step.rowsFrom.name);
-  if (!step.rowsFrom.name.isWellFormed())
-    throw Error("运行时数据行变量名称无效");
+  object(step.rowsFrom, "运行时数据行来源");
+  if (step.rowsFrom.scope === "step") {
+    object(step.rowsFrom, "前序步骤来源", [
+      "scope",
+      "stepId",
+      "source",
+      "path",
+    ]);
+    validateStepRowSource(step.rowsFrom);
+  } else {
+    object(step.rowsFrom, "运行时数据行来源", ["scope", "name"]);
+    if (step.rowsFrom.scope !== "runtime")
+      throw Error("运行时数据行来源须显式指定runtime作用域");
+    variableName(step.rowsFrom.name);
+    if (!step.rowsFrom.name.isWellFormed())
+      throw Error("运行时数据行变量名称无效");
+  }
   if (
     ["count", "rows", "untilCondition"].some((key) => Object.hasOwn(step, key))
   )
@@ -203,8 +216,13 @@ export function validateRuntimeRowsDefinition(step) {
 
 // Resolve the source separately in the executor, then snapshot the entire array
 // before any child runs. No truncation, JSON coercion, or lazy row validation.
+const isolatedRowValidation = Symbol("isolated row validation");
 export function validateRuntimeRows(step, value) {
-  validateRepeatGraph([step], { requireIds: true, allowRuntimeRows: true });
+  validateRepeatGraph(
+    [step],
+    { requireIds: true, allowRuntimeRows: true },
+    isolatedRowValidation,
+  );
   if (
     types.isProxy(value) ||
     !Array.isArray(value) ||
@@ -323,6 +341,7 @@ export function potentialPlanStepCount(
 export function validateRepeatGraph(
   steps,
   { requireIds = false, allowRuntimeRows = false } = {},
+  validation,
 ) {
   // Safely inspect only graph fields before the historical shallow detector.
   // Do not apply the control-graph JSON/depth contract to unused linear metadata.
@@ -332,6 +351,7 @@ export function validateRepeatGraph(
   if (!hasRepeatSteps(steps)) return false;
   dataOnly(steps);
   array(steps, "步骤");
+  const availableHTTP = new Set();
   const ids = new Set();
   let expanded = 0,
     bytes = 0,
@@ -517,6 +537,13 @@ export function validateRepeatGraph(
       if (runtimeRows) {
         if (!allowRuntimeRows) throw Error("当前入口尚未启用运行时数据行循环");
         validateRuntimeRowsDefinition(step);
+        if (
+          step.rowsFrom.scope === "step" &&
+          (depth !== 0 ||
+            (validation !== isolatedRowValidation &&
+              !availableHTTP.has(step.rowsFrom.stepId)))
+        )
+          throw Error("循环数据源须为此循环之前已启用的顶层 HTTP 步骤");
         if (dataDepth) throw Error("数据行循环暂不支持嵌套数据行循环");
         runtimeControls = Math.min(
           RUNTIME_ROWS_CONTROL_LIMIT + 1,
@@ -620,7 +647,11 @@ export function validateRepeatGraph(
     if (expanded > 200) throw Error("循环计划展开最多200个请求步骤");
     if (bytes > 4 * 1024 * 1024) throw Error("循环计划逻辑展开配置最多4MiB");
   };
-  for (const step of steps) visit(step, 0, 1);
+  for (const step of steps) {
+    visit(step, 0, 1);
+    if (step.enabled !== false && isHTTPPlanStep(step))
+      availableHTTP.add(step.id);
+  }
   return true;
 }
 export function planLeaves(steps) {

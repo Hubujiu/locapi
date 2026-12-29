@@ -88,6 +88,7 @@ export function projectExportScope(
     const selectable =
       format === "native" ||
       resource.kind === "api" ||
+      (format === "swagger" && resource.kind === "environment") ||
       (format === "postman" && resource.kind === "folder" && !protocolFolders.has(resource.id));
     return {
       resource:
@@ -107,7 +108,10 @@ export function projectExportScope(
       method: resource.kind === "api" ? byKind.get("api")?.get(resource.id)?.method : undefined,
     };
   }
-  return groups.map(([key, title, kinds]) => {
+  const visibleGroups: typeof groups = format === "swagger"
+    ? [["interface", "接口", ["api", "folder"]], ["environment", "环境", ["environment"]]]
+    : groups;
+  return visibleGroups.map(([key, title, kinds]) => {
     const members = resources.filter(({ kind }) => kinds.includes(kind));
     const rows = members
       .filter((item) => !nested.has(scopedExportKey(item)))
@@ -123,10 +127,11 @@ export function ProjectExportScope(p: {
   toggle: (resources: ExportResource[], on: boolean) => void;
   pending: boolean;
   inline?: boolean;
+  swagger?: boolean;
 }) {
   const group = signal("interface"),
     closed = signal(new Set<string>());
-  const current = () => p.groups.find(({ key }) => key === group())!;
+  const current = () => p.groups.find(({ key }) => key === group()) || p.groups[0];
   const count = (targets: ExportResource[]) =>
     targets.filter((item) => p.checked.has(scopedExportKey(item))).length;
   function visible(rows: ScopeRow[]): ScopeRow[] {
@@ -163,7 +168,7 @@ export function ProjectExportScope(p: {
               key,
               label: caption(title) + " (" + count(targets) + "/" + targets.length + ")",
             }))}
-          value={group()}
+          value={current().key}
           onChange={group.set}
           height={38}
           gap={4}
@@ -171,6 +176,13 @@ export function ProjectExportScope(p: {
           tabPadding={10}
           fontSize={p.inline ? 14 : 13}
         />
+        <If when={p.swagger && current().key === "environment"}>
+          {() => (
+            <Label size={12} wrap color={colors().secondary} style={{ marginHorizontal: 10, marginTop: 8 }}>
+              {caption("所选环境仅导出服务的前置 URL。不会写入环境变量。")}
+            </Label>
+          )}
+        </If>
         <Check
           size={p.inline ? 16 : 14}
           id="scoped-export-select-all"
@@ -209,7 +221,7 @@ export function ProjectExportScope(p: {
               keyExtractor={(entry) => scopedExportKey(entry.resource)}
               style={{
                 height: p.inline
-                  ? Math.max(140, windowSize().height - 520)
+                ? Math.max(140, windowSize().height - (p.swagger && current().key === "environment" ? 556 : 520))
                   : Math.min(
                       entries().length * 30,
                       Math.max(120, Math.min(420, windowSize().height - 410)),

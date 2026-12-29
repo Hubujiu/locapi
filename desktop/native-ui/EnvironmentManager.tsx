@@ -56,7 +56,7 @@ const globalPages = [
   { value: "parameters", label: "全局参数", icon: "settings" },
   { value: "variables", label: "全局变量", icon: "env-manage" },
 ];
-export function EnvironmentManager(p: { w: Workspace; create?: boolean; close: () => void }) {
+export function EnvironmentManager(p: { w: Workspace; initial?: "create" | "cookies"; close: () => void }) {
   const w = p.w;
   const config = (project: RecordData) => ({
     environments: (project.environments || []) as RecordData[],
@@ -88,7 +88,9 @@ export function EnvironmentManager(p: { w: Workspace; create?: boolean; close: (
     w.project()?.environments?.[0]?.id ||
     "";
   const page = signal(
-    "environment:" + (activeEnvironment() || defaultEnvironment || ""),
+    p.initial === "cookies" && activeEnvironment()
+      ? "cookies"
+      : "environment:" + (activeEnvironment() || defaultEnvironment || ""),
   );
   const error = signal("");
   const busy = signal(false);
@@ -147,7 +149,7 @@ export function EnvironmentManager(p: { w: Workspace; create?: boolean; close: (
       if (page() === key && ownerMatches()) environmentName?.focus();
     });
   }
-  if (p.create) createEnvironment();
+  if (p.initial === "create") createEnvironment();
 
   function moveEnvironment(id: string, offset: number) {
     const index = environments().findIndex((env) => env.id === id);
@@ -540,7 +542,7 @@ export function EnvironmentManager(p: { w: Workspace; create?: boolean; close: (
       else={
         <View
           style={{
-            width: windowSize().width >= 900 ? 244 : 184,
+            width: windowSize().width >= 980 ? 272 : windowSize().width >= 900 ? 244 : 184,
             flexShrink: 0,
             paddingHorizontal: 16,
             paddingTop: 24,
@@ -617,8 +619,8 @@ export function EnvironmentManager(p: { w: Workspace; create?: boolean; close: (
     <ShareWindow
       title={title()}
       titleInContent={page() === "cookies" && !!activeEnvironment()}
-      width={920}
-      height={620}
+      width={956}
+      height={600}
       framed
       sidebar={sidebar()}
       sidebarLayout={narrow() ? "column" : "row"}
@@ -688,10 +690,15 @@ export function EnvironmentManager(p: { w: Workspace; create?: boolean; close: (
           </If>
           <If when={page() === "parameters"}>
             {() => (
-              <ProjectParameters
-                w={w}
-                draft={{ settings, update: settings.set, busy }}
-              />
+              <>
+                <SettingsHint>
+                  同一项目的请求可引用全局和环境变量。全局 Body 参数仅适用于 form-data 和 urlencoded。
+                </SettingsHint>
+                <ProjectParameters
+                  w={w}
+                  draft={{ settings, update: settings.set, busy }}
+                />
+              </>
             )}
           </If>
           <If when={page() === "variables"}>

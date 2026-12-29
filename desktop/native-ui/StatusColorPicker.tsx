@@ -82,7 +82,8 @@ export function StatusColorPicker(p: { onOpen?: (value:boolean)=>void; value: st
         </View>
         <View style={{ ...row, gap: 5 }}>
           <Choice id="interface-status-color-format" label={caption("颜色格式")} value={format()}
-            change={(value) => format.set(value as ColorFormat)} options={formats} style={{ ...outline(), width: 66 }} />
+            change={(value) => format.set(value as ColorFormat)} options={formats}
+            style={{ ...outline(), width: 92, paddingHorizontal: 6, gap: 4 }} />
           <ColorField testID="interface-status-formatted-color" accessibilityLabel={caption("颜色值")} format={format()}
             style={{ ...outline(), ...fieldStyle(), flex: 1, minWidth: 0 }} />
         </View>

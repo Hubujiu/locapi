@@ -1,13 +1,7 @@
-export const sseMethods = [
-  "POST",
-  "GET",
-  "PUT",
-  "PATCH",
-  "DELETE",
-  "COPY",
-  "HEAD",
-  "OPTIONS",
-];
+import { endpointMethods } from "./http-methods.js";
+import { rawBodyFormats } from "./http-body-family.js";
+
+export const sseMethods = endpointMethods;
 
 export const sseRequestPanels = [
   ["headers", "Header"],
@@ -26,9 +20,10 @@ export const sseBodyTypes = [
   ["urlencoded", "urlencoded"],
   ["binary", "binary"],
   ["msgpack", "msgpack"],
-  ["text", "raw · Text"],
-  ["json", "raw · JSON"],
-  ["xml", "raw · XML"],
+  ...rawBodyFormats.map(({ value, label }) => [
+    value === "plain" ? "text" : value,
+    "raw · " + label,
+  ]),
 ];
 
 export const sseBodyHints = {

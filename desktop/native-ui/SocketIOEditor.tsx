@@ -1,3 +1,7 @@
+import { ConnectionOption, ServerVerification } from "./WireSettings";
+import { WireParameters } from "./WireParameters";
+import { WireHeading, WireActions, WireMetadata, WirePreview } from "./WireDesign";
+import { WireExamples } from "./WireExamples";
 import { createListFilters, ListFilters } from "./ListFilters";
 import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
@@ -8,13 +12,12 @@ import {
   Choice,
   Field,
   Label,
-  StatusDot,
   caption,
   colors,
   options,
   row,
 } from "./controls";
-import { WirePanelTabs } from "./WirePanelTabs";
+import { SocketTransportChoice, WirePanelTabs } from "./WirePanelTabs";
 import { SocketIOListeners } from "./SocketIOListeners";
 import { SocketIOMessages } from "./SocketIOMessages";
 import { socketIOMessageArguments } from "../../src/shared/socketio-payload.js";
@@ -48,16 +51,20 @@ const credentials = {
 } as const;
 
 export function SocketIOEditor(p: {
+  switchSocket: () => void;
   w: Workspace;
   tab: Wire;
+  duplicate: () => void;
   width: number;
   register: (a: { save: () => void; connect: () => void }) => void;
   save: () => Promise<void>;
 }) {
-  const { w, tab } = p,
+  const { w, tab } = p;
+  const design = tab.design;
+  const
     socket = tab.socket!,
     s = socket.snapshot,
-    section = socket.panel;
+    section = () => design.mode() === "design" ? design.panel() : socket.panel();
   const session = () => s().session,
     events = (): RecordData[] => session()?.events || [];
   const search = signal(""), selectedMessage = signal("");
@@ -200,6 +207,7 @@ export function SocketIOEditor(p: {
         });
     } else if (!locked())
       act(async () => {
+        socket.timeoutMs();
         await controller.connect();
         if (mounted && online() && !s().uncertainStart)
           await controller.poll({ background: true });
@@ -289,33 +297,12 @@ export function SocketIOEditor(p: {
       style={{ flex: 1, minHeight: 0, backgroundColor: colors().bg }}
     >
       <View style={{ padding: 16, gap: 12 }}>
-        <View style={{ ...row, gap: 10, alignItems: "flex-end" }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Label>{caption("会话名称")}</Label>
-            <Field
-              style={{ height: 36 }}
-              label="定义名称"
-              value={tab.def().name || ""}
-              disabled={locked()}
-              change={(v) => edit("name", v)}
-            />
-          </View>
-          <Button
-            style={{ height: 36, paddingHorizontal: 12 }}
-            id="socketio-save"
-            label={caption("保存")}
-            outline
-            disabled={locked()}
-            onPress={save}
-          >
-            <If when={tab.dirty()}>
-              {() => <StatusDot color={colors().amber} size={6} />}
-            </If>
-          </Button>
-        </View>
-        <View style={{ ...row, gap: 10, alignItems: "flex-end" }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Label>URL</Label>
+        <WireHeading w={w} tab={tab} save={p.save} prefix="socketio" width={p.width} disabled={locked()}
+          editName={(name) => edit("name", name)} duplicate={p.duplicate} />
+        <View style={{ ...row, gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
+          <SocketTransportChoice socketIO change={p.switchSocket}
+            disabled={locked() || online() || !!unrecorded() || !!blocked()} />
+          <View style={{ flexGrow: 1, flexBasis: 134, minWidth: 125, gap: 4 }}>
             <Field
               bind={(v) => {
                 urlField = v;
@@ -326,9 +313,11 @@ export function SocketIOEditor(p: {
               placeholder="输入 Socket.IO URL"
               value={tab.def().url || ""}
               change={(v) => edit("url", v)}
-              disabled={locked()}
+              disabled={locked() || design.mode() === "preview"}
             />
           </View>
+          <View style={{ ...row, gap: 7, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <If when={design.mode() === "debug"}>{() => (
           <Button
             style={{ height: 36, paddingHorizontal: 12 }}
             id="protocol-connect"
@@ -349,9 +338,20 @@ export function SocketIOEditor(p: {
             }
             onPress={primary}
           />
+            )}</If>
+            <WireActions w={w} tab={tab} id="socketio-save" disabled={locked()} save={save} />
+          </View>
         </View>
+        <If when={design.mode() === "preview"}>
+          {() => <WirePreview w={w} tab={tab} />}
+        </If>
+        <If when={design.mode() === "design"}>
+          {() => <WireMetadata w={w} tab={tab} width={p.width} disabled={locked()} />}
+        </If>
+        <If when={design.mode() !== "preview"}>{() => (
         <View style={{ minHeight: 182, gap: 15, paddingBottom: 8 }}>
-          {tabs(sections, section, section.set)}
+          {tabs(design.mode() === "design" ? ["事件", "请求头", "请求参数", "设置"] : sections, section,
+            (key) => design.mode() === "design" ? design.panel.set(key) : socket.panel.set(key))}
           <If when={section() === "发送消息"}>
             {() => (
               <SocketIOMessages
@@ -382,61 +382,40 @@ export function SocketIOEditor(p: {
               />
             )}
           </If>
-          <If when={section() === "请求头" || section() === "请求参数"}>
-            {() => {
-              const k = () => (section() === "请求头" ? "headers" : "query");
+          <Each of={["请求头", "请求参数", "Cookie"].includes(section()) ? [section()] : []} key={(v) => v}>
+            {(item) => {
+              const key = item() === "请求头" ? "headers" : item() === "请求参数" ? "query" : "cookies";
+              const cookies = key === "cookies";
               return (
-                <View style={{ gap: 4 }}>
-                  <Label>{section() + "（JSON 对象）"}</Label>
-                  <CodeField
-                    language="json"
-                    label={section() + "（JSON 对象）"}
-                    value={s()[k()]}
-                    disabled={locked()}
-                    change={(v) => edit(k(), v)}
-                    style={{ height: 140, ...mono }}
-                  />
-                </View>
+                <WireParameters w={w} tab={tab} id={"socketio-" + key} kind={key}
+                  codec={cookies ? "cookie" : "json"} value={cookies ? cookie() : s()[key]}
+                  label={cookies ? "Cookie 请求头" : item() + "（JSON 对象）"}
+                  placeholder={cookies ? "name=value" : "{}"} disabled={locked()}
+                  change={(v) => cookies ? setCookie(v) : edit(key, v)} />
               );
             }}
-          </If>
-          <If when={section() === "Cookie"}>
-            {() => (
-              <View style={{ gap: 4 }}>
-                <Label>Cookie 请求头</Label>
-                <Field
-                  label="Cookie 请求头"
-                  placeholder="name=value"
-                  value={cookie()}
-                  disabled={locked()}
-                  change={setCookie}
-                />
-              </View>
-            )}
-          </If>
+          </Each>
           <If when={section() === "设置"}>
             {() => (
               <View style={{ gap: 10 }}>
+                <ServerVerification id="socketio-verify" />
+                <ConnectionOption name="客户端版本" hint="本地客户端支持 v2 和 v4。">
+                  <Choice id="socketio-version" label={caption("协议版本")}
+                    value={String(tab.def().version ?? 4)}
+                    options={[{ label: "v2", value: "2" }, { label: "v3", value: "3", disabled: true }, { label: "v4", value: "4" }]}
+                    change={(v) => edit("version", v)} disabled={locked()} bordered />
+                </ConnectionOption>
+                <ConnectionOption name="握手路径" hint="Engine.IO">
+                  <Field id="socketio-path" label="Engine.IO 路径" value={tab.def().path ?? "/socket.io/"}
+                    change={(v) => edit("path", v)} disabled={locked()} />
+                </ConnectionOption>
+                <ConnectionOption name="连接超时设置" hint="50–30000 ms">
+                  <Field id="socketio-timeout" label={caption("连接超时（毫秒）")}
+                    value={socket.connectTimeout()} placeholder="5000"
+                    change={(v) => { socket.connectTimeout.set(v); tab.dirty.set(true); }}
+                    disabled={locked()} />
+                </ConnectionOption>
                 <View style={toolbar}>
-                  <View style={{ flex: 1, minWidth: 115, gap: 4 }}>
-                    <Label>Engine.IO 路径</Label>
-                    <Field
-                      label="Engine.IO 路径"
-                      value={tab.def().path || "/socket.io/"}
-                      change={(v) => edit("path", v)}
-                      disabled={locked()}
-                    />
-                  </View>
-                  <View style={{ gap: 4 }}>
-                    <Label>协议版本</Label>
-                    <Choice
-                      label="协议版本"
-                      value={String(tab.def().version ?? 4)}
-                      options={options(["4", "2"])}
-                      change={(v) => edit("version", v)}
-                      disabled={locked()}
-                    />
-                  </View>
                   <View style={{ gap: 4 }}>
                     <Label>传输</Label>
                     <Choice
@@ -478,6 +457,12 @@ export function SocketIOEditor(p: {
             )}
           </If>
         </View>
+        )}
+        </If>
+        <If when={design.mode() === "design"}>
+          {() => <WireExamples w={w} tab={tab} disabled={locked()} />}
+        </If>
+        <If when={design.mode() === "debug"}>{() => (
         <View
           style={{
             borderWidth: 1,
@@ -629,6 +614,8 @@ export function SocketIOEditor(p: {
             )}
           </If>
         </View>
+        )}
+        </If>
         <Button
           label="会话记录与入站确认"
           icon={recovery() ? "chevron-down" : "chevron-right"}

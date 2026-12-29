@@ -773,7 +773,10 @@ export function importModernApipost(
       }
       if (!serviceId) throw Error("Apipost相对URL缺少明确服务");
     }
-    if (node.protocol && !["http/1.1", "http/2"].includes(node.protocol))
+    if (
+      node.protocol &&
+      !["auto", "http/1.1", "http/2"].includes(node.protocol)
+    )
       throw Error("Apipost请求协议尚未支持");
     if (node.mark_id && !marks.has(String(node.mark_id)))
       throw Error("Apipost状态引用不存在");
@@ -819,7 +822,11 @@ export function importModernApipost(
   });
   const legacy = importApipost(
     { apis: mapped.map((x) => x.legacy) },
-    { preserveEmptyExamples: true, documentProjectId: source.project_id },
+    {
+      preserveEmptyExamples: true,
+      preserveEmptyBodyMode: true,
+      documentProjectId: source.project_id,
+    },
   );
   if (
     legacy.folderSettings?.folderDisplayNames &&
@@ -921,7 +928,12 @@ export function importModernApipost(
       request.importNotes.push(
         "响应示例延迟已保留（最多5000ms）；OpenAPI不承载Mock延迟，请用项目备份保留。",
       );
-    request.httpVersion = row.node.protocol === "http/2" ? "2" : "1.1";
+    request.httpVersion =
+      row.node.protocol === "auto"
+        ? "auto"
+        : row.node.protocol === "http/2"
+          ? "2"
+          : "1.1";
     request.statusId = row.node.mark_id
       ? resource("mark", row.node.mark_id)
       : "";

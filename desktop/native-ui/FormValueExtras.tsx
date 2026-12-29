@@ -1,5 +1,6 @@
 import { Clipboard, Scroll, View, cleanup, effect, signal } from "nsh";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { dateFormatPresets, dateOffsets } from "../../src/shared/date-formats.js";
 import {
   formBuiltins,
   formHashAlgorithms,
@@ -261,7 +262,7 @@ export function FormTransformRows(p: {
                         <Each of={args().map((_, n) => n)} key={(n) => n}>
                           {(n) => (
                             <If
-                              when={step()?.name === "sha"}
+                              when={step()?.name === "sha" || step()?.name === "format"}
                               else={
                                 <Field
                                   label={builtins[step().name]?.[n() + 1]}
@@ -276,13 +277,14 @@ export function FormTransformRows(p: {
                             >
                               {() => (
                                 <Choice
-                                  label="SHA 算法"
-                                  value={args()[n()] || "sha1"}
-                                  options={formHashAlgorithms.map((value) => ({
+                                  id={"form-transform-" + index() + "-arg-" + n()}
+                                  label={step().name === "sha" ? "SHA 算法" : builtins[step().name][n() + 1]}
+                                  value={args()[n()] || ""}
+                                  options={(step().name === "sha" ? formHashAlgorithms : n() ? dateOffsets : dateFormatPresets).map((value) => ({
                                     value,
                                     label: value,
                                   }))}
-                                  style={{ flex: 1, height: 26 }}
+                                  style={{ flex: step().name === "format" && !n() ? 2 : 1, minWidth: 0, height: 26 }}
                                   change={(value) =>
                                     argsAt(index(), n(), value)
                                   }
@@ -320,6 +322,10 @@ export function FormTransformPicker(p: {
 }) {
   const selected = signal<FormTransform>();
   function builtin(name: string) {
+    if (name === "format") {
+      selected.set({ kind: "builtin", name, args: [dateFormatPresets[1], "+00:00"] });
+      return;
+    }
     const args = builtins[name]
       .slice(1)
       .map((label) =>

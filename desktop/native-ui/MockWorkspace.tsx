@@ -11,6 +11,7 @@ import {
 } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import { workspaceMockURL } from "../../src/shared/mock-target.js";
+import { editLinkedMockDefinition } from "../../src/shared/mock-definition-edit.js";
 import {
   autoMockResponse,
   customMockResponse,
@@ -27,12 +28,13 @@ import {
   Field,
   Label,
   Toggle,
+  TooltipBubble,
   caption,
   colors,
   row,
 } from "./controls";
 import { confirmDialog } from "./ConfirmDialog";
-import { Badge, type SemanticTone } from "./primitives";
+import { Badge, RadioOption, RadioOptionGroup, type SemanticTone } from "./primitives";
 import {
   MockConditions,
   MockHoverAction,
@@ -44,6 +46,7 @@ import { SegmentedTabs } from "./SegmentedTabs";
 import { ResponseExampleDialog } from "./ResponseExampleDialog";
 import { ShareWindow } from "./ShareWindow";
 import { MockResponseEditor } from "./MockResponseEditor";
+import { NewMockExpectation } from "./NewMockExpectation";
 import { editResponseExample } from "../../src/shared/response-example.js";
 import { isJsonResponseType } from "../../src/shared/response-media.js";
 import type { RecordData, Workspace } from "./workspace";
@@ -114,13 +117,16 @@ function ProjectMockSettings(p: {
     <ShareWindow
       title="项目 Mock 设置"
       width={560}
-      height={350}
+      height={418}
       form
       locked={busy()}
       action="确定"
       submit={save}
       close={p.close}
     >
+      <Label size={12} wrap color={colors().amberInk}>
+        {caption("保存后将在当前项目中立即生效。")}
+      </Label>
       <SettingRow compact label="Mock 引擎">
         <Label>Mock.js</Label>
       </SettingRow>
@@ -132,28 +138,20 @@ function ProjectMockSettings(p: {
         />
       </SettingRow>
       <SettingRow compact label="默认 Mock 方式">
-        <Choice
-          label="默认 Mock 方式"
-          value={form().priority}
-          options={mockChoices([
-            ["schema", "数据结构优先"],
-            ["example", "响应示例值优先"],
-          ])}
-          change={(priority) => set({ priority })}
-          style={{ width: 165 }}
-        />
+        <RadioOptionGroup label="默认 Mock 方式">
+          <RadioOption label="数据结构优先" checked={form().priority === "schema"}
+            disabled={busy()} onSelect={() => set({ priority: "schema" })} />
+          <RadioOption label="响应示例值优先" checked={form().priority === "example"}
+            disabled={busy()} onSelect={() => set({ priority: "example" })} />
+        </RadioOptionGroup>
       </SettingRow>
       <SettingRow compact label="状态码返回方式">
-        <Choice
-          label="状态码返回方式"
-          value={form().status}
-          options={mockChoices([
-            ["fixed", "默认 200"],
-            ["expected", "跟随期望状态码"],
-          ])}
-          change={(status) => set({ status })}
-          style={{ width: 165 }}
-        />
+        <RadioOptionGroup label="状态码返回方式">
+          <RadioOption label="默认 200" checked={form().status === "fixed"}
+            disabled={busy()} onSelect={() => set({ status: "fixed" })} />
+          <RadioOption label="跟随期望状态码" checked={form().status === "expected"}
+            disabled={busy()} onSelect={() => set({ status: "expected" })} />
+        </RadioOptionGroup>
       </SettingRow>
       <If when={error()}>
         {() => (
@@ -171,11 +169,15 @@ function ResponseChoice(p: {
   value: RecordData;
   change: (response: RecordData) => void;
   id: string;
+  summary?: string;
 }) {
+  const creating = signal(false);
   const options = () => [
+    { value: "defined-group", label: caption("引用已定义期望"), disabled: true },
     { value: "auto", label: "默认返回期望", response: autoMockResponse },
     ...mockDefinitionChoices(p.request),
     ...mockExampleChoices(p.request),
+    { value: "custom-group", label: caption("自定义期望"), disabled: true },
     {
       value: "custom",
       label:
@@ -186,20 +188,27 @@ function ResponseChoice(p: {
     },
   ];
   return (
-    <View style={{ ...row, gap: 7 }}>
-      <Label>{caption("返回期望")}</Label>
+    <View style={{ ...row, gap: 7, minWidth: 0, flex: p.summary ? 1 : undefined }}>
+      <If when={!p.summary}>{() => <Label>{caption("返回期望")}</Label>}</If>
       <Choice
         id={"mock-expectation-" + p.id}
         customNames label="返回期望"
         value={mockResponseKey(p.value)}
+        displayValue={p.summary}
+        valueTooltip={p.summary}
         options={options()}
-        style={{ ...mockBorder(), flex: 1, maxWidth: 315, height: 33 }}
+        style={{ ...(p.summary ? {} : mockBorder()), flex: 1, minWidth: 0,
+          maxWidth: p.summary ? 230 : 315, height: p.summary ? 30 : 33 }}
         change={(input) => {
+          if (input === "custom") return creating.set(true);
           const option = options().find((entry) => entry.value === input);
-          if (option && input !== mockResponseKey(p.value))
+          if (option?.response && input !== mockResponseKey(p.value))
             p.change(option.response);
         }}
       />
+      <If when={creating()}>
+        {() => <NewMockExpectation apply={p.change} close={() => creating.set(false)} />}
+      </If>
     </View>
   );
 }
@@ -219,7 +228,6 @@ export function MockWorkspace(p: { w: Workspace }) {
     addressText = signal(config().addresses.join(", ")),
     responseEditor = signal<{
       initial: RecordData;
-      tab: string;
       linked: boolean;
       apply: (draft: RecordData) => void;
     }>();
@@ -300,11 +308,15 @@ export function MockWorkspace(p: { w: Workspace }) {
   const setFallback = (fallback: RecordData) => edit({ fallback });
   const fallbackSummary = (): RecordData =>
     mockResponseStructure(r(), config().fallback, priority());
+  const summaryLabel = () =>
+    fallbackSummary().name + " (" + fallbackSummary().status + ")";
+  const inlineChoice = () => width() >= 500;
+  const inset = () => width() < 420 ? 8 : 16;
   function editResponse(
     response: RecordData,
     current: RecordData,
-    tab: string,
     change: (response: RecordData) => void,
+    branchId?: string,
   ) {
     if (!owns() || locked()) return;
     const captured = r();
@@ -344,7 +356,6 @@ export function MockWorkspace(p: { w: Workspace }) {
           ? JSON.stringify(value, null, 2)
           : String(value);
     responseEditor.set({
-      tab,
       linked: !!linked,
       initial: {
         name: current.name || caption("默认期望"),
@@ -363,7 +374,6 @@ export function MockWorkspace(p: { w: Workspace }) {
         if (!owns() || locked() || captured !== r())
           throw Error("接口已变化，请重新打开编辑响应期望");
         if (linked) {
-          const source = linked.definition;
           const revisedHeaders = Object.fromEntries([
             ...Object.entries(originalHeaders).filter(
               ([name]) => !Object.hasOwn(headers, name),
@@ -382,39 +392,14 @@ export function MockWorkspace(p: { w: Workspace }) {
               ];
             }),
           ]);
-          const media = { ...linked.data, schema: next.schema };
-          if (next.schema === undefined && next.body) {
-            media.example = isJsonResponseType(next.media)
-              ? JSON.parse(next.body)
-              : next.body;
-          } else if (next.example !== undefined) {
-            media.example = next.example;
-          } else {
-            delete media.example;
-          }
-          const definition = {
-            ...source,
-            description: next.name,
-            headers: revisedHeaders,
-            "x-local-mock-delay-ms": next.delayMs,
-          };
-          const edited = source.content
-            ? {
-                ...definition,
-                content: { ...source.content, [response.media]: media },
-              }
-            : { ...definition, schema: media.schema, example: media.example };
-          w.edit({
-            mockConfig: captured.mockConfig ?? {
-              enabled: config().enabled,
-              address: config().address,
-              ipRestricted: config().ipRestricted,
-              addresses: config().addresses,
-            },
-            responses: captured.responses.map((item: RecordData) =>
-              item === source ? edited : item,
-            ),
+          const patch: RecordData = editLinkedMockDefinition(
+            captured, response, { ...next, headers: revisedHeaders }, branchId,
+          );
+          patch.examples?.forEach((item: RecordData, index: number) => {
+            const before = captured.examples?.[index];
+            if (before && before !== item) w.exampleDrafts.assertReplaceable(before);
           });
+          w.edit(patch);
         } else if (originalExample) {
           w.exampleDrafts.assertReplaceable(originalExample);
           const replacement = editResponseExample(originalExample, {
@@ -456,7 +441,9 @@ export function MockWorkspace(p: { w: Workspace }) {
     id: string,
   ) => (
     <View style={{ gap: 8 }}>
-      <ResponseChoice request={r()} value={value()} change={change} id={id} />
+      <If when={id !== "fallback" || !inlineChoice()}>
+        {() => <ResponseChoice request={r()} value={value()} change={change} id={id} />}
+      </If>
       <MockExpectation
         id={id}
         w={w}
@@ -466,8 +453,8 @@ export function MockWorkspace(p: { w: Workspace }) {
         authored={authored()}
         compact={width() < 760}
         change={change}
-        editResponse={(response, current, tab) =>
-          editResponse(response, current, tab, change)
+        editResponse={(response, current) =>
+          editResponse(response, current, change, id === "fallback" ? undefined : id)
         }
       />
     </View>
@@ -495,8 +482,8 @@ export function MockWorkspace(p: { w: Workspace }) {
       style={{ flex: 1, minHeight: 0, backgroundColor: colors().bg }}
       onLayout={(e) => width.set(e.bounds.size.width)}
     >
-      <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
-        <View style={{ ...row, gap: 6 }}>
+      <View style={{ paddingLeft: inset(), paddingRight: 8 }}>
+        <View style={{ ...row, gap: 8 }}>
           <Field
             id="mock-url"
             label="本地 Mock 地址"
@@ -528,20 +515,23 @@ export function MockWorkspace(p: { w: Workspace }) {
             label={caption("保存")}
             primary
             disabled={locked()}
-            style={{ height: 40, minWidth: 62 }}
+            style={{ height: 40, minWidth: width() < 350 ? 52 : 66 }}
             onPress={() => void save()}
           />
         </View>
         <View
           style={{
             ...row,
-            minHeight: 44,
+            minHeight: 43,
             gap: 6,
+            flexWrap: "wrap",
+            alignContent: "center",
             borderBottomWidth: 1,
             borderColor: colors().line,
           }}
         >
           <SegmentedTabs
+            compact
             items={tabs}
             selected={tab()}
             onSelect={tab.set}
@@ -571,12 +561,12 @@ export function MockWorkspace(p: { w: Workspace }) {
         onScroll={(e) => {
           scrollY = e.offset.y;
         }}
-        style={{ flex: 1, minHeight: 0, paddingHorizontal: 16 }}
+        style={{ flex: 1, minHeight: 0, paddingLeft: inset(), paddingRight: 8 }}
       >
         <If
           when={tab() === "settings"}
           else={
-            <View style={{ gap: 10, paddingVertical: 12 }}>
+            <View style={{ gap: 12, paddingVertical: 12 }}>
               <Each of={rules()} key={(rule) => rule.id}>
                 {(rule, index) => {
                   const open = signal(true),
@@ -678,7 +668,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                         <View
                           testID={"mock-drag-" + id}
                           accessibilityLabel={caption("拖动排序条件分支")}
-                          tooltip={canDrag() ? caption("拖动排序条件分支") : undefined}
+                          tooltip={canDrag() ? <TooltipBubble text={caption("拖动排序条件分支")} /> : undefined}
                           accessibilityState={{ disabled: !canDrag() }}
                           pan={canDrag() ? motion.pan : undefined}
                           panActivation={rowPanActivation}
@@ -820,9 +810,9 @@ export function MockWorkspace(p: { w: Workspace }) {
                 onLayout={(e) => {
                   fallback = e.bounds;
                 }}
-                style={card()}
+                style={{ ...card(), marginLeft: inlineChoice() ? 14 : 0 }}
               >
-                <View style={cardHeader()}>
+                <View style={{ ...cardHeader(), paddingHorizontal: inlineChoice() ? 16 : 8, minHeight: 40 }}>
                   <View
                     style={{
                       ...row,
@@ -833,7 +823,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                     }}
                     accessibilityLabel={caption("默认分支固定在末尾")}
                     accessibilityState={{ disabled: true }}
-                    tooltip={caption("默认分支固定在末尾")}
+                    tooltip={<TooltipBubble text={caption("默认分支固定在末尾")} />}
                   >
                     <If when={rules().length > 0}>
                       {() => (
@@ -848,22 +838,21 @@ export function MockWorkspace(p: { w: Workspace }) {
                     dark={w.theme() === "dark"}
                   />
                   <Button
-                    label={
-                      caption("返回期望") +
-                      " · " +
-                      fallbackSummary().name +
-                      " (" +
-                      fallbackSummary().status +
-                      ")"
-                    }
+                    id="mock-fallback-toggle"
+                    label={caption("返回期望") + (inlineChoice() ? "" : " · " + summaryLabel())}
                     icon={fallbackOpen() ? "chevron-down" : "chevron-right"}
+                    style={{ minWidth: 0, flexShrink: 1 }}
                     expanded={fallbackOpen()}
                     onPress={() => fallbackOpen.set(!fallbackOpen())}
                   />
+                  <If when={inlineChoice()}>
+                    {() => <ResponseChoice request={r()} value={config().fallback}
+                      summary={summaryLabel()} change={setFallback} id="fallback" />}
+                  </If>
                 </View>
                 <If when={fallbackOpen()}>
                   {() => (
-                    <View style={{ gap: 9, padding: 10 }}>
+                    <View style={{ gap: 9, padding: inlineChoice() ? 16 : 8 }}>
                       {expectation(
                         () => config().fallback,
                         setFallback,
@@ -879,7 +868,7 @@ export function MockWorkspace(p: { w: Workspace }) {
                 icon="add"
                 outline
                 disabled={locked() || rules().length >= 100}
-                style={{ width: "100%", height: 38, borderStyle: "dashed" }}
+                style={{ width: "100%", height: 40, borderStyle: "dashed" }}
                 onPress={addBranch}
               />
               <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
@@ -942,7 +931,7 @@ export function MockWorkspace(p: { w: Workspace }) {
           }
         >
           {() => (
-            <View style={{ paddingVertical: 8, gap: 5 }}>
+            <View style={{ paddingVertical: 20, gap: 3 }}>
               <SettingRow compact label="启用 Mock">
                 <Toggle
                   id="mock-enabled"
@@ -989,12 +978,13 @@ export function MockWorkspace(p: { w: Workspace }) {
                   label="Mock 地址中显示接口 ID"
                   value={config().address}
                   options={mockChoices([
-                    ["inherit", "跟随项目 Mock 设置"],
-                    ["id", "显示接口 ID"],
-                    ["path", "仅使用接口路径"],
+                    ["inherit", caption("跟随项目 Mock 设置")],
+                    ["id", caption("自定义设置：开启")],
+                    ["path", caption("自定义设置：关闭")],
                   ])}
                   change={(address) => edit({ address })}
-                  style={{ minWidth: 169, maxWidth: "55%", height: 33 }}
+                  style={{ width: width() < 420 ? "100%" : 180, height: 32,
+                    borderWidth: 1, borderColor: colors().edge }}
                 />
               </SettingRow>
               <Button
@@ -1039,7 +1029,6 @@ export function MockWorkspace(p: { w: Workspace }) {
           <MockResponseEditor
             w={w}
             initial={responseEditor()!.initial}
-            initialTab={responseEditor()!.tab}
             linked={responseEditor()!.linked}
             authored={authored()}
             priority={priority()}

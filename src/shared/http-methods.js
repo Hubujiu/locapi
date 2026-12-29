@@ -1,3 +1,12 @@
+export const httpVersionOptions = Object.freeze([
+  { value: "auto", label: "Auto" },
+  { value: "1.1", label: "http/1.1" },
+  { value: "2", label: "http/2" },
+]);
+
+export const isHTTPVersion = (value) =>
+  httpVersionOptions.some((option) => option.value === value);
+
 export const openAPIHTTPMethods = Object.freeze([
   "GET",
   "POST",

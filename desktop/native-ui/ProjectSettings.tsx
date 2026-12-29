@@ -71,6 +71,7 @@ const links = groups.flatMap((g) => (g.links.length ? g.links : [[g.id, g.name]]
 export function ProjectSettings(p: {
   w: Workspace;
   sidebarWidth: number;
+  footer?: () => import("nsh").JSX.Element;
   archive: () => Promise<void>;
   exportReview: Signal<null | (() => import("nsh").JSX.Element)>;
   exportReady: () => boolean;
@@ -90,7 +91,7 @@ export function ProjectSettings(p: {
   const statusDraft = signal<StatusCodeDraft | null>(null);
   const layoutWidth = signal(0);
   const compact = () => layoutWidth() - p.sidebarWidth < points(510);
-  const smallPadding = () => (layoutWidth() < 550 ? 14 : 24);
+  const smallPadding = () => layoutWidth() < 550 ? 14 : layoutWidth() >= 1180 ? 27 : 24;
   const narrowSidebar = () => p.sidebarWidth < points(180);
   const navStyle = () => ({
     justifyContent: "flex-start" as const,
@@ -140,7 +141,7 @@ export function ProjectSettings(p: {
                 flex: 1,
                 minHeight: 0,
                 paddingHorizontal: windowSize().width <= 650 ? 8 : 12,
-                paddingVertical: windowSize().width <= 650 ? 16 : 20,
+                paddingVertical: 16,
               }}
             >
               <View style={{ gap: 4 }}>
@@ -266,111 +267,114 @@ export function ProjectSettings(p: {
           </View>
         )}
       </If>
-      <SpringStage stageKey={() => section()} distance={10} scale={0.992} spring={SPRING_SNAPPY}>
-        <Each of={[section()]} key={(v) => v}>
-          {() => (
-            <Scroll
-              style={{
-                flex: 1,
-                minWidth: 0,
-                minHeight: 0,
-                paddingLeft: smallPadding(),
-                paddingRight: compact() ? smallPadding() : 32,
-                paddingVertical: 24,
-              }}
-            >
-              <If when={section() === "basic"}>
-                {() => <ProjectBasics w={w} archive={p.archive} />}
-              </If>
-              <If when={general()}>
-                {() => (
-                  <View
-                    style={{
-                      ...row,
-                      flexWrap: "wrap",
-                      gap: 8,
-                      justifyContent: "space-between",
-                      minHeight: 32,
-                      marginBottom: section() === "mcp" ? 6 : 16,
-                    }}
-                  >
-                    <Label id="project-section-heading" size={18} bold>
-                      {caption(title())}
-                    </Label>
-                    <If when={["mock", "parameters", "env"].includes(section())}>
-                      {() => (
-                        <Button
-                          id="save-project-settings"
-                          label={caption(section() === "mock" ? "保存" : "保存配置")}
-                          title={caption("保存配置")}
-                          primary
-                          style={{ minWidth: 66, height: 32 }}
-                          disabled={
-                            w.saving() || w.lifecycle() || (section() === "mock" && !w.dirty())
-                          }
-                          onPress={() => w.act(saveSection)}
+      <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+        <SpringStage stageKey={() => section()} distance={10} scale={0.992} spring={SPRING_SNAPPY}>
+          <Each of={[section()]} key={(v) => v}>
+            {() => (
+              <Scroll
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 0,
+                  paddingLeft: smallPadding(),
+                  paddingRight: compact() ? smallPadding() : 28,
+                  paddingVertical: 24,
+                }}
+              >
+                <If when={section() === "basic"}>
+                  {() => <ProjectBasics w={w} archive={p.archive} />}
+                </If>
+                <If when={general()}>
+                  {() => (
+                    <View
+                      style={{
+                        ...row,
+                        flexWrap: "wrap",
+                        gap: 8,
+                        justifyContent: "space-between",
+                        minHeight: 32,
+                        marginBottom: section() === "mcp" ? 6 : section() === "import" ? 12 : 16,
+                      }}
+                    >
+                      <Label id="project-section-heading" size={18} bold>
+                        {caption(title())}
+                      </Label>
+                      <If when={["mock", "parameters", "env"].includes(section())}>
+                        {() => (
+                          <Button
+                            id="save-project-settings"
+                            label={caption(section() === "mock" ? "保存" : "保存配置")}
+                            title={caption("保存配置")}
+                            primary
+                            style={{ minWidth: 66, height: 32 }}
+                            disabled={
+                              w.saving() || w.lifecycle() || (section() === "mock" && !w.dirty())
+                            }
+                            onPress={() => w.act(saveSection)}
+                          />
+                        )}
+                      </If>
+                    </View>
+                  )}
+                </If>
+                <If when={section() === "export"}>
+                  {() => (
+                    <Each
+                      of={[w.project()!]}
+                      key={(v) =>
+                        JSON.stringify([v.id, v.configRevision, v.revision, v._diskFingerprint])
+                      }
+                    >
+                      {(owner) => (
+                        <ScopedExport
+                          reviewHost={p.exportReview}
+                          w={w}
+                          owner={owner()}
+                          ready={p.exportReady}
+                          close={() => go("basic")}
                         />
                       )}
-                    </If>
-                  </View>
-                )}
-              </If>
-              <If when={section() === "export"}>
-                {() => (
-                  <Each
-                    of={[w.project()!]}
-                    key={(v) =>
-                      JSON.stringify([v.id, v.configRevision, v.revision, v._diskFingerprint])
-                    }
-                  >
-                    {(owner) => (
-                      <ScopedExport
-                        reviewHost={p.exportReview}
-                        w={w}
-                        owner={owner()}
-                        ready={p.exportReady}
-                        close={() => go("basic")}
-                      />
-                    )}
-                  </Each>
-                )}
-              </If>
-              <If when={section() === "mock"}>{() => <MockPolicy w={w} />}</If>
-              <If when={Object.hasOwn(resourceDefinitions, section())}>
-                {() => (
-                  <ProjectResources
-                    w={w}
-                    statusDraft={section() === "statusCodes" ? statusDraft : undefined}
-                    section={section() as ResourceKey}
-                  />
-                )}
-              </If>
-              <If when={section() === "statuses"}>{() => <InterfaceStatuses w={w} />}</If>
-              <If when={section() === "env"}>{() => <ProjectEnvironment w={w} />}</If>
-              <If when={section() === "parameters"}>
-                {() => (
-                  <ProjectParameters
-                    w={w}
-                    bindSave={(fn) => {
-                      saveParameters = fn;
-                    }}
-                  />
-                )}
-              </If>
-              <If when={section() === "mcp"}>{() => <ProjectMCP w={w} />}</If>
-              <If when={section() === "import"}>
-                {() => <ProjectImport w={w} prepare={p.prepareImport} />}
-              </If>
-              <If when={section() === "database"}>
-                {() => <DatabaseConnection w={w} manage={() => go("database-manager")} />}
-              </If>
-              <If when={section() === "database-manager"}>
-                {() => <DatabaseManager w={w} back={() => go("database")} />}
-              </If>
-            </Scroll>
-          )}
-        </Each>
-      </SpringStage>
+                    </Each>
+                  )}
+                </If>
+                <If when={section() === "mock"}>{() => <MockPolicy w={w} />}</If>
+                <If when={Object.hasOwn(resourceDefinitions, section())}>
+                  {() => (
+                    <ProjectResources
+                      w={w}
+                      statusDraft={section() === "statusCodes" ? statusDraft : undefined}
+                      section={section() as ResourceKey}
+                    />
+                  )}
+                </If>
+                <If when={section() === "statuses"}>{() => <InterfaceStatuses w={w} />}</If>
+                <If when={section() === "env"}>{() => <ProjectEnvironment w={w} />}</If>
+                <If when={section() === "parameters"}>
+                  {() => (
+                    <ProjectParameters
+                      w={w}
+                      bindSave={(fn) => {
+                        saveParameters = fn;
+                      }}
+                    />
+                  )}
+                </If>
+                <If when={section() === "mcp"}>{() => <ProjectMCP w={w} />}</If>
+                <If when={section() === "import"}>
+                  {() => <ProjectImport w={w} prepare={p.prepareImport} />}
+                </If>
+                <If when={section() === "database"}>
+                  {() => <DatabaseConnection w={w} manage={() => go("database-manager")} />}
+                </If>
+                <If when={section() === "database-manager"}>
+                  {() => <DatabaseManager w={w} back={() => go("database")} />}
+                </If>
+              </Scroll>
+            )}
+          </Each>
+        </SpringStage>
+        {p.footer?.()}
+      </View>
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { DraftSharePrompt } from "./DraftSharePrompt";
 import { Scroll, View, signal, type InputRef } from "nsh";
 import { openSavedShare } from "./share-data";
 import { DirectoryList } from "./DirectoryList";
@@ -19,7 +20,7 @@ const panels = [
 export function Directory(p: {
   w: Workspace;
   path: string;
-  save: () => Promise<void>;
+  save: () => Promise<string | void>;
   controls: DirectoryResourceControls;
   openResource: (item: RecordData) => void;
 }) {
@@ -50,6 +51,7 @@ export function Directory(p: {
     );
   const busy = () => w.lifecycle() || w.saving() || w.savingDirectoryScopes();
   let shareButton: any;
+  const draftShare = signal(false);
   return (
     <Scroll
       testID="directory-workspace"
@@ -134,7 +136,35 @@ export function Directory(p: {
               gap: 8,
             }}
           >
-            <If when={!creating()}>
+            <If
+              when={!creating()}
+              else={
+                <View>
+                  <Button
+                    id="directory-share"
+                    title={caption("分享")}
+                    label={caption("分享")}
+                    outline
+                    style={{ height: 35, minWidth: 52, borderColor: colors().line }}
+                    disabled={busy()}
+                    onPress={() => draftShare.set(true)}
+                  />
+                  <DraftSharePrompt
+                    open={draftShare()}
+                    close={() => draftShare.set(false)}
+                    save={() => w.act(async () => {
+                      if (!currentDraft() || busy()) return;
+                      const project = owner().id;
+                      const destination = await p.save();
+                      const active = () => w.project()?.id === project && w.pane() === "directory" &&
+                        w.activeFolder() === destination;
+                      if (destination && active())
+                        await openSavedShare(w, "folder", destination, active);
+                    })}
+                  />
+                </View>
+              }
+            >
               {() => (
                 <Button
                   id="directory-share"

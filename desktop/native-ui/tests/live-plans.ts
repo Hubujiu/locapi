@@ -18,7 +18,7 @@ export async function exercisePlans(app: App) {
   await app.waitFor("label:查看步骤 1");
   await app.press("label:查看步骤 1");
   await app.waitFor("text:X-Native-Proof");
-  expect(app.shows("text:example-only")).toBe(false);
+  expect(app.value("id:plan-headers-value-0")).toBe("example-only");
   await app.press("id:plan-tab-runs");
   await app.press("label:刷新执行记录");
   await app.waitFor("text:暂无执行记录");
@@ -31,8 +31,8 @@ export async function exercisePlans(app: App) {
   await app.press("label:Header");
   await app.waitFor("id:plan-headers-value-0");
   const headerValues = [0, 1]
-    .filter((index) => !!app.value("id:plan-headers-key-" + index))
-    .map((index) => app.value("id:plan-headers-value-" + index))
+    .filter((index) => !!app.value("id:share-window >> id:plan-headers-key-" + index))
+    .map((index) => app.value("id:share-window >> id:plan-headers-value-" + index))
     .filter((value) => value !== undefined && value !== null);
   expect(headerValues).toContain("example-only");
   await app.press("label:添加 Header 参数");

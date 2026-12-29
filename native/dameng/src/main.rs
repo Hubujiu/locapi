@@ -7,41 +7,6 @@ use std::{
     time::Duration,
 };
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn preserves_database_precision_and_binary() {
-        let d = "12345678901234567890.125"
-            .parse::<dm_rust::Decimal>()
-            .unwrap();
-        assert_eq!(
-            cell(Value::Decimal(d)).unwrap(),
-            json!("12345678901234567890.125")
-        );
-        assert_eq!(
-            cell(Value::BigInt(i64::MAX)).unwrap(),
-            json!("9223372036854775807")
-        );
-        assert_eq!(
-            cell(Value::Bytes(vec![0, 1, 255].into())).unwrap(),
-            json!({"type":"blob","base64":"AAH/"})
-        );
-        assert!(cell(Value::Double(1.2)).is_err());
-    }
-    #[test]
-    fn binds_stay_typed_and_separate_from_sql() {
-        assert_eq!(
-            parameter(json!("a'b")).unwrap(),
-            Value::String("a'b".into())
-        );
-        assert_eq!(parameter(json!(5)).unwrap(), Value::BigInt(5));
-        assert_eq!(parameter(Json::Null).unwrap(), Value::Null);
-        assert!(parameter(json!(true)).is_err());
-        assert!(parameter(json!({"sql":"name"})).is_err());
-    }
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Request {
@@ -184,5 +149,40 @@ async fn main() {
         Ok(Ok(()))
     ) {
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn preserves_database_precision_and_binary() {
+        let d = "12345678901234567890.125"
+            .parse::<dm_rust::Decimal>()
+            .unwrap();
+        assert_eq!(
+            cell(Value::Decimal(d)).unwrap(),
+            json!("12345678901234567890.125")
+        );
+        assert_eq!(
+            cell(Value::BigInt(i64::MAX)).unwrap(),
+            json!("9223372036854775807")
+        );
+        assert_eq!(
+            cell(Value::Bytes(vec![0, 1, 255].into())).unwrap(),
+            json!({"type":"blob","base64":"AAH/"})
+        );
+        assert!(cell(Value::Double(1.2)).is_err());
+    }
+    #[test]
+    fn binds_stay_typed_and_separate_from_sql() {
+        assert_eq!(
+            parameter(json!("a'b")).unwrap(),
+            Value::String("a'b".into())
+        );
+        assert_eq!(parameter(json!(5)).unwrap(), Value::BigInt(5));
+        assert_eq!(parameter(Json::Null).unwrap(), Value::Null);
+        assert!(parameter(json!(true)).is_err());
+        assert!(parameter(json!({"sql":"name"})).is_err());
     }
 }

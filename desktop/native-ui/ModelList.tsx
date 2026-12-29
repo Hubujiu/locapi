@@ -26,7 +26,7 @@ const columns = [
   ["createdAt", "创建时间"],
   ["updatedBy", "最后修改人"],
   ["updatedAt", "修改时间"],
-  ["folder", "模型目录"],
+  ["folder", "目录"],
 ];
 const keyOf = (m: RecordData) => m.id || m.name;
 const width = (field: string) => (field.endsWith("At") ? 200 : 160);

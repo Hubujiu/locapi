@@ -1,6 +1,7 @@
 import { FormNameInput } from "./DebugFormOptions";
 import { createRowDragMotion, rowPanActivation } from "./row-drag";
 import { builtins, mockSuggestions } from "../../src/shared/mock-builtins.js";
+import { fieldVariableOptions, fieldExamples, isFieldVariable } from "../../src/shared/mock-field-presets.js";
 import { UnderlineTabs } from "./UnderlineTabs";
 import {
   PagePagination,
@@ -264,7 +265,7 @@ export function ProjectResources(p: {
       if (p.embeddedFunctions) next.input = "";
       if (i < 0) next.name = "fn_";
     }
-    fromLibrary.set(false);
+    fromLibrary.set(key === "mockFieldRules" && next.mockVariable === true);
     record.set(next);
     preview.set("");
     previewFailed.set(false);
@@ -384,6 +385,10 @@ export function ProjectResources(p: {
       if (key === "functions" && tested() !== JSON.stringify(record()))
         throw Error("请先测试当前函数代码和输入");
       const item = readRecord(key, record());
+      if (key === "mockFieldRules") {
+        if (fromLibrary() && isFieldVariable(item.mock)) item.mockVariable = true;
+        else delete item.mockVariable;
+      }
       next = [...rows()];
       if (index < 0) next.push(item);
       else next[index] = item;
@@ -1089,6 +1094,7 @@ export function ProjectResources(p: {
                       <If when={f()[2] === "select"}>
                         {() => (
                           <Choice
+                              id={attrs ? "attribute-field-type" : undefined}
                             bordered
                             style={{ height: 32 }}
                             label={caption(f()[1])}
@@ -1500,6 +1506,13 @@ function largeFormHeight() {
   return Math.min(840, Math.max(480, Math.round(windowSize().height * 0.8)));
 }
 
+const fieldSuggestions = [
+  ...fieldExamples,
+  ...mockSuggestions.filter((item) => !fieldExamples.some(
+    (example) => example.key.replaceAll(" ", "") === item.key.replaceAll(" ", ""),
+  )),
+];
+
 function MockRuleForm(p: {
   w: Workspace;
   record: RecordData;
@@ -1509,16 +1522,18 @@ function MockRuleForm(p: {
   bind: (v: any) => void;
 }) {
   const r = () => p.record;
+  let variableDraft = p.library ? r().mock : "";
+  let expressionDraft = p.library ? "" : r().mock;
   const libraryOptions = () => {
     const type = r().type;
     const values =
       type === "boolean"
         ? ["@boolean()"]
         : builtins.filter((item) => !type || item.type === type).map((item) => item.mock);
-    return Array.from(new Set(values), (value) => ({ label: value, value }));
+    return [...fieldVariableOptions, ...Array.from(new Set(values), (value) => ({ label: value, value }))];
   };
   const suggestions = () => {
-    if (!r().apipostSource) return mockSuggestions;
+    if (!r().apipostSource) return fieldSuggestions;
     // Imported rules use a separate, restricted expression parser.
     const allowed =
       r().type === "string"
@@ -1581,7 +1596,7 @@ function MockRuleForm(p: {
           (v) => {
             p.change("type", v);
             if (p.library && !libraryOptions().some((o) => o.value === r().mock))
-              p.change("mock", libraryOptions()[0]?.value ?? "");
+              p.change("mock", "");
           },
         ),
       )}
@@ -1617,9 +1632,14 @@ function MockRuleForm(p: {
           r().apipostSource ? ["Mock.js"] : ["Mock.js", "内置规则"],
           () => (p.library ? "内置规则" : "Mock.js"),
           (v) => {
-            p.chooseLibrary(v === "内置规则");
-            if (v === "内置规则" && !libraryOptions().some((item) => item.value === r().mock))
-              p.change("mock", libraryOptions()[0]?.value ?? "");
+            const library = v === "内置规则";
+            if (library === p.library) return;
+            if (p.library) variableDraft = r().mock;
+            else expressionDraft = r().mock;
+            p.chooseLibrary(library);
+            p.change("mock", library
+              ? libraryOptions().some((entry) => entry.value === variableDraft) ? variableDraft : ""
+              : expressionDraft);
           },
         ),
       )}
@@ -1641,8 +1661,12 @@ function MockRuleForm(p: {
         >
           {() => (
             <Choice
+              id="resource-mock-library"
+              inlineHelp optionHeight={48} popupRows={6}
               bordered
               label="内置规则"
+              customNames
+              displayValue={r().mock || caption("请选择")}
               value={r().mock}
               options={libraryOptions()}
               change={(v) => p.change("mock", v)}

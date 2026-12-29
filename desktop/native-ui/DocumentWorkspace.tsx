@@ -1,5 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { cleanup, effect, Scroll, signal, View } from "nsh";
+import { cleanup, effect, keymap, Scroll, signal, View } from "nsh";
 import { Button, Field, Label, caption, colors, points, row } from "./controls";
 import { DocumentSettings } from "./DocumentSettings";
 import { DocumentVersionsDialog } from "./DocumentVersionsDialog";
@@ -7,6 +7,7 @@ import { documentTextEditor } from "./document-edit";
 import {
   MarkdownPreviewPane,
   MarkdownSplitEditor,
+  type MarkdownLayoutMode,
   createMarkdownSync,
 } from "./MarkdownEditor";
 import { openSavedShare } from "./share-data";
@@ -19,6 +20,8 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
     doc = () => w.documentById(id);
   const prior = w.documentViews.get(id) || {},
     editing = signal(!!prior.editing),
+    mode = signal<MarkdownLayoutMode>("both"),
+    expanded = signal(false),
     linked = signal(prior.linked !== false),
     settings = signal(false),
     versionsOpen = signal(false);
@@ -28,6 +31,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
     head = signal(35);
   let mounted = true,
     toggleButton: any,
+    zoomButton: any,
     settingsButton: any,
     imageButton: any;
   const active = () =>
@@ -43,21 +47,21 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
     (content) => {
       if (doc() && content !== text()) w.editDocument(doc()!, { content });
     },
-    () => active() && editing() && !settings() && !versionsOpen(),
+    () => active() && editing() && mode() !== "preview" && !settings() && !versionsOpen(),
     { start: prior.start || 0, end: prior.end || 0 },
     (r) => remember(r),
   );
   const sync = createMarkdownSync({
     initialTop: { source: prior.sourceTop, preview: prior.previewTop },
     active,
-    canMirror: () => editing() && linked(),
+    canMirror: () => editing() && mode() === "both" && linked(),
     onPosition: (pane, top) =>
       remember(pane === "source" ? { sourceTop: top } : { previewTop: top }),
   });
   function restore(focus = false) {
     sync.restore({
-      source: editing(),
-      preview: true,
+      source: editing() && mode() !== "preview",
+      preview: !editing() || mode() !== "source",
       after: focus
         ? () => {
             if (editing()) editor.focus();
@@ -68,6 +72,24 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
   }
   cleanup(() => {
     mounted = false;
+  });
+  function setMode(value: MarkdownLayoutMode) {
+    mode.set(value);
+    preview.set(text());
+    restore();
+  }
+  function toggleZoom() {
+    expanded.set(!expanded());
+    restore();
+  }
+  effect(() => {
+    if (!expanded() || !active()) return;
+    cleanup(keymap.bind({
+      escape: () => {
+        toggleZoom();
+        requestAnimationFrame(() => active() && zoomButton?.focus());
+      },
+    }, { scope: "app", when: "always", overFocused: true }));
   });
   restore(!!prior.focusSource);
   if (prior.focusSource) remember({ focusSource: false });
@@ -89,15 +111,16 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
       ?.name || (doc()?.statusId ? "已删除状态" : "");
   const small = () => frame().width < points(510),
     wide = () => frame().width >= 900;
-  const top = () => (small() ? 16 : wide() ? 42 : 50),
-    bottom = () => (small() ? 16 : wide() && editing() ? 39 : 22);
+  const top = () => (expanded() ? 0 : small() ? 16 : wide() ? 42 : 50),
+    bottom = () => (expanded() ? 0 : small() ? 16 : wide() && editing() ? 39 : 22);
   const available = () =>
     Math.max(
       editing() ? 300 : 130,
-      frame().height - top() - bottom() - head() - 12,
+      frame().height - top() - bottom() - (expanded() ? 0 : head() + 12),
     );
   function toggle() {
     editing.set(!editing());
+    mode.set("both");
     remember({ editing: editing() });
     preview.set(text());
     restore(true);
@@ -124,7 +147,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
       >
         <View
           style={{
-            paddingHorizontal: small() ? 12 : 16,
+            paddingHorizontal: expanded() ? 0 : small() ? 12 : 16,
             paddingTop: top(),
             paddingBottom: bottom(),
             gap: 12,
@@ -135,7 +158,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
               if (head() !== e.bounds.size.height)
                 head.set(e.bounds.size.height);
             }}
-            style={{ ...row, flexWrap: "wrap", gap: 8, minHeight: 32 }}
+            style={{ ...row, display: expanded() ? "none" : "flex", flexWrap: "wrap", gap: 8, minHeight: 32 }}
           >
             <View
               style={{
@@ -185,7 +208,18 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
             <View
               style={{ ...row, flexWrap: "wrap", maxWidth: "100%", gap: 8 }}
             >
-              <If when={!w.unlistedDocuments().includes(id)}>
+              <If
+                when={!w.unlistedDocuments().includes(id)}
+                else={
+                  <Button
+                    id="workspace-document-share"
+                    label={caption("分享")}
+                    outline
+                    style={actionStyle}
+                    onPress={() => w.say(caption("请先保存文档"))}
+                  />
+                }
+              >
                 {() => (
                   <>
                     <Button
@@ -238,6 +272,7 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
             else={
               <View style={{ height: available(), minHeight: 0 }}>
                 <MarkdownPreviewPane
+                  w={w}
                   sync={sync}
                   source={preview()}
                   error={w.say}
@@ -254,12 +289,20 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
           >
             {() => (
               <MarkdownSplitEditor
+                w={w}
+                scrollableToolbar
                 sync={sync}
                 editor={editor}
                 text={text()}
                 preview={preview()}
                 error={w.say}
                 stacked={small()}
+                mode={mode()}
+                setMode={setMode}
+                viewPrefix="document-view-"
+                zoomed={expanded()}
+                zoom={toggleZoom}
+                bindZoom={(v) => (zoomButton = v)}
                 includeImage
                 containerStyle={{
                   height: available(),
@@ -279,11 +322,17 @@ export function DocumentWorkspace(p: { w: Workspace; id: string }) {
                 bindImageButton={(v) => {
                   imageButton = v;
                 }}
-                onAction={(action) =>
-                  action === "image"
-                    ? w.act(() => editor.image(() => imageButton?.focus()))
-                    : editor.format(action)
-                }
+                onAction={(action) => {
+                  const apply = () => {
+                    if (!active() || !editing()) return;
+                    if (action === "image")
+                      w.act(() => editor.image(() => imageButton?.focus()));
+                    else editor.format(action);
+                  };
+                  if (mode() !== "preview") return apply();
+                  setMode("both");
+                  requestAnimationFrame(apply);
+                }}
                 sourcePaneTestID="workspace-document-source"
                 inputTestID="workspace-document-text"
                 inputLabel="Markdown 正文"

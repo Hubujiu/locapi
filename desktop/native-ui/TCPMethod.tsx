@@ -1,3 +1,9 @@
+import { DebugExamples } from "./RequestExamples";
+import { TCPBody } from "./TCPBody";
+import { TCPProcessing } from "./TCPProcessing";
+import { WireHeading, WireMetadata, WirePreview } from "./WireDesign";
+import { wireDesignWorkspace, wireExampleWorkspace } from "./wire-design";
+import { DesignResponses } from "./DesignResponses";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, computed, signal } from "nsh";
@@ -7,7 +13,6 @@ import {
   Field,
   Glyph,
   Label,
-  MenuChoice,
   caption,
   colors,
   row,
@@ -16,8 +21,7 @@ import { EmptyState } from "./primitives";
 import { TCPSettings } from "./TCPSettings";
 import { WirePanelTabs } from "./WirePanelTabs";
 import { WireResponseCode } from "./WireResponseCode";
-import { openSavedShare } from "./share-data";
-import { tcpDefinition, tcpMessageFormats, tcpScripts } from "./tcp-workspace";
+import { tcpDefinition, tcpScripts } from "./tcp-workspace";
 import type { Wire } from "./Protocols";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -32,37 +36,23 @@ const responsePanels: [string, string][] = [
   ["actual", "实际请求"],
   ["console", "控制台"],
 ];
-const hints: Record<string, string> = {
-  fixed: '[{"value":"ABC","width":5,"pad":" ","align":"left"}]',
-  delimited: '{"fields":["A","B"],"delimiter":"|","trailing":false}',
-  iso8583: '{"mti":"0200","fields":{},"profile":{}}',
-};
-const messageFormatOptions = tcpMessageFormats.map(({ value, label }) => ({
-  value,
-  label: caption(label),
-}));
-
 export function TCPMethod(p: {
   width: number;
   w: Workspace;
   tab: Wire;
   register: (actions: { connect: () => void; save: () => void }) => void;
   openTCP: (id: string) => void;
+  duplicate: () => void;
   save: () => Promise<void>;
 }) {
   const { w, tab } = p;
+  const design = tab.design;
   const state = tab.tcp!,
     def = tab.def,
     result = tab.output;
+  const panel = () => design.mode() === "design" ? design.panel() : state.panel();
   const compact = () => p.width < 520;
   const busy = () => tab.pending() || w.lifecycle();
-  const saved = () =>
-    w
-      .project()
-      ?.protocols?.find(
-        (entry: RecordData) =>
-          entry.id === tab.id && entry.type === "tcp" && !entry.deletedAt,
-      );
   const parent = () =>
     state.parent?.definition() ||
     w
@@ -74,10 +64,25 @@ export function TCPMethod(p: {
           !entry.deletedAt,
       );
   const openExample = signal(-1);
-  const responseBody = () => String(result()?.body ?? "");
-  const pretty = computed(() => prettyResponseJSON(responseBody()));
-  let disposed = false;
-  cleanup(() => (disposed = true));
+  const responseBody = computed(() => {
+    const data = result();
+    if (typeof data?.processedBody === "string") return data.processedBody;
+    const encoding = state.actual()?.receiveEncoding;
+    if (typeof data?.base64 === "string") {
+      if (encoding === "base64") return data.base64;
+      if (encoding === "hex") {
+        const raw = atob(data.base64);
+        const hex = Array.from({ length: 256 }, (_, n) => n.toString(16).padStart(2, "0"));
+        let text = "";
+        for (let i = 0; i < raw.length; i++) text += hex[raw.charCodeAt(i)];
+        return text;
+      }
+    }
+    return String(data?.body ?? "");
+  });
+  const pretty = computed(() => ["hex", "base64"].includes(state.actual()?.receiveEncoding)
+    ? null : prettyResponseJSON(responseBody()));
+
 
   function edit(patch: RecordData) {
     if (busy()) return;
@@ -98,6 +103,7 @@ export function TCPMethod(p: {
       duration,
       completion,
       delimiterHex,
+      frameBytes,
       receiveEncoding,
       templateMode,
       sendEmptyMessage,
@@ -109,10 +115,12 @@ export function TCPMethod(p: {
       duration,
       completion,
       delimiterHex,
+      frameBytes,
       receiveEncoding,
       templateMode,
       sendEmptyMessage,
       message: state.payload(),
+      ...(state.activeProcessing() ? { tcpProcessing: state.activeProcessing() } : {}),
       ...(templateMode === "variables"
         ? { environmentId: w.environment() }
         : {}),
@@ -219,6 +227,10 @@ export function TCPMethod(p: {
       case "examples":
         return (
           <View style={{ padding: 10, gap: 7 }}>
+            <View style={{ height: 310, minWidth: 0 }}>
+              <DebugExamples w={wireExampleWorkspace(w, tab)} availableHeight={290}
+                responseBody={responseBody} />
+            </View>
             <Button
               id="tcp-example-save"
               label={caption("保存为响应示例")}
@@ -341,11 +353,9 @@ export function TCPMethod(p: {
                             }
                             size={12}
                           >
-                            {caption(
-                              framing().matched
-                                ? "已匹配分隔符"
-                                : "尚未匹配分隔符",
-                            )}
+                              {caption(state.actual()?.frameBytes
+                                ? framing().matched ? "已收满指定长度" : "未收满指定长度"
+                                : framing().matched ? "已匹配分隔符" : "尚未匹配分隔符")}
                             {framing().trailingSize
                               ? " · " +
                                 framing().trailingSize +
@@ -410,58 +420,31 @@ export function TCPMethod(p: {
       }}
     >
       <View style={{ gap: 10, minWidth: 0 }}>
-        <View
-          style={{ ...row, gap: 8, flexWrap: compact() ? "wrap" : "nowrap" }}
-        >
-          <Label bold size={16}>
-            {caption("TCP方法")}
-          </Label>
-          <Field
-            label={caption("定义名称")}
-            value={def().name || ""}
-            change={(name) => edit({ name })}
-            disabled={busy()}
-            maxLength={200}
-            style={{ flex: 1, minWidth: 112 }}
-          />
-          <If when={saved()}>
-            {() => (
-              <Button
-                label={caption("分享")}
-                disabled={busy()}
-                onPress={() =>
-                  w.act(() =>
-                    openSavedShare(w, tab.type, tab.id, () => !disposed),
-                  )
-                }
-              />
-            )}
-          </If>
-          <Button
-            id="protocol-save"
-            label={caption("保存")}
-            disabled={busy()}
-            onPress={save}
-          />
-        </View>
-        <View style={{ ...row, gap: 7, minWidth: 0 }}>
+        <WireHeading w={w} tab={tab} save={p.save} prefix="tcp" width={p.width - 32} disabled={busy()}
+          editName={(name) => edit({ name })} duplicate={p.duplicate} />
+        <View style={{ ...row, gap: 7, minWidth: 0, flexWrap: "wrap" }}>
           <Field
             id="protocol-url"
             label={caption("连接地址")}
             placeholder="127.0.0.1"
             value={String(def().url || "")}
             change={(url) => edit({ url })}
-            disabled={busy()}
-            style={{ ...control(), flex: 1, minWidth: 0 }}
+            disabled={busy() || design.mode() === "preview"}
+            style={{ ...control(), flexGrow: 1, flexBasis: 128, minWidth: 105 }}
           />
           <Field
             label={caption("端口")}
             placeholder="9001"
             value={def().port ? String(def().port) : ""}
             change={(port) => edit({ port })}
-            disabled={busy()}
+            disabled={busy() || design.mode() === "preview"}
             style={{ ...control(), width: compact() ? 56 : 82 }}
           />
+          <View style={{ ...row, gap: 7, flexWrap: "wrap" }}>
+            <If when={design.mode() === "debug"} else={
+              <Button id="wire-preview" outline label={caption(design.mode() === "design" ? "预览" : "编辑")}
+                onPress={() => design.mode.set(design.mode() === "preview" ? "design" : "preview")} />
+            }>{() => (
           <Button
             id="tcp-send"
             primary
@@ -471,6 +454,10 @@ export function TCPMethod(p: {
             onPress={connect}
             style={{ height: 36, paddingHorizontal: 12 }}
           />
+            )}</If>
+            <Button id="protocol-save" label={caption("保存")} primary={design.mode() !== "debug"}
+              outline={design.mode() === "debug"} disabled={busy()} onPress={save} style={{ height: 36 }} />
+          </View>
         </View>
         <If when={(state.parentId && parent()) || state.run()}>
           {() => (
@@ -506,19 +493,28 @@ export function TCPMethod(p: {
             </View>
           )}
         </If>
+        <If when={design.mode() === "preview"}>
+          {() => <WirePreview w={w} tab={tab} />}
+        </If>
+        <If when={design.mode() === "design"}>
+          {() => <WireMetadata w={w} tab={tab} width={p.width - 32} disabled={busy()} />}
+        </If>
+        <If when={design.mode() !== "preview"}>{() => (
         <View style={box()}>
           <WirePanelTabs
             id="tcp-panel"
             label="请求参数"
-            items={requestPanels}
-            active={state.panel()}
-            choose={state.panel.set}
+            items={design.mode() === "design" ? requestPanels.filter(([key]) => key !== "after") : requestPanels}
+            active={panel()}
+            choose={(key) => design.mode() === "design" ? design.panel.set(key) : state.panel.set(key)}
             inset={4}
             style={divider()}
           />
           <View style={{ padding: 9, gap: 8 }}>
-            <If when={state.panel() === "settings"}>
+            <If when={panel() === "settings"}>
               {() => (
+                <View style={{ gap: 14 }}>
+                <TCPProcessing tab={tab} disabled={busy()} />
                 <TCPSettings
                   w={w}
                   tab={tab}
@@ -526,9 +522,10 @@ export function TCPMethod(p: {
                   edit={edit}
                   open={p.openTCP}
                 />
+                </View>
               )}
             </If>
-            <If when={state.panel() === "after"}>
+            <If when={panel() === "after"}>
               {() => (
                 <CodeField
                   id="tcp-after"
@@ -542,53 +539,16 @@ export function TCPMethod(p: {
                 />
               )}
             </If>
-            <If when={state.panel() === "message"}>
-              {() => (
-                <>
-                  <MenuChoice
-                    id="tcp-message-format"
-                    label={caption("请求体格式")}
-                    value={state.message().format}
-                    options={messageFormatOptions}
-                    change={(format) =>
-                      write(() =>
-                        state.message.set({ ...state.message(), format }),
-                      )
-                    }
-                    disabled={busy()}
-                    style={{
-                      ...control(),
-                      alignSelf: "flex-start",
-                      maxWidth: "100%",
-                      minWidth: 118,
-                    }}
-                  />
-                  <CodeField
-                    id="tcp-message-body"
-                    label={caption(
-                      hints[state.message().format]
-                        ? "报文配置（JSON）"
-                        : "请求正文",
-                    )}
-                    language={hints[state.message().format] ? "json" : undefined}
-                    placeholder={hints[state.message().format] || ""}
-                    value={state.message().body}
-                    disabled={busy()}
-                    change={(body) =>
-                      write(() =>
-                        state.message.set({ ...state.message(), body }),
-                      )
-                    }
-                    style={{
-                      ...control(),
-                      height: compact() ? 113 : 146,
-                    }}
-                  />
-                </>
-              )}
+            <If when={panel() === "message"}>
+              {() => <TCPBody tab={tab} w={w} disabled={busy()} width={p.width} />}
             </If>
           </View>
         </View>
+        )}</If>
+        <If when={design.mode() === "design"}>
+          {() => <DesignResponses title="响应报文" w={wireDesignWorkspace(w, tab)} />}
+        </If>
+        <If when={design.mode() === "debug"}>{() => (
         <View testID="tcp-response" style={box()}>
           <View
             style={{
@@ -649,6 +609,9 @@ export function TCPMethod(p: {
               )}
             </If>
           </View>
+          <If when={result()?.processingError}>
+            {(error) => <Label color={colors().amber} wrap style={{ padding: 8 }}>{error()}</Label>}
+          </If>
           <If when={result()?.persistenceError}>
             {(error) => (
               <Label color={colors().amber} wrap style={{ padding: 8 }}>
@@ -660,6 +623,7 @@ export function TCPMethod(p: {
             {responseView}
           </Each>
         </View>
+        )}</If>
       </View>
     </Scroll>
   );

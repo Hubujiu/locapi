@@ -25,6 +25,8 @@ export function createSSERequest(definition: RecordData, editor?: RecordData) {
     definition.bodyType ?? (definition.body === undefined ? "none" : "text");
   return {
     panel: signal("body"),
+    auth: signal<RecordData>({ type: "none" }),
+    methods: new Map<string, RecordData>(),
     response: signal("result"),
     selectedEvent: signal(""),
     aggregate: signal(false),
@@ -102,6 +104,8 @@ export function sseSessionInput(
   persisted: boolean,
   environmentId: string,
 ) {
+  if (!["none", "basic", "bearer"].includes(fields.authType))
+    throw Error("当前事件流认证仅可预览，请先选择受支持的认证方式");
   const headers = wireHTTPHeaders(fields, definition.handshake);
   const protocolScripts = sseScripts(fields);
   const input: RecordData = persisted ? { definitionId: definition.id } : {};

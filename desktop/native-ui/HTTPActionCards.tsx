@@ -35,7 +35,7 @@ import {
 import { checkEnabledDatabaseOperation } from "../../src/shared/database-operation-model.js";
 import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
 import { ScriptDialog, type Phase } from "./RequestScript";
-import { type CheckGroup } from "./RequestChecks";
+import { type CheckGroup, extractionPathLabel, noExtractionPath, sources } from "./RequestChecks";
 import { DatabaseOperationDialog } from "./RequestDatabaseOperation";
 import { confirmDialog } from "./ConfirmDialog";
 
@@ -94,13 +94,6 @@ const targets = [
   ["environment", "环境变量"],
   ["global", "全局变量"],
 ].map(([value, label]) => ({ value, label }));
-const sources = [
-  ...responseSources,
-  ["duration", "响应时间"],
-  ["requestHeader", "Request Header"],
-  ["requestBody", "Request Body"],
-  ["regex", "文本正则"],
-].map(([key, label]) => ({ value: key === "body" ? "text" : key, label }));
 const paths = ["header", "cookie", "variable", "environment", "global", "xml"];
 const operators = Object.entries(assertionOperatorLabels)
 
@@ -264,6 +257,7 @@ function CheckFields(p: {
       <View style={{ ...row, gap: 12, flexWrap: "wrap" }}>
         <Label>提取来源</Label>
         <Choice
+          id={"extract-source-" + i()}
           label="提取来源"
           options={sources}
           value={item().source || "json"}
@@ -292,8 +286,9 @@ function CheckFields(p: {
       <OperationVariables
         index={i()}
         values={values()}
-        tools={p.tools}
-        pathLabel={pathLabel(item().source)}
+        tools={!item().source || ["json", "requestBody"].includes(item().source) ? p.tools : undefined}
+        pathLabel={extractionPathLabel(item().source)}
+        noPath={noExtractionPath(item().source)}
         change={(list) => {
           const [first, ...additional] = list;
           patch({
@@ -317,15 +312,8 @@ function pathLabel(source: string) {
         variable: "临时变量名",
         environment: "环境变量名",
         global: "全局变量名",
-        requestHeader: "请求头名称",
-        header: "响应头名称",
-        cookie: "Cookie 名称",
-        regex: "正则表达式",
-        xml: "XPath 表达式",
-        duration: "无需路径",
-        text: "无需路径",
       } as Record<string, string>
-    )[source] || "JSONPath表达式"
+    )[source] || extractionPathLabel(source)
   );
 }
 

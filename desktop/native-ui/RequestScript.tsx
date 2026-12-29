@@ -17,6 +17,7 @@ import {
 
 export type Phase = "before" | "after";
 export type ScriptSource = {
+  step?: boolean;
   read: () => string;
   change: (value: string) => void;
   editable: () => boolean;
@@ -74,10 +75,12 @@ export function ScriptDialog(p: {
       focus={() => input?.focus()}
       close={p.close}
       submit={apply}
-      action={p.source ? "应用到全局参数" : "应用到接口"}
+      action={p.source?.step ? "应用到当前步骤" : p.source ? "应用到全局参数" : "应用到接口"}
     >
       <Label wrap color={colors().muted} style={{ marginVertical: 12 }}>
-        {p.source
+        {p.source?.step
+          ? "仅修改本步骤，保存计划后生效。"
+          : p.source
           ? "应用后返回全局参数，点击保存后生效。"
           : "这是临时草稿。应用只更新当前接口，不执行脚本、不自动保存项目；取消或 Esc 放弃本次编辑。"}
       </Label>
@@ -292,14 +295,15 @@ export function InlineScript(p: {
       }}
     >
       <CodeEditor
-        testID={p.source ? "global-script-code" : "script-code"}
+        testID={p.source?.step ? "plan-script-code" : p.source ? "global-script-code" : "script-code"}
         readOnly={!!p.source && !p.source.editable()}
         accessibilityLabel={caption(
           p.phase === "before" ? "前置脚本" : "后置脚本",
         )}
         language="javascript"
         lineNumbers={true}
-        folding={false}
+        viewState={p.source ? undefined : w.editorView(key)}
+        folding={!p.source}
         softWrap
         ref={(v) => {
           input = v;

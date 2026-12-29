@@ -93,7 +93,7 @@ function Preview(p: {
       style={{
         flex: 1,
         minWidth: 0,
-        minHeight: 164,
+        minHeight: 0,
         backgroundColor: colors().surface,
       }}
     >
@@ -146,7 +146,7 @@ function Preview(p: {
             styles={{
               content: { padding: 8, backgroundColor: colors().surface },
             }}
-            style={{ flex: 1, minHeight: 120 }}
+            style={{ flex: 1, minHeight: 0 }}
           />
         }
       >
@@ -172,7 +172,6 @@ export function MockExpectation(p: {
   editResponse: (
     response: RecordData,
     current: RecordData,
-    tab: string,
   ) => void;
 }) {
   const tab = signal("body"),
@@ -189,6 +188,12 @@ export function MockExpectation(p: {
   const current = (): RecordData =>
     mockResponseStructure(p.request, p.response, p.priority);
   const custom = () => p.response.kind === "custom";
+  const bodyHeight = () => {
+    if (p.compact) return 374;
+    const schema = current().schema;
+    if (!schema || custom() || lastPreview()?.bodyEncoding === "base64") return 176;
+    return Math.min(275, 110 + Object.keys(schema.properties ?? {}).length * 34);
+  };
   const patch = (fields: RecordData) => p.change({ ...p.response, ...fields });
   async function unlink() {
     const source = p.response;
@@ -224,9 +229,11 @@ export function MockExpectation(p: {
     });
   }
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 13 }}>
       <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
         <SegmentedTabs
+          compact
+          scrollable
           items={mockExpectationTabs.map((tab) => ({ ...tab, id: "mock-expectation-" + p.id + "-" + tab.key }))}
           selected={tab()}
           onSelect={tab.set}
@@ -235,11 +242,12 @@ export function MockExpectation(p: {
       </View>
       <View
         testID={"mock-response-panel-" + p.id}
-        style={{ gap: 0 }}
+        style={{ position: "relative", gap: 0 }}
         onMouseEnter={() => hovered.set(true)}
         onMouseLeave={() => hovered.set(false)}
       >
-        <View style={{ ...row, justifyContent: "center", minHeight: 24 }}>
+        <View style={{ ...row, justifyContent: "center", minHeight: 26,
+          ...(p.compact ? {} : { position: "absolute" as const, alignSelf: "center" as const, top: -26, zIndex: 2 }) }}>
           <View
             style={{
               ...row,
@@ -254,7 +262,7 @@ export function MockExpectation(p: {
               label="编辑"
               title="编辑响应期望"
               disabled={current().missing}
-              onPress={() => p.editResponse(selected(), current(), tab())}
+              onPress={() => p.editResponse(selected(), current())}
             />
             <If
               when={
@@ -281,14 +289,14 @@ export function MockExpectation(p: {
                 borderColor: hovered() ? colors().blue : colors().line,
                 flexDirection: p.compact ? "column" : "row",
                 overflow: "hidden",
-                height: p.compact ? 374 : 211,
+                height: bodyHeight(),
               }}
             >
               <View
                 style={{
                   flex: p.compact ? 1 : 1.85,
                   minWidth: 0,
-                  minHeight: 147,
+                  minHeight: 0,
                   borderRightWidth: p.compact ? 0 : 1,
                   borderBottomWidth: p.compact ? 1 : 0,
                   borderColor: colors().line,
@@ -339,7 +347,7 @@ export function MockExpectation(p: {
                 <If
                   when={lastPreview()?.bodyEncoding === "base64" ||
                     (custom() && current().schema === undefined)}
-                  else={<ResponseSchemaTable id="mock-structure-table" schema={current().schema} designResponse />}
+                  else={<ResponseSchemaTable id="mock-structure-table" schema={current().schema} designResponse minHeight={0} />}
                 >
                   {() => (
                     <CodeField

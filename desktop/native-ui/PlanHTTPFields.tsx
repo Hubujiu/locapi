@@ -1,13 +1,16 @@
 import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { formTemplateSource } from "../../src/shared/form-dynamic-model.js";
-import { endpointMethods } from "../../src/shared/http-methods.js";
+import { endpointMethods, httpVersionOptions } from "../../src/shared/http-methods.js";
+import { httpBodyFamilies, httpBodyFamily, rawBodyFormat, rawBodyFormats } from "../../src/shared/http-body-family.js";
+import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
+import { scopes, sources, noExtractionPath, extractionPathLabel } from "../../src/shared/request-extraction-model.js";
 import { httpMethodColor } from "./http-method-colors";
 import { View, signal, type JSX } from "nsh";
 import type { EditorRef } from "nsh/base";
 import { CodeField } from "./CodeEditor";
 import { scriptDialectNotice } from "../../src/shared/script-dialect-model.js";
-import { Check, Button, Choice, Field, Label, colors, options, row } from "./controls";
+import { Check, Button, Choice, Field, Label, caption, colors, options, row } from "./controls";
 import { AuthScope } from "./AuthScope";
 import { dynamicFields, type HTTPForm } from "./plan-http-form";
 import { ScopedRequestForm } from "./RequestForm";
@@ -174,7 +177,7 @@ function Pairs(p: { w: Workspace; f: HTTPForm; group: string; label: string }) {
   const form = p.group === "form";
   const bodyType = () => form ? p.f.field("bodyType", "none") : "";
   return (
-    <Section label={p.label}>
+    <Section label={p.label} open={form}>
       {() => (
         <View style={{ gap: 7 }}>
           <Each of={[bodyType()]} key={(type) => type}>
@@ -207,14 +210,25 @@ function Rules(p: { f: HTTPForm; kind: "assertions" | "extract" }) {
       {() => (
         <View style={{ gap: 8 }}>
           <Each of={f.rows(k)} key={(r) => r.keyId}>
-            {(r) => {
-              const field = (key: string, label: string, values?: string[]) => (
+            {(r, index) => {
+              const field = (key: string, label: string) => (
                 <Line
                   label={label}
                   value={r()[key]}
-                  values={values}
                   change={(v) => f.patch(k, r().keyId, { [key]: v })}
                 />
+              );
+              const select = (key: string, label: string, entries: {value: string; label: string}[]) => (
+                <View style={{ gap: 5 }}>
+                  <Label color={colors().secondary}>{caption(label)}</Label>
+                  <Choice
+                    id={"plan-" + k + "-" + key + "-" + index()}
+                    label={caption(label)} bordered
+                    options={entries.map((option) => ({ ...option, label: caption(option.label) }))}
+                    value={r()[key]}
+                    change={(v) => f.patch(k, r().keyId, { [key]: v })}
+                  />
+                </View>
               );
               return (
                 <View
@@ -229,36 +243,20 @@ function Rules(p: { f: HTTPForm; kind: "assertions" | "extract" }) {
                   {assert ? (
                     <View style={{ gap: 5 }}>
                       {field("target", "断言目标")}
-                      {field("op", "操作", [
-                        "eq",
-                        "neq",
-                        "contains",
-                        "exists",
-                        "lt",
-                        "gt",
-                      ])}
+                      {select("op", "断言操作", Object.entries(assertionOperatorLabels).map(([value, label]) => ({ value, label })))}
                       {field("value", "预期值（JSON 或文本）")}
                     </View>
                   ) : (
                     <View style={{ gap: 5 }}>
                       {field("name", "变量名")}
-                      {field("scope", "作用域", [
-                        "runtime",
-                        "local",
-                        "environment",
-                        "global",
-                      ])}
-                      {field("source", "提取来源", [
-                        "json",
-                        "header",
-                        "cookie",
-                        "duration",
-                        "text",
-                        "regex",
-                        "xml",
-                      ])}
-                      {field("path", "路径 / Header / XPath")}
-                      {field("group", "捕获组")}
+                      {select("scope", "变量保存至", scopes)}
+                      {select("source", "提取来源", sources)}
+                      <If when={!noExtractionPath(r().source)}>
+                        {() => field("path", caption(extractionPathLabel(r().source)))}
+                      </If>
+                      <If when={r().source === "regex"}>
+                        {() => field("group", "正则捕获组")}
+                      </If>
                     </View>
                   )}
                   <Button
@@ -282,6 +280,18 @@ function Rules(p: { f: HTTPForm; kind: "assertions" | "extract" }) {
 }
 export function PlanHTTPFields(p: { w: Workspace; f: HTTPForm }) {
   const f = p.f;
+  const bodyType = () => f.field("bodyType", "none");
+  const family = () => httpBodyFamily(bodyType());
+  const rawFormat = () => rawBodyFormat({
+    bodyType: bodyType(), rawFormat: f.field("rawFormat"),
+    postmanRawBody: f.field("postmanRawBody"), headers: f.rows("headers"),
+  });
+  let lastFormat = family() === "raw" ? rawFormat() : "json";
+  const selectFormat = (value: string) => {
+    lastFormat = value;
+    f.set("rawFormat", value);
+    f.set("bodyType", value === "json" ? "json" : "raw");
+  };
   let editor: EditorRef | undefined;
   const field = (
     k: string,
@@ -320,18 +330,34 @@ export function PlanHTTPFields(p: { w: Workspace; f: HTTPForm }) {
       <Section label="请求体" open>
         {() => (
           <View style={{ gap: 8 }}>
-            {field("bodyType", "Body 类型", "none", [
-              "none",
-              "json",
-              "raw",
-              "form-data",
-              "urlencoded",
-              "binary",
-              "msgpack",
-            ])}
+            <Label color={colors().secondary}>Body 类型</Label>
+            <Choice
+              id="plan-body-type" label="Body 类型" bordered
+              options={options(httpBodyFamilies)}
+              value={family()}
+              change={(v) => {
+                if (v === family()) return;
+                if (v === "raw") selectFormat(lastFormat);
+                else {
+                  if (family() === "raw") lastFormat = rawFormat();
+                  f.set("bodyType", v);
+                }
+              }}
+            />
+            <If when={family() === "raw"}>
+              {() => (
+                <Choice
+                  id="plan-raw-format" label="Raw 格式" bordered
+                  options={[...rawBodyFormats]} value={rawFormat()} change={selectFormat}
+                />
+              )}
+            </If>
+            <If when={["form-data", "urlencoded"].includes(family())}>
+              {() => <Pairs w={p.w} f={f} group="form" label="表单字段（form-data / urlencoded）" />}
+            </If>
             <If
-              when={f.field("bodyType", "none") !== "none"}
-              else={<Label color={colors().muted}>当前请求未包含 Body</Label>}
+              when={["raw", "binary", "msgpack"].includes(family())}
+              else={<If when={family() === "none"}>{() => <Label color={colors().muted}>当前请求未包含 Body</Label>}</If>}
             >
               {() => (
                 <View style={{ gap: 8 }}>
@@ -414,12 +440,6 @@ export function PlanHTTPFields(p: { w: Workspace; f: HTTPForm }) {
                       </View>
                     )}
                   </Section>
-                  <Pairs
-                    w={p.w}
-                    f={f}
-                    group="form"
-                    label="表单字段（form-data / urlencoded）"
-                  />
                 </View>
               )}
             </If>
@@ -430,7 +450,13 @@ export function PlanHTTPFields(p: { w: Workspace; f: HTTPForm }) {
         {() => (
           <View style={{ gap: 7 }}>
             {field("timeout", "超时（100–60000 ms）", "15000")}
-            {field("httpVersion", "协议版本", "1.1", ["1.1", "2"])}
+            <View style={{ gap: 5 }}>
+              <Label color={colors().secondary}>协议版本</Label>
+              <Choice label="协议版本" bordered
+                value={f.field("httpVersion", "1.1")}
+                options={[...httpVersionOptions]}
+                change={(v) => f.set("httpVersion", v)} />
+            </View>
             {field("proxy", "HTTP/HTTPS 代理")}
             <Each
               of={[

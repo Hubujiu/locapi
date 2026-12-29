@@ -162,6 +162,7 @@ import {
   getRequestDefinitionVersion,
 } from "./request-definition-history.mjs";
 import { recentSavedDefinitions } from "./recent-saved-definitions.mjs";
+import { recentSavedFolders } from "./recent-saved-folders.mjs";
 import { OAuthManager } from "./oauth.mjs";
 import { ProtocolSessions } from "./protocol-sessions.mjs";
 import http from "node:http";
@@ -1501,7 +1502,13 @@ export async function createApp({
             }
             if (p.archived)
               return json(res, 409, { error: "归档项目没有活动接口版本" });
-            return json(res, 200, recentSavedDefinitions(p));
+            const result = recentSavedDefinitions(p);
+            const folders = await recentSavedFolders(store.root, p);
+            return json(
+              res,
+              200,
+              folders.length ? { ...result, folders } : result,
+            );
           }
           if (action === "load-reports") {
             if (req.method !== "GET" || parts.length > 5 || u.search)
@@ -1746,6 +1753,43 @@ export async function createApp({
               controllers.delete(runId);
               manualImportControllers.delete(controller);
             }
+          }
+          if (
+            action === "sent-history" &&
+            parts.length === 4 &&
+            req.method === "DELETE"
+          ) {
+            const input = await body(req);
+            const ids = input?.ids;
+            if (
+              input?.confirm !== true ||
+              !Array.isArray(ids) ||
+              !ids.length ||
+              ids.length > 50 ||
+              ids.some((id) => typeof id !== "string" || !id) ||
+              new Set(ids).size !== ids.length
+            )
+              return json(res, 400, { error: "请确认要删除的发送记录" });
+            const history = p.history || [];
+            const selected = new Set(ids);
+            if (
+              input.revision !== p.revision ||
+              ids.some(
+                (id) => history.filter((entry) => entry.id === id).length !== 1,
+              )
+            )
+              return json(res, 409, {
+                error: "发送记录已变化，请刷新后重新选择",
+              });
+            p.history = history.filter((entry) => !selected.has(entry.id));
+            const saved = await store.save(p, { activity: true });
+            return json(res, 200, {
+              projectId: saved.id,
+              deleted: ids,
+              revision: saved.revision,
+              updatedAt: saved.updatedAt,
+              _diskFingerprint: saved._diskFingerprint,
+            });
           }
           if (action === "definition-history") {
             const version = parts.length === 5 && parts[4] === "version";
@@ -3113,8 +3157,20 @@ export async function createApp({
               } catch (failure) {
                 receipt = recordSaveFailure(p.id, record?.id ?? null, failure);
               }
+              const display =
+                prepared.definition.type === "tcp" &&
+                input.tcpProcessing?.response?.length &&
+                typeof result?.base64 === "string"
+                  ? await (
+                      await import("./tcp-method-format.mjs")
+                    ).formatTCPResponse(
+                      result.base64,
+                      input.tcpProcessing.response,
+                    )
+                  : {};
               return json(res, error ? 400 : 200, {
                 ...(result || {}),
+                ...display,
                 ...(error ? { error: error.message } : {}),
                 ...(scriptLogs.length ? { scriptLogs } : {}),
                 runId,

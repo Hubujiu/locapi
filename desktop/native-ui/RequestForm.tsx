@@ -91,9 +91,8 @@ const actionStyle = {
   paddingHorizontal: 0,
   borderRadius: cornerRadius,
 };
-const dragSlotWidth = 22;
-const checkSlotWidth = 26;
-const selectionColumnWidth = dragSlotWidth + checkSlotWidth + 4;
+const dragSlotWidth = 18;
+const selectionColumnWidth = 38;
 type Group = "form" | "headers" | "query" | "path" | "cookies";
 type ResponseHeaderSource = {
   rows: RecordData[];
@@ -184,7 +183,7 @@ export function ScopedRequestForm(p: { w: Workspace; source: ScopedParameterSour
   return (
     <FormTable
       w={p.w}
-      group={p.source.kind === "query" || p.source.kind === "form" || p.source.kind === "cookies" ? p.source.kind : "headers"}
+      group={p.source.kind === "query" || p.source.kind === "form" || p.source.kind === "cookies" || p.source.kind === "path" ? p.source.kind : "headers"}
       scoped={p.source}
     />
   );
@@ -257,9 +256,9 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   const header = group === "headers";
   const path = group === "path";
   const response = () => p.response;
-  const urlPath = () => path && usesDesignPathDraft(w.project(), w.current());
-  const fixedPathNames = computed(() => path ? boundDesignPathNames(w.project(), w.current()) : new Set<string>());
-  const withoutDraft = () => path && (design || urlPath());
+  const urlPath = () => !scoped() && path && usesDesignPathDraft(w.project(), w.current());
+  const fixedPathNames = computed(() => path && !scoped() ? boundDesignPathNames(w.project(), w.current()) : new Set<string>());
+  const withoutDraft = () => !scoped() && path && (design || urlPath());
   const parameter = body ? "body" : group;
   const label = group === "cookies" ? "Cookie" : body ? "表单" : query ? "Query" : path ? "Path" : "Header";
   const prefix = scoped() ? scoped()!.prefix || "global-param" : response() ? "response-header" : path ? "design-path" : (design && !body ? "design-" : "debug-") + group;
@@ -316,6 +315,10 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   });
   const scrollFocused = signal(false);
   const tableHovered = signal(false);
+  const hoveredRow = signal<number | null>(null);
+  const menuRow = signal<number | null>(null);
+  const popoverRow = signal<number | null>(null);
+  const settlingIndex = signal<number | null>(null);
   const dragState = signal<{
     from: number;
     to: number;
@@ -327,6 +330,15 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
     offset: number;
     token: number;
   } | null>(null);
+  const motions = new Map<number, ReturnType<typeof createRowDragMotion>>();
+  const rowMotion = (index: number) => {
+    let m = motions.get(index);
+    if (!m) {
+      m = createRowDragMotion();
+      motions.set(index, m);
+    }
+    return m;
+  };
   let dragSequence = 0;
   let dragFrame: number | undefined;
   let scroll: ScrollRef | undefined,
@@ -353,6 +365,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   const emptyPath = () => path && rows().length === 0 && !showDraft();
   const emptyPathHeight = () => Math.max(82, points(58) + 24);
   const showSelection = () => (!path || rows().length > 0 || showDraft());
+  const gutterWidth = () => (showSelection() ? dragSlotWidth : 0);
   const selectionWidth = () => showSelection() ? selectionColumnWidth : 0;
   const rowMenuStyle = () => ({
     style: { paddingHorizontal: 10, paddingVertical: 6 },
@@ -370,7 +383,9 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
           ([, takes]) => takes === (scoped()?.kind ?? group),
         )?.[0];
   const showMedia = () => multipart && columnVisible("media");
-  const tableWidth = () => Math.max(showMedia() ? 820 : scoped() ? 560 : 660, viewport() - 2);
+  const tableViewport = () => Math.max(0, viewport() - gutterWidth() * 2);
+  const tableWidth = () =>
+    Math.max(showMedia() ? 820 : scoped() ? 560 : 660, tableViewport() - 2);
   const keyWidth = () =>
     Math.max(points(216), Math.round(tableWidth() * (multipart ? 0.265 : 0.33)));
   const mediaWidth = () => (showMedia() ? Math.round(tableWidth() * 0.215) : 0);
@@ -382,6 +397,63 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
     tableWidth() - selectionWidth() - keyWidth() - mediaWidth() - detailWidth();
   const headerHeight = () => Math.max(34, points(24) + 10);
   const lineHeight = () => Math.max(38, points(27) + 11);
+  const isAnyDragging = () => dragState() !== null;
+  const neighborShiftFor = (at: number, pending: boolean) => {
+    const active = dragState();
+    if (!active || pending || active.from === at) return 0;
+    if (active.from < at && at <= active.to) return -lineHeight();
+    if (active.to <= at && at < active.from) return lineHeight();
+    return 0;
+  };
+  const targetFor = (from: number, distance: number) =>
+    Math.max(
+      0,
+      Math.min(
+        rows().length - 1,
+        from + Math.round(distance / lineHeight()),
+      ),
+    );
+  function trackDrag(
+    token: number,
+    from: number,
+    startScroll: number,
+    displacement: ReturnType<typeof createRowDragMotion>["pan"]["y"],
+  ) {
+    dragFrame = requestAnimationFrame(async () => {
+      const dy = await displacement.getValue();
+      const active = dragState();
+      if (token !== dragSequence || !active || active.from !== from)
+        return;
+      const distance = dy + verticalOffset - startScroll;
+      const nextTo = targetFor(from, distance);
+      if (active.to !== nextTo) {
+        dragState.set({ ...active, to: nextTo });
+      }
+      trackDrag(token, from, startScroll, displacement);
+    });
+  }
+  effect(() => {
+    const landed = settledRow();
+    if (!landed) return;
+    const displacement = rowMotion(landed.index).pan.y;
+    if (reduceAppMotion() || Math.abs(landed.offset) < 1) {
+      displacement.set(0);
+      settledRow.set(null);
+      settlingIndex.set(null);
+      return;
+    }
+    const token = landed.token;
+    settlingIndex.set(landed.index);
+    displacement.set(landed.offset);
+    void displacement
+      .timing(0, { duration: 150, easing: "easeOut" })
+      .then(() => {
+        if (settledRow()?.token === token) {
+          settledRow.set(null);
+          settlingIndex.set(null);
+        }
+      });
+  });
   const all = () => multipartSelection(rows());
   function write(form: RecordData[]) {
     if (!owns()) return;
@@ -570,7 +642,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
     }
   }
   function move(key: string) {
-    const max = Math.max(0, tableWidth() - viewport() + 2);
+    const max = Math.max(0, tableWidth() - tableViewport() + 2);
     const next = {
       Home: 0,
       End: max,
@@ -626,6 +698,268 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
         )}
       </If>
       <compactIcons.Provider value={true}>
+      <View
+        style={{
+          ...row,
+          alignItems: "flex-start",
+          paddingRight: gutterWidth(),
+        }}
+      >
+        <If when={showSelection()}>
+          {() => (
+            <View
+              style={{
+                width: dragSlotWidth,
+                flexShrink: 0,
+                paddingTop: headerHeight() + 1,
+              }}
+            >
+              <Each
+                of={Array.from(
+                  { length: rows().length + Number(showDraft()) },
+                  (_, i) => i,
+                )}
+                key={(i) => i}
+              >
+                {(pos) => {
+                  const i = () => pos(),
+                    pending = () => i() === rows().length,
+                    entry = () => entryAt(i()),
+                    linked = () => fixedPathNames().has(entry().key);
+                  const gripHovered = signal(false),
+                    gripFocused = signal(false);
+                  const canDrag = () => !pending();
+                  const isDragging = () => !pending() && dragState()?.from === i();
+                  const settling = () => settlingIndex() === i();
+                  const motion = rowMotion(pos());
+                  const displacement = motion.pan.y;
+                  const highlighted = () =>
+                    hoveredRow() === i() ||
+                    menuRow() === i() ||
+                    popoverRow() === i() ||
+                    gripHovered() ||
+                    gripFocused();
+                  return (
+                    <View
+                      onMouseEnter={() => {
+                        hoveredRow.set(i());
+                        tableHovered.set(true);
+                      }}
+                      onMouseLeave={() => {
+                        if (hoveredRow() === i()) hoveredRow.set(null);
+                      }}
+                      style={{
+                        height: lineHeight(),
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingRight: 2,
+                        transform: [
+                          {
+                            translateY:
+                              isDragging() || settling()
+                                ? displacement
+                                : neighborShiftFor(i(), pending()),
+                          },
+                        ],
+                        transitionProperty:
+                          !reduceAppMotion() && isAnyDragging() && !isDragging()
+                            ? "transform"
+                            : "none",
+                        transitionDuration:
+                          !reduceAppMotion() && isAnyDragging() && !isDragging()
+                            ? 180
+                            : 0,
+                        transitionTimingFunction: "cubic-bezier(0.2, 0.9, 0.3, 1)",
+                        zIndex: isDragging() ? 10 : settling() ? 5 : 0,
+                      }}
+                    >
+                      <DropdownContextMenu
+                        open={menuRow() === i()}
+                        onOpenChange={(event) => {
+                          if (event.open) menuRow.set(i());
+                          else if (menuRow() === i()) menuRow.set(null);
+                        }}
+                        popupStyle={{ width: 158 }}
+                        trigger={
+                          <View
+                            testID={prefix + "-grip-" + i()}
+                            accessibilityLabel="拖动排序表单参数"
+                            focusable
+                            pan={canDrag() ? motion.pan : undefined}
+                            panActivation={rowPanActivation}
+                            onFocus={() => gripFocused.set(true)}
+                            onBlur={() => gripFocused.set(false)}
+                            onMouseEnter={() => gripHovered.set(true)}
+                            onMouseLeave={() => gripHovered.set(false)}
+                            onPanStart={() => {
+                              if (!canDrag()) return;
+                              const from = i();
+                              const token = ++dragSequence;
+                              if (dragFrame !== undefined)
+                                cancelAnimationFrame(dragFrame);
+                              settledRow.set(null);
+                              settlingIndex.set(null);
+                              dragState.set({
+                                from,
+                                to: from,
+                                rows: rows(),
+                                startScroll: verticalOffset,
+                              });
+                              trackDrag(token, from, verticalOffset, displacement);
+                            }}
+                            onPanEnd={(e) => {
+                              if (dragFrame !== undefined)
+                                cancelAnimationFrame(dragFrame);
+                              dragFrame = undefined;
+                              const token = ++dragSequence;
+                              const active = dragState();
+                              const from = i();
+                              dragState.set(null);
+                              void motion.resetX(true);
+                              if (
+                                e.cancelled ||
+                                !active ||
+                                active.rows !== rows()
+                              ) {
+                                if (!reduceAppMotion()) {
+                                  settlingIndex.set(from);
+                                  void displacement
+                                    .timing(0, {
+                                      duration: 150,
+                                      easing: "easeOut",
+                                    })
+                                    .then(() => {
+                                      if (settlingIndex() === from)
+                                        settlingIndex.set(null);
+                                    });
+                                } else {
+                                  displacement.set(0);
+                                }
+                                return;
+                              }
+                              const distance =
+                                e.translation.y +
+                                verticalOffset -
+                                active.startScroll;
+                              const target = targetFor(from, distance);
+                              if (target !== from) {
+                                const remainder =
+                                  distance - (target - from) * lineHeight();
+                                displacement.set(0);
+                                moveRow(from, target);
+                                if (
+                                  !reduceAppMotion() &&
+                                  Math.abs(remainder) >= 1
+                                ) {
+                                  settledRow.set({
+                                    index: target,
+                                    offset: remainder,
+                                    token,
+                                  });
+                                }
+                              } else if (!reduceAppMotion()) {
+                                settlingIndex.set(from);
+                                void displacement
+                                  .timing(0, {
+                                    duration: 150,
+                                    easing: "easeOut",
+                                  })
+                                  .then(() => {
+                                    if (settlingIndex() === from)
+                                      settlingIndex.set(null);
+                                  });
+                              } else {
+                                displacement.set(0);
+                              }
+                            }}
+                            style={{
+                              width: 16,
+                              height: 26,
+                              borderRadius: 4,
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                              backgroundColor: isDragging()
+                                ? colors().soft
+                                : gripHovered()
+                                  ? colors().hover
+                                  : "transparent",
+                              opacity:
+                                highlighted() || isDragging()
+                                  ? gripHovered() || isDragging()
+                                    ? 1
+                                    : 0.72
+                                  : 0,
+                              cursor: canDrag()
+                                ? isDragging()
+                                  ? "grabbing"
+                                  : "grab"
+                                : "default",
+                              transitionProperty: reduceAppMotion()
+                                ? "none"
+                                : "opacity, background-color",
+                              transitionDuration: reduceAppMotion() ? 0 : 130,
+                            }}
+                          >
+                            <DragHandle
+                              color={
+                                isDragging()
+                                  ? colors().blue
+                                  : gripHovered()
+                                    ? colors().secondary
+                                    : colors().muted
+                              }
+                            />
+                          </View>
+                        }
+                      >
+                        <DropdownItem
+                          {...rowMenuStyle()}
+                          accessibilityLabel="上移"
+                          disabled={pending() || i() === 0}
+                          onSelect={() => moveRow(i(), i() - 1)}
+                        >
+                          <Label>上移</Label>
+                        </DropdownItem>
+                        <DropdownItem
+                          {...rowMenuStyle()}
+                          accessibilityLabel="下移"
+                          disabled={pending() || i() === rows().length - 1}
+                          onSelect={() => moveRow(i(), i() + 1)}
+                        >
+                          <Label>下移</Label>
+                        </DropdownItem>
+                        <DropdownItem
+                          {...rowMenuStyle()}
+                          accessibilityLabel={
+                            "定义参数 " + (entry().key || i() + 1)
+                          }
+                          onSelect={() =>
+                            response()?.editDefinition && !pending()
+                              ? response()?.editDefinition?.(entry().key)
+                              : open("define", i())
+                          }
+                        >
+                          <Label>定义参数</Label>
+                        </DropdownItem>
+                        <DropdownItem
+                          {...rowMenuStyle()}
+                          accessibilityLabel={
+                            "为参数 " + (i() + 1) + " 选择字典项"
+                          }
+                          disabled={linked()}
+                          onSelect={() => open("choose", i())}
+                        >
+                          <Label>应用字典参数</Label>
+                        </DropdownItem>
+                      </DropdownContextMenu>
+                    </View>
+                  );
+                }}
+              </Each>
+            </View>
+          )}
+        </If>
       <Scroll
         horizontal
         role="region"
@@ -648,14 +982,14 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
           if (scrollFocused()) move(e.key);
         }}
         style={{
+          flex: 1,
+          minWidth: 0,
           height:
             headerHeight() +
             (emptyPath()
               ? emptyPathHeight()
               : (rows().length + Number(showDraft())) * lineHeight()) +
             2,
-          flexGrow: 0,
-          flexShrink: 0,
           borderWidth: 1,
           borderColor: colors().line,
           borderRadius: cornerRadius + 1,
@@ -683,40 +1017,31 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
             style={{
               ...row,
               height: headerHeight(),
+              backgroundColor: colors().subtle,
               backgroundImage: colors().headerFill,
               borderBottomWidth:
                 rows().length > 0 || showDraft() || emptyPath() ? 1 : 0,
               borderColor: colors().line,
             }}
           >
-            <If when={showSelection()}>{() => <FormCell first compact heading width={selectionWidth()}>
-              <View style={{ width: dragSlotWidth, flexShrink: 0 }} />
-              <View
-                style={{
-                  width: checkSlotWidth,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
+            <If when={showSelection()}>{() => <FormCell first compact heading center width={selectionWidth()}>
+              <Check
+                layout="cell"
+                size={15}
+                id={scoped() ? (scoped()?.prefix ? prefix + "-check-all" : "global-parameter-check-all") : undefined}
+                checked={!bodyDraftUsesAdd && all().disabled && showDraft()
+                  ? pendingEntry().enabled !== false
+                  : all().checked}
+                indeterminate={all().indeterminate}
+                disabled={path || (all().disabled && (bodyDraftUsesAdd || !showDraft()))}
+                label={provisional() ? "启用待命名 Query 参数（表头）"
+                  : body ? "启用全部表单参数" : "启用全部 " + label + " 参数"}
+                onChange={(enabled) => {
+                  if (!bodyDraftUsesAdd && all().disabled)
+                    replace(rows().length, { ...pendingEntry(), enabled });
+                  else write(rows().map((v) => ({ ...v, enabled })));
                 }}
-              >
-                <Check
-                  layout="cell"
-                  size={15}
-                  id={scoped() ? (scoped()?.prefix ? prefix + "-check-all" : "global-parameter-check-all") : undefined}
-                  checked={!bodyDraftUsesAdd && all().disabled && showDraft()
-                    ? pendingEntry().enabled !== false
-                    : all().checked}
-                  indeterminate={all().indeterminate}
-                  disabled={path || (all().disabled && (bodyDraftUsesAdd || !showDraft()))}
-                  label={provisional() ? "启用待命名 Query 参数（表头）"
-                    : body ? "启用全部表单参数" : "启用全部 " + label + " 参数"}
-                  onChange={(enabled) => {
-                    if (!bodyDraftUsesAdd && all().disabled)
-                      replace(rows().length, { ...pendingEntry(), enabled });
-                    else write(rows().map((v) => ({ ...v, enabled })));
-                  }}
-                />
-              </View>
+              />
             </FormCell>}</If>
             <FormCell first={!showSelection()} heading width={keyWidth()}>
               <Label
@@ -911,82 +1236,39 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                     : entry().required
                       ? "设为选填"
                       : "设为必填";
-              const more = signal(false);
-              const hovered = signal(false),
-                gripHovered = signal(false),
-                dynamicOpen = signal(false),
+              const dynamicOpen = signal(false),
                 libraryOpen = signal(false);
+              const setPopoverOpen = (
+                target: typeof dynamicOpen,
+                openState: boolean,
+              ) => {
+                target.set(openState);
+                if (openState) popoverRow.set(i());
+                else if (!dynamicOpen() && !libraryOpen() && popoverRow() === i())
+                  popoverRow.set(null);
+              };
               const highlighted = () =>
-                hovered() || dynamicOpen() || libraryOpen() || more();
-              const motion = createRowDragMotion();
+                hoveredRow() === i() ||
+                dynamicOpen() ||
+                libraryOpen() ||
+                menuRow() === i();
+              const motion = rowMotion(pos());
               const displacement = motion.pan.y;
-              const settling = signal(false);
+              const settling = () => settlingIndex() === i();
               let valueFocused = false;
               let valueSelection:
                 | { entry: RecordData; start: number; end: number }
                 | undefined;
-              const canDrag = () => !pending();
               const isDragging = () => !pending() && dragState()?.from === i();
-              const isAnyDragging = () => dragState() !== null;
-              const neighborShift = () => {
-                const active = dragState();
-                if (!active || pending() || active.from === i()) return 0;
-                const at = i();
-                if (active.from < at && at <= active.to) return -lineHeight();
-                if (active.to <= at && at < active.from) return lineHeight();
-                return 0;
-              };
-              const targetFor = (from: number, distance: number) =>
-                Math.max(
-                  0,
-                  Math.min(
-                    rows().length - 1,
-                    from + Math.round(distance / lineHeight()),
-                  ),
-                );
-              function trackDrag(
-                token: number,
-                from: number,
-                startScroll: number,
-              ) {
-                dragFrame = requestAnimationFrame(async () => {
-                  const dy = await displacement.getValue();
-                  const active = dragState();
-                  if (token !== dragSequence || !active || active.from !== from)
-                    return;
-                  const distance = dy + verticalOffset - startScroll;
-                  const nextTo = targetFor(from, distance);
-                  if (active.to !== nextTo) {
-                    dragState.set({ ...active, to: nextTo });
-                  }
-                  trackDrag(token, from, startScroll);
-                });
-              }
-              effect(() => {
-                const landed = settledRow();
-                if (!landed || landed.index !== i() || pending()) return;
-                if (reduceAppMotion() || Math.abs(landed.offset) < 1) {
-                  displacement.set(0);
-                  settledRow.set(null);
-                  return;
-                }
-                const token = landed.token;
-                settling.set(true);
-                displacement.set(landed.offset);
-                void displacement
-                  .timing(0, { duration: 150, easing: "easeOut" })
-                  .then(() => {
-                    if (settledRow()?.token === token) settledRow.set(null);
-                    settling.set(false);
-                  });
-              });
               return (
                 <View
                   role="row"
-                  onContextMenu={() => more.set(true)}
+                  onContextMenu={() => menuRow.set(i())}
                   testID={prefix + "-row-" + i()}
-                  onMouseEnter={() => hovered.set(true)}
-                  onMouseLeave={() => hovered.set(false)}
+                  onMouseEnter={() => hoveredRow.set(i())}
+                  onMouseLeave={() => {
+                    if (hoveredRow() === i()) hoveredRow.set(null);
+                  }}
                   style={{
                     ...row,
                     height: lineHeight(),
@@ -1004,7 +1286,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                         translateY:
                           isDragging() || settling()
                             ? displacement
-                            : neighborShift(),
+                            : neighborShiftFor(i(), pending()),
                       },
                     ],
                     transitionProperty:
@@ -1025,202 +1307,36 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                     zIndex: isDragging() ? 10 : settling() ? 5 : 0,
                     backgroundColor: isDragging()
                       ? colors().surface
-                      : hovered() && !isAnyDragging()
+                      : highlighted() && !isAnyDragging()
                         ? colors().tableHover
                         : colors().bg,
                   }}
                 >
-                  <If when={showSelection()}>{() => <FormCell first compact width={selectionWidth()}>
-                    <DropdownContextMenu
-                      open={more()}
-                      onOpenChange={(event) => more.set(event.open)}
-                      popupStyle={{ width: 158 }}
-                      trigger={
-                        <View
-                          testID={prefix + "-grip-" + i()}
-                          accessibilityLabel="拖动排序表单参数"
-                          focusable
-                          pan={canDrag() ? motion.pan : undefined}
-                          panActivation={rowPanActivation}
-                          onMouseEnter={() => gripHovered.set(true)}
-                          onMouseLeave={() => gripHovered.set(false)}
-                          onPanStart={() => {
-                            if (!canDrag()) return;
-                            const from = i();
-                            const token = ++dragSequence;
-                            if (dragFrame !== undefined)
-                              cancelAnimationFrame(dragFrame);
-                            settledRow.set(null);
-                            dragState.set({
-                              from,
-                              to: from,
-                              rows: rows(),
-                              startScroll: verticalOffset,
-                            });
-                            trackDrag(token, from, verticalOffset);
-                          }}
-                          onPanEnd={(e) => {
-                            if (dragFrame !== undefined)
-                              cancelAnimationFrame(dragFrame);
-                            dragFrame = undefined;
-                            const token = ++dragSequence;
-                            const active = dragState();
-                            const from = i();
-                            dragState.set(null);
-                            void motion.resetX(true);
-                            if (
-                              e.cancelled ||
-                              !active ||
-                              active.rows !== rows()
-                            ) {
-                              if (!reduceAppMotion()) {
-                                settling.set(true);
-                                void displacement
-                                  .timing(0, {
-                                    duration: 150,
-                                    easing: "easeOut",
-                                  })
-                                  .then(() => settling.set(false));
-                              } else {
-                                displacement.set(0);
-                              }
-                              return;
-                            }
-                            const distance =
-                              e.translation.y +
-                              verticalOffset -
-                              active.startScroll;
-                            const target = targetFor(from, distance);
-                            if (target !== from) {
-                              const remainder =
-                                distance - (target - from) * lineHeight();
-                              displacement.set(0);
-                              moveRow(from, target);
-                              if (
-                                !reduceAppMotion() &&
-                                Math.abs(remainder) >= 1
-                              ) {
-                                settledRow.set({
-                                  index: target,
-                                  offset: remainder,
-                                  token,
-                                });
-                              }
-                            } else if (!reduceAppMotion()) {
-                              settling.set(true);
-                              void displacement
-                                .timing(0, {
-                                  duration: 150,
-                                  easing: "easeOut",
-                                })
-                                .then(() => settling.set(false));
-                            } else {
-                              displacement.set(0);
-                            }
-                          }}
-                          style={{
-                            width: dragSlotWidth,
-                            height: 26,
-                            borderRadius: 4,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0,
-                            backgroundColor: isDragging()
-                              ? colors().soft
-                              : gripHovered()
-                                ? colors().hover
-                                : "transparent",
-                            opacity:
-                              highlighted() || isDragging()
-                                ? gripHovered() || isDragging()
-                                  ? 1
-                                  : 0.72
-                                : 0,
-                            cursor: canDrag()
-                              ? isDragging()
-                                ? "grabbing"
-                                : "grab"
-                              : "default",
-                            transitionProperty: reduceAppMotion()
-                              ? "none"
-                              : "opacity, background-color",
-                            transitionDuration: reduceAppMotion() ? 0 : 130,
-                          }}
-                        >
-                          <DragHandle
-                            color={
-                              isDragging()
-                                ? colors().blue
-                                : gripHovered()
-                                  ? colors().secondary
-                                  : colors().muted
-                            }
-                          />
-                        </View>
-                      }
-                    >
-                      <DropdownItem
-                        {...rowMenuStyle()}
-                        accessibilityLabel="上移"
-                        disabled={pending() || i() === 0}
-                        onSelect={() => moveRow(i(), i() - 1)}
-                      >
-                        <Label>上移</Label>
-                      </DropdownItem>
-                      <DropdownItem
-                        {...rowMenuStyle()}
-                        accessibilityLabel="下移"
-                        disabled={pending() || i() === rows().length - 1}
-                        onSelect={() => moveRow(i(), i() + 1)}
-                      >
-                        <Label>下移</Label>
-                      </DropdownItem>
-                      <DropdownItem
-                        {...rowMenuStyle()}
-                        accessibilityLabel={
-                          "定义参数 " + (entry().key || i() + 1)
-                        }
-                        onSelect={() => response()?.editDefinition && !pending() ? response()?.editDefinition?.(entry().key) : open("define", i())}
-                      >
-                        <Label>定义参数</Label>
-                      </DropdownItem>
-                      <DropdownItem
-                        {...rowMenuStyle()}
-                        accessibilityLabel={
-                          "为参数 " + (i() + 1) + " 选择字典项"
-                        }
-                        disabled={linked()}
-                        onSelect={() => open("choose", i())}
-                      >
-                        <Label>应用字典参数</Label>
-                      </DropdownItem>
-                    </DropdownContextMenu>
-                    <View style={{ width: checkSlotWidth, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <If when={pending() && bodyDraftUsesAdd} else={
-                        <Check
-                          layout="cell"
-                          size={15}
-                          id={scoped() ? fieldId("enable") : undefined}
-                          checked={entry().enabled !== false}
-                          disabled={generated()}
-                          label={pending()
-                            ? suggested() ? "启用待命名 Query 参数" : "启用新 " + label + " 参数"
-                            : entry().systemKey || "启用参数"}
-                          onChange={(enabled) => patch({ enabled })}
+                  <If when={showSelection()}>{() => <FormCell first compact center width={selectionWidth()}>
+                    <If when={pending() && bodyDraftUsesAdd} else={
+                      <Check
+                        layout="cell"
+                        size={15}
+                        id={scoped() ? fieldId("enable") : undefined}
+                        checked={entry().enabled !== false}
+                        disabled={generated()}
+                        label={pending()
+                          ? suggested() ? "启用待命名 Query 参数" : "启用新 " + label + " 参数"
+                          : entry().systemKey || "启用参数"}
+                        onChange={(enabled) => patch({ enabled })}
+                      />
+                    }>
+                      {() => (
+                        <Button
+                          icon="add"
+                          size={14}
+                          title={"添加" + label + "参数"}
+                          color={colors().muted}
+                          style={{ height: 24, width: 24, paddingHorizontal: 0 }}
+                          onPress={add}
                         />
-                      }>
-                        {() => (
-                          <Button
-                            icon="add"
-                            size={14}
-                            title={"添加" + label + "参数"}
-                            color={colors().muted}
-                            style={{ height: 24, width: 24, paddingHorizontal: 0 }}
-                            onPress={add}
-                          />
-                        )}
-                      </If>
-                    </View>
+                      )}
+                    </If>
                   </FormCell>}</If>
                   <FormCell
                     first={!showSelection()}
@@ -1491,7 +1607,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                             ? valueSelection
                             : undefined
                         }
-                        openChange={dynamicOpen.set}
+                        openChange={(v) => setPopoverOpen(dynamicOpen, v)}
                         apply={(initial, next) =>
                           applyToRow(i(), initial, next)
                         }
@@ -1569,7 +1685,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                           <DictionaryLibraryMenu
                             id={prefix + "-description-library-entry-" + i()}
                             open={libraryOpen()}
-                            openChange={libraryOpen.set}
+                            openChange={(v) => setPopoverOpen(libraryOpen, v)}
                             select={() => {
                               libraryOpen.set(false);
                               open("description", i());
@@ -1609,7 +1725,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
               <View
                 testID={prefix + "-empty-guidance"}
                 style={{
-                  width: viewport() > 2 ? Math.min(tableWidth(), viewport() - 2) : undefined,
+                  width: tableViewport() > 2 ? Math.min(tableWidth(), tableViewport() - 2) : undefined,
                   minHeight: emptyPathHeight(),
                   paddingHorizontal: 16,
                   paddingVertical: 10,
@@ -1633,6 +1749,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
           </If>
         </View>
       </Scroll>
+      </View>
       </compactIcons.Provider>
       <If when={canAppend() && ((!withoutDraft() && !draftShown()) || !!scoped()?.focusAdd)}>
         {() => (

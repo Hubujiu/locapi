@@ -511,8 +511,8 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
   }
   const menu = () => (
     <View testID="case-workspace-navigation"
-      style={{ padding: 8, paddingRight: compact() ? 8 : 16, gap: 5, minWidth: 0, borderRadius: cornerRadius, backgroundColor: colors().subtle }}>
-      <View style={{ flexDirection: compact() ? "row" : "column", flexWrap: compact() ? "wrap" : "nowrap", gap: 5 }}>
+      style={{ padding: 8, paddingTop: compact() ? 8 : 4, paddingRight: compact() ? 8 : 16, gap: 5, minWidth: 0, borderRadius: cornerRadius, backgroundColor: colors().subtle }}>
+      <View style={{ flexDirection: compact() ? "row" : "column", flexWrap: compact() ? "wrap" : "nowrap", gap: compact() ? 5 : 8 }}>
         <View
           style={{ ...row, gap: 3 }}
           onMouseEnter={() => dataHovered.set(true)}
@@ -600,8 +600,8 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
         flex: 1,
         minWidth: 0,
         minHeight: 0,
-        paddingHorizontal: 16,
-        paddingTop: 10,
+        paddingLeft: paneWidth() < 420 ? 8 : 16,
+        paddingRight: 8,
         flexDirection: compact() ? "column" : "row",
         gap: empty() && !compact() && !reportsOpen() ? 0 : 12,
       }}
@@ -610,7 +610,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
         when={compact()}
         else={
           <View style={{ flexShrink: 0, minHeight: 0, position: "relative",
-            width: sidebarOpen() ? 190 : 18, backgroundColor: colors().subtle, borderRadius: cornerRadius }}>
+            width: sidebarOpen() ? 178 : 18, backgroundColor: colors().subtle, borderRadius: cornerRadius }}>
             <If when={sidebarOpen()}>{() => (
               <Scroll style={{ flex: 1, minWidth: 0 }}>{menu()}</Scroll>
             )}</If>

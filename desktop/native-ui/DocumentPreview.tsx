@@ -7,8 +7,9 @@ import {
   type TextViewInline,
 } from "nsh/base";
 import { inlineImagePixels } from "../../src/shared/inline-image.js";
+import { markdownHighlights, markdownNotices } from "../../src/shared/design-markdown.js";
 import { CodePreview } from "./CodeEditor";
-import { Button, caption, colors, points } from "./controls";
+import { Button, Label, caption, colors, points } from "./controls";
 import { codeFontFamily, uiFontFamily, uiFontSmoothing } from "./typography";
 
 const allowedLink = (url: string) =>
@@ -94,6 +95,30 @@ export function parseDocument(source: string): TextViewDocument {
   };
 }
 
+// Recognize the toolbar's markers after sanitizing the Markdown, never inside code.
+function noticeBlock(block: TextViewBlock): TextViewBlock {
+  if (block.type !== "blockquote") return block;
+  const [first, ...children] = block.children;
+  if (first?.type !== "paragraph") return block;
+  const [head, ...content] = first.content;
+  if (head?.type !== "text") return block;
+  const match = /^\[!(HIGHLIGHT-)?([A-Z]+)\](?:\s+|$)/.exec(head.text);
+  if (!match) return block;
+  const options = match[1] ? markdownHighlights : markdownNotices;
+  const option = options.find(([id]) => id.toUpperCase() === match[2]);
+  if (!option) return block;
+  const text = head.text.slice(match[0].length);
+  if (text) content.unshift({ type: "text", text });
+  else if (content[0]?.type === "break") content.shift();
+  if (content.length) children.unshift({ ...first, content });
+  return {
+    type: "custom",
+    name: "notice",
+    attributes: { title: match[1] ? "" : option[1], color: option[2] },
+    children,
+  };
+}
+
 function DocumentCodeBlock(p: { block: TextViewCodeBlock }) {
   const hovered = signal(false);
   const copied = signal(false);
@@ -139,16 +164,25 @@ function DocumentCodeBlock(p: { block: TextViewCodeBlock }) {
 
 export function DocumentPreview(p: {
   source: string;
+  projectLink?: (kind: string, id: string) => void;
   error?: (msg: string) => void;
   compact?: boolean;
   testID?: string;
 }) {
-  const doc = computed(() => parseDocument(p.source));
+  const doc = computed(() => {
+    const parsed = parseDocument(p.source);
+    return { ...parsed, blocks: parsed.blocks.map(noticeBlock) };
+  });
   const wide = () => !p.compact && windowSize().width >= 1240;
 
   async function link(url: string) {
-    if (!allowedLink(url) || url.startsWith("#")) return;
+    if (!allowedLink(url)) return;
     try {
+      if (url.startsWith("#")) {
+        const match = /^#locapi\/(api|doc)\/([^/]+)$/.exec(url);
+        if (match) p.projectLink?.(match[1], decodeURIComponent(match[2]));
+        return;
+      }
       if (!(await openUrl(url)).opened) throw Error("未能打开链接");
     } catch (e) {
       p.error?.((e as Error).message);
@@ -162,6 +196,7 @@ export function DocumentPreview(p: {
       bodyLine = points(compact ? 20 : wide() ? 21 : 22);
     return {
       root: {
+        alignSelf: "stretch" as const,
         color: c.text,
         fontFamily: uiFontFamily,
         fontSmoothing: uiFontSmoothing,
@@ -233,6 +268,28 @@ export function DocumentPreview(p: {
       <TextView
         document={doc()}
         selectable
+        renderCustom={(node) =>
+          node.name === "notice" && node.attributes ? (
+            <View style={{
+              alignSelf: "stretch",
+              borderLeftWidth: 3, borderColor: node.attributes.color,
+              backgroundColor: node.attributes.color + "16",
+              padding: p.compact ? 7 : 11, borderRadius: 5, gap: 4,
+            }}>
+              <If when={!!node.attributes.title}>
+                {() => <Label bold>{caption(node.attributes!.title)}</Label>}
+              </If>
+              <TextView
+                document={{ blocks: node.children || [] }}
+                selectable
+                renderCodeBlock={(value) => <DocumentCodeBlock block={value} />}
+                links="report"
+                onLinkPress={(e) => void link(e.url)}
+                styles={textStyles()}
+              />
+            </View>
+          ) : null
+        }
         renderCodeBlock={(value) => <DocumentCodeBlock block={value} />}
         links="report"
         onLinkPress={(e) => void link(e.url)}

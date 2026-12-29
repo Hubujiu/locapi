@@ -2,6 +2,8 @@ import { cleanup, effect, keymap, signal, type ViewStyle } from "nsh";
 import {
   Editor,
   type EditorPosition,
+  type EditorSelection,
+  type EditorFoldRange,
   type EditorProps,
   type EditorRef,
 } from "nsh/base";
@@ -10,21 +12,37 @@ import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import { caption, colors, points } from "./controls";
 import { codeFontFamily } from "./typography";
 
-export function CodeEditor(p: EditorProps) {
+export type EditorViewState = {
+  selections?: EditorSelection[];
+  folds?: EditorFoldRange[];
+  offset?: { x: number; y: number };
+};
+
+export function CodeEditor(p: EditorProps & { viewState?: EditorViewState }) {
   const controlled =
     p.value !== undefined && p.value !== null && Boolean(p.onChange);
   let editor: EditorRef | undefined;
+  let view = p.viewState;
+  function restore(node: EditorRef, state: EditorViewState) {
+    node.setFolds(state.folds ?? []);
+    const origin = { line: 0, column: 0 };
+    node.setSelections(state.selections ?? [{ anchor: origin, head: origin }]);
+    node.setScrollOffset(state.offset ?? { x: 0, y: 0 });
+  }
   let lastProp = controlled ? p.value! : "";
   let current = lastProp;
   if (controlled) {
     effect(() => {
       const next = p.value ?? "";
-      if (next === lastProp) return;
+      const switched = view !== p.viewState;
+      view = p.viewState;
+      if (!switched && next === lastProp) return;
       lastProp = next;
-      if (next !== current) {
+      if (switched || next !== current) {
         current = next;
         editor?.setValue(next.replace(/\r\n/g, "\n"));
       }
+      if (switched && view && editor) restore(editor, view);
     });
     cleanup(() => {
       editor = undefined;
@@ -42,6 +60,7 @@ export function CodeEditor(p: EditorProps) {
         }
       }
     }
+    if (view && node) restore(node, view);
     if (typeof p.ref === "function") p.ref(node);
   };
   return (
@@ -63,6 +82,18 @@ export function CodeEditor(p: EditorProps) {
         matchingBracket: { backgroundColor: colors().soft, color: colors().link },
         currentSearchMatch: { backgroundColor: colors().amberRing },
         ...p.styles,
+      }}
+      onSelectionChange={(event) => {
+        if (view) view.selections = event.selections;
+        p.onSelectionChange?.(event);
+      }}
+      onFoldChange={(event) => {
+        if (view) view.folds = event.folds;
+        p.onFoldChange?.(event);
+      }}
+      onScroll={(event) => {
+        if (view) view.offset = event.offset;
+        p.onScroll?.(event);
       }}
       ref={controlled ? bindRef : p.ref}
       value={
@@ -104,6 +135,8 @@ export function CodePreview(p: {
   label: string;
   language?: EditorProps["language"];
   softWrap?: boolean;
+  foldRanges?: EditorProps["foldRanges"];
+  initialFolds?: EditorProps["foldRanges"];
   style?: EditorProps["style"];
   styles?: EditorProps["styles"];
 }) {
@@ -114,8 +147,12 @@ export function CodePreview(p: {
       value={p.value}
       language={p.language ?? sourceCodeLanguage(p.value)}
       readOnly
-      lineNumbers={false}
-      folding={false}
+      lineNumbers={!!p.foldRanges?.length}
+      folding={!!p.foldRanges?.length}
+      foldRanges={p.foldRanges}
+      ref={(editor) => {
+        if (editor && p.initialFolds?.length) editor.setFolds(p.initialFolds);
+      }}
       softWrap={p.softWrap ?? true}
       minRows={1}
       maxRows={18}

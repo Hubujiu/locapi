@@ -2,6 +2,9 @@ import {
   applyDirectoryChanges,
   directoryParameterBasis,
   nativeFolderLayer,
+  readParameters,
+  readAuth,
+  readScripts,
 } from "../../src/shared/directory-parameter-model.js";
 import {
   copyProjectData,
@@ -62,6 +65,26 @@ export function directoryDetails(
     description: owner.settings?.folderDescriptions?.[path] || "",
     ...draft?.details,
   };
+}
+
+export function cloneDirectoryDraft(owner: RecordData, path: string, draft?: DirectoryScopeDraft): DirectoryScopeDraft {
+  const tab = { path, directoryChanges: draft };
+  const details = directoryDetails(owner, path, draft);
+  const auth = readAuth(owner, tab);
+  const scripts = readScripts(owner, tab);
+  const parameters: Record<string, RecordData[]> = {};
+  for (const kind of ["headers", "form", "query", "cookies"]) {
+    const rows = readParameters(owner, tab, kind);
+    if (rows.length) parameters[kind] = rows;
+  }
+  // Duplicate only the open folder definition. Its children stay in the source folder.
+  return copyProjectData({
+    creating: true,
+    details: { ...details, name: details.name.slice(0, 195) + " 副本" },
+    parameters,
+    ...(auth ? { auth } : {}),
+    ...(scripts.beforeScript || scripts.afterScript ? { scripts } : {}),
+  });
 }
 
 export function directoryScopeBasis(owner: RecordData, path: string) {

@@ -1,9 +1,10 @@
+import type { RecordData } from "./workspace";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, effect, signal, windowSize } from "nsh";
 import type { EditorRef } from "nsh/base";
 import { codeSelection } from "./CodeEditor";
 import { documentTextEditor } from "./document-edit";
-import { directoryOptions } from "../../src/shared/folder-tree.js";
+import { changeDesignFolder, requestFolders } from "./RequestSaveFolders";
 import {
   Button,
   Choice,
@@ -15,7 +16,7 @@ import {
   row,
 } from "./controls";
 import { DesignImportNotes } from "./DesignImportNotes";
-import { MarkdownSplitEditor, createMarkdownSync } from "./MarkdownEditor";
+import { MarkdownSplitEditor, createMarkdownSync, type MarkdownLayoutMode } from "./MarkdownEditor";
 import { RequestAttributes } from "./RequestAttributes";
 import { RequestTags } from "./RequestTags";
 import type { Workspace } from "./workspace";
@@ -29,36 +30,47 @@ export function DesignHeading(p: { label: string; icon: string }) {
   );
 }
 
+export type DescriptionSource = { id: string; fieldId?: string; text: () => string; set: (value: string) => void };
+
 export function DesignMetadata(p: {
+  source?: DescriptionSource;
   w: Workspace;
   scrollCanvas?: (dy: number) => void;
   height?: number;
+  zoom?: (opener: any) => void;
+  zoomed?: boolean;
   bindInput?: (input: EditorRef) => void;
 }) {
   const w = p.w,
-    r = () => w.current()!,
+    r = (): RecordData => p.source
+      ? { id: p.source.id, description: p.source.text() }
+      : w.current()!,
     standalone = () => p.height !== undefined,
+    layout = signal<MarkdownLayoutMode>("both"),
     hostWidth = signal(0),
     narrow = () =>
       hostWidth() > 0 ? hostWidth() < 540 : windowSize().width < 650,
     paneHeight = () =>
       standalone()
-        ? Math.max(64, Math.floor(p.height! / (narrow() ? 2 : 1)))
+        ? Math.max(64, Math.floor(p.height! / (narrow() && layout() === "both" ? 2 : 1)))
         : 100;
   const opened = signal(false),
     linked = signal(true);
   let id = "",
+    image: any,
+    zoom: any,
     input: EditorRef | undefined,
     selection = { start: 0, end: 0 },
     focusTimer: ReturnType<typeof setTimeout> | undefined;
   const markdown = documentTextEditor(
     () => r()?.description || "",
-    (value) => w.edit({ description: value }),
+    (value) => p.source ? p.source.set(value) : w.edit({ description: value }),
     () =>
       opened() &&
-      w.current()?.id === id &&
+      layout() !== "preview" &&
+      r()?.id === id &&
       w.pane() === "apis" &&
-      (standalone() || w.mode() === "设计"),
+      (!!p.source || standalone() || w.mode() === "设计"),
     selection,
     (range) => {
       selection = range;
@@ -75,7 +87,7 @@ export function DesignMetadata(p: {
   }
   const sync = createMarkdownSync({
     active: opened,
-    canMirror: linked,
+    canMirror: () => layout() === "both" && linked(),
     lineStep: 18,
     onPosition: remember,
     onWheelOverflow: (remainder) => p.scrollCanvas?.(remainder),
@@ -87,6 +99,7 @@ export function DesignMetadata(p: {
     const next = r()?.id;
     if (!next || id === next) return;
     id = next;
+    layout.set("both");
     const prior = standalone() ? undefined : w.descriptionViews.get(id);
     opened.set(standalone() || (prior?.open ?? !!r().description));
     linked.set(prior?.linked ?? true);
@@ -99,7 +112,7 @@ export function DesignMetadata(p: {
     if (focusTimer) clearTimeout(focusTimer);
     const owner = id;
     focusTimer = setTimeout(() => {
-      if (w.current()?.id === owner && opened()) {
+      if (r()?.id === owner && opened()) {
         input?.focus();
         if (input) codeSelection(input, r()?.description || "", start, end);
       }
@@ -113,11 +126,22 @@ export function DesignMetadata(p: {
       sync.restore({ delay: 55 });
     }
   }
-  const folders = () =>
-    directoryOptions(w.project() || {}).map(([value, label]) => ({
-      value,
-      label: value ? label : caption(label),
-    }));
+  function setLayout(value: MarkdownLayoutMode) {
+    layout.set(value);
+    sync.restore({ source: value !== "preview", preview: value !== "source", mirrorAfter: value === "both" });
+  }
+  function format(action: string) {
+    const owner = id;
+    const apply = () => {
+      if (!opened() || r()?.id !== owner) return;
+      if (action === "image") w.act(() => markdown.image(() => image?.focus()));
+      else markdown.format(action);
+    };
+    if (layout() !== "preview") return apply();
+    setLayout("both");
+    requestAnimationFrame(apply);
+  }
+  const folders = () => requestFolders(w.project() || {}, r() || {});
   return (
     <View
       onLayout={(e) => hostWidth.set(e.bounds.size.width)}
@@ -135,7 +159,7 @@ export function DesignMetadata(p: {
           </Each>
         )}
       </If>
-      <If when={!standalone()}>
+      <If when={!standalone() && !p.source}>
         {() => (
           <View style={{ gap: 12 }}>
             <View
@@ -159,7 +183,8 @@ export function DesignMetadata(p: {
                   customNames label={caption("接口目录")}
                   options={folders()}
                   value={r().folder || ""}
-                  change={(folder) => w.edit({ folder })}
+                  disabled={w.saving() || !!w.running() || w.lifecycle() || (!!r()?.nativeInheritance && w.dirty())}
+                  change={(folder) => changeDesignFolder(w, folder)}
                   style={{
                     height: 32,
                     borderWidth: 1,
@@ -167,6 +192,13 @@ export function DesignMetadata(p: {
                     backgroundColor: colors().bg,
                   }}
                 />
+                <If when={r()?.nativeInheritance}>
+                  {() => (
+                    <Label wrap size={12} color={colors().muted}>
+                      {caption(w.dirty() ? "请先保存草稿再移动接口" : "移动接口将同步保存原生继承关系")}
+                    </Label>
+                  )}
+                </If>
               </View>
               <View
                 style={{
@@ -186,7 +218,15 @@ export function DesignMetadata(p: {
       </If>
       <View style={{ gap: standalone() ? 0 : 9 }}>
         <If when={!standalone()}>
-          {() => <DesignHeading label="详细说明" icon="request-desc" />}
+          {() => (
+            <View style={{ ...row, justifyContent: "space-between" }}>
+              <DesignHeading label="详细说明" icon="request-desc" />
+              <If when={opened()}>
+                {() => <Button label={caption("收起")} expanded color={colors().blue}
+                  style={{ height: 24 }} onPress={toggle} />}
+              </If>
+            </View>
+          )}
         </If>
         <View
           style={{
@@ -210,12 +250,23 @@ export function DesignMetadata(p: {
           >
             {() => (
               <MarkdownSplitEditor
+                w={w}
                 sync={sync}
                 editor={markdown}
                 text={r().description || ""}
                 preview={r().description || ""}
                 error={w.say}
                 stacked={narrow()}
+                mode={layout()}
+                setMode={setLayout}
+                zoomed={p.zoomed}
+                zoom={p.zoom && (() => p.zoom?.(zoom))}
+                bindZoom={(v) => (zoom = v)}
+                includeImage
+                bindImageButton={(v) => (image = v)}
+                onAction={format}
+                toolIdPrefix={standalone() ? "description-tool-" : "design-markdown-"}
+                viewPrefix={standalone() ? "description-view-" : "design-view-"}
                 scrollableToolbar
                 compactPreview
                 fixedPaneHeight={paneHeight()}
@@ -230,26 +281,16 @@ export function DesignMetadata(p: {
                   height: 28,
                   paddingHorizontal: 0,
                 }}
-                toolbarRight={
-                  !standalone() ? (
-                    <Button
-                      label="收起"
-                      expanded={true}
-                      color={colors().blue}
-                      onPress={toggle}
-                    />
-                  ) : undefined
-                }
                 bindInput={(v) => {
                   input = v;
                   p.bindInput?.(v);
                 }}
                 sourcePaneTestID="design-markdown-source"
-                inputTestID={
+                inputTestID={p.source?.fieldId || (
                   standalone()
                     ? "request-description-input"
                     : "design-description"
-                }
+                )}
                 inputLabel="接口详细说明"
                 inputStyle={{ fontSize: 13, padding: 8 }}
                 previewPaneTestID="design-markdown-preview"

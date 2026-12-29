@@ -478,6 +478,7 @@ const iconMap = {
   "settings-license": "lock",
   "settings-back": "undo-2",
   "settings-upload": "upload",
+  "drag-handle": "grip-vertical",
 };
 
 // Enforce strict 1-to-1 uniqueness: no two distinct icon keys may share the same underlying icon.

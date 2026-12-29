@@ -1,4 +1,4 @@
-import { validateTCPDelimiterEvidence } from "./tcp-delimiter.mjs";
+import { isLengthFrame, validateTCPFrameEvidence } from "./tcp-delimiter.mjs";
 
 export const WIRE_SCRIPT_CONTEXT_BYTES = 2 * 1024 * 1024;
 const plain = (value) =>
@@ -76,6 +76,7 @@ const requestKeys = {
     "duration",
     "completion",
     "delimiterHex",
+    "frameBytes",
     "templateMode",
     "message",
   ],
@@ -105,6 +106,7 @@ export function wireScriptContext(protocol, phase, result) {
       "port",
       "completion",
       "delimiterHex",
+      "frameBytes",
       "templateMode",
       "sendEmptyMessage",
       "method",
@@ -204,7 +206,18 @@ export function normalizeWireScriptContext(value) {
       !text(request.host, 2048) ||
       !request.host ||
       !integer(request.port, 1, 65535) ||
-      !["end", "first-data", "delimiter"].includes(request.completion)
+      (!["end", "first-data", "delimiter"].includes(request.completion) &&
+        !isLengthFrame(request.completion))
+    )
+      fail();
+    if (
+      isLengthFrame(request.completion)
+        ? !integer(
+            request.frameBytes,
+            1,
+            request.completion === "length-prefix" ? 4 : 1048576,
+          )
+        : request.frameBytes !== undefined
     )
       fail();
     if (
@@ -283,8 +296,11 @@ export function normalizeWireScriptContext(value) {
         bytes.toString("utf8") !== result.body
       )
         fail();
-      if (request.completion === "delimiter")
-        validateTCPDelimiterEvidence(request, result);
+      if (
+        request.completion === "delimiter" ||
+        isLengthFrame(request.completion)
+      )
+        validateTCPFrameEvidence(request, result);
       else if (result.framing !== undefined) fail();
     } else if (type === "websocket") {
       if (

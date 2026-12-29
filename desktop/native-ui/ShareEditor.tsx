@@ -34,6 +34,8 @@ export function ShareEditor(p: {
 }) {
   const { w, seed } = p,
     owner = seed.project;
+  const direct = !!seed.ref;
+  const editingName = signal(false);
   const initialRefs: string[] = Array.isArray(seed.refs)
     ? [...seed.refs]
     : seed.ref
@@ -279,7 +281,7 @@ export function ShareEditor(p: {
     }
   }
   const typeName = () =>
-    seed.quick
+    direct && current().kind === "http"
       ? caption("接口")
       : documentShareTypes.find(([k]) => k === current().kind)?.[1] || "自定义";
   const canDeliver = () =>
@@ -288,7 +290,7 @@ export function ShareEditor(p: {
     current().access === stored()?.access &&
     current().period === stored()?.period &&
     !passwordChanged() &&
-    (seed.quick
+    (direct
       ? localShareAvailable(stored())
       : documentShareConfigured(stored()));
   const delivery = () =>
@@ -296,7 +298,7 @@ export function ShareEditor(p: {
       ? shareAddress(w, owner, stored()!)
       : busy()
         ? "正在更新分享"
-        : seed.quick && stored() && !localShareAvailable(stored())
+        : direct && stored() && !localShareAvailable(stored())
           ? caption("分享已关闭或过期")
           : "分享尚未保存";
   const options = (pairs: string[][]) =>
@@ -394,10 +396,21 @@ export function ShareEditor(p: {
                 color={colors().muted}
                 style={{ flexShrink: 1, minWidth: 0 }}
               >
-                {seed.quick
+                {direct
                   ? seed.name
                   : "已选择 " + current().refs.length + " 项"}
               </Label>
+              <If when={direct && !seed.quick}>
+                {() => (
+                  <Button
+                    id="share-rename"
+                    icon="edit"
+                    title={caption("编辑分享名称")}
+                    disabled={!ready() || busy()}
+                    onPress={() => editingName.set(!editingName())}
+                  />
+                )}
+              </If>
             </View>
             <View
               style={{
@@ -408,7 +421,7 @@ export function ShareEditor(p: {
                 gap: 16,
                 minHeight:
                   windowSize().width > 670
-                    ? seed.quick
+                    ? direct && !editingName()
                       ? 235
                       : 304
                     : undefined,
@@ -421,7 +434,7 @@ export function ShareEditor(p: {
                   gap: 15,
                 }}
               >
-                <If when={!seed.quick}>
+                <If when={!direct || editingName()}>
                   {() => (
                     <View style={{ gap: 6 }}>
                       <Label>分享名称</Label>
@@ -704,10 +717,11 @@ export function ShareEditor(p: {
                 )}
               </If>
             </View>
-            <If when={seed.quick}>
+            <If when={direct}>
               {() => (
                 <View style={{ ...row, gap: 8 }}>
                   <Button
+                    id="share-custom"
                     label={caption("自定义分享")}
                     outline
                     disabled={busy() || !ready()}
@@ -721,6 +735,7 @@ export function ShareEditor(p: {
                     }
                   />
                   <Button
+                    id="share-list"
                     label={caption("分享列表")}
                     outline
                     disabled={busy() || !ready()}
@@ -738,7 +753,7 @@ export function ShareEditor(p: {
         }
       >
         {() => (
-          <SharePicker source={source()!} refs={chosen()} change={chosen.set} />
+          <SharePicker w={p.w} source={source()!} refs={chosen()} change={chosen.set} />
         )}
       </If>
       <If when={failed()}>

@@ -83,7 +83,14 @@ export function validateExtendedProtocolEditor(kind, editor) {
         "event",
         "expectAck",
         "listenerRows",
+        "description",
+        "connectTimeoutMs",
       ]) ||
+      (editor.connectTimeoutMs !== undefined &&
+        (!Number.isInteger(editor.connectTimeoutMs) ||
+          editor.connectTimeoutMs < 50 ||
+          editor.connectTimeoutMs > 30000)) ||
+      (editor.description !== undefined && !text(editor.description, 65536)) ||
       !text(editor.event, 128) ||
       typeof editor.expectAck !== "boolean"
     )

@@ -15,6 +15,32 @@ import {
 import { Store, executeRequest } from "../src/runtime.mjs";
 import { environmentVariables } from "../src/environments.mjs";
 
+test("Apipost preserves Auto and both explicit HTTP versions", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "native-http-version-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const store = new Store(root);
+  const project = await store.create("HTTP versions");
+  const versions = ["auto", "1.1", "2"];
+  project.requests = versions.map((httpVersion, index) =>
+    normalizeRequest({
+      name: "Version " + index,
+      httpVersion,
+      url: "https://example.test/" + index,
+    }),
+  );
+  const definition = exportApipost(project);
+  assert.deepEqual(
+    definition.apis.map((node) => node.protocol),
+    ["auto", "http/1.1", "http/2"],
+  );
+  const restored = await store.create("Reimport");
+  importIntoProject(restored, definition);
+  assert.deepEqual(
+    restored.requests.map((r) => r.httpVersion),
+    versions,
+  );
+});
+
 test("native definition files preserve separate same-name folders and scope their descriptions", async (t) => {
   const root = await mkdtemp(
     path.join(os.tmpdir(), "native-same-name-export-"),

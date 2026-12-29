@@ -27,6 +27,7 @@ import {
 } from "../../src/shared/scoped-export-model.js";
 import { socketIOSchemaHasModels } from "../../src/shared/socketio-example-schema.js";
 import { ProjectExportScope, projectExportScope, type ExportResource } from "./ProjectExportScope";
+import { SwaggerSettings } from "./SwaggerSettings";
 import apipostIcon from "./import-icons/apipost.png";
 import swaggerIcon from "./import-icons/swagger.png";
 import postmanIcon from "./import-icons/postman.png";
@@ -199,6 +200,9 @@ export function ScopedExport(p: {
     ]),
   );
   const format = signal<FormatOption>("apipost"),
+    includeSort = signal(true),
+    folderTags = signal(true),
+    scopeWidth = signal(0),
     openAPIVersion = signal<OpenAPIVersion>("openapi"),
     directoryBodyHeight = signal(0),
     clipboardBodyHeight = signal(0);
@@ -276,6 +280,7 @@ export function ScopedExport(p: {
         swagger: projectExportScope(owner, resources, "swagger"),
         postman: projectExportScope(owner, resources, "postman"),
       };
+  const beside = () => format() === "openapi" && scopeWidth() >= 740;
   const scope = () =>
     scopes![
       format() === "openapi"
@@ -383,6 +388,9 @@ export function ScopedExport(p: {
             : chosenFormat,
         chosen,
         nativeFormat() && rebind(),
+        !directory && chosenFormat === "openapi"
+          ? { includeSort: includeSort(), folderTags: folderTags() }
+          : undefined,
       );
       const preview = await w.api(
         w.projectPath() + "/export-preview",
@@ -556,7 +564,7 @@ export function ScopedExport(p: {
           )}
         </Each>
       </RadioGroup>
-      <If when={format() === "openapi"}>
+      <If when={directory && format() === "openapi"}>
         {() => (
           <View style={{ gap: 6 }}>
             <Label bold>{caption("Swagger 版本")}</Label>
@@ -638,13 +646,35 @@ export function ScopedExport(p: {
                 )}
               </If>
             </View>
-            <ProjectExportScope
-              inline={!!p.reviewHost}
-              groups={scope()}
-              checked={checked()}
-              toggle={toggle}
-              pending={pending()}
-            />
+            <View
+              style={{ flexDirection: beside() ? "row" : "column", gap: 16 }}
+              onLayout={(e) => {
+                const width = Math.floor(e.bounds.size.width);
+                if (width !== scopeWidth()) scopeWidth.set(width);
+              }}
+            >
+              <View style={{ flex: beside() ? 1 : undefined, minWidth: 0 }}>
+                <ProjectExportScope
+                  inline={!!p.reviewHost}
+                  groups={scope()}
+                  checked={checked()}
+                  toggle={toggle}
+                  pending={pending()}
+                  swagger={format() === "openapi"}
+                />
+              </View>
+              <If when={format() === "openapi"}>
+                {() => (
+                  <SwaggerSettings
+                    version={openAPIVersion}
+                    includeSort={includeSort}
+                    folderTags={folderTags}
+                    disabled={pending()}
+                    beside={beside()}
+                  />
+                )}
+              </If>
+            </View>
           </>
         )}
       </If>

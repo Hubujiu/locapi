@@ -12,7 +12,7 @@ import {
   matchesRawHelperEntry,
   rawHelperVariableNames,
 } from "../../src/shared/raw-helper-model.js";
-import { Button, Choice, DropdownPopover, Glyph, Label, TileGlyph, caption, colors, row } from "./controls";
+import { Button, Choice, DropdownPopover, Glyph, Label, TileGlyph, caption, colors, locale, row } from "./controls";
 import { SearchField } from "./primitives";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { DictionaryWorkspace } from "./DictionaryWorkspace";
@@ -58,6 +58,7 @@ export function RawHelper(p: {
   containerWidth?: number;
   designWidth?: number;
   compactRail?: boolean;
+  railHeight?: number;
   example?: { read: () => string; write: (value: string) => void; key: () => string };
 }) {
   const w = p.w,
@@ -378,6 +379,8 @@ export function RawHelper(p: {
       </View>
     );
   }
+  const tallRail = () => !p.example && !p.compactRail && locale() !== "en" &&
+    (p.railHeight || 0) >= 114 && (p.containerWidth || 0) >= 480;
   const railButton = (compact: boolean, onPress?: () => void) => (
     <Button
       id={p.example ? "example-helper-toggle" : "raw-helper-toggle"}
@@ -388,7 +391,7 @@ export function RawHelper(p: {
         compact
           ? { width: 24, height: 24, paddingHorizontal: 0, alignSelf: "flex-start" }
           : {
-              width: p.example ? 36 : 34,
+              width: tallRail() ? 46 : p.example ? 36 : 34,
               flexDirection: "column",
               height: "100%",
               paddingHorizontal: 0,
@@ -407,7 +410,7 @@ export function RawHelper(p: {
         size={14}
         color={colors().secondary}
       />
-      <If when={!!p.example && !compact && !p.compactRail}>
+      <If when={(!!p.example || tallRail()) && !compact && !p.compactRail}>
         {() => (
           <Label wrap size={14} color={colors().secondary} style={{ textAlign: "center", lineHeight: 18 }}>
             {Array.from(caption("参数助手")).join("\n")}

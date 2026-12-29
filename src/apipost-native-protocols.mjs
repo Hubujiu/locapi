@@ -2,6 +2,7 @@ import { redactNativeGrpcMetadata } from "./apipost-grpc-metadata.mjs";
 import { nativeProtocolHandshake } from "./apipost-protocol-handshake.mjs";
 import { prepareExtendedProtocol } from "./apipost-extended-protocols.mjs";
 import { normalizeProtocol } from "./protocol-definitions.mjs";
+import { sseMethods } from "./shared/wire-http-model.js";
 const types = new Set([
   "websocket2",
   "socket",
@@ -510,7 +511,7 @@ export function prepareNativeProtocols(
       if (clipboard) no(handshake?.requiredHeaders, "剪贴板握手绑定");
       if (!["", "http/1.1", undefined].includes(node.protocol))
         fail("SSE协议版本");
-      if (node.method !== undefined && !["GET", "POST"].includes(node.method))
+      if (node.method !== undefined && !sseMethods.includes(node.method))
         fail("SSE方法");
       const body = rawBody(request.body, "SSE正文", true);
       add(node.target_id, {
@@ -519,6 +520,10 @@ export function prepareNativeProtocols(
         url: urlQuery(node),
         method: node.method,
         ...(body !== undefined ? { body } : {}),
+        ...(body !== undefined &&
+        ["json", "xml", "javascript", "html"].includes(request.body.mode)
+          ? { bodyType: request.body.mode }
+          : {}),
         ...textTemplateMode(body, "SSE正文"),
       });
     }

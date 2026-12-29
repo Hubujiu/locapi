@@ -508,6 +508,7 @@ function schemaReferenceWithSiblings(target, siblings) {
   return { ...siblings, allOf: [target, ...(siblings.allOf || [])] };
 }
 import { jsonPathSegments } from "./json-path.mjs";
+import { stepRows } from "./plan-step-rows.mjs";
 import {
   importOpenAPIBody,
   exportOpenAPIBody,
@@ -573,6 +574,8 @@ export function extractResponseValue(response, extraction) {
   else if (source === "header")
     value = headers[String(extraction.path).toLowerCase()];
   else if (source === "duration") value = response.duration;
+  else if (source === "status") value = response.status;
+  else if (source === "size") value = response.size;
   else if (source === "text") value = response.body;
   else if (source === "cookie") {
     const setCookie = headers["set-cookie"];
@@ -1074,6 +1077,13 @@ export async function runPlan(
     if (runtimeRows) {
       if (kind === "runtime-rows-enter") {
         try {
+          if (step.rowsFrom.scope === "step") {
+            runtimeFrames.set(
+              frameId,
+              validateRuntimeRows(step, stepRows(step, results, jsonPath)),
+            );
+            continue;
+          }
           const name = step.rowsFrom.name;
           const source = Object.getOwnPropertyDescriptor(scopes.runtime, name);
           if (
@@ -1693,6 +1703,16 @@ export async function runPlan(
         record.request = await resolveDynamicRequest(
           configuredRequest,
           {
+            // Row placeholders live for this HTTP occurrence only. Explicit
+            // variables keep precedence and hidden names stay unavailable.
+            ...(dataContext
+              ? Object.fromEntries(
+                  [
+                    ...Object.entries(dataContext.iterationData),
+                    ["$key", dataContext.iteration],
+                  ].filter(([key]) => !scopes.hidden.includes(key)),
+                )
+              : {}),
             ...vars,
             ...localVariables,
           },
@@ -2799,7 +2819,7 @@ export function importCurl(source) {
     throw Error("此cURL代理隧道组合暂不支持");
   return normalizeRequest(r);
 }
-export function exportOpenAPI(project) {
+export function exportOpenAPI(project, { swaggerOptions } = {}) {
   validatePostmanOAuth2Project(project);
   // OpenAPI cannot retain this opt-in native token policy or its grant metadata.
   for (const auth of [
@@ -2821,6 +2841,7 @@ export function exportOpenAPI(project) {
       );
   const paths = Object.create(null);
   const components = structuredClone(project.openapiComponents ?? {});
+  let sort = 0;
   for (const source of project.requests.filter((r) => !r.deletedAt)) {
     const httpMethod = String(source.method || "GET").toUpperCase();
     if (!openAPIHTTPMethods.includes(httpMethod))
@@ -2977,12 +2998,16 @@ export function exportOpenAPI(project) {
       else if (!queryDefinition.pathURL.includes("{{"))
         original.servers = [{ url: new URL(queryDefinition.pathURL).origin }];
     } catch {}
+    if (swaggerOptions) {
+      if (swaggerOptions.includeSort) original["x-sort"] = ++sort;
+      else delete original["x-sort"];
+    }
     paths[path][method] = {
       ...original,
       ...(r.sourceOperationId ? { operationId: r.sourceOperationId } : {}),
       summary: r.name,
       description: r.description,
-      tags: r.folder ? [r.folder] : [],
+      tags: r.folder && swaggerOptions?.folderTags !== false ? [r.folder] : [],
       parameters: [
         ["query", queryDefinition.query],
         ["path", r.path],
@@ -3194,7 +3219,9 @@ export function toCurl(input, options = {}) {
     "--globoff",
     "--noproxy",
     quote(r.proxy ? "" : "*"),
-    r.httpVersion === "2" ? "--http2-prior-knowledge" : "--http1.1",
+    ...(r.httpVersion === "auto"
+      ? []
+      : [r.httpVersion === "2" ? "--http2-prior-knowledge" : "--http1.1"]),
     "-X",
     r.method,
   ];

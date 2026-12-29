@@ -1,10 +1,11 @@
 import { resolveHandshake } from "./protocol-handshake.mjs";
+import { formatTCPRequest } from "./tcp-method-format.mjs";
 import {
   protocolTemplateContext,
   resolveProtocolDefinition,
   validateTemplateProvenance,
 } from "./protocol-text-templates.mjs";
-import { validateTCPDelimiterEvidence } from "./tcp-delimiter.mjs";
+import { isLengthFrame, validateTCPFrameEvidence } from "./tcp-delimiter.mjs";
 import { protocolRequestOptions } from "./protocol-request-options.mjs";
 import { websocketConfiguration } from "./websocket-client.mjs";
 import { decodeISO8583 } from "./iso8583-codec.mjs";
@@ -53,6 +54,7 @@ export function prepareWireExecution(project, input) {
         "templateMode",
         "sendEmptyMessage",
         "delimiterHex",
+        "frameBytes",
       ].some((key) => input[key] !== undefined) ||
       (input.type !== undefined && input.type !== saved.type)
     )
@@ -98,9 +100,13 @@ export function prepareWireExecution(project, input) {
     sourceDefinition.templateMode === "variables"
       ? protocolTemplateContext(project, input.environmentId)
       : undefined;
-  const definition = context
+  const resolved = context
     ? resolveProtocolDefinition(sourceDefinition, context.variables)
     : sourceDefinition;
+  const definition =
+    type === "tcp" && input.tcpProcessing !== undefined
+      ? formatTCPRequest(resolved, input.tcpProcessing)
+      : resolved;
   const templateProvenance = context
     ? {
         sourceDefinitionHash: protocolEvidenceHash(sourceDefinition),
@@ -331,7 +337,10 @@ export function validateWireRecord(record) {
           "partial",
           "decoded",
           "decodeError",
-          ...(definition.completion === "delimiter" ? ["framing"] : []),
+          ...(definition.completion === "delimiter" ||
+          isLengthFrame(definition.completion)
+            ? ["framing"]
+            : []),
         ]) ||
         !text(r.base64, 1400000) ||
         !Number.isInteger(r.size) ||
@@ -344,8 +353,11 @@ export function validateWireRecord(record) {
         (r.decodeError !== undefined && !text(r.decodeError, 4096))
       )
         throw Error("TCP 执行证据无效");
-      if (definition.completion === "delimiter")
-        validateTCPDelimiterEvidence(definition, r);
+      if (
+        definition.completion === "delimiter" ||
+        isLengthFrame(definition.completion)
+      )
+        validateTCPFrameEvidence(definition, r);
       if (definition.message?.format === "iso8583") {
         let decoded;
         try {

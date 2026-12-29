@@ -14,7 +14,13 @@ async function start(app: App, name: string, address: string) {
   await app.waitFor("id:add-request");
   await app.press("id:add-request");
   await app.press("id:api-create-menu >> label:" + name);
-  await app.type("id:protocol-url", address);
+  if (name === "gRPC") {
+    await app.type("id:grpc-create-target", address);
+    await app.press("id:project-form-submit");
+    await app.press("id:grpc-manual");
+  } else {
+    await app.type("id:protocol-url", address);
+  }
 }
 async function exchange(app: App, value?: string) {
   const sse = app.shows("id:sse-workspace");
@@ -23,8 +29,12 @@ async function exchange(app: App, value?: string) {
   await app.waitFor(sse ? "text:接收中" : websocket ? "text:已连接" : "text:open", { timeout: 7000 });
   if (value !== undefined) {
     await app.type("label:消息", value);
+    await app.waitUntil(() => app.enabled("id:protocol-send"), { timeout: 7000 });
     await app.press("id:protocol-send");
   }
+  // A live peer can still be receiving the frame when the press resolves.
+  // Disconnect only after the UI has completed that pending operation.
+  await app.waitUntil(() => app.enabled("id:protocol-connect"), { timeout: 7000 });
   await app.press("id:protocol-connect");
   await app.waitFor(sse || websocket ? "text:已结束" : "text:closed", { timeout: 7000 });
 }
@@ -133,17 +143,19 @@ export async function exerciseHttpAndDatabase(app: App, peers: Peers) {
   await app.waitFor("text:带环境的事件流");
   await app.press("text:带环境的事件流");
   await app.press("id:sse-panel-headers");
+  await app.press("id:sse-headers-text");
   await app.type("id:sse-headers", "x-local-demo: fixture");
   await exchange(app);
   await app.press("id:add-request");
   await app.press("text:GraphQL");
   await app.type("id:url", peers.graphql);
-  await app.press("text:Schema");
+  // At this width the directory is already beside the query editor.
+  await app.waitFor("text:GraphQL Schema");
   await app.press("text:获取 Schema");
   await app.waitFor("text:hello · String");
   await app.press("text:hello · String");
   await app.press("text:应用所选字段");
-  await app.press("label:GraphQL 面板 >> text:Query");
+  await app.waitFor("label:GraphQL query");
   expect(app.value("label:GraphQL query")).toContain("hello");
   await app.press("id:send");
   await app.waitFor("text:200");

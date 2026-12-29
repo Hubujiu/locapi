@@ -228,7 +228,11 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                         label={caption(t()[1])}
                         icon={t()[2]}
                         selected={tab() === t()[0]}
-                        style={{ height: 36, justifyContent: "flex-start", paddingHorizontal: 22 }}
+                        style={{
+                          minHeight: 36,
+                          justifyContent: "flex-start",
+                          paddingHorizontal: locale() === "en" || textScale() > 100 ? 10 : 22,
+                        }}
                         onPress={() => select(t()[0])}
                       />
                     )}
@@ -383,7 +387,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                     <Label
                       id="native-font-scale"
                       tabular
-                      style={{ width: 48, textAlign: "center" }}
+                      style={{ width: Math.max(48, points(50)), textAlign: "center" }}
                     >
                       {textScale()}%
                     </Label>

@@ -1,7 +1,7 @@
 import { OriginSpringSurface, reduceAppMotion } from "./Motion";
 import { httpMethodColor } from "./http-method-colors";
 import { cornerRadius } from "./theme";
-import { endpointMethods } from "../../src/shared/http-methods.js";
+import { endpointMethods, httpVersionOptions } from "../../src/shared/http-methods.js";
 import { httpTimingRows } from "../../src/shared/http-timing-view.js";
 import { requestParameterItems } from "../../src/shared/http-request-tab-model.js";
 import { BodySelector } from "./BodySelector";
@@ -13,7 +13,7 @@ import { ResponseEvidence, PendingResponse } from "./ResponseEvidence";
 import { isPopulatedHTTPResponse } from "../../src/shared/http-response-presentation.js";
 import { httpResponseCookieLines, httpResponseHeaderRows } from "../../src/shared/http-response-headers.js";
 import { usesDesignPathDraft } from "../../src/shared/design-path-model.js";
-import { Scroll, View, platform, signal, windowSize, type JSX } from "nsh";
+import { Scroll, View, signal, windowSize, type JSX } from "nsh";
 import { RequestURLField } from "./RequestURLField";
 import { BinaryBody, GraphQLBody } from "./BodyFields";
 import { UnderlineTabs } from "./UnderlineTabs";
@@ -38,7 +38,7 @@ const responseTools = [
   "提取变量",
 ];
 export function Strip(p: {
-  items: { key: string; label: string; count?: number }[];
+  items: { key: string; label: string; count?: number; status?: string }[];
   current: string;
   choose: (id: string) => void;
   prefix: string;
@@ -54,7 +54,7 @@ export function Strip(p: {
       prefix={p.prefix}
       label={p.label || (p.prefix === "param-" ? "请求参数" : "响应视图")}
       height={p.height || 44}
-      gap={p.gap ?? 8}
+      gap={p.gap ?? (p.prefix === "param-" ? 3 : 8)}
       fontSize={14}
       tabPadding={8}
       overflow
@@ -125,7 +125,9 @@ export function HTTPResponsePane(p: {
           ? httpResponseCookieLines(result())?.length
           : k === "响应示例" && (p.w.current()?.examples?.length || 0) > 0
             ? p.w.current()!.examples.length
-            : undefined,
+            : k === "控制台" && Array.isArray(result()?.logs)
+              ? result()?.logs.length || undefined
+              : undefined,
     }));
   const tools = () => [
     ...responseTools,
@@ -140,10 +142,12 @@ export function HTTPResponsePane(p: {
   const timingOpen = signal(false);
   const examplePane = () => active() === "响应示例" && !pending() &&
     p.w.current()?.graphqlEditorVersion !== 1 && p.w.current()?.graphqlVariableTemplate === undefined;
+  const floatingLayout = () => examplePane() ||
+    (idle() && active() === "实时响应" && width() >= 350 && height() >= 220);
   const layoutControl = () => (
     <DropdownMenu
-      placement="bottom"
-      align="end"
+      placement={floatingLayout() ? "left" : "bottom"}
+      align={floatingLayout() ? "center" : "end"}
       offset={4}
       open={layoutMenu()}
       onOpenChange={(event) => layoutMenu.set(event.open)}
@@ -225,7 +229,8 @@ export function HTTPResponsePane(p: {
         flex: 1,
         minHeight: 0,
         minWidth: 0,
-        paddingHorizontal: width() >= 720 ? 24 : 16,
+        paddingLeft: 16,
+        paddingRight: width() >= 720 ? 8 : 16,
         backgroundColor: colors().bg,
       }}
     >
@@ -396,7 +401,7 @@ export function HTTPResponsePane(p: {
             </View>
           )}
         </If>
-        <If when={p.changeSplit && !examplePane()}>{layoutControl}</If>
+        <If when={p.changeSplit && !floatingLayout()}>{layoutControl}</If>
       </View>
       <Each
         of={[
@@ -411,10 +416,11 @@ export function HTTPResponsePane(p: {
       >
         {() => <Each of={[result() || null]}>{() => panel()}</Each>}
       </Each>
-      <If when={p.changeSplit && examplePane()}>
+      <If when={p.changeSplit && floatingLayout()}>
         {() => (
           <View style={{
-            position: "absolute", right: 26, bottom: 20, backgroundColor: colors().bg,
+            position: "absolute", right: examplePane() ? 26 : 19,
+            bottom: examplePane() ? 20 : 32, backgroundColor: colors().bg,
             borderWidth: 1, borderColor: colors().line, borderRadius: cornerRadius,
           }}>
             {layoutControl()}
@@ -423,13 +429,6 @@ export function HTTPResponsePane(p: {
       </If>
     </View>
   );
-}
-
-// Windows places UI text low in the row, especially the lowercase protocol label.
-export function requestLabelStyle(kind?: "version") {
-  return platform.os === "windows"
-    ? { transform: [{ translateY: kind === "version" ? -2 : -1 }] }
-    : undefined;
 }
 
 export function RequestButtonLabel(p: {
@@ -470,7 +469,7 @@ export function RequestButtonLabel(p: {
         color={
           p.primary ? colors().onPrimary : p.pending ? colors().amberInk : colors().text
         }
-        style={{ fontWeight: "500", flexShrink: 1, ...requestLabelStyle() }}
+        style={{ fontWeight: "500", flexShrink: 1 }}
       >
         {p.label}
       </Label>
@@ -479,9 +478,11 @@ export function RequestButtonLabel(p: {
 }
 
 export function RequestSplitButton(p: {
-  id: "send" | "save";
+  id: "send" | "save" | "ws-save" | "socketio-save" | "sse-save";
+  height?: number;
   label: string;
   title: string;
+  folderMenu?: () => JSX.Element;
   actions: { label: string; disabled?: boolean; run: () => void }[];
   width: number;
   primary?: boolean;
@@ -533,7 +534,7 @@ export function RequestSplitButton(p: {
       style={{
         ...row,
         width: p.width,
-        height: 40,
+        height: p.height || 40,
         borderRadius: cornerRadius + 3,
         overflow: "hidden",
         flexShrink: 0,
@@ -548,7 +549,7 @@ export function RequestSplitButton(p: {
         disabled={p.disabled}
         style={{
           flex: 1,
-          height: 40,
+          height: p.height || 40,
           paddingHorizontal: 0,
           gap: 4,
           borderRadius: 0,
@@ -579,15 +580,17 @@ export function RequestSplitButton(p: {
         align="end"
         margin={0}
         open={open()}
-        onOpenChange={(e) => open.set(e.open)}
+        onOpenChange={(e) => open.set(e.open && !p.disabled)}
         trigger={
           <Button
-            title={p.title}
+            id={p.id + "-options"}
+            title={caption(p.title)}
+            disabled={p.disabled}
             expanded={open()}
             primary={p.primary}
             style={{
               width: arrowWidth(),
-              height: 40,
+              height: p.height || 40,
               paddingHorizontal: 0,
               borderRadius: 0,
               backgroundColor: open() ? activeBg() : "transparent",
@@ -606,9 +609,14 @@ export function RequestSplitButton(p: {
           </Button>
         }
         popupStyle={{
-          minWidth: Math.max(152, p.width),
+          minWidth: Math.max(p.folderMenu ? 212 : 152, p.width),
+          ...(p.folderMenu ? {
+            width: Math.min(272, windowSize().width - 24),
+            maxHeight: Math.min(398, windowSize().height * 0.58),
+          } : {}),
         }}
       >
+        <If when={open() && !!p.folderMenu}>{() => p.folderMenu?.()}</If>
         <Each of={p.actions} key={(action) => action.label}>
           {(action) => (
             <DropdownItem
@@ -665,22 +673,52 @@ export function RequestSplitButton(p: {
   );
 }
 
+// Reserve room for a method, a readable address and the compact version picker.
+export const requestEndpointMinWidth = () => Math.max(248, points(248));
+
 export function RequestEndpoint(p: {
   w: Workspace;
   stacked?: boolean;
   disabled?: boolean;
-  showVersion?: boolean;
 }) {
   const w = p.w;
   const r = () => w.current() || {};
   const endpointWidth = signal(0);
   const focused = signal(false);
   const tightEndpoint = () => endpointWidth() > 0 && endpointWidth() < points(340);
-  const showVersion = () => {
-    if (p.showVersion === false) return false;
-    if (endpointWidth() > 0) return endpointWidth() >= points(340);
-    return p.showVersion ?? windowSize().width > 760;
-  };
+  const fixedMethod = () => r().graphqlEditorVersion === 1;
+  const wrapAddress = () =>
+    !fixedMethod() && p.stacked && endpointWidth() > 0 && endpointWidth() <
+      (windowSize().height < 500 ? 248 : requestEndpointMinWidth());
+  const shortVersion = () =>
+    tightEndpoint() && (!wrapAddress() || endpointWidth() < Math.max(220, points(220)));
+  const version = () => r().httpVersion || "1.1";
+  const versionLabel = () =>
+    httpVersionOptions.find((option) => option.value === version())?.label || version();
+  function versionField() {
+    return (
+      <Choice
+        disabled={p.disabled}
+        id="http-version"
+        label={caption("HTTP 版本")}
+        value={version()}
+        displayValue={shortVersion() ? (version() === "auto" ? "Auto" : version()) : undefined}
+        valueTooltip={shortVersion() ? caption("HTTP 版本") + " · " + versionLabel() : undefined}
+        options={httpVersionOptions.map((option) => ({
+          ...option,
+          help: option.value === "auto" ? caption("HTTPS 自动协商版本，HTTP 使用 1.1")
+            : option.value === "2" ? caption("仅在服务端支持 HTTP/2 时使用") : undefined,
+        }))}
+        change={(v) => w.edit({ httpVersion: v })}
+        style={{
+          width: shortVersion() ? Math.max(60, points(60)) : Math.max(96, points(96)),
+          height: 32,
+          flexShrink: 0,
+          ...(shortVersion() ? { paddingHorizontal: 4, gap: 2 } : {}),
+        }}
+      />
+    );
+  }
   return (
     <View
       onLayout={(e) => endpointWidth.set(e.bounds.size.width)}
@@ -694,7 +732,9 @@ export function RequestEndpoint(p: {
         transitionProperty: reduceAppMotion() ? "none" : "border-color",
         transitionDuration: reduceAppMotion() ? 0 : 150,
         paddingHorizontal: 4,
-        height: 40,
+        flexDirection: wrapAddress() ? "column" : "row",
+        alignItems: wrapAddress() ? "stretch" : "center",
+        height: wrapAddress() ? 76 : 40,
         overflow: "hidden",
         ...(p.stacked
           ? { minHeight: 40, flexShrink: 0, alignSelf: "stretch" as const }
@@ -702,44 +742,39 @@ export function RequestEndpoint(p: {
         minWidth: 100,
       }}
     >
-      <Choice
-        id="method"
-        label="HTTP 方法"
-        disabled={p.disabled || r().graphqlEditorVersion === 1}
-        value={r().method || "GET"}
-        options={options(endpointMethods)}
-        change={(v) => w.edit({ method: v })}
-        valueColor={httpMethodColor}
-        labelStyle={requestLabelStyle()}
-        style={{
-          width: tightEndpoint() ? Math.max(92, points(88)) : Math.max(128, points(124)),
-          flexShrink: 0,
-          height: 32,
-          backgroundColor: httpMethodColor(r().method || "GET") + "16",
-        }}
-      />
-      <RequestURLField
-        disabled={p.disabled}
-        value={r().url || ""}
-        focusChange={focused.set}
-        change={w.editURL}
-      />
-      <If when={showVersion()}>
-        {() => (
-          <Choice
-            disabled={p.disabled}
-            label="HTTP 版本"
-            value={r().httpVersion || "1.1"}
-            options={[
-              { value: "1.1", label: "http/1.1" },
-              { value: "2", label: "http/2" },
-            ]}
-            change={(v) => w.edit({ httpVersion: v })}
-            labelStyle={requestLabelStyle("version")}
-            style={{ width: Math.max(108, points(108)), height: 32, flexShrink: 0 }}
-          />
-        )}
-      </If>
+      <If when={!fixedMethod()}>{() => <View style={{ ...row, height: 36, justifyContent: "space-between" }}>
+        <Choice
+          id="method"
+          label="HTTP 方法"
+          disabled={p.disabled}
+          value={r().method || "GET"}
+          options={options(endpointMethods)}
+          popupRows={8}
+          optionHeight={32}
+          valueTooltip={r().method || "GET"}
+          change={(v) => w.edit({ method: v })}
+          valueColor={httpMethodColor}
+          style={{
+            width: tightEndpoint() && (r().method?.length || 0) < 7
+              ? Math.max(92, points(88)) : Math.max(108, points(108)),
+            gap: 2,
+            paddingHorizontal: (r().method?.length || 0) >= 7 ? 4 : 8,
+            flexShrink: wrapAddress() ? 1 : 0,
+            height: 32,
+            backgroundColor: httpMethodColor(r().method || "GET") + "16",
+          }}
+        />
+        <If when={wrapAddress()}>{versionField}</If>
+      </View>}</If>
+      <View style={{ ...row, height: 36, minWidth: 0, flex: wrapAddress() ? undefined : 1 }}>
+        <RequestURLField
+          disabled={p.disabled}
+          value={r().url || ""}
+          focusChange={focused.set}
+          change={w.editURL}
+        />
+        <If when={!wrapAddress()}>{versionField}</If>
+      </View>
     </View>
   );
 }
@@ -759,7 +794,7 @@ export function HTTPRequestParameters(p: {
   const raw = () => ["json", "raw", "msgpack"].includes(r().bodyType || "none");
   const form = () => ["form-data", "urlencoded"].includes(r().bodyType);
   const paramItems = () =>
-    requestParameterItems(r(), usesDesignPathDraft(w.project(), r()), caption);
+    requestParameterItems(r(), usesDesignPathDraft(w.project(), r()), caption, w.project());
   return (
     <>
       <If when={!p.expanded}>

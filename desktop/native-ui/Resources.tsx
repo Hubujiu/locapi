@@ -1,4 +1,4 @@
-import { Scroll, View, signal, type Bounds, type ViewRef } from "nsh";
+import { Scroll, View, signal, windowSize, type Bounds, type ViewRef } from "nsh";
 import { DocumentWorkspace } from "./DocumentWorkspace";
 import { DocumentShares } from "./DocumentShares";
 import { colors } from "./controls";
@@ -8,14 +8,17 @@ import { DirectoryList } from "./DirectoryList";
 import { createDirectoryListState } from "./directory-list-state";
 import type { DirectoryResourceControls } from "./DirectoryStructureDialog";
 import { Recent } from "./Recent";
+import type { RecentFolders } from "./recent-folders";
 import type { RecordData, Workspace } from "./workspace";
 
 type Props = {
   w: Workspace;
   sidebarWidth: number;
+  footer?: () => import("nsh").JSX.Element;
   unsaved: () => boolean;
-  saveDirectory: () => Promise<void>;
+  saveDirectory: () => Promise<string | void>;
   directoryControls: DirectoryResourceControls;
+  recentFolders: RecentFolders;
   protocolBusy?: () => boolean;
   openDirectoryResource: (item: RecordData) => void;
   openDebug: (id: string) => void;
@@ -50,8 +53,10 @@ export function Resources(p: Props) {
           onLayout={measureRecent}
           style={{
             flex: 1,
-            paddingHorizontal: 16,
-            paddingVertical: 16,
+            paddingLeft: 16,
+            paddingRight: windowSize().width >= 1360 ? 8 : 16,
+            paddingTop: windowSize().width >= 1360 ? 11 : 16,
+            paddingBottom: 16,
             backgroundColor: colors().bg,
           }}
         >
@@ -63,6 +68,7 @@ export function Resources(p: Props) {
               <Recent
                 w={w}
                 frame={recentFrame()}
+                folders={p.recentFolders}
                 protocolBusy={p.protocolBusy}
                 openDebug={p.openDebug}
               />
@@ -92,7 +98,7 @@ export function Resources(p: Props) {
               }
             >
               {() => (
-                <DictionaryWorkspace w={w} sidebarWidth={p.sidebarWidth} unsaved={p.unsaved} />
+                <DictionaryWorkspace w={w} footer={p.footer} sidebarWidth={p.sidebarWidth} unsaved={p.unsaved} />
               )}
             </If>
           )}

@@ -2,6 +2,8 @@ import { isPostmanEnvironmentDocument } from "./postman-environment-import.mjs";
 import { isDeepStrictEqual, types } from "node:util";
 import { manualImportDigest, manualImportID } from "./manual-import-token.mjs";
 import { manualImportFormats } from "./manual-import-input.mjs";
+import { snapshotCase } from "./cases.mjs";
+import { freezeServiceBinding } from "./environments.mjs";
 import { validateResourceDocument } from "./api-resource-lifecycle.mjs";
 import {
   referenceChildMode,
@@ -1059,6 +1061,50 @@ export function collectManualImportModelReferences(project) {
   return result;
 }
 
+// Group the incoming file before assigning preview keys. A case is a frozen
+// copy of its own variant, with a dependency on the first matching API.
+function groupRequestVariants(source, context) {
+  const first = new Map(),
+    owners = new Map(),
+    keep = [],
+    variants = [];
+  const ids = new Set();
+  for (const [index, request] of source.requests.entries()) {
+    if (ids.has(request.id)) fail("来源接口标识重复");
+    ids.add(request.id);
+    // Query values can differ between examples. Keep distinct origins,
+    // services, path casing and trailing slashes separate.
+    const path = request.url.split(/[?#]/, 1)[0];
+    const key = JSON.stringify([request.method, request.serviceId || "", path]);
+    const owner = path && first.get(key);
+    if (!owner) {
+      first.set(key, request.id);
+      keep.push(request);
+      continue;
+    }
+    if (variants.length + source.cases.length >= 1000) fail("用例最多1000个");
+    owners.set(request.id, owner);
+    variants.push(
+      snapshotCase({
+        id: manualImportID(context, "request-variant:" + index),
+        name: request.name || request.method + " " + path,
+        sourceRequestId: owner,
+        request: freezeServiceBinding(source, request),
+        functions: source.settings?.functions,
+      }),
+    );
+  }
+  if (!variants.length) return;
+  for (const item of [...source.cases, ...(source.caseFolders || [])]) {
+    const owner = owners.get(item.sourceRequestId);
+    if (owner) item.sourceRequestId = owner;
+  }
+  // Live plan references are validated by the source graph. Never redirect a
+  // live step to another request merely because the route happened to match.
+  source.requests = keep;
+  source.cases.push(...variants);
+}
+
 export async function prepareManualImportSource(
   input,
   context,
@@ -1077,7 +1123,18 @@ export async function prepareManualImportSource(
     "postmanVariableMode",
     "openAPIServers",
     "swaggerPath",
+    "fileParsingRules",
   ]);
+  const { fileParsingRules, ...conversionOptions } = options;
+  if (
+    fileParsingRules !== undefined &&
+    (preserveNative ||
+      !["normal", "use_case"].includes(fileParsingRules) ||
+      !["auto", "postman", "apipost", ...EXTRA_IMPORT_FORMATS].includes(
+        checked.format,
+      ))
+  )
+    fail("文件解析规则");
   if (
     options.modelNameMode !== undefined &&
     !["namespaced", "preserve"].includes(options.modelNameMode)
@@ -1226,7 +1283,7 @@ export async function prepareManualImportSource(
   if (preserveNative && !directory && !modern)
     fail("原生追加仅支持现代JSON和目录");
   importIntoProject(source, document, {
-    ...options,
+    ...conversionOptions,
     ...(isDeclaredExtra ? { format: checked.format } : {}),
     ...(preserveNative ? { inheritanceMode: "preserve" } : {}),
   });
@@ -1240,6 +1297,7 @@ export async function prepareManualImportSource(
     }
     return converterCopy(source);
   }
+  if (fileParsingRules === "use_case") groupRequestVariants(source, context);
   const graph = buildManualImportSourceGraph(source, context);
   if (postmanEnvironment) graph.postmanEnvironment = true;
   if (serverCandidates.length) graph.serverCandidates = serverCandidates;

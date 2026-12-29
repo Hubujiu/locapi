@@ -7,6 +7,7 @@ export function FormCell(p: {
   compact?: boolean;
   heading?: boolean;
   editing?: boolean;
+  center?: boolean;
   id?: string;
   children?: JSX.Element;
 }) {
@@ -31,7 +32,7 @@ export function FormCell(p: {
         minWidth: 0,
         height: "100%",
         overflow: "hidden",
-        justifyContent: "flex-start",
+        justifyContent: p.center ? "center" : "flex-start",
         paddingHorizontal: p.editing ? 0 : p.compact ? 2 : 10,
         borderLeftWidth: p.first ? 0 : 1,
         borderColor: colors().line,

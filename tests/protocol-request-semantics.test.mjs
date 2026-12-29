@@ -17,6 +17,11 @@ import { executeWireFlow } from "../src/wire-plan.mjs";
 import { createApp } from "../src/server.mjs";
 import { Store } from "../src/runtime.mjs";
 import { ProtocolSessions } from "../src/protocol-sessions.mjs";
+import {
+  sseBodyInput,
+  sseBodyTypes,
+  sseMethods,
+} from "../src/shared/wire-http-model.js";
 async function until(fn) {
   const end = Date.now() + 3000;
   while (!fn()) {
@@ -212,6 +217,90 @@ test("SSE transports structured bodies with the selected HTTP method", async (t)
   assert.equal(f.requests[3].contentType, "application/msgpack");
   assert.equal(f.requests[3].body, "\x01");
 });
+test("SSE raw menu sends exact text and the selected media type unless manually overridden", async (t) => {
+  const f = await fixture(t);
+  const types = [
+    ["json", "JSON", "application/json", '{"a":"雪"}'],
+    ["xml", "XML", "application/xml", "<a>雪</a>"],
+    ["javascript", "JavaScript", "application/javascript", "const a = '雪';"],
+    ["text", "Text", "text/plain", "  雪\n"],
+    ["html", "HTML", "text/html", "<b>雪</b>"],
+  ];
+  assert.deepEqual(
+    sseBodyTypes.slice(-5),
+    types.map(([key, name]) => [key, "raw · " + name]),
+  );
+  for (const [bodyType, , expected, body] of types) {
+    const input = sseBodyInput({ method: "POST", bodyType, body });
+    const saved = normalizeProtocol({ ...f.sse, ...input });
+    assert.equal(saved.bodyType, bodyType);
+    await captureSSE(saved);
+    assert.equal(f.requests.at(-1).contentType, expected);
+    assert.equal(f.requests.at(-1).body, body);
+  }
+  await captureSSE({
+    ...f.sse,
+    bodyType: "html",
+    headers: { "Content-Type": "application/custom" },
+  });
+  assert.equal(f.requests.at(-1).contentType, "application/custom");
+});
+
+test("every SSE method reaches the wire unchanged and HEAD cleanly finishes without events", async (t) => {
+  const methods = [
+    "POST",
+    "GET",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "COPY",
+    "HEAD",
+    "OPTIONS",
+    "LINK",
+    "UNLINK",
+    "PURGE",
+    "LOCK",
+    "UNLOCK",
+    "PROPFIND",
+    "VIEW",
+  ];
+  assert.deepEqual(sseMethods, methods);
+  const sent = [];
+  // A byte-level fixture accepts extension methods such as VIEW too.
+  const server = net.createServer((socket) => {
+    let text = "";
+    socket.on("data", (part) => {
+      text += part;
+      if (!text.includes("\r\n\r\n")) return;
+      const method = text.split(" ")[0];
+      sent.push(method);
+      socket.end(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n" +
+          (method === "HEAD" ? "" : "data: ok\n\n"),
+      );
+    });
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const url = "http://127.0.0.1:" + server.address().port + "/events";
+  for (const method of methods) {
+    const response = await captureSSE({ url, method });
+    assert.equal(response.status, 200);
+    assert.equal(response.events.length, method === "HEAD" ? 0 : 1);
+  }
+  assert.deepEqual(sent, methods);
+  const sessions = new ProtocolSessions();
+  t.after(() => sessions.close());
+  const session = sessions.start({ type: "sse", url, method: "HEAD" });
+  await until(() => sessions.snapshot(session.id).state === "closed");
+  const result = sessions.snapshot(session.id, {
+    includeResponseHeaders: true,
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.events, []);
+});
+
 test("interactive SSE executes hooks around the streamed response", async (t) => {
   const f = await fixture(t);
   const sessions = new ProtocolSessions();

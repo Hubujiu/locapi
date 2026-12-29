@@ -1,4 +1,10 @@
-import { normalizeTCPDelimiter } from "./tcp-delimiter.mjs";
+import {
+  isLengthFrame,
+  normalizeFrameBytes,
+  normalizeTCPDelimiter,
+} from "./tcp-delimiter.mjs";
+import { sseBodyTypes, sseMethods } from "./shared/wire-http-model.js";
+import { rawBodyFormats } from "./shared/http-body-family.js";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 let msgpackMod;
@@ -24,19 +30,7 @@ export function protocolRequestOptions(input) {
   ) {
     if (input.type !== "sse") throw Error("仅 SSE 支持 HTTP 方法与正文");
     const method = input.method ?? "GET";
-    if (
-      ![
-        "GET",
-        "POST",
-        "PUT",
-        "PATCH",
-        "DELETE",
-        "COPY",
-        "HEAD",
-        "OPTIONS",
-      ].includes(method)
-    )
-      throw Error("SSE HTTP 方法无效");
+    if (!sseMethods.includes(method)) throw Error("SSE HTTP 方法无效");
     if (
       input.body !== undefined &&
       (typeof input.body !== "string" ||
@@ -50,15 +44,9 @@ export function protocolRequestOptions(input) {
     if (input.body !== undefined) result.body = input.body;
     if (input.bodyType !== undefined) {
       if (
-        ![
-          "binary",
-          "msgpack",
-          "form-data",
-          "urlencoded",
-          "json",
-          "xml",
-          "text",
-        ].includes(input.bodyType) ||
+        !sseBodyTypes.some(
+          ([type]) => type !== "none" && type === input.bodyType,
+        ) ||
         input.body === undefined
       )
         throw Error("SSE 正文类型无效或缺少正文");
@@ -68,15 +56,22 @@ export function protocolRequestOptions(input) {
   if (input.completion !== undefined) {
     if (
       input.type !== "tcp" ||
-      !["end", "first-data", "delimiter"].includes(input.completion)
+      (!["end", "first-data", "delimiter"].includes(input.completion) &&
+        !isLengthFrame(input.completion))
     )
-      throw Error("TCP 完成规则仅支持 end/first-data/delimiter");
+      throw Error(
+        "TCP 完成规则仅支持 end/first-data/delimiter/length-prefix/fixed-length",
+      );
     result.completion = input.completion;
   }
   if (input.completion === "delimiter")
     result.delimiterHex = normalizeTCPDelimiter(input.delimiterHex);
   else if (input.delimiterHex !== undefined)
     throw Error("TCP 结束标记仅用于 delimiter 完成规则");
+  if (isLengthFrame(input.completion))
+    result.frameBytes = normalizeFrameBytes(input.completion, input.frameBytes);
+  else if (input.frameBytes !== undefined)
+    throw Error("TCP 字节长度仅用于按长度接收报文");
   return result;
 }
 
@@ -88,14 +83,15 @@ export function sseTransportOptions(input, headers) {
   } = protocolRequestOptions({ ...input, type: "sse" });
   let body = source;
   const requestHeaders = new Headers(headers);
-  const contentType = {
-    binary: "application/octet-stream",
-    msgpack: "application/msgpack",
-    json: "application/json",
-    xml: "application/xml",
-    text: "text/plain",
-    urlencoded: "application/x-www-form-urlencoded",
-  }[bodyType];
+  const contentType =
+    {
+      binary: "application/octet-stream",
+      msgpack: "application/msgpack",
+      urlencoded: "application/x-www-form-urlencoded",
+    }[bodyType] ??
+    rawBodyFormats.find(
+      (format) => format.value === (bodyType === "text" ? "plain" : bodyType),
+    )?.media;
   if (contentType && !requestHeaders.has("content-type"))
     requestHeaders.set("content-type", contentType);
   if (bodyType === "binary") {

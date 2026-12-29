@@ -11,8 +11,8 @@ export const dictionaryNumberRules = {
     ["multipleOf", "倍数"],
   ],
   array: [
-    ["minItems", "最少元素"],
-    ["maxItems", "最多元素"],
+    ["minItems", "最小元素个数"],
+    ["maxItems", "最大元素个数"],
   ],
 };
 export const dictionaryFormats = {
@@ -20,15 +20,39 @@ export const dictionaryFormats = {
     "date",
     "date-time",
     "time",
+    "duration",
+    "idn-email",
     "email",
     "hostname",
-    "uuid",
-    "uri",
+    "idn-hostname",
     "ipv4",
     "ipv6",
+    "uri",
+    "uri-reference",
+    "iri",
+    "iri-reference",
+    "uuid",
+    "json-pointer",
+    "regex",
+    "password",
+    "binary",
+    "byte",
+    "char",
   ],
-  integer: ["int32", "int64"],
-  number: ["float", "double"],
+  integer: [
+    "int32",
+    "int64",
+    "int8",
+    "int16",
+    "uint8",
+    "uint16",
+    "uint32",
+    "uint64",
+    "long",
+    "short",
+    "byte",
+  ],
+  number: ["float", "double", "float32", "float64"],
 };
 
 export function typedDictionaryValue(raw, type, label) {
@@ -36,6 +60,7 @@ export function typedDictionaryValue(raw, type, label) {
   try {
     const parsed = JSON.parse(raw);
     if (parsed === null) return null;
+    if (["any", "allOf", "anyOf", "oneOf"].includes(type)) return parsed;
     if (type === "array" && Array.isArray(parsed)) return parsed;
     if (
       type === "object" &&

@@ -17,6 +17,7 @@ import {
 import { reduceAppMotion } from "./Motion";
 import {
   Button,
+  DropdownContextMenu,
   DropdownPopover,
   DropdownArrow,
   DropdownItem,
@@ -29,7 +30,11 @@ import {
   row,
 } from "./controls";
 
-const workspaceTabBarHeight = 44;
+const workspaceTabBarHeight = 36;
+const compactActionWidth = 3 * 24;
+const compactToolWidth = compactActionWidth + 2 * 24 + 2;
+const minTabWidth = 128;
+export const compactEnvironmentThreshold = compactToolWidth + 96 + minTabWidth;
 
 export type WorkspaceTab = {
   kind: "http" | "doc" | "wire" | "folder" | "interfaces";
@@ -65,7 +70,9 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
   canClose?: (tab: T) => boolean;
   close: (tab: T, restoreFocus: () => void) => void;
   add: (compact: boolean) => JSX.Element;
-  action: (action: string) => void;
+  action: (action: string, target?: T) => void;
+  clone?: (tab: T) => void;
+  canClone?: (tab: T) => boolean;
   actionTabs?: T[];
   actions?: readonly string[];
   utilities?: (compact: boolean, navigation: WorkspaceTabNavigation) => JSX.Element;
@@ -80,6 +87,8 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
   let strip: ScrollRef | undefined;
   let revealTimer: ReturnType<typeof setTimeout> | undefined;
   const compactUtilities = () => !!p.compact && !!p.utilities;
+  const compactWidth = () => compactToolWidth + (barWidth() >= compactEnvironmentThreshold ? 96 : 24);
+  const stacked = () => compactUtilities() && barWidth() > 0 && barWidth() < compactWidth() + minTabWidth;
   const availableWidth = () => {
     if (compactUtilities()) return stripWidth();
     return zoneWidth() ? Math.max(48, Math.floor(zoneWidth() - inlineWidth())) : 220;
@@ -128,11 +137,11 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
         }}
         style={{ ...row, flexShrink: 0, gap: compact ? 0 : 4, paddingLeft: compact ? 0 : 4 }}
       >
+        <WorkspaceTabMenu list align={compact ? "end" : "start"} compact={compact}
+          tabs={actionTabs()} selected={p.active} choose={p.select} action={p.action} />
         {p.add(compact)}
         <WorkspaceTabMenu align={compact ? "end" : "start"} compact={compact}
           tabs={actionTabs()} selected={p.active} choose={p.select} action={p.action} actions={p.actions} />
-        <WorkspaceTabMenu list align={compact ? "end" : "start"} compact={compact}
-          tabs={actionTabs()} selected={p.active} choose={p.select} action={p.action} />
       </View>
     );
   }
@@ -149,12 +158,13 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
     <View testID={p.id} onLayout={(e) => barWidth.set(e.bounds.size.width)}
       style={{
         ...row, display: p.visible === false ? "none" : "flex",
-        height: workspaceTabBarHeight, minWidth: 0,
+        flexDirection: stacked() ? "column" : "row",
+        height: workspaceTabBarHeight + (stacked() ? 30 : 0), minWidth: 0,
         paddingLeft: p.compact ? 0 : 8, paddingRight: p.compact ? 0 : 12,
         backgroundColor: colors().panel,
       }}>
       <View onLayout={(e) => zoneWidth.set(e.bounds.size.width)}
-        style={{ ...row, flex: 1, minWidth: 0, height: "100%" }}>
+        style={{ ...row, flex: 1, minWidth: 0, width: stacked() ? "100%" : undefined, height: workspaceTabBarHeight }}>
         <View style={{
           position: "relative", flexGrow: compactUtilities() ? 1 : 0,
           flexShrink: 1, minWidth: 0, height: "100%",
@@ -176,6 +186,12 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
                       if (node && key === p.active) reveal();
                     }}
                     bindSwitch={(node) => p.bindSwitch(tab().key, node)}
+                    context={p.clone ? {
+                      clone: () => p.clone?.(tab()),
+                      canClone: p.canClone?.(tab()) !== false,
+                      others: p.tabs.length > 1,
+                      action: (action) => p.action(action, tab()),
+                    } : undefined}
                     select={() => p.select(tab())}
                     move={(key) => p.move(key, tab())}
                     close={p.canClose?.(tab()) === false ? undefined : (restore) => p.close(tab(), restore)} />
@@ -191,9 +207,9 @@ export function WorkspaceTabBar<T extends WorkspaceTab | WorkspaceSectionTab>(p:
       <If when={!!p.utilities}>
         <If when={compactUtilities()} else={p.utilities?.(false, navigation)}>
           <Scroll horizontal scrollbar={false} accessibilityLabel="标签工具"
-            style={{ width: barWidth() >= 440 ? 256 : "35%", minWidth: 94,
+            style={{ width: stacked() ? "100%" : compactWidth(),
               height: 28, flexGrow: 0, flexShrink: 0 }}>
-            <View style={{ ...row, height: 28 }}>
+            <View style={{ ...row, height: 28, minWidth: stacked() ? barWidth() : 0, justifyContent: "space-between" }}>
               {actions(true)}
               {p.utilities?.(true, navigation)}
             </View>
@@ -212,6 +228,12 @@ export const tabActions = [
   ["save", "保存所有标签"],
 ] as const;
 
+const tabContextActions = [
+  ["clone", "克隆当前标签"],
+  ["close", "关闭当前标签"],
+  ...tabActions,
+] as const;
+
 function unsavedDotColor() {
   return colors().amber;
 }
@@ -224,6 +246,12 @@ export function WorkspaceTabItem(p: {
   bindSwitch: (node: any) => void;
   select: () => void;
   close?: (restoreFocus: () => void) => void;
+  context?: {
+    clone: () => void;
+    canClone: boolean;
+    others: boolean;
+    action: (action: string) => void;
+  };
   move: (key: string) => void;
 }) {
   const tabHover = signal(false),
@@ -239,7 +267,8 @@ export function WorkspaceTabItem(p: {
   const title = () => p.tab.kind === "section"
     ? p.tab.title ?? p.tab.name
     : (p.tab.badge === "GQL" ? "GraphQL " : "") + p.tab.name;
-  return (
+  let switchButton: ViewRef | undefined;
+  const trigger = (
     <View
       testID={
         t().kind === "wire" ? "wire-tab-" + t().id : "workspace-tab-" + t().key
@@ -277,7 +306,7 @@ export function WorkspaceTabItem(p: {
           t().id +
           (t().kind === "wire" ? "-switch" : "")
         }
-        bind={p.bindSwitch}
+        bind={(node) => { switchButton = node; p.bindSwitch(node); }}
         title={title()}
         selected={p.active}
         tabStop={p.active}
@@ -401,6 +430,39 @@ export function WorkspaceTabItem(p: {
         </View>
       </If>
     </View>
+  );
+  if (!p.context) return trigger;
+  const enabled = (action: string) =>
+    action === "clone" ? p.context!.canClone :
+    action === "close" ? !!p.close :
+    !action.endsWith("others") || p.context!.others;
+  function choose(action: string) {
+    if (!p.context || !enabled(action)) return;
+    if (action === "clone") p.context.clone();
+    else if (action === "close") p.close?.(() => switchButton?.focus());
+    else p.context.action(action);
+  }
+  return (
+    <DropdownContextMenu trigger={trigger} popupStyle={{ minWidth: 166 }}>
+      <Each of={tabContextActions} key={(entry) => entry[0]}>
+        {(entry) => (
+          <DropdownItem
+            testID={"workspace-context-" + entry()[0]}
+            accessibilityLabel={caption(entry()[1])}
+            disabled={!enabled(entry()[0])}
+            onSelect={() => choose(entry()[0])}
+            style={{
+              height: 32,
+              paddingHorizontal: 10,
+              justifyContent: "center",
+              opacity: enabled(entry()[0]) ? 1 : 0.45,
+            }}
+          >
+            <Label color={colors().secondary}>{caption(entry()[1])}</Label>
+          </DropdownItem>
+        )}
+      </Each>
+    </DropdownContextMenu>
   );
 }
 
@@ -619,10 +681,11 @@ export function EnvironmentCapsule(p: {
   environments: { id: string; name: string }[];
   value: string;
   compact?: boolean;
+  iconOnly?: boolean;
   onChange: (id: string) => void;
-  onOpenSettings: (opener?: ViewRef, create?: boolean) => void;
+  onOpenSettings: (opener?: ViewRef, initial?: "create" | "cookies") => void;
 }) {
-  let settingsButton: ViewRef | undefined;
+  let settingsButton: ViewRef | undefined, cookiesButton: ViewRef | undefined;
   const activeName = () =>
     p.environments.find((e) => e.id === p.value)?.name ||
     p.environments[0]?.name ||
@@ -665,11 +728,28 @@ export function EnvironmentCapsule(p: {
       style={{
         ...row,
         height: 28,
-        paddingHorizontal: 4,
+        borderWidth: 1,
+        borderColor: colors().line,
+        backgroundColor: colors().surface,
         borderRadius: cornerRadius,
         flexShrink: 0,
       }}
     >
+      <Button
+        id="open-environment-manager"
+        hoverColor={colors().link}
+        icon="nav-settings"
+        bind={(value) => { settingsButton = value; }}
+        title={caption("环境管理")}
+        size={14}
+        style={{
+          width: 24,
+          height: 24,
+          paddingHorizontal: 0,
+          borderRadius: cornerRadius,
+        }}
+        onPress={() => p.onOpenSettings(settingsButton)}
+      />
       <If when={p.environments.length > 0}>
         {() => (
           <DropdownPopover
@@ -694,13 +774,16 @@ export function EnvironmentCapsule(p: {
                 hoverStyle={{ backgroundColor: colors().hover }}
                 focusVisibleStyle={{ outlineWidth: 2, outlineColor: colors().blue }}
                 style={{
-                  ...row, width: p.compact ? 100 : 120, height: 24,
-                  paddingHorizontal: 8, gap: 6, borderRadius: cornerRadius, cursor: "pointer",
+                  ...row, width: p.iconOnly ? 24 : p.compact ? 96 : 106, height: 24,
+                  paddingHorizontal: p.iconOnly ? 0 : 8, gap: 6, borderRadius: cornerRadius, cursor: "pointer",
+                  justifyContent: "center",
                 }}
               >
-                <Label size={14} color={colors().text} style={{ flex: 1, minWidth: 0 }}>
-                  {activeLabel()}
-                </Label>
+                <If when={!p.iconOnly}>
+                  {() => <Label size={14} color={colors().text} style={{ flex: 1, minWidth: 0 }}>
+                    {activeLabel()}
+                  </Label>}
+                </If>
                 <DropdownArrow open={open()} size={11} color={colors().muted} />
               </View>
             }
@@ -745,7 +828,7 @@ export function EnvironmentCapsule(p: {
                 style={{ height: 28, justifyContent: "flex-start", paddingHorizontal: 8 }}
                 onPress={() => {
                   open.set(false);
-                  p.onOpenSettings(trigger, true);
+                  p.onOpenSettings(trigger, "create");
                 }}
               />
             </View>
@@ -753,11 +836,11 @@ export function EnvironmentCapsule(p: {
         )}
       </If>
       <Button
-        id="open-environment-manager"
+        id="open-cookie-manager"
         hoverColor={colors().link}
-        icon="env-manage"
-        bind={(value) => { settingsButton = value; }}
-        title={caption("环境管理")}
+        icon="cookie"
+        bind={(value) => { cookiesButton = value; }}
+        title={caption("打开 Cookie 管理器")}
         size={14}
         style={{
           width: 24,
@@ -765,7 +848,7 @@ export function EnvironmentCapsule(p: {
           paddingHorizontal: 0,
           borderRadius: cornerRadius,
         }}
-        onPress={() => p.onOpenSettings(settingsButton)}
+        onPress={() => p.onOpenSettings(cookiesButton, "cookies")}
       />
     </View>
   );

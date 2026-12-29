@@ -107,6 +107,7 @@ export function TopBar(p: {
   unsaved: boolean;
   plansActive: boolean;
   appearanceOpen: boolean;
+  footerVisible: boolean;
   theme: "dark" | "light";
   mcp: RecordData | null;
   mcpUnavailable: boolean;
@@ -141,6 +142,8 @@ export function TopBar(p: {
   const compact = () => toolbarWidth() < scaled(610);
   const showOpenLocation = () => toolbarWidth() >= scaled(740) && !compact();
   const showPlanLabel = () => toolbarWidth() >= scaled(980) && !compact();
+  const showProjectLabel = () => toolbarWidth() >= scaled(1040);
+  const showToolLabels = () => toolbarWidth() >= scaled(locale() === "en" ? 1260 : 1140);
   const showMcp = () => toolbarWidth() >= scaled(680) && !compact();
 
   const mcpStatus = () => mcpTopStatus(p.mcp, p.mcpUnavailable);
@@ -155,6 +158,12 @@ export function TopBar(p: {
     const running = mcpRunning();
     if (running > 0 && locale() === "en") return `MCP · ${running} running`;
     return caption(mcpStatus().text);
+  };
+  const mcpLabel = () => {
+    if (mcpRunning() > 0) return "MCP · " + mcpRunning();
+    if (!showToolLabels()) return "MCP";
+    if (!p.mcp || p.mcpUnavailable) return mcpStatusText();
+    return caption("MCP 连接") + " " + caption(mcpEnabled() ? "已开启" : "未开启");
   };
   const mcpDotColor = () =>
     mcpEnabled()
@@ -188,6 +197,15 @@ export function TopBar(p: {
         : caption(mcpEnabled() ? "关闭本机 MCP 服务" : "开启本机 MCP 服务");
 
   const capsuleHeight = () => (compact() ? 30 : 32);
+  const projectMenu = () => (
+    <ProjectTopMenu
+      compact={!showProjectLabel()}
+      expanded={p.onTopMenuOpen}
+      disabled={p.projectMenuDisabled}
+      create={p.onCreateProject}
+      importProject={p.onImportProject}
+    />
+  );
 
   return (
     <View
@@ -218,6 +236,7 @@ export function TopBar(p: {
             </Label>
           )}
         </If>
+        <If when={showProjectLabel()}>{projectMenu}</If>
       </View>
 
       {/* Project controls */}
@@ -247,13 +266,7 @@ export function TopBar(p: {
               backgroundColor: colors().surface,
             }}
           >
-            <ProjectTopMenu
-              compact
-              expanded={p.onTopMenuOpen}
-              disabled={p.projectMenuDisabled}
-              create={p.onCreateProject}
-              importProject={p.onImportProject}
-            />
+            <If when={!showProjectLabel()}>{projectMenu}</If>
             <Button
               id="project-search-trigger"
               onHoverChange={projectHovered.set}
@@ -309,7 +322,10 @@ export function TopBar(p: {
                   hoverStyle={{ backgroundColor: colors().hover }}
                   size={16}
                   title={caption("打开位置")}
-                  style={projectToolStyle}
+                  label={showToolLabels() ? caption("打开位置") : undefined}
+                  style={showToolLabels()
+                    ? { height: 26, paddingHorizontal: 6, gap: 4, borderRadius: 6 }
+                    : projectToolStyle}
                   onPress={p.onOpenLocation}
                 />
               )}
@@ -435,7 +451,7 @@ export function TopBar(p: {
                   color={mcpHovered() ? colors().link : mcpInkColor()}
                   style={{ fontWeight: "500" }}
                 >
-                  {mcpRunning() > 0 ? `MCP · ${mcpRunning()}` : "MCP"}
+                  {mcpLabel()}
                 </Label>
               </Button>
               <Toggle
@@ -487,23 +503,10 @@ export function TopBar(p: {
             }}
             onPress={p.onToggleTheme}
           />
-          <Button
-            id="appearance-settings"
-            hoverColor={colors().link}
-            title={caption("设置")}
-            icon="global-settings"
-            size={14}
-            expanded={p.appearanceOpen}
-            selected={p.appearanceOpen}
-            style={{
-              width: 26,
-              height: 26,
-              paddingHorizontal: 0,
-              borderRadius: cornerRadius,
-            }}
-            bind={p.bindAppearance}
-            onPress={p.onOpenAppearance}
-          />
+          <If when={!p.footerVisible}>
+            {() => <AppearanceButton compact open={p.appearanceOpen}
+              bind={p.bindAppearance} show={p.onOpenAppearance} />}
+          </If>
         </View>
         <If when={showWindowControls()}>
           {() => (
@@ -515,5 +518,29 @@ export function TopBar(p: {
         </If>
       </View>
     </View>
+  );
+}
+
+export function AppearanceButton(p: {
+  compact?: boolean;
+  open: boolean;
+  bind: (node: any) => void;
+  show: () => void;
+}) {
+  return (
+    <Button
+      id="appearance-settings"
+      hoverColor={colors().link}
+      title={caption("设置")}
+      label={p.compact ? undefined : caption("设置")}
+      icon="global-settings"
+      size={14}
+      expanded={p.open}
+      selected={p.open}
+      style={{ width: p.compact ? 26 : undefined, height: 26,
+        paddingHorizontal: p.compact ? 0 : 6, borderRadius: cornerRadius }}
+      bind={p.bind}
+      onPress={p.show}
+    />
   );
 }

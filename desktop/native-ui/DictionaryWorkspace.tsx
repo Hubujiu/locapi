@@ -21,15 +21,17 @@ import {
 import { confirmDialog } from "./ConfirmDialog";
 import {
   builtinParameters,
-  dictionaryValue,
   matchesDictionarySearch,
+  shownValue,
 } from "../../src/shared/dictionary-parameter-model.js";
 import {
   Button,
+  Check,
   Choice,
   DropdownItem,
   DropdownMenu,
   Glyph,
+  TooltipBubble,
   Label,
   caption,
   colors,
@@ -55,9 +57,17 @@ const routes = [
 type SectionTab = (typeof routes)[number][0];
 type Section = SectionTab | "home" | "model-draft";
 
+// Keep local convenience fields searchable after the common dictionary entries.
+const orderedBuiltins = [
+  ...["page", "token", "email"].flatMap((key) => builtinParameters.filter((item) => item.key === key)),
+  ...builtinParameters.filter((item) => !["page", "token", "email", "id", "name", "pageSize"].includes(item.key)),
+  ...builtinParameters.filter((item) => ["id", "name", "pageSize"].includes(item.key)),
+];
+
 export function DictionaryWorkspace(p: {
   w: Workspace;
   sidebarWidth?: number;
+  footer?: () => import("nsh").JSX.Element;
   unsaved?: () => boolean;
   closeLibrary?: () => void;
 }) {
@@ -144,28 +154,42 @@ export function DictionaryWorkspace(p: {
   const owns = () =>
     alive && w.project()?.id === owner && w.pane() === (embedded ? "apis" : "dictionary");
   const page = signal(1);
+  const chosen = signal(new Set<string>());
+  function resetRows() {
+    page.set(1);
+    chosen.set(new Set());
+  }
   const filters = createListFilters([
     { key: "type", label: "字段类型" },
     { key: "format", label: "格式" },
-  ], () => tab() === "custom" ? [...custom(), ...temp()] : builtinParameters, () => page.set(1));
-  const visible = (): RecordData[] =>
-    (tab() === "custom" ? custom() : builtinParameters).filter((e) =>
+  ], () => tab() === "custom" ? [...custom(), ...temp()] : builtinParameters, resetRows);
+  const visible = computed((): RecordData[] =>
+    (tab() === "custom" ? custom() : orderedBuiltins).filter((e) =>
       filters.matches(e) && matchesDictionarySearch(e, search()[tab()] || ""),
-    );
+    ));
   const pageSize = signal(10);
   const builtinEnabled = () => !!w.project()?.settings?.builtinDictionary;
-  const paginated = () => embedded || tab() === "builtin";
   const pageCount = () => Math.max(1, Math.ceil(visible().length / pageSize()));
   const currentPage = () => Math.min(page(), pageCount());
   const pageStart = () => (currentPage() - 1) * pageSize();
-  const dictionaryRows = () => paginated()
-    ? visible().slice(pageStart(), pageStart() + pageSize())
-    : visible();
+  const dictionaryRows = computed(() => visible().slice(pageStart(), pageStart() + pageSize()));
+  const selectedRows = computed(() =>
+    tab() === "custom" ? visible().filter((row) => chosen().has(row.id)) : []);
+  const selectedOnPage = computed(() =>
+    dictionaryRows().filter((entry) => chosen().has(entry.id)).length);
+  function chooseRows(rows: RecordData[], checked: boolean) {
+    const next = new Set(chosen());
+    for (const row of rows) {
+      if (checked) next.add(row.id);
+      else next.delete(row.id);
+    }
+    chosen.set(next);
+  }
   let dictionarySearchField: ViewRef | undefined;
   const searchText = () => search()[tab()] || "";
   function searchDictionary(value: string) {
     search.set({ ...search(), [tab()]: value });
-    if (paginated()) page.set(1);
+    resetRows();
   }
   function clearDictionarySearch() {
     searchDictionary("");
@@ -269,18 +293,26 @@ export function DictionaryWorkspace(p: {
     );
     if (owns() && source) removeCaptures([source]);
   }
-  async function remove(v: RecordData) {
+  async function remove(rows: RecordData[]) {
+    if (!rows.length) return;
+    const ids = new Set(rows.map((entry) => entry.id));
     const expected = JSON.stringify(custom());
     const choice = await confirmDialog.show({
       title: "删除字典参数",
-      description: "删除「" + v.key + "」？已应用到接口的参数仍保留。",
+      description: (rows.length === 1 ? "删除「" + rows[0].key + "」？" :
+        "删除选中的 " + rows.length + " 个字典参数？") + "已应用到接口的参数仍保留。",
       actions: [
         { id: "back", label: "取消", role: "cancel" },
         { id: "delete", label: "删除", role: "destructive" },
       ],
     });
-    if (choice.action === "delete")
-      await write((list) => list.filter((e) => e.id !== v.id), expected);
+    if (choice.action === "delete") {
+      await write((list) => list.filter((e) => !ids.has(e.id)), expected);
+      if (owns()) {
+        chooseRows(rows, false);
+        page.set(currentPage());
+      }
+    }
   }
   async function saveTemporary() {
     const values = temp().slice();
@@ -314,7 +346,10 @@ export function DictionaryWorkspace(p: {
     }
   }
   function switchTab(v: string, focus = false) {
-    if (v !== tab()) filters.clearFilters();
+    if (v !== tab()) {
+      filters.clearFilters();
+      resetRows();
+    }
     tab.set(v);
     if (focus) refs[v]?.focus();
   }
@@ -517,126 +552,154 @@ export function DictionaryWorkspace(p: {
       </DropdownMenu>
     );
   }
-  function table() {
-    const stacked = () => compact() && tab() === "custom";
-    const customColumns = () => embedded && tab() === "custom" && !stacked();
-    const columns = () => ({
-      key: compact()
-        ? { flex: 1, minWidth: 0 }
-        : { width: points(200), flexShrink: 0 },
-      description: { flex: 1.2, minWidth: 0 },
-      type: { width: points(90), flexShrink: 0 },
-      value: { flex: 1, minWidth: 0 },
-      actions: { width: points(92), flexShrink: 0 },
+  function pageCheck() {
+    return (
+      <Check id="dictionary-select-page" layout="row" label="选择当前页"
+        checked={!!dictionaryRows().length && selectedOnPage() === dictionaryRows().length}
+        indeterminate={selectedOnPage() > 0 && selectedOnPage() < dictionaryRows().length}
+        disabled={busy() || !dictionaryRows().length}
+        onChange={(checked) => chooseRows(dictionaryRows(), checked)} />
+    );
+  }
+  function rowCheck(entry: RecordData) {
+    return (
+      <Check id={"dictionary-select-" + entry.id} layout="row"
+        label={caption("选择参数") + " " + entry.key}
+        checked={chosen().has(entry.id)} disabled={busy()}
+        onChange={(checked) => chooseRows([entry], checked)} />
+    );
+  }
+  function customTable() {
+    const fields = [
+      ["key", "参数名称", 172],
+      ["note", "备注名", 146],
+      ["type", "字段类型", 112],
+      ["default", "默认值", 148],
+      ["example", "示例值", 140],
+      ["mock", "Mock", 146],
+      ["description", "参数描述", 202],
+      ["status", "状态", 88],
+    ] as const;
+    const gridWidth = signal(0);
+    const rowHeight = () => Math.max(38, points(30));
+    const minWidth = () => fields.reduce((sum, [, , width]) => sum + points(width), 0);
+    const tableWidth = () => Math.max(minWidth(), gridWidth());
+    const width = (size: number) => points(size) + (tableWidth() - minWidth()) / fields.length;
+    const rowStyle = (id?: string) => ({
+      ...row, height: rowHeight(), borderColor: colors().line, borderBottomWidth: 1,
+      backgroundColor: !id ? colors().subtle : chosen().has(id) ? colors().panel : colors().bg,
     });
+    const cellValue = (v: RecordData, key: string) => {
+      if (key === "status") return caption("已保存");
+      if (key === "mock") return shownValue(v.hints?.mock) ?? "";
+      return shownValue(v[key]) ?? "";
+    };
+    return (
+      <View style={{ ...row, alignItems: "stretch", minWidth: 0 }}>
+        <View style={{ width: 38 }}>
+          <View style={{ ...rowStyle(), justifyContent: "center" }}>{pageCheck()}</View>
+          <Each of={dictionaryRows()} key={(v) => v.id}>
+            {(v) => (
+              <View style={{ ...rowStyle(v().id), justifyContent: "center" }}>{rowCheck(v())}</View>
+            )}
+          </Each>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}
+          onLayout={(e) => gridWidth.set(e.bounds.size.width)}>
+          <Scroll horizontal testID="dictionary-grid" style={{
+            height: rowHeight() * (1 + dictionaryRows().length) + (gridWidth() < minWidth() ? 9 : 0),
+          }}>
+            <View style={{ width: tableWidth() }}>
+              <View style={rowStyle()}>
+                <Each of={fields}>
+                  {(col) => (
+                    <View style={{ width: width(col()[2]), paddingHorizontal: 6 }}><Label bold>{col()[1]}</Label></View>
+                  )}
+                </Each>
+              </View>
+              <Each of={dictionaryRows()} key={(v) => v.id}>
+                {(v) => (
+                  <View style={rowStyle(v().id)} hoverStyle={{ backgroundColor: colors().hover }}>
+                    <Each of={fields}>
+                      {(col) => {
+                        const text = () => cellValue(v(), col()[0]);
+                        return (
+                          <View style={{ width: width(col()[2]), paddingHorizontal: 6 }}
+                            tooltip={text().length * points(13) > width(col()[2]) - 12
+                              ? <TooltipBubble text={text()} wrap maxWidth={340} /> : undefined}>
+                            <Label size={13} color={col()[0] === "type" ? colors().muted : colors().text}>
+                              {text()}
+                            </Label>
+                          </View>
+                        );
+                      }}
+                    </Each>
+                  </View>
+                )}
+              </Each>
+            </View>
+          </Scroll>
+        </View>
+        <View style={{ width: 84, borderLeftWidth: 1, borderColor: colors().line }}>
+          <View style={{ ...rowStyle(), paddingHorizontal: 6 }}><Label bold>操作</Label></View>
+          <Each of={dictionaryRows()} key={(v) => v.id}>
+            {(v) => (
+              <View style={{ ...rowStyle(v().id), paddingHorizontal: 6 }}
+                hoverStyle={{ backgroundColor: colors().hover }}>
+                {actions(v())}
+              </View>
+            )}
+          </Each>
+        </View>
+      </View>
+    );
+  }
+
+  function compactTable() {
+    const isCustom = () => tab() === "custom";
+    const keyStyle = () => compact() ? { flex: 1, minWidth: 0 } : { width: points(200) };
+    const description = { flex: 1.2, minWidth: 0 };
     const cells = { ...row, paddingHorizontal: 8, gap: 8 };
     return (
-      <View
-        style={{
-          borderWidth: 1,
-          borderColor: colors().line,
-          borderRadius: cornerRadius + 1,
-          backgroundColor: colors().bg,
-          overflow: "hidden",
-        }}
-      >
-        <View
-          style={{
-            ...cells,
-            minHeight: 35,
-            backgroundColor: colors().subtle,
-            borderBottomWidth: 1,
-            borderColor: colors().line,
-          }}
-        >
-          <Label bold style={columns().key}>
-            参数名称
-          </Label>
-          <Label bold style={columns().description}>{customColumns() ? "备注名" : "参数描述"}</Label>
-          <If when={customColumns()}>
-            {() => <Label bold style={columns().type}>字段类型</Label>}
-          </If>
-          <If when={tab() === "custom" && !stacked()}>
-            {() => (
-              <>
-                <Label bold style={columns().value}>
-                  {customColumns() ? "默认值" : "参数值"}
-                </Label>
-                <Label bold style={columns().actions}>
-                  操作
-                </Label>
-              </>
-            )}
-          </If>
+      <>
+        <View style={{ ...cells, minHeight: 35, backgroundColor: colors().subtle,
+          borderBottomWidth: 1, borderColor: colors().line }}>
+          <If when={isCustom()}>{pageCheck}</If>
+          <Label bold style={keyStyle()}>参数名称</Label>
+          <Label bold style={description}>参数描述</Label>
         </View>
         <Each of={dictionaryRows()} key={(v) => v.id}>
           {(v) => (
-            <View
-              hoverStyle={embedded || tab() === "builtin" ? { backgroundColor: colors().hover } : undefined}
-              style={{
-                gap: 4,
-                paddingVertical: 7,
-                borderBottomWidth: 1,
-                borderColor: colors().line,
-                minHeight: embedded ? 36 : 42,
-              }}
-            >
+            <View hoverStyle={{ backgroundColor: colors().hover }}
+              style={{ gap: 4, backgroundColor: chosen().has(v().id) ? colors().panel : colors().bg,
+                paddingVertical: 6, borderBottomWidth: 1, borderColor: colors().line, minHeight: 36 }}>
               <View style={cells}>
-                <View style={{ ...columns().key, gap: 3 }}>
-                  <View
-                    style={{
-                      ...row,
-                      justifyContent: "space-between",
-                      flexWrap: "wrap",
-                      gap: 4,
-                    }}
-                  >
-                    <Label wrap style={{ flexShrink: 1, minWidth: 0 }}>
-                      {v().key}
-                    </Label>
-                    <If when={!customColumns()}>{() => <Label
-                      size={11}
-                      color={colors().blue}
-                      style={{
-                        paddingHorizontal: 6,
-                        paddingVertical: 3,
-                        backgroundColor: colors().panel,
-                      }}
-                    >
-                      {v().type}
-                    </Label>}</If>
+                <If when={isCustom()}>{() => rowCheck(v())}</If>
+                <View style={{ ...keyStyle(), gap: 3 }}>
+                  <View style={{ ...row, justifyContent: "space-between", flexWrap: "wrap", gap: 4 }}>
+                    <Label wrap style={{ flexShrink: 1, minWidth: 0 }}>{v().key}</Label>
+                    <Label size={11} color={colors().blue} style={{
+                      paddingHorizontal: 6, paddingVertical: 3, backgroundColor: colors().panel,
+                    }}>{v().type}</Label>
                   </View>
-                  <If when={tab() === "custom" && !customColumns() && v().note}>
-                    {() => (
-                      <Label wrap size={12} color={colors().muted}>
-                        {v().note}
-                      </Label>
-                    )}
+                  <If when={isCustom() && !!v().note}>
+                    {() => <Label wrap size={12} color={colors().muted}>{v().note}</Label>}
                   </If>
                 </View>
-                <Label wrap style={columns().description}>
-                  {customColumns() ? v().note || "" : v().description || ""}
-                </Label>
-                <If when={customColumns()}>
-                  {() => <Label style={columns().type} color={colors().muted}>{v().type}</Label>}
-                </If>
-                <If when={tab() === "custom" && !stacked()}>
-                  {() => (
-                    <>
-                      <Label wrap style={columns().value}>
-                        {customColumns() ? (JSON.stringify(v().default) ?? "") : JSON.stringify(dictionaryValue(v()))}
-                      </Label>
-                      <View style={columns().actions}>{actions(v())}</View>
-                    </>
-                  )}
-                </If>
+                <Label wrap style={description}>{v().description || ""}</Label>
               </View>
-              <If when={stacked()}>
+              <If when={isCustom()}>
                 {() => (
                   <View style={cells}>
-                    <Label wrap style={columns().value}>
-                      {JSON.stringify(dictionaryValue(v()))}
-                    </Label>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Label wrap>{caption("默认值") + " " + (shownValue(v().default) ?? "")}</Label>
+                      <If when={v().example !== undefined}>
+                        {() => <Label wrap>{caption("示例值") + " " + shownValue(v().example)}</Label>}
+                      </If>
+                      <If when={!!v().hints?.mock}>
+                        {() => <Label wrap>{"Mock " + v().hints.mock}</Label>}
+                      </If>
+                    </View>
                     {actions(v())}
                   </View>
                 )}
@@ -644,18 +707,51 @@ export function DictionaryWorkspace(p: {
             </View>
           )}
         </Each>
+      </>
+    );
+  }
+  function noParameters() {
+    return (
+      <EmptyState
+        compact={!searchText()}
+        icon={searchText() ? "search" : "body-empty"}
+        iconSize={searchText() ? 28 : 38}
+        title={searchText() || filters.active() ? "无匹配结果" : "暂无数据"}
+        titleColor={colors().muted}
+        action={
+          searchText() ? (
+            <Button label="清空搜索" outline onPress={clearDictionarySearch} />
+          ) : undefined
+        }
+        style={{
+          paddingVertical: searchText() ? 22 : 8,
+          backgroundColor: searchText() ? colors().panel : undefined,
+          borderRadius: cornerRadius,
+        }}
+      />
+    );
+  }
+  function table() {
+    return (
+      <View style={{ borderWidth: 1, borderColor: colors().line,
+        borderRadius: cornerRadius + 1, backgroundColor: colors().bg, overflow: "hidden" }}>
+        <If when={tab() === "custom" && !compact()} else={compactTable()}>
+          {customTable}
+        </If>
+        <If when={tab() === "builtin" && !visible().length}>{noParameters}</If>
       </View>
     );
   }
   function actions(v: RecordData) {
     return (
       <View style={row}>
-        <Button title={"编辑 " + v.key} label="编辑" onPress={() => edit(v)} />
-        <Button
+        <Button title={"编辑 " + v.key} icon="edit" disabled={busy()}
+          style={{ height: 28, width: 32, paddingHorizontal: 0 }} onPress={() => edit(v)} />
+        <Button icon="delete" disabled={busy()}
           title={"删除 " + v.key}
-          label="删除"
+          style={{ height: 28, width: 32, paddingHorizontal: 0 }}
           color={colors().red}
-          onPress={() => void perform(() => remove(v))}
+          onPress={() => void perform(() => remove([v]))}
         />
       </View>
     );
@@ -864,7 +960,7 @@ export function DictionaryWorkspace(p: {
     return <View>{branch("", 16)}</View>;
   }
   const pagination = () => (
-    <If when={paginated() && visible().length > 0}>
+    <If when={visible().length > 0}>
       {() => (
         <View
           role="group"
@@ -873,7 +969,7 @@ export function DictionaryWorkspace(p: {
           )}
           style={{
             ...row,
-            justifyContent: embedded ? "center" : "flex-end",
+            justifyContent: "center",
             gap: 8,
             flexWrap: "wrap",
             minHeight: 44,
@@ -881,13 +977,17 @@ export function DictionaryWorkspace(p: {
           }}
         >
           <PagePagination
+            id="dictionary-pages"
+            itemIdPrefix="dictionary-page"
             page={currentPage()}
             totalPages={pageCount()}
             totalItems={visible().length}
-            compact={embedded}
+            totalSuffix="条数据"
+            compact={compact()}
             onChange={(next) => page.set(next)}
           />
           <Choice
+            id="dictionary-page-size"
             label="每页条数"
             value={String(pageSize())}
             bordered
@@ -950,9 +1050,7 @@ export function DictionaryWorkspace(p: {
                 : "搜索系统内置参数名称或描述"
             }
             value={searchText()}
-            placeholder={
-              tab() === "builtin" ? "搜索名称或描述" : "搜索名称、备注或描述"
-            }
+            placeholder="搜索参数名称或参数描述"
             change={searchDictionary}
             clearId="dictionary-parameter-search-clear"
             clearLabel="清空搜索"
@@ -969,9 +1067,9 @@ export function DictionaryWorkspace(p: {
           <If
             when={tab() === "custom"}
             else={
-              <View style={{ ...row, minHeight: 32, gap: 5 }}>
+              <View style={{ ...row, minHeight: 32, gap: 5, marginLeft: "auto" }}>
                 <Toggle
-                  label="在接口中使用内置参数"
+                  label="开启系统内置描述"
                   checked={builtinEnabled()}
                   change={() =>
                     w.updateProject({
@@ -982,7 +1080,7 @@ export function DictionaryWorkspace(p: {
                     })
                   }
                 />
-                <Label>在接口中使用内置参数</Label>
+                <Label>开启系统内置描述</Label>
               </View>
             }
           >
@@ -1008,7 +1106,8 @@ export function DictionaryWorkspace(p: {
                 />
                 <Button
                   id="dictionary-import"
-                  label="导入字典"
+                  label="导入"
+                  icon="import-project"
                   bind={(v) => (importButton = v)}
                   outline
                   style={{ height: 32 }}
@@ -1018,7 +1117,7 @@ export function DictionaryWorkspace(p: {
                 />
                 <Button
                   id="dictionary-add"
-                  label={embedded ? "新建" : "新增参数"}
+                  label="新建"
                   bind={(v) => (entryButton = v)}
                   primary
                   style={{ height: 32 }}
@@ -1028,53 +1127,25 @@ export function DictionaryWorkspace(p: {
             )}
           </If>
         </View>
-        <If when={tab() === "builtin"}>
+        <If when={selectedRows().length > 0}>
           {() => (
-            <View style={{ ...row, gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-              <Label color={builtinEnabled() ? colors().blue : colors().muted} style={{
-                backgroundColor: colors().panel,
-                borderRadius: cornerRadius,
-                paddingHorizontal: 8,
-                paddingVertical: 4,
-              }}>
-                {builtinEnabled() ? "已启用" : "已停用"}
-              </Label>
-              <Label wrap style={{ flex: 1, minWidth: 140 }} color={colors().muted}>
-                {builtinEnabled()
-                  ? "内置字段可在接口中选用，调试 Query 可补全空白说明。"
-                  : "仍可浏览内置字段。开启后可选用字段并补全调试 Query 说明。"}
-              </Label>
+            <View style={{ ...row, flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+              <Button id="dictionary-clear-selection" color={colors().blue}
+                label={`已选 ${selectedRows().length} 项 · 清除`}
+                onPress={() => chosen.set(new Set())} />
+              <Button id="dictionary-batch-delete" icon="delete" color={colors().red}
+                label="批量删除" disabled={busy()}
+                onPress={() => void perform(() => remove(selectedRows()))} />
             </View>
           )}
         </If>
-        {embedded ? undefined : pagination()}
         <If
-          when={visible().length}
-          else={
-            visibleTemporary().length ? undefined : (
-              <EmptyState
-                compact={!searchText()}
-                icon={searchText() ? "search" : "body-empty"}
-                iconSize={searchText() ? 28 : 38}
-                title={searchText() || filters.active() ? "无匹配结果" : "暂无数据"}
-                titleColor={colors().muted}
-                action={
-                  searchText() ? (
-                    <Button label="清空搜索" outline onPress={clearDictionarySearch} />
-                  ) : undefined
-                }
-                style={{
-                  paddingVertical: searchText() ? 22 : 8,
-                  backgroundColor: searchText() ? colors().panel : undefined,
-                  borderRadius: cornerRadius,
-                }}
-              />
-            )
-          }
+          when={tab() === "builtin" || visible().length > 0}
+          else={<If when={!visibleTemporary().length}>{noParameters}</If>}
         >
           {table}
         </If>
-        {embedded ? pagination() : undefined}
+        {pagination()}
         <If when={visibleTemporary().length}>
           {() => (
             <View style={{
@@ -1227,6 +1298,7 @@ export function DictionaryWorkspace(p: {
             </Label>
           )}
         </If>
+        {p.footer?.()}
       </View>
     </View>
   );

@@ -3,6 +3,7 @@ import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { dictionaryFormats } from "../../src/shared/dictionary-parameter-model.js";
 import { dictionaryParameterTypes } from "../../src/shared/dictionary-schema.js";
 import {
+  Button,
   Choice,
   Field,
   Glyph,
@@ -33,6 +34,19 @@ export function DictionaryEntry(p: {
     error = signal(""),
     busy = signal(false);
   const formats: Record<string, string[]> = dictionaryFormats;
+  const typedDrafts = new Map<string, RecordData>();
+  const details = signal(false);
+  const scalar = () => ["string", "integer", "number"].includes(form().type);
+  function changeType(type: string) {
+    const { key, note, nullable, description } = form();
+    typedDrafts.set(form().type, form());
+    form.set({
+      ...(typedDrafts.get(type) || dictionaryFields({ type })),
+      key, note, nullable, description,
+    });
+    details.set(false);
+    error.set("");
+  }
   const set = (key: string, value: any) => {
     form.set({ ...form(), [key]: value });
     if (error()) error.set("");
@@ -135,7 +149,7 @@ export function DictionaryEntry(p: {
         id="dict-type"
         value={form().type}
         options={options(dictionaryParameterTypes)}
-        change={(v) => set("type", v)}
+        change={changeType}
         bordered
         style={{ height: 32 }}
       />
@@ -146,18 +160,55 @@ export function DictionaryEntry(p: {
           paddingBottom: 4,
         }}
       >
-        {toggle("nullable", "允许为空")}
+        <View style={{ ...row, gap: 16, flexWrap: "wrap" }}>
+          {toggle("nullable", "允许为空")}
+          <If when={form().type === "array"}>
+            {() => toggle("uniqueItems", "元素唯一")}
+          </If>
+        </View>
       </View>
+      <If when={form().type === "boolean"}>
+        {() => (
+          <>
+            <View style={{ gap: 6 }}>
+              <Label size={12} color={colors().muted}>{caption("默认值")}</Label>
+              <Choice
+                id="dict-default"
+                label="默认值"
+                bordered
+                value={form().default}
+                change={(v) => set("default", v)}
+                options={[{value: "true", label: "true"}, {value: "false", label: "false"}, {value: "", label: caption("未设置")}]}
+              />
+            </View>
+            {field("mock", "Mock")}
+          </>
+        )}
+      </If>
+      <If when={!scalar()}>
+        {() => (
+          <Button
+            id="dict-more-settings"
+            label={caption("更多设置")}
+            icon={details() ? "chevron-down" : "chevron-right"}
+            onPress={() => details.set(!details())}
+            style={{ alignSelf: "flex-start" }}
+          />
+        )}
+      </If>
+      <If when={scalar() || details()}>
+        {() => (
+          <>
       <View style={{ ...row, gap: 16 }}>
         {toggle("useEnum", "枚举")}
         {toggle("useConstant", "常量")}
       </View>
       <If when={form().useEnum}>{() => field("enum", "枚举值", true)}</If>
       <If when={form().useConstant}>{() => field("constant", "常量值")}</If>
-      {field("mock", "Mock")}
+      <If when={form().type !== "boolean"}>{() => field("mock", "Mock")}</If>
       {field("example", "示例值")}
       <View style={line()}>
-        {field("default", "默认值")}
+        <If when={form().type !== "boolean"}>{() => field("default", "默认值")}</If>
         <View style={{ flex: 1, minWidth: 0, gap: 6, minHeight: 50 }}>
           <Label size={12} color={colors().muted}>
             Format
@@ -174,6 +225,7 @@ export function DictionaryEntry(p: {
             <If when={!!formats[form().type]?.length}>
               {() => (
                 <Choice
+                  id="dict-format-options"
                   label="格式建议"
                   value=""
                   options={formats[form().type].map((value) => ({
@@ -189,6 +241,9 @@ export function DictionaryEntry(p: {
           </View>
         </View>
       </View>
+          </>
+        )}
+      </If>
       <If when={!!numericRules(form().type).length}>
         {() => (
           <View style={line()}>

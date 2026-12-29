@@ -10,6 +10,7 @@ import {
 } from "nsh";
 import { cornerRadius } from "./theme";
 import { assertModelSchema } from "../../src/shared/model-edit.js";
+import { rawBodyFormat } from "../../src/shared/http-body-family.js";
 import { BodyEditor } from "./BodyEditor";
 import { sourceCodeLanguage } from "./CodeEditor";
 import { createEditorFind } from "./EditorFind";
@@ -32,6 +33,7 @@ import type { RecordData, Workspace } from "./workspace";
 
 export function RawRequestBody(p: {
   w: Workspace;
+  inputId?: string;
   design?: boolean;
   split?: boolean;
   expanded?: boolean;
@@ -54,6 +56,23 @@ export function RawRequestBody(p: {
     if (p.onHelperChange) p.onHelperChange(next);
     else helper.set(next);
   }
+  const curl = signal<{ text: string; insert: () => void; owner: string } | null>(null);
+  const importing = signal(false);
+  effect(() => {
+    if (curl() && curl()!.owner !== owner()) curl.set(null);
+  });
+  async function importCurl() {
+    const pending = curl();
+    if (!pending || importing()) return;
+    importing.set(true);
+    try {
+      if (await w.importText(pending.text, request().folder || "",
+        () => mounted && pending === curl() && pending.owner === owner()))
+        curl.set(null);
+    } finally {
+      importing.set(false);
+    }
+  }
   const hovered = signal(false);
   const menu = signal(false);
   const focusTool = signal("");
@@ -66,6 +85,7 @@ export function RawRequestBody(p: {
   const generating = signal(false);
   const triggers = new Map<string, ViewRef>();
   const compact = () => !!p.dense || (width() > 0 && width() < points(p.header ? 704 : 608));
+  const tightTools = () => compact() && width() > 0 && width() < points(220);
   const showTools = () => hovered() || menu() || !!focusTool();
   let mounted = true;
   let control:
@@ -210,7 +230,7 @@ export function RawRequestBody(p: {
       disabled={invalidSchema() || generating()}
       style={{
         ...toolbarButton,
-        paddingHorizontal: 12,
+        paddingHorizontal: tightTools() ? 5 : 12,
         backgroundColor: colors().subtle,
       }}
       hoverColor={colors().link}
@@ -247,7 +267,8 @@ export function RawRequestBody(p: {
         trigger={
           <Button
             id="raw-body-more"
-            label={caption("更多")}
+            title={caption("更多")}
+            label={tightTools() ? undefined : caption("更多")}
             icon="more"
             size={14}
             expanded={menu()}
@@ -331,8 +352,8 @@ export function RawRequestBody(p: {
             minHeight: p.dense ? 35 : 41,
             backgroundColor: colors().subtle,
             flexWrap: "wrap",
-            paddingHorizontal: 8,
-            paddingVertical: p.dense ? 4 : 8,
+            paddingHorizontal: tightTools() ? 4 : 8,
+            paddingVertical: p.dense ? 2 : 4,
             gap: 4,
             flexShrink: 0,
             borderBottomWidth: 1,
@@ -344,6 +365,18 @@ export function RawRequestBody(p: {
           {tools()}
         </View>
       )}
+      <If when={!!curl()}>
+        {() => (
+          <View style={{ ...row, gap: 6, flexWrap: "wrap", padding: 6 }}>
+            <Label>{caption("检测到 cURL")}</Label>
+            <Button id="paste-curl-draft" label={caption("新建请求")} disabled={importing()}
+              onPress={() => w.act(importCurl)} />
+            <Button id="paste-curl-text" label={caption("粘贴原文")}
+              onPress={() => { curl()?.insert(); curl.set(null); }} />
+            <Button id="paste-curl-cancel" label={caption("取消")} onPress={() => curl.set(null)} />
+          </View>
+        )}
+      </If>
       <View style={{ ...row, flex: 1, minHeight: 0, alignItems: "stretch" }}>
         <View
           onLayout={(e) => {
@@ -353,10 +386,13 @@ export function RawRequestBody(p: {
           style={{ flex: 1, minWidth: 0, minHeight: 0 }}
         >
           <BodyEditor
-            id={p.design ? "design-body-code" : "body-code"}
+            id={p.inputId || (p.design ? "design-body-code" : "body-code")}
             value={body()}
             owner={owner}
-            language={json() ? "json" : sourceCodeLanguage(body())}
+            viewState={w.editorView("body")}
+            smartJSON={json() || rawBodyFormat(request()) === "plain"}
+            onCurl={(text, insert) => curl.set({ text, insert, owner: owner() })}
+            language={json() ? "json" : rawBodyFormat(request()) === "plain" ? sourceCodeLanguage(body()) : rawBodyFormat(request())}
             font={14}
             line={20}
             search={find.search()}
@@ -436,6 +472,7 @@ export function RawRequestBody(p: {
           open={helperOpen()}
           toggle={toggleHelper}
           containerWidth={width()}
+          railHeight={editorHeight()}
           compactRail={windowSize().height <= 560 || (editorHeight() > 0 && editorHeight() < 64)}
           designWidth={
             p.design && request().bodyType === "json" ? width() : undefined

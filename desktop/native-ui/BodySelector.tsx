@@ -1,13 +1,21 @@
 import { codeFormatColor } from "./code-format-colors";
-import { View, cleanup, effect, type ViewRef } from "nsh";
+import { View, cleanup, effect, signal, type ViewRef } from "nsh";
 import {
   httpBodyFamilies,
   httpBodyFamily,
+  rawBodyFormat,
+  rawBodyFormats,
+  rawFormatPatch,
 } from "../../src/shared/http-body-family.js";
 import { changeBodyFamily } from "./BodyFields";
 import { Choice, colors, options, points, row } from "./controls";
 import { RadioOption, RadioOptionGroup } from "./primitives";
 import type { Workspace } from "./workspace";
+
+// Keep the same six column starts across native and fallback font metrics.
+const bodyOptionWidth: Record<string, number> = {
+  none: 61, "form-data": 90, urlencoded: 98, binary: 66, msgpack: 83, raw: 45,
+};
 
 export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolean }) {
   const w = p.w,
@@ -15,6 +23,13 @@ export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolea
     selected = () => httpBodyFamily(type()),
     supported = () => httpBodyFamilies.includes(selected());
   const usePicker = () => p.split || !!p.compact;
+  const width = signal(0);
+  const withFormat = () => type() === "json" || type() === "raw";
+  const format = () => rawBodyFormat(w.current() || {});
+  const formatWidth = () => points(format() === "javascript" ? 128 : 96);
+  const tightPair = () =>
+    usePicker() && withFormat() && width() > 0 &&
+    width() < Math.max(76, points(76)) + formatWidth() + 24;
   let picker: ViewRef | undefined,
     focused = false,
     previousLayout = usePicker(),
@@ -58,14 +73,16 @@ export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolea
   }
   return (
     <View
+      onLayout={(event) => width.set(event.bounds.size.width)}
       style={{
         ...row,
         minHeight: p.compact ? 40 : 52,
         flexShrink: 0,
-        flexWrap: "wrap",
-        paddingHorizontal: p.split ? 4 : 8,
-        paddingVertical: p.compact ? 4 : 8,
-        gap: 8,
+        flexWrap: tightPair() ? "nowrap" : "wrap",
+        paddingHorizontal: tightPair() ? 0 : p.split ? 4 : 8,
+        paddingTop: p.compact ? 4 : usePicker() ? 8 : 12,
+        paddingBottom: p.compact ? 4 : usePicker() ? 8 : 4,
+        gap: tightPair() ? 4 : usePicker() ? 8 : 16,
       }}
     >
       <View
@@ -83,11 +100,13 @@ export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolea
             <RadioOptionGroup
               label="正文格式"
               axis="horizontal"
-              style={{ gap: 12 }}
+              style={{ gap: 6 }}
             >
               <Each of={httpBodyFamilies}>
                 {(family) => (
                   <RadioOption
+                    id={"body-family-" + family()}
+                    style={{ minWidth: points(bodyOptionWidth[family()]), paddingHorizontal: 0, gap: 4 }}
                     label={family()}
                     checked={selected() === family()}
                     onSelect={() => w.act(() => select(family(), true))}
@@ -116,24 +135,39 @@ export function BodySelector(p: { w: Workspace; split: boolean; compact?: boolea
               change={(v) => w.act(() => select(v))}
               style={{
                 height: 30,
-                minWidth: 68,
-                paddingHorizontal: 8,
+                minWidth: tightPair() ? 56 : 68,
+                gap: tightPair() ? 3 : 8,
+                paddingHorizontal: tightPair() ? 5 : 8,
                 borderColor: colors().line,
               }}
             />
           )}
         </If>
       </View>
-      <If when={type() === "json" || type() === "raw"}>
+      <If when={withFormat()}>
         {() => (
           <Choice
             label="Raw 格式"
             valueColor={codeFormatColor}
-            value={type() === "json" ? "JSON" : "Text"}
-            options={options(["JSON", "Text"])}
+            id="raw-body-format"
+            value={format()}
+            valueTooltip={tightPair() ? rawBodyFormats.find((item) => item.value === format())?.label : undefined}
+            options={[...rawBodyFormats]}
             bordered
-            change={(v) => w.edit({ bodyType: v === "JSON" ? "json" : "raw" })}
-            style={{ width: points(96), height: 32, borderColor: colors().line }}
+            change={(v) => {
+              const request = w.current();
+              if (request && rawBodyFormat(request) !== v)
+                w.edit(rawFormatPatch(request, v));
+            }}
+            style={{
+              width: tightPair() ? undefined : formatWidth(),
+              flex: tightPair() ? 1 : undefined,
+              minWidth: 0,
+              gap: tightPair() ? 3 : 8,
+              paddingHorizontal: tightPair() ? 5 : 8,
+              height: 32,
+              borderColor: colors().line,
+            }}
           />
         )}
       </If>

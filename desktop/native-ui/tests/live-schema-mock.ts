@@ -120,7 +120,7 @@ export async function exerciseSchemaMock(launch: () => Promise<any>) {
   await sender.press("label:raw");
   await sender.waitFor("id:design-body-card");
   await sender.hover("id:design-body-card");
-  await sender.press("id:design-request-schema-raw");
+  await sender.press("id:design-request-schema-inline");
   await sender.clear("id:request-schema-json");
   await sender.type("id:request-schema-json", JSON.stringify(schema));
   await sender.press("id:design-body-example");

@@ -456,7 +456,7 @@ export function CookieLibrary(p: {
             <Toggle
               id="cookie-toggle"
               label="自动发送 Cookie"
-              tooltip={caption("自动发送 Cookie")}
+              tooltip={<TooltipBubble text={caption("自动发送 Cookie")} />}
               compact
               checked={jar()!.enabled}
               disabled={!!working()}
@@ -906,6 +906,7 @@ export function CookieLibrary(p: {
                           borderColor: colors().edge,
                           color: colors().text,
                           fontFamily: uiFontFamily,
+                          fontWeight: "400",
                           fontSize: points(13),
                         }}
                       />

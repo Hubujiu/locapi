@@ -7,7 +7,7 @@ import {
   signal,
   type ScrollRef,
 } from "nsh";
-import { Button, Field, Label, caption, colors } from "./controls";
+import { Button, Field, caption, colors } from "./controls";
 import { reduceAppMotion } from "./Motion";
 
 const padding = 8;
@@ -60,34 +60,57 @@ export function RequestURLField(p: {
     void url();
     if (!editing) scroll?.scrollTo({ x: 0, animated: false });
   });
-  function arrow(side: "left" | "right") {
-    const direction = side === "left" ? -1 : 1;
+  function edgeFade(side: "left" | "right") {
+    const bg = colors().bg;
+    const angle = side === "left" ? "270deg" : "90deg";
     return (
-      <Button
-        id={"url-scroll-" + side}
-        icon={"chevron-" + side}
-        title={caption(
-          side === "left" ? "向左滚动请求地址" : "向右滚动请求地址",
-        )}
-        size={13}
-        color={colors().secondary}
-        hitSlop={0}
+      <View
+        accessibilityElementsHidden
         style={{
           position: "absolute",
           [side]: 0,
-          top: 6,
-          width: arrowWidth(),
-          height: 24,
-          paddingHorizontal: 0,
-          backgroundColor: colors().bg,
-          opacity: reveal() ? 1 : 0,
-          pointerEvents: reveal() ? "auto" : "none",
-        }}
-        onPress={() => {
-          const step = Math.min(width() * 0.7, width() - 2 * caretInset());
-          move(offset() + direction * step, !reduceAppMotion());
+          top: 0,
+          bottom: 0,
+          width: reveal() ? arrowWidth() + 12 : 20,
+          backgroundImage: reveal()
+            ? `linear-gradient(${angle}, transparent 0%, ${bg} 34%, ${bg} 100%)`
+            : `linear-gradient(${angle}, transparent 0%, ${bg} 85%, ${bg} 100%)`,
+          pointerEvents: "none",
         }}
       />
+    );
+  }
+  function arrow(side: "left" | "right") {
+    const direction = side === "left" ? -1 : 1;
+    return (
+      <>
+        {edgeFade(side)}
+        <Button
+          id={"url-scroll-" + side}
+          icon={"chevron-" + side}
+          title={caption(
+            side === "left" ? "向左滚动请求地址" : "向右滚动请求地址",
+          )}
+          size={13}
+          color={colors().secondary}
+          hitSlop={0}
+          style={{
+            position: "absolute",
+            [side]: 0,
+            top: 6,
+            width: arrowWidth(),
+            height: 24,
+            paddingHorizontal: 0,
+            backgroundColor: "transparent",
+            opacity: reveal() ? 1 : 0,
+            pointerEvents: reveal() ? "auto" : "none",
+          }}
+          onPress={() => {
+            const step = Math.min(width() * 0.7, width() - 2 * caretInset());
+            move(offset() + direction * step, !reduceAppMotion());
+          }}
+        />
+      </>
     );
   }
   return (
@@ -150,22 +173,6 @@ export function RequestURLField(p: {
           }}
         />
       </Scroll>
-      {/* A single-line preview keeps the last visible character intact at rest.
-          The editable field still owns scrolling, selection and keyboard focus. */}
-      <If when={!reveal() && !left() && right()}>
-        {() => (
-          <View
-            accessibilityElementsHidden
-            style={{
-              position: "absolute", top: 0, bottom: 0, left: 0, right: 0,
-              paddingHorizontal: padding, justifyContent: "center",
-              backgroundColor: colors().bg, pointerEvents: "none",
-            }}
-          >
-            <Label mono>{url()}</Label>
-          </View>
-        )}
-      </If>
       <If when={left()}>{() => arrow("left")}</If>
       <If when={right()}>{() => arrow("right")}</If>
     </View>

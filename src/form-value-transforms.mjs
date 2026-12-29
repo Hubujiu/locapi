@@ -1,9 +1,29 @@
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
 import { base64EncodingPreflight } from "./base64-encoding-preflight.mjs";
+import { validDateFormat } from "./shared/date-formats.js";
+
+const require = createRequire(import.meta.url);
+function dateValue(value, [pattern, offset]) {
+  if (!validDateFormat(pattern, offset)) throw Error("日期格式或时区无效");
+  const moment = require("moment");
+  const text = String(value);
+  const date = /^\d{10}$/.test(text)
+    ? moment.unix(Number(text)).utc()
+    : /^\d{13}$/.test(text)
+      ? moment.utc(Number(text))
+      : text.length <= 64 && /^\d{4}-\d\d-\d\d(?:[ T]|$)/.test(text)
+        ? moment.utc(text, moment.ISO_8601, true)
+        : null;
+  if (!date?.isValid()) throw Error("请使用 ISO 日期时间或秒、毫秒时间戳");
+  return date.utcOffset(offset).format(pattern);
+}
 
 export function applyFormBuiltin(value, { name, args }) {
   const text = typeof value === "string" ? value : JSON.stringify(value);
   switch (name) {
+    case "format":
+      return dateValue(value, args);
     case "md5":
     case "sha":
       return createHash(name === "md5" ? name : args[0])

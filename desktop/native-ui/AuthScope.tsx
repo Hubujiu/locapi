@@ -24,7 +24,19 @@ export const authChoices: Record<string, [string, string, string[]][]> = {
     ["payloadHash", "请求体 Hash", ["enabled", "disabled"]],
   ],
   oauth1: [
-    ["signatureMethod", "签名算法", ["HMAC-SHA1", "HMAC-SHA256", "RSA-SHA1"]],
+    [
+      "signatureMethod",
+      "签名算法",
+      [
+        "HMAC-SHA1",
+        "HMAC-SHA256",
+        "HMAC-SHA512",
+        "RSA-SHA1",
+        "RSA-SHA256",
+        "RSA-SHA512",
+        "PLAINTEXT",
+      ],
+    ],
   ],
   oauth2: [
     [

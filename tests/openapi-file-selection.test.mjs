@@ -22,7 +22,7 @@ const doc = {
   },
 };
 
-test("selection projects labels only from the proven direct GET inventory", () => {
+test("legacy receipts without a method admit only a proven direct GET inventory", () => {
   const items = [
     { key: "api:requests/0", kind: "api", dependencies: [] },
     { key: "api:requests/1", kind: "api", dependencies: [] },
@@ -53,6 +53,62 @@ test("selection projects labels only from the proven direct GET inventory", () =
       null,
     );
   }
+});
+
+test("mixed method labels track normalized server order and the chosen operation survives preview and apply", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "mixed-methods-"));
+  const app = await createApp({ root, port: 0 });
+  t.after(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const owner = await app.store.create("Mixed methods");
+  const ctx = { sessionId: "test-local" };
+  const values = ["post", "get", "patch", "options", "head", "delete", "put"];
+  const document = JSON.stringify({
+    ...doc,
+    paths: {
+      "/same": {
+        parameters: [],
+        ...Object.fromEntries(
+          values.map((method) => [
+            method,
+            {
+              summary: "order " + method,
+              responses: { 200: { description: "ok" } },
+            },
+          ]),
+        ),
+      },
+    },
+  });
+  const input = { format: "openapi", document, selection: { mode: "all" } };
+  const preview = await app.store.previewManualImport(owner.id, input, ctx);
+  const scope = openAPISelectionScope(document, preview);
+  assert.deepEqual(
+    [...scope.labels.values()].map((row) => row.method),
+    values.toSorted().map((method) => method.toUpperCase()),
+  );
+  const altered = structuredClone(preview);
+  altered.items.find((row) => row.kind === "api").sourceMethod = "POST";
+  assert.equal(openAPISelectionScope(document, altered), null);
+  const chosen = [...scope.labels]
+    .filter(([, row]) => row.method === "PATCH")
+    .map(([key]) => key);
+  const subset = scopedOpenAPIInput(input, chosen);
+  const plan = await app.store.previewManualImport(owner.id, subset, ctx);
+  const excluded = assertOpenAPISubsetPlan(scope, chosen, plan);
+  assert.equal(assertOpenAPIReview(plan, owner.configRevision, excluded), true);
+  await app.store.applyManualImport(
+    owner.id,
+    { input: subset, token: plan.token },
+    ctx,
+  );
+  const project = await app.store.get(owner.id);
+  assert.deepEqual(
+    project.requests.map((row) => row.method),
+    ["PATCH"],
+  );
 });
 
 test("actual owner preview accepts a frozen subset token, not the older all token", async (t) => {

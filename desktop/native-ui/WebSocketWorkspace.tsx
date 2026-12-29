@@ -1,3 +1,7 @@
+import { ConnectionOption, ServerVerification } from "./WireSettings";
+import { WireParameters } from "./WireParameters";
+import { WireHeading, WireActions, WireMetadata, WirePreview } from "./WireDesign";
+import { WireExamples } from "./WireExamples";
 import { createListFilters, ListFilters } from "./ListFilters";
 import { codeFontFamily } from "./typography";
 import { CodeField, CodePreview } from "./CodeEditor";
@@ -13,17 +17,17 @@ import {
   Glyph,
   Label,
   MenuChoice,
-  StatusDot,
   caption,
   colors,
   options,
   row,
 } from "./controls";
 import { EmptyState } from "./primitives";
-import { openSavedShare } from "./share-data";
-import { WirePanelTabs } from "./WirePanelTabs";
+import { SocketTransportChoice, WirePanelTabs } from "./WirePanelTabs";
 import {
   websocketFormats,
+  websocketEncodings,
+  websocketLanguage,
   type WebSocketFields,
   type WebSocketMessage,
 } from "./websocket-request";
@@ -49,19 +53,29 @@ const fieldLabels = {
   cookies: ["Cookie（每行名称=值）", "name=value"],
   subprotocols: ["WebSocket 子协议（逗号分隔）", "chat, events"],
 } as const;
+const connectionFields = [
+  ["timeout", "连接超时（毫秒）", "100–30000 ms", "连接超时设置"],
+  ["size", "最大内容大小（MiB）", "0.001–1 MiB", "最大内容大小"],
+  ["retries", "重连尝试", "0–10", "重连尝试"],
+  ["interval", "重新连接间隔（毫秒）", "500–60000 ms", "重新连接间隔（毫秒）"],
+] as const;
 
 export function WebSocketWorkspace(p: {
   w: Workspace;
   tab: Wire;
+  duplicate: () => void;
+  switchSocket: () => void;
   width: number;
   current: () => boolean;
   connect: () => void;
   send: () => void;
-  save: () => void;
+  save: () => Promise<void>;
 }) {
-  const { tab, w } = p;
+  const { w, tab } = p;
+  const design = tab.design;
   const state = tab.websocket!;
-  const { fields, messages, activeMessage, panel, response } = state;
+  const { fields, messages, activeMessage, response } = state;
+  const panel = () => design.mode() === "design" ? design.panel() : state.panel();
   const message = () => messages()[activeMessage()];
   const result = tab.output;
   const events = () => (result()?.events || []) as RecordData[];
@@ -79,7 +93,9 @@ export function WebSocketWorkspace(p: {
   });
   const connected = () =>
     !state.refreshError() && result()?.state === "open" && !!tab.session();
+  const locked = () => tab.pending() || !!tab.session() || state.retrying();
   const status = () => {
+    if (state.retrying()) return "等待重新连接";
     if (state.operation())
       return state.operation() === "start" ? "正在连接" : "正在断开";
     if (state.refreshError()) return "待核对";
@@ -90,15 +106,7 @@ export function WebSocketWorkspace(p: {
   };
   const def = tab.def;
   const compact = () => p.width < 535;
-  const stacked = () => p.width < 380;
   const fieldStyle = () => ({ height: 36, borderColor: colors().edge });
-  const saved = () =>
-    w
-      .project()
-      ?.protocols?.some(
-        (item: RecordData) =>
-          item.type === "websocket" && item.id === tab.id && !item.deletedAt,
-      );
   function edit(patch: RecordData) {
     if (tab.pending()) return;
     def.set({ ...def(), ...patch });
@@ -107,7 +115,7 @@ export function WebSocketWorkspace(p: {
   function change(key: keyof WebSocketFields, value: string) {
     if (tab.pending() || fields()[key] === value) return;
     fields.set({ ...fields(), [key]: value });
-    if (key === "query" || key === "subprotocols") tab.dirty.set(true);
+    if (key !== "headers" && key !== "cookies") tab.dirty.set(true);
   }
   function changeMessage(patch: Partial<WebSocketMessage>) {
     if (tab.pending()) return;
@@ -129,6 +137,7 @@ export function WebSocketWorkspace(p: {
     tab.dirty.set(true);
   }
   function messagePanel() {
+    const binary = () => websocketEncodings.some((option) => option.value === message().format);
     return (
       <View
         style={{
@@ -139,7 +148,7 @@ export function WebSocketWorkspace(p: {
       >
         <View style={{ width: compact() ? undefined : 152, gap: 6,
           flexDirection: compact() ? "row" : "column" }}>
-          <Scroll horizontal={compact()} style={{ flex: compact() ? 1 : undefined,
+          <Scroll horizontal={compact()} style={{ flex: 1,
             minWidth: 0, maxHeight: compact() ? 33 : 164 }}>
             <View style={{ flexDirection: compact() ? "row" : "column", gap: 3 }}>
             <Each
@@ -165,13 +174,14 @@ export function WebSocketWorkspace(p: {
             label={caption("＋ 新增")}
             disabled={tab.pending() || messages().length >= 100}
             onPress={addMessage}
-            style={{ alignSelf: "flex-start" }}
+            outline style={{ height: 33, alignSelf: compact() ? "flex-start" : "stretch" }}
           />
         </View>
         <View style={{ flex: compact() ? undefined : 1, minWidth: 0, gap: 7 }}>
           <CodeField
             id="ws-message-text"
             label={caption("消息")}
+            language={websocketLanguage(message().format)}
             value={message().body}
             change={(body) => changeMessage({ body })}
             disabled={tab.pending()}
@@ -180,16 +190,32 @@ export function WebSocketWorkspace(p: {
               borderColor: colors().line,
             }}
           />
-          <View style={{ ...row, gap: 6, justifyContent: "space-between" }}>
+          <View style={{ ...row, gap: 6, flexWrap: "wrap" }}>
             <MenuChoice
               id="ws-message-format"
               label={caption("消息格式")}
-              value={message().format}
+              value={binary() ? "Binary" : message().format}
               options={options([...websocketFormats])}
-              change={(format) => changeMessage({ format })}
+              change={(format) => changeMessage({
+                format: format !== "Binary" ? format : binary() ? message().format : "Base64",
+              })}
               disabled={tab.pending()}
               style={{ ...fieldStyle(), width: 104 }}
             />
+            <If when={binary()}>
+              {() => (
+                <MenuChoice
+                  id="ws-message-encoding"
+                  label={caption("二进制编码")}
+                  value={message().format}
+                  options={websocketEncodings}
+                  change={(format) => changeMessage({ format })}
+                  disabled={tab.pending()}
+                  style={{ ...fieldStyle(), width: 138 }}
+                />
+              )}
+            </If>
+            <View style={{ flex: 1 }} />
             <Button
               id="protocol-send"
               label={caption("发送")}
@@ -205,25 +231,46 @@ export function WebSocketWorkspace(p: {
   }
   function requestPanel() {
     if (panel() === "message") return messagePanel();
-    const key = (
-      panel() === "settings" ? "subprotocols" : panel()
-    ) as keyof WebSocketFields;
+    if (panel() === "settings") return (
+      <View testID="ws-settings" style={{ gap: 10 }}>
+        <ServerVerification id="ws-verify" />
+        <Each of={connectionFields.slice()} key={(entry) => entry[0]}>
+          {(entry) => (
+            <ConnectionOption name={entry()[3]} hint={entry()[2]}>
+              <Field id={"ws-" + entry()[0]} label={caption(entry()[1])}
+                value={fields()[entry()[0]]} placeholder={entry()[2]}
+                change={(value) => change(entry()[0], value)}
+                disabled={locked() || (entry()[0] === "interval" && fields().retries === "0")}
+                style={fieldStyle()} />
+            </ConnectionOption>
+          )}
+        </Each>
+        <View style={{ ...row, flexWrap: "wrap", alignItems: "flex-end", gap: 14 }}>
+          <View style={{ flexGrow: 1, flexBasis: 176, minWidth: 135, gap: 5 }}>
+            <Label wrap color={colors().muted}>{caption(fieldLabels.subprotocols[0])}</Label>
+            <Field
+              id="ws-subprotocols"
+              label={caption(fieldLabels.subprotocols[0])}
+              placeholder={fieldLabels.subprotocols[1]}
+              value={fields().subprotocols}
+              change={(value) => change("subprotocols", value)}
+              disabled={locked()}
+              style={{ ...fieldStyle(), fontFamily: codeFontFamily }}
+            />
+          </View>
+
+        </View>
+        <Label color={colors().muted} size={12} wrap>
+          {caption("重连尝试设为 0 时关闭自动重连。WSS 始终验证服务器证书。")}
+        </Label>
+      </View>
+    );
+    const key = panel() as "headers" | "cookies" | "query";
     const [label, placeholder] = fieldLabels[key];
     return (
-      <Field
-        id={"ws-" + key}
-        label={caption(label)}
-        placeholder={placeholder}
-        value={fields()[key]}
-        change={(value) => change(key, value)}
-        multiline={key !== "subprotocols"}
-        disabled={tab.pending()}
-        style={{
-          ...fieldStyle(),
-          height: key === "subprotocols" ? 36 : 145,
-          fontFamily: codeFontFamily,
-        }}
-      />
+      <WireParameters w={w} tab={tab} kind={key} id={"ws-" + key}
+        label={caption(label)} placeholder={placeholder} value={fields()[key]}
+        change={(value) => change(key, value)} disabled={locked()} />
     );
   }
   const empty = (message = "暂无数据") => (
@@ -389,70 +436,10 @@ export function WebSocketWorkspace(p: {
       }}
     >
       <View style={{ gap: 12, minWidth: 0 }}>
-        <View
-          style={{
-            ...row,
-            gap: 8,
-            flexDirection: stacked() ? "column" : "row",
-          }}
-        >
-          <View
-            style={{
-              ...row,
-              minWidth: 0,
-              gap: 5,
-              alignSelf: "stretch",
-              flexGrow: 1,
-            }}
-          >
-            <Label>{caption("名称")}</Label>
-            <Field
-              id="ws-name"
-              label={caption("名称")}
-              value={def().name || ""}
-              change={(name) => edit({ name })}
-              disabled={tab.pending()}
-              maxLength={200}
-              style={{ ...fieldStyle(), flex: 1, maxWidth: 312 }}
-            />
-          </View>
-          <View
-            style={{
-              ...row,
-              gap: 8,
-              alignSelf: stacked() ? "flex-end" : "auto",
-            }}
-          >
-            <If when={saved()}>
-              {() => (
-                <Button
-                  label={caption("分享")}
-                  outline
-                  disabled={tab.pending()}
-                  style={{ height: 36 }}
-                  onPress={() =>
-                    w.act(() =>
-                      openSavedShare(w, "websocket", tab.id, p.current),
-                    )
-                  }
-                />
-              )}
-            </If>
-            <Button
-              id="ws-save"
-              label={caption("保存")}
-              outline
-              style={{ height: 36, paddingHorizontal: 12 }}
-              onPress={p.save}
-              disabled={tab.pending()}
-            >
-              <If when={tab.dirty()}>
-                {() => <StatusDot color={colors().amber} size={6} />}
-              </If>
-            </Button>
-          </View>
-        </View>
-        <View style={{ ...row, gap: 7 }}>
+        <WireHeading w={w} tab={tab} save={p.save} prefix="ws" width={p.width} disabled={tab.pending()}
+          editName={(name) => edit({ name })} duplicate={p.duplicate} />
+        <View style={{ ...row, gap: 7, flexWrap: "wrap" }}>
+          <SocketTransportChoice disabled={locked()} change={p.switchSocket} />
           <Field
             id="protocol-url"
             label="URL"
@@ -460,7 +447,7 @@ export function WebSocketWorkspace(p: {
             placeholder="ws:// 或 wss://"
             revealStart
             change={(url) => edit({ url })}
-            disabled={tab.pending() || !!tab.session()}
+            disabled={locked() || design.mode() === "preview"}
             bind={(field) => {
               if (!field || !tab.focusURL) return;
               tab.focusURL = false;
@@ -468,31 +455,49 @@ export function WebSocketWorkspace(p: {
                 if (p.current()) field.focus();
               });
             }}
-            style={{ ...fieldStyle(), flex: 1 }}
+            style={{ ...fieldStyle(), flexGrow: 1, flexBasis: 134, minWidth: 125 }}
           />
+          <View style={{ ...row, gap: 7, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <If when={design.mode() === "debug"}>{() => (
           <Button
             id="protocol-connect"
-            label={caption(tab.session() ? "断开连接" : "连接")}
+            label={caption(state.retrying() ? "取消重连" : tab.session() ? "断开连接" : "连接")}
             primary
             gradient
             disabled={tab.pending()}
             onPress={p.connect}
             style={{ height: 36 }}
           />
+            )}</If>
+            <WireActions w={w} tab={tab} id="ws-save" disabled={tab.pending()} save={() => w.act(p.save)} />
+          </View>
         </View>
+        <If when={design.mode() === "preview"}>
+          {() => <WirePreview w={w} tab={tab} />}
+        </If>
+        <If when={design.mode() === "design"}>
+          {() => <WireMetadata w={w} tab={tab} width={p.width} disabled={tab.pending()} />}
+        </If>
+        <If when={design.mode() !== "preview"}>{() => (
         <View style={{ gap: 9, minHeight: 200 }}>
           <WirePanelTabs
             id="ws-panel"
             label="请求参数"
-            items={requestPanels}
+            items={design.mode() === "design" ? requestPanels.filter(([key]) => !["message", "cookies"].includes(key)) : requestPanels}
             active={panel()}
-            choose={panel.set}
+            choose={(key) => design.mode() === "design" ? design.panel.set(key) : state.panel.set(key)}
             style={{ borderBottomWidth: 1, borderColor: colors().line }}
           />
           <Each of={[panel()]} key={(key) => key}>
             {() => requestPanel()}
           </Each>
         </View>
+        )}
+        </If>
+        <If when={design.mode() === "design"}>
+          {() => <WireExamples w={w} tab={tab} disabled={tab.pending()} />}
+        </If>
+        <If when={design.mode() === "debug"}>{() => (
         <View
           style={{
             borderWidth: 1,
@@ -558,6 +563,8 @@ export function WebSocketWorkspace(p: {
             {() => responsePanel()}
           </Each>
         </View>
+        )}
+        </If>
       </View>
     </Scroll>
   );

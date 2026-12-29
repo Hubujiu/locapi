@@ -63,6 +63,28 @@ export function CaseReports(p: {
   const conditions = createFilterState(reportFields, () => page.set(0));
   conditions.addFilter();
   conditions.updateFilter(conditions.filters()[0].id, { options: new Set(["current"]) });
+  const sourceFilter = () => conditions.filters().find(({ field }) => field === "source");
+  const reportType = () => {
+    const filter = sourceFilter();
+    if (!filter?.options.size || filter.operator === "exclude") return "";
+    return filter.options.size > 1 ? "manual" : [...filter.options][0];
+  };
+  function setReportType(value: string) {
+    let filter = sourceFilter();
+    if (!value) {
+      if (filter) conditions.removeFilter(filter.id);
+      return;
+    }
+    if (!filter) {
+      conditions.addFilter();
+      filter = conditions.filters().at(-1);
+    }
+    if (filter) conditions.updateFilter(filter.id, {
+      field: "source",
+      operator: "include",
+      options: new Set(value === "manual" ? ["case-single", "case-batch"] : [value]),
+    });
+  }
   const pageSize = signal(10);
   const tableWidth = signal(0);
   const selectedId = signal("");
@@ -81,11 +103,11 @@ export function CaseReports(p: {
 
   const owns = () => live && w.project()?.id === owner;
   const lastPage = () => Math.max(0, Math.ceil(total() / pageSize()) - 1);
-  const reportColumns = ["序号", "报告类型", "执行结果", "开始时间", "操作"];
+  const reportColumns = ["序号", "报告类型", "执行结果", "开始时间", "结束时间", "操作"];
   const columnWidth = (index: number) =>
     index === 0
       ? { width: 72 }
-      : index === 4
+      : index === 5
         ? { width: 74, flexShrink: 0 }
         : { flex: 1, minWidth: 0 };
   const control = () => ({
@@ -197,6 +219,28 @@ export function CaseReports(p: {
     >
       <View style={{ gap: 12, paddingBottom: 16, minWidth: 0 }}>
         <View style={{ ...row, gap: 10, flexWrap: "wrap" }}>
+          <View style={{ ...row, gap: 6 }}>
+            <Label>{caption("报告类型")}</Label>
+            <Choice id="case-report-type" label={caption("报告类型")} bordered
+              value={reportType()}
+              options={[
+                { value: "", label: "全部" },
+                { value: "manual", label: "手动创建" },
+                { value: "case-batch", label: "批量运行" },
+                { value: "case-single", label: "单条运行" },
+              ]}
+              change={setReportType} style={{ width: 116, height: 32 }} />
+          </View>
+          <DateTimeRangePicker
+            id="case-report-dates"
+            label={caption("报告日期范围")}
+            width={Math.min(328, Math.max(190, tableWidth() - 32))}
+            value={dates()}
+            change={(range) => {
+              page.set(0);
+              dates.set(range);
+            }}
+          />
           <Field
             id="case-report-query"
             label={caption("搜索来源或用例")}
@@ -220,16 +264,6 @@ export function CaseReports(p: {
             remove={conditions.removeFilter}
             clear={conditions.clearFilters}
           />
-          <DateTimeRangePicker
-            id="case-report-dates"
-            label={caption("报告日期范围")}
-            width={Math.min(372, Math.max(190, tableWidth() - 32))}
-            value={dates()}
-            change={(range) => {
-              page.set(0);
-              dates.set(range);
-            }}
-          />
         </View>
         <If when={error()}>
           {() => (
@@ -250,7 +284,7 @@ export function CaseReports(p: {
           }}
         >
           <Scroll horizontal style={{ flexGrow: 0, minWidth: 0 }}>
-            <View style={{ width: Math.max(590, tableWidth() - 2) }}>
+            <View style={{ width: Math.max(744, tableWidth() - 2) }}>
               <View style={{ ...rowStyle(), backgroundColor: colors().subtle }}>
                 <Each of={reportColumns}>
                   {(label, index) => (
@@ -298,10 +332,13 @@ export function CaseReports(p: {
                     >
                       {formatReportTime(report().startedAt)}
                     </Label>
+                    <Label size={12} tabular style={{ ...columnWidth(4), paddingHorizontal: 10 }}>
+                      {formatReportTime(report().finishedAt)}
+                    </Label>
                     <View
                       style={{
                         ...row,
-                        ...columnWidth(4),
+                        ...columnWidth(5),
                         gap: 4,
                         paddingHorizontal: 6,
                       }}

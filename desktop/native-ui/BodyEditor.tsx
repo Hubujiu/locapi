@@ -1,11 +1,14 @@
 import { Clipboard, cleanup, effect, keymap, signal } from "nsh";
 import { caption, points } from "./controls";
-import { CodeEditor, codeOffset, codeSelection } from "./CodeEditor";
-import { codeFontFamily } from "./typography";
+import { prettyResponseJSON } from "../../src/shared/response-json.js";
 import {
-  type EditorProps,
-  type EditorRef,
-} from "nsh/base";
+  type EditorViewState,
+  CodeEditor,
+  codeOffset,
+  codeSelection,
+} from "./CodeEditor";
+import { codeFontFamily } from "./typography";
+import { type EditorProps, type EditorRef } from "nsh/base";
 
 type Props = {
   id?: string;
@@ -28,6 +31,9 @@ type Props = {
     setSelection(start: number, end: number): void;
   }) => void;
   owner: () => unknown;
+  viewState?: EditorViewState;
+  smartJSON?: boolean;
+  onCurl?: (text: string, insert: () => void) => void;
   onInput: (text: string) => void;
   onSelection?: (start: number, end: number) => void;
   onFocus?: () => void;
@@ -43,6 +49,29 @@ export function BodyEditor(p: Props) {
     focused.set(false);
     editor = undefined;
   });
+  function paste(text: string) {
+    if (!text || !editor || p.readOnly) return;
+    const owner = p.owner();
+    const insert = () => {
+      if (owner === p.owner() && !p.readOnly) editor?.insert(text);
+    };
+    if (p.onCurl && /^\s*curl\s+/i.test(text)) return p.onCurl(text, insert);
+    if (p.smartJSON && /^\s*[\[{]/.test(text)) {
+      const selections = p.viewState?.selections;
+      const range = selections?.length === 1 ? selections[0] : undefined;
+      if (
+        !p.value ||
+        (range &&
+          Math.abs(
+            codeOffset(p.value, range.head) - codeOffset(p.value, range.anchor),
+          ) === p.value.length)
+      ) {
+        editor.insert(prettyResponseJSON(text) ?? text);
+        return;
+      }
+    }
+    insert();
+  }
   const bind = (control: EditorRef) => {
     editor = control;
     p.bindNative?.(control);
@@ -58,11 +87,11 @@ export function BodyEditor(p: Props) {
         "mod+a": () => {
           if (editor) codeSelection(editor, p.value, 0, p.value.length);
         },
+        // Keyboard paste must also work in expanded editors and headless NSH.
         "mod+v": async () => {
           const owner = p.owner();
           const text = await Clipboard.readText();
-          if (text !== null && focused() && p.owner() === owner)
-            editor?.insert(text);
+          if (text && focused() && p.owner() === owner) paste(text);
         },
         ...(p.onFind ? { "mod+f": p.onFind } : {}),
       },
@@ -86,7 +115,10 @@ export function BodyEditor(p: Props) {
       fontFamily={codeFontFamily}
       fontSize={points(p.font)}
       lineHeight={points(p.line)}
-      folding={false}
+      viewState={p.viewState}
+      folding={!!p.viewState}
+      pasteBehavior={p.onCurl || p.smartJSON ? "report" : "insert"}
+      onPaste={p.onCurl || p.smartJSON ? ({ text }) => paste(text) : undefined}
       indentGuides={!p.readOnly && p.lineNumbers !== false}
       activeLine={focused() && !p.readOnly}
       scrollBeyondLastLine={false}

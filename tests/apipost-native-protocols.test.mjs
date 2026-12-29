@@ -71,7 +71,7 @@ test("native protocol unsupported semantics and identity conflicts fail atomical
         data: "throw 1",
       }),
     (d) => (d.apis[3].request.auth.type = "oauth2"),
-    (d) => (d.apis[3].method = "DELETE"),
+    (d) => (d.apis[3].method = "CONNECT"),
     (d) => (d.apis[3].request.query.parameter[0].is_checked = -1),
     (d) =>
       (d.global.global_param.query = {

@@ -14,6 +14,7 @@ import {
   HTTPRequestParameters,
   HTTPResponsePane,
   RequestEndpoint,
+  requestEndpointMinWidth,
   RequestSplitButton,
 } from "./HTTPRequestParts";
 import { ShareWindow } from "./ShareWindow";
@@ -369,6 +370,9 @@ export function CaseDialog(p: {
       </ShareWindow>
     );
   }
+  const endpointRowWidth = signal(0);
+  const stackEndpoint = () =>
+    endpointRowWidth() > 0 && endpointRowWidth() < requestEndpointMinWidth() + 160;
   return (
     <SidePanel
       id="case-editor-drawer"
@@ -416,36 +420,46 @@ export function CaseDialog(p: {
             disabled={blocked()}
           />
         </View>
-        <View style={{ ...row, gap: 7 }}>
+        <View
+          onLayout={(e) => endpointRowWidth.set(e.bounds.size.width)}
+          style={{
+            ...row,
+            gap: 7,
+            flexDirection: stackEndpoint() ? "column" : "row",
+            alignItems: stackEndpoint() ? "flex-end" : "center",
+          }}
+        >
           <RequestEndpoint
             w={draft!}
             disabled={blocked() || rawOpen()}
-            showVersion={undefined}
+            stacked={stackEndpoint()}
           />
-          <RequestSplitButton
-            id="send"
-            label={caption(sending() ? "取消" : "发送")}
-            title="发送选项"
-            primary
-            width={80}
-            disabled={writing() || reconcile()}
-            onPress={() => w.act(send)}
-            actions={[
-              {
-                label: caption("编辑快照 JSON"),
-                disabled: blocked(),
-                run: toggleRaw,
-              },
-            ]}
-          />
-          <Button
-            id="case-save"
-            label={caption(reconcile() ? "读取本地项目" : "保存")}
-            outline
-            disabled={writing() || !!sending()}
-            style={{ height: 40, minWidth: 61 }}
-            onPress={() => void (reconcile() ? read() : save())}
-          />
+          <View style={{ ...row, gap: 7 }}>
+            <RequestSplitButton
+              id="send"
+              label={caption(sending() ? "取消" : "发送")}
+              title="发送选项"
+              primary
+              width={80}
+              disabled={writing() || reconcile()}
+              onPress={() => w.act(send)}
+              actions={[
+                {
+                  label: caption("编辑快照 JSON"),
+                  disabled: blocked(),
+                  run: toggleRaw,
+                },
+              ]}
+            />
+            <Button
+              id="case-save"
+              label={caption(reconcile() ? "读取本地项目" : "保存")}
+              outline
+              disabled={writing() || !!sending()}
+              style={{ height: 40, minWidth: 61 }}
+              onPress={() => void (reconcile() ? read() : save())}
+            />
+          </View>
         </View>
         <View style={{ flex: 0.85, minHeight: 116 }}>
           <If

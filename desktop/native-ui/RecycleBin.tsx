@@ -12,7 +12,7 @@ import {
   colors,
   row,
 } from "./controls";
-import { EmptyState, PagePagination } from "./primitives";
+import { EmptyState, MethodBadge, PagePagination } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 export function RecycleBin(p: { w: Workspace }) {
@@ -112,163 +112,136 @@ export function RecycleBin(p: { w: Workspace }) {
       pending.set(false);
     }
   }
+  const tableWidth = signal(720);
+  const compact = () => tableWidth() < 650;
+  const countOnPage = () => rows().filter((e) => selected().includes(key(e))).length;
+  const columns = { ...row, gap: 8, paddingHorizontal: 6 };
+  const nameColumn = { flex: 1, minWidth: 0 };
+  const checkStyle = { width: 26, justifyContent: "center" } as const;
+  const deletedBy = (e: RecordData) => {
+    const source = e.kind === "batch" ? w.project()?.apiResourceTrash?.batches :
+      e.kind === "request" ? w.project()?.requests : w.projects();
+    const actor = source?.find((item: RecordData) => item.id === e.id)?.deletedBy;
+    return (typeof actor === "string" ? actor : actor?.name) || caption("未记录");
+  };
+  const selectionLabel = () => (
+    <Label id="trash-selection-count" wrap size={12} color={colors().secondary} style={{ flexShrink: 1 }}>
+      {selectionCount(chosen().length)}
+      {outsidePage() ? " · " + outsidePageCount(outsidePage()) : ""}
+    </Label>
+  );
   return (
-    <If
-      when={w.trashEntries().length}
-      else={
-        <EmptyState
-          icon="body-empty"
-          iconSize={40}
-          title="暂无可在此恢复的接口或归档项目"
-          titleColor={colors().muted}
-          style={{ flex: 1, paddingBottom: 28 }}
+    <View style={{ flex: 1, minHeight: 0, gap: 6 }}
+      onLayout={(e) => tableWidth.set(e.bounds.size.width)}>
+      <View style={{ ...row, gap: 8 }}>
+        <Field id="trash-search"
+          label={caption("搜索回收站")}
+          placeholder={caption("搜索目录/接口")}
+          value={query()}
+          change={(v) => { query.set(v); number.set(1); }}
+          style={{ flex: 1, minWidth: 100 }}
         />
-      }
-    >
-      {() => (
-        <View style={{ flex: 1, minHeight: 0, gap: 8 }}>
-          <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
-            <Field
-              label={caption("搜索回收站")}
-              placeholder={caption("搜索目录或接口")}
-              value={query()}
-              change={(v) => {
-                query.set(v);
-                number.set(1);
-              }}
-              style={{ flex: 1, minWidth: 120 }}
-            />
-            <ListFilters id="trash-filters" state={filters} count={matching().length} />
-            <Button
-              label={caption("全选本页")}
-              selected={
-                rows().length > 0 &&
-                rows().every((e) => selected().includes(key(e)))
-              }
-              disabled={!rows().length}
-              onPress={() =>
-                selection(
-                  rows(),
-                  !rows().every((e) => selected().includes(key(e))),
-                )
-              }
-            />
-            <Button
-              id="trash-clear-selection"
-              label={caption("清除选择")}
-              disabled={pending() || !chosen().length}
-              onPress={() => selected.set([])}
-            />
-            <Label id="trash-selection-count" wrap size={12} color={colors().secondary}>
-              {selectionCount(chosen().length)}
-              {outsidePage() ? " · " + outsidePageCount(outsidePage()) : ""}
-            </Label>
-          </View>
-          <Scroll style={{ flex: 1, minHeight: 0 }}>
-            <Each of={rows()} key={key}>
-              {(e) => (
-                <View
-                  style={{
-                    ...row,
-                    minHeight: 49,
-                    gap: 8,
-                    paddingHorizontal: 6,
-                    borderBottomWidth: 1,
-                    borderColor: colors().line,
-                  }}
-                >
-                  <Check
-                    label={"选择 " + e().name}
-                    checked={selected().includes(key(e()))}
-                    onChange={(checked) => selection([e()], checked)}
-                    style={{ width: 26, justifyContent: "center" }}
-                  />
-                  <Glyph
-                    name={e().kind === "request" ? "protocol-http" : "folder"}
-                    size={19}
-                  />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Label bold>{e().name}</Label>
-                    <Label size={11} color={colors().muted}>
-                      {e().detail}
-                    </Label>
-                  </View>
-                  <Button
-                    label={caption("恢复")}
-                    disabled={pending()}
-                    onPress={() => w.act(() => perform("restore", [e()]))}
-                  />
-                </View>
-              )}
-            </Each>
-            <If when={!rows().length}>
-              {() => (
-                <EmptyState
-                  compact
-                  icon="search"
-                  title="没有符合搜索的资源"
-                  description="尝试调整关键词或清空搜索条件查看全部已回收项目。"
-                />
-              )}
-            </If>
-          </Scroll>
-          <View
-            style={{
-              ...row,
-              gap: 6,
-              flexWrap: "wrap",
-              borderTopWidth: 1,
-              borderColor: colors().line,
-              paddingTop: 8,
-            }}
-          >
-            <PagePagination
-              page={page()}
-              totalPages={pages()}
-              totalItems={matching().length}
-              onChange={(next) => number.set(next)}
-            />
-            <Choice
-              label={caption("每页条数")}
-              value={String(size())}
-              bordered
-              options={[10, 20, 50, 100].map((n) => ({
-                value: String(n),
-                label: n + " 条/页",
-              }))}
-              change={(v) => {
-                size.set(Number(v));
-                number.set(1);
-              }}
-              style={{ width: 88, height: 28 }}
-            />
-            <View style={{ flex: 1 }} />
-            <Button
-              label={caption("清空回收站")}
-              disabled={pending() || !removable(w.trashEntries()).length}
-              onPress={() =>
-                w.act(() => perform("purge", removable(w.trashEntries())))
-              }
-            />
-            <Button
-              label={caption("彻底删除")}
-              color={colors().red}
-              disabled={pending() || !removable(chosen()).length}
-              onPress={() => w.act(() => perform("purge", removable(chosen())))}
-            />
-            <Button
-              id="trash-restore-selected"
-              label={caption("恢复所选")}
-              primary
-              bind={(view) => (restoreSelectedButton = view)}
-              disabled={pending() || !chosen().length}
-              onPress={() =>
-                w.act(() => perform("restore", chosen(), restoreSelectedButton))
-              }
-            />
-          </View>
+        <ListFilters id="trash-filters" state={filters} count={matching().length} />
+        <If when={chosen().length > 0}>
+          {() => (
+            <Button id="trash-clear-selection" label={caption("清除选择")}
+              disabled={pending()} onPress={() => selected.set([])} />
+          )}
+        </If>
+      </View>
+      <View style={{ ...columns, minHeight: 36, backgroundColor: colors().subtle,
+        borderBottomWidth: 1, borderColor: colors().line }}>
+        <Check label={caption("全选本页")} id="trash-check-page" layout="row"
+          checked={!!rows().length && countOnPage() === rows().length}
+          indeterminate={countOnPage() > 0 && countOnPage() < rows().length}
+          disabled={pending() || !rows().length}
+          onChange={(checked) => selection(rows(), checked)} style={checkStyle} />
+        <View style={{ ...row, ...nameColumn, gap: 10 }}>
+          <Label bold>{caption("名称")}</Label>
+          {selectionLabel()}
         </View>
-      )}
-    </If>
+        <If when={!compact()}>
+          {() => (
+            <>
+              <Label bold style={{ width: 132 }}>{caption("删除人")}</Label>
+              <Label bold style={{ width: 178 }}>{caption("删除时间")}</Label>
+              <View style={{ width: 65 }} />
+            </>
+          )}
+        </If>
+      </View>
+      <Scroll style={{ flex: 1, minHeight: 0 }}>
+        <Each of={rows()} key={key}>
+          {(e) => (
+            <View style={{ ...columns, minHeight: 42, paddingVertical: 3, borderBottomWidth: 1,
+              backgroundColor: selected().includes(key(e())) ? colors().soft : colors().bg,
+              borderColor: colors().line }} hoverStyle={{ backgroundColor: colors().hover }}>
+              <Check label={"选择 " + e().name}
+                checked={selected().includes(key(e()))}
+                onChange={(checked) => selection([e()], checked)}
+                disabled={pending()} style={checkStyle} />
+              <View style={{ ...nameColumn, gap: 2 }}>
+                <View style={{ ...row, gap: 8 }}>
+                  <If when={!!e().method} else={<Glyph name="folder" size={17} />}>
+                    {() => <MethodBadge method={e().method} size="sm" compact />}
+                  </If>
+                  <Label style={nameColumn}>{e().name}</Label>
+                </View>
+                <If when={compact()}>
+                  {() => <Label size={11} wrap color={colors().muted}>
+                    {deletedBy(e()) + " · " + (e().detail || caption("未记录时间"))}
+                  </Label>}
+                </If>
+              </View>
+              <If when={!compact()}>
+                {() => (
+                  <>
+                    <View style={{ ...row, width: 132, gap: 6 }}>
+                      <Glyph name="user-circle" variant="solid-tint" size={19} color={colors().secondary} />
+                      <Label style={nameColumn} color={colors().secondary}>{deletedBy(e())}</Label>
+                    </View>
+                    <Label size={12} style={{ width: 178 }} wrap color={colors().secondary}>
+                      {e().detail || caption("未记录时间")}
+                    </Label>
+                  </>
+                )}
+              </If>
+              <Button label={caption("恢复")} style={{ width: 65 }} disabled={pending()}
+                onPress={() => w.act(() => perform("restore", [e()]))} />
+            </View>
+          )}
+        </Each>
+        <If when={!rows().length}>
+          {() => (
+            <EmptyState compact icon={w.trashEntries().length ? "search" : "body-empty"}
+              title={w.trashEntries().length ? "没有符合搜索的资源" : "暂无可在此恢复的接口或归档项目"}
+              titleColor={colors().muted} style={{ paddingVertical: 44 }} />
+          )}
+        </If>
+      </Scroll>
+      <View style={{ ...row, flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+        <PagePagination page={page()} totalPages={pages()} totalItems={matching().length}
+          totalSuffix="条数据" compact={tableWidth() < 475} onChange={(next) => number.set(next)} />
+        <Choice label={caption("每页条数")} id="trash-page-size" value={String(size())}
+          bordered options={[10, 20, 50, 100].map((n) => ({
+            value: String(n), label: n + " " + caption("条/页"),
+          }))}
+          change={(v) => { size.set(Number(v)); number.set(1); }}
+          style={{ width: 114, height: 28 }} />
+      </View>
+      <View style={{ ...row, gap: 6, flexWrap: "wrap", paddingTop: 4 }}>
+        <Button label={caption("清空回收站")} icon="trash"
+          disabled={pending() || !removable(w.trashEntries()).length}
+          onPress={() => w.act(() => perform("purge", removable(w.trashEntries())))} />
+        <View style={{ flex: 1 }} />
+        <Button label={caption("彻底删除")} color={colors().red} outline
+          disabled={pending() || !removable(chosen()).length}
+          onPress={() => w.act(() => perform("purge", removable(chosen())))} />
+        <Button id="trash-restore-selected" label={caption("恢复所选")} primary
+          bind={(view) => (restoreSelectedButton = view)}
+          disabled={pending() || !chosen().length}
+          onPress={() => w.act(() => perform("restore", chosen(), restoreSelectedButton))} />
+      </View>
+    </View>
   );
 }

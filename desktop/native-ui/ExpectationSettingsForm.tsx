@@ -8,14 +8,14 @@ type Fields = { name: string; status: string; media: string; delay: string };
 export function ExpectationSettingsForm(p: {
   id: string;
   fields: Fields;
+  creation?: boolean;
   readonly?: boolean;
-  fixedFormat?: boolean;
   change: (patch: Partial<Fields>) => void;
   submit?: () => void;
   children?: JSX.Element;
 }) {
   const width = signal(860);
-  const columns = () => (width() >= 670 ? 4 : width() >= 330 ? 2 : 1);
+  const columns = () => (p.creation ? 1 : width() >= 670 ? 4 : width() >= 330 ? 2 : 1);
   function field(label: string, control: JSX.Element) {
     return (
       <View
@@ -64,11 +64,19 @@ export function ExpectationSettingsForm(p: {
         )}
         {field(
           "返回HTTP状态码",
+          p.creation ? <ResponseExpectationSelect
+            id={p.id + "-status"}
+            label="状态码"
+            kind="status"
+            value={p.fields.status}
+            change={(status) => p.change({ status })}
+            submit={p.submit}
+          /> :
           <Field
             id={p.id + "-status"}
             label={caption("返回HTTP状态码")}
             value={p.fields.status}
-            readonly={p.readonly || p.fixedFormat}
+            readonly={p.readonly}
             change={(status) => p.change({ status })}
             submit={p.submit}
             style={{ height: 32 }}
@@ -81,7 +89,7 @@ export function ExpectationSettingsForm(p: {
             label="返回内容格式"
             kind="media"
             value={p.fields.media}
-            disabled={p.readonly || p.fixedFormat}
+            disabled={p.readonly}
             change={(media) => p.change({ media })}
             submit={p.submit}
           />,

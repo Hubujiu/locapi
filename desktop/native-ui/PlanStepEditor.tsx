@@ -16,10 +16,11 @@ import {
   planStepSummary,
 } from "../../src/shared/plan-step-types.js";
 import { changePlanStructure } from "../../src/shared/plan-structure-model.js";
+import { stepRowField, stepRowSources } from "../../src/shared/plan-step-rows.js";
 import { PlanHTTPFields } from "./PlanHTTPFields";
 import { createHTTPForm } from "./plan-http-form";
 import { ShareWindow } from "./ShareWindow";
-import { Check, Button, Choice, Field, Label, colors, row } from "./controls";
+import { Check, Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { copyPlanData, type NativePlans } from "./plan-state";
 import type { RecordData, Workspace } from "./workspace";
 
@@ -27,6 +28,7 @@ const choices = (data: Record<string, string>) =>
   Object.entries(data).map(([value, label]) => ({ value, label }));
 export function PlanStepEditor(p: {
   w: Workspace;
+  previous?: RecordData[];
   step: RecordData;
   save: (step: RecordData) => Promise<void>;
   close: () => void;
@@ -41,6 +43,19 @@ export function PlanStepEditor(p: {
   const error = signal(""),
     pending = signal(false);
   const httpForm = signal(http ? createHTTPForm(initial) : null);
+  const outputs = new Map<string, string>();
+  const earlier = (p.previous || []).flatMap((step, index) =>
+    step.enabled !== false && isHTTPPlanStep(step)
+      ? [{ value: step.id, label: (index + 1) + ". " + (step.name || step.request.name || step.id) }]
+      : [],
+  );
+  for (const step of p.previous || []) {
+    if (step.enabled === false || !Array.isArray(step.request?.extract)) continue;
+    for (const rule of step.request.extract) {
+      if (!rule?.name || rule.enabled === false || (rule.scope || "runtime") !== "runtime") continue;
+      outputs.set(rule.name, (step.name || step.request.name || step.id) + " · " + rule.name);
+    }
+  }
   function candidate() {
     return mode() === "json"
       ? parsePlanStepJSON(initial, raw())
@@ -126,6 +141,9 @@ export function PlanStepEditor(p: {
       </View>
     );
     const off = () => node.type === "repeat" && !get("untilEnabled");
+    const runtimeData = () => get("useData") && get("dataSource") !== "fixed";
+    const fromStep = () => get("dataSource") === "step";
+    const extractionField = () => stepRowField(get("rowSource"));
     return (
       <View
         style={{
@@ -146,21 +164,102 @@ export function PlanStepEditor(p: {
         <If when={node.type === "repeat"}>
           {() => (
             <View style={{ gap: 5 }}>
-              <If
-                when={has("count")}
-                else={
-                  <Label wrap color={colors().muted}>
-                    数据行数量、来源和上限可在 JSON 中编辑
-                  </Label>
-                }
-              >
-                {() => f("count", "最多循环次数（1–100）")}
+              <If when={has("useData")} else={<Label wrap color={colors().muted}>数据来源可在 JSON 中编辑</Label>}>
+                {() => (
+                  <View style={{ gap: 6 }}>
+                    {checkbox("useData", caption("是否使用测试数据"))}
+                    <If when={get("useData")} else={f(has("count") ? "count" : "dataCount", "最多循环次数（1–100）")}>
+                      {() => (
+                        <View style={{ gap: 6 }}>
+                          {select("dataSource", caption("数据源"), {
+                            ...(!path.length && (earlier.length || node.rowsFrom?.scope === "step")
+                              ? { step: caption("前序步骤") } : {}),
+                            runtime: caption("运行时变量"), fixed: caption("固定值"),
+                          })}
+                          <If when={runtimeData()} else={
+                            <View style={{ gap: 5 }}>
+                              <Label>{caption("填写固定值")}</Label>
+                              <CodeField
+                                id={"plan-rows-" + (path.join("-") || "root")}
+                                label={caption("循环数据")} language="json" value={get("dataRows")}
+                                change={(text) => set("dataRows", text)}
+                                style={{ height: 112 }}
+                              />
+                              <Label wrap color={colors().muted}>{caption("每个 JSON 对象执行一轮，最多 100 行。")}</Label>
+                            </View>
+                          }>
+                            {() => (
+                              <View style={{ gap: 5 }}>
+                                <If when={fromStep()}>
+                                  {() => (
+                                    <View style={{ gap: 5 }}>
+                                      <Label>{caption("选择步骤")}</Label>
+                                      <Choice id="plan-row-step" customNames bordered
+                                        label={caption("选择步骤")} disabled={pending()}
+                                        value={get("rowStep")}
+                                        options={[{ value: "", label: caption("请选择前序 HTTP 步骤") }, ...earlier]}
+                                        change={(value) => set("rowStep", value)}
+                                      />
+                                      <Label>{caption("提取")}</Label>
+                                      <Choice id="plan-row-source" bordered
+                                        label={caption("提取")} disabled={pending()}
+                                        value={get("rowSource")}
+                                        options={Object.entries(stepRowSources).map(([value, label]) => ({ value, label: caption(label) }))}
+                                        change={(value) => {
+                                          if (value === get("rowSource")) return;
+                                          set("rowSource", value);
+                                          set("rowPath", "");
+                                        }}
+                                      />
+                                      <If when={extractionField() !== "none"}>
+                                        {() => (
+                                          <Field id="plan-row-path" disabled={pending()}
+                                            label={caption(extractionField() === "json" ? "JSONPath 表达式" : "参数名")}
+                                            placeholder={caption(extractionField() === "json" ? "JSONPath 表达式，留空提取全部" : "参数名")}
+                                            value={get("rowPath")} change={(value) => set("rowPath", value)}
+                                          />
+                                        )}
+                                      </If>
+                                    </View>
+                                  )}
+                                </If>
+                                <If when={!fromStep() && !path.length && outputs.size > 0}>
+                                  {() => (
+                                    <Choice
+                                      id="plan-previous-output" bordered
+                                      label={caption("前序步骤提取")}
+                                      options={[
+                                        { value: "", label: caption("手动输入变量名") },
+                                        ...Array.from(outputs, ([value, label]) => ({ value, label })),
+                                      ]}
+                                      value={outputs.has(get("rowVariable")) ? get("rowVariable") : ""}
+                                      change={(value) => set("rowVariable", value)}
+                                    />
+                                  )}
+                                </If>
+                                <If when={!fromStep()}>{() => f("rowVariable", caption("数据行变量名"))}</If>
+                                {f("maxRows", caption("最大行数（1–100）"))}
+                                {f("maxRowBytes", caption("每行字节上限（留空使用 16384）"))}
+                                <Label wrap color={get("untilEnabled") ? colors().red : colors().muted}>
+                                  {caption(get("untilEnabled")
+                                    ? "使用运行时数据前请先关闭提前结束条件"
+                                    : fromStep() ? "数组逐项循环，单个值放在当前数据行的 value 字段。"
+                                    : "变量值须为对象数组，按变量名读取，无需双花括号。")}
+                                </Label>
+                              </View>
+                            )}
+                          </If>
+                        </View>
+                      )}
+                    </If>
+                  </View>
+                )}
               </If>
               {f("intervalMs", "轮次间隔（毫秒，0–10000）")}
             </View>
           )}
         </If>
-        <If when={isControlStep(node) && has("op")}>
+        <If when={isControlStep(node) && has("op") && (!runtimeData() || get("untilEnabled"))}>
           {() => (
             <View style={{ gap: 5 }}>
               <If when={node.type === "repeat"}>

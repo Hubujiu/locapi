@@ -23,9 +23,9 @@ export async function inferResponseSchema(
   format: string,
   source: string,
 ) {
-  if (format === "schema") return readResponseSchema(source);
+  if (format === "schema" || format === "json-schema") return readResponseSchema(source);
   if (format === "json") return inferSchemaFromJSON(source);
-  if (format === "ddl") return inferSchemaFromMySQL(source);
+  if (format === "ddl" || format === "mysql") return inferSchemaFromMySQL(source);
   const schema = await w.desktop?.inferXMLSchema?.(source);
   if (schema === undefined) throw Error("XML 解析服务不可用");
   return schema;

@@ -1,23 +1,15 @@
-import { createListFilters, ListFilters } from "./ListFilters";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, Scroll, cleanup, signal, windowSize } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import { confirmDialog } from "./ConfirmDialog";
 import {
   documentShareTypes,
-  documentSharePeriods,
   sharePeriodLabel,
   readDocumentShares,
   documentShareConfigured,
 } from "../../src/shared/document-share-model.js";
-import {
-  Check,
-  Button,
-  Glyph,
-  Label,
-  colors,
-  row,
-} from "./controls";
+import { Check, Button, Glyph, Label, colors, row } from "./controls";
+import { UnderlineTabs } from "./UnderlineTabs";
 import { EmptyState, SearchField } from "./primitives";
 import { exportDocs, visitShare } from "./share-data";
 import type { RecordData, Workspace } from "./workspace";
@@ -26,15 +18,11 @@ export function DocumentShares(p: { w: Workspace }) {
   const w = p.w,
     owner = w.project()!.id,
     query = signal(""),
+    kind = signal("all"),
     selected = signal<string[]>([]),
     pending = signal(false);
   let mounted = true;
-  let filterButton: any;
-  const filters = createListFilters([
-    { key: "kind", label: "分享类型", options: documentShareTypes.slice(1) },
-    { key: "access", label: "访问方式", options: [["public", "公开"], ["password", "密码"]] },
-    { key: "period", label: "有效期", options: documentSharePeriods },
-  ], undefined, () => selected.set([]));
+  const tabRefs = new Map<string, any>();
   let addButton: any;
   const focusSoon = (button: any) =>
     setTimeout(() => {
@@ -42,11 +30,12 @@ export function DocumentShares(p: { w: Workspace }) {
     }, 0);
   cleanup(() => {
     mounted = false;
+    tabRefs.clear();
   });
   const rows = (): RecordData[] =>
     readDocumentShares(w.project() || {}).filter(
       (r) =>
-        filters.matches(r) &&
+        (kind() === "all" || r.kind === kind()) &&
         r.name.toLowerCase().includes(query().trim().toLowerCase()),
     );
   const checked = (id: string) => selected().includes(id);
@@ -131,7 +120,7 @@ export function DocumentShares(p: { w: Workspace }) {
           label="取消"
           onPress={() => {
             selected.set([]);
-            focusSoon(filterButton);
+            focusSoon(tabRefs.get(kind()) ?? addButton);
           }}
         />
       </View>
@@ -357,7 +346,7 @@ export function DocumentShares(p: { w: Workspace }) {
         flex: 1,
         minHeight: 0,
         paddingTop: 16,
-        paddingHorizontal: small() ? 9 : 16,
+        paddingHorizontal: small() ? 12 : 24,
         backgroundColor: colors().bg,
       }}
     >
@@ -372,7 +361,6 @@ export function DocumentShares(p: { w: Workspace }) {
           selected.set([]);
         }}
         style={{
-          marginHorizontal: small() ? 0 : 16,
           marginBottom: 12,
           width: Math.min(310, windowSize().width - 100),
         }}
@@ -383,24 +371,41 @@ export function DocumentShares(p: { w: Workspace }) {
             style={{
               flexDirection: "row",
               alignItems: "center",
-              gap: 8,
+              gap: 12,
+              minHeight: 44,
               borderBottomWidth: 1,
               borderColor: colors().line,
             }}
           >
-            <ListFilters
-              id="share-list-filters"
-              state={filters}
-              count={rows().length}
-              bind={(v) => (filterButton = v)}
+            <UnderlineTabs
+              id="share-kind-tabs"
+              label="分享类型"
+              prefix="share-tab-"
+              items={documentShareTypes.map(([key, label]) => ({ key, label }))}
+              value={kind()}
+              onChange={(next) => {
+                kind.set(next);
+                selected.set([]);
+              }}
+              onBindTab={(key, node) => {
+                if (node) tabRefs.set(key, node);
+                else tabRefs.delete(key);
+              }}
+              height={44}
+              gap={10}
+              tabPadding={6}
+              fontSize={14}
+              overflow
+              borderBottom={false}
+              style={{ flex: 1, minWidth: 0 }}
             />
-            <View style={{ flex: 1 }} />
             <View
               style={{
                 ...row,
                 gap: 5,
                 justifyContent: "flex-end",
-                paddingVertical: 3,
+                paddingBottom: 6,
+                flexShrink: 0,
               }}
             >
               <Button
@@ -409,7 +414,7 @@ export function DocumentShares(p: { w: Workspace }) {
                 label="新建分享"
                 icon="add"
                 primary
-                style={{ height: 35, paddingHorizontal: 12 }}
+                style={{ height: 34, paddingHorizontal: 14 }}
                 onPress={add}
               />
             </View>
@@ -420,12 +425,11 @@ export function DocumentShares(p: { w: Workspace }) {
         when={rows().length}
         else={
           <EmptyState
-            icon={query() ? "search" : "nav-docs"}
-            iconSize={34}
-            iconColor={colors().blue}
+            icon={query() ? "search" : "body-empty"}
+            iconSize={36}
+            iconColor={colors().muted}
             title={query() ? "无匹配数据" : "暂无数据"}
-            titleColor={colors().secondary}
-            description={query() ? undefined : "新建分享后，可在这里管理文档链接和访问权限。"}
+            titleColor={colors().muted}
             style={{ flex: 1, paddingTop: 10 }}
           />
         }

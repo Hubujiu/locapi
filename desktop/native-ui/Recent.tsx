@@ -29,6 +29,7 @@ import {
   matchesRecentHistoryName,
 } from "../../src/shared/recent-history-model.js";
 import { validateSavedVersionSummary } from "../../src/shared/recent-saved-versions.js";
+import { activeFolderPaths } from "../../src/shared/folder-tree.js";
 import { recentSavedTrashAvailable } from "../../src/shared/recent-saved-trash.js";
 import {
   filterProtocolHistory,
@@ -41,6 +42,7 @@ import { RecentListSkeleton } from "./Skeleton";
 import { SpringStage } from "./Motion";
 import { SearchField } from "./primitives";
 import { openSavedShare } from "./share-data";
+import { recycleRecentFolders, type RecentFolders } from "./recent-folders";
 import type { RecordData, Workspace } from "./workspace";
 
 const protocolNames: Record<string, string> = {
@@ -64,6 +66,7 @@ const protocolState = (value: string) =>
 
 export function Recent(p: {
   w: Workspace;
+  folders: RecentFolders;
   frame: Bounds | null;
   protocolBusy?: () => boolean;
   openDebug: (id: string) => void;
@@ -80,6 +83,8 @@ export function Recent(p: {
     sent = signal<RecordData[]>(w.project()!.history || []),
     protocols = signal<RecordData[]>(w.project()!.protocolRuns || []);
   const selection = signal<string[]>([]),
+    sentRevision = signal<number | undefined>(undefined),
+    deleting = signal(false),
     activeSavedId = signal<string | null>(null),
     folded = signal<string[]>([]),
     expanded = signal(false);
@@ -91,11 +96,20 @@ export function Recent(p: {
   const httpFilters = createListFilters([
     { key: "method", label: "请求方法", value: (r) => r.method || r.request?.method || "—" },
     { key: "status", label: "状态码", value: (r) => String(r.response?.status || "ERROR") },
-  ], sent);
+  ], sent, () => selection.set([]));
+  const savedRows = (): RecordData[] => [
+    ...(saved()?.rows || []).map((e: RecordData) => ({
+      ...e, id: e.requestId, createdAt: e.currentCreatedAt,
+    })),
+    ...(saved()?.folders || []).map((e: RecordData) => ({
+      ...e, id: "folder:" + e.path, createdAt: e.currentCreatedAt,
+    })),
+  ];
   const savedFilters = createListFilters([
     { key: "method", label: "请求方法" },
     { key: "version", label: "版本号" },
-  ], () => saved()?.rows ?? [], () => {
+    { key: "kind", label: "类型", value: (row) => row.path ? "目录" : "接口", display: caption },
+  ], savedRows, () => {
     selection.set([]);
     activeSavedId.set(null);
   });
@@ -122,25 +136,25 @@ export function Recent(p: {
   const active = () =>
     mounted && w.project()?.id === owner && w.pane() === "recent";
   const small = () => windowSize().width <= 680;
+  const wide = () => windowSize().width >= 1360;
   const toolbar = { ...row, flexWrap: "wrap", gap: 8 } as const;
   const panel = () => ({ id: owner, protocolRuns: protocols() });
-  const canSelect = () =>
+  const canSelect = () => tab() === "sent" ?
+    !!sentRevision() && !deleting() && !w.saving() && !w.lifecycle() :
     !!saved() &&
     !p.protocolBusy?.() &&
     recentSavedTrashAvailable(w.project(), saved(), w.recentActivityState());
   const rows = () =>
     tab() === "saved"
-      ? (saved()?.rows || []).map((e: RecordData) => ({
-          ...e,
-          id: e.requestId,
-          createdAt: e.currentCreatedAt,
-        }))
+      ? savedRows()
       : sent();
   const groups = () =>
     groupRecentHistory(
       rows().filter((e: RecordData) =>
         matchesRecentHistoryName(e.name, query()) && currentFilters().matches(e),
       ),
+      new Date(),
+      true,
     ) as {
       label: string;
       rows: { record: RecordData; time: { label: string } | null }[];
@@ -166,6 +180,7 @@ export function Recent(p: {
       }, 45);
     }
     selection.set([]);
+    sentRevision.set(undefined);
     activeSavedId.set(null);
     folded.set([]);
     try {
@@ -181,6 +196,7 @@ export function Recent(p: {
           throw Error("当前项目记录无效");
         if (active() && current === generation) {
           sent.set(data.history);
+          sentRevision.set(data.revision);
           protocols.set(data.protocolRuns || []);
         }
       }
@@ -316,13 +332,20 @@ export function Recent(p: {
     if (!definition) throw Error(caption("此接口已不可用，请重新读取最近保存"));
     return definition;
   }
+  function folderFor(record: RecordData) {
+    const project = w.project();
+    if (!project || !activeFolderPaths(project).has(record.path) ||
+      (project.configRevision ?? project.revision) !== saved()?.configRevision)
+      throw Error(caption("此目录已不可用，请重新读取最近保存"));
+    return record.path;
+  }
   async function share(record: RecordData, restore: () => void) {
-    const definition = requestFor(record);
+    const definition = record.path ? null : requestFor(record);
     const sequence = generation;
     await openSavedShare(
       w,
-      definition.graphqlEditorVersion === 1 ? "graphql" : "http",
-      definition.id,
+      !definition ? "folder" : definition.graphqlEditorVersion === 1 ? "graphql" : "http",
+      definition ? definition.id : folderFor(record),
       () => active() && tab() === "saved" && sequence === generation,
       () => {
         if (!active() || tab() !== "saved" || sequence !== generation) return;
@@ -337,21 +360,85 @@ export function Recent(p: {
       true,
     );
   }
+  function openSent(record: RecordData) {
+    if (!active() || tab() !== "sent") return;
+    const target = w.sentRequestTarget(record);
+    if (target) p.openDebug(target);
+  }
+  async function deleteSent(ids: string[]) {
+    if (!ids.length || !canSelect() || tab() !== "sent") return;
+    const ticket = generation, revision = sentRevision();
+    const answer = await confirmDialog.show({
+      title: caption("删除发送记录"),
+      description: caption("将永久删除选中的 {count} 条发送记录，已保存的接口不受影响。")
+        .replace("{count}", String(ids.length)),
+      actions: [
+        { id: "cancel", label: "取消", role: "cancel" },
+        { id: "delete", label: "删除", role: "destructive" },
+      ],
+    });
+    if (answer.action !== "delete" || !active() || generation !== ticket ||
+        !canSelect() || sentRevision() !== revision) return;
+    deleting.set(true);
+    try {
+      const receipt = await w.api(base + "/sent-history", "DELETE", { ids, revision, confirm: true });
+      if (receipt?.projectId !== owner || !Array.isArray(receipt.deleted) ||
+          ids.length !== receipt.deleted.length || !ids.every((id) => receipt.deleted.includes(id)))
+        throw Error("发送记录已变化，请刷新后重新选择");
+      const live = w.project();
+      if (live && live.id === owner && live.revision === revision) {
+        w.project.set({ ...live, revision: receipt.revision, updatedAt: receipt.updatedAt,
+          _diskFingerprint: receipt._diskFingerprint,
+          history: (live.history || []).filter((row: RecordData) => !ids.includes(row.id)) });
+      }
+      if (active() && ticket === generation) {
+        if (live && live.id === owner && live.revision !== revision && live.revision !== receipt.revision) {
+          await load();
+          return;
+        }
+        sent.set(sent().filter((row) => !ids.includes(row.id)));
+        sentRevision.set(receipt.revision);
+        selection.set(selection().filter((id) => !ids.includes(id)));
+      }
+    } catch (e) {
+      if (active() && ticket === generation) await load();
+      throw e;
+    } finally {
+      deleting.set(false);
+    }
+  }
   async function move(id?: string) {
+    if (tab() === "sent") return deleteSent(id ? [id] : selection());
     const selected = selection(),
       ids = id ? [id] : selected,
       receipt = saved(),
       sequence = generation;
     if (!ids.length || !receipt || !canSelect()) return;
+    const folders = (receipt.folders || []).filter((folder: RecordData) =>
+      ids.includes("folder:" + folder.path),
+    );
     const answer = await confirmDialog.show({
-      title: "将所选 " + ids.length + " 个接口移到回收站？",
-      description: "修改将保留在项目草稿中，保存项目后生效。",
+      title: folders.length
+        ? caption("将选中的 {count} 项移到回收站？").replace("{count}", String(ids.length))
+        : "将所选 " + ids.length + " 个接口移到回收站？",
+      description: folders.length
+        ? caption("目录和其中的资源将一并移到回收站，确认后立即生效。")
+        : "修改将保留在项目草稿中，保存项目后生效。",
       actions: [
         { id: "cancel", label: "取消", role: "cancel" },
         { id: "move", label: "移到回收站", role: "destructive" },
       ],
     });
     if (answer.action !== "move") return;
+    if (folders.length) {
+      if (!canSelect()) return;
+      await recycleRecentFolders(w, p.folders, receipt, ids, folders, () =>
+        active() && generation === sequence && saved() === receipt &&
+        (id !== undefined || selection() === selected),
+      );
+      if (active() && generation === sequence) await load();
+      return;
+    }
     await w.moveRecentToTrash(
       ids,
       receipt,
@@ -372,11 +459,12 @@ export function Recent(p: {
   }
   return (
     <View
-      style={{ gap: 16, minHeight: Math.max(0, windowSize().height - 102) }}
+      style={{ gap: wide() ? 15 : 16, minHeight: Math.max(0, windowSize().height - 102) }}
     >
       <View style={{ ...toolbar, justifyContent: "space-between" }}>
         <SegmentedTabs
           id="recent-tabs"
+          compact={wide()}
           label="最近活动"
           items={[
             { key: "saved", label: "最近保存", id: "recent-saved-tab" },
@@ -386,12 +474,18 @@ export function Recent(p: {
           onSelect={(next) => select(next as "saved" | "sent")}
         />
         <View style={{ ...toolbar, flexShrink: 1 }}>
+          <If when={tab() === "sent"} else={
+            <ListFilters id="recent-saved-filters" state={savedFilters}
+              count={groups().reduce((n, group) => n + group.rows.length, 0)} />
+          }>
+            {() => <ListFilters id="recent-http-filters" state={httpFilters}
+              count={groups().reduce((n, group) => n + group.rows.length, 0)} />}
+          </If>
           <SearchField
             id="recent-search"
+            containerId="recent-search-box"
             label="按名称筛选"
-            placeholder={
-              tab() === "sent" ? "筛选 HTTP 发送记录" : "请输入名称"
-            }
+            placeholder="请输入名称"
             value={query()}
             change={searchName}
             style={{
@@ -400,13 +494,6 @@ export function Recent(p: {
               backgroundColor: colors().bg,
             }}
           />
-          <If when={tab() === "sent"} else={
-            <ListFilters id="recent-saved-filters" state={savedFilters}
-              count={groups().reduce((n, group) => n + group.rows.length, 0)} />
-          }>
-            {() => <ListFilters id="recent-http-filters" state={httpFilters}
-              count={groups().reduce((n, group) => n + group.rows.length, 0)} />}
-          </If>
         </View>
       </View>
       <SpringStage
@@ -414,7 +501,7 @@ export function Recent(p: {
         axis="x"
         distance={10}
         direction={() => (tab() === "sent" ? 1 : -1)}
-        style={{ gap: 16, flexGrow: 1 }}
+        style={{ gap: wide() ? 24 : 16, flexGrow: 1 }}
       >
         <If when={showSkeleton() && !status()}>
           {() => <RecentListSkeleton />}
@@ -574,8 +661,9 @@ export function Recent(p: {
           {() => (
             <Each of={groups()} key={(g) => g.label}>
               {(g) => (
-                <View style={{ gap: 11 }}>
+                <View>
                   <Button
+                    id={"recent-group-" + g().label}
                     label={caption(g().label)}
                     icon={
                       folded().includes(g().label) && !query()
@@ -585,6 +673,7 @@ export function Recent(p: {
                     style={{
                       justifyContent: "flex-start",
                       height: 36,
+                      marginBottom: folded().includes(g().label) && !query() ? 0 : 12,
                       paddingHorizontal: 14,
                       backgroundColor: colors().panel,
                     }}
@@ -609,6 +698,7 @@ export function Recent(p: {
                           const selected = () =>
                             selection().includes(record().id);
                           const isSaved = () => tab() === "saved";
+                          const isFolder = () => isSaved() && Boolean(record().path);
                           const current = () =>
                             isSaved() && activeSavedId() === record().id;
                           const name = () =>
@@ -621,6 +711,10 @@ export function Recent(p: {
                           });
                           function openPreview() {
                             hovering.set(false);
+                            if (isFolder()) {
+                              w.act(() => p.folders.open(folderFor(record())));
+                              return;
+                            }
                             void openRow(record(), tab(), trigger);
                           }
                           function useAction(
@@ -643,9 +737,7 @@ export function Recent(p: {
                                 rowView = view;
                               }}
                               testID={
-                                isSaved()
-                                  ? "recent-saved-row-" + record().id
-                                  : undefined
+                                (isSaved() ? "recent-saved-row-" : "recent-sent-row-") + record().id
                               }
                               onMouseEnter={() => hovering.set(true)}
                               onMouseLeave={() => hovering.set(false)}
@@ -663,11 +755,11 @@ export function Recent(p: {
                                 paddingHorizontal: small() ? 4 : 16,
                                 paddingVertical: 7,
                                 gap: 12,
-                                borderRadius: isSaved() ? cornerRadius : 0,
+                                borderRadius: cornerRadius,
                                 backgroundColor:
                                   selected() || current()
                                     ? colors().soft
-                                    : isSaved() && hovering()
+                                    : hovering()
                                       ? colors().subtle
                                       : colors().bg,
                                 borderBottomWidth: 1,
@@ -697,10 +789,10 @@ export function Recent(p: {
                                   ...row,
                                   width: small() ? "100%" : "46%",
                                   minWidth: 0,
-                                  gap: 10,
+                                  gap: wide() ? 12 : 10,
                                 }}
                               >
-                                <If when={tab() === "saved" && canSelect()}>
+                                <If when={tab() === "sent" || canSelect()}>
                                   {() => (
                                     <Check
                                       label={caption("选择") + " " + name()}
@@ -725,8 +817,8 @@ export function Recent(p: {
                                   )}
                                 </If>
                                 <Button
-                                  title={caption("预览") + " " + name()}
-                                  pointerHighlight={!isSaved()}
+                                  title={caption(isFolder() ? "打开目录" : "预览") + " " + name()}
+                                  pointerHighlight={false}
                                   bind={(v) => {
                                     trigger = v;
                                   }}
@@ -736,19 +828,19 @@ export function Recent(p: {
                                     height: 36,
                                     justifyContent: "flex-start",
                                     paddingHorizontal: 0,
-                                    gap: 10,
+                                    gap: wide() ? 12 : 10,
                                   }}
                                   onPress={openPreview}
                                 >
                                   <Glyph
                                     name={
-                                      isSaved()
+                                      isFolder() ? "folder" : isSaved()
                                         ? "protocol-http"
                                         : "recent-sent"
                                     }
                                     variant="solid-tint"
                                     color={colors().blue}
-                                    size={24}
+                                    size={wide() && isSaved() ? 34 : 24}
                                   />
                                   <Label
                                     size={11}
@@ -767,7 +859,7 @@ export function Recent(p: {
                                         : { minWidth: 35 }
                                     }
                                   >
-                                    {isSaved() ? caption("接口") : method()}
+                                    {isFolder() ? caption("目录") : isSaved() ? caption("接口") : method()}
                                   </Label>
                                   <Label
                                     bold
@@ -781,13 +873,12 @@ export function Recent(p: {
                                 when={isSaved()}
                                 else={
                                   <>
-                                    <Label
-                                      size={12}
-                                      color={colors().muted}
-                                      style={{ flex: small() ? undefined : 1 }}
-                                    >
-                                      {h().time?.label || "未记录时间"}
-                                    </Label>
+                                    <View style={{ ...row, flex: 1, minWidth: 96, gap: 7 }}>
+                                      <Glyph name="user-circle" variant="solid-tint" size={20} color={colors().secondary} />
+                                      <Label wrap size={12} color={colors().muted} style={{ flex: 1 }}>
+                                        {"local " + caption("最后发送于") + " " + (h().time?.label || caption("未记录时间"))}
+                                      </Label>
+                                    </View>
                                     <Label
                                       size={12}
                                       color={
@@ -799,6 +890,16 @@ export function Recent(p: {
                                     >
                                       {record().response?.status || "ERROR"}
                                     </Label>
+                                    <View style={{ ...row, gap: 2 }}>
+                                      <Button id={"recent-sent-debug-" + record().id}
+                                        title={caption("打开调试") + " " + name()} icon="generate-code"
+                                        revealOnKeyboardFocus style={actionStyle()}
+                                        onPress={(event) => useAction(event, () => w.act(() => openSent(record())))} />
+                                      <Button id={"recent-sent-delete-" + record().id}
+                                        title={caption("删除") + " " + name()} icon="delete" color={colors().red}
+                                        disabled={!canSelect()} revealOnKeyboardFocus style={actionStyle(canSelect())}
+                                        onPress={(event) => useAction(event, () => w.act(() => move(record().id)))} />
+                                    </View>
                                   </>
                                 }
                               >
@@ -845,16 +946,16 @@ export function Recent(p: {
                                     >
                                       <Button
                                         id={"recent-saved-debug-" + record().id}
-                                        title={caption("调试") + " " + name()}
-                                        icon="generate-code"
+                                        title={caption(isFolder() ? "打开目录" : "调试") + " " + name()}
+                                        icon={isFolder() ? "folder-open" : "generate-code"}
                                         revealOnKeyboardFocus
                                         style={actionStyle()}
                                         onPress={(event) =>
                                           useAction(event, () =>
                                             w.act(() =>
-                                              p.openDebug(
-                                                requestFor(record()).id,
-                                              ),
+                                              isFolder()
+                                                ? p.folders.open(folderFor(record()))
+                                                : p.openDebug(requestFor(record()).id),
                                             ),
                                           )
                                         }

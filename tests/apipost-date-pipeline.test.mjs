@@ -2,6 +2,78 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveApipostFunctionTemplate } from "../src/apipost-function-templates.mjs";
 import { parseApipostFunctionTemplate } from "../src/shared/apipost-function-template.js";
+import { dateFormatPresets } from "../src/shared/date-formats.js";
+import { resolveDynamicValue } from "../src/dynamic-values.mjs";
+
+test("all date presets format the same instant in the selected offset in native fields", async () => {
+  const date = "2024-02-29T23:30:05.123Z";
+  const expected = [
+    "2024-03-01",
+    "2024-03-01 01:30:05",
+    "2024-03-01T01:30:05",
+    "2024-03-01T01:30:05+02:00",
+    "24",
+    "2024",
+    "3",
+    "03",
+    "Mar",
+    "March",
+    "1",
+    "01",
+    "5",
+    "Fr",
+    "Fri",
+    "Friday",
+    "1",
+    "01",
+    "1",
+    "01",
+    "30",
+    "30",
+    "5",
+    "05",
+    "123",
+    "+02:00",
+    "+0200",
+    "AM",
+    "am",
+    "1",
+    "1st",
+    "1",
+    "01",
+    String(Math.floor(Date.parse(date) / 1000)),
+    String(Date.parse(date)),
+  ];
+  const run = (value, pattern, offset = "+02:00") =>
+    resolveDynamicValue(
+      {
+        source: "fixed",
+        value,
+        formTransforms: [
+          { kind: "builtin", name: "format", args: [pattern, offset] },
+        ],
+      },
+      {},
+    );
+  assert.equal(dateFormatPresets.length, expected.length);
+  for (const [index, pattern] of dateFormatPresets.entries()) {
+    assert.equal(await run(date, pattern), expected[index], pattern);
+    parseApipostFunctionTemplate("{{token|format(" + pattern + ",+02:00)}}");
+  }
+  assert.equal(await run(expected.at(-1), "SSS"), "123");
+  assert.equal(await run(expected.at(-2), "YYYY-MM-DD"), "2024-03-01");
+  await assert.rejects(run("2024-02-30", "D"), /日期/);
+  await assert.rejects(run(date, "undefined"), /格式/);
+  await assert.rejects(run(date, "YYYY-MM-DD", "+28:00"), /时区/);
+  assert.equal(
+    await resolveApipostFunctionTemplate(
+      "{{'2024-02-29T23:30:05Z'|format(dddd,+02:00)}}",
+      [],
+      "body",
+    ),
+    "Friday",
+  );
+});
 
 test("source date format subset keeps explicit timezones and numeric calendar tokens", async () => {
   for (const [expression, expected] of [
@@ -25,9 +97,9 @@ test("source date format subset keeps explicit timezones and numeric calendar to
     );
 });
 
-test("date format rejects unsupported locale, implicit zones and custom-code mixtures", async () => {
+test("date format rejects unknown tokens, implicit zones and custom-code mixtures", async () => {
   for (const suffix of [
-    "format(dddd)",
+    "format(unsupported)",
     "format(YYYY-MM-DD,+05:30)",
     "format(YYYY,+15:00)",
     "format(YYYY,UTC)",

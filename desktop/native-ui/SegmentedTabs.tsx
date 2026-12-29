@@ -21,8 +21,8 @@ export type Segment = {
   disabled?: boolean;
 };
 
-export const segmentedTabsWidth = (items: readonly Segment[]) =>
-  items.reduce((width, item) => width + labelWidth(item.label), 0) +
+export const segmentedTabsWidth = (items: readonly Segment[], compact = false) =>
+  items.reduce((width, item) => width + labelWidth(item.label) - (compact ? 8 : 0), 0) +
   gap * Math.max(0, items.length - 1) +
   inset * 2;
 

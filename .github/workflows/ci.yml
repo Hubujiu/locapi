@@ -31,8 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
-      - run: npm ci --ignore-scripts
-      - run: npm run check
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
       - name: Bootstrap pinned Go for Windows generated-code fixtures
         id: fixture-go
         if: runner.os == 'Windows'
@@ -77,6 +77,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
       - run: rustup update stable
       - run: npm ci --ignore-scripts --no-audit
       - run: npm ci --prefix desktop --no-audit
@@ -150,10 +154,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
-      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run check
       - run: npm run audit:ci
       - run: npm run format:check
-      - run: npm run check:architecture
+      # The architecture and shutdown tests already run in the core matrix.
+      - run: node scripts/architecture.mjs --all
       - run: node tests/curl-http2.mjs
       - run: node scripts/build-sandbox-libraries.mjs
       - run: git diff --exit-code -- src/vendor
@@ -222,7 +228,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
-      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --no-audit
       - name: Record database host compatibility
         run: uname -r
       - run: node tests/remote-database.mjs

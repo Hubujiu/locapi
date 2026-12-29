@@ -25,6 +25,7 @@ export type DirectoryResourceControls = {
 export function DirectoryStructureDialog(p: {
   w: Workspace;
   intent: DirectoryStructureIntent;
+  initialFolder?: string;
   current: () => boolean;
   controls: DirectoryResourceControls;
   applied: () => void;
@@ -36,7 +37,7 @@ export function DirectoryStructureDialog(p: {
   const implicit = affected.length - intent.items.length;
   const issue = directoryStructureIssue(intent);
   const busy = () => !p.controls.canChange(affected);
-  const folder = signal("");
+  const folder = signal(p.initialFolder ?? "");
   const destinations = (trash ? [] : directoryMoveChoices(intent)).map(
     ([value, label]) => ({
       value,

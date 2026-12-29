@@ -21,11 +21,20 @@ function buildOAuth1(url, method, headers, body, auth, policy, bodyType) {
   if (policy) auth = { ...auth, parameterPolicy: policy };
   const target = new URL(url);
   const signatureMethod = auth.signatureMethod || "HMAC-SHA1";
-  const algorithm = { "HMAC-SHA1": "sha1", "HMAC-SHA256": "sha256" }[
-    signatureMethod
-  ];
-  if (!algorithm && signatureMethod !== "RSA-SHA1")
-    throw Error("OAuth1仅支持HMAC-SHA1/HMAC-SHA256/RSA-SHA1");
+  const hmacAlgorithm = {
+    "HMAC-SHA1": "sha1",
+    "HMAC-SHA256": "sha256",
+    "HMAC-SHA512": "sha512",
+  }[signatureMethod];
+  const rsaAlgorithm = {
+    "RSA-SHA1": "RSA-SHA1",
+    "RSA-SHA256": "RSA-SHA256",
+    "RSA-SHA512": "RSA-SHA512",
+  }[signatureMethod];
+  if (!hmacAlgorithm && !rsaAlgorithm)
+    throw Error(
+      "OAuth1仅支持HMAC-SHA1/HMAC-SHA256/HMAC-SHA512/RSA-SHA1/RSA-SHA256/RSA-SHA512",
+    );
   if (!auth.consumerKey) throw Error("OAuth1 Consumer Key不能为空");
   const timestamp = String(auth.timestamp || Math.floor(Date.now() / 1000));
   if (!/^[1-9][0-9]*$/.test(timestamp))
@@ -72,9 +81,12 @@ function buildOAuth1(url, method, headers, body, auth, policy, bodyType) {
     const bytes = Buffer.isBuffer(body) ? body : Buffer.from(body ?? "");
     if (bodyType === "form-data" && bytes.length)
       throw Error("OAuth1 multipart 正文散列尚未支持");
-    params.oauth_body_hash = createHash(
-      signatureMethod === "HMAC-SHA256" ? "sha256" : "sha1",
-    )
+    const bodyHashAlgorithm = signatureMethod.endsWith("SHA512")
+      ? "sha512"
+      : signatureMethod.endsWith("SHA256")
+        ? "sha256"
+        : "sha1";
+    params.oauth_body_hash = createHash(bodyHashAlgorithm)
       .update(bytes)
       .digest("base64");
   }
@@ -108,7 +120,7 @@ function buildOAuth1(url, method, headers, body, auth, policy, bodyType) {
     "&" +
     oauthEncode(auth.tokenSecret || "");
   let signature;
-  if (signatureMethod === "RSA-SHA1") {
+  if (rsaAlgorithm) {
     if (
       typeof auth.privateKey !== "string" ||
       Buffer.byteLength(auth.privateKey) > 32768 ||
@@ -124,15 +136,19 @@ function buildOAuth1(url, method, headers, body, auth, policy, bodyType) {
         passphrase: auth.privateKeyPassphrase || undefined,
       });
       if (privateKey.asymmetricKeyType !== "rsa") throw Error("Wrong key type");
-      signature = sign("RSA-SHA1", Buffer.from(baseString), {
+      signature = sign(rsaAlgorithm, Buffer.from(baseString), {
         key: privateKey,
         padding: constants.RSA_PKCS1_PADDING,
       }).toString("base64");
     } catch {
-      throw Error("OAuth1 RSA私钥无效、密码错误或当前环境不支持RSA-SHA1");
+      throw Error(
+        `OAuth1 RSA私钥无效、密码错误或当前环境不支持${rsaAlgorithm}`,
+      );
     }
   } else
-    signature = createHmac(algorithm, key).update(baseString).digest("base64");
+    signature = createHmac(hmacAlgorithm, key)
+      .update(baseString)
+      .digest("base64");
   const protocol = { ...params, oauth_signature: signature };
   const headerParams = auth.realm
     ? { realm: String(auth.realm), ...protocol }

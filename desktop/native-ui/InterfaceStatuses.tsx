@@ -214,36 +214,20 @@ export function InterfaceStatuses(p: {
           cell
           style={{ flex: 1, minWidth: 94 }}
         />
-        <If
-          when={editing() === ""}
-          else={
-            <>
-              <Button
-                id="interface-status-save"
-                label={caption(submitting() ? "保存中…" : "保存")}
-                primary
-                disabled={submitting() || w.lifecycle()}
-                onPress={() => void save()}
-              />
-              <Button
-                title={caption("取消编辑状态")}
-                icon="close"
-                disabled={submitting()}
-                onPress={() => finish()}
-              />
-            </>
-          }
-        >
-          {() => (
-            <Button
-              id="delete-interface-status-draft"
-              title="删除新状态"
-              icon="delete"
-              disabled={submitting()}
-              onPress={() => finish()}
-            />
-          )}
-        </If>
+        <Button
+          id="interface-status-save"
+          label={caption(submitting() ? "保存中…" : "保存")}
+          primary={editing() !== ""}
+          disabled={submitting() || w.lifecycle()}
+          onPress={() => void save()}
+        />
+        <Button
+          id={editing() === "" ? "delete-interface-status-draft" : undefined}
+          title={caption(editing() === "" ? "删除新状态" : "取消编辑状态")}
+          icon={editing() === "" ? "delete" : "close"}
+          disabled={submitting()}
+          onPress={() => finish()}
+        />
       </View>
       <If when={problem()}>
         {() => (

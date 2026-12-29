@@ -2,6 +2,8 @@ import {
   Scroll,
   View,
   cleanup,
+  computed,
+  signal,
   type ScrollEvent,
   type TextStyle,
   type ViewStyle,
@@ -14,6 +16,8 @@ import { documentCounts } from "../../src/shared/workspace-document-model.js";
 import { mirroredScrollTop } from "../../src/shared/workspace-scroll-model.js";
 import { Button, Check, Label, caption, colors, points, row } from "./controls";
 import { DocumentPreview } from "./DocumentPreview";
+import { HeadingMenu, MarkdownInsertTools, MarkdownViewTools, MoreMarkdownTools } from "./MarkdownTools";
+import type { Workspace } from "./workspace";
 
 export const markdownToolsWithImage = markdownTools.flatMap((t) =>
   t[0] === "link" ? [t, ["image", "", "插入本地图片"]] : [t],
@@ -126,6 +130,7 @@ export function createMarkdownSync(opts: MarkdownSyncOptions) {
 export type MarkdownSync = ReturnType<typeof createMarkdownSync>;
 
 export function MarkdownPreviewPane(p: {
+  w?: Workspace;
   sync: MarkdownSync;
   source: string;
   error?: (msg: string) => void;
@@ -168,19 +173,35 @@ export function MarkdownPreviewPane(p: {
         }}
         style={p.contentStyle}
       >
-        <DocumentPreview source={p.source} compact={p.compact} error={p.error} />
+        <DocumentPreview source={p.source} compact={p.compact} error={p.error}
+          projectLink={(kind, id) => {
+            const w = p.w;
+            if (!w) return;
+            if (kind === "doc") w.act(() => w.openDocument(id));
+            else if (w.requests().some((r) => r.id === id && !r.deletedAt)) w.select(id);
+            else w.say(caption("接口不存在或已删除"));
+          }}
+        />
       </View>
     </Scroll>
   );
 }
 
 export function MarkdownSplitEditor(p: {
+  w?: Workspace;
+  viewPrefix?: string;
+  setMode?: (mode: MarkdownLayoutMode) => void;
+  zoom?: () => void;
+  zoomed?: boolean;
+  bindZoom?: (v: any) => void;
   sync: MarkdownSync;
   editor: {
     bind: (node: EditorRef) => void;
     change: (value: string) => void;
     select: (start: number, end: number) => void;
     format: (action: string) => void;
+    go: (offset: number) => void;
+    reference: (kind: string, id: string, name: string) => void;
     focused: { set: (v: boolean) => void };
   };
   text: string;
@@ -200,7 +221,6 @@ export function MarkdownSplitEditor(p: {
   toolbarRole?: "group";
   toolbarLabel?: string;
   toolbarStyle?: ViewStyle;
-  toolbarRight?: any;
   toolIdPrefix?: string;
   toolSize?: number;
   toolColor?: string;
@@ -226,9 +246,27 @@ export function MarkdownSplitEditor(p: {
   topId?: string;
 }) {
   const mode = () => p.mode ?? "both";
-  const tools = () => (p.includeImage ? markdownToolsWithImage : markdownTools);
+  const action = (key: string) => p.onAction ? p.onAction(key) : p.editor.format(key);
+  const edit = (run: () => void) => {
+    if (mode() !== "preview") return run();
+    p.setMode?.("both");
+    requestAnimationFrame(run);
+  };
+  const toolWidth = signal(0);
+  const tools = computed(() => (p.includeImage ? markdownToolsWithImage : markdownTools).slice(1));
+  const shown = computed(() => {
+    if (!p.scrollableToolbar || !toolWidth()) return tools().length;
+    const width = Number(p.toolButtonStyle?.width) || 32;
+    // Keep heading, insert and project links visible before fitting the other tools.
+    const room = toolWidth() - 16 - 33 - 70 - (p.w ? 33 : 0);
+    if (room >= tools().length * (width + 3)) return tools().length;
+    return Math.max(0, Math.floor((room - 33) / (width + 3)));
+  });
+  const overflow = computed(() => tools().slice(shown()));
   const renderTools = () => (
-    <Each of={tools()} key={(t) => t[0]}>
+    <>
+    <HeadingMenu id={p.toolIdPrefix && p.toolIdPrefix + "heading"} disabled={p.disabled} action={action} />
+    <Each of={tools().slice(0, shown())} key={(t) => t[0]}>
       {(t) => (
         <Button
           id={p.toolIdPrefix ? p.toolIdPrefix + t()[0] : undefined}
@@ -241,12 +279,22 @@ export function MarkdownSplitEditor(p: {
             if (t()[0] === "image") p.bindImageButton?.(v);
           }}
           style={p.toolButtonStyle}
-          onPress={() =>
-            p.onAction ? p.onAction(t()[0]) : p.editor.format(t()[0])
-          }
+          onPress={() => action(t()[0])}
         />
       )}
     </Each>
+    <If when={overflow().length > 0}>
+      {() => (
+        <MoreMarkdownTools id={p.toolIdPrefix && p.toolIdPrefix + "more"} tools={overflow()}
+          disabled={p.disabled} action={action}
+          bind={(ref) => {
+            if (overflow().some(([key]) => key === "image")) p.bindImageButton?.(ref);
+          }} />
+      )}
+    </If>
+    <MarkdownInsertTools w={p.w} prefix={p.toolIdPrefix || ""} disabled={p.disabled}
+      action={action} insertReference={(kind, id, title) => edit(() => p.editor.reference(kind, id, title))} />
+    </>
   );
   return (
     <View
@@ -267,14 +315,24 @@ export function MarkdownSplitEditor(p: {
       >
         <If when={p.scrollableToolbar} else={renderTools()}>
           {() => (
-            <Scroll horizontal style={{ flex: 1, minWidth: 0 }}>
+            <Scroll horizontal style={{ flex: 1, minWidth: 0 }}
+              onLayout={(e) => toolWidth.set(e.bounds.size.width)}>
               <View style={{ ...row, gap: 3, paddingHorizontal: 8 }}>
                 {renderTools()}
               </View>
             </Scroll>
           )}
         </If>
-        {p.toolbarRight}
+        <MarkdownViewTools
+          id={p.viewPrefix || p.toolIdPrefix || ""}
+          text={p.text}
+          go={(offset) => edit(() => p.editor.go(offset))}
+          mode={mode()}
+          setMode={p.setMode}
+          zoom={p.zoom}
+          zoomed={p.zoomed}
+          bindZoom={p.bindZoom}
+        />
       </View>
       <View
         style={{
@@ -340,6 +398,7 @@ export function MarkdownSplitEditor(p: {
           />
         </View>
         <MarkdownPreviewPane
+          w={p.w}
           sync={p.sync}
           source={p.preview}
           compact={p.compactPreview}

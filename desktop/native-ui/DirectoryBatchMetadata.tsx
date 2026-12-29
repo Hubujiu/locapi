@@ -236,6 +236,7 @@ export function DirectoryBatchMetadata(p: {
             backgroundColor: colors().bg,
             color: colors().text,
             fontFamily: uiFontFamily,
+            fontWeight: "400",
             fontSize: points(13),
           }}
           focusStyle={{ borderColor: colors().blue }}

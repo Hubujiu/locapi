@@ -129,8 +129,11 @@ test("top bar groups controls into aligned non-overlapping capsules at desktop a
   expect(right).toBeLessThanOrEqual(1280);
 
   const projectCapsule = app.layout("id:project-toolbar-capsule")!;
+  const createProject = app.layout("id:new-project")!;
+  expect(createProject.x + createProject.width).toBeLessThan(projectCapsule.x);
+  expect(createProject.y).toBe(projectCapsule.y);
+  expect(app.shows("id:new-project >> text:新建/导入项目")).toBe(true);
   for (const selector of [
-    "id:new-project",
     "id:project-search-trigger",
     "label:打开位置",
     "label:重新加载项目",
@@ -145,6 +148,7 @@ test("top bar groups controls into aligned non-overlapping capsules at desktop a
 
   await app.setViewport(820, 640);
   await app.waitFor("id:mcp-toggle");
+  expect(app.shows("id:project-toolbar-capsule >> id:new-project")).toBe(true);
   const mediumMcp = app.layout("id:mcp-pill")!;
   const mediumUtil = app.layout("id:utility-toolbar-capsule")!;
   expect(mediumMcp.x + mediumMcp.width).toBeLessThanOrEqual(mediumUtil.x);
