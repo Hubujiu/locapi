@@ -1,14 +1,14 @@
 # 动态界面交接清单
 
-[交接说明](../../HANDOFF.md) · [菜单顺序](APIPOST-UI-MENUS.md) · [首轮记录](APIPOST-ALIGNMENT.md)
+[交接说明](../../HANDOFF.md) · [菜单顺序](APIPOST-UI-MENUS.md) · [首轮记录](https://github.com/Hubujiu/locapi/blob/06a2d07171acb9fa52c26a8fcf495b04b356ad66/docs/visual/APIPOST-ALIGNMENT.md)
 
 本表整理 531 个 Locapi 界面状态。488 个状态有 Apipost 单机版 2.0.1 对照图，43 个状态只保留了 Locapi 侧记录。截图使用隔离样例，未随公开分支上传。编号对应本地记录，便于有原始材料时找回同一画面。没有原图时可以按模块和操作名称复现。
 
 “有参照”仅说明有可对照的画面。不同数据、滚动位置、能力限制和本地扩展见说明。相同页面可对应多种状态，一张参照图也可能服务于多个状态。
 
-## 优先补证的 43 个状态
+## 后续复核的 43 个状态
 
-[云端逐项复核记录](APIPOST-UI-CLOUD.md)列出下表 43 项的静态证据、改动和未确认部分，原截图统计保持不变。
+[云端逐项复核记录](https://github.com/Hubujiu/locapi/blob/06a2d07171acb9fa52c26a8fcf495b04b356ad66/docs/visual/APIPOST-UI-CLOUD.md)列出下表 43 项的静态证据、改动和未确认部分，最终结果见[截图复核](APIPOST-UI-SCREENSHOTS.md)，原截图统计保持不变。
 
 先检查是否属于 Locapi 特有的扩展。遇到平台或数据依赖时记录可见范围，保留尚未确认的部分。
 
