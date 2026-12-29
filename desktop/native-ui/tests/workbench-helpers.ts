@@ -185,3 +185,12 @@ export async function openEnvironmentCookies(app: Awaited<ReturnType<typeof laun
   await app.press("id:open-environment-manager");
   await app.press("label:Cookie 管理器");
 }
+
+export async function replaceField(app: Awaited<ReturnType<typeof open>>, field: string, value: string) {
+  // A controlled field can restore its previous value on the first focus render.
+  await app.clear(field);
+  if (app.value(field) !== "") await app.clear(field);
+  await app.waitUntil(() => app.value(field) === "");
+  await app.type(field, value);
+  await app.waitUntil(() => app.value(field) === value);
+}

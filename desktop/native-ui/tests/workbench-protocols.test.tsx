@@ -1,5 +1,5 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
-import { origin, request, fixtureProject, server, launch } from "./workbench-helpers";
+import { replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
 
 test("GraphQL named queries preserve exact bodies and clear the previous query response", async () => {
   const app = await launch();
@@ -604,8 +604,7 @@ test("native TCP keeps its client and method linked through one scoped save", as
   await app.type("id:tcp-timeout", "8.5");
   await app.press("id:tcp-completion");
   await app.press("id:tcp-completion-delimiter");
-  await app.clear("id:tcp-delimiter");
-  await app.type("id:tcp-delimiter", "0D0A");
+  await replaceField(app, "id:tcp-delimiter", "0D0A");
   await app.type("id:tcp-description", "# 本地 TCP 接入说明");
   await app.press("id:wire-new-method");
   await app.waitFor("id:tcp-parent");

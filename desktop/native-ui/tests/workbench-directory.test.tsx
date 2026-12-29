@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
 import { directoryClipboardFixture, directoryListFixture } from "../../../tests/directory-list-fixture.js";
-import { origin, request, fixtureProject, server, launch } from "./workbench-helpers";
+import { replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
 
 test("native directory tables search descendants, combine filters and keep selections after tab switches", async () => {
   const fixture = directoryListFixture(origin);
@@ -371,9 +371,7 @@ test("native directory parameters use the retained folder identity and never rep
   await app.press("id:directory-parameters-tab");
   const valueField = "id:directory-param-value-0";
   await app.waitUntil(() => app.value(valueField) === "before");
-  await app.clear(valueField);
-  await app.type(valueField, "after");
-  await app.waitUntil(() => app.value(valueField) === "after");
+  await replaceField(app, valueField, "after");
   await app.press("id:directory-save");
   await app.waitFor("text:已保存到本地");
   const writes = app.requests().filter((r) => r.method !== "GET");

@@ -1,7 +1,7 @@
 import { expect, open, test, type StubRequest } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
 import { sidebarRowGap } from "../../../src/shared/workbench-geometry.js";
-import { origin, request, fixtureProject, server, launch } from "./workbench-helpers";
+import { replaceField, origin, request, fixtureProject, server, launch } from "./workbench-helpers";
 import config from "../nsh.json";
 
 test("design mode opens a native document preview and never sends a request", async () => {
@@ -188,15 +188,13 @@ test("interface status edits preserve the assigned id and validate the color", a
   await app.waitFor("id:request-status-audit >> text:#e87b28");
   await app.press("id:request-status-manage");
   await app.press("id:edit-interface-status-audit");
-  await app.clear("id:interface-status-color");
-  await app.type("id:interface-status-color", "#zzzzzz");
+  await replaceField(app, "id:interface-status-color", "#zzzzzz");
   await app.press("id:interface-status-save");
   await app.waitFor("text:请输入 HEX 颜色，例如 #7354cc 或 #7354cc80");
   expect(app.requests().filter((call) => call.method === "PUT")).toHaveLength(0);
   await app.press("id:interface-status-palette");
   await app.press("id:interface-status-swatch-7354cc");
-  await app.clear("id:interface-status-name");
-  await app.type("id:interface-status-name", "Audit QA");
+  await replaceField(app, "id:interface-status-name", "Audit QA");
   await app.press("id:interface-status-save");
   await app.waitFor("text:项目设置已保存");
   const writes = app.requests().filter((call) => call.method === "PUT");
@@ -205,8 +203,7 @@ test("interface status edits preserve the assigned id and validate the color", a
   expect(saved.settings.statuses[1]).toEqual({ id: "audit", name: "Audit QA", color: "#7354cc" });
   expect(saved.requests[0].statusId).toBe("audit");
   await app.press("id:edit-interface-status-audit");
-  await app.clear("id:interface-status-color");
-  await app.type("id:interface-status-color", "#6032b169");
+  await replaceField(app, "id:interface-status-color", "#6032b169");
   await app.press("id:interface-status-save");
   await app.waitFor("text:项目设置已保存");
   const translucent = JSON.parse(app.requests().filter((call) => call.method === "PUT").at(-1)!.body!);
