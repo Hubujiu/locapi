@@ -337,9 +337,10 @@ test(
       'import {exerciseDocumentShares} from "../../tests/live-shares";',
       'import {exerciseProjectSettings} from "../../tests/live-project-settings";',
       'import {exerciseWindowClose} from "../../tests/live-window-close";',
-      "const launch=(entry=" +
+      // Navigation mounts before the live project restores its initial page.
+      "const launch=async(entry=" +
         fixtureImport(appEntry) +
-        ')=>open(entry,{width:1188,height:848,platform:"linux",network:"live"});',
+        ')=>{const app=await open(entry,{width:1188,height:848,platform:"linux",network:"live"});await app.waitFor("text:计划样例");return app;};',
       "const peers=" + JSON.stringify(peers) + ";",
       'test("messaging sessions",async()=>exerciseMessaging(await launch(),peers));',
       'test("gRPC calls and streams",async()=>exerciseGrpc(await launch(' +
