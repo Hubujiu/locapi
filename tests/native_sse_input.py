@@ -1,5 +1,6 @@
 """Exercise the native SSE request controls against an isolated loopback peer."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
 import threading
 import time
 import tkinter
@@ -35,7 +36,7 @@ def exercise_sse_request(win, keys, paste, capture, project, until, response=Fal
     button = roles.PUSH_BUTTON
     menu = (roles.MENU_ITEM, roles.RADIO_MENU_ITEM)
     header_value = "native-peer"
-    body = '{"order": "雪"}'
+    body = json.dumps({"order": "雪"}, ensure_ascii=False, indent=4)
     before = 'console.log("start", wire.request.method);'
     after = 'console.log("events", wire.result.result.events.length);'
 
@@ -70,14 +71,17 @@ def exercise_sse_request(win, keys, paste, capture, project, until, response=Fal
             fill("名称", "本地 SSE 请求", inputs)
             fill("URL", base + "/orders/{id}?include=yes", inputs)
             choose("方法", "PUT")
-            choose("Body 类型", "raw · JSON")
-            fill("请求正文", body, inputs)
+            click("raw", roles.RADIO_BUTTON, "正文格式")
+            fill("请求正文", '{"order": "雪"}', inputs)
             shot("sse-body")
             click("Path", roles.PAGE_TAB)
+            click("文本编辑", button)
             fill("路径参数（每行名称=值）", "id=42 north", inputs)
             click("Query", roles.PAGE_TAB)
+            click("文本编辑", button)
             fill("请求参数（每行名称=值）", "page=2", inputs)
             click("Header", roles.PAGE_TAB)
+            click("文本编辑", button)
             fill("请求头（每行名称: 值）", "X-Fixture: " + header_value, inputs)
             click("预执行操作", roles.PAGE_TAB)
             fill("前置脚本（JavaScript）", before, inputs)
@@ -89,7 +93,8 @@ def exercise_sse_request(win, keys, paste, capture, project, until, response=Fal
             address, headers, sent = requests[0]
             headers = {key.lower(): value for key, value in headers.items()}
             assert address == "/orders/42%20north?include=yes&page=2"
-            assert sent == body and headers["content-type"] == "application/json"
+            assert sent == body, repr(sent)
+            assert headers["content-type"] == "application/json", headers["content-type"]
             assert headers["x-fixture"] == header_value
             until(lambda: locate("关闭连接", button), "the active native SSE session")
             if response:
@@ -99,7 +104,7 @@ def exercise_sse_request(win, keys, paste, capture, project, until, response=Fal
                 until(lambda: locate("pending #local-2", button), "the second event without losing the first selection")
                 assert "订阅成功" in copied("事件正文") and locate("ID local-1", roles.LABEL)
                 shot("sse-event-detail")
-                click("消息聚合", button)
+                click("消息聚合", roles.PAGE_TAB)
                 aggregate = copied("聚合正文")
                 assert "订阅成功" in aggregate and "后续订单" in aggregate
                 shot("sse-aggregate")
@@ -134,10 +139,10 @@ def exercise_sse_request(win, keys, paste, capture, project, until, response=Fal
             click("切换主题", button)
             keys("windowsize", "--sync", win, "430", "760")
             for control in ("保存", "发送", "方法"):
-                point = until(lambda: locate(control, button), "the compact SSE control " + control)
-                assert 200 < point[0] < 420 and point[1] < 280
+                point = until(lambda: locate(control, button, in_frame=True), "the compact SSE control " + control)
+                assert point[1] < 280
             if response:
-                until(lambda: (tab := locate("后执行操作", roles.PAGE_TAB)) and 212 < tab[0] < 418,
+                until(lambda: locate("后执行操作", roles.PAGE_TAB, in_frame=True),
                       "revealing the active request tab after narrowing")
             until(lambda: not locate("项目设置已保存", None), "the save notice clearing")
             shot("sse-dark-430")

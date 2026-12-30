@@ -1,3 +1,5 @@
+import { responseDownloads } from "../src/response-downloads.mjs";
+import { buffer } from "node:stream/consumers";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -112,6 +114,19 @@ test("manual execute returns complete binary download bytes without storing them
       res.end();
       return;
     }
+    if (req.url === "/frame") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ text: '\n中😀"'.repeat(70000) }));
+      return;
+    }
+    if (req.url === "/large") {
+      res.writeHead(200, {
+        "content-type": "text/plain",
+        "content-encoding": "gzip",
+      });
+      res.end(gzipSync(Buffer.alloc(10 * 1024 * 1024, 65)));
+      return;
+    }
     if (req.url === "/empty") {
       res.writeHead(200, {
         "content-type": "application/x-example",
@@ -169,11 +184,97 @@ test("manual execute returns complete binary download bytes without storing them
     assert.equal(result.textPreviewBytes, undefined);
     assert(Buffer.from(result.rawBodyBase64, "base64").equals(bytes));
   }
+  const downloads = responseDownloads();
+  app.store.responseDownloads = downloads;
+  t.after(() => downloads.close());
+  const large = await api(projectRoute + "/execute", {
+    request: { method: "GET", name: "Large", url: target + "/large" },
+  });
+  assert.equal(large.size, 10 * 1024 * 1024, large.error);
+  assert.equal(large.outcome, "passed");
+  assert.equal(large.downloadPreview, "A".repeat(4096));
+  assert.ok(
+    (await buffer(downloads.open(large.downloadToken))).equals(
+      Buffer.alloc(large.size, 65),
+    ),
+  );
+  await downloads.close();
+  assert.throws(() => downloads.open(large.downloadToken), /过期/);
   const stored = await api(projectRoute);
-  assert.equal(stored.history.length, 3);
+  assert.ok(!JSON.stringify(stored).includes(large.downloadToken));
+  assert.equal(stored.history.length, 4);
+  const framed = await fetch(app.url + "/api" + projectRoute + "/execute", {
+    method: "POST",
+    headers: {
+      "x-local-token": app.token,
+      "x-locapi-frame": "1",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      request: { method: "GET", name: "frame", url: target + "/frame" },
+    }),
+  });
+  assert.equal(framed.headers.get("x-locapi-frame"), "1");
+  const { decodeResponseFrame, prettyLiveJSON } = await import(
+    "../src/shared/response-json.js"
+  );
+  const result = decodeResponseFrame(await framed.text());
+  assert.equal(result.status, 200);
+  assert.ok(result.jsonPreview.first.startsWith('{\n    "text": '));
+  assert.equal(
+    (await api(projectRoute)).history[0].response.jsonPreview,
+    undefined,
+  );
+  assert.equal(
+    result.body === JSON.stringify({ text: '\n中😀"'.repeat(70000) }),
+    true,
+  );
+  assert.equal(
+    JSON.parse(prettyLiveJSON(result.body)).text === '\n中😀"'.repeat(70000),
+    true,
+  );
+  assert.throws(() => decodeResponseFrame("bad"));
   for (const { response } of stored.history) {
+    assert.ok(response);
     assert.equal(response.binaryDownload, undefined);
     assert.equal(response.rawBodyBase64, undefined);
     assert.equal(response.textPreviewBytes, undefined);
   }
+});
+
+test("sized response reuses its buffer across writes and never exposes unfilled bytes on HEAD", async (t) => {
+  const data = Buffer.from("你好😀".repeat(100000));
+  const peer = createServer((req, res) => {
+    res.writeHead(200, { "content-length": data.length });
+    if (req.method === "HEAD") return res.end();
+    res.write(data.subarray(0, 65535));
+    res.end(data.subarray(65535));
+  });
+  peer.listen(0, "127.0.0.1");
+  await once(peer, "listening");
+  t.after(() => new Promise((done) => peer.close(done)));
+  for (const method of ["GET", "HEAD"]) {
+    const reply = await executeRequest({
+      name: "Buffer",
+      method,
+      url: "http://127.0.0.1:" + peer.address().port,
+    });
+    assert.equal(
+      reply.body === (method === "GET" ? data.toString() : ""),
+      true,
+    );
+  }
+});
+test("live response budget evicts oldest previews without dropping active or downloadable results", async () => {
+  const { cacheResponse } = await import("../src/shared/response-json.js");
+  const recent = new Set(["a", "b", "c"]);
+  const initial = {
+    a: { body: "abc" },
+    b: { body: "def" },
+    c: { bodyStreamed: true },
+  };
+  const next = cacheResponse(initial, recent, "d", { body: "ghi" }, "a", 12);
+  assert.deepEqual(Object.keys(next), ["a", "c", "d"]);
+  assert.equal(initial.b.body, "def");
+  assert.deepEqual([...recent], ["a", "c", "d"]);
 });

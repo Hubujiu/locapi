@@ -3,6 +3,8 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { formCode } from "./form-code.mjs";
 import { generateModelFiles } from "./model-code-languages.mjs";
 import { openNativeHost } from "./native-host.mjs";
@@ -493,46 +495,47 @@ test("desktop exports respect the user's destination and cancellation, and prefe
     settings = path.join(root, "preferences.json");
   const chosen = [];
   let cancel = true;
-  const host = await openNativeHost({
-    store: {
-      get: async (id) => {
-        assert.equal(id, "fixture");
-        return {
-          id,
-          name: "本地测试",
-          requests: [
+  const store = {
+    get: async (id) => {
+      assert.equal(id, "fixture");
+      return {
+        id,
+        name: "本地测试",
+        requests: [
+          {
+            id: "one",
+            name: "已选接口",
+            url: "http://localhost/one",
+            method: "GET",
+          },
+          {
+            id: "two",
+            name: "其他接口",
+            url: "http://localhost/two",
+            method: "GET",
+          },
+        ],
+        documents: [],
+        settings: {
+          documentShares: [
             {
-              id: "one",
-              name: "已选接口",
-              url: "http://localhost/one",
-              method: "GET",
-            },
-            {
-              id: "two",
-              name: "其他接口",
-              url: "http://localhost/two",
-              method: "GET",
+              id: "55555555-5555-4555-8555-555555555555",
+              name: "筛选文档",
+              kind: "custom",
+              period: "permanent",
+              access: "public",
+              updatedAt: Date.now(),
+              expiresAt: null,
+              refs: ["http:one"],
+              attributes: [],
             },
           ],
-          documents: [],
-          settings: {
-            documentShares: [
-              {
-                id: "55555555-5555-4555-8555-555555555555",
-                name: "筛选文档",
-                kind: "custom",
-                period: "permanent",
-                access: "public",
-                updatedAt: Date.now(),
-                expiresAt: null,
-                refs: ["http:one"],
-                attributes: [],
-              },
-            ],
-          },
-        };
-      },
+        },
+      };
     },
+  };
+  const host = await openNativeHost({
+    store,
     preferences: await openWorkbenchPreferences(settings),
     fileDialogs: {
       pickDirectory: async () => null,
@@ -622,6 +625,22 @@ test("desktop exports respect the user's destination and cancellation, and prefe
   );
   assert.deepEqual(await readFile(target), Buffer.from(data));
   assert.deepEqual(chosen, ["sample.bin", "sample.bin"]);
+  const { downloadToken } = await store.responseDownloads.receive([
+    Buffer.from("first"),
+    Buffer.from("second"),
+  ]);
+  const args = JSON.stringify({ token: downloadToken });
+  cancel = true;
+  assert.equal(await (await call("save-response", args)).json(), false);
+  assert.deepEqual(await readFile(target), Buffer.from(data));
+  cancel = false;
+  assert.equal(await (await call("save-response", args)).json(), true);
+  assert.equal(await readFile(target, "utf8"), "firstsecond");
+  assert.equal(
+    (await call("save-response", JSON.stringify({ token: "unknown" }))).status,
+    400,
+  );
+  assert.equal(await readFile(target, "utf8"), "firstsecond");
   const exported = await call(
     "export-document",
     JSON.stringify({
@@ -755,4 +774,72 @@ test("native picker sends headers while open, then delivers its single result or
   }
   assert.deepEqual(await (await request()).json(), { error: "系统目录不可用" });
   assert.equal(count, 2);
+});
+
+test("parallel launcher connects the authenticated window to its ready service and shuts down", async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "locapi-launch-"));
+  t.after(() => rm(dir, { force: true, recursive: true }));
+  const window = path.join(dir, "window.mjs");
+  await writeFile(
+    window,
+    `
+   import assert from 'node:assert/strict';
+   const host=new URL(process.env.LOCAL_API_NATIVE_HOST);
+   const secret=new URLSearchParams(host.hash.slice(1)).get('token');
+   const api=(route,input,key=secret)=>fetch(host.origin+'/api/desktop/'+route,{method:'POST',headers:{'x-native-token':key},body:JSON.stringify(input)});
+   assert.equal((await api('preferences',{},'wrong')).status,403);
+   const address=new URL(process.env.LOCAL_API_NATIVE_SESSION);
+   assert.notEqual(host.origin,address.origin);
+   const token=new URLSearchParams(address.hash.slice(1)).get('token');
+   const response=await fetch(address.origin+'/api/session',{headers:{'x-local-token':token}});
+   assert.equal(response.status,200);
+   const start={depth:0,last:"",escape:false,quoted:false};
+   const formatted=await api("json-page",{text:"[12]",state:start});
+   assert.equal(await formatted.json(),"[\\n    12\\n]");
+   assert.equal((await api("json-page",{text:"x".repeat(65538),state:start})).status,400);
+   console.log('window connected');
+ `,
+  );
+  const code =
+    "import {launchWorkbench} from " +
+    JSON.stringify(new URL("./native-launch.mjs", import.meta.url).href) +
+    ";await launchWorkbench(process.execPath,undefined,{args:[" +
+    JSON.stringify(window) +
+    "]})";
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    ["--input-type=module", "-e", code],
+    {
+      env: { ...process.env, LOCAL_API_DESKTOP_DATA: dir },
+      timeout: 30000,
+      windowsHide: true,
+    },
+  );
+  assert.match(stdout, /window connected/);
+});
+
+test("the authenticated workspace signal or shutdown releases pending startup work", async (t) => {
+  const start = () =>
+    openNativeHost({ preferences: { close: async () => {} }, fileDialogs: {} });
+  const host = await start();
+  t.after(() => host.close());
+  const { url, token } = localSession(host.session);
+  const ready = (key) =>
+    fetch(new URL("/api/desktop/workspace-ready", url), {
+      method: "POST",
+      headers: { "x-native-token": key },
+      body: "{}",
+    });
+  let received = false;
+  host.firstWorkspaceFrame.then(() => {
+    received = true;
+  });
+  assert.equal((await ready("")).status, 403);
+  assert.equal(received, false);
+  assert.equal((await ready(token)).status, 200);
+  await host.firstWorkspaceFrame;
+  assert.equal(received, true);
+  const hidden = await start();
+  await hidden.close();
+  await hidden.firstWorkspaceFrame;
 });

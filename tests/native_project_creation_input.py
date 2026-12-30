@@ -29,7 +29,8 @@ def exercise_project_creation(win, keys, paste, capture, project, api, command, 
         assert {row["id"] for row in api("/projects")}==baseline
         click("切换主题", roles.PUSH_BUTTON)
         keys("windowsize","--sync",win,"430","760")
-        until(lambda: (locate("新建/导入项目", roles.PUSH_BUTTON) or (999,))[0]<90, "compact project trigger")
+        until(lambda: locate("新建/导入项目", roles.PUSH_BUTTON) and
+              not locate("新建/导入项目", roles.LABEL), "the icon-only compact project trigger")
         open_form()
         shot("create-dark-430")
         name="原生目录项目 😀"

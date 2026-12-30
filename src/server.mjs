@@ -5,12 +5,11 @@ import {
 } from "./http-response-encoding.mjs";
 import { checkedProductVersion } from "./shared/product-version.js";
 import { cornerRadius } from "./shared/workbench-geometry.js";
-import { readWorkbenchPort, saveWorkbenchPort } from "./data-root-files.mjs";
-import { listenForWorkbench } from "./workbench-listener.mjs";
+import { saveWorkbenchPort } from "./data-root-files.mjs";
+import { reserveWorkbenchSession } from "./workbench-session.mjs";
 import { GrpcOwnerOperations } from "./grpc-owner-operations.mjs";
 import { SessionCreationIntents } from "./grpc-creation-intents.mjs";
-import { sqlServerPreviewEnabled } from "./sqlserver-provider.mjs";
-import { enterpriseCapabilities } from "./enterprise-database.mjs";
+
 import { ProtocolSessionIntents } from "./protocol-session-intents.mjs";
 import { beginLoadReport, finishLoadReport } from "./load-report-evidence.mjs";
 import { postmanRawExportDefinition } from "./postman-raw-body.mjs";
@@ -135,7 +134,7 @@ import {
   MCPConfigPublication,
   immediateMCPReduction,
 } from "./mcp-config-publication.mjs";
-import { loadMCPConfig, saveMCPConfig } from "./mcp-config-store.mjs";
+import { saveMCPConfig } from "./mcp-config-store.mjs";
 import { selectMockResponse } from "./mock.mjs";
 import { snapshotCase } from "./cases.mjs";
 import {
@@ -165,12 +164,11 @@ import { recentSavedDefinitions } from "./recent-saved-definitions.mjs";
 import { recentSavedFolders } from "./recent-saved-folders.mjs";
 import { OAuthManager } from "./oauth.mjs";
 import { ProtocolSessions } from "./protocol-sessions.mjs";
-import http from "node:http";
 import { documentShareRoute } from "./shared/document-share-model.js";
-import { createDocumentShareAccess } from "./document-share-access.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { recentSummary } from "./request-records.mjs";
 import { randomBytes, createHash, randomUUID as id } from "node:crypto";
 import {
   WorkbenchNetworkSettings,
@@ -187,6 +185,7 @@ const lazy = (load) => {
   let cached;
   return () => (cached ??= load());
 };
+const loadJSONPreview = lazy(() => import("./response-json-preview.mjs"));
 const loadCore = lazy(() => import("./core.mjs"));
 const loadMcp = lazy(() => import("./mcp.mjs"));
 const loadLivePlanMaterialize = lazy(
@@ -282,6 +281,8 @@ export async function createApp({
   root = process.env.LOCAL_API_DATA || ".local-api",
   port = Number(process.env.PORT) || 4318,
   rememberPort = false,
+  reservedSession,
+  firstWorkspaceFrame,
   resolveSystemProxy,
   legacyEnvironmentProxy = false,
 } = {}) {
@@ -301,15 +302,20 @@ export async function createApp({
         );
       },
     });
-  const requestedPort = port;
-  const version = await runtimePackageVersion();
   const store = new Store(path.resolve(root));
-  await store.init();
+  const [version] = await Promise.all([runtimePackageVersion(), store.init()]);
   const autoImports = new ActiveProjectImports({
     store,
     request: executeRequest,
   });
-  const documentAccess = createDocumentShareAccess(store);
+  // Keep the reader, export templates and UI translations out of startup.
+  // Its grants and rate limits still belong to this one server instance.
+  const getDocumentAccess = lazy(async () => {
+    const { createDocumentShareAccess } = await import(
+      "./document-share-access.mjs"
+    );
+    return createDocumentShareAccess(store);
+  });
   const saveWireSession = createWireSessionRecorder(store);
   const protocolSessions = new ProtocolSessions({ onFinish: saveWireSession });
   const protocolIntents = new ProtocolSessionIntents(protocolSessions);
@@ -428,7 +434,10 @@ export async function createApp({
     mcpSessionProjects = [],
     mcpToken = "",
     mcpLastActivity = null;
-  const persistedMCP = await loadMCPConfig(path.resolve(root));
+  const session =
+    reservedSession ??
+    (await reserveWorkbenchSession(path.resolve(root), port, rememberPort));
+  const { server, token, previousWorkbenchPort, persistedMCP } = session;
   let mcpWarning = persistedMCP?.warning || "";
   if (persistedMCP && !mcpWarning) {
     const {
@@ -438,13 +447,7 @@ export async function createApp({
     } = persistedMCP;
     mcp = configuration;
     mcpToken = savedToken;
-    if (port === 0) port = savedPort;
   }
-  const previousWorkbenchPort =
-    rememberPort && requestedPort === 0
-      ? await readWorkbenchPort(path.resolve(root))
-      : 0;
-  if (!port) port = previousWorkbenchPort;
   let documentLinkWarning = "";
   const rememberedMCPSnapshot = () =>
     mcp.remember
@@ -468,8 +471,7 @@ export async function createApp({
     manualImportClosed = true;
     for (const controller of manualImportControllers) controller.abort();
   };
-  const token = randomBytes(32).toString("hex"),
-    controllers = new Map();
+  const controllers = new Map();
   const claimRun = (candidate) => {
     const runId = candidate ?? id();
     if (
@@ -541,7 +543,6 @@ export async function createApp({
       res.off("close", abort);
     }
   };
-  let server;
   const json = (res, status, data, { completeProject = false } = {}) => {
     res.writeHead(status, {
       "Content-Type": "application/json; charset=utf-8",
@@ -562,7 +563,7 @@ export async function createApp({
     }
     return JSON.parse(Buffer.concat(chunks).toString() || "{}");
   }
-  server = http.createServer(async (req, res) => {
+  const handle = async (req, res) => {
     let ownerPutOutcome = null;
     try {
       const base = `http://127.0.0.1:${server.address().port}`,
@@ -600,12 +601,16 @@ export async function createApp({
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Referrer-Policy", "no-referrer");
       const sharePath = documentShareRoute.exec(u.pathname);
-      if (sharePath) return await documentAccess.reader(req, res, u, sharePath);
+      if (sharePath) {
+        const access = await getDocumentAccess();
+        return await access.reader(req, res, u, sharePath);
+      }
       if (u.pathname === "/api/session" && req.method === "GET") {
         if (req.headers["x-local-token"] !== token)
           return json(res, 403, {
             error: "请使用启动时生成的本地链接打开工作台",
           });
+        res.setHeader("X-Workspace-Details", "1");
         return json(res, 200, {
           token,
           version,
@@ -1032,6 +1037,11 @@ export async function createApp({
             return json(res, 400, { error: "能力查询路径无效" });
           if (req.method !== "GET")
             return json(res, 405, { error: "Method not allowed" });
+          const [{ sqlServerPreviewEnabled }, { enterpriseCapabilities }] =
+            await Promise.all([
+              import("./sqlserver-provider.mjs"),
+              import("./enterprise-database.mjs"),
+            ]);
           return json(res, 200, {
             sqlserverReadOnlyPreview: sqlServerPreviewEnabled(),
             ...enterpriseCapabilities(),
@@ -1318,7 +1328,14 @@ export async function createApp({
           });
         }
         if (u.pathname === "/api/projects" && req.method === "GET")
-          return json(res, 200, await store.list({ includeDescription: true }));
+          return json(
+            res,
+            200,
+            await store.list({
+              includeDescription: true,
+              startup: req.headers["x-locapi-startup"] === "1",
+            }),
+          );
         if (u.pathname === "/api/projects" && req.method === "POST") {
           const b = await body(req);
           if (
@@ -1418,6 +1435,85 @@ export async function createApp({
                 ((req.method === "GET" && !parts[5]) ||
                   (req.method === "POST" &&
                     ["cancel", "reconcile"].includes(parts[5])))));
+          if (
+            parts.length === 3 &&
+            req.method === "GET" &&
+            u.searchParams.has("workspaceView")
+          ) {
+            const view = u.searchParams.get("workspaceView");
+            const id = u.searchParams.get("id");
+            if (view === "record") {
+              const row = await store.workspaceView(parts[2], {
+                id,
+                hash: u.searchParams.get("key"),
+                revision: u.searchParams.get("revision"),
+              });
+              return json(res, 200, { record: row });
+            }
+            if (view === "body")
+              return json(
+                res,
+                200,
+                await store.workspaceView(parts[2], {
+                  id,
+                  bodyFingerprint: u.searchParams.get("fingerprint"),
+                }),
+              );
+            const startup =
+              view === "open" && req.headers["x-locapi-startup"] === "1"
+                ? { firstWorkspaceFrame }
+                : undefined;
+            const owner = await store.workspaceView(
+              parts[2],
+              undefined,
+              startup,
+            );
+            const history = owner.history.map((row) => ({
+              ...recentSummary(row),
+              _recordKey: row?._recordKey,
+              _recordRevision: owner.revision,
+            }));
+            if (view === "recent")
+              return json(res, 200, {
+                id: owner.id,
+                revision: owner.revision,
+                history,
+                protocolRuns: owner.protocolRuns,
+              });
+            if (view !== "open") throw Error("工作台视图无效");
+            if (
+              u.searchParams.get("fingerprint") === owner._diskFingerprint &&
+              u.searchParams.get("config") === String(owner.configRevision)
+            )
+              return json(res, 200, {
+                id: owner.id,
+                activityOnly: true,
+                revision: owner.revision,
+                updatedAt: owner.updatedAt,
+                history,
+              });
+            const requests = owner.requests.map((row) => {
+              if (row._bodyFile) {
+                const { _bodyFile, ...summary } = row;
+                return { ...summary, _deferredBody: owner._diskFingerprint };
+              }
+              if (
+                row.deletedAt ||
+                row.graphqlEditorVersion ||
+                typeof row.body !== "string" ||
+                row.body.length < 65536
+              )
+                return row;
+              const { body, ...summary } = row;
+              return { ...summary, _deferredBody: owner._diskFingerprint };
+            });
+            return json(res, 200, {
+              ...owner,
+              requests,
+              history,
+              ...(startup?.buildHistory ? { historyPending: true } : {}),
+            });
+          }
           const p = evidenceOnly ? { id: parts[2] } : await store.get(parts[2]);
           ownerPutOutcome?.validatedRead();
           if (action === "directory-clipboard" && parts.length === 4) {
@@ -1478,6 +1574,7 @@ export async function createApp({
               !documentShareRoute.test(`/docs/share/${p.id}/${id}`)
             )
               return json(res, 400, { error: "分享路径无效" });
+            const documentAccess = await getDocumentAccess();
             if (req.method === "GET")
               return json(res, 200, {
                 password: await documentAccess.ownerPassword(p, id),
@@ -2237,6 +2334,18 @@ export async function createApp({
               ),
             );
             b.requests = b.requests.map((request) => {
+              if (request && Object.hasOwn(request, "_deferredBody")) {
+                const source = prevRequestById.get(request.id);
+                if (
+                  !source ||
+                  typeof source.body !== "string" ||
+                  request._deferredBody !== p._diskFingerprint ||
+                  Object.hasOwn(request, "body")
+                )
+                  throw Error("接口正文已变化，请重新加载后再保存");
+                delete request._deferredBody;
+                request.body = source.body;
+              }
               const archived = archivedRequests.get(request?.id);
               if (!archived) return normalizeRequest(request);
               // Compare before normalization: do not silently drop unknown input
@@ -2252,6 +2361,7 @@ export async function createApp({
               versionPlan(prevPlanById.get(plan.id), plan, "manual", b),
             );
             b.runs = p.runs;
+            delete b.historyPending;
             b.history = p.history;
             const importSessionChanged =
               b.archived ||
@@ -3030,9 +3140,14 @@ export async function createApp({
             const session = protocolSessions.get(sessionId);
             if (session.projectId !== p.id)
               throw Error("协议会话不存在或不属于此项目");
+            // Only the live view of this project's session may expose response
+            // cookies and script logs. History uses the separate finalSnapshot.
+            const view = {
+              includeResponseHeaders: u.searchParams.get("view") === "live",
+            };
             if (req.method === "GET" && !operation)
               return json(res, 200, {
-                ...protocolSessions.snapshot(sessionId),
+                ...protocolSessions.snapshot(sessionId, view),
                 projectId: p.id,
                 ...(session.receipt || { recordSaved: false }),
               });
@@ -3042,7 +3157,7 @@ export async function createApp({
               if (Object.keys(input).some((key) => key !== "message"))
                 throw Error("协议会话发送字段无效");
               return json(res, 200, {
-                ...protocolSessions.send(sessionId, input.message),
+                ...protocolSessions.send(sessionId, input.message, view),
                 projectId: p.id,
               });
             }
@@ -3061,7 +3176,9 @@ export async function createApp({
               protocolSessions.stop(sessionId);
               const receipt = await saveWireSession(session);
               return json(res, 200, {
-                ...session.finalSnapshot,
+                ...(view.includeResponseHeaders
+                  ? protocolSessions.snapshot(sessionId, view)
+                  : session.finalSnapshot),
                 projectId: p.id,
                 ...receipt,
               });
@@ -3520,6 +3637,7 @@ export async function createApp({
                 p,
                 context.environment.id,
               );
+              let download;
               const manualParams =
                 b.recognizeMock === undefined
                   ? null
@@ -3535,7 +3653,24 @@ export async function createApp({
                   { preWaitAdmission: manualHTTPPreWait },
                 ),
                 env,
-                manualHttpRequest,
+                (input, signal, options) =>
+                  manualHttpRequest(input, signal, {
+                    ...options,
+                    receiveLargeResponse:
+                      store.responseDownloads &&
+                      (async (bytes, abort) => {
+                        const file = await store.responseDownloads.receive(
+                          bytes,
+                          abort,
+                        );
+                        download = {
+                          ...file,
+                          binaryDownload: true,
+                          body: "",
+                        };
+                        return file.size;
+                      }),
+                  }),
                 {
                   ...scoped,
                   preWaitAdmission: manualHTTPPreWait,
@@ -3585,6 +3720,22 @@ export async function createApp({
                   });
                 throw Error("请求未返回执行记录");
               }
+              // Prepare only a live desktop projection. Formatting errors must
+              // never change the execution receipt or get written to history.
+              const preview =
+                req.headers["x-locapi-frame"] === "1" &&
+                result.response?.body?.length > 262144 &&
+                !result.response.rawBodyBase64 &&
+                !manualResponsePreview(result.response)?.binaryDownload
+                  ? loadJSONPreview()
+                      .then(({ prepareJSONPreview }) =>
+                        prepareJSONPreview(
+                          result.response.body,
+                          controller.signal,
+                        ),
+                      )
+                      .catch(() => undefined)
+                  : undefined;
               const receipt = await appendExecutionRecord(
                 store,
                 p.id,
@@ -3599,9 +3750,10 @@ export async function createApp({
                   durationMs: single.durationMs,
                 },
               );
-              return json(res, 200, {
+              const reply = {
                 ...result.response,
                 ...manualResponsePreview(result.response),
+                ...(!cancelled && result.response?.bodyStreamed && download),
                 runId,
                 ...receipt,
                 ...(cancelled ? { cancelled: true } : {}),
@@ -3623,7 +3775,30 @@ export async function createApp({
                 scriptScope: result.scriptScope,
                 scriptDiagnostics: result.scriptDiagnostics,
                 error: result.error,
-              });
+              };
+              // Desktop-only framing. Keep the exact UTF-8 text separate from
+              // the JSON envelope so neither process escapes/parses it again.
+              if (
+                req.headers["x-locapi-frame"] === "1" &&
+                typeof reply.body === "string" &&
+                reply.body.length >= 262144 &&
+                !/[\ud800-\udfff]/u.test(reply.body)
+              ) {
+                const { body: text, ...metadata } = projectOwnerResponse(reply);
+                if (preview) metadata.jsonPreview = await preview;
+                const head = JSON.stringify(metadata) + "\n";
+                res.writeHead(200, {
+                  "Content-Type": "text/plain; charset=utf-8",
+                  "Cache-Control": "no-store",
+                  "X-Content-Type-Options": "nosniff",
+                  "X-Locapi-Frame": "1",
+                  "Content-Length":
+                    Buffer.byteLength(head) + Buffer.byteLength(text),
+                });
+                res.write(head);
+                return res.end(text);
+              }
+              return json(res, 200, reply);
             } finally {
               controllers.delete(runId);
             }
@@ -4043,7 +4218,7 @@ export async function createApp({
         ...ownerPutOutcome?.public(e),
       });
     }
-  });
+  };
   let protocolShutdown;
   const beginProtocolShutdown = () => (
     protocolIntents.close(),
@@ -4057,43 +4232,32 @@ export async function createApp({
     })))
   );
   try {
-    await listenForWorkbench(server, port);
-  } catch (error) {
-    if (
-      error.code !== "EADDRINUSE" ||
-      requestedPort !== 0 ||
-      (!persistedMCP?.remember && !previousWorkbenchPort)
-    )
-      throw error;
-    if (!persistedMCP?.remember) await listenForWorkbench(server, 0);
-    else
+    if (session.rebound && persistedMCP?.remember) {
       await mcpPublication.run(async () => {
         mcp.enabled = false;
         mcpToken = "";
         mcpWarning =
           "保存的本地端口被占用，已改用新端口并关闭MCP。请重新授权并复制连接配置。";
-        await listenForWorkbench(server, 0);
         await saveMCPConfig(path.resolve(root), {
           ...mcp,
           token: "",
           port: server.address().port,
         });
       });
-  }
-
-  if (
-    rememberPort &&
-    requestedPort === 0 &&
-    previousWorkbenchPort !== server.address().port
-  ) {
-    if (previousWorkbenchPort)
-      documentLinkWarning = "本机访问端口已更改，请在文档分享中重新复制链接。";
-    try {
-      await saveWorkbenchPort(path.resolve(root), server.address().port);
-    } catch (error) {
-      await new Promise((resolve) => server.close(resolve));
-      throw error;
     }
+    if (
+      rememberPort &&
+      port === 0 &&
+      previousWorkbenchPort !== server.address().port
+    ) {
+      if (previousWorkbenchPort)
+        documentLinkWarning =
+          "本机访问端口已更改，请在文档分享中重新复制链接。";
+      await saveWorkbenchPort(path.resolve(root), server.address().port);
+    }
+  } catch (error) {
+    await session.discard();
+    throw error;
   }
 
   // Only the final listener owns application shutdown. Rebinding an OS-assigned
@@ -4144,12 +4308,13 @@ export async function createApp({
         );
       });
     }));
+  session.activate(handle);
   return {
     close,
     server,
     store,
     oauthAllowed: (url) => oauth.allowed(url) || oauth1.allowed(url),
-    launchUrl: `http://127.0.0.1:${server.address().port}/#token=${token}`,
+    launchUrl: session.launchUrl,
     token,
     url: `http://127.0.0.1:${server.address().port}`,
   };

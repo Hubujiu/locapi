@@ -66,9 +66,9 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
 
     def response_tab(title):
         point = locate(title, roles.PAGE_TAB)
-        more = locate("更多响应标签", None)
+        more = locate("更多响应视图", None)
         if more and (not point or point[0] < 329 or point[0] >= more[0] - 17):
-            click("更多响应标签")
+            click("更多响应视图")
             click(title, roles.RADIO_MENU_ITEM)
         else:
             click(title, roles.PAGE_TAB)
@@ -116,32 +116,44 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
         until(lambda: locate("暂无数据", None), "the empty response headers")
         shot("unsent-headers")
         fill("请求 URL", url + "/echo?tag=A%2Bb&flag")
-        click("断言 (1)", roles.PAGE_TAB)
-        fill("断言预期值", "202")
+        click("后执行操作 · 已配置", roles.PAGE_TAB)
+        fill("预期值", "202", inputs)
         shot("assertions")
-        click("提取变量", roles.PAGE_TAB)
-        click("＋ 提取变量", roles.PUSH_BUTTON)
+        click("添加操作项", roles.PUSH_BUTTON)
+        click("提取变量", roles.MENU_ITEM)
         shot("extract")
-        fill("正则捕获组", "-1")
+        click("提取来源", roles.COMBO_BOX)
+        click("文本正则", roles.OPTION_PANE)
+        fill("捕获组", "-1", inputs)
         key("ctrl+s")
         key("ctrl+Return")
         assert not received and definition()["assertions"] == saved["requests"][0]["assertions"]
-        fill("正则捕获组", "0")
+        fill("捕获组", "0", inputs)
+        click("提取来源", roles.COMBO_BOX)
+        click("Response JSON", roles.OPTION_PANE)
+        fill("变量名", "token", inputs)
+        click("变量类型", roles.COMBO_BOX)
+        click("临时变量", roles.OPTION_PANE)
+        fill("提取路径", "$.token", inputs)
         key("ctrl+s")
-        until(lambda: definition().get("extract") == [{"name": "token", "path": "$.token", "group": 0}],
-              "the corrected capture group on disk")
+        def saved_extractor():
+            rules = definition().get("extract", [])
+            return len(rules) == 1 and rules[0].get("name") == "token" and rules[0].get("source") == "json" and rules[0].get("path") == "$.token"
+        until(saved_extractor, "the corrected extraction rule on disk")
         assert definition()["assertions"][0]["value"] == 202
 
         click("Cookie", roles.PAGE_TAB)
         shot("cookies")
-        click("Cookie管理器", roles.PUSH_BUTTON)
+        click("打开 Cookie 管理器", roles.PUSH_BUTTON)
         time.sleep(.35)
         shot("cookie-library")
-        click("开启自动Cookie", roles.PUSH_BUTTON)
+        click("自动发送 Cookie", roles.CHECK_BOX)
         until(lambda: session_api(jar_path)["enabled"], "automatic cookies enabled in this environment")
-        fill("Cookie 来源 URL", url + "/")
-        fill("Set-Cookie", "review=from-library; Path=/")
-        click("保存Cookie", roles.PUSH_BUTTON)
+        fill("Cookie 域名", "127.0.0.1", inputs)
+        click("添加域名", roles.PUSH_BUTTON)
+        click("向 127.0.0.1 添加 Cookie", roles.PUSH_BUTTON)
+        fill("Set-Cookie", "review=from-library; Path=/", inputs)
+        click("确定", roles.PUSH_BUTTON, "Cookie 管理器")
         until(lambda: any(c["key"] == "review" for c in session_api(jar_path)["cookies"]),
               "the cookie written by the packaged form")
         shot("cookie-library-saved")
@@ -165,10 +177,10 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
         assert received == [("/echo?flag", "review=from-library")]
         assert reply["assertions"][0]["passed"] is True and reply["extracted"]["token"] == "window-proof", reply
         response_tab("实时响应")
-        click("原生", roles.PUSH_BUTTON)
+        click("原生", roles.PAGE_TAB)
         click("复制响应正文", roles.PUSH_BUTTON)
         until(lambda: clipboard() == '{"token":"window-proof"}', "the raw body copied by the packaged window")
-        click("美化", roles.PUSH_BUTTON)
+        click("美化", roles.PAGE_TAB)
         click("复制响应正文", roles.PUSH_BUTTON)
         assert clipboard() == '{\n    "token": "window-proof"\n}'
         click("断言与校验", roles.PUSH_BUTTON)
@@ -177,7 +189,9 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
         click("自动换行", roles.PUSH_BUTTON)
         shot("response-pretty")
         response_tab("断言结果")
-        until(lambda: locate(json.dumps(reply["assertions"], indent=2, ensure_ascii=False), None), "the displayed rule result")
+        until(lambda: locate("通过 1 · 失败 0 · 跳过 0", roles.LABEL) and
+              locate("期望值 202", roles.LABEL) and locate("实际值 202", roles.LABEL),
+              "the displayed status assertion and exact expected and actual values")
         shot("assertion-result")
         response_tab("实际请求")
         shot("debug-result")
@@ -186,9 +200,9 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
         time.sleep(.55)
         method = until(lambda: locate("HTTP 方法", roles.COMBO_BOX), "the compact HTTP method")
         address = until(lambda: locate("请求 URL", inputs), "the compact request address")
-        send = until(lambda: locate("发 送", roles.PUSH_BUTTON), "the compact send action")
-        assert 210 < method[0] < address[0] < 414 and abs(method[1] - address[1]) <= 4
-        assert send[1] - address[1] >= 42, (method, address, send)
+        send = until(lambda: locate("发送", roles.PUSH_BUTTON, in_frame=True), "the compact send action")
+        assert method[0] < address[0] < send[0]
+        assert max(abs(method[1] - address[1]), abs(send[1] - address[1])) <= 4
         click("HTTP 方法", roles.COMBO_BOX)
         until(lambda: locate("GET", roles.OPTION_PANE), "the compact HTTP method picker")
         key("Escape")
@@ -199,7 +213,7 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
         shot("debug-overflow")
         key("End")
         key("Return")
-        until(lambda: locate("正则捕获组", None), "the last parameter tab selected from the narrow menu")
+        until(lambda: locate("提取来源", roles.COMBO_BOX), "the post actions selected from the narrow menu")
         shot("extract-dark-430")
         keys("windowsize", "--sync", win, "1188", "848")
         time.sleep(.35)
@@ -217,13 +231,19 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
         until(lambda: credentials == [None, "Basic " + basic], "an explicit request with Basic credentials")
         until(lambda: len(project()["history"]) >= 2, "the second response recorded")
         auth_method("OAuth 2.0")
-        for title, value in (("tokenEndpoint", url + "/grant"), ("clientId", "fixture-client"),
-                             ("clientSecret", "fixture-secret")):
+        scroll_auth("授权方式", roles.COMBO_BOX)
+        click("授权方式", roles.COMBO_BOX)
+        click("Client Credentials", roles.OPTION_PANE)
+        for title, value in (("Access Token URL", url + "/grant"), ("Client ID", "fixture-client"),
+                             ("Client Secret", "fixture-secret")):
             scroll_auth(title, inputs)
             fill(title, value, inputs)
-        scroll_auth("获取令牌", roles.PUSH_BUTTON)
+        scroll_auth("Client Authentication", roles.COMBO_BOX)
+        click("Client Authentication", roles.COMBO_BOX)
+        click("Send client credentials in body", roles.OPTION_PANE)
+        scroll_auth("获取Token", roles.PUSH_BUTTON)
         assert not grants and len(received) == 2
-        click("获取令牌", roles.PUSH_BUTTON)
+        click("获取Token", roles.PUSH_BUTTON)
         until(lambda: grants, "the explicitly requested OAuth grant")
         assert grants == [{"grant_type": ["client_credentials"], "client_id": ["fixture-client"],
                            "client_secret": ["fixture-secret"]}]
@@ -237,13 +257,19 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
         until(lambda: len(credentials) == 3 and credentials[-1] == "Bearer fixture-access", "the OAuth-authenticated request")
         until(lambda: len(project()["history"]) >= 3, "the third response recorded")
         initial = definition()["examples"]
-        response_tab("响应示例")
+        response_tab("响应示例 (1)")
         shot("response-examples")
         click("失败", roles.PAGE_TAB)
         fill("响应示例正文", "Native example body", inputs)
         click("编辑响应示例", roles.PUSH_BUTTON)
         fill("示例名称", "原生示例", inputs)
-        fill("示例状态码", "409", inputs)
+        click("示例状态码", roles.COMBO_BOX)
+        until(lambda: locate("409  冲突", roles.OPTION_PANE), "the conflict response preset")
+        # The dropdown is scrollable. Move from 404 past 405 and 408 to 409.
+        for _ in range(3):
+            key("Down")
+        key("Return")
+        until(lambda: locate("409", roles.LABEL, "示例状态码"), "the selected conflict status")
         shot("edit-example")
         key("ctrl+s")
         until(lambda: locate("原生示例", roles.PAGE_TAB), "the metadata applied to the unsaved example")
@@ -273,12 +299,14 @@ def exercise_debug(win, keys, paste, capture, project, session_api, until, forms
         # The earlier JSON extractor cannot consume this HTML. Its error and the network
         # body stay available until the user removes that rule and sends again.
         shot("response-extract-error")
-        click("提取变量 (1)", roles.PAGE_TAB)
-        click("删除提取变量", roles.PUSH_BUTTON)
+        click("后执行操作 · 已配置", roles.PAGE_TAB)
+        click("移除操作", roles.PUSH_BUTTON, last=True)
+        until(lambda: not locate("提取来源", roles.COMBO_BOX) and locate("断言内容", roles.COMBO_BOX),
+              "removing only the extractor and retaining the status assertion")
         key("ctrl+Return")
         until(lambda: len(received) == 5 and len(project()["history"]) >= 5, "the HTML response without a JSON extraction rule")
         response_tab("实时响应")
-        click("预览", roles.PUSH_BUTTON)
+        click("预览", roles.PAGE_TAB)
         until(lambda: locate("原生预览", None), "the HTML table drawn as native text")
         shot("response-html-dark")
         assert not preview_hits and not locate("unshown-text", None)

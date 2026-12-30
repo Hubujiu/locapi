@@ -69,7 +69,7 @@ def exercise_directory_structure(win, keys, paste, capture, project, until):
         assert set(id for batch in batches for id in batch["selectedTargetIds"]) == targets
         assert not request_data("read").get("deletedAt") and not request_data("outside").get("deletedAt")
         click("回收站", button)
-        click("全选本页", button)
+        click("全选本页", roles.CHECK_BOX)
         click("恢复所选", button)
         until(lambda: locate("确认恢复", button), "the restore confirmation")
         click("确认恢复", button)

@@ -1,4 +1,3 @@
-import http2 from "node:http2";
 import http from "node:http";
 import https from "node:https";
 import tls from "node:tls";
@@ -71,6 +70,8 @@ async function openProxyTunnel(target, request, signal) {
 }
 
 function http2Connection(target, tlsOptions, tunnel, negotiatedSocket) {
+  // No HTTP/2 session is needed for opening a local workspace.
+  const http2 = process.getBuiltinModule("node:http2");
   let session,
     transportSocket = negotiatedSocket;
   return {

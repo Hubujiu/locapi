@@ -33,7 +33,7 @@ import {
   responseEncodings,
   textPreviewBase64,
 } from "../../src/shared/http-response-encodings.js";
-import { prettyResponseJSON } from "../../src/shared/response-json.js";
+import { liveJSONView, responsePage } from "../../src/shared/response-json.js";
 import {
   Button,
   DropdownItem,
@@ -67,12 +67,17 @@ const viewMemory = new WeakMap<
     encoding: string;
   }
 >();
+const formatted = new WeakMap<RecordData, ReturnType<typeof liveJSONView>>();
+function liveJSON(result: RecordData) {
+  if (!formatted.has(result)) formatted.set(result, liveJSONView(result.body, result.jsonPreview));
+  return formatted.get(result) ?? null;
+}
 export function ResponseBody(p: { w: Workspace; result: RecordData }) {
   const w = p.w,
     r = p.result,
     owner = w.project()!.id,
     id = w.selected(),
-    initial = prettyResponseJSON(r.body);
+    initial = liveJSON(r);
   const saved = viewMemory.get(r) || {
     format: detectedFormat(r, initial),
     wrap: false,
@@ -83,7 +88,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
   viewMemory.set(r, saved);
   const raw = signal<string>(saved.text),
     pretty = computed(() =>
-      raw() === r.body ? initial : prettyResponseJSON(raw()),
+      raw() === r.body ? initial : liveJSONView(raw()),
     );
   const format = signal(saved.format),
     encoding = signal(saved.encoding),
@@ -98,7 +103,44 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
   const content = () =>
     mode() === "raw" || !["json", "auto"].includes(format())
       ? raw()
-      : (pretty() ?? raw());
+      : (pretty()?.full() ?? raw());
+  const pageIndex = signal(0);
+  const renderedPage = signal<{
+    index: number;
+    pages: number;
+    text: string;
+  } | null>(null);
+  let pageTicket = 0;
+  const formattedMode = () =>
+    mode() === "preview" ||
+    (mode() !== "raw" && ["json", "auto"].includes(format()));
+  const page = computed(() => {
+    if (formattedMode() && pretty()) {
+      const cached = renderedPage();
+      if (raw() === r.body && cached && cached.index === pageIndex())
+        return cached;
+      return pretty()!.page(pageIndex());
+    }
+    return responsePage(raw(), pageIndex(), raw() === r.body && r.jsonPreview?.dense === true);
+  });
+  async function turnPage(index: number) {
+    const current = ++pageTicket;
+    const view = pretty();
+    const input = formattedMode() && raw() === r.body && view && "input" in view
+      ? view.input?.(index)
+      : null;
+    const active = () => current === pageTicket && owns() && view === pretty();
+    if (input && w.desktop?.formatResponsePage) {
+      try {
+        const text = await w.desktop.formatResponsePage(input);
+        if (!active()) return;
+        if (typeof text === "string") renderedPage.set({ index, pages: page().pages, text });
+      } catch {
+        // Older hosts and interrupted IPC use the local one-page formatter.
+      }
+    }
+    if (active()) pageIndex.set(index);
+  }
   const width = signal(850),
     height = signal(253),
     compact = () => width() < points(620),
@@ -143,6 +185,8 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
         value = decoded.text;
       }
       if (version !== ticket || !owns()) return;
+      pageTicket++;
+      renderedPage.set(null);
       saved.text = value;
       saved.encoding = next;
       encoding.set(next);
@@ -196,6 +240,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
     inspected.set(saved.inspection);
   }
   function changeMode(key: string) {
+    pageTicket++;
     w.responseFormats.set({ ...w.responseFormats(), [id]: key });
   }
   function toolbar() {
@@ -233,6 +278,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
           disabled={["raw", "visualize"].includes(mode())}
           options={formats.map(([value, label]) => ({ value, label }))}
           change={(v) => {
+            pageTicket++;
             saved.format = v;
             format.set(v);
           }}
@@ -435,10 +481,10 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             testID="response-code"
             accessibilityLabel={caption("响应正文")}
             readOnly
-            value={content()}
+            value={page().text}
             language={language()}
             softWrap={wrap()}
-            lineNumbers={withinLineLimit(content())}
+            lineNumbers={withinLineLimit(page().text)}
             folding={false}
             activeLine={false}
             indentGuides={false}
@@ -487,7 +533,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
               else={mode() === "visualize" ? (
                 <Label wrap>{caption("当前响应暂无可视化内容")}</Label>
               ) : (
-                <CodePreview label="响应正文" value={pretty() ?? raw()} language={language()} />
+                <CodePreview label="响应正文" value={page().text} language={language()} />
               )}
             >
               {() => (
@@ -510,6 +556,15 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
       style={{ flex: 1, minHeight: 0 }}
     >
       {toolbar()}
+      <If when={page().pages > 1 && mode() !== "visualize" && !(mode() === "preview" && language() === "html")}>
+        {() => (
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+            <Button label="上一页" disabled={page().index === 0} onPress={() => void turnPage(page().index - 1)} />
+            <Label>大响应分段显示 · {page().index + 1} / {page().pages}</Label>
+            <Button label="下一页" disabled={page().index + 1 >= page().pages} onPress={() => void turnPage(page().index + 1)} />
+          </View>
+        )}
+      </If>
       <If
         when={inspected() && stackedInspection()}
         else={

@@ -1,8 +1,31 @@
 # Project commit outcomes
 
-The split-file store is journaled: the complete transaction is written before
-individual resource files. Recovery rolls it forward under the existing lock.
-This is crash recovery, not guaranteed power-loss durability.
+The split-file store publishes a journal before replacing live resource files.
+Recovery rolls it forward under the existing lock. The journal covers process
+interruption. A power loss can still lose data.
+
+The store reads legacy arrays in `history/requests.json`. On a save with at least
+16 records or 1 MiB of compact JSON, it stages immutable records under
+`history/request-records/` and publishes an ordered `request-records-v1` manifest
+in the journal and then in `history/requests.json`. The manifest stays in use
+until the history is emptied. Recovery verifies every referenced SHA-256 digest
+before applying the journal. Unreferenced records are eligible for cleanup after
+the journal is removed. A cleanup failure can leave extra private files on disk.
+
+Back up the entire project directory before upgrading if you might need to
+downgrade. Restore that backup before using a client that only understands
+history arrays. The separate request index is disposable and rebuilds in
+batches after the first read. It is never needed to recover a transaction.
+
+When an older segmented manifest lacks summaries, the first desktop view
+marks history as pending. The reader verifies one record at a time in the
+background. For 16 or more records, the desktop waits for the first project
+frames before scanning. Opening Recent releases this wait immediately. A
+1.5 second fallback covers windows that cannot report a frame. The reader
+can join the same scan without waiting for its publication lock. Publication
+checks the manifest and file stamps again under the lock.
+The derived summary never replaces canonical data for a save, recovery,
+export or detail view. A failed build falls back to the ordinary reader.
 
 Validate collection shapes, duplicate IDs and filenames before publishing the
 journal. Invalid layouts must not poison future recovery. Optimistic revision and

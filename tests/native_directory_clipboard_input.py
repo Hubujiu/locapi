@@ -4,7 +4,7 @@ from pathlib import Path
 import time
 import tkinter
 
-from native_window_input import window_controls
+from native_window_input import FIXTURE_SRC, window_controls
 
 
 def seed_directory_clipboard(package, projects, command):
@@ -25,7 +25,7 @@ owner.folders.push(...data.folders);
 owner.requests.push(...data.requests.map((entry) => normalizeRequest(entry)));
 Object.assign(owner.settings, data.settings);
 await store.save(owner);
-""", str(resources / "app/src"), str(projects), str(fixture)])
+""", str(FIXTURE_SRC), str(projects), str(fixture)])
 
 
 def exercise_directory_clipboard(win, keys, paste, capture, project, until):

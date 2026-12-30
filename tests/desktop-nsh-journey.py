@@ -95,7 +95,7 @@ def run_journey(
                XDG_CONFIG_HOME=str(profile / "config"), XDG_DATA_HOME=str(profile / "xdg-data"),
                GSK_RENDERER="cairo")
     projects = profile / "data/projects"
-    sample_body = '{\n  "测试": "原生 &quot; <tag> 🌱",\n  "重试": false\n}'
+    sample_body = json.dumps({"测试": "原生 &quot; <tag> 🌱", "重试": False}, ensure_ascii=False, indent=4)
     evidence.mkdir(parents=True, exist_ok=True)
     launch_url = None
 
@@ -208,23 +208,13 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
             return json.load(response)
 
     def share_journey(win):
-        def click(x, y):
-            keys("mousemove", "--window", win, str(x), str(y), "click", "1")
-
-        def blue(x, y):
-            color = pixel(win, x, y)
-            return len(color) == 3 and color[2] > 175 and color[2] - color[0] > 100
-
-        click(24, 200)
-        until(lambda: blue(1090, 122), "the document sharing page")
-        click(1126, 126)
-        until(lambda: min(pixel(win, 300, 212)) > 240 and not blue(1090, 122), "the share editor")
-        click(356, 280)
-        until(lambda: blue(920, 679), "the native resource picker")
-        click(268, 310)
-        until(lambda: blue(269, 310), "the request checkbox to be selected")
+        roles, _, locate, click, key, _ = window_controls(win, keys, paste_text, until)
+        click("文档", roles.PUSH_BUTTON)
+        click("新建分享", roles.PUSH_BUTTON)
+        click("选择接口", roles.PUSH_BUTTON, "自定义分享")
+        click("选择 " + plan_records()["requests"][0]["name"], roles.CHECK_BOX, "自定义选择")
         capture(win, "share-picker")
-        click(931, 682)
+        click("确定", roles.PUSH_BUTTON, "自定义选择")
         project_id = next(projects.glob("*/apis/*.json")).parents[1].name
 
         def saved():
@@ -239,11 +229,11 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         for suffix, mime in [("js", "javascript"), ("css", "css")]:
             with urlopen(origin + "/document-share-reader." + suffix, timeout=5) as asset:
                 assert mime in asset.headers.get("content-type", "") and asset.read(1)
-        until(lambda: not blue(920, 679), "the populated document share editor")
+        until(lambda: locate("复制", roles.PUSH_BUTTON, "自定义分享"), "the populated document share editor")
         capture(win, "share-editor")
-        keys("key", "Escape")
-        until(lambda: blue(1090, 122), "the saved share list")
-        click(24, 138)
+        key("Escape")
+        until(lambda: not locate("自定义分享", roles.DIALOG), "the saved share list")
+        click("APIs", roles.PUSH_BUTTON)
         until(lambda: ready(win), "the HTTP editor after sharing")
 
     def plan_records():
@@ -251,13 +241,7 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         return session_api("/projects/" + project_id)
 
     def design_journey(win):
-        def click(x, y):
-            keys("mousemove", "--window", win, str(x), str(y), "click", "1")
-            time.sleep(0.13)
-
-        def press(chord):
-            keys("key", "--clearmodifiers", chord)
-            time.sleep(0.11)
+        roles, inputs, locate, click, press, fill = window_controls(win, keys, paste_text, until)
 
         def type_text(text):
             keys("type", "--clearmodifiers", "--delay", "30", text)
@@ -270,22 +254,22 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
             return command([sys.executable, "-c", code], capture_output=True, text=True).stdout
 
         original = persisted()
-        click(357, 112)
-        until(lambda: pixel(win, 1137, 149)[2] - pixel(win, 1137, 149)[0] > 110, "the design save action")
+        click("设计", roles.PAGE_TAB)
+        until(lambda: locate("接口详细说明", inputs), "the design editor")
         capture(win, "design")
-        click(426, 541)
-        click(595, 626)
+        click("Query", roles.PAGE_TAB)
+        click("待命名 Query 参数类型", roles.COMBO_BOX)
         capture(win, "design-query-types")
-        click(618, 712)
-        click(642, 626)
+        click("integer", roles.OPTION_PANE)
+        click("待命名 Query 参数必填", roles.PUSH_BUTTON)
         press("ctrl+s")
         assert persisted() == original, "Naming options alone must not save a request"
-        click(460, 626)
-        type_text("invoiceNumber")
+        fill("新Query参数名", "invoiceNumber", inputs)
+        press("Escape")
         capture(win, "design-query")
-        click(464, 362)
+        click("接口详细说明", inputs)
         paste_text("\n".join(f"## Row {i:02d}\nContent {i:02d}" for i in range(1, 35)))
-        click(1140, 451)
+        click("回到顶部", roles.PUSH_BUTTON)
 
         def panes():
             # Exclude the insertion caret, scroll thumbs and pointer.
@@ -307,19 +291,19 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         from_preview = panes()
         assert min(changes(from_source, from_preview)) > 125, "Preview did not scroll the source"
         capture(win, "design-linked-scroll")
-        click(1040, 451)
+        click("同步滚动", roles.CHECK_BOX)
         wheel(990)
         independent = changes(from_preview, panes())
         assert independent[0] < 40 and independent[1] > 125, "Unlinked preview moved the source"
         capture(win, "design-independent-scroll")
-        click(1140, 451)
+        click("回到顶部", roles.PUSH_BUTTON)
         until(lambda: max(changes(initial, panes())) < 55, "both Markdown panes to return to their first line")
-        click(1040, 451)
-        click(464, 362)
+        click("同步滚动", roles.CHECK_BOX)
+        click("接口详细说明", inputs)
         press("ctrl+a")
         type_text("Native design")
         press("ctrl+a")
-        click(389, 321)
+        click("加粗", roles.PUSH_BUTTON)
         time.sleep(0.18)
         press("ctrl+a")
         press("ctrl+c")
@@ -330,28 +314,26 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         press("ctrl+c")
         until(lambda: clipboard() == "Native design", "one-step Markdown undo")
 
-        click(1131, 758)
-        time.sleep(0.17)
+        keys("mousemove", "--window", win, "1070", "653", "click", "--repeat", "8", "5")
+        click("期望设置", roles.PAGE_TAB)
+        fill("期望名称", "Native orders", inputs)
         capture(win, "design-response-editor")
-        click(895, 333)
-        type_text("Native orders")
-        click(740, 507)
-        time.sleep(0.15)
-        type_text("orderId")
+        click("应用响应设置", roles.PUSH_BUTTON)
+        click("Body", roles.PAGE_TAB, "响应定义视图")
+        keys("mousemove", "--window", win, "1070", "653", "click", "--repeat", "6", "5")
+        click("添加子级节点", roles.PUSH_BUTTON)
+        fill("新字段名称", "orderId", inputs)
         capture(win, "design-response-field")
-        press("ctrl+s")
-        keys("mousemove", "--window", win, "1070", "653", "click", "--repeat", "4", "5")
-        time.sleep(0.4)
+        press("Return")
         capture(win, "design-response-tree")
-        click(425, 508)
-        click(445, 584)
-        type_text("X-Order")
-        click(686, 584)
-        type_text("order-1")
+        click("Header", roles.PAGE_TAB, "响应定义视图")
+        fill("响应头名称", "X-Order", inputs)
+        fill("新Header参数值", "order-1", inputs)
+        keys("mousemove", "--window", win, "1070", "653", "click", "--repeat", "5", "5")
         press("ctrl+s")
         assert persisted() == original, "An unresolved response header must hold every design edit"
         capture(win, "design-header-pending")
-        click(1117, 621)
+        click("添加到草稿", roles.PUSH_BUTTON)
         press("ctrl+s")
         saved = until(lambda: (req if (req := persisted()).get("responses") else None),
                       "the explicitly saved response definition")
@@ -364,16 +346,14 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         assert definition["headers"] == {"X-Order": {"schema": {"type": "string"}, "example": "order-1"}}
         assert response_count() == 0, "Designing an API must not dispatch it"
         capture(win, "design-header-saved")
-        click(1158, 22)
+        click("切换主题", roles.PUSH_BUTTON)
         keys("windowsize", win, "430", "650", "mousemove", "--window", win, "150", "580")
         time.sleep(0.4)
         capture(win, "design-dark-430")
         keys("windowsize", "--sync", win, "1188", "848")
-        until(lambda: pixel(win, 1137, 149)[2] - pixel(win, 1137, 149)[0] > 100,
-              "the design toolbar to settle after resizing")
-        click(1158, 22)
+        click("切换主题", roles.PUSH_BUTTON)
         until(lambda: min(pixel(win, 200, 65)) > 190, "the light sidebar after restoring the window")
-        click(407, 112)
+        click("调试", roles.PAGE_TAB)
         try:
             until(lambda: ready(win), "the debug workspace after design")
         except RuntimeError:
@@ -381,50 +361,31 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
             raise
 
     def model_journey(win):
-        def click(x, y):
-            keys("mousemove", "--window", win, str(x), str(y), "click", "1")
-
-        def blue(x, y):
-            r, _, b = pixel(win, x, y)
-            return b > 175 and b - r > 100
-
-        click(112, 167)
-        until(lambda: blue(1082, 81), "the model directory reached by native scrolling")
-        click(1106, 91)
-        until(lambda: blue(1105, 108), "the editable model draft")
-        time.sleep(0.15)
-        keys("type", "--clearmodifiers", "ReceiptModel")
+        roles, inputs, locate, click, key, fill = window_controls(win, keys, paste_text, until)
+        click("＋ 新建", roles.PUSH_BUTTON)
+        click("新建数据模型", roles.MENU_ITEM)
+        fill("模型名称", "ReceiptModel", inputs)
         for name, resolve in [("orderId", "Return"), ("unused", "Escape")]:
-            click(618, 225)
-            time.sleep(0.12)
-            keys("type", "--clearmodifiers", "--delay", "45", name)
-            keys("key", "--clearmodifiers", resolve)
-            time.sleep(0.15)
-        click(738, 263)
-        keys("mousemove", "--window", win, "84", "570")
+            click("添加根字段", roles.PUSH_BUTTON)
+            fill("新字段名称", name, inputs)
+            key(resolve)
+        click("orderId 必需", roles.CHECK_BOX)
         capture(win, "model-fields")
-        click(1126, 186)
-        until(lambda: min(pixel(win, 163, 218)) > 250 and max(pixel(win, 100, 25)) < 180,
-              "the native JSON code editor")
+        click("Raw编辑", roles.PUSH_BUTTON)
+        until(lambda: locate("模型 Schema JSON", inputs, "Raw"), "the native model JSON editor")
         capture(win, "model-raw")
-        keys("key", "Escape")
-        until(lambda: blue(1105, 108), "the model draft after closing Raw")
-        click(1159, 22)
+        key("Escape")
+        click("切换主题", roles.PUSH_BUTTON)
         until(lambda: max(pixel(win, 200, 65)) < 90, "the dark model editor")
-        keys("mousemove", "--window", win, "84", "570")
         capture(win, "model-dark")
         keys("windowsize", win, "420", "490")
         time.sleep(0.3)
-        keys("key", "Tab")
+        key("Tab")
         capture(win, "model-minimum")
-        keys("windowsize", win, "1188", "848")
-        time.sleep(0.3)
-        click(1159, 22)
-        until(lambda: blue(1105, 108), "the restored model editor")
-        click(1123, 115)
-        until(lambda: blue(1082, 81), "the applied model in its native directory")
+        keys("windowsize", "--sync", win, "1188", "848")
+        click("切换主题", roles.PUSH_BUTTON)
         assert not any(m.get("name") == "ReceiptModel" for m in plan_records().get("dictionary", []))
-        keys("key", "--clearmodifiers", "ctrl+s")
+        click("保存模型", roles.PUSH_BUTTON)
         def saved_model():
             return next((m for m in plan_records().get("dictionary", []) if m.get("name") == "ReceiptModel"), None)
         schema = until(saved_model, "the named model on disk")["schema"]
@@ -432,45 +393,36 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         capture(win, "model-saved")
 
     def plan_journey(win):
-        def click(x, y):
-            keys("mousemove", "--window", win, str(x), str(y), "click", "1")
-
-        def blue(x, y):
-            r, _, b = pixel(win, x, y)
-            return b > 160 and b - r > 105
-
-        click(982, 20)
-        until(lambda: blue(250, 220), "the native plan page")
-        capture(win, "plans-empty")
-        click(286, 218)
-        until(lambda: blue(1045, 615), "the plan form")
         roles, inputs, locate, press, key, fill = window_controls(win, keys, paste_text, until)
+        press("AI执行计划", roles.PUSH_BUTTON)
+        until(lambda: locate("新建计划", roles.PUSH_BUTTON), "the native plan page")
+        capture(win, "plans-empty")
+        press("新建计划", roles.PUSH_BUTTON)
         fill("计划名称", "Native clipboard plan", inputs)
         capture(win, "plan-editor")
         press("选择要执行的接口", roles.PUSH_BUTTON)
         until(lambda: locate("搜索计划接口", inputs), "the native plan picker")
         capture(win, "plan-picker-open")
         selection = "选择接口 " + plan_records()["requests"][0]["name"]
-        press(selection)
-        until(lambda: blue(400, 674), "the selected request snapshot")
+        press(selection, roles.CHECK_BOX)
         capture(win, "plan-picker")
-        click(1090, 542)
-        until(lambda: min(pixel(win, 400, 648)) < 250, "the closed plan picker")
-        keys("key", "--clearmodifiers", "ctrl+s")
+        press("添加接口", roles.PUSH_BUTTON)
+        until(lambda: locate("查看步骤 1", roles.PUSH_BUTTON), "the selected request snapshot")
+        key("ctrl+s")
         plan = until(lambda: next((p for p in plan_records()["plans"] if p["name"] == "Native clipboard plan"), None),
                      "the named plan to be saved from the focused native input")
         assert len(plan["steps"]) == 1 and plan["steps"][0]["request"]["name"].startswith("示例")
-        until(lambda: blue(935, 213), "the saved plan run button")
+        until(lambda: locate("执行计划", roles.PUSH_BUTTON), "the saved plan run button")
         capture(win, "plan-saved")
-        click(981, 220)
+        press("执行计划", roles.PUSH_BUTTON)
         def results():
             return [r for r in plan_records()["runs"] if r["planId"] == plan["id"]]
         until(lambda: len(results()) == 1 and results()[0]["status"] == "passed", "a single successful plan record")
-        until(lambda: not blue(250, 220), "the native execution history")
+        until(lambda: locate("执行记录 Native clipboard plan", roles.PUSH_BUTTON), "the native execution history")
         capture(win, "plan-record")
-        click(280, 149)
+        press("刷新执行记录", roles.PUSH_BUTTON)
         assert len(results()) == 1
-        click(1158, 22)
+        press("切换主题", roles.PUSH_BUTTON)
         until(lambda: max(pixel(win, 200, 65)) < 90, "the dark execution history")
         capture(win, "plan-dark")
         keys("windowsize", win, "420", "490")
@@ -479,8 +431,8 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         capture(win, "plan-minimum-keyboard")
         keys("windowsize", win, "1188", "848")
         time.sleep(0.25)
-        click(1158, 22)
-        click(24, 138)
+        press("切换主题", roles.PUSH_BUTTON)
+        press("APIs", roles.PUSH_BUTTON)
         until(lambda: ready(win), "the request workspace after the plan")
 
     def saved_body():
@@ -504,7 +456,14 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
                 keys("windowsize", win, "1188", "848", "windowraise", win, "windowfocus", win)
                 until(lambda: ready(win), "the blue request workspace")
                 until(libraries, "the native GTK renderer")
-                yield proc, win
+                try:
+                    yield proc, win
+                except Exception:
+                    # Preserve the failing UI state before the isolated window exits.
+                    if proc.poll() is None:
+                        with contextlib.suppress(subprocess.SubprocessError):
+                            capture(win, "failure")
+                    raise
             finally:
                 if proc.poll() is None:
                     proc.terminate()
@@ -519,14 +478,19 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
 
     with launch() as (proc, win):
         if global_sse:
-            exercise_global_sse(win, keys, paste_text, capture, plan_records, session_api, command, until, profile / "global-sse.json")
+            exercise_global_sse(win, keys, paste_text, capture, plan_records, session_api, until)
             return
         if protocol_managers:
             exercise_protocol_managers(win, keys, paste_text, capture, plan_records, session_api, until, package)
             return
         if protocol_tools:
-            exercise_protocol_tools(win, keys, paste_text, capture, plan_records, command, until, profile / "protocol-session.json")
+            exercise_protocol_tools(win, keys, paste_text, capture, plan_records, session_api, until)
             return
+        if tcp_method or tcp_workspace:
+            # A fresh example receives HTTP defaults on first save. Snapshot
+            # that canonical form before testing isolation of TCP edits.
+            keys("key", "ctrl+s")
+            until(lambda: plan_records()["requests"][0].get("httpVersion"), "the saved example request")
         if tcp_method:
             exercise_tcp_method(win, keys, paste_text, capture, plan_records, until)
             return
@@ -579,7 +543,7 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
             exercise_project_creation(win, keys, paste_text, capture, plan_records, session_api, command, until)
             return
         if settings_import:
-            exercise_settings_file_import(win, keys, paste_text, capture, plan_records, session_api, command, until)
+            exercise_settings_file_import(win, keys, paste_text, capture, plan_records, session_api, until)
             return
         if manual_import:
             exercise_manual_import(win, keys, paste_text, capture, plan_records, session_api, command, until)
@@ -594,60 +558,50 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
             exercise_debug(win, keys, paste_text, capture, plan_records, session_api, until, forms, actions, raw_helper)
             return
         if http_modes:
-            exercise_http_modes(win, keys, paste_text, capture, plan_records, pixel, command, until)
+            exercise_http_modes(win, keys, paste_text, capture, plan_records, until)
             return
         capture(win, "light")
         design_journey(win)
         plan_journey(win)
         if not crash:
             share_journey(win)
-        keys("mousemove", "--window", win, "1157", "835", "click", "1")
-        until(lambda: max(pixel(win, 75, 25)) < 175 and min(pixel(win, 985, 144)) >= 253,
-              "the centered appearance preferences")
+        roles, inputs, locate, click, key, fill = window_controls(win, keys, paste_text, until)
+        click("设置", roles.PUSH_BUTTON)
+        until(lambda: locate("关闭外观设置", roles.PUSH_BUTTON), "the centered appearance preferences")
         capture(win, "appearance")
-        keys("key", "Escape")
-        until(lambda: ready(win), "the request workspace after preferences")
-        keys("mousemove", "--window", win, "25", "262", "click", "1")
-        until(lambda: pixel(win, 1105, 159)[2] - pixel(win, 1105, 159)[0] > 100, "the dictionary toolbar")
+        key("Escape")
+        click("字典", roles.PUSH_BUTTON)
+        click("数据字典", roles.PUSH_BUTTON)
+        until(lambda: locate("新建", roles.PUSH_BUTTON), "the dictionary toolbar")
         capture(win, "dictionary")
-        keys("mousemove", "--window", win, "1128", "165", "click", "1")
-        until(lambda: min(pixel(win, 300, 150)) > 245 and min(pixel(win, 100, 25)) < 210,
-              "the native dictionary entry form")
-        time.sleep(0.15)
-        keys("type", "--clearmodifiers", "nativeField")
+        click("新建", roles.PUSH_BUTTON)
+        fill("参数名称", "nativeField", inputs)
         capture(win, "dictionary-form")
-        keys("key", "--clearmodifiers", "ctrl+s")
+        key("ctrl+s")
         until(lambda: any(e["key"] == "nativeField" for e in plan_records().get("parameterDictionary", [])),
               "the native dictionary entry on disk")
         model_journey(win)
-        keys("mousemove", "--window", win, "120", "139", "click", "1")
-        until(lambda: pixel(win, 1102, 118)[2] - pixel(win, 1102, 118)[0] > 80,
-              "the database manager configuration action")
+        click("数据库管理", roles.PUSH_BUTTON)
+        until(lambda: locate("数据库连接列表", roles.TABLE), "the database connection manager")
         capture(win, "database-manager")
-        keys("mousemove", "--window", win, "1128", "121", "click", "1")
-        until(lambda: pixel(win, 385, 570)[2] - pixel(win, 385, 570)[0] > 75,
-              "the local database query action")
+        click("新建", roles.PUSH_BUTTON)
+        until(lambda: locate("测试连接", roles.PUSH_BUTTON, "数据库连接"), "the local database connection dialog")
         capture(win, "database")
-        keys("mousemove", "--window", win, "25", "138", "click", "1")
+        key("Escape")
+        click("APIs", roles.PUSH_BUTTON)
         until(lambda: ready(win), "the reopened HTTP workspace")
-        keys("mousemove", "--window", win, "25", "813", "click", "1")
-        until(lambda: max(pixel(win, 75, 25)) < 175 and min(pixel(win, 650, 365)) > 215,
-              "the centered recycle bin and its dimmed backdrop")
+        click("回收站", roles.PUSH_BUTTON)
+        until(lambda: locate("搜索回收站", inputs), "the recycle bin")
         capture(win, "recycle-bin")
-        keys("key", "Escape")
-        until(lambda: ready(win), "the restored request workspace")
-        keys("mousemove", "--window", win, "284", "72", "click", "1")
-        time.sleep(0.25)
+        key("Escape")
+        click("新建接口", roles.PUSH_BUTTON)
+        until(lambda: locate("Markdown", roles.PUSH_BUTTON), "the resource creation menu")
         capture(win, "create-menu")
-        keys("key", "Escape")
-        keys("mousemove", "--window", win, "1159", "22", "click", "1")
-        time.sleep(0.35)
+        key("Escape")
+        click("切换主题", roles.PUSH_BUTTON)
         capture(win, "dark")
-        keys("mousemove", "--window", win, "1159", "22", "click", "1")
-        keys("mousemove", "--window", win, "1106", "327", "click", "1")
-        keys("key", "--clearmodifiers", "Escape")
-        keys("mousemove", "--window", win, "525", "379", "click", "1")
-        paste_text(sample_body)
+        click("切换主题", roles.PUSH_BUTTON)
+        fill("请求正文", sample_body, inputs)
         keys("key", "--clearmodifiers", "ctrl+s")
         until(saved_body, "the exact pasted body on disk")
         keys("key", "--clearmodifiers", "ctrl+Return")

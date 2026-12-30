@@ -1,7 +1,7 @@
 import {
   workbenchLanguageKey,
   workbenchLanguages,
-} from "./workbench-language.js";
+} from "./workbench-locale.js";
 import { fontScaleKey, validatedFontScale } from "./appearance-font-scale.js";
 import {
   newHTTPTimeoutKey,
@@ -58,7 +58,7 @@ const preferences = new Map([
   ],
   [afterSendResponseKey, switchValue],
   ["after-send-example", choice("success", "failure")],
-  ["after-send-pretty-response", switchValue],
+  ["after-send-pretty-response", choice("on", "off")],
   ["after-send-show-assertions", switchValue],
   [
     "local-api-workbench-defaults",

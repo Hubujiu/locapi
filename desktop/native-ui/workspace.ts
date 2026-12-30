@@ -39,6 +39,7 @@ import { caption } from "./controls";
 import { isMCPActivityReceipt } from "../../src/shared/mcp-activity-model.js";
 import { interfaceDefaultStatus, interfaceStatuses } from "../../src/shared/interface-status-model.js";
 import { createRequest } from "../../src/shared/request-data.js";
+import { cacheResponse, decodeResponseFrame } from "../../src/shared/response-json.js";
 import { defaultResponseExpectations } from "../../src/shared/design-response-model.js";
 import { newGraphQLEditorRequest } from "../../src/shared/graphql-editor.js";
 import { activeGraphQLRequest } from "../../src/shared/graphql-named-queries.js";
@@ -128,12 +129,22 @@ export type Pane =
   | "git"
   | "trash";
 export function createWorkspace(session: string, desktop?: any) {
+  let workspaceDetails = false;
+  let selectionTicket = 0;
   const importGuard = createProjectImportGuard();
   const project = signal<RecordData | null>(null);
   const savedSnapshots = signal<{
-    requests: Map<string, RecordData>;
+    requests: Map<string, RecordData | string>;
     documents: Map<string, RecordData>;
   }>({ requests: new Map(), documents: new Map() });
+  function savedRequest(id: string) {
+    const saved = savedSnapshots().requests;
+    const baseline = saved.get(id);
+    if (typeof baseline !== "string") return baseline;
+    const row = JSON.parse(baseline) as RecordData;
+    saved.set(id, row);
+    return row;
+  }
   function recordSavedSnapshot(data: RecordData | null | undefined) {
     if (!data) {
       savedSnapshots.set({ requests: new Map(), documents: new Map() });
@@ -143,7 +154,9 @@ export function createWorkspace(session: string, desktop?: any) {
       requests: new Map(
         (data.requests || []).map((r: RecordData) => [
           r.id,
-          copyProjectData(r),
+          // Keep an independent snapshot, but only materialize nested
+          // editor objects for the tabs the user actually opens.
+          data.requests.length >= 256 ? JSON.stringify(r) : copyProjectData(r),
         ]),
       ),
       documents: new Map(
@@ -156,6 +169,7 @@ export function createWorkspace(session: string, desktop?: any) {
   }
   function acceptSavedProject(data: RecordData) {
     recordSavedSnapshot(data);
+    desktop?.startupPhase?.("snapshot");
     project.set(data);
   }
   const modelState = createModelState();
@@ -528,10 +542,18 @@ export function createWorkspace(session: string, desktop?: any) {
     const reply = await transport("/api" + path, {
       method,
       ...(signal ? { signal } : {}),
-      headers: { "x-local-token": token, "content-type": "application/json" },
+      headers: { "x-local-token": token, "content-type": "application/json",
+        ...(starting() && (path === "/projects" || path.endsWith("?workspaceView=open")) ? {"x-locapi-startup":"1"} : {}),
+        ...(path.endsWith("/execute") ? {"x-locapi-frame":"1"} : {}),
+      },
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
     });
-    const value = await reply.json();
+    if (path === "/session")
+      workspaceDetails = reply.headers?.get?.("x-workspace-details") === "1";
+    if (desktop?.startupPhase && path.endsWith("?workspaceView=open"))
+      desktop.startupPhase("headers");
+    const value = reply.ok && reply.headers?.get?.("x-locapi-frame") === "1"
+      ? decodeResponseFrame(await reply.text()) : await reply.json();
     if (!reply.ok) {
       if (
         reply.status === 400 && protocolReceiptRunId &&
@@ -597,13 +619,21 @@ export function createWorkspace(session: string, desktop?: any) {
       await Clipboard.write({ text: path });
   }
   const localOrigin = () => origin;
-  const requests = () =>
-    (project()?.requests || []).filter(
-      (r: RecordData) => !r.deletedAt,
-    ) as RecordData[];
-  const current = () => requests().find((r) => r.id === selected());
-  const listedRequests = () =>
-    requests().filter((r) => !unlistedRequests().includes(r.id));
+  // The editor and tree both consult the current request during layout.
+  // Derive these once per immutable project revision, not once per control.
+  const requests = computed<RecordData[]>(() =>
+    (project()?.requests || []).filter((r: RecordData) => !r.deletedAt),
+  );
+  const requestIndex = computed(() =>
+    new Map(requests().map((r) => [r.id, r] as const)),
+  );
+  const requestById = (id: string) => requestIndex().get(id);
+  const current = () => requestById(selected());
+  const listedRequests = computed(() => {
+    if (!unlistedRequests().length) return requests();
+    const hidden = new Set(unlistedRequests());
+    return requests().filter((r) => !hidden.has(r.id));
+  });
   const queryOptions = signal<{
     type: string;
     enabled: boolean;
@@ -624,11 +654,13 @@ export function createWorkspace(session: string, desktop?: any) {
   const provisionalQueryChanged = () =>
     !!queryOwner && changedProvisionalQuery(queryOptions());
   const activeResult = () => results()[selected()];
+  const resultRecency = new Set<string>();
   const resultVersions = new Map<string, number>();
   function clearResult(id: string) {
     resultVersions.set(id, (resultVersions.get(id) || 0) + 1);
     const next = { ...results() };
     delete next[id];
+    resultRecency.delete(id);
     results.set(next);
   }
   function checkDraft(id?: string, ignoreGraphql = false) {
@@ -673,13 +705,58 @@ export function createWorkspace(session: string, desktop?: any) {
     else delete drafts[id];
     graphqlDrafts.set(drafts);
   }
+  async function loadBody(row: RecordData) {
+    const epoch = generation,
+      owner = project()?.id,
+      id = row.id;
+    const data = await api(
+      projectPath() +
+        "?workspaceView=body&id=" +
+        encodeURIComponent(id) +
+        "&fingerprint=" +
+        encodeURIComponent(row._deferredBody),
+    );
+    if (disposed || generation !== epoch || project()?.id !== owner)
+      return false;
+    const live = requests().find((item) => item.id === id);
+    if (!live || data.id !== id || typeof data.body !== "string") return false;
+    if (!live._deferredBody) return true;
+    if (live._deferredBody !== row._deferredBody) return false;
+    const hydrate = (item: RecordData) => {
+      const { _deferredBody, ...fields } = item;
+      return { ...fields, body: data.body };
+    };
+    const saved = savedSnapshots();
+    const baseline = savedRequest(id);
+    if (baseline?._deferredBody === row._deferredBody) {
+      const next = new Map(saved.requests);
+      next.set(id, hydrate(baseline!));
+      savedSnapshots.set({ ...saved, requests: next });
+    }
+    project.set({
+      ...project()!,
+      requests: project()!.requests.map((item: RecordData) =>
+        item.id === id ? hydrate(item) : item,
+      ),
+    });
+    return true;
+  }
   function select(id: string, keepPane = false) {
-    const request = requests().find((r) => r.id === id);
+    const request = requestById(id);
     if (!request) return;
+    const ticket = ++selectionTicket;
+    if (request._deferredBody) {
+      act(async () => {
+        if ((await loadBody(request)) && ticket === selectionTicket)
+          select(id, keepPane);
+      });
+      return;
+    }
     if (request.graphqlEditorVersion === 1 && parameter() === "body")
       parameter.set("graphql");
     if (request.graphqlEditorVersion !== 1 && parameter() === "graphql")
       parameter.set("body");
+    if (resultRecency.delete(id)) resultRecency.add(id);
     selected.set(id);
     if (!tabs().includes(id)) {
       tabs.set([...tabs(), id]);
@@ -928,7 +1005,11 @@ export function createWorkspace(session: string, desktop?: any) {
     const epoch = ++generation,
       version = change;
     const [data, lastRequest, lastEnv] = await Promise.all([
-      api("/projects/" + encodeURIComponent(id)),
+      api(
+        "/projects/" +
+          encodeURIComponent(id) +
+          (workspaceDetails ? "?workspaceView=open" : ""),
+      ),
       Storage.getItem("native.request." + id),
       Storage.getItem("native.env." + id),
     ]);
@@ -938,6 +1019,7 @@ export function createWorkspace(session: string, desktop?: any) {
       throw Error("切换期间草稿已变化，请重新确认");
     if (data?.id !== id || !Array.isArray(data.requests))
       throw Error("载入的项目身份不匹配");
+    desktop?.startupPhase?.("decoded");
     importGuard.acknowledgeReload(id, checkpoint);
     updateProjectSummary(data, creation?.registry);
     change = 0;
@@ -952,6 +1034,7 @@ export function createWorkspace(session: string, desktop?: any) {
     directoryScopeDrafts.set({});
     activeFolder.set("");
     pane.set("apis");
+    resultRecency.clear();
     results.set({});
     responseFormats.set({});
     resultVersions.clear();
@@ -987,6 +1070,7 @@ export function createWorkspace(session: string, desktop?: any) {
     );
     const first = requests().find((r) => r.id === lastRequest) || requests()[0];
     if (first) select(first.id);
+    desktop?.startupPhase?.("selected");
     await Storage.setItem("native.project", id);
     return true;
   }
@@ -994,10 +1078,11 @@ export function createWorkspace(session: string, desktop?: any) {
     starting.set(true);
     try {
       const address = localSession(session);
+      if (disposed) return;
       origin = address.url.origin;
       token = address.token!;
       transport = serviceFetch(address.url.origin, globalThis.fetch);
-      const [info, list, prefs] = await Promise.all([
+      const [info, list, prefs, last, appVersion, storedTheme] = await Promise.all([
         api("/session"),
         api("/projects"),
         desktop?.readWorkbenchPreferences?.() ||
@@ -1008,6 +1093,9 @@ export function createWorkspace(session: string, desktop?: any) {
               return {};
             }
           }),
+        Storage.getItem("native.project"),
+        desktop?.appVersion?.(),
+        Storage.getItem("native.theme").catch(() => null),
       ]);
       if (disposed) return;
       if (!Array.isArray(list)) throw Error("项目列表无效");
@@ -1015,10 +1103,9 @@ export function createWorkspace(session: string, desktop?: any) {
       preferences.set(prefs || {});
       projects.set(list);
       const remembered =
-        prefs?.theme || (await Storage.getItem("native.theme"));
+        prefs?.theme || storedTheme;
       theme.set(remembered === "dark" ? "dark" : "light");
-      version.set((await desktop?.appVersion?.()) || info.version || "");
-      const last = await Storage.getItem("native.project");
+      version.set(appVersion || info.version || "");
       const available = list.filter(
         (entry: RecordData) => !entry.archived && !entry.error,
       );
@@ -1033,6 +1120,7 @@ export function createWorkspace(session: string, desktop?: any) {
       }
       if (!disposed) {
         await choose(first.id);
+        if (!disposed) desktop?.startupReady?.(project()?.historyPending);
         if (preferences()["notify-updates"] === "on") void checkUpdates(true);
         void readMcpActivity();
       }
@@ -1400,9 +1488,12 @@ export function createWorkspace(session: string, desktop?: any) {
       });
       if (disposed || epoch !== generation) return;
       if (resultVersions.get(id) === resultVersion) {
-        results.set({ ...results(), [id]: reply });
-        if (preferences()["after-send-pretty-response"] === "on")
-          responseFormats.set({ ...responseFormats(), [id]: "pretty" });
+        results.set(cacheResponse(results(), resultRecency, id, reply, selected()));
+        const formats = { ...responseFormats() };
+        if (preferences()["after-send-pretty-response"] === "off")
+          formats[id] = "raw";
+        else delete formats[id];
+        responseFormats.set(formats);
         if (
           view === responseView &&
           selected() === id &&
@@ -1413,17 +1504,43 @@ export function createWorkspace(session: string, desktop?: any) {
         )
           responseTab.set("实时响应");
       }
-      const latest = await api(path);
+      const latest = await api(
+        path +
+          (workspaceDetails
+            ? "?workspaceView=open&fingerprint=" +
+              encodeURIComponent(p._diskFingerprint) +
+              "&config=" +
+              encodeURIComponent(p.configRevision)
+            : ""),
+      );
       if (disposed || epoch !== generation) return;
-      recordSavedSnapshot(latest);
-      if (change === revision && !dirty()) project.set(latest);
-      else if (project()?.configRevision === latest.configRevision)
-        project.set({
-          ...project(),
-          history: latest.history,
-          revision: latest.revision,
-          _diskFingerprint: latest._diskFingerprint,
-        });
+      if (latest.activityOnly) {
+        const live = project();
+        if (
+          live &&
+          live.id === latest.id &&
+          live._diskFingerprint === p._diskFingerprint &&
+          live.revision <= latest.revision
+        )
+          project.set({
+            ...live,
+            history: latest.history,
+            revision: latest.revision,
+            updatedAt: latest.updatedAt,
+          });
+      } else {
+        recordSavedSnapshot(latest);
+        if (change === revision && !dirty()) {
+          project.set(latest);
+          if (current()?._deferredBody) select(selected(), true);
+        } else if (project()?.configRevision === latest.configRevision)
+          project.set({
+            ...project(),
+            history: latest.history,
+            revision: latest.revision,
+            _diskFingerprint: latest._diskFingerprint,
+          });
+      }
       const draft = requests().find((r) => r.id === id);
       if (
         (oneShotSave || policy) &&
@@ -1462,10 +1579,8 @@ export function createWorkspace(session: string, desktop?: any) {
         epoch === generation &&
         resultVersions.get(id) === resultVersion
       )
-        results.set({
-          ...results(),
-          [id]: { error: (error as Error).message },
-        });
+        results.set(cacheResponse(results(), resultRecency, id,
+          { error: (error as Error).message }, selected()));
     } finally {
       if (running() === runId) {
         running.set("");
@@ -1564,6 +1679,12 @@ export function createWorkspace(session: string, desktop?: any) {
     const owner = project(),
       source = requests().find((r) => r.id === id);
     if (!source || !owner) return;
+    if (source._deferredBody) {
+      act(async () => {
+        if (await loadBody(source)) clone(id, asDraft, activate);
+      });
+      return;
+    }
     if (owner.settings?.nativeInheritance)
       throw Error("原生继承项目需通过支持继承关系的导入或目录粘贴添加接口");
     const copy: RecordData = {
@@ -2578,9 +2699,7 @@ export function createWorkspace(session: string, desktop?: any) {
   }
   function requestUnsaved(id: string): boolean {
     if (unlistedRequests().includes(id)) return true;
-    const req = (project()?.requests || []).find(
-      (r: RecordData) => r.id === id && !r.deletedAt,
-    );
+    const req = requestById(id);
     if (!req) return false;
     if (
       graphqlDrafts()[id] ||
@@ -2591,7 +2710,7 @@ export function createWorkspace(session: string, desktop?: any) {
       (id === selected() && provisionalQueryChanged())
     )
       return true;
-    const baseline = savedSnapshots().requests.get(id);
+    const baseline = savedRequest(id);
     if (!baseline) return true;
     return !sameProjectData(req, baseline);
   }
@@ -2640,6 +2759,7 @@ export function createWorkspace(session: string, desktop?: any) {
   void start();
   return {
     importGuard,
+    workspaceDetails:()=>workspaceDetails,
     importVersion: () => [generation, change],
     project,
     projects,
@@ -2671,6 +2791,7 @@ export function createWorkspace(session: string, desktop?: any) {
     environment,
     current,
     requests,
+    requestById,
     activeResult,
     clearResult,
     localGraphQLSchemas,

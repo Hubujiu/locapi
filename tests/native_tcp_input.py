@@ -34,9 +34,9 @@ def exercise_tcp_workspace(win, keys, paste, capture, project, until):
         fill("端口", "9001", inputs)
         fill("连接超时（秒）", "8.5", inputs)
         choose("目录", "示例接口")
-        choose("报文接收完成条件", "收到指定分隔符")
+        choose("报文接收完成条件", "包尾含特殊字符（二进制报文）")
         fill("分隔符（Hex）", "0D0A", inputs)
-        fill("客户端说明", description, inputs)
+        fill("接口详细说明", description, inputs)
         shot("tcp-client")
         click("新建TCP方法", button)
         until(lambda: locate("上级客户端", roles.LABEL), "the new method attached to the client")
@@ -78,8 +78,7 @@ def exercise_tcp_workspace(win, keys, paste, capture, project, until):
         click("切换主题", button)
         keys("windowsize", "--sync", win, "430", "760")
         for control in ("保存", "报文接收完成条件"):
-            point = until(lambda: locate(control, button), "the narrow TCP control " + control)
-            assert 200 < point[0] < 420
+            until(lambda: locate(control, button, in_frame=True), "the narrow TCP control " + control)
         until(lambda: not locate("项目设置已保存", None), "the save notice clearing")
         shot("tcp-method-dark-430")
     except Exception:
@@ -137,12 +136,12 @@ def exercise_tcp_method(win, keys, paste, capture, project, until):
             fill("连接地址", "127.0.0.1", inputs)
             fill("端口", port, inputs)
             click("报文接收完成条件", button)
-            click("收到指定分隔符", (roles.MENU_ITEM, roles.RADIO_MENU_ITEM))
+            click("包尾含特殊字符（二进制报文）", roles.RADIO_MENU_ITEM)
             fill("分隔符（Hex）", "0D0A", inputs)
             click("新建TCP方法", button)
             fill("定义名称", method, inputs)
-            click("请求体格式", button)
-            click("分隔符报文", (roles.MENU_ITEM, roles.RADIO_MENU_ITEM))
+            click("分隔符报文", roles.RADIO_BUTTON)
+            click("JSON 编辑", button)
             fill("报文配置（JSON）", message, inputs)
             shot("tcp-method-request")
             click("后执行操作", roles.PAGE_TAB)
@@ -182,7 +181,9 @@ def exercise_tcp_method(win, keys, paste, capture, project, until):
             click("关闭 " + method, button)
             until(lambda: not locate(method, roles.PAGE_TAB), "closing the saved TCP method")
             click("本地报文服务", roles.PAGE_TAB)
-            click(method, button)
+            click("折叠或展开 TCP 方法 本地报文服务", button)
+            click(method, button, "全部接口")
+            click("JSON 编辑", button)
             until(lambda: locate("报文配置（JSON）", inputs), "restoring the saved request format")
             click("响应示例", roles.PAGE_TAB)
             click("示例 1", button)
@@ -200,9 +201,11 @@ def exercise_tcp_method(win, keys, paste, capture, project, until):
 
             click("切换主题", button)
             keys("windowsize", "--sync", win, "430", "760")
-            for label in ("保存", "发送", "请求体格式"):
-                point = until(lambda: locate(label, button), "the compact TCP " + label)
-                assert 200 < point[0] < 420
+            for label in ("保存", "发送"):
+                until(lambda: locate(label, button, in_frame=True), "the compact TCP " + label)
+            click("请求体", roles.PAGE_TAB)
+            until(lambda: locate("分隔符报文", roles.RADIO_BUTTON, in_frame=True),
+                  "the compact TCP request format")
             shot("tcp-method-dark-430")
         except Exception:
             shot("tcp-method-failure")

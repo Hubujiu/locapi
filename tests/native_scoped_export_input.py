@@ -25,7 +25,6 @@ def save_export_path(command, keys, key, paste, until, destination):
 def exercise_scoped_export(win, keys, paste, capture, project, command, until, destination):
     roles, _, locate, click, key, _ = window_controls(win, keys, paste, until)
     initial = project()
-    name = "选择资源导出定义（预览范围和依赖）"
     submit = "下载所选定义"
     accept = "我已核对完整范围、必需依赖及上述警告，接受可能含敏感信息的非脱敏文件"
     select = "接口 Verification"
@@ -37,7 +36,10 @@ def exercise_scoped_export(win, keys, paste, capture, project, command, until, d
         if not locate("导出项目", roles.PUSH_BUTTON):
             click("配置", roles.PUSH_BUTTON)
         click("导出项目", roles.PUSH_BUTTON)
-        click(name, roles.PUSH_BUTTON)
+        click("全选资源", roles.CHECK_BOX)
+        click("环境 (1/1)", roles.PAGE_TAB)
+        click("全选资源", roles.CHECK_BOX)
+        click("接口和接口用例 (0/6)", roles.PAGE_TAB)
 
     def shot(name):
         keys("mousemove", "--window", win, "12", "20")
@@ -47,12 +49,12 @@ def exercise_scoped_export(win, keys, paste, capture, project, command, until, d
     try:
         keys("windowsize", "--sync", win, "1363", "1023")
         open_review()
-        click("预览范围", roles.PUSH_BUTTON)
+        click("确定导出", roles.PUSH_BUTTON)
         until(lambda: locate("请明确选择至少一个资源；不会默认导出整个项目", None), "a required explicit selection")
         assert picker() is None
         click(select, roles.CHECK_BOX)
         shot("scoped-selection")
-        click("预览范围", roles.PUSH_BUTTON)
+        click("确定导出", roles.PUSH_BUTTON)
         until(lambda: locate("确认导出范围与依赖", roles.DIALOG), "the dependency review before exporting")
         assert locate("必须一起接受的依赖（1）", roles.LABEL)
         assert locate("最终范围（2）", roles.LABEL)
@@ -65,7 +67,12 @@ def exercise_scoped_export(win, keys, paste, capture, project, command, until, d
         key("Escape")
         until(lambda: not picker(), "cancelling the system picker")
         assert not destination.exists()
-        assert locate("确认导出范围与依赖", roles.DIALOG)
+        # Download approval is single-use, even if the OS picker is cancelled.
+        until(lambda: locate("本次确认已使用，请取消并重新预览", None), "a consumed download approval")
+        click("取消", roles.PUSH_BUTTON, "确认导出范围与依赖")
+        click("确定导出", roles.PUSH_BUTTON)
+        until(lambda: locate("确认导出范围与依赖", roles.DIALOG), "a new dependency review")
+        click(accept, roles.CHECK_BOX)
         click(submit, roles.PUSH_BUTTON)
         data = save_export_path(command, keys, key, paste, until, destination)
         encoded = json.dumps(data, ensure_ascii=False)
@@ -75,10 +82,11 @@ def exercise_scoped_export(win, keys, paste, capture, project, command, until, d
         assert project() == initial
         click("切换主题", roles.PUSH_BUTTON)
         keys("windowsize", "--sync", win, "430", "760")
-        open_review()
+        until(lambda: locate("接口和接口用例 (1/6)", roles.PAGE_TAB), "the retained explicit selection")
         shot("scoped-selection-dark-430")
-        click(select, roles.CHECK_BOX)
-        click("预览范围", roles.PUSH_BUTTON)
+        keys("mousemove", "--window", win, "690", "326", "click", "--repeat", "8", "5")
+        until(lambda: locate("确定导出", roles.PUSH_BUTTON, in_frame=True), "the compact export action")
+        click("确定导出", roles.PUSH_BUTTON)
         until(lambda: locate("确认导出范围与依赖", roles.DIALOG), "the compact dependency review")
         shot("scoped-confirmation-dark-430")
         key("Escape")

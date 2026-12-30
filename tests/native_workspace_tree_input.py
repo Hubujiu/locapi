@@ -2,7 +2,7 @@
 from pathlib import Path
 import time
 
-from native_window_input import window_controls
+from native_window_input import FIXTURE_SRC, focused, window_controls
 
 
 def seed_workspace_tree(package, projects, command, folder_actions=False, directory_list=False, directory_settings=False, directory_structure=False):
@@ -34,7 +34,7 @@ owner.requests.push(...data.requests.map((r) => normalizeRequest(r)));
 owner.documents.push(...(data.documents || []));
 owner.protocols.push(...data.protocols.map((r) => normalizeProtocol(r)));
 await store.save(owner);
-""", str(resources / "app/src"), str(projects), str(fixture), "folders" if folder_actions else "", "settings" if directory_settings else "", "structure" if directory_structure else ""])
+""", str(FIXTURE_SRC), str(projects), str(fixture), "folders" if folder_actions else "", "settings" if directory_settings else "", "structure" if directory_structure else ""])
 
 
 def exercise_workspace_tree(win, keys, paste, capture, project, until):
@@ -52,32 +52,21 @@ def exercise_workspace_tree(win, keys, paste, capture, project, until):
         time.sleep(.25)
         capture(win, name)
 
-    def choose_type(index):
-        click("内容类型")
-        key("Home")
-        for _ in range(index):
-            key("Down")
-        key("Return")
+    def choose_type(kind):
+        click("内容类型", roles.PUSH_BUTTON)
+        if locate("筛选字段", roles.PUSH_BUTTON):
+            click("清空条件", roles.PUSH_BUTTON)
+        if kind:
+            click("添加条件", roles.PUSH_BUTTON)
+            click("请选择选项", roles.PUSH_BUTTON)
+            click(kind, roles.CHECK_BOX)
+            key("Escape")
+        key("Escape")
+        until(lambda: not locate("添加条件", roles.PUSH_BUTTON), "dismissing the resource filter")
 
     def dimensions(width, height):
         keys("windowsize", "--sync", win, str(width), str(height))
         time.sleep(.3)
-
-    def focused():
-        from gi.repository import Atspi, GLib
-        def visit(node):
-            if node.get_state_set().contains(Atspi.StateType.FOCUSED):
-                return node.get_name()
-            for i in range(node.get_child_count()):
-                child = node.get_child_at_index(i)
-                if child:
-                    found = visit(child)
-                    if found: return found
-            return None
-        try:
-            return visit(Atspi.get_desktop(0))
-        except GLib.Error:
-            return None
 
     try:
         dimensions(1363, 1023)
@@ -99,7 +88,7 @@ def exercise_workspace_tree(win, keys, paste, capture, project, until):
         click("创建用户", roles.PUSH_BUTTON, "全部接口")
         fill("接口名称", draft, inputs)
         click(toggle)
-        choose_type(7)
+        choose_type("文档")
         until(lambda: leaf(doc) and not leaf("Verification"), "the document-only filter")
         fill("搜索接口", "暂时隐藏当前资源", inputs)
         click("定位当前资源")
@@ -112,15 +101,15 @@ def exercise_workspace_tree(win, keys, paste, capture, project, until):
         shot("tree-actions")
         key("Escape")
         until(lambda: not locate("克隆", roles.MENU_ITEM), "dismissing the request actions")
-        choose_type(2)
+        choose_type("SSE")
         until(lambda: leaf("SSE调试示例") and not leaf("Verification"), "filtering the resource type to SSE")
         click("SSE调试示例", roles.PUSH_BUTTON, "全部接口")
         until(lambda: locate("名称", inputs) or locate("定义名称", inputs), "opening the saved protocol editor")
-        choose_type(7)
+        choose_type("文档")
         click(doc, roles.PUSH_BUTTON, "全部接口")
         until(lambda: locate("本地测试用文档", roles.HEADING), "opening the saved Markdown document")
         click(draft, roles.PAGE_TAB)
-        choose_type(0)
+        choose_type(None)
         click("切换主题", roles.PUSH_BUTTON)
         dimensions(600, 780)
         until(lambda: leaf(draft) and leaf("Verification"), "the compact resource sidebar")
@@ -128,14 +117,15 @@ def exercise_workspace_tree(win, keys, paste, capture, project, until):
         click(toggle)
         click("定位当前资源")
         until(lambda: leaf(draft), "locating in the narrow dark theme")
+        dimensions(1188, 848)  # Leave room for the sidebar to grow beyond the compact split limit.
         before = leaf("Verification")[0]
         x,y = until(lambda: locate("调整侧栏宽度", None), "the sidebar separator")
-        keys("mousemove", "--window", win, str(x), str(y), "mousedown","1",
-             "mousemove", "--window", win, str(x+38), str(y), "mouseup","1")
+        keys("mousemove", "--window", win, str(x), str(y), "mousedown", "1", "sleep", "0.1",
+             "mousemove", "--window", win, str(x+38), str(y), "sleep", "0.1", "mouseup", "1")
         until(lambda: leaf("Verification")[0] > before + 12, "dragging the sidebar separator")
         key("Left")
         dimensions(430, 760)
-        until(lambda: (save := locate("保存", roles.PUSH_BUTTON)) and save[0] < 422, "the compact Save action inside the window")
+        until(lambda: locate("保存", roles.PUSH_BUTTON, in_frame=True), "the compact Save action inside the window")
         shot("tree-dark-430")
         assert project() == initial, "Browsing, filtering, resizing and draft editing must preserve the saved project"
     except Exception:

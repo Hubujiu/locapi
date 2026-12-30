@@ -28,7 +28,7 @@ jobs:
       - run: npm ci --prefix desktop --no-audit
       - name: Install GTK and the native window test tools
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev libclang-dev xdotool imagemagick python3-tk python3-gi gir1.2-atspi-2.0 xvfb xauth x11-utils
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev libclang-dev xdotool imagemagick python3-tk python3-gi gir1.2-atspi-2.0 at-spi2-core fonts-noto-cjk xvfb xauth x11-utils
       - run: npm run check --prefix desktop
       - name: Install production dependencies
         run: |
@@ -44,10 +44,23 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          xvfb-run --auto-servernum -s "-screen 0 1440x1100x24" dbus-run-session -- /usr/bin/python3 tests/desktop-nsh-journey.py --package-root dist/LocalAPI --evidence dist/native-desktop-evidence/clean
-          for journey in crash http-modes http-debug http-forms http-actions documents raw-helper workspace-tabs manual-import settings-import project-creation workspace-tree folder-actions scoped-export directory-list directory-parameters retained-directory-parameters directory-settings retained-directory-settings directory-batch-metadata directory-structure directory-export directory-share directory-clipboard directory-creation retained-directory-creation sse-request sse-response websocket tcp-workspace tcp-method protocol-tools protocol-managers global-sse; do
-            xvfb-run --auto-servernum -s "-screen 0 1440x1100x24" dbus-run-session -- /usr/bin/python3 tests/desktop-nsh-journey.py --package-root dist/LocalAPI "--$journey" --reduced-motion --evidence "dist/native-desktop-evidence/$journey"
+          failed=()
+          for journey in clean crash http-modes http-debug http-forms http-actions documents raw-helper workspace-tabs manual-import settings-import project-creation workspace-tree folder-actions scoped-export directory-list directory-parameters retained-directory-parameters directory-settings retained-directory-settings directory-batch-metadata directory-structure directory-export directory-share directory-clipboard directory-creation retained-directory-creation sse-request sse-response websocket tcp-workspace tcp-method protocol-tools protocol-managers global-sse; do
+            echo "::group::$journey"
+            args=()
+            if [[ "$journey" != clean ]]; then
+              args=("--$journey" --reduced-motion)
+            fi
+            if ! xvfb-run --auto-servernum -s "-screen 0 1440x1100x24" dbus-run-session -- /usr/bin/python3 tests/desktop-nsh-journey.py --package-root dist/LocalAPI "${args[@]}" --evidence "dist/native-desktop-evidence/$journey"; then
+              failed+=("$journey")
+              echo "::error::Failed Linux desktop journey: $journey"
+            fi
+            echo "::endgroup::"
           done
+          if (( ${#failed[@]} )); then
+            echo "Failed journeys: ${failed[*]}"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

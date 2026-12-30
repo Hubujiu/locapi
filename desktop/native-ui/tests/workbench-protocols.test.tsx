@@ -259,7 +259,7 @@ test("native SSE keeps the chosen event while responses arrive and captures an e
       ["POST " + origin + "/api/projects/demo/protocol-sessions"]: () => ({
         body: { ...snapshot, events },
       }),
-      ["GET " + origin + "/api/projects/demo/protocol-sessions/native-wire"]:
+      ["GET " + origin + "/api/projects/demo/protocol-sessions/native-wire?view=live"]:
         () =>
           offline
             ? { status: 503, body: { error: "会话读回暂时不可用" } }
@@ -378,8 +378,8 @@ test("WebSocket connects, sends UTF-8 once and stops the chosen native session",
     platform: "linux",
     network: {
       ...server(),
-      ["GET " + wirePath]: () => ({ body: { id: "native-wire", state: "open", events } }),
-      ["POST " + wirePath + "/send"]: () => {
+      ["GET " + wirePath + "?view=live"]: () => ({ body: { id: "native-wire", state: "open", events } }),
+      ["POST " + wirePath + "/send?view=live"]: () => {
         events = [...events, sent];
         return { body: { id: "native-wire", state: "open", events } };
       },
@@ -418,8 +418,8 @@ test("WebSocket connects, sends UTF-8 once and stops the chosen native session",
       "protocol-sessions",
       { type: "websocket", url: "ws://127.0.0.1:8081/echo" },
     ],
-    ["send", { message: "收到 🌱" }],
-    ["stop", {}],
+    ["send?view=live", { message: "收到 🌱" }],
+    ["stop?view=live", {}],
   ]);
 });
 

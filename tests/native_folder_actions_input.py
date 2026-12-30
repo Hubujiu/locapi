@@ -54,9 +54,9 @@ def exercise_folder_actions(win, keys, paste, capture, project, until):
         assert after_rename["documents"] == initial["documents"]
 
         show(renamed, "分享")
-        until(lambda: locate("分享名称", inputs), "the scoped folder share editor")
+        until(lambda: locate("编辑分享名称", roles.PUSH_BUTTON, "分享目录"), "the scoped folder share editor")
         key("Escape")
-        until(lambda: not locate("分享名称", inputs), "closing the folder share editor")
+        until(lambda: not locate("分享目录", roles.DIALOG), "closing the folder share editor")
         shared = project()
         assert shared["requests"] == after_rename["requests"]
         assert shared["documents"] == after_rename["documents"]

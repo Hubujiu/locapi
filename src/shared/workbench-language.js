@@ -1,7 +1,10 @@
 import { english } from "./workbench-english.js";
+import { workbenchLanguages } from "./workbench-locale.js";
 
-export const workbenchLanguageKey = "workbench-language";
-export const workbenchLanguages = ["zh-CN", "en"];
+export {
+  workbenchLanguageKey,
+  workbenchLanguages,
+} from "./workbench-locale.js";
 let language = "zh-CN";
 
 export function applyWorkbenchLanguage(value, doc) {

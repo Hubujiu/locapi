@@ -1,3 +1,4 @@
+import { normalizedHistory, readRequestRecords } from "./request-records.mjs";
 export { executeRequest } from "./http-transport.mjs";
 
 import { purgeAPIResources } from "./api-resource-purge.mjs";
@@ -145,9 +146,9 @@ function validateProtocolRuns(values = []) {
       throw Error("协议执行记录超过3MiB");
   }
 }
-import { validateCaseFolders } from "./shared/case-folders.js";
+import { validateCaseFolders } from "./shared/case-folder-model.js";
 
-import { validateModelFolders } from "./shared/model-folders.js";
+import { validateModelFolders } from "./shared/model-folder-model.js";
 import { validateSharedScriptSettings } from "./shared-scripts.mjs";
 import { validateSharedAuthSettings } from "./shared-auth.mjs";
 import {
@@ -169,6 +170,7 @@ import { normalizeProtocol } from "./protocol-definitions.mjs";
 import { existsSync } from "node:fs";
 import {
   readProject,
+  loadIndexedBody,
   writeProject,
   projectFingerprint,
 } from "./project-files.mjs";
@@ -218,6 +220,20 @@ function validateStoredRuntimeRows(project) {
   }
 }
 
+// Only for JSON read from disk or round-tripped before cache admission.
+// Copy containers, sharing immutable strings instead of encoding large bodies.
+function copyStored(value, depth = 0) {
+  if (!value || typeof value !== "object") return value;
+  if (depth >= 128) return structuredClone(value);
+  if (Array.isArray(value))
+    return value.map((item) => copyStored(item, depth + 1));
+  const copy = { ...value };
+  for (const key of Object.keys(copy))
+    if (copy[key] && typeof copy[key] === "object")
+      copy[key] = copyStored(copy[key], depth + 1);
+  return copy;
+}
+
 export class Store {
   #readCache = new Map();
   #lastRawFiles = new Map();
@@ -228,7 +244,7 @@ export class Store {
     this.pendingLocations = {};
     this.creationErrors = {};
   }
-  #putReadCache(directory, files, project, stats) {
+  #putReadCache(directory, files, project, stats, partial = false) {
     if (
       !files ||
       project.literalQueryEditor ||
@@ -242,7 +258,8 @@ export class Store {
     this.#readCache.set(directory, {
       files,
       stats: stats?.size ? stats : undefined,
-      project: structuredClone(project),
+      project: copyStored(project),
+      partial,
       summary: {
         id: project.id,
         name: project.name,
@@ -384,11 +401,11 @@ export class Store {
     const metadata = path.join(this.directory(key), "project.json");
     return existsSync(metadata) ? metadata : this.legacyFile(key);
   }
-  async list({ includeDescription = false } = {}) {
+  async list({ includeDescription = false, startup = false } = {}) {
     await this.init();
-    return this.#listRegistered(includeDescription);
+    return this.#listRegistered(includeDescription, startup);
   }
-  async #listRegistered(includeDescription = false) {
+  async #listRegistered(includeDescription = false, startup = false) {
     const entries = await readdir(this.root, { withFileTypes: true });
     const dirCandidates = entries.filter(
       (entry) => entry.isDirectory() && /^[a-zA-Z0-9-]+$/.test(entry.name),
@@ -422,7 +439,12 @@ export class Store {
     ]);
     const listOne = async (key) => {
       try {
-        const p = await this.#getRegistered(key, true);
+        const p = await this.#getRegistered(
+          key,
+          true,
+          includeDescription,
+          startup ? { startup: {} } : undefined,
+        );
         return {
           id: p.id,
           name: p.name,
@@ -455,7 +477,12 @@ export class Store {
     );
     return out;
   }
-  async readUnlocked(key, base = this.base(key)) {
+  async readUnlocked(
+    key,
+    base = this.base(key),
+    summariesOnly = false,
+    startup,
+  ) {
     const directory = path.join(base, key);
     if (await this.#pathExists(directory)) {
       const entries = await readdir(directory, { withFileTypes: true });
@@ -473,14 +500,17 @@ export class Store {
         const fileStats = new Map();
         const cached = this.#readCache.get(directory);
         const readOptions = {
-          cache: cached,
+          summariesOnly,
+          startup,
+          cache: cached?.partial && !summariesOnly ? undefined : cached,
+          indexRoot: this.root,
           rawFiles,
           fileStats,
           hit: false,
         };
         const project = await readProject(directory, key, readOptions);
-        this.#rememberRawFiles(directory, rawFiles);
-        if (readOptions.hit) return structuredClone(project);
+        if (!startup?.buildHistory) this.#rememberRawFiles(directory, rawFiles);
+        if (readOptions.hit) return copyStored(project);
         validateStoredRuntimeRows(project);
         validateNativeInheritanceProject(project);
         validateAPIResourceTrash(project);
@@ -490,7 +520,20 @@ export class Store {
           project.loadRuns === undefined ? [] : project.loadRuns,
         );
         validateRequestDefinitionHistory(project);
-        this.#putReadCache(directory, rawFiles, project, fileStats);
+        if (startup?.buildHistory) {
+          // The empty startup projection is not a validated empty history.
+          // It must never satisfy the next detail, export, or write.
+          this.#readCache.delete(directory);
+          return project;
+        }
+        this.#putReadCache(
+          directory,
+          rawFiles,
+          project,
+          fileStats,
+          readOptions.partialBodies ||
+            (summariesOnly && project.history.some((row) => row?._recordKey)),
+        );
         return project;
       }
     }
@@ -519,7 +562,16 @@ export class Store {
     await this.init();
     return this.#getRegistered(key);
   }
-  async #getRegistered(key, summaryOnly = false) {
+  async workspaceView(key, record, startup) {
+    await this.init();
+    const view = await this.#getRegistered(key, false, false, {
+      record,
+      startup,
+    });
+    startup?.buildHistory?.();
+    return view;
+  }
+  async #getRegistered(key, summaryOnly = false, manifestOnly = false, view) {
     const base = this.base(key);
     if (Object.hasOwn(this.creationErrors, key)) throw this.creationErrors[key];
     const release = await acquireFileLock(path.join(base, key + ".json.lock"));
@@ -527,6 +579,31 @@ export class Store {
       if (summaryOnly && this.readUnlocked === Store.prototype.readUnlocked) {
         const directory = path.join(base, key);
         const cached = this.#readCache.get(directory);
+        // The desktop picker needs only the project header. Leave full file
+        // validation to opening the selected project. Never bypass recovery.
+        if (
+          manifestOnly &&
+          !cached &&
+          !(await this.#pathExists(path.join(directory, ".transaction.json")))
+        ) {
+          try {
+            const header = JSON.parse(
+              await readFile(path.join(directory, "project.json"), "utf8"),
+            );
+            const ids = header.collections?.requests;
+            if (
+              header.id === key &&
+              [2, 3].includes(header.storageFormat) &&
+              typeof header.name === "string" &&
+              Array.isArray(ids) &&
+              (view?.startup || ids.length >= 256) &&
+              ids.length <= 10000
+            )
+              return header;
+          } catch {
+            /* Legacy, missing and damaged projects use the normal reader. */
+          }
+        }
         if (cached && (await this.#pathExists(directory))) {
           const rawFiles = new Map();
           const fileStats = new Map();
@@ -540,7 +617,34 @@ export class Store {
           if (readOptions.hit) return { ...cached.summary };
         }
       }
-      return await this.readUnlocked(key, base);
+      const data = await this.readUnlocked(
+        key,
+        base,
+        !!view || (summaryOnly && manifestOnly),
+        view?.startup,
+      );
+      if (!view?.record) return data;
+      const { id, hash, revision, bodyFingerprint } = view.record;
+      if (bodyFingerprint !== undefined) {
+        if (bodyFingerprint !== data._diskFingerprint)
+          throw Error("接口已变化，请重新加载项目");
+        const request = data.requests.find((row) => row.id === id);
+        const body = await loadIndexedBody(path.join(base, key), request);
+        if (typeof body !== "string") throw Error("接口正文不可用");
+        return { id, body };
+      }
+      if (String(data.revision) !== revision)
+        throw Error("发送记录已变化，请刷新");
+      const row = data.history.find((item) => item?.id === id);
+      if (!row) throw Error("发送记录已变化，请刷新");
+      if (!row._recordKey) return row;
+      if (row._recordKey !== hash) throw Error("发送记录已变化，请刷新");
+      const [detail] = await readRequestRecords(path.join(base, key), {
+        format: "request-records-v1",
+        records: [hash],
+      });
+      if (detail.id !== id) throw Error("发送记录身份不匹配");
+      return detail;
     });
   }
   async create(name, directory, { description, initialOrigin } = {}) {
@@ -1379,6 +1483,7 @@ export class Store {
     if (
       activity &&
       previous &&
+      !isDeepStrictEqual(p.requests, previous.requests) &&
       !sameHistoryJSON(p.requests, previous.requests, {
         maxBytes: Number.MAX_SAFE_INTEGER,
       })
@@ -1522,7 +1627,33 @@ export class Store {
       throw Error("私有 URL 查询编辑数据需要恢复，暂不能修改禁用项");
     delete p.literalQueryEditorIssue;
     reconcileLiteralQueryEditor(previous, p, { activity });
-    const next = structuredClone(p);
+    const next =
+      activity && previous
+        ? {
+            ...structuredClone({
+              ...p,
+              requests: undefined,
+              history: undefined,
+            }),
+            requests: copyStored(previous.requests),
+            history: Array.isArray(p.history)
+              ? p.history.map((row, i) => {
+                  const old =
+                    previous.history?.[i] === undefined
+                      ? undefined
+                      : previous.history[i];
+                  if (old && isDeepStrictEqual(row, old)) return old;
+                  if (
+                    i &&
+                    previous.history?.[i - 1] &&
+                    isDeepStrictEqual(row, previous.history[i - 1])
+                  )
+                    return previous.history[i - 1];
+                  return structuredClone(row);
+                })
+              : p.history,
+          }
+        : structuredClone(p);
     next.revision = (previous?.revision || 0) + 1;
     next.configRevision = activity
       ? previousConfiguration
@@ -1578,6 +1709,7 @@ export class Store {
         beforePublish,
         retainLiteralQueryFile,
         knownFiles,
+        previousHistory: previous?.history,
         skipHistoryValidation: true,
       });
     } catch (error) {
@@ -1619,7 +1751,10 @@ export class Store {
         delete expected.storageFormat;
         delete expected.collections;
         delete expected.requestDefinitionHistoryFormat;
+        const historyRows = normalizedHistory(knownFiles);
+        if (historyRows) delete expected.history;
         const roundtripped = JSON.parse(JSON.stringify(expected));
+        if (historyRows) roundtripped.history = historyRows;
         roundtripped._diskFingerprint = projectFingerprint(roundtripped);
         readbackOptions.cache = { files: knownFiles, project: roundtripped };
       }

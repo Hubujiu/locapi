@@ -70,6 +70,7 @@ npm start
 - **Data directory**: Defaults to `local-api-desktop-nsh` inside your OS application data directory. Set `LOCAL_API_DESKTOP_DATA` to run in an isolated trial directory without touching existing projects.
 - **Hot reload**: `npm start` and `npm run dev` enable NSH hot reload (`127.0.0.1:8790`). Saving UI source files automatically refreshes the development window (save important edits first, as refreshes may reset unsaved temporary UI state). Restart the app after modifying Node backend or desktop host code.
 - **Packaged verification**: Use `npm run start:packaged` when verifying packaged output.
+- **Startup timing** — Run `node --import ./scripts/trace-desktop-startup.mjs desktop/native-start.mjs --packaged` to log elapsed milliseconds from the launcher's entry point to service readiness, project decoding, the first window frames and any legacy history rebuild. Frame timestamps come from NSH callbacks. The OS may present pixels later. To measure the Windows portable build with its bundled startup modules, use `node --import ./scripts/trace-desktop-startup.mjs dist/LocalAPI/resources/app/desktop/main.mjs` after building.
 - **Standalone UI preview**: `npm run preview` opens `desktop/native-ui/Preview.tsx` (`127.0.0.1:8791`) with in-memory fixture data without starting the workbench server. You can also pass a custom entry relative to `desktop/native-ui`, e.g.:
   ```sh
   npm run preview -- tests/project-environment-fixture.tsx

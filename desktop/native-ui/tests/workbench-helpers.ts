@@ -129,12 +129,12 @@ export function server(overrides = {}) {
     ["POST " + origin + "/api/projects/demo/protocol-sessions"]: {
       body: { id: "native-wire", state: "open", events: [] },
     },
-    ["GET " + origin + "/api/projects/demo/protocol-sessions/native-wire"]: {
+    ["GET " + origin + "/api/projects/demo/protocol-sessions/native-wire?view=live"]: {
       body: { id: "native-wire", state: "open", events: [] },
     },
     ["POST " +
     origin +
-    "/api/projects/demo/protocol-sessions/native-wire/send"]: {
+    "/api/projects/demo/protocol-sessions/native-wire/send?view=live"]: {
       body: {
         id: "native-wire",
         state: "open",
@@ -143,7 +143,7 @@ export function server(overrides = {}) {
     },
     ["POST " +
     origin +
-    "/api/projects/demo/protocol-sessions/native-wire/stop"]: {
+    "/api/projects/demo/protocol-sessions/native-wire/stop?view=live"]: {
       body: { id: "native-wire", state: "closed" },
     },
     ["POST " + origin + "/api/projects/demo/grpc-draft-run"]: {

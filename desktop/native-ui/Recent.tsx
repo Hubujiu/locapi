@@ -167,7 +167,9 @@ export function Recent(p: {
   async function load() {
     const current = ++generation,
       mode = tab();
-    const hasCachedData = mode === "sent" || saved() !== null;
+    const hasCachedData = mode === "sent"
+      ? !w.project()?.historyPending || sentRevision() !== undefined
+      : saved() !== null;
     clearSkeletonTimer();
     status.set("");
     busy.set(!hasCachedData);
@@ -191,7 +193,9 @@ export function Recent(p: {
         );
         if (active() && current === generation) saved.set(data);
       } else {
-        const data = await w.api(base);
+        const data = await w.api(
+          base + (w.workspaceDetails?.() ? "?workspaceView=recent" : ""),
+        );
         if (data.id !== owner || !Array.isArray(data.history))
           throw Error("当前项目记录无效");
         if (active() && current === generation) {
@@ -241,6 +245,20 @@ export function Recent(p: {
       if (active() && !preview()) previous?.focus();
     }, 0);
   }
+  async function recordDetail(row: RecordData) {
+    if (row._recordRevision === undefined) return row;
+    const data = await w.api(
+      base +
+        "?workspaceView=record&id=" +
+        encodeURIComponent(row.id) +
+        "&revision=" +
+        encodeURIComponent(row._recordRevision) +
+        "&key=" +
+        encodeURIComponent(row._recordKey || ""),
+    );
+    if (data.record?.id !== row.id) throw Error("发送记录已变化，请刷新");
+    return data.record;
+  }
   async function openRow(
     record: RecordData,
     kind: Preview["kind"],
@@ -256,8 +274,21 @@ export function Recent(p: {
         protocolRecordId(record),
       );
       if (data) preview.set({ ticket, kind, data });
-    } else if (kind === "sent") preview.set({ ticket, kind, data: record });
-    else {
+    } else if (kind === "sent") {
+      if (record._recordRevision === undefined)
+        preview.set({ ticket, kind, data: record });
+      else {
+        preview.set({ ticket, kind });
+        try {
+          const data = await recordDetail(record);
+          if (active() && ticket === previewTicket)
+            preview.set({ ticket, kind, data });
+        } catch (e) {
+          if (active() && ticket === previewTicket)
+            preview.set({ ticket, kind, error: (e as Error).message });
+        }
+      }
+    } else {
       const receipt = saved();
       activeSavedId.set(record.requestId);
       preview.set({ ticket, kind });
@@ -360,8 +391,11 @@ export function Recent(p: {
       true,
     );
   }
-  function openSent(record: RecordData) {
-    if (!active() || tab() !== "sent") return;
+  async function openSent(record: RecordData) {
+    const epoch = generation;
+    if (record._recordRevision !== undefined)
+      record = await recordDetail(record);
+    if (!active() || tab() !== "sent" || epoch !== generation) return;
     const target = w.sentRequestTarget(record);
     if (target) p.openDebug(target);
   }

@@ -1,5 +1,5 @@
 import { validateApipostDatabaseResources } from "./apipost-database-import.mjs";
-import { validateParameterDescriptions } from "./shared/parameter-descriptions.js";
+import { validateParameterDescriptions } from "./shared/parameter-description-model.js";
 import { validateAttributeDefinitions } from "./shared/attribute-model.js";
 import {
   validateFolderDisplayName,

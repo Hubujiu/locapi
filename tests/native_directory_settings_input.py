@@ -129,7 +129,11 @@ def exercise_directory_creation(win, keys, paste, capture, project, until, retai
         keys("type", "--clearmodifiers", name)
         until(lambda: locate(name, roles.PAGE_TAB), "typing over the selected default name")
         assert not locate(name, button, "全部接口")
-        assert not locate("分享", button)
+        click("分享", button)
+        until(lambda: locate("保存并分享", button), "the unsaved directory share prompt")
+        key("Escape")
+        until(lambda: not locate("保存并分享", button), "dismissing the prompt without saving")
+        assert project() == initial
         if not retained:
             click("服务（前置 URL）", button)
             click("订单服务", (roles.MENU_ITEM, roles.RADIO_MENU_ITEM))
@@ -165,8 +169,8 @@ def exercise_directory_creation(win, keys, paste, capture, project, until, retai
         keys("windowsize", "--sync", win, "430", "760")
         click("目录设置", roles.PAGE_TAB)
         until(lambda: locate("目录 Markdown 正文", inputs) and locate("保存", button), "the narrow native editor")
-        close = until(lambda: locate("关闭 " + name, button), "the selected folder tab's close button")
-        assert 200 < close[0] < 344
+        until(lambda: locate("关闭 " + name, button, in_frame=True),
+              "the selected folder tab's close button inside the compact window")
         until(lambda: not locate("已保存到本地", None), "the save notice to clear")
         shot("directory-creation-dark-430")
     except Exception:

@@ -475,3 +475,38 @@ test("workspace tab bar handles overflowing tabs while keeping inline actions an
   await app.waitFor("id:tab-fade-left", { state: "gone" });
   expect(app.shows("id:tab-fade-right")).toBe(true);
 });
+
+test("large project snapshots keep unsaved state isolated when switching cached requests", async () => {
+  const extra = Array.from({ length: 270 }, (_, i) => ({
+    id: "large-" + i,
+    name: "Large " + i,
+    method: "GET",
+    url: "http://127.0.0.1:4318/" + i,
+    folder: "",
+    bodyType: "none",
+    body: "",
+    headers: [],
+    query: [],
+    deletedAt: i === 0 ? "2026-01-01" : undefined,
+  }));
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    network: tabsFixture(extra).network,
+  });
+  await app.waitFor("id:tree-request-large-1");
+  expect(app.shows("id:tree-request-large-0")).toBe(false);
+  await app.press("id:tree-request-large-1");
+  await app.waitFor("id:workspace-tab-http/large-1");
+  expect(app.shows("id:unsaved-dot-http/large-1")).toBe(false);
+  await app.type("id:url", "http://127.0.0.1:4318/revised");
+  await app.waitFor("id:unsaved-dot-http/large-1");
+  await app.press("id:tree-request-second");
+  await app.waitFor("id:workspace-tab-http/second");
+  expect(app.shows("id:unsaved-dot-http/second")).toBe(false);
+  expect(app.shows("id:unsaved-dot-http/large-1")).toBe(true);
+  await app.press("id:http-tab-large-1");
+  expect(app.value("id:url")?.includes("revised")).toBe(true);
+  await app.press("id:save");
+  await app.waitFor("id:unsaved-dot-http/large-1", { state: "gone" });
+});

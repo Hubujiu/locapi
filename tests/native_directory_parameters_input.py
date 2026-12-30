@@ -2,7 +2,7 @@
 from pathlib import Path
 import time
 
-from native_window_input import window_controls
+from native_window_input import FIXTURE_SRC, window_controls
 
 
 def seed_retained_directory(package, projects, command):
@@ -20,7 +20,7 @@ await store.init();
 const project = await store.create('目录继承验证');
 importIntoProject(project, nativeInheritanceFixture(), { inheritanceMode: 'preserve' });
 await store.save(project);
-""", str(resources / "app/src"), str(projects), str(fixture)])
+""", str(FIXTURE_SRC), str(projects), str(fixture)])
 
 
 def exercise_directory_parameters(win, keys, paste, capture, project, until, retained=False):
@@ -66,7 +66,7 @@ def exercise_directory_parameters(win, keys, paste, capture, project, until, ret
             click("Query", roles.PAGE_TAB)
             fill("Query 参数名 1", "page", inputs)
             fill("Query 参数值 1", "2", inputs)
-            click("Query 参数类型 1", roles.PUSH_BUTTON)
+            click("Query 参数类型 1", roles.COMBO_BOX)
             key("Home")
             key("Down")
             key("Down")

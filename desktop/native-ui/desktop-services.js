@@ -63,6 +63,24 @@ export function desktopServices(launchUrl) {
   };
   if (launchUrl) {
     const { url, token } = localSession(launchUrl);
+    // Opt-in diagnostics, with no frame loop on normal launches. NSH frame
+    // callbacks bracket layout. They do not assert that DWM has presented.
+    const timing = new URLSearchParams(url.hash.slice(1)).get("trace") === "1";
+    const times = {};
+    if (timing) {
+      times.mount = Date.now();
+      const observe = () => {
+        const state = Window.get("main")?.state();
+        if (state?.visible) times.visible ??= Date.now();
+        if (state?.focused) times.focus ??= Date.now();
+        if (!times.visible && Date.now() - times.mount < 2000)
+          setTimeout(observe, 16);
+      };
+      requestAnimationFrame(() => {
+        times.shell = Date.now();
+        observe();
+      });
+    }
     const transport = serviceFetch(url.origin, globalThis.fetch);
     const call = async (action, data, binary) => {
       const response = await transport("/api/desktop/" + action, {
@@ -88,6 +106,26 @@ export function desktopServices(launchUrl) {
       }
       return result;
     };
+    if (timing)
+      desktop.startupPhase = (key) => { times[key] ??= Date.now(); };
+    desktop.startupReady = (pendingHistory) => {
+      delete desktop.startupPhase;
+      delete desktop.startupReady;
+      if (!timing && !pendingHistory) return;
+      if (timing) times.project = Date.now();
+      requestAnimationFrame(() => {
+        if (timing) times.frame = Date.now();
+        requestAnimationFrame(() => {
+          if (!timing) {
+            void call("workspace-ready").catch(() => {});
+            return;
+          }
+          times["next-frame"] = Date.now();
+          if (Window.get("main")?.state()?.focused) times.focus ??= Date.now();
+          void call("startup-metrics", times).catch(() => {});
+        });
+      });
+    };
     Object.assign(desktop, {
       readWorkbenchPreferences: () => call("preferences"),
       writeWorkbenchPreference: (key, value) =>
@@ -108,7 +146,9 @@ export function desktopServices(launchUrl) {
       exportDocument: (id, request, format) =>
         call("export-document", { id, request, format }),
       inferXMLSchema: (source) => call("infer-xml", { source }),
+      formatResponsePage: (input) => call("json-page",input),
       formCode: (model) => call("form-code", model),
+      saveResponse: (token) => call("save-response", { token }),
       saveFile: async (name, blob) =>
         call(
           "save-file?name=" + encodeURIComponent(name),
