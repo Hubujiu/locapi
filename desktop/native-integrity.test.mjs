@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -48,7 +48,9 @@ test("the packaged startup graph includes only static dependencies of the launch
 test("startup modules retain file URLs, singletons and normal lazy imports after release", async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "workbench launch #"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const root = pathToFileURL(dir + path.sep);
+  // Match the packaged launcher's import.meta.url. Node resolves directory
+  // aliases such as macOS /var -> /private/var before loading file URLs.
+  const root = pathToFileURL((await realpath(dir)) + path.sep);
   const entry = new URL("./main.mjs", root);
   const shared = new URL("./shared.mjs", root);
   const later = new URL("./later.mjs", root);
