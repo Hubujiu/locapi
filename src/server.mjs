@@ -3142,7 +3142,9 @@ export async function createApp({
               throw Error("协议会话不存在或不属于此项目");
             // Only the live view of this project's session may expose response
             // cookies and script logs. History uses the separate finalSnapshot.
-            const view = { includeResponseHeaders: u.searchParams.get("view") === "live" };
+            const view = {
+              includeResponseHeaders: u.searchParams.get("view") === "live",
+            };
             if (req.method === "GET" && !operation)
               return json(res, 200, {
                 ...protocolSessions.snapshot(sessionId, view),

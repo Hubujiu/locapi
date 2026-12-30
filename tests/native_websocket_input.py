@@ -1,5 +1,6 @@
 """Exercise saved native WebSocket messages against an isolated binary echo peer."""
 import json
+from pathlib import Path
 import queue
 import subprocess
 import threading
@@ -9,8 +10,7 @@ from native_window_input import window_controls
 
 
 PEER = """
-import { pathToFileURL } from 'node:url';
-const { WebSocketServer } = await import(pathToFileURL(process.argv[1]).href);
+import { WebSocketServer } from 'ws';
 const listener = new WebSocketServer({ host: '127.0.0.1', port: 0 });
 listener.on('listening', () => console.log(JSON.stringify({ port: listener.address().port })));
 listener.on('connection', (socket, request) => {
@@ -30,7 +30,6 @@ def exercise_websocket(win, keys, paste, capture, project, until, package):
     roles, inputs, locate, click, key, fill = window_controls(win, keys, paste, until)
     resources = package.resolve() / "resources"
     node = resources / "node"
-    ws = resources / "app" / "node_modules" / "ws" / "wrapper.mjs"
     observations = queue.Queue()
     initial = project()
     name = "本地 WebSocket"
@@ -44,7 +43,8 @@ def exercise_websocket(win, keys, paste, capture, project, until, package):
     def read():
         return observations.get_nowait() if not observations.empty() else None
 
-    with subprocess.Popen([str(node), "--input-type=module", "-e", PEER, str(ws)],
+    with subprocess.Popen([str(node), "--input-type=module", "-e", PEER],
+                          cwd=Path(__file__).resolve().parent,
                           stdout=subprocess.PIPE, text=True) as fixture:
         def collect():
             for line in fixture.stdout:
@@ -62,15 +62,20 @@ def exercise_websocket(win, keys, paste, capture, project, until, package):
             fill("消息", "备选消息", inputs)
             click("＋ 新增", button)
             click("消息格式", button)
-            click("Hex", (roles.MENU_ITEM, roles.RADIO_MENU_ITEM))
+            click("Binary", roles.RADIO_MENU_ITEM)
+            click("二进制编码", button)
+            click("Hexadecimal", roles.RADIO_MENU_ITEM)
             fill("消息", "00ff1a", inputs)
             assert observations.empty()
             shot("websocket-messages")
             click("请求头", roles.PAGE_TAB)
+            click("文本编辑", button)
             fill("请求头（每行名称: 值）", "X-Fixture: local-websocket", inputs)
             click("请求参数", roles.PAGE_TAB)
+            click("文本编辑", button)
             fill("请求参数（每行名称=值）", "topic=orders", inputs)
             click("Cookie", roles.PAGE_TAB, "请求参数")
+            click("文本编辑", button)
             fill("Cookie（每行名称=值）", "fixture=runtime cookie", inputs)
             click("设置", roles.PAGE_TAB)
             fill("WebSocket 子协议（逗号分隔）", "local.v1, second.v2", inputs)
@@ -100,11 +105,11 @@ def exercise_websocket(win, keys, paste, capture, project, until, package):
             until(lambda: not locate(name, roles.PAGE_TAB), "closing the saved WebSocket tab")
             click(name, button, "全部接口")
             click("消息 2", button)
-            until(lambda: locate("Hex", roles.LABEL), "restoring the second saved message format")
+            until(lambda: locate("Hexadecimal", roles.LABEL), "restoring the second saved message format")
             click("设置", roles.PAGE_TAB)
             click("切换主题", button)
             keys("windowsize", "--sync", win, "430", "760")
-            until(lambda: (tab := locate("设置", roles.PAGE_TAB)) and 212 < tab[0] < 418,
+            until(lambda: locate("设置", roles.PAGE_TAB, in_frame=True),
                   "the active settings tab visible in the narrow WebSocket window")
             until(lambda: not locate("项目设置已保存", None), "the save notice clearing")
             shot("websocket-dark-430")

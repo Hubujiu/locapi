@@ -10,7 +10,7 @@ def exercise_raw_helper(win, keys, paste, click, fill, key, shot, locate, until,
         bottom = locate("实时响应", roles.PAGE_TAB)
         def reveal():
             point = locate(title, roles.PUSH_BUTTON)
-            if point and top[1] + 20 <= point[1] <= bottom[1] - 38:
+            if point and top[1] + 20 <= point[1] <= bottom[1] - 60:
                 return True
             wheel = "4" if point and point[1] < top[1] + 20 else "5"
             keys("mousemove", "--window", win, str(top[0]), str((top[1] + bottom[1]) // 2), "click", wheel)
@@ -86,4 +86,5 @@ def exercise_raw_helper(win, keys, paste, click, fill, key, shot, locate, until,
     keys("windowsize",win,"600","740")
     time.sleep(.4)
     shot("raw-dark-600")
-    assert len(received)==1 and definition()["body"]==saved["body"]
+    assert len(received) == 1 and definition()["body"] == saved["body"]
+    assert len(project()["history"]) == 1

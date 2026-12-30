@@ -1,4 +1,4 @@
-"""Verify the native protocol tools against an isolated TCP peer and system picker."""
+"""Verify protocol captures and session recovery in the native protocol workspaces."""
 import base64
 import json
 from pathlib import Path
@@ -6,24 +6,25 @@ import queue
 import socketserver
 import subprocess
 import threading
+import tkinter
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from native_scoped_export_input import save_export_path
 from native_window_input import window_controls
 
 
-def exercise_protocol_tools(win, keys, paste, capture, project, command, until, destination):
+def exercise_protocol_tools(win, keys, paste, capture, project, api, until):
     roles, inputs, locate, click, key, fill = window_controls(win, keys, paste, until)
     initial = project()
     seen = queue.Queue()
     button = roles.PUSH_BUTTON
-    menu = roles.MENU_ITEM, roles.RADIO_MENU_ITEM
-    title = "单次采集与会话核对"
+    base = "/projects/" + initial["id"]
+    sessions = base + "/protocol-sessions"
+    title = "本地交互连接"
 
     class Peer(socketserver.BaseRequestHandler):
         def handle(self):
-            self.request.settimeout(12)
+            self.request.settimeout(60)  # Keep the fixture alive across user-driven tab changes.
             pending = bytearray()
             while True:
                 data = self.request.recv(1024)
@@ -44,10 +45,6 @@ def exercise_protocol_tools(win, keys, paste, capture, project, command, until, 
         time.sleep(.24)
         capture(win, name)
 
-    def open_tool(name):
-        click("协议工具", button)
-        click(name, menu)
-
     def read():
         try:
             return seen.get_nowait()
@@ -60,63 +57,69 @@ def exercise_protocol_tools(win, keys, paste, capture, project, command, until, 
         worker.start()
         try:
             keys("windowsize", "--sync", win, "1363", "1023")
-            click("协议工具", button)
-            until(lambda: locate(title, menu), "the native protocol tools menu")
-            shot("protocol-tools-menu")
-            click(title, menu)
-            click("协议", button)
-            click("TCP", menu)
-            fill("TCP 地址", "127.0.0.1", inputs)
-            fill("TCP 端口", str(fixture.server_address[1]), inputs)
-            fill("发送消息", "capture\n", inputs)
+            # The standalone protocol menu was retired. The packaged API still
+            # supports a one-shot capture, and TCP clients own interactive sessions.
+            port = fixture.server_address[1]
             assert project() == initial and seen.empty()
-            click("连接并采集", button)
+            capture_receipt = api(base + "/protocol", {
+                "type": "tcp", "host": "127.0.0.1", "port": port, "message": "capture\n",
+            })
+            assert capture_receipt["recordSaved"]
             assert until(read, "the one-shot TCP payload") == b"capture\n"
-            until(lambda: locate("采集完成", roles.LABEL), "the completed native capture")
             result = until(lambda: next(iter(project().get("protocolRuns", [])), None), "the scoped capture record")
             assert result["type"] == "tcp" and result["status"] == "completed"
             assert base64.b64decode(result["result"]["base64"]) == b"reply:capture\n"
-            shot("protocol-tools-capture")
 
-            click("建立交互会话", button)
-            until(lambda: locate("已连接", roles.LABEL), "the explicit interactive TCP session")
+            click("新建接口标签页", button)
+            click("TCP客户端", button)
+            fill("定义名称", title, inputs)
+            fill("连接地址", "127.0.0.1", inputs)
+            fill("端口", str(port), inputs)
+            click("连接", button)
+            until(lambda: locate("关闭连接", button), "the explicit interactive TCP session")
+            until(lambda: locate("open", roles.LABEL), "the TCP connection at the peer")
             assert seen.empty()
-            fill("发送消息", "interactive\n", inputs)
-            click("发送消息", button)
+            keys("mousemove", "--window", win, "782", "622", "click", "--repeat", "8", "5")
+            fill("消息", "interactive\n", inputs)
+            click("发送", button)
+            until(lambda: locate("协议响应", inputs), "the interactive receipt")
             assert until(read, "one interactive send at the peer") == b"interactive\n"
-            until(lambda: locate("会话消息", inputs), "the interactive native event editor")
-            click("返回接口", button)
-            open_tool("gRPC 调用与会话管理")
-            until(lambda: locate("新建 gRPC", button), "the native gRPC manager")
-            click("返回接口", button)
-            open_tool("Socket.IO 会话管理")
-            until(lambda: locate("新建 Socket.IO", button), "the native Socket.IO manager")
-            click("返回接口", button)
-            open_tool(title)
-            until(lambda: locate("已连接", roles.LABEL), "retaining the global session across native pages")
-            until(lambda: locate("采集完成", roles.LABEL), "retaining the capture and its input across native pages")
-            click("核对会话", button)
+            click("协议响应", inputs)
+            key("ctrl+a")
+            key("ctrl+c")
+            root = tkinter.Tk()
+            try:
+                root.withdraw()
+                active = json.loads(root.clipboard_get())
+            finally:
+                root.destroy()
+            assert active["state"] == "open" and active["type"] == "tcp"
+            click("新建接口标签页", button)
+            click("gRPC", button)
+            until(lambda: locate("gRPC 名称", inputs, "新建gRPC"), "the gRPC creation dialog")
+            key("Escape")
+            click("新建接口标签页", button)
+            click("Socket.IO", button)
+            until(lambda: locate("会话记录与入站确认", button), "the Socket.IO workspace")
+            click(title, roles.PAGE_TAB)
+            until(lambda: locate("关闭连接", button), "retaining the same TCP connection across tabs")
             assert seen.empty()
-            click("导出消息", button)
-            exported = save_export_path(command, keys, key, paste, until, destination)
-            assert exported["type"] == "tcp" and exported["state"] == "open"
-            assert exported["connectionRecovery"]["sendSequence"] == 1
-            data = [entry["data"] for entry in exported["events"] if entry["direction"] in ("sent", "received")]
+            receipt = api(sessions + "/" + active["id"])
+            assert receipt["type"] == "tcp" and receipt["state"] == "open"
+            data = [entry["data"] for entry in receipt["events"] if entry["direction"] in ("sent", "received")]
             assert data == ["interactive\n", "reply:interactive\n"]
             assert len(project()["protocolRuns"]) == 1 and seen.empty()
-            click("断开会话", button)
-            until(lambda: locate("已结束", roles.LABEL), "the verified stop receipt")
             shot("protocol-tools-session")
+            click("关闭连接", button)
+            until(lambda: locate("连接", button) and not locate("关闭连接", button), "the verified stop receipt")
+            until(lambda: any(r["id"] == active["id"] for r in project()["protocolRuns"]),
+                  "the retained session receipt alongside the one-shot capture")
 
             click("切换主题", button)
             keys("windowsize", "--sync", win, "430", "760")
-            for label in ("返回接口", "连接并采集", "建立交互会话"):
-                point = until(lambda: locate(label, button), "the compact tool control " + label)
-                assert 44 < point[0] < 420 and 64 < point[1] < 700, (label, point)
+            for label in ("连接", "保存", "新建TCP方法"):
+                until(lambda: locate(label, button, in_frame=True), "the compact TCP control " + label)
             shot("protocol-tools-dark-430")
-            click("返回接口", button)
-            open_tool(title)
-            until(lambda: locate("当前全局会话", roles.LABEL), "reopening the protocol menu in the compact workbench")
             assert project()["protocols"] == initial["protocols"] and project()["requests"] == initial["requests"]
         except Exception:
             shot("protocol-tools-failure")
@@ -154,7 +157,6 @@ console.log(JSON.stringify({ ioPort, rpcPort }));
 def exercise_protocol_managers(win, keys, paste, capture, project, api, until, package):
     roles, inputs, locate, click, _, fill = window_controls(win, keys, paste, until)
     button = roles.PUSH_BUTTON
-    menu = roles.MENU_ITEM, roles.RADIO_MENU_ITEM
     owner = project()["id"]
     base = "/projects/" + owner
     root = Path(__file__).resolve().parents[1]
@@ -163,10 +165,6 @@ def exercise_protocol_managers(win, keys, paste, capture, project, api, until, p
         keys("mousemove", "--window", win, "13", "19")
         time.sleep(.24)
         capture(win, name)
-
-    def open_tool(name):
-        click("协议工具", button)
-        click(name, menu)
 
     with subprocess.Popen([str(package.resolve() / "resources/node"), "--input-type=module", "-e", MANAGER_PEERS],
                           cwd=root, stdout=subprocess.PIPE, text=True) as peers:
@@ -190,34 +188,32 @@ def exercise_protocol_managers(win, keys, paste, capture, project, api, until, p
 
             keys("windowsize", "--sync", win, "1363", "1023")
             click("重新加载项目", button)
-            open_tool("Socket.IO 会话管理")
-            until(lambda: locate(socket_name, button), "the saved Socket.IO definition")
+            click("Socket.IO " + socket_name, button, "全部接口")
+            click("会话记录与入站确认", button)
             click("列出已有会话", button)
-            click("选择已有会话", button)
-            click(socket_name + " · 已连接", menu)
+            click("会话", roles.COMBO_BOX)
+            click(socket_name + " · open", roles.OPTION_PANE)
             click("刷新会话", button)
-            until(lambda: locate("已连接", roles.LABEL) and locate("会话回执", inputs), "the scoped Socket.IO receipt")
+            until(lambda: locate("已连接", roles.LABEL), "the selected live Socket.IO session")
             shot("socketio-session-manager")
-            click("在定义中核对", button)
-            until(lambda: locate("会话记录与入站确认", button) and locate("刷新会话", button), "opening the chosen Socket.IO session in its definition")
             assert len(api(base + "/socketio-sessions")) == 1
             assert api(base + "/socketio-sessions/" + io["id"])["state"] == "open"
 
             grpc = api(base + "/grpc-sessions", {"definitionId": grpc_id})
-            open_tool("gRPC 调用与会话管理")
-            fill("会话 ID", grpc["id"], inputs)
+            click(grpc_name, button, "全部接口")
+            click("交互式流", button)
+            click("恢复会话", button)
+            fill("原会话 ID", grpc["id"], inputs)
             click("刷新会话", button)
-            until(lambda: locate("流式调用中", roles.LABEL) and locate("会话回执", inputs), "the owned gRPC stream receipt")
+            until(lambda: locate("已连接", roles.LABEL), "the owned gRPC stream receipt")
+            click("会话回执", button)
+            until(lambda: locate("会话回执", inputs), "the active stream receipt in the native editor")
             shot("grpc-session-manager")
             click("切换主题", button)
             keys("windowsize", "--sync", win, "430", "760")
-            for caption in ("刷新会话", "在定义中核对"):
-                point = until(lambda: locate(caption, button), "the compact management control " + caption)
-                assert 45 < point[0] < 422, (caption, point)
+            for caption in ("刷新会话", "恢复会话"):
+                until(lambda: locate(caption, button, in_frame=True), "the compact management control " + caption)
             shot("grpc-session-manager-dark-430")
-            keys("windowsize", "--sync", win, "1363", "1023")
-            click("在定义中核对", button)
-            until(lambda: locate("原会话 ID", inputs) and locate("已连接", roles.LABEL), "opening the exact active gRPC stream")
             receipt = api(base + "/grpc-sessions/" + grpc["id"])
             assert receipt["id"] == grpc["id"] and receipt["lifecycle"] == "active" and not receipt["requestMessages"]
         except Exception:
@@ -227,10 +223,9 @@ def exercise_protocol_managers(win, keys, paste, capture, project, api, until, p
             peers.terminate()
 
 
-def exercise_global_sse(win, keys, paste, capture, project, api, command, until, destination):
-    roles, inputs, locate, click, key, fill = window_controls(win, keys, paste, until)
+def exercise_global_sse(win, keys, paste, capture, project, api, until):
+    roles, inputs, locate, click, _, fill = window_controls(win, keys, paste, until)
     button = roles.PUSH_BUTTON
-    menu = (roles.MENU_ITEM, roles.RADIO_MENU_ITEM)
     seen = []
     selected = "全局事件核对"
     body = '{"channel":"alerts","limit":2}'
@@ -275,29 +270,34 @@ def exercise_global_sse(win, keys, paste, capture, project, api, command, until,
             api("/projects/" + saved["id"], saved, "PUT")
             keys("windowsize", "--sync", win, "1363", "1023")
             click("重新加载项目", button)
-            click("协议工具", button)
-            click("单次采集与会话核对", menu)
-            click("连接定义", button)
-            click(selected, menu)
-            click("请求头", button)
+            click(selected, button, "全部接口")
+            click("Header", roles.PAGE_TAB)
+            click("文本编辑", button)
             fill("请求头（每行名称: 值）", "X-Global-Proof: current-session", inputs)
             assert not seen
-            click("建立交互会话", button)
-            until(lambda: locate("已结束", roles.LABEL), "ending the global SSE stream after both events")
+            click("发送", button)
+            until(lambda: locate("已结束", roles.LABEL), "ending the saved SSE stream after both events")
             assert seen == [("/global-events?fixture=one", "current-session", body.encode())]
 
-            click("响应头", roles.PAGE_TAB, "会话响应")
-            until(lambda: locate("响应头", inputs), "the actual native SSE response headers")
+            click("响应头", roles.PAGE_TAB, "响应视图")
+            until(lambda: locate("verified-sse", roles.LABEL), "the actual native SSE response headers")
             shot("global-sse-headers")
-            click("Cookie", roles.PAGE_TAB, "会话响应")
-            until(lambda: locate("Cookie", inputs), "the actual native SSE response cookies")
+            click("Cookie", roles.PAGE_TAB, "响应视图")
+            until(lambda: locate("local-two=second; Path=/; HttpOnly", roles.LABEL), "the native SSE response cookies")
             shot("global-sse-cookies")
-            click("控制台", roles.PAGE_TAB, "会话响应")
+            click("控制台", roles.PAGE_TAB, "响应视图")
             until(lambda: locate("控制台", inputs), "the native SSE before and after logs")
             shot("global-sse-console")
-            click("导出消息", button)
-            evidence = save_export_path(command, keys, key, paste, until, destination)
-            assert evidence["status"] == 200 and evidence["type"] == "sse"
+            run = until(lambda: next(iter(project().get("protocolRuns", [])), None), "the saved event stream receipt")
+            assert run["type"] == "sse" and run["status"] == "completed"
+            evidence = api(f"/projects/{saved['id']}/protocol-sessions/{run['id']}?view=live")
+            assert evidence["status"] == 200
+            assert evidence["events"] == run["result"]["events"]
+            assert {"status", "responseHeaders", "scriptLogs"}.isdisjoint(run["result"])
+            history = json.dumps(run)
+            for marker in ("current-session", "local-one=first", "local-two=second", "verified-sse",
+                           "before-global POST", "after-global 2"):
+                assert marker not in history
             assert [event["sse"]["id"] for event in evidence["events"]] == ["first", "second"]
             assert ["x-global-fixture", "verified-sse"] in evidence["responseHeaders"]
             assert [entry for entry in evidence["responseHeaders"] if entry[0] == "set-cookie"] == [
@@ -307,13 +307,12 @@ def exercise_global_sse(win, keys, paste, capture, project, api, command, until,
             assert evidence["scriptLogs"] == ["before-global POST", "after-global 2"]
             persisted = next(item for item in project()["protocols"] if item["id"] == definition["id"])
             assert "current-session" not in json.dumps(persisted)
-            assert len(seen) == 1 and not project().get("protocolRuns")
+            assert len(seen) == 1 and len(project()["protocolRuns"]) == 1
 
             click("切换主题", button)
             keys("windowsize", "--sync", win, "430", "760")
-            tab = until(lambda: locate("控制台", roles.PAGE_TAB, "会话响应"), "the selected console tab at 430 pixels")
-            assert 55 < tab[0] < 417
-            until(lambda: not locate("会话记录已导出", roles.LABEL), "the native export notification clearing")
+            until(lambda: locate("控制台", roles.PAGE_TAB, "响应视图", in_frame=True),
+                  "the selected console tab inside the compact SSE workspace")
             shot("global-sse-dark-430")
         except Exception:
             shot("global-sse-failure")

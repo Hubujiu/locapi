@@ -8,8 +8,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
-def exercise_http_modes(win, keys, paste, capture, project, pixel, command, until):
-    roles, inputs, locate, named_click, _, fill = window_controls(win, keys, paste, until)
+def exercise_http_modes(win, keys, paste, capture, project, until):
+    roles, inputs, locate, named_click, key, fill = window_controls(win, keys, paste, until)
     hits = []
     hold = threading.Event()
     release = threading.Event()
@@ -33,37 +33,9 @@ def exercise_http_modes(win, keys, paste, capture, project, pixel, command, unti
         def log_message(self, *_):
             pass
 
-    def click(x, y):
-        keys("mousemove", "--window", win, str(x), str(y), "click", "1")
-        time.sleep(0.18)
-
-    def key(chord):
-        keys("key", "--clearmodifiers", chord)
-        time.sleep(0.15)
-
-    def replace(x, y, text):
-        click(x, y)
-        paste(text)
-
-    def blue(x, y):
-        r, _, b = pixel(win, x, y)
-        return b > 145 and b - r > 85
-
-    def dark_action():
-        # The native confirm button stays at the right; the dialog height follows the URL.
-        data = command(["import", "-window", win, "-crop", "1x200+731+350", "-depth", "8", "RGB:-"],
-                       capture_output=True).stdout
-        consecutive = 0
-        for y in range(len(data) // 3):
-            consecutive = consecutive + 1 if max(data[y*3:y*3+3]) < 40 else 0
-            if consecutive >= 10:
-                return 350 + y
-        return None
-
     def confirm_load():
-        named_click("开始压测", roles.PUSH_BUTTON)
-        y = until(dark_action, "the load confirmation over the original window")
-        click(731, y)
+        named_click("压测", roles.PUSH_BUTTON)
+        named_click("开始压测", roles.PUSH_BUTTON, "开始压测")
 
     original = project()
     request_id = original["requests"][0]["id"]
@@ -75,26 +47,29 @@ def exercise_http_modes(win, keys, paste, capture, project, pixel, command, unti
     thread.start()
     address = "http://127.0.0.1:" + str(peer.server_port)
     try:
-        click(616, 112)
+        named_click("Mock", roles.PAGE_TAB)
         capture(win, "mock")
-        click(399, 486)
-        replace(458, 233, "Native example")
-        replace(773, 233, "202")
-        replace(875, 233, "15")
-        replace(526, 364, '{"proof":"原生 Mock"}')
-        replace(520, 543, '{"X-Native":"true"}')
+        named_click("新增响应示例", roles.PUSH_BUTTON)
+        fill("示例名称", "Native example", inputs)
+        fill("示例状态码", "202", inputs)
+        fill("示例延迟", "15", inputs)
+        fill("响应内容", '{"proof":"原生 Mock"}', inputs)
+        fill("示例响应头 JSON", '{"X-Native":"true"}', inputs)
         capture(win, "mock-example")
         key("ctrl+s")
         assert saved_request()["examples"] == original["requests"][0]["examples"]
         assert not hits
-        click(965, 749)
+        named_click("调试此示例", roles.PUSH_BUTTON, last=True)
         until(lambda: len(saved_request()["examples"]) == 2, "the original request and both examples to save")
         example = saved_request()["examples"][1]
         assert example["name"] == "Native example" and example["status"] == 202 and example["delayMs"] == 15
         assert saved_request()["url"] == original["requests"][0]["url"]
         assert len(project()["history"]) == len(original["history"])
         key("ctrl+s")
-        until(lambda: saved_request()["url"].endswith("?example=1"), "the chosen debug address")
+        def debug_request():
+            return next((r for r in project()["requests"] if r["id"] != request_id and
+                         r["name"] == "Mock 调试 · " + original["requests"][0]["name"]), {})
+        until(lambda: debug_request().get("url", "").endswith("?example=1"), "the dedicated Mock debug tab")
         key("ctrl+Return")
         def got_mock():
             return any(h.get("response", {}).get("status") == 202 and
@@ -102,12 +77,13 @@ def exercise_http_modes(win, keys, paste, capture, project, pixel, command, unti
         until(got_mock, "one explicit debug request to return the selected example")
         assert len(project()["history"]) == len(original["history"]) + 1
 
-        click(473, 112)
+        named_click("接口用例", roles.PAGE_TAB)
         capture(win, "case-empty")
-        click(749, 478)
-        replace(626, 102, "Native Order")
+        named_click("添加用例", roles.PUSH_BUTTON)
+        fill("用例名称", "Native Order", inputs)
+        named_click("编辑快照 JSON", roles.PUSH_BUTTON)
         frozen = {**saved_request(), "url": address + "/case", "method": "POST", "query": []}
-        replace(855, 255, json.dumps(frozen, ensure_ascii=False))
+        fill("独立请求快照", json.dumps(frozen, ensure_ascii=False), inputs)
         capture(win, "case-editor")
         key("ctrl+s")
         until(lambda: any(v["name"] == "Native Order" for v in project()["cases"]), "the frozen case")
@@ -120,34 +96,37 @@ def exercise_http_modes(win, keys, paste, capture, project, pixel, command, unti
         named_click("调试", roles.PAGE_TAB)
         fill("请求 URL", address + "/load?row={{id}}", inputs)
         named_click("一键压测", roles.PAGE_TAB)
-        fill("请求数 / 上限", "2", inputs)
+        fill("压测并发数", "1", inputs)
+        fill("压测轮次", "2", inputs)
+        named_click("编辑 CSV", roles.PUSH_BUTTON)
         fill("参数化 CSV 数据", "id\nA\nB", inputs)
         capture(win, "load")
-        named_click("开始压测", roles.PUSH_BUTTON)
-        until(dark_action, "the confirmation before dispatch")
+        named_click("压测", roles.PUSH_BUTTON)
+        until(lambda: locate("开始压测", roles.ALERT), "the confirmation before dispatch")
         key("Escape")
         assert len(hits) == 1
         confirm_load()
         until(lambda: len(hits) == 3, "the two CSV rows")
         assert [parse_qs(urlsplit(url).query)["row"] for url in hits[1:]] == [["A"], ["B"]]
-        until(lambda: blue(339, 584), "the load form to accept another run")
+        until(lambda: locate("压测轮次完成", roles.LABEL), "the completed load report")
         capture(win, "load-result")
 
         hold.set()
-        fill("请求数 / 上限", "3", inputs)
+        fill("压测轮次", "3", inputs)
         confirm_load()
         until(lambda: len(hits) == 4, "the first pending iteration")
-        click(446, 584)
-        until(lambda: blue(339, 584), "manual cancellation to restore the load form")
+        named_click("停止", roles.PUSH_BUTTON)
+        until(lambda: locate("手动停止", roles.LABEL), "manual cancellation to restore the load form")
         release.set()
         time.sleep(0.3)
         assert len(hits) == 4, "a queued iteration was sent after cancellation"
         capture(win, "load-cancelled")
-        click(473, 112)
-        click(549, 112)
+        named_click("接口用例", roles.PAGE_TAB)
+        named_click("一键压测", roles.PAGE_TAB)
         time.sleep(0.25)
         assert len(hits) == 4
-        assert saved_request()["url"].endswith("?example=1")
+        assert debug_request()["url"].endswith("?example=1")
+        assert saved_request()["url"] == original["requests"][0]["url"]
         assert "id\nA\nB" not in json.dumps(project(), ensure_ascii=False).replace("\\n","\n")
     except Exception:
         capture(win, "http-mode-failure")

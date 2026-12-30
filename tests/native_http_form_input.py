@@ -11,7 +11,7 @@ def exercise_forms(win, keys, paste, click, fill, key, shot, locate, until, defi
     payload = bytes((0, 255, 128, 13, 10))
     fill("请求 URL", url + "/form", inputs)
     click("form-data", roles.RADIO_BUTTON)
-    click("新表单参数名", inputs)
+    click("参数名", inputs)
     keys("type", "--clearmodifiers", "--delay", "35", "attachment")
     click("字段类型", roles.COMBO_BOX)
     click("file", roles.OPTION_PANE)
@@ -24,7 +24,8 @@ def exercise_forms(win, keys, paste, click, fill, key, shot, locate, until, defi
         paste(str(file))
         key("Return")
         until(lambda: locate(file.name, None), "the selected file name displayed in its own row")
-    fill("新表单参数名", "tag", inputs)
+    click("参数名", inputs, last=True)
+    paste("tag")
     fill("参数值", "汉字 + &", inputs)
     click("启用参数", roles.CHECK_BOX)
     shot("multipart-mixed")
@@ -50,10 +51,18 @@ def exercise_forms(win, keys, paste, click, fill, key, shot, locate, until, defi
     click("urlencoded", roles.RADIO_BUTTON)
     until(lambda: locate("URLencoded 不支持文件或 multipart 分项内容类型，请先处理对应表单字段。", None),
           "the incompatible switch retaining the multipart file")
+    x, y = locate("选择参数文件", roles.PUSH_BUTTON)
+    keys("mousemove", "--window", win, str(x), str(y), "click", "--repeat", "4", "7")
     click("删除参数", roles.PUSH_BUTTON)
+    until(lambda: not locate("选择参数文件", roles.PUSH_BUTTON), "removal of the multipart file")
+    keys("mousemove", "--window", win, str(x), str(y), "click", "--repeat", "4", "6")
     click("urlencoded", roles.RADIO_BUTTON)
-    fill("新表单参数名", "tag", inputs)
-    key("Tab")
+    click("参数名", inputs, last=True)
+    paste("tag")
+    key("Escape")  # Dismiss the dictionary suggestions before moving to the value.
+    # Field type, advanced settings and required now participate in tab order.
+    for _ in range(4):
+        key("Tab")
     paste("second value")
     key("ctrl+s")
     until(lambda: definition().get("bodyType") == "urlencoded"
@@ -70,12 +79,15 @@ def exercise_forms(win, keys, paste, click, fill, key, shot, locate, until, defi
     keys("windowsize", "--sync", win, "430", "740")
     time.sleep(.4)
     shot("form-dark-430")
-    x, y = until(lambda: locate("URLencoded 参数，可横向滚动", None), "the narrow scrollable table")
+    x, y = until(lambda: locate("表单 参数，可横向滚动", None), "the narrow scrollable table")
     keys("mousemove", "--window", win, str(x), str(y), "click", "--repeat", "16", "7")
-    until(lambda: (point := locate("定义参数 tag", roles.PUSH_BUTTON)) and x < point[0] < 430,
+    until(lambda: (point := locate("删除参数", roles.PUSH_BUTTON, in_frame=True)) and point[0] > x,
           "the rightmost actions within the narrow window")
     shot("form-scroll-dark-430")
-    click("定义参数 tag", roles.PUSH_BUTTON)
-    until(lambda: locate("参数说明", inputs), "the parameter definition opened at the scrolled cell")
+    keys("mousemove", "--window", win, str(x), str(y), "click", "--repeat", "16", "6")
+    action = until(lambda: locate("高级设置", roles.PUSH_BUTTON, in_frame=True), "the form row action")
+    keys("mousemove", "--window", win, str(action[0]), str(action[1]), "sleep", ".25")
+    click("高级设置", roles.PUSH_BUTTON)
+    until(lambda: locate("应用字段设置", roles.PUSH_BUTTON), "the parameter definition opened at the scrolled cell")
     key("Escape")
     assert len(submissions) == 2

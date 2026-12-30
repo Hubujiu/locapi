@@ -50,7 +50,10 @@ async function fixture(t, responseHeaders = {}) {
       url: req.url,
       contentType: req.headers["content-type"],
     });
-    res.writeHead(200, { "Content-Type": "text/event-stream", ...responseHeaders });
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      ...responseHeaders,
+    });
     res.end(
       "id: 1\nevent: fixture\ndata: first\n\nid: 2\nevent: fixture\ndata: second\n\n",
     );
@@ -162,13 +165,17 @@ test("project SSE response cookies and logs are confined to its live view", asyn
   });
   const owner = await app.store.create("live"),
     other = await app.store.create("other");
-  const call = (project, path, body) => fetch(
-    app.url + "/api/projects/" + project.id + "/protocol-sessions" + path,
-    {
-      headers: { "content-type": "application/json", "x-local-token": app.token },
-      ...(body && { method: "POST", body: JSON.stringify(body) }),
-    },
-  );
+  const call = (project, path, body) =>
+    fetch(
+      app.url + "/api/projects/" + project.id + "/protocol-sessions" + path,
+      {
+        headers: {
+          "content-type": "application/json",
+          "x-local-token": app.token,
+        },
+        ...(body && { method: "POST", body: JSON.stringify(body) }),
+      },
+    );
   const start = await call(owner, "", {
     ...f.sse,
     protocolScripts: {
@@ -194,7 +201,9 @@ test("project SSE response cookies and logs are confined to its live view", asyn
     cookies.map((value) => ["set-cookie", value]),
   );
   assert.equal((await call(other, sessionPath + "?view=live")).status, 400);
-  const stopped = await (await call(owner, sessionPath + "/stop?view=live", {})).json();
+  const stopped = await (
+    await call(owner, sessionPath + "/stop?view=live", {})
+  ).json();
   assert.deepEqual(stopped.responseHeaders, live.responseHeaders);
   assert.deepEqual(stopped.scriptLogs, live.scriptLogs);
   assert.equal(stopped.recordSaved, true);
@@ -202,7 +211,10 @@ test("project SSE response cookies and logs are confined to its live view", asyn
   assert.equal("responseHeaders" in plain || "scriptLogs" in plain, false);
   const stored = await new Store(root).get(owner.id);
   assert.equal(stored.protocolRuns.length, 1);
-  assert.doesNotMatch(JSON.stringify(stored), /first=demo|second=demo|live-before|live-after/);
+  assert.doesNotMatch(
+    JSON.stringify(stored),
+    /first=demo|second=demo|live-before|live-after/,
+  );
   assert.equal(f.requests.length, 1);
 });
 test("frozen plan carries POST body and TCP completion without definition drift", async (t) => {
