@@ -86,7 +86,14 @@ def exercise_http_modes(win, keys, paste, capture, project, until):
         fill("独立请求快照", json.dumps(frozen, ensure_ascii=False), inputs)
         capture(win, "case-editor")
         key("ctrl+s")
-        until(lambda: any(v["name"] == "Native Order" for v in project()["cases"]), "the frozen case")
+        case = until(lambda: next((v for v in project()["cases"] if v["name"] == "Native Order"), None),
+                     "the frozen case")
+        assert case["request"]["url"] == frozen["url"] and case["request"]["method"] == "POST"
+        # Row actions ignore pointer events until the row receives mouse-enter.
+        # Hover the saved row first so the click cannot race its first paint.
+        x, y = until(lambda: not locate("用例名称", inputs) and locate("Native Order", roles.PUSH_BUTTON),
+                     "the saved case row after its editor closes")
+        keys("mousemove", "--window", win, str(x), str(y), "sleep", ".25")
         assert not hits
         named_click("运行用例", roles.PUSH_BUTTON)
         until(lambda: hits and urlsplit(hits[0]).path == "/case", "one case snapshot to reach the loopback peer")
