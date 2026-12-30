@@ -139,21 +139,28 @@ export async function main(args, cwd = process.cwd()) {
     console.log(plan.selected.join("\n"));
     return 0;
   }
-  return runNode(
-    [
-      `--import=${new URL("./core-worker-observer-preload.mjs", import.meta.url).href}`,
-      "--test",
-      `--test-concurrency=${plan.fileConcurrency}`,
-      "--test-reporter=spec",
-      "--test-reporter-destination=stdout",
-      "--test-reporter=tap",
-      `--test-reporter-destination=${prefix}.tap`,
-      `--test-reporter=${new URL("./core-progress-reporter.mjs", import.meta.url).href}`,
-      `--test-reporter-destination=${prefix}.progress.jsonl`,
-      ...plan.selected,
-    ],
-    { cwd },
-  );
+  const execute = () =>
+    runNode(
+      [
+        `--import=${new URL("./core-worker-observer-preload.mjs", import.meta.url).href}`,
+        "--test",
+        `--test-concurrency=${plan.fileConcurrency}`,
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "--test-reporter=tap",
+        `--test-reporter-destination=${prefix}.tap`,
+        `--test-reporter=${new URL("./core-progress-reporter.mjs", import.meta.url).href}`,
+        `--test-reporter-destination=${prefix}.progress.jsonl`,
+        ...plan.selected,
+      ],
+      { cwd },
+    );
+  const status = await execute();
+  if (status !== 1 || !process.env.GITHUB_ACTIONS) return status;
+  const { diagnose } = await import("./ci/diagnose.mjs");
+  if (!(await diagnose(path.join(cwd, prefix), process.platform === "darwin")))
+    return status;
+  return execute();
 }
 
 if (

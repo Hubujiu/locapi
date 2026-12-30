@@ -85,9 +85,7 @@ def exercise_forms(win, keys, paste, click, fill, key, shot, locate, until, defi
           "the rightmost actions within the narrow window")
     shot("form-scroll-dark-430")
     keys("mousemove", "--window", win, str(x), str(y), "click", "--repeat", "16", "6")
-    action = until(lambda: locate("高级设置", roles.PUSH_BUTTON, in_frame=True), "the form row action")
-    keys("mousemove", "--window", win, str(action[0]), str(action[1]), "sleep", ".25")
-    click("高级设置", roles.PUSH_BUTTON)
+    click("高级设置", roles.PUSH_BUTTON, hover="高级设置")
     until(lambda: locate("应用字段设置", roles.PUSH_BUTTON), "the parameter definition opened at the scrolled cell")
     key("Escape")
     assert len(submissions) == 2

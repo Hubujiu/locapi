@@ -9,13 +9,40 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+  actions: read
 env:
   NPM_CONFIG_FETCH_TIMEOUT: "30000"
   NPM_CONFIG_FETCH_RETRIES: "1"
   NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "2000"
   NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: "5000"
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+      tree: ${{ steps.scope.outputs.tree }}
+      package_run: ${{ steps.scope.outputs.package_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+      - id: scope
+        run: node scripts/ci/plan.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+  journeys:
+    needs: plan
+    if: needs.plan.outputs.mode == 'journeys'
+    uses: ./.github/workflows/nsh-desktop.yml
+    with:
+      run_id: ${{ needs.plan.outputs.package_run }}
   core:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'core'
     name: core (${{ matrix.os }}, shard ${{ matrix.shard }}/12)
     strategy:
       fail-fast: false
@@ -59,8 +86,13 @@ jobs:
           path: |
             test-results/core-${{ matrix.os }}-shard-${{ matrix.shard }}-of-12.json
             test-results/core-${{ matrix.os }}-shard-${{ matrix.shard }}-of-12.tap
+            test-results/*.initial.tap
             test-results/core-${{ matrix.os }}-shard-${{ matrix.shard }}-of-12.progress.jsonl
+            test-results/*.initial.jsonl
   desktop:
+    name: desktop (${{ matrix.os }})
+    needs: plan
+    if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'reuse'
     timeout-minutes: 35
     env:
       NPM_CONFIG_FETCH_TIMEOUT: "30000"
@@ -70,9 +102,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-24.04]
+        os: [ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &build-steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -82,6 +114,19 @@ jobs:
             package-lock.json
             desktop/package-lock.json
       - run: rustup update stable
+      - name: Identify native toolchain
+        id: compiler
+        shell: bash
+        run: echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            native/dameng/target/release
+            desktop/native-ui/.nsh/runners
+          key: native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiler.outputs.version }}-${{ hashFiles('desktop/native-runner.mjs', 'desktop/native-sdk.mjs', 'desktop/package-lock.json', 'native/dameng/Cargo.*', 'native/dameng/src/**') }}
       - run: npm ci --ignore-scripts --no-audit
       - run: npm ci --prefix desktop --no-audit
       - run: npm run audit:ci
@@ -90,7 +135,16 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev libclang-dev xdotool imagemagick python3-tk python3-gi gir1.2-atspi-2.0 xvfb xauth x11-utils
       - run: npm run check --prefix desktop
-      - run: npm test --prefix desktop
+      - name: Compile the NSH runner alongside the desktop suite
+        if: needs.plan.outputs.mode != 'reuse'
+        shell: bash
+        run: |
+          node --input-type=module -e 'import {prepareRunner} from "./desktop/native-runner.mjs"; prepareRunner()' &
+          compiler=$!
+          status=0
+          npm test --prefix desktop || status=$?
+          wait "$compiler"
+          exit "$status"
       - name: Install production dependencies
         run: |
           node -e "const fs=require('fs');fs.mkdirSync('production',{recursive:true});for(const f of ['package.json','package-lock.json'])fs.copyFileSync(f,'production/'+f)"
@@ -146,7 +200,41 @@ jobs:
           path: |
             dist/LocalAPI-${{ runner.os }}.tar.gz
             ${{ runner.os == 'Windows' && 'dist/LocalAPI' || 'dist/LocalAPI/build-manifest.json' }}
+  desktop-windows:
+    name: desktop (${{ matrix.os }})
+    needs: plan
+    if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'reuse'
+    timeout-minutes: 35
+    env:
+      NPM_CONFIG_FETCH_TIMEOUT: "30000"
+      NPM_CONFIG_FETCH_RETRIES: "1"
+      NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "2000"
+      NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: "5000"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps: *build-steps
+  desktop-macos:
+    name: desktop (${{ matrix.os }})
+    needs: plan
+    if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'reuse'
+    timeout-minutes: 35
+    env:
+      NPM_CONFIG_FETCH_TIMEOUT: "30000"
+      NPM_CONFIG_FETCH_RETRIES: "1"
+      NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "2000"
+      NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: "5000"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps: *build-steps
   source-format:
+    needs: plan
+    name: source-format ${{ needs.plan.outputs.tree }}
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -165,6 +253,8 @@ jobs:
       - run: git diff --exit-code -- src/vendor
 
   database-integration:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
     timeout-minutes: 10
     # MongoDB 8 rejects affected newer host kernels; use the supported LTS runner.
     runs-on: ubuntu-22.04
@@ -279,6 +369,8 @@ jobs:
         run: bash scripts/ci/database-real-tls.sh cleanup
 
   quickjs-reproducible:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
     timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
@@ -302,14 +394,8 @@ jobs:
           - os: ubuntu-24.04
             artifact: Linux
             platform: linux
-          - os: windows-latest
-            artifact: Windows
-            platform: win32
-          - os: macos-latest
-            artifact: macOS
-            platform: darwin
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &download-steps
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -369,31 +455,86 @@ jobs:
           path: |
             dist/desktop-restart-evidence/
             dist/desktop-crash-evidence/
+  downloaded-portable-windows:
+    name: downloaded portable (${{ matrix.os }})
+    needs: desktop-windows
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: Windows
+            platform: win32
+    runs-on: ${{ matrix.os }}
+    steps: *download-steps
+  downloaded-portable-macos:
+    name: downloaded portable (${{ matrix.os }})
+    needs: desktop-macos
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            artifact: macOS
+            platform: darwin
+    runs-on: ${{ matrix.os }}
+    steps: *download-steps
   required:
     name: required
     if: always()
     needs:
-      - core
-      - desktop
-      - source-format
-      - database-integration
-      - quickjs-reproducible
-      - downloaded-portable
+      [
+        plan,
+        core,
+        desktop,
+        desktop-windows,
+        desktop-macos,
+        source-format,
+        database-integration,
+        quickjs-reproducible,
+        downloaded-portable,
+        downloaded-portable-windows,
+        downloaded-portable-macos,
+        journeys,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require every validation job to succeed
+      - name: Validate the selected jobs and reject unexpected skips
         env:
-          EXPECTED_JOBS: core desktop source-format database-integration quickjs-reproducible downloaded-portable
+          EXPECTED_JOBS: plan core desktop desktop-windows desktop-macos source-format database-integration quickjs-reproducible downloaded-portable downloaded-portable-windows downloaded-portable-macos journeys
           VALIDATION_RESULTS: ${{ toJSON(needs) }}
         shell: node {0}
         run: |
           const expected = process.env.EXPECTED_JOBS.split(/\s+/);
           const results = JSON.parse(process.env.VALIDATION_RESULTS);
-          const failed = expected.filter((name) => results[name]?.result !== "success");
-          const unexpected = Object.keys(results).filter((name) => !expected.includes(name));
-          if (failed.length || unexpected.length) {
-            console.error("Required validation failed", { failed, unexpected });
-            process.exit(1);
+          const mode = results.plan?.outputs?.mode;
+          const groups = {
+            full: ["core","database-integration","quickjs-reproducible","desktop","downloaded-portable"],
+            reuse: ["desktop","downloaded-portable"],
+            core: ["core"], docs: [], journeys: ["journeys"]
+          };
+          if (!Object.hasOwn(groups,mode)) throw Error("Unknown scope");
+          const selected = ["source-format","plan",...groups[mode]];
+          const bad = expected.filter(name => {
+            const run = selected.some(group => name === group || name.startsWith(group + "-"));
+            return results[name]?.result !== (run ? "success" : "skipped");
+          });
+          if (bad.length || Object.keys(results).length !== expected.length) {
+            const classify = name => {
+              if (results[name]?.result !== "failure") return "scheduling or dependency";
+              if (name.startsWith("downloaded-")) return "portable integrity or restart";
+              if (name.startsWith("desktop")) return "desktop tests or native build";
+              return {core:"core tests (see shard diagnostics)",journeys:"window interaction",
+                "source-format":"source checks or dependency audit",
+                "database-integration":"database integration",
+                "quickjs-reproducible":"runtime reproducibility"}[name] || "planning";
+            };
+            const rows = bad.map(name => "- " + name + " (" + (results[name]?.result || "missing") + ") — " + classify(name));
+            if (process.env.GITHUB_STEP_SUMMARY)
+              require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### Validation failures (" + mode + ")\n" + rows.join("\n") + "\n");
+            throw Error("Invalid job results: " + bad.join(", "));
           }
-          console.log("All validation jobs succeeded");
+          console.log("All validation jobs succeeded", mode);

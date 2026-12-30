@@ -6,7 +6,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { nativeShellVersion } from "./native-sdk.mjs";
 
-export async function buildRunner(platform, output) {
+export function prepareRunner(
+  platform = { darwin: "macos", linux: "linux", win32: "windows" }[
+    process.platform
+  ],
+) {
   const crate = "nsh-" + platform + "-app";
   const name = crate + (platform === "windows" ? ".exe" : "");
   const features = ["js", "crypto", "editor", "highlight", "svg"];
@@ -49,6 +53,11 @@ export async function buildRunner(platform, output) {
       },
     },
   );
+  return { prefix, name };
+}
+
+export async function buildRunner(platform, output) {
+  const { prefix, name } = prepareRunner(platform);
   const root = await mkdtemp(path.join(output, ".runtime-"));
   try {
     const dest = path.join(root, platform);

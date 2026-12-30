@@ -1,5 +1,41 @@
 # Core CI file sharding
 
+## Current scheduling and failure policy
+
+`gh workflow run ci.yml --ref main` runs every platform and integration job.
+`gh workflow run nsh-desktop.yml --ref main` exercises all 35 Linux scenarios.
+To avoid compiling twice, pass `-f run_id=ID` to the latter after CI has uploaded
+its Linux portable package. Use the same commit for both workflows. The window
+job checks repository, workflow, commit and manifest before launch.
+
+The protected `required` check always validates the selected jobs. A missing,
+failed or unexpectedly skipped job fails the gate. Every mode includes source
+checks. Pull requests use the diff from the current base to the prospective
+merge, including both sides of renames.
+
+| Change | Additional verification |
+| --- | --- |
+| Only README files or Markdown under docs | Source checks suffice |
+| Only top-level Node test files | 36 core shards, with a full run for tests that require the built DM helper |
+| Only native Linux input scripts | All desktop journeys using a verified base package if available |
+| Mixed, unknown, application or build changes | Full validation |
+
+On main, a two-parent merge may reuse the complete CI test suite of its second
+parent when the first parent matches the previous main tip and the checked
+merge tree matches exactly. The planner requires a successful same-repository
+PR run with all platform jobs and the source check for that tree. Missing proof
+falls back to full validation. Main still audits dependencies, builds new packages
+and verifies each download with its own commit identity. Each download waits
+only for its platform. The native cache is scoped by OS, architecture, Rust,
+Cargo inputs, SDK, runner settings and desktop lockfile.
+
+The historical policy below now has one CI-only exception. An isolated macOS
+script timeout with a normal worker exit, a 250 ms budget, at least 180 ms
+of elapsed script time and under 100 ms and 40% CPU time can repeat the whole
+shard once. Both attempts retain diagnostic files. The second attempt must pass.
+Missing measurements, cancellation, ordinary assertions and multiple failures
+remain blocking. Local test execution and production budgets are unchanged.
+
 ## Reason and scope
 
 The combined core suite has outgrown a comfortable margin within one ten-minute
