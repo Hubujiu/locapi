@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selection, proven } from "../scripts/ci/plan.mjs";
+import { selection, proven, windowRun } from "../scripts/ci/plan.mjs";
 import { classify } from "../scripts/ci/diagnose.mjs";
 test("CI limits selection to homogeneous non-production edits", () => {
   for (const files of [
     [],
     ["docs/x.md", "src/server.mjs"],
     ["tests/helper.mjs"],
+    ["tests/enterprise-database.test.mjs"],
     [".github/workflows/ci.yml"],
     ["desktop/native-ui/app.tsx"],
   ])
@@ -14,6 +15,29 @@ test("CI limits selection to homogeneous non-production edits", () => {
   assert.equal(selection(["docs/x.md", "README.md"]), "docs");
   assert.equal(selection(["tests/a.test.mjs"]), "core");
   assert.equal(selection(["tests/native_window_input.py"]), "journeys");
+});
+test("window-only checks use a current matching base artifact or build locally", () => {
+  const run = {
+    head_repository: { full_name: "repo" },
+    head_sha: "base",
+    id: 42,
+    conclusion: "success",
+    event: "push",
+  };
+  const asset = {
+    name: "LocalAPI-Linux-portable",
+    expires_at: "2099-01-01",
+    expired: false,
+  };
+  const lookup = (extra = {}, meta = {}) =>
+    windowRun("base", "repo", () => ({
+      workflow_runs: [{ ...run, ...extra }],
+      artifacts: [{ ...asset, ...meta }],
+    }));
+  assert.equal(lookup(), "42");
+  assert.equal(lookup({ head_sha: "other" }), "");
+  assert.equal(lookup({}, { expired: true }), "");
+  assert.equal(lookup({}, { name: "another" }), "");
 });
 test("reuse requires a complete same-tree same-repository PR", () => {
   const run = {

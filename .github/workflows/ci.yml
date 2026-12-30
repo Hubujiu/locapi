@@ -22,6 +22,7 @@ jobs:
     outputs:
       mode: ${{ steps.scope.outputs.mode }}
       tree: ${{ steps.scope.outputs.tree }}
+      package_run: ${{ steps.scope.outputs.package_run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,6 +38,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'journeys'
     uses: ./.github/workflows/nsh-desktop.yml
+    with:
+      run_id: ${{ needs.plan.outputs.package_run }}
   core:
     needs: plan
     if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'core'
@@ -519,6 +522,19 @@ jobs:
             const run = selected.some(group => name === group || name.startsWith(group + "-"));
             return results[name]?.result !== (run ? "success" : "skipped");
           });
-          if (bad.length || Object.keys(results).length !== expected.length)
+          if (bad.length || Object.keys(results).length !== expected.length) {
+            const classify = name => {
+              if (results[name]?.result !== "failure") return "scheduling or dependency";
+              if (name.startsWith("downloaded-")) return "portable integrity or restart";
+              if (name.startsWith("desktop")) return "desktop tests or native build";
+              return {core:"core tests (see shard diagnostics)",journeys:"window interaction",
+                "source-format":"source checks or dependency audit",
+                "database-integration":"database integration",
+                "quickjs-reproducible":"runtime reproducibility"}[name] || "planning";
+            };
+            const rows = bad.map(name => "- " + name + " (" + (results[name]?.result || "missing") + ") — " + classify(name));
+            if (process.env.GITHUB_STEP_SUMMARY)
+              require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### Validation failures (" + mode + ")\n" + rows.join("\n") + "\n");
             throw Error("Invalid job results: " + bad.join(", "));
+          }
           console.log("All validation jobs succeeded", mode);

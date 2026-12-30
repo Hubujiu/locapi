@@ -1,6 +1,10 @@
 name: NSH Linux visual journeys
 on:
   workflow_call:
+    inputs:
+      run_id:
+        type: string
+        required: false
   workflow_dispatch:
     inputs:
       run_id:
@@ -25,6 +29,8 @@ jobs:
       matrix:
         os: [ubuntu-24.04]
     runs-on: ${{ matrix.os }}
+    env:
+      PACKAGE_HEAD: ${{ github.event.pull_request.base.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,7 +87,7 @@ jobs:
         run: |
           [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
           source=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq '[.head_repository.full_name,.head_sha,.path] | join(" ")')
-          test "$source" = "$GITHUB_REPOSITORY $GITHUB_SHA .github/workflows/ci.yml"
+          test "$source" = "$GITHUB_REPOSITORY $PACKAGE_HEAD .github/workflows/ci.yml"
       - uses: actions/download-artifact@v4
         if: inputs.run_id
         with:
@@ -91,7 +97,9 @@ jobs:
           path: bundle
       - name: Check and materialize the matching package
         if: inputs.run_id
-        run: python3 scripts/materialize_portable_download.py bundle dist/LocalAPI --platform linux --head "$GITHUB_SHA"
+        run: |
+          mkdir -p dist
+          python3 scripts/materialize_portable_download.py bundle dist/LocalAPI --platform linux --head "$PACKAGE_HEAD"
       - name: Exercise packaged Linux windows with system input
         if: runner.os == 'Linux'
         shell: bash

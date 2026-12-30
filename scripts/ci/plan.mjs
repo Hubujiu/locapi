@@ -3,7 +3,16 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export function selection(files) {
-  if (!files.length) return "full";
+  if (
+    !files.length ||
+    files.some((p) =>
+      [
+        "tests/dameng-native-protocol.test.mjs",
+        "tests/enterprise-database.test.mjs",
+      ].includes(p),
+    )
+  )
+    return "full";
   if (files.every((p) => /^(?:README(?:\.zh-CN)?|docs\/[\w./-]+)\.md$/.test(p)))
     return "docs";
   if (files.every((p) => /^tests\/[\w.-]+\.test\.mjs$/.test(p))) return "core";
@@ -54,16 +63,62 @@ export function proven(run, jobs, repo, head, tree) {
     )
   );
 }
+// Window-only edits cannot affect the binary. Use the base package when
+// available and build locally when its seven-day retention has expired.
+export function windowRun(base, repo, request = api) {
+  const runs = request(
+    "/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&head_sha=" +
+      base,
+  ).workflow_runs;
+  for (const r of runs.slice(0, 3)) {
+    if (
+      r.head_sha !== base ||
+      r.head_repository?.full_name !== repo ||
+      r.conclusion !== "success" ||
+      r.event !== "push" ||
+      !Number.isSafeInteger(r.id)
+    )
+      continue;
+    const assets = request(
+      "/actions/runs/" + r.id + "/artifacts?per_page=100",
+    ).artifacts;
+    if (
+      assets.some(
+        (a) =>
+          a.name === "LocalAPI-Linux-portable" &&
+          !a.expired &&
+          Date.parse(a.expires_at) > Date.now() + 3600000,
+      )
+    )
+      return String(r.id);
+  }
+  return "";
+}
 function plan() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
   if (process.env.GITHUB_EVENT_NAME === "pull_request") {
     const base = event.pull_request.base.sha;
     if (git("rev-parse", "HEAD^1").trim() !== base) return "full";
-    return selection(
+    const mode = selection(
       git("diff", "--no-renames", "--name-only", "-z", base, "HEAD")
         .split("\0")
         .filter(Boolean),
     );
+    if (mode === "journeys") {
+      try {
+        const run = windowRun(base, process.env.GITHUB_REPOSITORY);
+        if (run)
+          appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            "package_run=" + run + "\n",
+          );
+      } catch {
+        console.warn(
+          "No verified base package available. Building the desktop locally.",
+        );
+      }
+    }
+    return mode;
   }
   // A fresh main build always owns its own packages. Only reuse checks for
   // an exact same-repository merge from the current protected base.

@@ -42,6 +42,7 @@ test("every validation job feeds the check required by the main ruleset", () => 
     const child = spawnSync(process.execPath, ["-e", gate.run], {
       env: {
         ...process.env,
+        GITHUB_STEP_SUMMARY: "",
         EXPECTED_JOBS: gate.env.EXPECTED_JOBS,
         VALIDATION_RESULTS: JSON.stringify(results),
       },
