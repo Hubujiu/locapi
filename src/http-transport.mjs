@@ -71,6 +71,7 @@ export async function executeRequest(
     networkBudget,
     configureTransport,
     captureTextPreviewBytes,
+    receiveLargeResponse,
   } = {},
 ) {
   if (input?.nativeInheritance !== undefined)
@@ -92,6 +93,7 @@ export async function executeRequest(
     admittedNetworkBudget,
     configureTransport,
     captureTextPreviewBytes,
+    receiveLargeResponse,
   );
 }
 
@@ -104,6 +106,7 @@ async function executeRequestWithinDeadline(
   networkBudget,
   configureTransport,
   captureTextPreviewBytes,
+  receiveLargeResponse,
 ) {
   const controls = { signal, deadline, networkBudget, captureTextPreviewBytes };
   throwIfInactive(controls);
@@ -325,22 +328,105 @@ async function executeRequestWithinDeadline(
           );
           const stream = decoder ? res.pipe(decoder) : res;
           if (decoder) res.on("error", (e) => decoder.destroy(e));
-          stream.on("data", (c) => {
+          function capture(timing, fields) {
+            return captureResponseHeaderEvidence(
+              {
+                status: res.statusCode,
+                protocol: res.httpVersion || "1.1",
+                statusText: res.statusMessage,
+                headers: res.headers,
+                ...fields,
+                size,
+                duration: timing.totalMs,
+                timing,
+                request: {
+                  method: r.method,
+                  url: u.href,
+                  headers: { ...headers },
+                  ...(transportHeaders && { transportHeaders }),
+                  body: body?.toString() || "",
+                },
+              },
+              res.rawHeaders,
+              res.httpVersion,
+            );
+          }
+          const declared = Number(res.headers["content-length"]);
+          let contiguous =
+            !decoder &&
+            Number.isInteger(declared) &&
+            declared >= 262144 &&
+            declared <= 8 * 1024 * 1024;
+          let streaming = false;
+          function collect(c) {
+            if (contiguous) {
+              if (size + c.length <= declared) {
+                if (!size) chunks[0] = Buffer.allocUnsafe(declared);
+                c.copy(chunks[0], size);
+                size += c.length;
+                return;
+              }
+              if (size) chunks[0] = chunks[0].subarray(0, size);
+              contiguous = false;
+            }
             size += c.length;
             if (size > 8 * 1024 * 1024) {
+              if (
+                receiveLargeResponse &&
+                !(
+                  res.statusCode === 401 &&
+                  ["digest", "ntlm"].includes(r.auth.type)
+                )
+              ) {
+                streaming = true;
+                stream.pause();
+                stream.off("data", collect);
+                chunks.push(c);
+                async function* bytes() {
+                  yield* chunks;
+                  chunks.length = 0;
+                  yield* stream;
+                }
+                receiveLargeResponse(bytes(), signal)
+                  .then(
+                    (length) => {
+                      size = length;
+                      resolve(
+                        capture(tracker.finish(res.httpVersion || "1.1"), {
+                          body: "",
+                          bodyStreamed: true,
+                        }),
+                      );
+                    },
+                    (error) => {
+                      stream.destroy();
+                      res.destroy();
+                      req.destroy();
+                      reject(error);
+                    },
+                  )
+                  .finally(() => clearTimeout(totalTimer));
+                return;
+              }
               stream.destroy(Error("响应超过 8 MiB"));
               res.destroy();
               req.destroy();
             } else chunks.push(c);
-          });
+          }
+          stream.on("data", collect);
           stream.on("error", (error) => {
             clearTimeout(totalTimer);
             reject(error);
           });
           stream.on("end", async () => {
+            if (streaming) return;
             clearTimeout(totalTimer);
             const timing = tracker.finish(res.httpVersion || "1.1");
-            const raw = Buffer.concat(chunks);
+            const raw =
+              chunks.length === 1
+                ? chunks[0].subarray(0, size)
+                : Buffer.concat(chunks, size);
+            chunks.length = 0;
             let displayBody = raw.toString("utf8"),
               rawBodyBase64,
               codecError;
@@ -374,29 +460,11 @@ async function executeRequestWithinDeadline(
                 displayBody = rawBodyBase64;
               }
             }
-            const captured = captureResponseHeaderEvidence(
-              {
-                status: res.statusCode,
-                protocol: res.httpVersion || "1.1",
-                statusText: res.statusMessage,
-                headers: res.headers,
-                body: displayBody,
-                rawBodyBase64,
-                codecError,
-                size,
-                duration: timing.totalMs,
-                timing,
-                request: {
-                  method: r.method,
-                  url: u.href,
-                  headers: { ...headers },
-                  ...(transportHeaders && { transportHeaders }),
-                  body: body?.toString() || "",
-                },
-              },
-              res.rawHeaders,
-              res.httpVersion,
-            );
+            const captured = capture(timing, {
+              body: displayBody,
+              rawBodyBase64,
+              codecError,
+            });
             captureTextPreviewBytes?.(captured, raw);
             resolve(captured);
           });
@@ -539,6 +607,7 @@ async function executeRequestWithinDeadline(
       undefined,
       undefined, // The first attempt already resolved the transport.
       captureTextPreviewBytes,
+      receiveLargeResponse,
     ).catch((error) => {
       // Retain newer evidence (e.g. final 200 capture) before consulting controls.
       if (readHttpFinalizationFailure(error)) throw error;

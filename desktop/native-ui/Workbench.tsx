@@ -1251,9 +1251,8 @@ export function Workbench(
       live.set(key, { key, kind, id, name, badge, draft });
     }
     if (w.projectInterfacesOpen()) add("interfaces", "all", caption("全部接口"), "");
-    const requests = new Map(w.requests().map((r) => [r.id, r]));
     for (const id of w.tabs()) {
-      const r = requests.get(id);
+      const r = w.requestById(id);
       if (r)
         add(
           "http",

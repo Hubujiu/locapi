@@ -8,6 +8,7 @@ import { validateRequestDefinitionHistory } from "./request-definition-history.m
 import {
   lstat,
   mkdir,
+  open,
   readFile,
   writeFile,
   rename,
@@ -16,6 +17,13 @@ import {
   stat,
 } from "node:fs/promises";
 import path from "node:path";
+import {
+  stageRequestRecords,
+  verifyRequestRecords,
+  readRequestRecords,
+  pruneRequestRecords,
+} from "./request-records.mjs";
+import { openRequestIndex, openBodyIndex } from "./request-index.mjs";
 import { randomUUID, createHash } from "node:crypto";
 const groups = {
   requests: "apis",
@@ -398,9 +406,12 @@ export async function recoverProject(directory, expectedId) {
     throw Error("URL 查询诊断不能写入恢复日志");
   delete journal[retainLiteralQueryInJournal];
   validateLayout(journal);
+  if (journal.history != null && !Array.isArray(journal.history))
+    await readRequestRecords(directory, journal.history);
   try {
     await apply(directory, journal, retainLiteralQueryFile);
     await rm(path.join(directory, ".transaction.json"));
+    await pruneRequestRecords(directory, journal.history);
     return true;
   } catch (error) {
     throw new ProjectCommitUncertain(expectedId, error);
@@ -414,6 +425,7 @@ export async function writeProject(
     beforePublish,
     retainLiteralQueryFile = false,
     knownFiles,
+    previousHistory,
     skipHistoryValidation = false,
   } = {},
 ) {
@@ -432,11 +444,17 @@ export async function writeProject(
     throw Error("URL 查询编辑状态不能写入该项目事务");
   validateLayout(project, skipHistoryValidation);
   await mkdir(directory, { recursive: true });
-  // The complete journal is written before separate files. Reads recover it under the same lock.
+  // The journal can reference immutable history records staged under this lock.
   // This covers process interruption, not a promise of power-loss durability.
   const journal = path.join(directory, ".transaction.json");
   let publicationPossible = false;
   try {
+    project = await stageRequestRecords(
+      directory,
+      project,
+      knownFiles,
+      previousHistory,
+    );
     await writeJSON(
       journal,
       retainLiteralQueryFile
@@ -454,7 +472,18 @@ export async function writeProject(
     // Pre-write/read/temp/gate failures never began publication. Once rename
     // begins (or identical journal bytes were observed), an acknowledgment can
     // fail after publication, so missing journal evidence must be established.
-    if (!publicationPossible) throw error;
+    if (!publicationPossible) {
+      if (previousHistory) {
+        const current = await readFile(
+          path.join(directory, "history/requests.json"),
+          "utf8",
+        )
+          .then(JSON.parse)
+          .catch(() => null);
+        if (current) await pruneRequestRecords(directory, current);
+      }
+      throw error;
+    }
     let absent = false;
     try {
       await readFile(journal);
@@ -467,6 +496,7 @@ export async function writeProject(
   try {
     await apply(directory, project, retainLiteralQueryFile, knownFiles);
     await rm(path.join(directory, ".transaction.json"));
+    await pruneRequestRecords(directory, project.history);
   } catch (error) {
     throw new ProjectCommitUncertain(project.id, error);
   }
@@ -554,7 +584,10 @@ export async function readProject(directory, expectedId, options = {}) {
             allUnchanged = false;
           }
         });
-        if (allUnchanged) {
+        if (
+          allUnchanged &&
+          (await verifyRequestRecords(directory, options.cache.files, rawFiles))
+        ) {
           if (rawFiles) {
             for (const [k, v] of options.cache.files) rawFiles.set(k, v);
           }
@@ -568,15 +601,31 @@ export async function readProject(directory, expectedId, options = {}) {
       }
     }
   }
-  const collectStat = async (full) => {
+  const bodyIndex =
+    options.summariesOnly &&
+    !options.skipBodyIndex &&
+    options.indexRoot &&
+    !recovered &&
+    !history.literalQueryEditorFormat
+      ? await openBodyIndex(options.indexRoot, directory)
+      : null;
+  const index =
+    options.indexRoot &&
+    options.fileStats &&
+    !recovered &&
+    metadata.collections?.requests?.length >= 256
+      ? await openRequestIndex(options.indexRoot, directory)
+      : null;
+  const collectStat = async (full, handle) => {
     if (!options.fileStats) return;
     try {
-      const info = await stat(full);
+      const info = handle ? await handle.stat() : await stat(full);
       options.fileStats.set(full, {
         size: info.size,
         mtimeMs: info.mtimeMs,
         ctimeMs: info.ctimeMs,
       });
+      return info;
     } catch {}
   };
   const readDefinitionsPromise =
@@ -594,6 +643,32 @@ export async function readProject(directory, expectedId, options = {}) {
   const [defText, collectionTexts, sidecarResults] = await Promise.all([
     readDefinitionsPromise,
     mapLimit(groupDefs, 32, async (entry) => {
+      if ((index || bodyIndex) && entry.key === "requests") {
+        let text;
+        if (index?.has(entry.id) || bodyIndex?.has(entry.id)) {
+          const info = await collectStat(entry.file);
+          entry.info = info;
+          text =
+            bodyIndex?.lookup(entry.id, info) ?? index?.lookup(entry.id, info);
+        }
+        if (text === undefined) {
+          // For a miss, stat the open file, not the path. This both avoids
+          // a second OS open on Windows and ties the stamp to the data read.
+          const handle = await open(entry.file);
+          try {
+            entry.info = await collectStat(entry.file, handle);
+            // Decode large definitions once, avoiding multi-chunk string joins.
+            text =
+              entry.info?.size >= 65536
+                ? (await handle.readFile()).toString("utf8")
+                : await handle.readFile("utf8");
+          } finally {
+            await handle.close();
+          }
+        }
+        rawFiles?.set(entry.file, text);
+        return text;
+      }
       const [text] = await Promise.all([
         readFile(entry.file, "utf8"),
         collectStat(entry.file),
@@ -646,7 +721,10 @@ export async function readProject(directory, expectedId, options = {}) {
         break;
       }
     }
-    if (exactMatch) {
+    if (
+      exactMatch &&
+      (await verifyRequestRecords(directory, options.cache.files, rawFiles))
+    ) {
       options.hit = true;
       return options.cache.project;
     }
@@ -662,6 +740,13 @@ export async function readProject(directory, expectedId, options = {}) {
   for (const entry of sidecarResults) {
     project[entry.key] = entry.missing ? [] : JSON.parse(entry.text);
   }
+  project.history = await readRequestRecords(
+    directory,
+    project.history,
+    rawFiles,
+    options.summariesOnly,
+    options.startup,
+  );
   if (history.literalQueryEditorFormat === 1) {
     try {
       const sidecar = path.join(directory, literalQueryFile);
@@ -718,7 +803,37 @@ export async function readProject(directory, expectedId, options = {}) {
   validateRequestDefinitionHistory(project);
   validateLoadRuns(project.loadRuns === undefined ? [] : project.loadRuns);
   project._diskFingerprint = projectFingerprint(project);
+  if (bodyIndex) {
+    if (
+      !(await bodyIndex.finish(
+        project,
+        groupDefs,
+        collectionTexts,
+        projectFingerprint,
+        options.startup && rawFiles,
+      ))
+    ) {
+      options.skipBodyIndex = true;
+      options.cache = undefined;
+      rawFiles?.clear();
+      options.fileStats?.clear();
+      return readProject(directory, expectedId, options);
+    }
+    options.partialBodies = bodyIndex.partial();
+  }
+  index?.schedule(groupDefs, collectionTexts);
   return project;
+}
+
+export async function loadIndexedBody(directory, request) {
+  if (!request?._bodyFile) return request?.body;
+  const text = await readFile(
+    path.join(directory, "apis", filename(request.id)),
+    "utf8",
+  );
+  if (createHash("sha256").update(text).digest("hex") !== request._bodyFile)
+    throw Error("接口正文已变化，请刷新");
+  return JSON.parse(text).body;
 }
 
 const fingerprintIgnoredKeys = new Set([
@@ -735,6 +850,12 @@ export function projectFingerprint(project) {
   const hash = createHash("sha256");
   const chunks = [];
   const push = (str) => {
+    if (str?.length >= 32768) {
+      if (chunks.length) hash.update(chunks.join(""));
+      chunks.length = 0;
+      hash.update(str);
+      return;
+    }
     chunks.push(str);
     if (chunks.length >= 512) {
       hash.update(chunks.join(""));
@@ -742,6 +863,20 @@ export function projectFingerprint(project) {
     }
   };
   const write = (value, isRoot = false) => {
+    // JSON-stringify bounded chunks, keeping surrogate pairs together. The
+    // resulting byte stream must exactly match JSON.stringify(value).
+    if (typeof value === "string" && value.length >= 131072) {
+      push('"');
+      for (let i = 0; i < value.length; ) {
+        let end = Math.min(i + 65536, value.length);
+        const last = value.charCodeAt(end - 1);
+        if (end < value.length && last >= 0xd800 && last <= 0xdbff) end--;
+        push(JSON.stringify(value.slice(i, end)).slice(1, -1));
+        i = end;
+      }
+      push('"');
+      return;
+    }
     if (value === null || typeof value !== "object") {
       push(JSON.stringify(value));
       return;

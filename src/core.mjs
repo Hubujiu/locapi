@@ -1930,6 +1930,15 @@ export async function runPlan(
           operationLayout: step.request.operationLayout,
         };
         const sequence = operationLayout(post, "after");
+        // A downloaded body is intentionally absent from the in-memory record.
+        // Never feed an empty substitute to assertions, extractors or scripts.
+        if (
+          record.response.bodyStreamed &&
+          (sequence.some((item) => !item.disabled && item.group !== "script") ||
+            scriptStages(post, "after").length ||
+            record.request.nativeTasks?.after.length)
+        )
+          throw Error("大响应已转存，未执行后置操作与断言");
         if (!sequence.some((item) => item.group === "script"))
           sequence.push({ group: "script" });
         for (let start = 0; start < sequence.length; ) {

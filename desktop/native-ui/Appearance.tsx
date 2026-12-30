@@ -556,6 +556,8 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
                 {toggleRow(
                   "发送后自动切换至美化面板",
                   "after-send-pretty-response",
+                  "off",
+                  true,
                 )}
                 {toggleRow(
                   "默认展示断言与校验结果",

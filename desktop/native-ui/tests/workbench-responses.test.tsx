@@ -906,3 +906,47 @@ test("native response binary download hands the original octets to the desktop s
     bytes: [0, 255, 128],
   });
 });
+
+test("large JSON page formatting ignores late replies after a switch to raw", async () => {
+  const body = '["' + "x".repeat(270000) + '"]';
+  const inside = { depth: 1, last: '"', quoted: true, escape: false };
+  const sent = {
+    status: 200,
+    body,
+    size: body.length,
+    headers: { "content-type": "application/json" },
+    jsonPreview: {
+      first: "[\n    " + body.slice(1, 65536),
+      states: [{ depth: 0, last: "", quoted: false, escape: false }, ...Array(4).fill(inside)],
+    },
+  };
+  const pages: any[] = [];
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188,
+    height: 848,
+    platform: "linux",
+    network: {
+      ...server(),
+      ["POST " + origin + "/api/projects/demo/execute"]: { body: sent },
+      ["POST " + origin + "/api/desktop/json-page"]: (req) => {
+        const input = JSON.parse(req.body!);
+        pages.push(input);
+        return { delay: 750, body: JSON.stringify(input.text) };
+      },
+    },
+  });
+  await app.waitFor("id:send");
+  await app.press("id:send");
+  await app.waitFor("text:大响应分段显示 · 1 / 5");
+  await app.press("text:下一页");
+  await app.press("id:response-view-raw");
+  await app.wait(850);
+  expect(app.shows("text:大响应分段显示 · 1 / 5")).toBe(true);
+  expect(pages.length).toBe(1);
+  expect(pages[0].text.length).toBe(65536);
+  expect(pages[0].state).toEqual(inside);
+  await app.press("id:response-view-pretty");
+  await app.press("text:下一页");
+  await app.waitFor("text:大响应分段显示 · 2 / 5");
+  expect(pages.length).toBe(2);
+});

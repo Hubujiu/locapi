@@ -899,12 +899,17 @@ export function ResponseEvidence(p: {
     if (
       savingBinary() ||
       w.activeResult() !== r ||
-      typeof r.rawBodyBase64 !== "string"
+      (!r.downloadToken && typeof r.rawBodyBase64 !== "string")
     )
       return;
     if (!w.desktop?.saveFile) throw Error("桌面保存服务不可用");
     savingBinary.set(true);
     try {
+      if (r.downloadToken) {
+        const saved = await w.desktop.saveResponse(r.downloadToken);
+        if (saved && w.activeResult() === r) w.say("已保存到本地");
+        return;
+      }
       const bytes = Uint8Array.from(atob(r.rawBodyBase64), (ch) =>
         ch.charCodeAt(0),
       );
@@ -945,7 +950,7 @@ export function ResponseEvidence(p: {
           }}
         >
           <View style={{ gap: 4 }}>
-            <Label bold>{caption("二进制响应")}</Label>
+            <Label bold>{r.downloadToken ? "大响应 · 临时保留 30 分钟" : caption("二进制响应")}</Label>
             <Label wrap size={12} color={colors().muted}>
               {r.headers?.["content-type"]}
             </Label>
@@ -953,13 +958,16 @@ export function ResponseEvidence(p: {
           <Button
             outline
             icon="export-project"
-            label="下载原始二进制响应"
+            label={r.downloadToken ? "保存完整响应" : "下载原始二进制响应"}
             tooltip="按服务器返回的字节保存"
             color={colors().blue}
             disabled={savingBinary()}
             style={{ alignSelf: "flex-start" }}
             onPress={() => w.act(download)}
           />
+          <If when={!!r.downloadToken && /json|text|xml/i.test(r.headers?.["content-type"] || "")}>
+            {() => <Label wrap>前 4 KiB 预览 · {r.downloadPreview}</Label>}
+          </If>
         </View>
       );
     if (section === "响应头" && (headers || r.headers == null))

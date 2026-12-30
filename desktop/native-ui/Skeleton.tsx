@@ -12,7 +12,7 @@ import {
 import { reduceAppMotion } from "./Motion";
 import { Label, caption, colors, row } from "./controls";
 
-function useShimmer() {
+function useShimmer(delay = 0) {
   const phase = createAnimatedValue(0.46);
   effect(() => {
     if (reduceAppMotion()) {
@@ -33,8 +33,16 @@ function useShimmer() {
         }),
       ]),
     );
-    void loop.start();
-    cleanup(() => loop.stop());
+    if (delay) {
+      const start = setTimeout(() => { void loop.start(); }, delay);
+      cleanup(() => {
+        clearTimeout(start);
+        loop.stop();
+      });
+    } else {
+      void loop.start();
+      cleanup(() => loop.stop());
+    }
   });
   return phase;
 }
@@ -51,8 +59,9 @@ export function SkeletonBar(p: {
   width: number | `${number}%`;
   height?: number;
   style?: ViewStyle;
+  phase?: ReturnType<typeof useShimmer>;
 }) {
-  const pulse = useShimmer();
+  const pulse = p.phase ?? useShimmer();
   return (
     <View
       accessibilityElementsHidden
@@ -335,6 +344,9 @@ export function InlineSkeleton(p: {
 }
 
 export function WorkbenchShellSkeleton() {
+  // Most projects finish before the first visible frame. Share one delayed
+  // pulse across the placeholder bars when a slow project is still opening.
+  const phase = useShimmer(350);
   return (
     <View
       testID="workbench-loading-skeleton"
@@ -342,9 +354,9 @@ export function WorkbenchShellSkeleton() {
       style={{ flex: 1, padding: 20, gap: 18 }}
     >
       <View accessibilityElementsHidden style={{ ...row, gap: 10 }}>
-        <SkeletonBar width={86} height={32} />
-        <SkeletonBar width="58%" height={32} />
-        <SkeletonBar width={76} height={32} />
+        <SkeletonBar phase={phase} width={86} height={32} />
+        <SkeletonBar phase={phase} width="58%" height={32} />
+        <SkeletonBar phase={phase} width={76} height={32} />
       </View>
       <View
         accessibilityElementsHidden
@@ -356,10 +368,10 @@ export function WorkbenchShellSkeleton() {
           borderColor: colors().line,
         }}
       >
-        <SkeletonBar width={60} height={14} />
-        <SkeletonBar width={54} height={14} />
-        <SkeletonBar width={68} height={14} />
-        <SkeletonBar width={50} height={14} />
+        <SkeletonBar phase={phase} width={60} height={14} />
+        <SkeletonBar phase={phase} width={54} height={14} />
+        <SkeletonBar phase={phase} width={68} height={14} />
+        <SkeletonBar phase={phase} width={50} height={14} />
       </View>
       <View
         accessibilityElementsHidden
@@ -374,10 +386,10 @@ export function WorkbenchShellSkeleton() {
           opacity: 0.72,
         }}
       >
-        <SkeletonBar width="64%" height={14} />
-        <SkeletonBar width="82%" height={12} />
-        <SkeletonBar width="48%" height={12} />
-        <SkeletonBar width="74%" height={12} />
+        <SkeletonBar phase={phase} width="64%" height={14} />
+        <SkeletonBar phase={phase} width="82%" height={12} />
+        <SkeletonBar phase={phase} width="48%" height={12} />
+        <SkeletonBar phase={phase} width="74%" height={12} />
       </View>
     </View>
   );

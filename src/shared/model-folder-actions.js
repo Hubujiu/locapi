@@ -1,4 +1,4 @@
-import { validateModelFolders } from "./model-folders.js";
+import { validateModelFolders } from "./model-folder-model.js";
 export function saveModelFolder(project, id, input, newId) {
   const folders = project.modelFolders || [];
   const index =

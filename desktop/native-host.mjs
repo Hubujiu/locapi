@@ -1,3 +1,5 @@
+import { responseDownloads } from "../src/response-downloads.mjs";
+import { channel } from "node:diagnostics_channel";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -28,12 +30,17 @@ export async function openNativeHost({
   pickerDirectory,
   pickerOwnerProcess,
 }) {
+  const startup = channel("locapi.startup");
+  const workspaceFrame = Promise.withResolvers();
   const key = randomBytes(32).toString("hex");
   let address;
   const dialogs =
     fileDialogs ?? systemPickers(pickerDirectory, pickerOwnerProcess);
+  const downloads = responseDownloads();
+  if (store) store.responseDownloads = downloads;
   const pickerPaths = new Set(
     [
+      "save-response",
       "save-file",
       "directory",
       "import-directory",
@@ -66,14 +73,14 @@ export async function openNativeHost({
     }
     return JSON.parse(Buffer.concat(parts).toString() || "{}");
   }
-  async function saveFile(req, name) {
+  async function saveFile(req, name, source) {
     const filename = path.win32
       .basename(path.posix.basename(name || "export"))
       .replace(/[\x00-\x1f]/g, "")
       .slice(0, 240);
     const target = await dialogs.pickSaveFile({ defaultName: filename });
     if (!target) {
-      req.resume();
+      req?.resume();
       return false;
     }
     const temp = await mkdtemp(
@@ -82,7 +89,7 @@ export async function openNativeHost({
     try {
       const file = path.join(temp, "content");
       await pipeline(
-        req,
+        source ? source() : req,
         createWriteStream(file, { flags: "wx", mode: 0o600 }),
       );
       await rename(file, target);
@@ -134,6 +141,16 @@ export async function openNativeHost({
         res.writeHead(200, { ...jsonHeaders, "x-native-dialog": "1" });
         res.flushHeaders();
       }
+      if (url.pathname === "/api/desktop/json-page") {
+        const { text, state } = await readArgs(req, 512 * 1024);
+        if (typeof text !== "string" || text.length > 65537)
+          throw Error("JSON 分页长度无效");
+        const { formatJSONSlice } = await import(
+          "../src/shared/response-json.js"
+        );
+        reply(res, 200, formatJSONSlice(text, state).text);
+        return;
+      }
       if (url.pathname === "/api/desktop/infer-xml") {
         const [{ source }, { DOMParser }] = await Promise.all([
           readArgs(req, 512 * 1024),
@@ -148,6 +165,15 @@ export async function openNativeHost({
           res,
           200,
           await formCode(await readArgs(req, 1024 * 1024 + 8192)),
+        );
+        return;
+      }
+      if (url.pathname === "/api/desktop/save-response") {
+        const { token } = await readArgs(req);
+        reply(
+          res,
+          200,
+          await saveFile(null, "response.bin", () => downloads.open(token)),
         );
         return;
       }
@@ -222,6 +248,31 @@ export async function openNativeHost({
           );
           break;
         }
+        case "/api/desktop/workspace-ready":
+          workspaceFrame.resolve();
+          break;
+        case "/api/desktop/startup-metrics": {
+          if (!startup.hasSubscribers) throw Error("启动计时未启用");
+          if (Number.isSafeInteger(args["next-frame"]))
+            workspaceFrame.resolve();
+          for (const phase of [
+            "mount",
+            "shell",
+            "visible",
+            "focus",
+            "headers",
+            "decoded",
+            "snapshot",
+            "selected",
+            "project",
+            "frame",
+            "next-frame",
+          ]) {
+            if (Number.isSafeInteger(args[phase]))
+              startup.publish({ phase, at: args[phase] });
+          }
+          break;
+        }
         case "/api/desktop/preferences":
           value = preferences.read();
           break;
@@ -256,12 +307,25 @@ export async function openNativeHost({
   await once(server, "listening");
   address = "127.0.0.1:" + server.address().port;
   return {
-    session: "http://" + address + "/#token=" + key,
+    session:
+      "http://" +
+      address +
+      "/#token=" +
+      key +
+      (startup.hasSubscribers ? "&trace=1" : ""),
+    firstWorkspaceFrame: workspaceFrame.promise,
+    attachStore(target) {
+      store = target;
+      store.responseDownloads = downloads;
+    },
     async close() {
+      workspaceFrame.resolve();
       dialogs.close?.();
       const closed = once(server, "close");
       server.close();
       await closed;
+      if (store) delete store.responseDownloads;
+      await downloads.close();
       await preferences.close();
     },
   };

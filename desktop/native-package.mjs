@@ -116,12 +116,20 @@ export async function stageNativeDesktop(layout, scratch, version) {
     .relative(resources, windowPath)
     .split(path.sep)
     .join("/");
+  const windows = layout.platform === "win32";
+  if (windows)
+    await copyFile(
+      path.join(desktop, "packaged-startup.mjs"),
+      path.join(hostDir, "packaged-startup.mjs"),
+    );
   await writeFile(
     path.join(hostDir, "main.mjs"),
     [
       'import path from "node:path";',
       'import { fileURLToPath } from "node:url";',
-      'import { launchWorkbench } from "./native-launch.mjs";',
+      windows
+        ? 'import { launchPackaged as launchWorkbench } from "./packaged-startup.mjs";'
+        : 'import { launchWorkbench } from "./native-launch.mjs";',
       'const resources=fileURLToPath(new URL("../../",import.meta.url));',
       "await launchWorkbench(path.resolve(resources," +
         JSON.stringify(relative) +

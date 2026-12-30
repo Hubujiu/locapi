@@ -1,12 +1,75 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { localSession, serviceFetch } from "./native-ui/session.js";
+import { primeDesktopModules } from "./packaged-startup.mjs";
+import { startupFiles } from "../scripts/bundle-desktop-backend.mjs";
 
 const desktop = fileURLToPath(new URL("./", import.meta.url));
+
+test("the packaged startup graph includes only static dependencies of the launcher and server", () => {
+  const shared = {
+    path: "out/src/_chunk-shared.mjs",
+    kind: "import-statement",
+  };
+  const graph = {
+    "out/desktop/native-launch.mjs": {
+      imports: [shared, { kind: "dynamic-import", path: "out/src/server.mjs" }],
+    },
+    "out/src/server.mjs": {
+      imports: [
+        shared,
+        { kind: "dynamic-import", path: "out/src/optional.mjs" },
+      ],
+    },
+    "out/src/_chunk-shared.mjs": {
+      imports: [{ kind: "import-statement", external: true, path: "node:fs" }],
+    },
+    "out/src/optional.mjs": { imports: [] },
+    "out/src/script-worker.mjs": { imports: [shared] },
+  };
+  const out = path.join(desktop, "out");
+  assert.deepEqual(startupFiles(graph, desktop, out), [
+    "desktop/native-launch.mjs",
+    "src/_chunk-shared.mjs",
+    "src/server.mjs",
+  ]);
+  graph["out/src/server.mjs"].imports.push({
+    ...shared,
+    path: "unrelated.mjs",
+  });
+  assert.throws(() => startupFiles(graph, desktop, out), /Unexpected desktop/);
+});
+
+test("startup modules retain file URLs, singletons and normal lazy imports after release", async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "workbench launch #"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const root = pathToFileURL(dir + path.sep);
+  const entry = new URL("./main.mjs", root);
+  const shared = new URL("./shared.mjs", root);
+  const later = new URL("./later.mjs", root);
+  await writeFile(entry, 'throw Error("unexpected disk load");');
+  await writeFile(shared, "export const state = {};");
+  await writeFile(later, 'export { state } from "./shared.mjs";');
+  const release = primeDesktopModules(root, {
+    "main.mjs":
+      'export { state } from "./shared.mjs"; export const href = import.meta.url;',
+    "shared.mjs": "export const state = { cached: true };",
+    "later.mjs": 'throw Error("startup hook survived");',
+  });
+  t.after(release);
+  const first = await import(entry.href);
+  assert.equal(first.href, entry.href);
+  assert.equal(first.state.cached, true);
+  release();
+  release();
+  assert.equal((await import(shared.href)).state, first.state);
+  assert.equal((await import(later.href)).state, first.state);
+});
 
 test("the actual native window bundles NSH views and cannot pull in the browser workbench", async () => {
   const { metafile } = await build({

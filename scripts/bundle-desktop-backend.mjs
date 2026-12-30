@@ -46,6 +46,33 @@ const backendEntries = [
   "src/xml-extraction-worker.mjs",
 ];
 
+// Follow esbuild's resolved edges, never scan generated text for imports.
+// Dynamic features and worker entry points stay on disk for their normal
+// loaders. The same chunks can also be shared with those entry points.
+export function startupFiles(outputs, repoRoot, appDir) {
+  const graph = new Map(
+    Object.entries(outputs).map(([name, info]) => [
+      path.resolve(repoRoot, name),
+      info,
+    ]),
+  );
+  const files = new Set();
+  function add(file) {
+    const name = path.relative(appDir, file).replaceAll("\\", "/");
+    if (files.has(name)) return;
+    const entry = graph.get(file);
+    if (!entry || !/^(desktop|src)\/[\w.-]+\.mjs$/.test(name))
+      throw Error("Unexpected desktop startup output: " + name);
+    files.add(name);
+    for (const edge of entry.imports)
+      if (edge.kind === "import-statement" && !edge.external)
+        add(path.resolve(repoRoot, edge.path));
+  }
+  add(path.resolve(appDir, "desktop/native-launch.mjs"));
+  add(path.resolve(appDir, "src/server.mjs"));
+  return [...files].sort();
+}
+
 function isBareSpecifier(specifier) {
   return (
     !specifier.startsWith(".") &&
@@ -138,6 +165,36 @@ export async function bundleDesktopBackend({
     "node_modules",
   );
 
+  // Synchronous protocol APIs need require(). Keep optional implementations
+  // out of the static ESM graph instead of merely delaying their factories.
+  const groups = {
+    ssh: ["ssh2"],
+    markdown: ["markdown-it"],
+    cookie: ["tough-cookie"],
+    yaml: ["yaml"],
+    time: ["moment"],
+    hawk: ["hawk"],
+    text: ["iconv-lite"],
+    faker: ["@faker-js/faker/locale/en"],
+    socket: [
+      "socket.io-client",
+      "./socketio-polling.mjs",
+      "./socketio-legacy.mjs",
+    ],
+    websocket: ["ws"],
+    msgpack: ["@msgpack/msgpack"],
+    grpc: [
+      "@grpc/grpc-js",
+      "@grpc/proto-loader",
+      "protobufjs",
+      "protobufjs/ext/descriptor/index.js",
+    ],
+  };
+  const deferred = new Map(
+    Object.entries(groups).flatMap(([group, names]) =>
+      names.map((name) => [name, group]),
+    ),
+  );
   const plugin = {
     name: "locapi-desktop-backend",
     setup(pluginBuild) {
@@ -157,6 +214,35 @@ export async function bundleDesktopBackend({
         { filter: /.*/, namespace: "locapi-stub" },
         (args) => ({
           contents: `export default function () { throw new Error("Stubbed optional module: " + ${JSON.stringify(args.path)}); }`,
+          loader: "js",
+        }),
+      );
+
+      // Match actual require calls, never embedded user script templates.
+      if (pluginBuild.initialOptions.format === "esm") {
+        pluginBuild.onResolve({ filter: /^[^/]/ }, (args) => {
+          if (
+            args.kind === "require-call" &&
+            deferred.has(args.path) &&
+            path.dirname(args.importer) === srcRoot
+          )
+            // The wrapper exports a CommonJS value even for local .mjs code.
+            return {
+              path: args.path + ".cjs",
+              namespace: "locapi-deferred",
+              pluginData: args.path,
+            };
+        });
+      }
+      pluginBuild.onLoad(
+        { filter: /.*/, namespace: "locapi-deferred" },
+        (args) => ({
+          contents:
+            'module.exports=__locapiCreateRequire(__filename)("../src/_lazy-' +
+            deferred.get(args.pluginData) +
+            '.cjs")[' +
+            JSON.stringify(args.pluginData) +
+            "]();",
           loader: "js",
         }),
       );
@@ -280,6 +366,28 @@ export async function bundleDesktopBackend({
     plugins: [plugin],
   });
 
+  for (const [group, packages] of Object.entries(groups)) {
+    await build({
+      absWorkingDir: repoRoot,
+      stdin: {
+        contents: packages
+          .map((name) => {
+            const key = JSON.stringify(name);
+            return "exports[" + key + "]=()=>require(" + key + ");";
+          })
+          .join("\n"),
+        resolveDir: srcRoot,
+      },
+      bundle: true,
+      format: "cjs",
+      platform: "node",
+      target: "node24",
+      outfile: path.join(appDir, "src", "_lazy-" + group + ".cjs"),
+      minifyWhitespace: true,
+      legalComments: "none",
+      plugins: [plugin],
+    });
+  }
   // Safety check: ensure desktop/system-pickers.mjs (which resolves `./pickers/`) stays under desktop/.
   for (const [output, info] of Object.entries(result.metafile.outputs)) {
     const rel = path
@@ -293,6 +401,20 @@ export async function bundleDesktopBackend({
     ) {
       throw Error(`desktop/system-pickers.mjs leaked outside desktop/: ${rel}`);
     }
+  }
+
+  if (platform === "win32") {
+    const names = startupFiles(result.metafile.outputs, repoRoot, appDir);
+    const sources = await Promise.all(
+      names.map(async (name) => [
+        name,
+        await readFile(path.join(appDir, name), "utf8"),
+      ]),
+    );
+    await writeFile(
+      path.join(appDir, "desktop/startup.json"),
+      JSON.stringify(Object.fromEntries(sources)),
+    );
   }
 
   // Copy required runtime non-JS assets (share reader, licenses, vendor sandbox/proto/quickjs/dameng).
@@ -364,6 +486,9 @@ export async function bundleDesktopBackend({
   );
 
   return {
-    outputCount: Object.keys(result.metafile.outputs).length,
+    outputCount:
+      Object.keys(result.metafile.outputs).length +
+      Object.keys(groups).length +
+      Number(platform === "win32"),
   };
 }

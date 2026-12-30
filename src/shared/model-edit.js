@@ -1,4 +1,4 @@
-import { validateModelFolders } from "./model-folders.js";
+import { validateModelFolders } from "./model-folder-model.js";
 import { copyProjectData } from "./project-data-copy.js";
 export function assertModelSchema(schema) {
   if (

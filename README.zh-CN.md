@@ -76,6 +76,7 @@ npm start
 - **默认数据目录**：位于系统应用数据目录的 `local-api-desktop-nsh` 下。设置环境变量 `LOCAL_API_DESKTOP_DATA` 可在独立目录试用，不影响既有项目。
 - **热更新开发**：`npm start` 和 `npm run dev` 默认使用 NSH 热更新（`127.0.0.1:8790`）。保存界面源码后，开发窗口会自动刷新（刷新可能重置临时界面状态，重要编辑请先保存）。改动 Node 服务或桌面宿主后，需要退出应用并重新运行开发命令。
 - **验证打包版**：仅在验证打包效果时使用 `npm run start:packaged`。
+- **启动计时** — 执行 `node --import ./scripts/trace-desktop-startup.mjs desktop/native-start.mjs --packaged`，可查看从启动器开始到服务就绪、项目解码、窗口帧回调和旧历史摘要构建的毫秒数。帧时间来自 NSH 回调，系统实际显示画面的时间可能更晚。要测量 Windows 便携版集中加载启动模块的效果，请在构建后执行 `node --import ./scripts/trace-desktop-startup.mjs dist/LocalAPI/resources/app/desktop/main.mjs`。
 - **独立界面预览**：`npm run preview` 在独立窗口预览 `desktop/native-ui/Preview.tsx`（`127.0.0.1:8791`），默认展示使用内存示例数据的变量表。也可以指定相对于 `desktop/native-ui` 的独立入口（预览入口需自行调用 `mount`，无需启动工作台服务）：
   ```sh
   npm run preview -- tests/project-environment-fixture.tsx
