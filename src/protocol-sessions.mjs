@@ -391,7 +391,7 @@ export class ProtocolSessions {
     }
     return this.snapshot(session.id);
   }
-  send(id, message, { onSubmitted, onComplete } = {}) {
+  send(id, message, { onSubmitted, onComplete, includeResponseHeaders } = {}) {
     const session = this.get(id);
     if (session.state !== "open" || session.type === "sse")
       throw Error("当前会话不可发送消息");
@@ -463,7 +463,7 @@ export class ProtocolSessions {
       // A transport throw does not prove zero bytes reached the peer.
       complete(Error("协议发送结果未知"));
     }
-    return this.snapshot(id);
+    return this.snapshot(id, { includeResponseHeaders });
   }
   stop(id, reason = "manual") {
     const session = this.sessions.get(id);

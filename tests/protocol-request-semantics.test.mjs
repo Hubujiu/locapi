@@ -29,7 +29,7 @@ async function until(fn) {
     await new Promise((r) => setTimeout(r, 5));
   }
 }
-async function fixture(t) {
+async function fixture(t, responseHeaders = {}) {
   const requests = [],
     sockets = new Set();
   let tcpCalls = 0;
@@ -50,7 +50,7 @@ async function fixture(t) {
       url: req.url,
       contentType: req.headers["content-type"],
     });
-    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.writeHead(200, { "Content-Type": "text/event-stream", ...responseHeaders });
     res.end(
       "id: 1\nevent: fixture\ndata: first\n\nid: 2\nevent: fixture\ndata: second\n\n",
     );
@@ -149,6 +149,61 @@ test("saved POST SSE and first-data TCP execute, preserve evidence, restore and 
   const restored = await response.json();
   assert.deepEqual(restored.protocols, saved.protocols);
   assert.deepEqual(restored.protocolRuns, saved.protocolRuns);
+});
+test("project SSE response cookies and logs are confined to its live view", async (t) => {
+  const cookies = ["first=demo; Path=/", "second=demo; Path=/; HttpOnly"];
+  const f = await fixture(t, { "Set-Cookie": cookies });
+  const root = await mkdtemp(path.join(tmpdir(), "wire-live-"));
+  const app = await createApp({ root, port: 0 });
+  t.after(async () => {
+    app.server.closeAllConnections();
+    await new Promise((resolve) => app.server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  });
+  const owner = await app.store.create("live"),
+    other = await app.store.create("other");
+  const call = (project, path, body) => fetch(
+    app.url + "/api/projects/" + project.id + "/protocol-sessions" + path,
+    {
+      headers: { "content-type": "application/json", "x-local-token": app.token },
+      ...(body && { method: "POST", body: JSON.stringify(body) }),
+    },
+  );
+  const start = await call(owner, "", {
+    ...f.sse,
+    protocolScripts: {
+      version: 1,
+      before: "console.log('live-before', wire.request.method)",
+      after: "console.log('live-after', wire.result.result.events.length)",
+    },
+  });
+  assert.equal(start.status, 200);
+  const sessionPath = "/" + (await start.json()).id;
+  const deadline = Date.now() + 5000;
+  let live;
+  do {
+    live = await (await call(owner, sessionPath + "?view=live")).json();
+    if (live.state === "closed") break;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } while (Date.now() < deadline);
+  assert.equal(live.state, "closed");
+  assert.equal(live.status, 200);
+  assert.deepEqual(live.scriptLogs, ["live-before POST", "live-after 2"]);
+  assert.deepEqual(
+    live.responseHeaders.filter(([key]) => key === "set-cookie"),
+    cookies.map((value) => ["set-cookie", value]),
+  );
+  assert.equal((await call(other, sessionPath + "?view=live")).status, 400);
+  const stopped = await (await call(owner, sessionPath + "/stop?view=live", {})).json();
+  assert.deepEqual(stopped.responseHeaders, live.responseHeaders);
+  assert.deepEqual(stopped.scriptLogs, live.scriptLogs);
+  assert.equal(stopped.recordSaved, true);
+  const plain = await (await call(owner, sessionPath)).json();
+  assert.equal("responseHeaders" in plain || "scriptLogs" in plain, false);
+  const stored = await new Store(root).get(owner.id);
+  assert.equal(stored.protocolRuns.length, 1);
+  assert.doesNotMatch(JSON.stringify(stored), /first=demo|second=demo|live-before|live-after/);
+  assert.equal(f.requests.length, 1);
 });
 test("frozen plan carries POST body and TCP completion without definition drift", async (t) => {
   const f = await fixture(t),

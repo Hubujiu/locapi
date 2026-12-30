@@ -583,8 +583,9 @@ export function ProtocolEditor(p: {
     cancelSent.set(true);
     await w.api("/cancel", "POST", { id });
   }
-  const routes = (id = "") =>
-    root + "/" + endpoint + (id ? "/" + encodeURIComponent(id) : "");
+  const routes = (id = "", operation = "") =>
+    root + "/" + endpoint + (id ? "/" + encodeURIComponent(id) : "") +
+    operation + (id && httpWire ? "?view=live" : "");
   let disposed = false;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let retryConnection: (() => void) | undefined;
@@ -688,7 +689,7 @@ export function ProtocolEditor(p: {
       httpWire?.operation.set("stop");
       try {
         const id = t.session();
-        const last = await w.api(routes(id) + "/stop", "POST", {});
+        const last = await w.api(routes(id, "/stop"), "POST", {});
         if (httpWire && (last?.id !== id || (last.type && last.type !== t.type)))
           throw Error("协议连接回执不匹配");
         httpWire?.refreshError.set("");
@@ -812,7 +813,7 @@ export function ProtocolEditor(p: {
     const body = { message: t.websocket
       ? wireMessage(t.websocket.messages()[t.websocket.activeMessage()])
       : t.text() };
-    const out = await w.api(routes(id) + "/send", "POST", body);
+    const out = await w.api(routes(id, "/send"), "POST", body);
     if (id === t.session()) t.output.set(out);
   }
   const save = () => w.act(() => saveWire(w, t));
