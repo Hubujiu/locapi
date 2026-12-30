@@ -251,6 +251,8 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         return session_api("/projects/" + project_id)
 
     def design_journey(win):
+        roles, _, _, click_control, _, _ = window_controls(win, keys, paste_text, until)
+
         def click(x, y):
             keys("mousemove", "--window", win, str(x), str(y), "click", "1")
             time.sleep(0.13)
@@ -285,7 +287,7 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         capture(win, "design-query")
         click(464, 362)
         paste_text("\n".join(f"## Row {i:02d}\nContent {i:02d}" for i in range(1, 35)))
-        click(1140, 451)
+        click_control("回到顶部", roles.PUSH_BUTTON)
 
         def panes():
             # Exclude the insertion caret, scroll thumbs and pointer.
@@ -307,14 +309,14 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
         from_preview = panes()
         assert min(changes(from_source, from_preview)) > 125, "Preview did not scroll the source"
         capture(win, "design-linked-scroll")
-        click(1040, 451)
+        click_control("同步滚动", roles.CHECK_BOX)
         wheel(990)
         independent = changes(from_preview, panes())
         assert independent[0] < 40 and independent[1] > 125, "Unlinked preview moved the source"
         capture(win, "design-independent-scroll")
-        click(1140, 451)
+        click_control("回到顶部", roles.PUSH_BUTTON)
         until(lambda: max(changes(initial, panes())) < 55, "both Markdown panes to return to their first line")
-        click(1040, 451)
+        click_control("同步滚动", roles.CHECK_BOX)
         click(464, 362)
         press("ctrl+a")
         type_text("Native design")
@@ -504,7 +506,14 @@ print('GTK_REDUCED_MOTION_CONFIRMED')
                 keys("windowsize", win, "1188", "848", "windowraise", win, "windowfocus", win)
                 until(lambda: ready(win), "the blue request workspace")
                 until(libraries, "the native GTK renderer")
-                yield proc, win
+                try:
+                    yield proc, win
+                except Exception:
+                    # Preserve the failing UI state before the isolated window exits.
+                    if proc.poll() is None:
+                        with contextlib.suppress(subprocess.SubprocessError):
+                            capture(win, "failure")
+                    raise
             finally:
                 if proc.poll() is None:
                     proc.terminate()
