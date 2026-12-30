@@ -1,9 +1,16 @@
 name: NSH Linux visual journeys
 on:
+  workflow_call:
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Optional CI run for this exact commit (empty builds locally)"
+        type: string
+        required: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: local-api-nsh-${{ github.ref }}
@@ -23,44 +30,72 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
       - run: rustup update stable
+        if: "!inputs.run_id"
       - run: npm ci --ignore-scripts --no-audit
       - run: npm ci --prefix desktop --no-audit
       - name: Install GTK and the native window test tools
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev libclang-dev xdotool imagemagick python3-tk python3-gi gir1.2-atspi-2.0 at-spi2-core fonts-noto-cjk xvfb xauth x11-utils
+      - name: Identify native toolchain
+        if: "!inputs.run_id"
+        id: compiler
+        shell: bash
+        run: echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: "!inputs.run_id"
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            native/dameng/target/release
+            desktop/native-ui/.nsh/runners
+          key: native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiler.outputs.version }}-${{ hashFiles('desktop/native-runner.mjs', 'desktop/native-sdk.mjs', 'desktop/package-lock.json', 'native/dameng/Cargo.*', 'native/dameng/src/**') }}
       - run: npm run check --prefix desktop
+        if: "!inputs.run_id"
       - name: Install production dependencies
+        if: "!inputs.run_id"
         run: |
           node -e "const fs=require('fs');fs.mkdirSync('production',{recursive:true});for(const f of ['package.json','package-lock.json'])fs.copyFileSync(f,'production/'+f)"
           npm ci --omit=dev --ignore-scripts --prefix production --no-audit
       - run: npm run build:dameng
+        if: "!inputs.run_id"
       - run: node scripts/build-desktop.mjs
+        if: "!inputs.run_id"
       - run: node scripts/build-manifest.mjs
+        if: "!inputs.run_id"
         env:
           BUILD_HEAD: ${{ github.sha }}
       - run: node scripts/verify-portable.mjs
+        if: "!inputs.run_id"
+      - name: Require the matching repository and CI commit
+        if: inputs.run_id
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.run_id }}
+        run: |
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          source=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq '[.head_repository.full_name,.head_sha,.path] | join(" ")')
+          test "$source" = "$GITHUB_REPOSITORY $GITHUB_SHA .github/workflows/ci.yml"
+      - uses: actions/download-artifact@v4
+        if: inputs.run_id
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          name: LocalAPI-Linux-portable
+          path: bundle
+      - name: Check and materialize the matching package
+        if: inputs.run_id
+        run: python3 scripts/materialize_portable_download.py bundle dist/LocalAPI --platform linux --head "$GITHUB_SHA"
       - name: Exercise packaged Linux windows with system input
         if: runner.os == 'Linux'
         shell: bash
-        run: |
-          failed=()
-          for journey in clean crash http-modes http-debug http-forms http-actions documents raw-helper workspace-tabs manual-import settings-import project-creation workspace-tree folder-actions scoped-export directory-list directory-parameters retained-directory-parameters directory-settings retained-directory-settings directory-batch-metadata directory-structure directory-export directory-share directory-clipboard directory-creation retained-directory-creation sse-request sse-response websocket tcp-workspace tcp-method protocol-tools protocol-managers global-sse; do
-            echo "::group::$journey"
-            args=()
-            if [[ "$journey" != clean ]]; then
-              args=("--$journey" --reduced-motion)
-            fi
-            if ! xvfb-run --auto-servernum -s "-screen 0 1440x1100x24" dbus-run-session -- /usr/bin/python3 tests/desktop-nsh-journey.py --package-root dist/LocalAPI "${args[@]}" --evidence "dist/native-desktop-evidence/$journey"; then
-              failed+=("$journey")
-              echo "::error::Failed Linux desktop journey: $journey"
-            fi
-            echo "::endgroup::"
-          done
-          if (( ${#failed[@]} )); then
-            echo "Failed journeys: ${failed[*]}"
-            exit 1
-          fi
+        run: python3 scripts/ci/window-journeys.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

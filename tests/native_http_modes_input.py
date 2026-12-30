@@ -91,11 +91,9 @@ def exercise_http_modes(win, keys, paste, capture, project, until):
         assert case["request"]["url"] == frozen["url"] and case["request"]["method"] == "POST"
         # Row actions ignore pointer events until the row receives mouse-enter.
         # Hover the saved row first so the click cannot race its first paint.
-        x, y = until(lambda: not locate("用例名称", inputs) and locate("Native Order", roles.PUSH_BUTTON),
-                     "the saved case row after its editor closes")
-        keys("mousemove", "--window", win, str(x), str(y), "sleep", ".25")
+        until(lambda: not locate("用例名称", inputs), "closing the case editor")
         assert not hits
-        named_click("运行用例", roles.PUSH_BUTTON)
+        named_click("运行用例", roles.PUSH_BUTTON, hover="Native Order")
         until(lambda: hits and urlsplit(hits[0]).path == "/case", "one case snapshot to reach the loopback peer")
         until(lambda: len(project()["history"]) == len(original["history"]) + 2, "the case response history")
         capture(win, "case-result")

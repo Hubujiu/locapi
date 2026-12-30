@@ -50,7 +50,30 @@ test("every validation job feeds the check required by the main ruleset", () => 
     assert.ifError(child.error);
     return child.status;
   };
+  success.plan.outputs = { mode: "full" };
+  success.journeys.result = "skipped";
   assert.equal(run(success), 0);
+  for (const [mode, selected] of Object.entries({
+    docs: [],
+    core: ["core"],
+    journeys: ["journeys"],
+    reuse: Object.keys(jobs).filter((n) => /^(desktop|downloaded-)/.test(n)),
+  })) {
+    const result = Object.fromEntries(
+      Object.keys(jobs).map((n) => [
+        n,
+        {
+          result: ["plan", "source-format", ...selected].includes(n)
+            ? "success"
+            : "skipped",
+        },
+      ]),
+    );
+    result.plan.outputs = { mode };
+    assert.equal(run(result), 0);
+    assert.equal(run({ ...result, "source-format": { result: "failure" } }), 1);
+  }
+  assert.equal(run({ ...success, plan: { result: "success" } }), 1);
   const { core, ...missing } = success;
   for (const invalid of [
     {},
@@ -65,6 +88,10 @@ test("every validation job feeds the check required by the main ruleset", () => 
   }
   const versions = [];
   for (const [name, job] of Object.entries(jobs)) {
+    if (job.uses) {
+      assert.equal(job.uses, "./.github/workflows/nsh-desktop.yml");
+      continue;
+    }
     const setup = job.steps.filter((step) =>
       step.uses?.startsWith("actions/setup-node@"),
     );
@@ -193,7 +220,7 @@ test("database readiness uses fixture identities, TCP, and the MongoDB ping resu
     assert.equal(step.if, undefined);
     assert.equal(step["continue-on-error"], undefined);
   }
-  assert.equal(database.if, undefined);
+  assert.equal(database.if, "needs.plan.outputs.mode == 'full'");
   assert.equal(database["continue-on-error"], undefined);
   assert.doesNotMatch(JSON.stringify(database), /\$\{\{[^}]*\bsecrets\b/i);
   for (const service of Object.values(database.services)) {
@@ -221,11 +248,21 @@ test("each desktop build is verified from its own portable artifact in the same 
   const build = workflow.jobs.desktop;
   const lane = workflow.jobs["downloaded-portable"];
   assert.ok([lane.needs].flat().includes("desktop"));
-  const targets = lane.strategy.matrix.include;
-  assert.deepEqual(
-    targets.map((row) => row.os).sort(),
-    build.strategy.matrix.os.toSorted(),
-  );
+  const targets = ["", "-windows", "-macos"].map((s) => {
+    const b = workflow.jobs["desktop" + s],
+      d = workflow.jobs["downloaded-portable" + s];
+    assert.equal(d.needs, "desktop" + s);
+    assert.deepEqual(b.steps, build.steps);
+    assert.deepEqual(d.steps, lane.steps);
+    assert.equal(d.strategy.matrix.include.length, 1);
+    assert.deepEqual(b.strategy.matrix.os, [d.strategy.matrix.include[0].os]);
+    return d.strategy.matrix.include[0];
+  });
+  assert.deepEqual(targets.map((row) => row.os).sort(), [
+    "macos-latest",
+    "ubuntu-24.04",
+    "windows-latest",
+  ]);
   assert.deepEqual(
     targets
       .map(({ os, artifact, platform }) => [

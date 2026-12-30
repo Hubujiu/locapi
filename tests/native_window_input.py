@@ -66,8 +66,19 @@ def window_controls(win, keys, paste, until):
             # The accessibility tree can change while the tab or dialog mounts.
             return None
 
-    def click(title, role=None, within=None, *, last=False):
-        x, y = until(lambda: locate(title, role, within, last=last), "the native control " + title)
+    def click(title, role=None, within=None, *, last=False, hover=None):
+        if hover:
+            x, y = until(lambda: locate(hover, Atspi.Role.PUSH_BUTTON, in_frame=True),
+                         "the hover target " + hover)
+            keys("mousemove", "--window", win, str(x), str(y), "sleep", ".25")
+        previous = None
+        def stable():
+            nonlocal previous
+            point = locate(title, role, within, last=last)
+            ready = point and point == previous
+            previous = point
+            return point if ready else None
+        x, y = until(stable, "the stable native control " + title)
         keys("mousemove", "--window", win, str(x), str(y), "click", "1")
         time.sleep(.15)
 
