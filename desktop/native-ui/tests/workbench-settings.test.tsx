@@ -525,8 +525,12 @@ test("response example ignores preedit and retains its row while a save is pendi
   await app.type(body, " \n");
   expect(app.shows("id:example-choice-0")).toBe(false);
   expect(app.accessibility("id:save-project")?.description).toBe("保存");
-  await app.type(body, "已提交");
+  // The first nonblank character turns the preset into an editable row.
+  await app.type(body, "已");
   await app.waitFor("id:example-choice-0");
+  expect(app.value(body)).toBe(" \n已");
+  await app.type(body, "提交");
+  expect(app.value(body)).toBe(" \n已提交");
   await app.keyboard.press("mod+s");
   await app.waitUntil(() => savedExamples().length === 1);
   expect(savedExamples()[0]).toEqual([

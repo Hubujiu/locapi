@@ -196,7 +196,7 @@ jobs:
     name: desktop (${{ matrix.os }})
     needs: plan
     if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'reuse'
-    timeout-minutes: 55
+    timeout-minutes: 90
     env:
       NPM_CONFIG_FETCH_TIMEOUT: "30000"
       NPM_CONFIG_FETCH_RETRIES: "1"

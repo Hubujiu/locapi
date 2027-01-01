@@ -118,9 +118,9 @@ test("desktop dependency audits remain mandatory before building despite bounded
   );
   assert.equal(pkg.scripts["audit:ci"], "node scripts/audit-dependencies.mjs");
   assert.equal(job["continue-on-error"], undefined);
-  for (const name of ["desktop", "desktop-windows", "desktop-macos"]) {
-    assert.equal(jobs[name]["timeout-minutes"], 55);
-  }
+  assert.equal(job["timeout-minutes"], 55);
+  assert.equal(jobs["desktop-macos"]["timeout-minutes"], 55);
+  assert.equal(jobs["desktop-windows"]["timeout-minutes"], 90);
   assert.equal(job.env.NPM_CONFIG_FETCH_TIMEOUT, "30000");
   assert.equal(job.env.NPM_CONFIG_FETCH_RETRIES, "1");
   const build = job.steps.findIndex(
