@@ -1,7 +1,7 @@
 import { signal } from "nsh";
-import { parseDynamicEdits } from "../../src/shared/dynamic-value-model.js";
-import { applyStepEdits } from "../../src/shared/step-snapshot-model.js";
-import type { RecordData } from "./workspace";
+import { parseDynamicEdits } from "../../../src/shared/dynamic-value-model.js";
+import { applyStepEdits } from "../../../src/shared/step-snapshot-model.js";
+import type { RecordData } from "../workspace";
 
 export const pairFields = ["headers", "query", "path", "cookies", "form"];
 export function dynamicFields(spec?: RecordData) {

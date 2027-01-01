@@ -1,7 +1,7 @@
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cleanup, signal, View } from "nsh";
 import { parseDynamicEdits } from "../../src/shared/dynamic-value-model.js";
-import { dynamicFields } from "./plan-http-form";
+import { dynamicFields } from "./plans/plan-http-form";
 import { Button, Choice, Field, Label, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import type { HelperTarget } from "./RawHelperPreset";

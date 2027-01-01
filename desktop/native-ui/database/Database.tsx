@@ -1,7 +1,7 @@
-import { CodeField, CodePreview } from "./CodeEditor";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { CodeField, CodePreview } from "../CodeEditor";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { Picker, View, cleanup, signal, windowSize, type JSX } from "nsh";
-import { confirmDialog } from "./ConfirmDialog";
+import { confirmDialog } from "../ConfirmDialog";
 import {
   Button,
   Check,
@@ -11,7 +11,7 @@ import {
   caption,
   colors,
   row,
-} from "./controls";
+} from "../controls";
 import {
   databaseChoices,
   engineInfo,
@@ -25,7 +25,7 @@ import {
   type Connection,
   type Engine,
 } from "./database-form";
-import type { Workspace } from "./workspace";
+import type { Workspace } from "../workspace";
 
 function Tick(p: {
   label: string;

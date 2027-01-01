@@ -1,13 +1,13 @@
 import { View, cleanup, computed, signal } from "nsh";
-import { applyBodyEdit, rawBodyFormat } from "../../src/shared/http-body-family.js";
-import { Button, Label, caption, colors, row } from "./controls";
-import { SegmentedTabs } from "./SegmentedTabs";
-import { CodeField } from "./CodeEditor";
-import { RequestAuth } from "./requests/RequestAuth";
-import { ScopedRequestForm } from "./requests/RequestForm";
-import { InlineScript, ScriptDialog, type Phase, type ScriptSource } from "./requests/RequestScript";
+import { applyBodyEdit, rawBodyFormat } from "../../../src/shared/http-body-family.js";
+import { Button, Label, caption, colors, row } from "../controls";
+import { SegmentedTabs } from "../SegmentedTabs";
+import { CodeField } from "../CodeEditor";
+import { RequestAuth } from "../requests/RequestAuth";
+import { ScopedRequestForm } from "../requests/RequestForm";
+import { InlineScript, ScriptDialog, type Phase, type ScriptSource } from "../requests/RequestScript";
 import type { NativePlans } from "./plan-state";
-import type { RecordData, Workspace } from "./workspace";
+import type { RecordData, Workspace } from "../workspace";
 
 const parts = [
   ["headers", "请求头"], ["query", "Query 参数"], ["path", "路径参数"],

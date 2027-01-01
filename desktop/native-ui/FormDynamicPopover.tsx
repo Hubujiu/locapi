@@ -34,7 +34,7 @@ import {
   sourceMenuRowHeight,
   sourceMenuRowStyle,
 } from "./DebugFormOptions";
-import { dynamicFields } from "./plan-http-form";
+import { dynamicFields } from "./plans/plan-http-form";
 import { FormDynamicChooser } from "./FormDynamicChooser";
 import {
   FormFunctionPicker,

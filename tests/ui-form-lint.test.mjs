@@ -5,6 +5,8 @@ import { lintUIForms, uiFormFiles } from "../scripts/lint-ui-forms.mjs";
 test("UI form discovery covers shared components and excludes fixtures", async () => {
   const files = await uiFormFiles();
   assert.ok(files.includes("requests/RequestForm.tsx"));
+  assert.ok(files.includes("plans/PlanHTTPFields.tsx"));
+  assert.ok(files.includes("database/DatabaseManager.tsx"));
   assert.ok(files.includes("components/FormCell.tsx"));
   assert.ok(files.includes("components/SettingRow.tsx"));
   assert.ok(!files.some((file) => file.startsWith("tests/")));

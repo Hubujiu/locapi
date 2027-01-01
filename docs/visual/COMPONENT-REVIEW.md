@@ -197,7 +197,7 @@
 | --- | ---: | --- | --- |
 | [`Check`](../../desktop/native-ui/controls.tsx#L496) | 54 | 表格单元、整行及详细确认三种布局 | 三种尺寸布局，勾选与半选图形 |
 | [`Toggle`](../../desktop/native-ui/controls.tsx#L615) | 38 | 即时切换的滑轨和滑块 | 弹簧滑块和轨道色 |
-| [`Tick`](../../desktop/native-ui/Database.tsx#L36) | 3 | 数据库复选项的可换行文本 | 勾选与混合态、文字层级 |
+| [`Tick`](../../desktop/native-ui/database/Database.tsx#L36) | 3 | 数据库复选项的可换行文本 | 勾选与混合态、文字层级 |
 | [`RadioDot`](../../desktop/native-ui/primitives.tsx#L172) | 3 | 单选状态图形 | 强调色、底色 |
 | [`RadioOption`](../../desktop/native-ui/primitives.tsx#L232) | 3 | 单个可聚焦的值 | 文字层级 |
 | [`RadioOptionGroup`](../../desktop/native-ui/primitives.tsx#L207) | 3 | 一组值的互斥及方向键语义 | 沿用 `RadioGroup` 的呈现 |
@@ -319,7 +319,7 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`SettingRow`](../../desktop/native-ui/components/SettingRow.tsx#L6) | 43 | 标准及紧凑设置项 | 标准布局与紧凑间距 |
 | [`Option`](../../desktop/native-ui/requests/RequestOptions.tsx#L13) | 5 | 请求选项的窄屏排列 | 文字层级 |
 | [`SetupRow`](../../desktop/native-ui/LoadWorkspace.tsx#L33) | 5 | 压测配置标签 | 文字层级 |
-| [`Pair`](../../desktop/native-ui/Database.tsx#L55) | 6 | 数据库连接字段的响应式行 | 文字层级 |
+| [`Pair`](../../desktop/native-ui/database/Database.tsx#L55) | 6 | 数据库连接字段的响应式行 | 文字层级 |
 
 ### 环境
 
@@ -342,9 +342,9 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | --- | ---: | --- | --- |
 | [`ProjectMCP`](../../desktop/native-ui/ProjectMCP.tsx#L44) | 1 | 本机服务与授权 | 滑块反馈、选项高光 |
 | [`ProjectMCPDatabase`](../../desktop/native-ui/ProjectMCPDatabase.tsx#L28) | 1 | 数据库授权及撤销 | 滑块反馈、选项高光 |
-| [`DatabaseManager`](../../desktop/native-ui/Database.tsx#L95) | 2 | 数据库连接列表 | 按压反馈、文字层级 |
-| [`DatabaseConnectionFields`](../../desktop/native-ui/Database.tsx#L285) | 2 | 按引擎显示字段 | 选项高光、输入焦点 |
-| [`DatabaseConnection`](../../desktop/native-ui/Database.tsx#L459) | 2 | 连接编辑及测试 | 选项高光、输入焦点 |
+| [`DatabaseManager`](../../desktop/native-ui/database/Database.tsx#L95) | 2 | 数据库连接列表 | 按压反馈、文字层级 |
+| [`DatabaseConnectionFields`](../../desktop/native-ui/database/Database.tsx#L285) | 2 | 按引擎显示字段 | 选项高光、输入焦点 |
+| [`DatabaseConnection`](../../desktop/native-ui/database/Database.tsx#L459) | 2 | 连接编辑及测试 | 选项高光、输入焦点 |
 | [`DatabaseOperationDialog`](../../desktop/native-ui/requests/RequestDatabaseOperation.tsx#L9) | 1 | 单个请求的数据库操作 | 选项高光、输入焦点 |
 
 ### 资源维护
@@ -736,15 +736,15 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 
 | 组件与源码 | 调用 | 独立职责 | 视觉与交互 |
 | --- | ---: | --- | --- |
-| [`Plans`](../../desktop/native-ui/Plans.tsx#L29) | 1 | 计划列表和执行编排 | 勾选与混合态、选项高光 |
-| [`PlanPicker`](../../desktop/native-ui/PlanSources.tsx#L20) | 1 | 选择计划来源 | 勾选与混合态、输入焦点 |
-| [`PlanInspection`](../../desktop/native-ui/PlanSources.tsx#L265) | 2 | 计划内容检查 | 文字层级、模式底板 |
-| [`PlanStepEditor`](../../desktop/native-ui/PlanStepEditor.tsx#L28) | 1 | 步骤参数与校验 | 勾选与混合态、选项高光 |
-| [`PlanStructure`](../../desktop/native-ui/PlanStepEditor.tsx#L269) | 1 | 计划步骤树 | 选项高光、按压反馈 |
-| [`PlanHistory`](../../desktop/native-ui/PlanHistory.tsx#L192) | 1 | 执行历史 | 按压反馈、文字层级 |
-| [`Disclosure`](../../desktop/native-ui/PlanHistory.tsx#L19) | 4 | 展开控制 | 按压反馈、文字层级 |
-| [`Evidence`](../../desktop/native-ui/PlanHistory.tsx#L66) | 6 | 步骤证据 | 代码预览 |
-| [`StepResult`](../../desktop/native-ui/PlanHistory.tsx#L88) | 2 | 单步骤执行结果 | 文字层级 |
+| [`Plans`](../../desktop/native-ui/plans/Plans.tsx#L29) | 1 | 计划列表和执行编排 | 勾选与混合态、选项高光 |
+| [`PlanPicker`](../../desktop/native-ui/plans/PlanSources.tsx#L20) | 1 | 选择计划来源 | 勾选与混合态、输入焦点 |
+| [`PlanInspection`](../../desktop/native-ui/plans/PlanSources.tsx#L265) | 2 | 计划内容检查 | 文字层级、模式底板 |
+| [`PlanStepEditor`](../../desktop/native-ui/plans/PlanStepEditor.tsx#L28) | 1 | 步骤参数与校验 | 勾选与混合态、选项高光 |
+| [`PlanStructure`](../../desktop/native-ui/plans/PlanStepEditor.tsx#L269) | 1 | 计划步骤树 | 选项高光、按压反馈 |
+| [`PlanHistory`](../../desktop/native-ui/plans/PlanHistory.tsx#L192) | 1 | 执行历史 | 按压反馈、文字层级 |
+| [`Disclosure`](../../desktop/native-ui/plans/PlanHistory.tsx#L19) | 4 | 展开控制 | 按压反馈、文字层级 |
+| [`Evidence`](../../desktop/native-ui/plans/PlanHistory.tsx#L66) | 6 | 步骤证据 | 代码预览 |
+| [`StepResult`](../../desktop/native-ui/plans/PlanHistory.tsx#L88) | 2 | 单步骤执行结果 | 文字层级 |
 
 ### 计划 HTTP
 
@@ -752,12 +752,12 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 
 | 组件与源码 | 调用 | 独立职责 | 视觉与交互 |
 | --- | ---: | --- | --- |
-| [`PlanHTTPFields`](../../desktop/native-ui/PlanHTTPFields.tsx#L414) | 1 | HTTP 步骤的字段集合 | 按压反馈、文字层级 |
-| [`Section`](../../desktop/native-ui/PlanHTTPFields.tsx#L15) | 8 | 步骤表单分区 | 按压反馈 |
-| [`Line`](../../desktop/native-ui/PlanHTTPFields.tsx#L41) | 9 | 步骤内单行布局 | 选项高光、输入焦点 |
-| [`DynamicFields`](../../desktop/native-ui/PlanHTTPFields.tsx#L89) | 3 | 动态表达式 | 勾选与混合态、文字层级 |
-| [`Pairs`](../../desktop/native-ui/PlanHTTPFields.tsx#L175) | 2 | 键值参数 | 勾选与混合态、选项高光 |
-| [`Rules`](../../desktop/native-ui/PlanHTTPFields.tsx#L332) | 2 | 步骤规则 | 按压反馈 |
+| [`PlanHTTPFields`](../../desktop/native-ui/plans/PlanHTTPFields.tsx#L414) | 1 | HTTP 步骤的字段集合 | 按压反馈、文字层级 |
+| [`Section`](../../desktop/native-ui/plans/PlanHTTPFields.tsx#L15) | 8 | 步骤表单分区 | 按压反馈 |
+| [`Line`](../../desktop/native-ui/plans/PlanHTTPFields.tsx#L41) | 9 | 步骤内单行布局 | 选项高光、输入焦点 |
+| [`DynamicFields`](../../desktop/native-ui/plans/PlanHTTPFields.tsx#L89) | 3 | 动态表达式 | 勾选与混合态、文字层级 |
+| [`Pairs`](../../desktop/native-ui/plans/PlanHTTPFields.tsx#L175) | 2 | 键值参数 | 勾选与混合态、选项高光 |
+| [`Rules`](../../desktop/native-ui/plans/PlanHTTPFields.tsx#L332) | 2 | 步骤规则 | 按压反馈 |
 
 ### 模拟
 

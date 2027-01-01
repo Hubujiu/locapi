@@ -2,8 +2,8 @@ import {
   mysqlPortInput,
   mongoPortInput,
   optionalDatabasePort,
-} from "../../src/shared/mysql-port-input.js";
-import { parseDatabaseParameterJSON } from "../../src/shared/database-parameter-json.js";
+} from "../../../src/shared/mysql-port-input.js";
+import { parseDatabaseParameterJSON } from "../../../src/shared/database-parameter-json.js";
 
 const engines = {
   mysql: ["MySQL", "SELECT 1 AS answer", "3306"],

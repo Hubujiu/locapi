@@ -1,7 +1,7 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, effect, signal } from "nsh";
 import { Button, Choice, Field, Label, colors, row } from "./controls";
-import { DatabaseConnectionFields } from "./Database";
+import { DatabaseConnectionFields } from "./database/Database";
 import {
   databaseChoices,
   engineInfo,
@@ -10,7 +10,7 @@ import {
   readGrants,
   type Engine,
   type Grant,
-} from "./database-form";
+} from "./database/database-form";
 import { ProjectDialog } from "./ProjectDialog";
 import { SettingRow, Toggle } from "./components/SettingRow";
 import type { RecordData, Workspace } from "./workspace";

@@ -1,8 +1,8 @@
 import { Scroll, View, signal, cleanup } from "nsh";
-import { Button, Field, Label, Choice, colors, row } from "./controls";
-import { EmptyState, RadioOption, RadioOptionGroup } from "./primitives";
-import { UnderlineTabs } from "./UnderlineTabs";
-import { SidebarOption } from "./components/SidebarOption";
+import { Button, Field, Label, Choice, colors, row } from "../controls";
+import { EmptyState, RadioOption, RadioOptionGroup } from "../primitives";
+import { UnderlineTabs } from "../UnderlineTabs";
+import { SidebarOption } from "../components/SidebarOption";
 import { DatabaseConnectionFields, pickSSHKey } from "./Database";
 import {
   supportsSSH,
@@ -14,12 +14,12 @@ import {
   type Engine,
   type Connection,
 } from "./database-form";
-import { ShareWindow } from "./ShareWindow";
-import { confirmDialog } from "./ConfirmDialog";
-import type { Workspace, RecordData } from "./workspace";
+import { ShareWindow } from "../ShareWindow";
+import { confirmDialog } from "../ConfirmDialog";
+import type { Workspace, RecordData } from "../workspace";
 
-import { TableRowsSkeleton } from "./Skeleton";
-import { cornerRadius } from "./theme";
+import { TableRowsSkeleton } from "../Skeleton";
+import { cornerRadius } from "../theme";
 export type DatabaseContext = {
   w: Workspace;
   connections: RecordData[];

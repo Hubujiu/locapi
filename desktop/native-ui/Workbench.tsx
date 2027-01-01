@@ -79,8 +79,8 @@ import {
   row,
   textScale,
 } from "./controls";
-import { createPlanState, copyPlanData, type NativePlans } from "./plan-state";
-import { Plans } from "./Plans";
+import { createPlanState, copyPlanData, type NativePlans } from "./plans/plan-state";
+import { Plans } from "./plans/Plans";
 import {
   ProjectDialog,
   blurredDialogs,

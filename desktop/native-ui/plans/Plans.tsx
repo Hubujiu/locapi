@@ -1,18 +1,18 @@
-import { CodeField } from "./CodeEditor";
-import { createRowDragMotion, rowPanActivation } from "./row-drag";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { CodeField } from "../CodeEditor";
+import { createRowDragMotion, rowPanActivation } from "../row-drag";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { Scroll, View, signal, cleanup } from "nsh";
 import {
   isHTTPPlanStep,
   planStepSummary,
-} from "../../src/shared/plan-step-types.js";
+} from "../../../src/shared/plan-step-types.js";
 import { PlanHistory } from "./PlanHistory";
 import { PlanInspection, PlanPicker } from "./PlanSources";
 import { PlanStepRequest } from "./PlanStepRequest";
 import { PlanStepEditor, PlanStructure } from "./PlanStepEditor";
-import { ShareWindow } from "./ShareWindow";
-import { SegmentedTabs } from "./SegmentedTabs";
-import { Badge, MethodBadge } from "./primitives";
+import { ShareWindow } from "../ShareWindow";
+import { SegmentedTabs } from "../SegmentedTabs";
+import { Badge, MethodBadge } from "../primitives";
 import {
   Check,
   Button,
@@ -24,9 +24,9 @@ import {
   colors,
   points,
   row,
-} from "./controls";
+} from "../controls";
 import type { NativePlans } from "./plan-state";
-import type { RecordData, Workspace } from "./workspace";
+import type { RecordData, Workspace } from "../workspace";
 
 export function Plans(p: { sidebarWidth: number; divider: () => import("nsh").JSX.Element; w: Workspace; s: NativePlans; openGuide: () => void }) {
   const { w, s } = p;

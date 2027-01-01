@@ -1,5 +1,5 @@
-import { CodeField, CodePreview } from "./CodeEditor";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { CodeField, CodePreview } from "../CodeEditor";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { View, signal, cleanup } from "nsh";
 import {
   applyVisualControls,
@@ -9,20 +9,20 @@ import {
   isControlStep,
   sources,
   visualControlValues,
-} from "../../src/shared/plan-control-model.js";
+} from "../../../src/shared/plan-control-model.js";
 import {
   isHTTPPlanStep,
   parsePlanStepJSON,
   planStepSummary,
-} from "../../src/shared/plan-step-types.js";
-import { changePlanStructure } from "../../src/shared/plan-structure-model.js";
-import { stepRowField, stepRowSources } from "../../src/shared/plan-step-rows.js";
+} from "../../../src/shared/plan-step-types.js";
+import { changePlanStructure } from "../../../src/shared/plan-structure-model.js";
+import { stepRowField, stepRowSources } from "../../../src/shared/plan-step-rows.js";
 import { PlanHTTPFields } from "./PlanHTTPFields";
 import { createHTTPForm } from "./plan-http-form";
-import { ShareWindow } from "./ShareWindow";
-import { Check, Button, Choice, Field, Label, caption, colors, row } from "./controls";
+import { ShareWindow } from "../ShareWindow";
+import { Check, Button, Choice, Field, Label, caption, colors, row } from "../controls";
 import { copyPlanData, type NativePlans } from "./plan-state";
-import type { RecordData, Workspace } from "./workspace";
+import type { RecordData, Workspace } from "../workspace";
 
 const choices = (data: Record<string, string>) =>
   Object.entries(data).map(([value, label]) => ({ value, label }));

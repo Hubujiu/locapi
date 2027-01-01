@@ -11,7 +11,7 @@ const httpRequestParts = "./HTTPRequestParts";
 const contracts = {
   "ProjectParameters.tsx": [["ScopedRequestForm", requestForm]],
   "DirectoryParameters.tsx": [["ScopedRequestForm", requestForm]],
-  "PlanHTTPFields.tsx": [["ScopedRequestForm", requestForm]],
+  "PlanHTTPFields.tsx": [["ScopedRequestForm", "../requests/RequestForm"]],
   "RawBodyDescriptions.tsx": [["ParameterDraftTable", requestForm]],
   "PublicParameterTable.tsx": [],
   "FormBulkEditor.tsx": [],

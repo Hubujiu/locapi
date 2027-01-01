@@ -1,8 +1,8 @@
-import { createRequestFilters, ListFilters } from "./ListFilters";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { createRequestFilters, ListFilters } from "../ListFilters";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { View, Scroll, signal, effect, windowSize } from "nsh";
-import { folderDisplayPath } from "../../src/shared/folder-tree.js";
-import { planPickerEntries } from "../../src/shared/plan-picker-model.js";
+import { folderDisplayPath } from "../../../src/shared/folder-tree.js";
+import { planPickerEntries } from "../../../src/shared/plan-picker-model.js";
 import {
   Check,
   RemovableTag,
@@ -13,9 +13,9 @@ import {
   Label,
   colors,
   row,
-} from "./controls";
-import { SegmentedTabs } from "./SegmentedTabs";
-import type { Workspace, RecordData } from "./workspace";
+} from "../controls";
+import { SegmentedTabs } from "../SegmentedTabs";
+import type { Workspace, RecordData } from "../workspace";
 import type { NativePlans } from "./plan-state";
 
 export function PlanPicker(p: { w: Workspace; s: NativePlans }) {

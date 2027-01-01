@@ -1,20 +1,20 @@
-import { codeFontFamily } from "./typography";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { formTemplateSource } from "../../src/shared/form-dynamic-model.js";
-import { endpointMethods, httpVersionOptions } from "../../src/shared/http-methods.js";
-import { httpBodyFamilies, httpBodyFamily, rawBodyFormat, rawBodyFormats } from "../../src/shared/http-body-family.js";
-import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
-import { scopes, sources, noExtractionPath, extractionPathLabel } from "../../src/shared/request-extraction-model.js";
-import { httpMethodColor } from "./http-method-colors";
+import { codeFontFamily } from "../typography";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
+import { formTemplateSource } from "../../../src/shared/form-dynamic-model.js";
+import { endpointMethods, httpVersionOptions } from "../../../src/shared/http-methods.js";
+import { httpBodyFamilies, httpBodyFamily, rawBodyFormat, rawBodyFormats } from "../../../src/shared/http-body-family.js";
+import { assertionOperatorLabels } from "../../../src/shared/assertion-state.js";
+import { scopes, sources, noExtractionPath, extractionPathLabel } from "../../../src/shared/request-extraction-model.js";
+import { httpMethodColor } from "../http-method-colors";
 import { View, signal, type JSX } from "nsh";
 import type { EditorRef } from "nsh/base";
-import { CodeField } from "./CodeEditor";
-import { scriptDialectNotice } from "../../src/shared/script-dialect-model.js";
-import { Check, Button, Choice, Field, Label, caption, colors, options, row } from "./controls";
-import { AuthScope } from "./AuthScope";
+import { CodeField } from "../CodeEditor";
+import { scriptDialectNotice } from "../../../src/shared/script-dialect-model.js";
+import { Check, Button, Choice, Field, Label, caption, colors, options, row } from "../controls";
+import { AuthScope } from "../AuthScope";
 import { dynamicFields, type HTTPForm } from "./plan-http-form";
-import { ScopedRequestForm } from "./requests/RequestForm";
-import type { RecordData, Workspace } from "./workspace";
+import { ScopedRequestForm } from "../requests/RequestForm";
+import type { RecordData, Workspace } from "../workspace";
 
 function Section(p: {
   label: string;

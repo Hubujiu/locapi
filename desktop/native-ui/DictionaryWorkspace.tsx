@@ -41,7 +41,7 @@ import {
 } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import { DictionaryEntry } from "./DictionaryEntry";
-import { DatabaseManager } from "./DatabaseManager";
+import { DatabaseManager } from "./database/DatabaseManager";
 import { identity } from "./dictionary-data";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { adjacentTab } from "./DesignTabs";

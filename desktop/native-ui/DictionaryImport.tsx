@@ -3,7 +3,7 @@ import { cleanup, computed, signal, View, Scroll, windowSize, type ViewRef } fro
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { cornerRadius } from "./theme";
 import { EmptyState, SearchField } from "./primitives";
-import { DatabaseEmptyMenu } from "./DatabaseManager";
+import { DatabaseEmptyMenu } from "./database/DatabaseManager";
 import {
   Button,
   Check,

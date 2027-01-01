@@ -16,7 +16,7 @@ import {
   DatabaseManagerDialog,
   DatabaseEmptyMenu,
   type DatabaseContext,
-} from "./DatabaseManager";
+} from "./database/DatabaseManager";
 import { ShareWindow } from "./ShareWindow";
 import type { Workspace, RecordData } from "./workspace";
 

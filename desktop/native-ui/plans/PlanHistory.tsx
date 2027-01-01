@@ -1,12 +1,12 @@
-import { CodePreview } from "./CodeEditor";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { CodePreview } from "../CodeEditor";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { View, signal, type JSX } from "nsh";
 import { Collapsible } from "nsh/base";
-import { assertionState } from "../../src/shared/assertion-state.js";
-import { reduceAppMotion } from "./Motion";
-import { Button, Label, caption, colors, row } from "./controls";
+import { assertionState } from "../../../src/shared/assertion-state.js";
+import { reduceAppMotion } from "../Motion";
+import { Button, Label, caption, colors, row } from "../controls";
 import type { NativePlans } from "./plan-state";
-import type { Workspace, RecordData } from "./workspace";
+import type { Workspace, RecordData } from "../workspace";
 
 const outcomes: Record<string, string> = {
   passed: "通过",

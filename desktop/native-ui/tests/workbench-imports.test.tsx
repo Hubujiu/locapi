@@ -102,7 +102,7 @@ test("native Mock rule rejects a blank pattern and saves an optional name using 
 });
 
 test("PostgreSQL write confirmation includes the complete SQL and identifies the scope of the affected-row limit", async () => {
-  const { newConnection, writeDescription } = await import("../database-form");
+  const { newConnection, writeDescription } = await import("../database/database-form");
   const config = {
     ...newConnection("postgres"),
     host: "db.test",

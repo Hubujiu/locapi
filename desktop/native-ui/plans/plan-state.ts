@@ -1,10 +1,10 @@
 import { signal, Storage } from "nsh";
-import { confirmDialog } from "./ConfirmDialog";
-import { snapshotInterfaceForPlan } from "../../src/shared/plan-snapshots.js";
-import { createPlanHistoryRefresh } from "../../src/shared/plan-history-refresh.js";
-import type { RecordData, Workspace } from "./workspace";
+import { confirmDialog } from "../ConfirmDialog";
+import { snapshotInterfaceForPlan } from "../../../src/shared/plan-snapshots.js";
+import { createPlanHistoryRefresh } from "../../../src/shared/plan-history-refresh.js";
+import type { RecordData, Workspace } from "../workspace";
 
-import { copyProjectData } from "../../src/shared/project-data-copy.js";
+import { copyProjectData } from "../../../src/shared/project-data-copy.js";
 export const copyPlanData: <T>(value: T) => T = copyProjectData;
 type Draft = { data: RecordData; base: RecordData | null };
 type RunMarker = { id: string; project: string; plan: string; service: string };
