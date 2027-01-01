@@ -193,6 +193,7 @@ test("native directory status filters include unused statuses and retain identit
     },
   });
   await app.waitFor("id:open-all-interfaces");
+  await app.waitUntil(() => app.enabled("id:open-all-interfaces"));
   await app.press("id:open-all-interfaces");
   await app.press("id:directory-filters");
   await app.press("id:directory-filter-add");
@@ -274,6 +275,7 @@ test("the project interface tab lists saved resources across folders and retains
     }),
   });
   await app.waitFor("id:open-all-interfaces");
+  await app.waitUntil(() => app.enabled("id:open-all-interfaces"));
   await app.press("id:open-all-interfaces");
   await app.waitFor("id:project-interface-list");
   await app.waitFor("id:directory-row-http:read");
