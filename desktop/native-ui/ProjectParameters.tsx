@@ -12,7 +12,7 @@ import {
   validateGlobalParameters,
 } from "../../src/shared/global-parameters.js";
 import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
-import { Toggle, SettingRow } from "./SettingRow";
+import { Toggle, SettingRow } from "./components/SettingRow";
 import { ScopedRequestForm } from "./RequestForm";
 import { UnderlineTabs } from "./UnderlineTabs";
 import { RequestActions } from "./RequestActions";

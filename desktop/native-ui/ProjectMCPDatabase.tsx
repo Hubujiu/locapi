@@ -12,7 +12,7 @@ import {
   type Grant,
 } from "./database-form";
 import { ProjectDialog } from "./ProjectDialog";
-import { SettingRow, Toggle } from "./SettingRow";
+import { SettingRow, Toggle } from "./components/SettingRow";
 import type { RecordData, Workspace } from "./workspace";
 
 type ListedGrant = Pick<Grant, "id" | "type" | "name"> & { bindingId?: string };

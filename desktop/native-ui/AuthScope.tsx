@@ -9,7 +9,7 @@ import { authTypes } from "../../src/shared/auth-model.js";
 import { asapAlgorithms } from "../../src/shared/asap-auth-model.js";
 import { jwtAlgorithms } from "../../src/shared/jwt-auth-model.js";
 import { Choice, Field, Label, colors } from "./controls";
-import { SettingRow } from "./SettingRow";
+import { SettingRow } from "./components/SettingRow";
 import type { RecordData } from "./workspace";
 
 export const authChoices: Record<string, [string, string, string[]][]> = {

@@ -34,7 +34,7 @@
 | `ShareCheck` | [SharePicker.tsx](../../desktop/native-ui/SharePicker.tsx) | [`Check`](../../desktop/native-ui/controls.tsx#L496) | 36 处调用迁移。保留范围多选、混合态、行与详细确认布局。 |
 | `DirectoryCheckbox` | [DirectoryListMenus.tsx](../../desktop/native-ui/DirectoryListMenus.tsx) | [`Check`](../../desktop/native-ui/controls.tsx#L496) | 6 处调用迁移。保留列选择、列表选择和筛选菜单的紧凑尺寸。 |
 | `ExportCheck` | [ScopedExport.tsx](../../desktop/native-ui/ScopedExport.tsx) | [`Check`](../../desktop/native-ui/controls.tsx#L496) | 2 处调用迁移。保留依赖预览与勾选确认。 |
-| `Setting` | [MockWorkspace.tsx](../../desktop/native-ui/MockWorkspace.tsx) | [`SettingRow`](../../desktop/native-ui/SettingRow.tsx#L6) | 7 处调用迁移。紧凑模式由公共设置行负责。 |
+| `Setting` | [MockWorkspace.tsx](../../desktop/native-ui/MockWorkspace.tsx) | [`SettingRow`](../../desktop/native-ui/components/SettingRow.tsx#L6) | 7 处调用迁移。紧凑模式由公共设置行负责。 |
 | `PairCommands` | [PairCommands.tsx](../../desktop/native-ui/PairCommands.tsx) | [`PairDialog`](../../desktop/native-ui/PairCommands.tsx#L18) | 原实现零引用。移除旧命令面板，保留动态值弹层与键值编辑。 |
 | `ResponsePresetField` | [ResponsePresetField.tsx](../../desktop/native-ui/ResponsePresetField.tsx) | [`ResponseExpectationSelect`](../../desktop/native-ui/ResponsePresetField.tsx#L47) | 原实现零引用。保留响应预设选择和自定义值编辑。 |
 
@@ -316,7 +316,7 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`ProjectSettings`](../../desktop/native-ui/ProjectSettings.tsx#L86) | 1 | 设置导航和章节切换 | 导航与详情分层 |
 | [`ProjectBasics`](../../desktop/native-ui/ProjectBasics.tsx#L8) | 1 | 名称、说明、位置与归档 | 项目名渐变条和图标 |
 | [`NetworkSettings`](../../desktop/native-ui/NetworkSettings.tsx#L22) | 1 | 代理和证书表单 | 滑块反馈、选项高光 |
-| [`SettingRow`](../../desktop/native-ui/SettingRow.tsx#L6) | 43 | 标准及紧凑设置项 | 标准布局与紧凑间距 |
+| [`SettingRow`](../../desktop/native-ui/components/SettingRow.tsx#L6) | 43 | 标准及紧凑设置项 | 标准布局与紧凑间距 |
 | [`Option`](../../desktop/native-ui/RequestOptions.tsx#L13) | 5 | 请求选项的窄屏排列 | 文字层级 |
 | [`SetupRow`](../../desktop/native-ui/LoadWorkspace.tsx#L33) | 5 | 压测配置标签 | 文字层级 |
 | [`Pair`](../../desktop/native-ui/Database.tsx#L55) | 6 | 数据库连接字段的响应式行 | 文字层级 |
@@ -477,7 +477,7 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`MockHeaderForm`](../../desktop/native-ui/RequestForm.tsx) | 2 | Mock 响应头绑定 | 表头编辑 |
 | [`ParameterDraftTable`](../../desktop/native-ui/RequestForm.tsx) | 9 | 管理预览中的临时编辑 | 共用参数表格的全部行交互 |
 | [`FormTable`](../../desktop/native-ui/RequestForm.tsx) | 3 | 行排序、列宽和编辑状态 | 勾选与混合态、滑块反馈 |
-| [`FormCell`](../../desktop/native-ui/FormCell.tsx) | 10 | 单元格分隔和布局 | 底色、边线 |
+| [`FormCell`](../../desktop/native-ui/components/FormCell.tsx) | 10 | 单元格分隔和布局 | 底色、边线 |
 | [`CookiePairs`](../../desktop/native-ui/CookiePairs.tsx#L14) | 1 | 请求 Cookie 行 | 选项高光、按压反馈 |
 | [`CookieLibrary`](../../desktop/native-ui/CookieLibrary.tsx#L56) | 3 | Cookie 域与持久化 | 滑块反馈、输入焦点 |
 

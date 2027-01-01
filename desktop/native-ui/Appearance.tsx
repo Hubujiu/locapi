@@ -18,7 +18,7 @@ import {
   textScale,
 } from "./controls";
 import { confirmDialogOpen } from "./ConfirmDialog";
-import { SettingRow, Toggle } from "./SettingRow";
+import { SettingRow, Toggle } from "./components/SettingRow";
 import { NetworkSettings } from "./NetworkSettings";
 import { VersionSettings } from "./VersionSettings";
 import {

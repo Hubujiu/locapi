@@ -5,7 +5,7 @@ import { reduceAppMotion } from "./Motion";
 import { cornerRadius, sidebarRowGap } from "../../src/shared/workbench-geometry.js";
 import { modelFolderPath, orderedModelItems } from "../../src/shared/model-folders.js";
 import { removeEmptyModelFolder } from "../../src/shared/model-folder-actions.js";
-import { Toggle } from "./SettingRow";
+import { Toggle } from "./components/SettingRow";
 import { DataModels } from "./DataModels";
 import { EmptyState, PagePagination, paginationBar, SearchField } from "./primitives";
 import {

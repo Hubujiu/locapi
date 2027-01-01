@@ -1,5 +1,5 @@
 import { tableColumn } from "./theme";
-import { SidebarOption } from "./SidebarOption";
+import { SidebarOption } from "./components/SidebarOption";
 import { createRowDragMotion, rowPanActivation } from "./row-drag";
 import {
   Scroll,

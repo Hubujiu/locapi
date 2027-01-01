@@ -4,7 +4,7 @@ import { CodePreview } from "./CodeEditor";
 import { SidePanel } from "./SidePanel";
 import { ShareWindow } from "./ShareWindow";
 import { TextDiff } from "./primitives";
-import { VersionTabs } from "./VersionTabs";
+import { VersionTabs } from "./components/VersionTabs";
 import { wireRevision, type Revision } from "./wire-design";
 import type { Wire } from "./Protocols";
 import type { Workspace } from "./workspace";

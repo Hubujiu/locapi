@@ -1,7 +1,7 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, signal } from "nsh";
 import { Button, DragHandle, Field, Label, TooltipBubble, caption, colors, points, row } from "./controls";
-import { Toggle } from "./SettingRow";
+import { Toggle } from "./components/SettingRow";
 import type { ListenerRow } from "./socketio";
 import { sameSocketIOListeners } from "../../src/shared/socketio-listener-model.js";
 

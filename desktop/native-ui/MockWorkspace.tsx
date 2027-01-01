@@ -1,5 +1,5 @@
 import { createRowDragMotion, rowPanActivation } from "./row-drag";
-import { SettingRow } from "./SettingRow";
+import { SettingRow } from "./components/SettingRow";
 import {
   cleanup,
   Clipboard,

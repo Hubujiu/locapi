@@ -1,4 +1,4 @@
-import { Button, colors } from "./controls";
+import { Button, colors } from "../controls";
 
 export function SidebarOption(p: {
   id?: string;

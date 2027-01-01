@@ -1,6 +1,6 @@
 import { View } from "nsh";
-import { cornerRadius } from "./theme";
-import { Button, caption, colors, row } from "./controls";
+import { cornerRadius } from "../theme";
+import { Button, caption, colors, row } from "../controls";
 
 export function VersionTabs(p: {
   value: string;

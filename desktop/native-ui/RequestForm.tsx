@@ -77,7 +77,7 @@ import { PairDialog } from "./PairCommands";
 import { LiteralQuery } from "./LiteralQuery";
 import { PublicParameterTable } from "./PublicParameterTable";
 import { tableColumn } from "./theme";
-import { FormCell } from "./FormCell";
+import { FormCell } from "./components/FormCell";
 import type { RecordData, Workspace } from "./workspace";
 
 const fieldStyle = {

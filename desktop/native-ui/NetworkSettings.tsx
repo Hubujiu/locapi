@@ -10,7 +10,7 @@ import {
 import { confirmDialog } from "./ConfirmDialog";
 import { RadioOption, RadioOptionGroup } from "./primitives";
 import { Button, Field, Label, caption, colors, row } from "./controls";
-import { SettingRow, Toggle } from "./SettingRow";
+import { SettingRow, Toggle } from "./components/SettingRow";
 import type { RecordData, Workspace } from "./workspace";
 
 const environmentLabel =

@@ -13,7 +13,7 @@ import { UnderlineTabs } from "./UnderlineTabs";
 import { CodePreview } from "./CodeEditor";
 import { ProjectDialog } from "./ProjectDialog";
 import { ProjectMCPDatabase } from "./ProjectMCPDatabase";
-import { SettingRow, Toggle } from "./SettingRow";
+import { SettingRow, Toggle } from "./components/SettingRow";
 import { InlineSkeleton } from "./Skeleton";
 import { Badge, Callout } from "./primitives";
 import {

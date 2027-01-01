@@ -184,8 +184,25 @@ export function lintUIForms(path, input) {
   return errors;
 }
 
+export async function uiFormFiles(root = scope, prefix = "") {
+  const files = [];
+  const entries = await readdir(new URL(prefix, root), { withFileTypes: true });
+  for (const entry of entries) {
+    const file = prefix + entry.name;
+    if (entry.isFile() && file.endsWith(".tsx")) files.push(file);
+    if (
+      entry.isDirectory() &&
+      !entry.name.startsWith(".") &&
+      !["node_modules", "target", "tests"].includes(entry.name)
+    ) {
+      files.push(...(await uiFormFiles(root, file + "/")));
+    }
+  }
+  return files.sort();
+}
+
 async function main() {
-  const files = (await readdir(scope)).filter((file) => file.endsWith(".tsx"));
+  const files = await uiFormFiles();
   const errors = (
     await Promise.all(
       files.map(async (file) => {

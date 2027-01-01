@@ -1,6 +1,6 @@
-import { tableColumn } from "./theme";
+import { tableColumn } from "../theme";
 import { View, type JSX } from "nsh";
-import { colors, row } from "./controls";
+import { colors, row } from "../controls";
 
 export function FormCell(p: {
   width: number;

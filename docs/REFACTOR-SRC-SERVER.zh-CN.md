@@ -2,7 +2,7 @@
 
 首轮范围为 src 目录整理与 server.mjs 拆分。目标是让维护者能按业务定位代码，同时保持桌面端、独立服务、CLI、MCP 和已打包应用的可观察行为。进度与验证证据见[执行记录](REFACTOR-SRC-SERVER-LOG.zh-CN.md)。下方 PR 编号用于区分工作批次，尚未创建远程 PR。
 
-**执行进度**　阶段 0–3 已在 Windows 完成分批验证。阶段 4 的 Windows 便携版和回退演练通过，原生 UI 仍有一项基线失败，Linux 与 macOS 矩阵待验证。阶段 5–7 未开始。
+**执行进度**　阶段 0–4 已完成，阶段 4 的 [三平台 CI](https://github.com/Hubujiu/locapi/actions/runs/53106418047) 和 [MSI 夹具验证](https://github.com/Hubujiu/locapi/actions/runs/53095986766) 均通过。阶段 5A 已迁移首批无状态组件，验收结果见执行记录。阶段 5 后续批次及阶段 6–7 尚未开始。
 
 ## 起点与约束
 

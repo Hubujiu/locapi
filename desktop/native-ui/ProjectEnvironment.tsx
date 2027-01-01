@@ -10,7 +10,7 @@ import { Button, Field, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { CookieLibrary } from "./CookieLibrary";
 import { PagePagination } from "./primitives";
-import { Toggle } from "./SettingRow";
+import { Toggle } from "./components/SettingRow";
 import { VariableTable, type Variable } from "./VariableTable";
 import type { Workspace, RecordData } from "./workspace";
 

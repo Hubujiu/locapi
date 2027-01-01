@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lintUIForms } from "../scripts/lint-ui-forms.mjs";
+import { lintUIForms, uiFormFiles } from "../scripts/lint-ui-forms.mjs";
+
+test("UI form discovery covers shared components and excludes fixtures", async () => {
+  const files = await uiFormFiles();
+  assert.ok(files.includes("RequestForm.tsx"));
+  assert.ok(files.includes("components/FormCell.tsx"));
+  assert.ok(files.includes("components/SettingRow.tsx"));
+  assert.ok(!files.some((file) => file.startsWith("tests/")));
+});
 
 const mockFile = "desktop/native-ui/MockExpectation.tsx";
 test("field extraction requires the interactive table for blank and populated rows", () => {

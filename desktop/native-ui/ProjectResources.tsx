@@ -41,7 +41,7 @@ import {
   row,
 } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
-import { SettingRow, Toggle } from "./SettingRow";
+import { SettingRow, Toggle } from "./components/SettingRow";
 import { ShareWindow } from "./ShareWindow";
 import {
   attributeTypes,

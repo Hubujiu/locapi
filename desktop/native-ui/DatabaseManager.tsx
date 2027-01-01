@@ -2,7 +2,7 @@ import { Scroll, View, signal, cleanup } from "nsh";
 import { Button, Field, Label, Choice, colors, row } from "./controls";
 import { EmptyState, RadioOption, RadioOptionGroup } from "./primitives";
 import { UnderlineTabs } from "./UnderlineTabs";
-import { SidebarOption } from "./SidebarOption";
+import { SidebarOption } from "./components/SidebarOption";
 import { DatabaseConnectionFields, pickSSHKey } from "./Database";
 import {
   supportsSSH,

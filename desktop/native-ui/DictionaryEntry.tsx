@@ -19,7 +19,7 @@ import {
   dictionaryFields,
   numericRules,
 } from "./dictionary-data";
-import { Toggle } from "./SettingRow";
+import { Toggle } from "./components/SettingRow";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData } from "./workspace";
 

@@ -19,7 +19,7 @@ import { ProjectMCP } from "./ProjectMCP";
 import { ProjectImport } from "./ProjectImport";
 import { DatabaseConnection } from "./Database";
 import { DatabaseManager } from "./DatabaseManager";
-import { Toggle } from "./SettingRow";
+import { Toggle } from "./components/SettingRow";
 import { reduceAppMotion, SpringStage, SPRING_SNAPPY } from "./Motion";
 import type { Workspace } from "./workspace";
 

@@ -1,4 +1,4 @@
-import { VersionTabs } from "./VersionTabs";
+import { VersionTabs } from "./components/VersionTabs";
 import { RequestOptions } from "./RequestOptions";
 import {
   Clipboard,

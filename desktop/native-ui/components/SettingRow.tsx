@@ -1,5 +1,5 @@
 import { View, type JSX } from "nsh";
-import { Label, Toggle, colors, row, caption } from "./controls";
+import { Label, Toggle, colors, row, caption } from "../controls";
 
 export { Toggle };
 
