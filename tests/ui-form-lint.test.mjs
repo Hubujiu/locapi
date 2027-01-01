@@ -4,7 +4,7 @@ import { lintUIForms, uiFormFiles } from "../scripts/lint-ui-forms.mjs";
 
 test("UI form discovery covers shared components and excludes fixtures", async () => {
   const files = await uiFormFiles();
-  assert.ok(files.includes("RequestForm.tsx"));
+  assert.ok(files.includes("requests/RequestForm.tsx"));
   assert.ok(files.includes("components/FormCell.tsx"));
   assert.ok(files.includes("components/SettingRow.tsx"));
   assert.ok(!files.some((file) => file.startsWith("tests/")));
@@ -14,7 +14,7 @@ const mockFile = "desktop/native-ui/MockExpectation.tsx";
 test("field extraction requires the interactive table for blank and populated rows", () => {
   const file = "desktop/native-ui/RawBodyDescriptions.tsx";
   const source =
-    "import { ParameterDraftTable } from './RequestForm'; const fields = <ParameterDraftTable />;";
+    "import { ParameterDraftTable } from './requests/RequestForm'; const fields = <ParameterDraftTable />;";
   assert.deepEqual(lintUIForms(file, source), []);
   assert.match(
     lintUIForms(file, source + "const blank = <EmptyParameterRow />;").join(
@@ -29,7 +29,7 @@ test("field extraction requires the interactive table for blank and populated ro
 });
 
 const shared = `
-  import { MockHeaderForm as Header } from './RequestForm';
+  import { MockHeaderForm as Header } from './requests/RequestForm';
   import { ExpectationSettingsForm } from './ExpectationSettingsForm';
   import { ResponseSchemaTable } from './ResponseSchemaTable';
   const mock = <><Header /><ExpectationSettingsForm /><ResponseSchemaTable /></>;
@@ -52,7 +52,7 @@ test("UI form lint accepts the shared Mock components and rejects a parallel loc
 
 test("UI form lint rejects a local copy even with the expected component name", () => {
   const copy = shared.replace(
-    "MockHeaderForm as Header } from './RequestForm'",
+    "MockHeaderForm as Header } from './requests/RequestForm'",
     "MockHeaderForm as Header } from './LocalCopy'",
   );
   assert.match(

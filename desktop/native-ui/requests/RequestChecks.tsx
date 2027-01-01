@@ -1,14 +1,14 @@
-import { CodeField, CodePreview } from "./CodeEditor";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { CodeField, CodePreview } from "../CodeEditor";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { signal, View, windowSize, type JSX } from "nsh";
-import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
-import { sameProjectData } from "../../src/shared/project-data-copy.js";
-import { validateProjectOperations } from "../../src/shared/project-operations.js";
-import { Button, Choice, Field, Label, Toggle, caption, colors, points, row } from "./controls";
-import { ShareWindow } from "./ShareWindow";
-import type { RecordData, Workspace } from "./workspace";
+import { assertionOperatorLabels } from "../../../src/shared/assertion-state.js";
+import { sameProjectData } from "../../../src/shared/project-data-copy.js";
+import { validateProjectOperations } from "../../../src/shared/project-operations.js";
+import { Button, Choice, Field, Label, Toggle, caption, colors, points, row } from "../controls";
+import { ShareWindow } from "../ShareWindow";
+import type { RecordData, Workspace } from "../workspace";
 
-import { scopes, sources, noExtractionPath, extractionPathLabel } from "../../src/shared/request-extraction-model.js";
+import { scopes, sources, noExtractionPath, extractionPathLabel } from "../../../src/shared/request-extraction-model.js";
 export { scopes, sources, noExtractionPath, extractionPathLabel };
 const examples = {
   assertions: [{ target: "status", op: "eq", value: 200 }],

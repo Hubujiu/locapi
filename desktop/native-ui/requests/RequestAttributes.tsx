@@ -1,17 +1,17 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { Scroll, View, signal, windowSize } from "nsh";
 import { DatePicker } from "nsh/base";
 import {
   attributeOptions,
   validateAttributeValues,
-} from "../../src/shared/attribute-model.js";
+} from "../../../src/shared/attribute-model.js";
 import {
   RemovableTag,
   Check, Button, Choice, DropdownPopover, Field, Glyph, Label, caption, colors,
   dropdownGap, dropdownSurface, row,
-} from "./controls";
-import { calendarItem } from "./DateTimeRangePicker";
-import type { RecordData, Workspace } from "./workspace";
+} from "../controls";
+import { calendarItem } from "../DateTimeRangePicker";
+import type { RecordData, Workspace } from "../workspace";
 
 type AttributeChoice = { label: string; value: string };
 

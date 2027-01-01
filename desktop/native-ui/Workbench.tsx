@@ -88,8 +88,8 @@ import {
 } from "./ProjectDialog";
 import { ShareEditor } from "./ShareEditor";
 import { Appearance } from "./Appearance";
-import { RequestPanels } from "./RequestPanels";
-import { RequestEditor } from "./RequestEditor";
+import { RequestPanels } from "./requests/RequestPanels";
+import { RequestEditor } from "./requests/RequestEditor";
 import {
   ProtocolEditor,
   createWireTab,

@@ -1,6 +1,6 @@
 import { codeFontFamily } from "./typography";
 import { View, signal } from "nsh";
-import { RequestAuth } from "./RequestAuth";
+import { RequestAuth } from "./requests/RequestAuth";
 import { confirmDialog } from "./ConfirmDialog";
 import {
   activeFolderPaths,
@@ -13,9 +13,9 @@ import {
 } from "../../src/shared/global-parameters.js";
 import { Button, Choice, Field, Label, caption, colors, row } from "./controls";
 import { Toggle, SettingRow } from "./components/SettingRow";
-import { ScopedRequestForm } from "./RequestForm";
+import { ScopedRequestForm } from "./requests/RequestForm";
 import { UnderlineTabs } from "./UnderlineTabs";
-import { RequestActions } from "./RequestActions";
+import { RequestActions } from "./requests/RequestActions";
 import { validateProjectOperations } from "../../src/shared/project-operations.js";
 import { validateSharedAuthSettings } from "../../src/shared/shared-auth.js";
 import { validateSharedScriptSettings } from "../../src/shared/shared-scripts.js";

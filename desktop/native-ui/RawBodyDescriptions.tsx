@@ -1,6 +1,6 @@
 import { Scroll, signal } from "nsh";
 import { Button, Label, caption, colors, points } from "./controls";
-import { ParameterDraftTable } from "./RequestForm";
+import { ParameterDraftTable } from "./requests/RequestForm";
 import { rawBodyFields } from "./raw-body-json";
 import { ShareWindow } from "./ShareWindow";
 import type { RecordData, Workspace } from "./workspace";

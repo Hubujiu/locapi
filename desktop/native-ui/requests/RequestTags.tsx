@@ -1,9 +1,9 @@
 import { Scroll, View, computed, signal, windowSize } from "nsh";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import {
   normalizeInterfaceTags,
   projectInterfaceTags,
-} from "../../src/shared/resource-view.js";
+} from "../../../src/shared/resource-view.js";
 import {
   RemovableTag,
   Button,
@@ -13,8 +13,8 @@ import {
   caption,
   colors,
   row,
-} from "./controls";
-import type { Workspace } from "./workspace";
+} from "../controls";
+import type { Workspace } from "../workspace";
 
 export function RequestTags(p: {
   w: Workspace;

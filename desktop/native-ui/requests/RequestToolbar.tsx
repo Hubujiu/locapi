@@ -1,11 +1,11 @@
-import { DraftSharePrompt } from "./DraftSharePrompt";
+import { DraftSharePrompt } from "../DraftSharePrompt";
 import { signal, View, windowSize } from "nsh";
 import {
   Button, Choice, DropdownItem, DropdownMenu, Field, Glyph, Label, caption, colors, points, row,
-} from "./controls";
-import { InterfaceStatusMenu } from "./InterfaceStatusMenu";
-import { SegmentedTabs, segmentedTabsWidth } from "./SegmentedTabs";
-import type { Workspace } from "./workspace";
+} from "../controls";
+import { InterfaceStatusMenu } from "../InterfaceStatusMenu";
+import { SegmentedTabs, segmentedTabsWidth } from "../SegmentedTabs";
+import type { Workspace } from "../workspace";
 
 const modes = ["设计", "调试", "接口用例", "一键压测", "Mock"].map((label) => ({
   key: label,

@@ -1,9 +1,9 @@
 import { computed, signal, View } from "nsh";
-import { DropdownItem, Glyph, Label, caption, colors, row } from "./controls";
-import { MenuDivider, SearchField } from "./primitives";
-import { directoryMoveChoices, directoryMoveDestinations, moveDirectorySelection } from "./directory-structure";
-import { moveTreeResources, treeResourceMove } from "./workspace-tree-move";
-import type { RecordData, Workspace } from "./workspace";
+import { DropdownItem, Glyph, Label, caption, colors, row } from "../controls";
+import { MenuDivider, SearchField } from "../primitives";
+import { directoryMoveChoices, directoryMoveDestinations, moveDirectorySelection } from "../directory-structure";
+import { moveTreeResources, treeResourceMove } from "../workspace-tree-move";
+import type { RecordData, Workspace } from "../workspace";
 
 function moveIntent(owner: RecordData, request: RecordData) {
   return treeResourceMove(owner, {

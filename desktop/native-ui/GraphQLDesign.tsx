@@ -9,7 +9,7 @@ import { Button, Label, MenuChoice, caption, colors, options, row } from "./cont
 import { CodeField } from "./CodeEditor";
 import { ShareWindow } from "./ShareWindow";
 import { GraphQLBody } from "./BodyFields";
-import { RequestSchema } from "./RequestSchema";
+import { RequestSchema } from "./requests/RequestSchema";
 import { RawRequestBody } from "./RawRequestBody";
 import { DesignResponses } from "./DesignResponses";
 import type { RecordData, Workspace } from "./workspace";

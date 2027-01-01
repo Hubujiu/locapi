@@ -90,7 +90,7 @@ test("the actual native window bundles NSH views and cannot pull in the browser 
   const inputs = Object.keys(metafile.inputs).map((p) =>
     p.replaceAll("\\", "/"),
   );
-  assert(inputs.includes("native-ui/RequestEditor.tsx"));
+  assert(inputs.includes("native-ui/requests/RequestEditor.tsx"));
   assert(inputs.includes("native-ui/BodyEditor.tsx"));
   for (const input of inputs) {
     assert.doesNotMatch(

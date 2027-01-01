@@ -1,12 +1,12 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { Picker, View, cleanup, openUrl, signal, type JSX } from "nsh";
-import { confirmDialog } from "./ConfirmDialog";
+import { confirmDialog } from "../ConfirmDialog";
 import {
   debugAuthChoices,
   debugAuthChoice,
   updateDebugAuthChoice,
   usesDebugAuthChoice,
-} from "../../src/shared/debug-auth-choice.js";
+} from "../../../src/shared/debug-auth-choice.js";
 import {
   commonHTTPFields,
   authNotes,
@@ -15,11 +15,11 @@ import {
   httpMethodLabels,
   httpRequestMethodLabels,
   secret,
-} from "../../src/shared/auth-field-model.js";
-import { authTypes } from "../../src/shared/auth-model.js";
-import { asapAlgorithms } from "../../src/shared/asap-auth-model.js";
-import { digestAlgorithms } from "../../src/shared/digest-policy-model.js";
-import { jwtAlgorithms } from "../../src/shared/jwt-auth-model.js";
+} from "../../../src/shared/auth-field-model.js";
+import { authTypes } from "../../../src/shared/auth-model.js";
+import { asapAlgorithms } from "../../../src/shared/asap-auth-model.js";
+import { digestAlgorithms } from "../../../src/shared/digest-policy-model.js";
+import { jwtAlgorithms } from "../../../src/shared/jwt-auth-model.js";
 import {
   Check,
   Button,
@@ -31,11 +31,11 @@ import {
   colors,
   points,
   row,
-} from "./controls";
-import { CodeEditor } from "./CodeEditor";
-import { authChoices } from "./AuthScope";
-import { ShareWindow } from "./ShareWindow";
-import type { RecordData, Workspace } from "./workspace";
+} from "../controls";
+import { CodeEditor } from "../CodeEditor";
+import { authChoices } from "../AuthScope";
+import { ShareWindow } from "../ShareWindow";
+import type { RecordData, Workspace } from "../workspace";
 
 function AuthCodeBox(p: {
   id: string;

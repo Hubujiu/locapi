@@ -7,8 +7,8 @@ import {
   signal,
   type ScrollRef,
 } from "nsh";
-import { Button, Field, caption, colors } from "./controls";
-import { reduceAppMotion } from "./Motion";
+import { Button, Field, caption, colors } from "../controls";
+import { reduceAppMotion } from "../Motion";
 
 const padding = 8;
 

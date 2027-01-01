@@ -15,7 +15,7 @@ import {
   importNameModes,
 } from "../../src/shared/import-policies.js";
 import { ProjectDialog } from "./ProjectDialog";
-import { requestFolders } from "./RequestSaveFolders";
+import { requestFolders } from "./requests/RequestSaveFolders";
 import { UnderlineTabs } from "./UnderlineTabs";
 import type { RecordData } from "./workspace";
 

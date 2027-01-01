@@ -1,4 +1,4 @@
-import { ParameterDraftTable } from "./RequestForm";
+import { ParameterDraftTable } from "./requests/RequestForm";
 import { codeFontFamily } from "./typography";
 import { cornerRadius } from "./theme";
 import { httpMethodColor } from "./http-method-colors";

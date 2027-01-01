@@ -3,9 +3,9 @@ import { applyBodyEdit, rawBodyFormat } from "../../src/shared/http-body-family.
 import { Button, Label, caption, colors, row } from "./controls";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { CodeField } from "./CodeEditor";
-import { RequestAuth } from "./RequestAuth";
-import { ScopedRequestForm } from "./RequestForm";
-import { InlineScript, ScriptDialog, type Phase, type ScriptSource } from "./RequestScript";
+import { RequestAuth } from "./requests/RequestAuth";
+import { ScopedRequestForm } from "./requests/RequestForm";
+import { InlineScript, ScriptDialog, type Phase, type ScriptSource } from "./requests/RequestScript";
 import type { NativePlans } from "./plan-state";
 import type { RecordData, Workspace } from "./workspace";
 

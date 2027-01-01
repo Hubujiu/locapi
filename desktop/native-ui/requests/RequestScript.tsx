@@ -1,19 +1,19 @@
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, signal, windowSize } from "nsh";
 import type { EditorRef } from "nsh/base";
 import {
   httpScriptSnippets,
   scriptSnippetInsertion,
-} from "../../src/shared/http-script-snippet-model.js";
-import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
-import { BodyEditor } from "./BodyEditor";
-import { CodeEditor, codeOffset, codeSelection } from "./CodeEditor";
-import { ShareWindow } from "./ShareWindow";
-import type { Workspace } from "./workspace";
+} from "../../../src/shared/http-script-snippet-model.js";
+import { Button, Glyph, Label, caption, colors, points, row } from "../controls";
+import { BodyEditor } from "../BodyEditor";
+import { CodeEditor, codeOffset, codeSelection } from "../CodeEditor";
+import { ShareWindow } from "../ShareWindow";
+import type { Workspace } from "../workspace";
 import {
   createScriptDraft,
   scriptDraftPatch,
-} from "../../src/shared/script-draft.js";
+} from "../../../src/shared/script-draft.js";
 
 export type Phase = "before" | "after";
 export type ScriptSource = {

@@ -1,22 +1,22 @@
-import { CodeField } from "./CodeEditor";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { CodeField } from "../CodeEditor";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { View, cleanup, effect, signal, type JSX, type ViewRef } from "nsh";
-import { assertModelSchema } from "../../src/shared/model-edit.js";
-import { sameProjectData } from "../../src/shared/project-data-copy.js";
-import { componentSchemaReference } from "../../src/shared/schema-edit-model.js";
-import { Button, Label, caption, colors, row } from "./controls";
+import { assertModelSchema } from "../../../src/shared/model-edit.js";
+import { sameProjectData } from "../../../src/shared/project-data-copy.js";
+import { componentSchemaReference } from "../../../src/shared/schema-edit-model.js";
+import { Button, Label, caption, colors, row } from "../controls";
 import {
   ResponseBodyHeader,
   ResponseSchemaToolDialog,
   type SchemaToolKind,
-} from "./ResponseSchemaTools";
-import type { ModelCodePreferences } from "./FormCodeDialog";
+} from "../ResponseSchemaTools";
+import type { ModelCodePreferences } from "../FormCodeDialog";
 import {
   ResponseSchemaTable,
   type SchemaFieldDraft,
-} from "./ResponseSchemaTable";
-import { VisualSchema } from "./VisualSchema";
-import type { RecordData, Workspace } from "./workspace";
+} from "../ResponseSchemaTable";
+import { VisualSchema } from "../VisualSchema";
+import type { RecordData, Workspace } from "../workspace";
 
 const schemaTab = [{ key: "schema", label: "数据结构" }];
 const empty = {};

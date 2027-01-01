@@ -4,7 +4,7 @@
 
 ## 参数表复查
 
-复查覆盖 162 个生产 TSX 文件中的 346 个具名组件。参数表的空行和已有数据行都由 [FormTable](../../desktop/native-ui/RequestForm.tsx) 渲染。字段描述、历史版本和收发记录使用局部草稿，编辑不改写原始内容。批量补全预览也可编辑，确认后写回上层表格。
+复查覆盖 162 个生产 TSX 文件中的 346 个具名组件。参数表的空行和已有数据行都由 [FormTable](../../desktop/native-ui/requests/RequestForm.tsx) 渲染。字段描述、历史版本和收发记录使用局部草稿，编辑不改写原始内容。批量补全预览也可编辑，确认后写回上层表格。
 
 [表单检查脚本](../../scripts/lint-ui-forms.mjs) 检查主要入口是否继续复用共享组件。下方总数为首次审查时的快照。
 
@@ -184,10 +184,10 @@
 | --- | ---: | --- | --- |
 | [`Button`](../../desktop/native-ui/controls.tsx#L966) | 709 | 文字、图标、危险及主操作反馈 | 主按钮渐变、投影、悬停和按压回弹 |
 | [`MockHoverAction`](../../desktop/native-ui/MockConditions.tsx#L31) | 21 | 行悬浮操作与焦点 | 按压反馈 |
-| [`FormActions`](../../desktop/native-ui/RequestForm.tsx#L130) | 4 | 表格动作容器 | 共用参数表操作列的间距 |
+| [`FormActions`](../../desktop/native-ui/requests/RequestForm.tsx#L130) | 4 | 表格动作容器 | 共用参数表操作列的间距 |
 | [`DragHandle`](../../desktop/native-ui/controls.tsx#L252) | 7 | 排序抓手 | 辅助文字 |
 | [`VerticalResizeGrip`](../../desktop/native-ui/VerticalResizeGrip.tsx#L4) | 2 | 纵向高度调节 | 与分栏手柄协调的悬停色 |
-| [`ResponsePaneDivider`](../../desktop/native-ui/RequestEditor.tsx#L14) | 1 | 分屏双轴调节 | 悬停伸展，拖动时变色 |
+| [`ResponsePaneDivider`](../../desktop/native-ui/requests/RequestEditor.tsx#L14) | 1 | 分屏双轴调节 | 悬停伸展，拖动时变色 |
 
 ### 多选与开关
 
@@ -317,7 +317,7 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`ProjectBasics`](../../desktop/native-ui/ProjectBasics.tsx#L8) | 1 | 名称、说明、位置与归档 | 项目名渐变条和图标 |
 | [`NetworkSettings`](../../desktop/native-ui/NetworkSettings.tsx#L22) | 1 | 代理和证书表单 | 滑块反馈、选项高光 |
 | [`SettingRow`](../../desktop/native-ui/components/SettingRow.tsx#L6) | 43 | 标准及紧凑设置项 | 标准布局与紧凑间距 |
-| [`Option`](../../desktop/native-ui/RequestOptions.tsx#L13) | 5 | 请求选项的窄屏排列 | 文字层级 |
+| [`Option`](../../desktop/native-ui/requests/RequestOptions.tsx#L13) | 5 | 请求选项的窄屏排列 | 文字层级 |
 | [`SetupRow`](../../desktop/native-ui/LoadWorkspace.tsx#L33) | 5 | 压测配置标签 | 文字层级 |
 | [`Pair`](../../desktop/native-ui/Database.tsx#L55) | 6 | 数据库连接字段的响应式行 | 文字层级 |
 
@@ -345,7 +345,7 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`DatabaseManager`](../../desktop/native-ui/Database.tsx#L95) | 2 | 数据库连接列表 | 按压反馈、文字层级 |
 | [`DatabaseConnectionFields`](../../desktop/native-ui/Database.tsx#L285) | 2 | 按引擎显示字段 | 选项高光、输入焦点 |
 | [`DatabaseConnection`](../../desktop/native-ui/Database.tsx#L459) | 2 | 连接编辑及测试 | 选项高光、输入焦点 |
-| [`DatabaseOperationDialog`](../../desktop/native-ui/RequestDatabaseOperation.tsx#L9) | 1 | 单个请求的数据库操作 | 选项高光、输入焦点 |
+| [`DatabaseOperationDialog`](../../desktop/native-ui/requests/RequestDatabaseOperation.tsx#L9) | 1 | 单个请求的数据库操作 | 选项高光、输入焦点 |
 
 ### 资源维护
 
@@ -396,7 +396,7 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`DictionaryParameter`](../../desktop/native-ui/DictionaryParameter.tsx#L18) | 1 | 应用或定义参数字典项 | 勾选与混合态、选项高光 |
 | [`DataModels`](../../desktop/native-ui/DataModels.tsx#L68) | 1 | 模型目录和模型编辑 | 勾选与混合态、选项高光 |
 | [`VisualSchema`](../../desktop/native-ui/VisualSchema.tsx#L59) | 2 | 结构树编辑 | 勾选与混合态、选项高光 |
-| [`RequestSchema`](../../desktop/native-ui/RequestSchema.tsx#L27) | 2 | 请求结构入口 | 按压反馈、文字层级 |
+| [`RequestSchema`](../../desktop/native-ui/requests/RequestSchema.tsx#L27) | 2 | 请求结构入口 | 按压反馈、文字层级 |
 | [`ResponseSchemaTable`](../../desktop/native-ui/ResponseSchemaTable.tsx#L434) | 6 | 响应字段树和复合分支 | 选项高光、输入焦点 |
 | [`ModelRows`](../../desktop/native-ui/ResponseSchemaTable.tsx#L307) | 2 | 引用模型的行 | 按压反馈、文字层级 |
 
@@ -434,11 +434,11 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 
 | 组件与源码 | 调用 | 独立职责 | 视觉与交互 |
 | --- | ---: | --- | --- |
-| [`RequestEditor`](../../desktop/native-ui/RequestEditor.tsx#L98) | 1 | 请求及响应分栏、尺寸和模式 | 模式短位移与分割线 |
-| [`RequestModes`](../../desktop/native-ui/RequestModes.tsx#L17) | 1 | 模式对应的草稿生命周期 | 沿用 `ModeCanvas` 的呈现 |
-| [`ModeCanvas`](../../desktop/native-ui/RequestModes.tsx#L30) | 1 | 设计页滚动容器 | 底色 |
-| [`RequestToolbar`](../../desktop/native-ui/RequestToolbar.tsx#L154) | 1 | 状态、名称和紧凑操作菜单 | 选项高光、输入焦点 |
-| [`RequestStatus`](../../desktop/native-ui/RequestToolbar.tsx#L33) | 1 | 状态选择与管理 | 文字层级、菜单高光 |
+| [`RequestEditor`](../../desktop/native-ui/requests/RequestEditor.tsx#L98) | 1 | 请求及响应分栏、尺寸和模式 | 模式短位移与分割线 |
+| [`RequestModes`](../../desktop/native-ui/requests/RequestModes.tsx#L17) | 1 | 模式对应的草稿生命周期 | 沿用 `ModeCanvas` 的呈现 |
+| [`ModeCanvas`](../../desktop/native-ui/requests/RequestModes.tsx#L30) | 1 | 设计页滚动容器 | 底色 |
+| [`RequestToolbar`](../../desktop/native-ui/requests/RequestToolbar.tsx#L154) | 1 | 状态、名称和紧凑操作菜单 | 选项高光、输入焦点 |
+| [`RequestStatus`](../../desktop/native-ui/requests/RequestToolbar.tsx#L33) | 1 | 状态选择与管理 | 文字层级、菜单高光 |
 
 ### 请求地址
 
@@ -460,9 +460,9 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`HTTPRequestParameters`](../../desktop/native-ui/HTTPRequestParts.tsx#L746) | 3 | 参数分区与展开 | 空状态、参数编辑 |
 | [`Strip`](../../desktop/native-ui/HTTPRequestParts.tsx#L40) | 2 | HTTP 栏目标签适配 | 下划线滑动 |
 | [`RequestFields`](../../desktop/native-ui/HTTPRequestParts.tsx#L68) | 1 | 非正文分区的内容切换 | 参数编辑、认证表单 |
-| [`RequestOptions`](../../desktop/native-ui/RequestOptions.tsx#L38) | 1 | 单请求选项 | 勾选与混合态、选项高光 |
-| [`RequestAttributes`](../../desktop/native-ui/RequestAttributes.tsx#L11) | 1 | 接口属性 | 勾选与混合态、选项高光 |
-| [`RequestTags`](../../desktop/native-ui/RequestTags.tsx#L18) | 1 | 标签集合 | 输入焦点、按压反馈 |
+| [`RequestOptions`](../../desktop/native-ui/requests/RequestOptions.tsx#L38) | 1 | 单请求选项 | 勾选与混合态、选项高光 |
+| [`RequestAttributes`](../../desktop/native-ui/requests/RequestAttributes.tsx#L11) | 1 | 接口属性 | 勾选与混合态、选项高光 |
+| [`RequestTags`](../../desktop/native-ui/requests/RequestTags.tsx#L18) | 1 | 标签集合 | 输入焦点、按压反馈 |
 | [`LiteralQuery`](../../desktop/native-ui/LiteralQuery.tsx#L16) | 1 | 原文 Query 与结构化编辑的切换 | 勾选与混合态、输入焦点 |
 
 ### 参数表
@@ -471,12 +471,12 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 
 | 组件与源码 | 调用 | 独立职责 | 视觉与交互 |
 | --- | ---: | --- | --- |
-| [`RequestForm`](../../desktop/native-ui/RequestForm.tsx) | 9 | 请求数据绑定 | 参数表格 |
-| [`ResponseHeaderForm`](../../desktop/native-ui/RequestForm.tsx) | 1 | 响应头绑定 | 参数表格 |
-| [`ScopedRequestForm`](../../desktop/native-ui/RequestForm.tsx) | 6 | 作用域数据绑定 | 参数表格 |
-| [`MockHeaderForm`](../../desktop/native-ui/RequestForm.tsx) | 2 | Mock 响应头绑定 | 表头编辑 |
-| [`ParameterDraftTable`](../../desktop/native-ui/RequestForm.tsx) | 9 | 管理预览中的临时编辑 | 共用参数表格的全部行交互 |
-| [`FormTable`](../../desktop/native-ui/RequestForm.tsx) | 3 | 行排序、列宽和编辑状态 | 勾选与混合态、滑块反馈 |
+| [`RequestForm`](../../desktop/native-ui/requests/RequestForm.tsx) | 9 | 请求数据绑定 | 参数表格 |
+| [`ResponseHeaderForm`](../../desktop/native-ui/requests/RequestForm.tsx) | 1 | 响应头绑定 | 参数表格 |
+| [`ScopedRequestForm`](../../desktop/native-ui/requests/RequestForm.tsx) | 6 | 作用域数据绑定 | 参数表格 |
+| [`MockHeaderForm`](../../desktop/native-ui/requests/RequestForm.tsx) | 2 | Mock 响应头绑定 | 表头编辑 |
+| [`ParameterDraftTable`](../../desktop/native-ui/requests/RequestForm.tsx) | 9 | 管理预览中的临时编辑 | 共用参数表格的全部行交互 |
+| [`FormTable`](../../desktop/native-ui/requests/RequestForm.tsx) | 3 | 行排序、列宽和编辑状态 | 勾选与混合态、滑块反馈 |
 | [`FormCell`](../../desktop/native-ui/components/FormCell.tsx) | 10 | 单元格分隔和布局 | 底色、边线 |
 | [`CookiePairs`](../../desktop/native-ui/CookiePairs.tsx#L14) | 1 | 请求 Cookie 行 | 选项高光、按压反馈 |
 | [`CookieLibrary`](../../desktop/native-ui/CookieLibrary.tsx#L56) | 3 | Cookie 域与持久化 | 滑块反馈、输入焦点 |
@@ -519,15 +519,15 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | 组件与源码 | 调用 | 独立职责 | 视觉与交互 |
 | --- | ---: | --- | --- |
 | [`AuthScope`](../../desktop/native-ui/AuthScope.tsx#L38) | 2 | 项目与目录认证继承 | 选项高光、输入焦点 |
-| [`Grant`](../../desktop/native-ui/RequestAuth.tsx#L42) | 1 | 授权类型相关字段 | 输入焦点、按压反馈 |
-| [`RequestAuth`](../../desktop/native-ui/RequestAuth.tsx#L287) | 3 | 单请求认证表单 | 勾选与混合态、选项高光 |
-| [`RequestActions`](../../desktop/native-ui/RequestActions.tsx#L142) | 2 | 前后置操作配置 | 勾选与混合态、滑块反馈 |
-| [`RequestActionRows`](../../desktop/native-ui/RequestActionRows.tsx#L19) | 1 | 前后置逐行编辑 | 滑块反馈、输入焦点 |
-| [`AdvancedOperations`](../../desktop/native-ui/RequestActions.tsx#L58) | 1 | 高级操作编辑 | 文字层级、表单弹窗 |
-| [`RequestChecks`](../../desktop/native-ui/RequestChecks.tsx#L141) | 1 | 校验条件 | 滑块反馈、选项高光 |
-| [`AdvancedChecks`](../../desktop/native-ui/RequestChecks.tsx#L63) | 1 | 高级校验 | 文字层级、表单弹窗 |
-| [`ScriptDialog`](../../desktop/native-ui/RequestScript.tsx#L25) | 1 | 脚本独立窗口 | 文字层级、表单弹窗 |
-| [`InlineScript`](../../desktop/native-ui/RequestScript.tsx#L126) | 1 | 脚本内嵌区 | 按压反馈、文字层级 |
+| [`Grant`](../../desktop/native-ui/requests/RequestAuth.tsx#L42) | 1 | 授权类型相关字段 | 输入焦点、按压反馈 |
+| [`RequestAuth`](../../desktop/native-ui/requests/RequestAuth.tsx#L287) | 3 | 单请求认证表单 | 勾选与混合态、选项高光 |
+| [`RequestActions`](../../desktop/native-ui/requests/RequestActions.tsx#L142) | 2 | 前后置操作配置 | 勾选与混合态、滑块反馈 |
+| [`RequestActionRows`](../../desktop/native-ui/requests/RequestActionRows.tsx#L19) | 1 | 前后置逐行编辑 | 滑块反馈、输入焦点 |
+| [`AdvancedOperations`](../../desktop/native-ui/requests/RequestActions.tsx#L58) | 1 | 高级操作编辑 | 文字层级、表单弹窗 |
+| [`RequestChecks`](../../desktop/native-ui/requests/RequestChecks.tsx#L141) | 1 | 校验条件 | 滑块反馈、选项高光 |
+| [`AdvancedChecks`](../../desktop/native-ui/requests/RequestChecks.tsx#L63) | 1 | 高级校验 | 文字层级、表单弹窗 |
+| [`ScriptDialog`](../../desktop/native-ui/requests/RequestScript.tsx#L25) | 1 | 脚本独立窗口 | 文字层级、表单弹窗 |
+| [`InlineScript`](../../desktop/native-ui/requests/RequestScript.tsx#L126) | 1 | 脚本内嵌区 | 按压反馈、文字层级 |
 
 ### 代码编辑
 
@@ -577,11 +577,11 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 
 | 组件与源码 | 调用 | 独立职责 | 视觉与交互 |
 | --- | ---: | --- | --- |
-| [`RequestPanels`](../../desktop/native-ui/RequestPanels.tsx#L806) | 1 | 请求侧栏分发 | 侧栏阴影 |
-| [`CodePanel`](../../desktop/native-ui/RequestPanels.tsx#L48) | 1 | 代码生成预览 | 按压反馈、文字层级 |
-| [`VersionsPanel`](../../desktop/native-ui/RequestPanels.tsx#L386) | 1 | 版本历史和恢复 | 选项高光、输入焦点 |
-| [`VersionChanges`](../../desktop/native-ui/RequestPanels.tsx#L283) | 1 | 版本定义差异 | 文字层级、空状态 |
-| [`DescriptionPanel`](../../desktop/native-ui/RequestPanels.tsx#L836) | 1 | 接口描述编辑 | 沿用 `Dialog` 的呈现 |
+| [`RequestPanels`](../../desktop/native-ui/requests/RequestPanels.tsx#L806) | 1 | 请求侧栏分发 | 侧栏阴影 |
+| [`CodePanel`](../../desktop/native-ui/requests/RequestPanels.tsx#L48) | 1 | 代码生成预览 | 按压反馈、文字层级 |
+| [`VersionsPanel`](../../desktop/native-ui/requests/RequestPanels.tsx#L386) | 1 | 版本历史和恢复 | 选项高光、输入焦点 |
+| [`VersionChanges`](../../desktop/native-ui/requests/RequestPanels.tsx#L283) | 1 | 版本定义差异 | 文字层级、空状态 |
+| [`DescriptionPanel`](../../desktop/native-ui/requests/RequestPanels.tsx#L836) | 1 | 接口描述编辑 | 沿用 `Dialog` 的呈现 |
 
 ## 响应和证据
 
@@ -623,10 +623,10 @@ Mock 行已并入 SettingRow。其他设置行有表格、并排字段或窄屏�
 | [`ResponseCapture`](../../desktop/native-ui/ResponseCapture.tsx#L24) | 1 | 从实际结果保存示例 | 选项高光、输入焦点 |
 | [`ResponseExampleDialog`](../../desktop/native-ui/ResponseExampleDialog.tsx#L10) | 2 | 响应示例确认窗口 | 输入焦点、文字层级 |
 | [`ResponseExampleEditor`](../../desktop/native-ui/ResponseExampleEditor.tsx#L8) | 1 | 示例正文编辑 | 正文焦点 |
-| [`ExampleArrayEditor`](../../desktop/native-ui/RequestExamples.tsx#L30) | 2 | 示例数组维护 | 按压反馈、文字层级 |
-| [`Metadata`](../../desktop/native-ui/RequestExamples.tsx#L130) | 2 | 示例属性 | 输入焦点、按压反馈 |
-| [`GraphQLExamples`](../../desktop/native-ui/RequestExamples.tsx#L281) | 1 | 查询示例 | 文字层级、代码预览 |
-| [`DebugExamples`](../../desktop/native-ui/RequestExamples.tsx#L303) | 1 | 调试示例 | 按压反馈、文字层级 |
+| [`ExampleArrayEditor`](../../desktop/native-ui/requests/RequestExamples.tsx#L30) | 2 | 示例数组维护 | 按压反馈、文字层级 |
+| [`Metadata`](../../desktop/native-ui/requests/RequestExamples.tsx#L130) | 2 | 示例属性 | 输入焦点、按压反馈 |
+| [`GraphQLExamples`](../../desktop/native-ui/requests/RequestExamples.tsx#L281) | 1 | 查询示例 | 文字层级、代码预览 |
+| [`DebugExamples`](../../desktop/native-ui/requests/RequestExamples.tsx#L303) | 1 | 调试示例 | 按压反馈、文字层级 |
 
 ### 结构工具
 

@@ -1,10 +1,10 @@
-import { CodeField } from "./CodeEditor";
+import { CodeField } from "../CodeEditor";
 import { View, signal, windowSize } from "nsh";
-import { readDatabaseOperation } from "../../src/shared/database-operation-model.js";
-import { Choice, Field, Label, colors } from "./controls";
-import { ShareWindow } from "./ShareWindow";
+import { readDatabaseOperation } from "../../../src/shared/database-operation-model.js";
+import { Choice, Field, Label, colors } from "../controls";
+import { ShareWindow } from "../ShareWindow";
 import type { Phase } from "./RequestScript";
-import type { Workspace, RecordData } from "./workspace";
+import type { Workspace, RecordData } from "../workspace";
 
 export function DatabaseOperationDialog(p: {
   w: Workspace;

@@ -1,4 +1,4 @@
-import { DebugExamples } from "./RequestExamples";
+import { DebugExamples } from "./requests/RequestExamples";
 import { wireExampleWorkspace } from "./wire-design";
 import { codeFontFamily } from "./typography";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";

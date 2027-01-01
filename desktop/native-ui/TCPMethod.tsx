@@ -1,4 +1,4 @@
-import { DebugExamples } from "./RequestExamples";
+import { DebugExamples } from "./requests/RequestExamples";
 import { TCPBody } from "./TCPBody";
 import { TCPProcessing } from "./TCPProcessing";
 import { WireHeading, WireMetadata, WirePreview } from "./WireDesign";

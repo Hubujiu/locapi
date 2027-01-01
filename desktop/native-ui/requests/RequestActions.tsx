@@ -1,6 +1,6 @@
-import { ActionIcon, HTTPActionCards } from "./HTTPActionCards";
-import { CodeField } from "./CodeEditor";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { ActionIcon, HTTPActionCards } from "../HTTPActionCards";
+import { CodeField } from "../CodeEditor";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import {
   Scroll,
   View,
@@ -10,13 +10,13 @@ import {
   type InputRef,
   type ViewRef,
 } from "nsh";
-import { reduceAppMotion } from "./Motion";
-import { confirmDialog } from "./ConfirmDialog";
+import { reduceAppMotion } from "../Motion";
+import { confirmDialog } from "../ConfirmDialog";
 import {
   addHTTPPreWait,
   supportsHTTPPreWait,
   validateHTTPPreWaits,
-} from "../../src/shared/http-pre-wait-model.js";
+} from "../../../src/shared/http-pre-wait-model.js";
 import {
   DropdownItem,
   DropdownMenu,
@@ -26,8 +26,8 @@ import {
   Toggle,
   colors,
   row,
-} from "./controls";
-import { ShareWindow } from "./ShareWindow";
+} from "../controls";
+import { ShareWindow } from "../ShareWindow";
 import {
   InlineScript,
   ScriptDialog,
@@ -46,8 +46,8 @@ import {
   projectWaitType,
   validateProjectWaits,
   validateProjectOperations,
-} from "../../src/shared/project-operations.js";
-import type { Workspace, RecordData } from "./workspace";
+} from "../../../src/shared/project-operations.js";
+import type { Workspace, RecordData } from "../workspace";
 
 function AdvancedOperations(p: {
   w: Workspace;

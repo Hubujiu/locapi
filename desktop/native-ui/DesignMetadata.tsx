@@ -4,7 +4,7 @@ import { View, cleanup, effect, signal, windowSize } from "nsh";
 import type { EditorRef } from "nsh/base";
 import { codeSelection } from "./CodeEditor";
 import { documentTextEditor } from "./document-edit";
-import { changeDesignFolder, requestFolders } from "./RequestSaveFolders";
+import { changeDesignFolder, requestFolders } from "./requests/RequestSaveFolders";
 import {
   Button,
   Choice,
@@ -17,8 +17,8 @@ import {
 } from "./controls";
 import { DesignImportNotes } from "./DesignImportNotes";
 import { MarkdownSplitEditor, createMarkdownSync, type MarkdownLayoutMode } from "./MarkdownEditor";
-import { RequestAttributes } from "./RequestAttributes";
-import { RequestTags } from "./RequestTags";
+import { RequestAttributes } from "./requests/RequestAttributes";
+import { RequestTags } from "./requests/RequestTags";
 import type { Workspace } from "./workspace";
 
 export function DesignHeading(p: { label: string; icon: string }) {

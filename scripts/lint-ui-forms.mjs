@@ -3,7 +3,7 @@ import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parsers } from "prettier/plugins/typescript";
 
-const requestForm = "./RequestForm";
+const requestForm = "./requests/RequestForm";
 const expectationForm = "./ExpectationSettingsForm";
 const schemaTable = "./ResponseSchemaTable";
 const editorColumns = "./EditorColumns";
@@ -15,16 +15,16 @@ const contracts = {
   "RawBodyDescriptions.tsx": [["ParameterDraftTable", requestForm]],
   "PublicParameterTable.tsx": [],
   "FormBulkEditor.tsx": [],
-  "RequestExamples.tsx": [["RawBodyDescriptions", "./RawBodyDescriptions"]],
+  "RequestExamples.tsx": [["RawBodyDescriptions", "../RawBodyDescriptions"]],
   "DesignParameters.tsx": [
     ["RequestForm", requestForm, ["headers", "query", "path"]],
-    ["RequestSchema", "./RequestSchema"],
+    ["RequestSchema", "./requests/RequestSchema"],
     ["RawRequestBody", "./RawRequestBody"],
   ],
   "RequestSchema.tsx": [
-    ["ResponseBodyHeader", "./ResponseSchemaTools"],
-    ["ResponseSchemaToolDialog", "./ResponseSchemaTools"],
-    ["ResponseSchemaTable", schemaTable],
+    ["ResponseBodyHeader", "../ResponseSchemaTools"],
+    ["ResponseSchemaToolDialog", "../ResponseSchemaTools"],
+    ["ResponseSchemaTable", "../ResponseSchemaTable"],
   ],
   "ResponseSchemaTools.tsx": [
     ["EditorColumns", editorColumns],

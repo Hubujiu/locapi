@@ -9,7 +9,7 @@ import {
 import { Check, Field, Label, caption, colors } from "./controls";
 import { AuthScope } from "./AuthScope";
 import { UnderlineTabs } from "./UnderlineTabs";
-import { ScopedRequestForm } from "./RequestForm";
+import { ScopedRequestForm } from "./requests/RequestForm";
 import type { RecordData, Workspace } from "./workspace";
 
 const titles = new Map<string, string>(

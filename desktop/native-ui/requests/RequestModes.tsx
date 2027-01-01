@@ -1,14 +1,14 @@
 import { Scroll, View } from "nsh";
-import { colors } from "./controls";
-import { CaseWorkspace } from "./CaseWorkspace";
-import { DesignResponses } from "./DesignResponses";
-import { DesignParameters } from "./DesignParameters";
-import { DesignMetadata } from "./DesignMetadata";
-import { RequestDefinitionPreview } from "./RecentPreview";
-import { GraphQLDesignPreview } from "./GraphQLWorkspace";
-import { GraphQLDesign } from "./GraphQLDesign";
-import { MockWorkspace } from "./MockWorkspace";
-import type { Workspace } from "./workspace";
+import { colors } from "../controls";
+import { CaseWorkspace } from "../CaseWorkspace";
+import { DesignResponses } from "../DesignResponses";
+import { DesignParameters } from "../DesignParameters";
+import { DesignMetadata } from "../DesignMetadata";
+import { RequestDefinitionPreview } from "../RecentPreview";
+import { GraphQLDesignPreview } from "../GraphQLWorkspace";
+import { GraphQLDesign } from "../GraphQLDesign";
+import { MockWorkspace } from "../MockWorkspace";
+import type { Workspace } from "../workspace";
 
 type Props = {
   w: Workspace;

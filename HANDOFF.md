@@ -9,7 +9,7 @@
 | 区域 | 代码位置 | 保留或待确认的行为 |
 | --- | --- | --- |
 | 资源与标签 | [WorkspaceTree](desktop/native-ui/WorkspaceTree.tsx)、[WorkspaceTabs](desktop/native-ui/WorkspaceTabs.tsx)、[DraftSharePrompt](desktop/native-ui/DraftSharePrompt.tsx) | 已区分资源类型与上下级菜单、草稿先保存提示。 |
-| 请求与响应设计 | [RequestSchema](desktop/native-ui/RequestSchema.tsx)、[DesignResponses](desktop/native-ui/DesignResponses.tsx)、[SchemaImportDialog](desktop/native-ui/SchemaImportDialog.tsx)、[GraphQLDesign](desktop/native-ui/GraphQLDesign.tsx) | Raw、预览、生成代码、智能导入。JSON、XML、JSON Schema、数据库导入共享入口。保留多示例和草稿操作。 |
+| 请求与响应设计 | [RequestSchema](desktop/native-ui/requests/RequestSchema.tsx)、[DesignResponses](desktop/native-ui/DesignResponses.tsx)、[SchemaImportDialog](desktop/native-ui/SchemaImportDialog.tsx)、[GraphQLDesign](desktop/native-ui/GraphQLDesign.tsx) | Raw、预览、生成代码、智能导入。JSON、XML、JSON Schema、数据库导入共享入口。保留多示例和草稿操作。 |
 | 响应与 Mock 示例 | [ResponseExampleTools](desktop/native-ui/ResponseExampleTools.tsx)、[ResponseExampleEditor](desktop/native-ui/ResponseExampleEditor.tsx)、[MockResponseEditor](desktop/native-ui/MockResponseEditor.tsx) | 最近核对 1187、1191–1207。悬停字段描述、美化、更多，右侧生成和参数助手，正文右上角展开。更多里有查找替换和简化。 |
 | 协议 | [WireDesign](desktop/native-ui/WireDesign.tsx)、[WireVersions](desktop/native-ui/WireVersions.tsx)、[SSEFields](desktop/native-ui/SSEFields.tsx)、[TCPMethod](desktop/native-ui/TCPMethod.tsx)、[GrpcCreation](desktop/native-ui/GrpcCreation.tsx)、[GrpcBrowser](desktop/native-ui/GrpcBrowser.tsx) | 协议版本记录保留在标签会话中，最多 20 条。SSE 部分认证目前只提供设计表单。保留禁用提示。 |
 | 配置及动态数据 | [ProjectMCP](desktop/native-ui/ProjectMCP.tsx)、[RecentPreview](desktop/native-ui/RecentPreview.tsx)、[DictionaryEntry](desktop/native-ui/DictionaryEntry.tsx)、[Mock 变量](src/shared/mock-field-presets.js) | MCP 的 8 个客户端页签使用关闭状态的样例。历史请求和响应使用合成记录。字典类型需滚动到组合类型。 |

@@ -1,7 +1,7 @@
-import { codeFontFamily } from "./typography";
+import { codeFontFamily } from "../typography";
 import { View, signal, windowSize, type JSX } from "nsh";
-import { Check, Button, Choice, Field, Label, caption, colors, row } from "./controls";
-import type { RecordData, Workspace } from "./workspace";
+import { Check, Button, Choice, Field, Label, caption, colors, row } from "../controls";
+import type { RecordData, Workspace } from "../workspace";
 
 const tlsFields = [
   ["ca", "自定义 CA（PEM）"],

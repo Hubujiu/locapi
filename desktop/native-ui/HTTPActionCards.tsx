@@ -34,9 +34,9 @@ import {
 } from "../../src/shared/project-operations.js";
 import { checkEnabledDatabaseOperation } from "../../src/shared/database-operation-model.js";
 import { assertionOperatorLabels } from "../../src/shared/assertion-state.js";
-import { ScriptDialog, type Phase } from "./RequestScript";
-import { type CheckGroup, extractionPathLabel, noExtractionPath, sources } from "./RequestChecks";
-import { DatabaseOperationDialog } from "./RequestDatabaseOperation";
+import { ScriptDialog, type Phase } from "./requests/RequestScript";
+import { type CheckGroup, extractionPathLabel, noExtractionPath, sources } from "./requests/RequestChecks";
+import { DatabaseOperationDialog } from "./requests/RequestDatabaseOperation";
 import { confirmDialog } from "./ConfirmDialog";
 
 import type { RecordData, Workspace } from "./workspace";

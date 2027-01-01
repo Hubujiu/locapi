@@ -1,14 +1,14 @@
-import { assumedHTTPSNote } from "../../src/shared/import-notes.js";
+import { assumedHTTPSNote } from "../../../src/shared/import-notes.js";
 import { cleanup, computed, effect, keymap, PanResponder, View, signal, windowSize, type ViewRef } from "nsh";
-import { SpringStage, reduceAppMotion } from "./Motion";
+import { SpringStage, reduceAppMotion } from "../Motion";
 import { RequestModes } from "./RequestModes";
-import { LoadWorkspace } from "./LoadWorkspace";
+import { LoadWorkspace } from "../LoadWorkspace";
 import { RequestToolbar, requestModeWidth, type RequestPanel } from "./RequestToolbar";
 import { RequestPanels } from "./RequestPanels";
 import { RequestSaveFolders } from "./RequestSaveFolders";
-import { Button, Label, TooltipBubble, caption, colors, points, row } from "./controls";
-import type { Workspace } from "./workspace";
-import { HTTPRequestParameters, HTTPResponsePane, RequestEndpoint, RequestSplitButton, RequestButtonLabel, requestEndpointMinWidth } from "./HTTPRequestParts";
+import { Button, Label, TooltipBubble, caption, colors, points, row } from "../controls";
+import type { Workspace } from "../workspace";
+import { HTTPRequestParameters, HTTPResponsePane, RequestEndpoint, RequestSplitButton, RequestButtonLabel, requestEndpointMinWidth } from "../HTTPRequestParts";
 
 const paneDividerSize = 8;
 

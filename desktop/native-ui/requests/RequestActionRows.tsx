@@ -1,20 +1,20 @@
-import { codeFontFamily } from "./typography";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { codeFontFamily } from "../typography";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { View, colorScheme, windowSize, type InputRef } from "nsh";
-import { confirmDialog } from "./ConfirmDialog";
+import { confirmDialog } from "../ConfirmDialog";
 import {
   isHTTPPreWait,
   supportsHTTPPreWait,
   validateHTTPPreWaits,
-} from "../../src/shared/http-pre-wait-model.js";
-import { checkEnabledDatabaseOperation } from "../../src/shared/database-operation-model.js";
+} from "../../../src/shared/http-pre-wait-model.js";
+import { checkEnabledDatabaseOperation } from "../../../src/shared/database-operation-model.js";
 import {
   projectWaitType,
   validateProjectWaits,
-} from "../../src/shared/project-operations.js";
-import { Button, Field, Label, Toggle, colors, row } from "./controls";
+} from "../../../src/shared/project-operations.js";
+import { Button, Field, Label, Toggle, colors, row } from "../controls";
 import type { Phase } from "./RequestScript";
-import type { Workspace, RecordData } from "./workspace";
+import type { Workspace, RecordData } from "../workspace";
 
 export function RequestActionRows(p: {
   w: Workspace;

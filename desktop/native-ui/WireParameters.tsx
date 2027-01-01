@@ -3,7 +3,7 @@ import { Button, Field, Label, caption, colors, row } from "./controls";
 import { codeFontFamily } from "./typography";
 import { CodeField } from "./CodeEditor";
 import { PublicParameterTable } from "./PublicParameterTable";
-import { ScopedRequestForm } from "./RequestForm";
+import { ScopedRequestForm } from "./requests/RequestForm";
 import type { Wire } from "./Protocols";
 import type { RecordData, Workspace } from "./workspace";
 

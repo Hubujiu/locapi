@@ -1,4 +1,4 @@
-import { ParameterDraftTable } from "./RequestForm";
+import { ParameterDraftTable } from "./requests/RequestForm";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,

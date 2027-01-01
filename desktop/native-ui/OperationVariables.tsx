@@ -10,7 +10,7 @@ import {
   row,
 } from "./controls";
 import { createRowDragMotion, rowPanActivation } from "./row-drag";
-import { scopes } from "./RequestChecks";
+import { scopes } from "./requests/RequestChecks";
 import type { RecordData } from "./workspace";
 
 const types = [

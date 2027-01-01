@@ -1,5 +1,5 @@
-import { createRowDragMotion, rowPanActivation } from "./row-drag";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
+import { createRowDragMotion, rowPanActivation } from "../row-drag";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import {
   Scroll,
   View,
@@ -10,28 +10,28 @@ import {
   type JSX,
   type ScrollRef,
 } from "nsh";
-import { reduceAppMotion } from "./Motion";
+import { reduceAppMotion } from "../Motion";
 import {
   multipartSelection,
   debugPairFromKey,
   headerNames,
   newMultipartTextRow,
-} from "../../src/shared/debug-pair-model.js";
+} from "../../../src/shared/debug-pair-model.js";
 import {
   changedProvisionalQuery,
   designQueryMetadata,
   queryTypeSchema,
   prepareDesignQueryType,
   provisionalQueryDefaults,
-} from "../../src/shared/design-query-model.js";
-import { builtinParameterDescription } from "../../src/shared/dictionary-parameter-model.js";
-import { designResponseHeaderRows } from "../../src/shared/design-response-model.js";
-import { boundDesignPathNames, usesDesignPathDraft } from "../../src/shared/design-path-model.js";
-import { folderDisplayPath } from "../../src/shared/folder-tree.js";
-import { requestParameterInheritance } from "../../src/shared/parameter-inheritance.js";
-import { directoryParameterTypes } from "../../src/shared/global-parameters.js";
-import { apipostFunctionSourceGroups } from "../../src/shared/apipost-function-template.js";
-import { formFileRepresentation } from "../../src/shared/form-field-types.js";
+} from "../../../src/shared/design-query-model.js";
+import { builtinParameterDescription } from "../../../src/shared/dictionary-parameter-model.js";
+import { designResponseHeaderRows } from "../../../src/shared/design-response-model.js";
+import { boundDesignPathNames, usesDesignPathDraft } from "../../../src/shared/design-path-model.js";
+import { folderDisplayPath } from "../../../src/shared/folder-tree.js";
+import { requestParameterInheritance } from "../../../src/shared/parameter-inheritance.js";
+import { directoryParameterTypes } from "../../../src/shared/global-parameters.js";
+import { apipostFunctionSourceGroups } from "../../../src/shared/apipost-function-template.js";
+import { formFileRepresentation } from "../../../src/shared/form-field-types.js";
 import {
   iconSize,
   Check,
@@ -50,7 +50,7 @@ import {
   colors,
   points,
   row,
-} from "./controls";
+} from "../controls";
 import {
   DictionaryLibraryMenu,
   FormConvertDialog,
@@ -61,24 +61,24 @@ import {
   partMedia,
   partMediaPresets,
   withPartMedia,
-} from "./DebugFormOptions";
-import { formFileControls } from "./form-files";
-import { formSchemaTypes, formTypeColor } from "./form-presentation";
-import { FormDynamicPopover } from "./FormDynamicPopover";
-import { FormBulkEditor } from "./FormBulkEditor";
-import { FormCodeDialog } from "./FormCodeDialog";
-import { DictionaryWorkspace } from "./DictionaryWorkspace";
+} from "../DebugFormOptions";
+import { formFileControls } from "../form-files";
+import { formSchemaTypes, formTypeColor } from "../form-presentation";
+import { FormDynamicPopover } from "../FormDynamicPopover";
+import { FormBulkEditor } from "../FormBulkEditor";
+import { FormCodeDialog } from "../FormCodeDialog";
+import { DictionaryWorkspace } from "../DictionaryWorkspace";
 import {
   MockFieldSettings,
   changeMockFieldType,
   modelType,
-} from "./MockSchemaField";
-import { PairDialog } from "./PairCommands";
-import { LiteralQuery } from "./LiteralQuery";
-import { PublicParameterTable } from "./PublicParameterTable";
-import { tableColumn } from "./theme";
-import { FormCell } from "./components/FormCell";
-import type { RecordData, Workspace } from "./workspace";
+} from "../MockSchemaField";
+import { PairDialog } from "../PairCommands";
+import { LiteralQuery } from "../LiteralQuery";
+import { PublicParameterTable } from "../PublicParameterTable";
+import { tableColumn } from "../theme";
+import { FormCell } from "../components/FormCell";
+import type { RecordData, Workspace } from "../workspace";
 
 const fieldStyle = {
   ...tableColumn,

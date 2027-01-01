@@ -7,10 +7,10 @@ import { RawRequestBody } from "./RawRequestBody";
 import { Button, colors } from "./controls";
 import { EmptyState } from "./primitives";
 import { DesignHeading } from "./DesignMetadata";
-import { RequestForm } from "./RequestForm";
+import { RequestForm } from "./requests/RequestForm";
 import { DesignTabs } from "./DesignTabs";
-import { RequestAuth } from "./RequestAuth";
-import { RequestSchema } from "./RequestSchema";
+import { RequestAuth } from "./requests/RequestAuth";
+import { RequestSchema } from "./requests/RequestSchema";
 import type { Workspace } from "./workspace";
 
 const rawBodyTabs = [

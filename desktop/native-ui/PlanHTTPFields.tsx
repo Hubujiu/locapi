@@ -13,7 +13,7 @@ import { scriptDialectNotice } from "../../src/shared/script-dialect-model.js";
 import { Check, Button, Choice, Field, Label, caption, colors, options, row } from "./controls";
 import { AuthScope } from "./AuthScope";
 import { dynamicFields, type HTTPForm } from "./plan-http-form";
-import { ScopedRequestForm } from "./RequestForm";
+import { ScopedRequestForm } from "./requests/RequestForm";
 import type { RecordData, Workspace } from "./workspace";
 
 function Section(p: {

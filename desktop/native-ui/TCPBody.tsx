@@ -2,7 +2,7 @@ import { View, signal } from "nsh";
 import { Button, Label, MenuChoice, caption, colors, row } from "./controls";
 import { RadioOption, RadioOptionGroup } from "./primitives";
 import { CodeField } from "./CodeEditor";
-import { RequestSchema } from "./RequestSchema";
+import { RequestSchema } from "./requests/RequestSchema";
 import { TCPFormTable } from "./TCPForm";
 import { encodeTCPForm, readTCPForm, type TCPForm } from "./tcp-fields";
 import { tcpMessageFormats } from "./tcp-workspace";

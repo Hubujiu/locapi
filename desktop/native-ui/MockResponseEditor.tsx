@@ -6,7 +6,7 @@ import { isJsonResponseType } from "../../src/shared/response-media.js";
 import { validateMockResponse } from "../../src/shared/response-example.js";
 import { Button, Label, caption, colors, row } from "./controls";
 import { mockBorder } from "./MockConditions";
-import { MockHeaderForm } from "./RequestForm";
+import { MockHeaderForm } from "./requests/RequestForm";
 import { ExpectationSettingsForm } from "./ExpectationSettingsForm";
 import { mockExpectationTabs } from "./MockExpectation";
 import { readResponseSchema } from "./mock-response-tools";

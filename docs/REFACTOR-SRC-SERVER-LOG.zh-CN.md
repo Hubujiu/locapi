@@ -143,3 +143,4 @@ server.mjs 由 4,334 行变为 2,141 行。26 个路由模块共导出 65 个处
 
 - 将 FormCell、SettingRow、SidebarOption、VersionTabs 放入 desktop/native-ui/components，更新 18 个引用文件和组件索引。保留已有导出、属性和渲染逻辑。
 - 表单检查递归查找 TSX，跳过测试、依赖和生成目录。迁移前后覆盖 187 个文件，新增子目录发现测试。后续按业务拆分和 workspace.ts 生命周期处理另行验收。
+- [阶段 5A 最终矩阵](https://github.com/Hubujiu/locapi/actions/runs/53111245004) 对应 f38a9ee6，47 项成功、1 项按条件跳过。核心 36/36，三平台桌面构建、下载后启动与恢复均通过。本地核心 884/884 文件、6075 项通过、26 项跳过、0 项失败，原生 UI 405/405，宿主 25/25。将导入路径映射回原位置后，22 个 UI 文件与阶段 4 逐字一致。阶段 5A 通过。

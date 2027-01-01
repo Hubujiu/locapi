@@ -1,14 +1,14 @@
-import { ResponseExpectationSelect } from "./ResponsePresetField";
-import { BodyEditor } from "./BodyEditor";
-import { createEditorFind } from "./EditorFind";
-import { RawBodyDescriptions } from "./RawBodyDescriptions";
-import { RawHelper } from "./RawHelper";
-import { SegmentedTabs, segmentedTabsWidth } from "./SegmentedTabs";
-import { formatRawJSON } from "./raw-body-json";
-import { isPopulatedHTTPResponse } from "../../src/shared/http-response-presentation.js";
-import { CodeField, CodePreview, sourceCodeLanguage } from "./CodeEditor";
+import { ResponseExpectationSelect } from "../ResponsePresetField";
+import { BodyEditor } from "../BodyEditor";
+import { createEditorFind } from "../EditorFind";
+import { RawBodyDescriptions } from "../RawBodyDescriptions";
+import { RawHelper } from "../RawHelper";
+import { SegmentedTabs, segmentedTabsWidth } from "../SegmentedTabs";
+import { formatRawJSON } from "../raw-body-json";
+import { isPopulatedHTTPResponse } from "../../../src/shared/http-response-presentation.js";
+import { CodeField, CodePreview, sourceCodeLanguage } from "../CodeEditor";
 
-import { VerticalResizeGrip } from "./VerticalResizeGrip";
+import { VerticalResizeGrip } from "../VerticalResizeGrip";
 import {
   Scroll,
   View,
@@ -28,10 +28,10 @@ import {
   editableMedia,
   ordinaryExampleDraft,
   prepareDebugExampleMetadata,
-} from "../../src/shared/http-debug-example-model.js";
-import { validateMockResponse } from "../../src/shared/response-example.js";
-import { exampleEditorBody } from "../../src/shared/response-example-json.js";
-import { sameProjectData } from "../../src/shared/project-data-copy.js";
+} from "../../../src/shared/http-debug-example-model.js";
+import { validateMockResponse } from "../../../src/shared/response-example.js";
+import { exampleEditorBody } from "../../../src/shared/response-example-json.js";
+import { sameProjectData } from "../../../src/shared/project-data-copy.js";
 import {
   iconSize,
   DropdownPopover,
@@ -45,10 +45,10 @@ import {
   row,
   caption,
   points,
-} from "./controls";
-import { projectFormDepth } from "./ProjectDialog";
-import { ShareWindow } from "./ShareWindow";
-import type { RecordData, Workspace } from "./workspace";
+} from "../controls";
+import { projectFormDepth } from "../ProjectDialog";
+import { ShareWindow } from "../ShareWindow";
+import type { RecordData, Workspace } from "../workspace";
 
 function ExampleArrayEditor(p: {
   w: Workspace;

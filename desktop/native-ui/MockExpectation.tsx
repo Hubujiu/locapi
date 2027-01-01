@@ -15,7 +15,7 @@ import {
   mockBorder,
 } from "./MockConditions";
 import { SegmentedTabs } from "./SegmentedTabs";
-import { MockHeaderForm } from "./RequestForm";
+import { MockHeaderForm } from "./requests/RequestForm";
 import { ExpectationSettingsForm } from "./ExpectationSettingsForm";
 import type { RecordData, Workspace } from "./workspace";
 

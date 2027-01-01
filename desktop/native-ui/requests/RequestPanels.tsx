@@ -1,4 +1,4 @@
-import { VersionTabs } from "./components/VersionTabs";
+import { VersionTabs } from "../components/VersionTabs";
 import { RequestOptions } from "./RequestOptions";
 import {
   Clipboard,
@@ -14,13 +14,13 @@ import {
   type ScrollRef,
   type ViewRef,
 } from "nsh";
-import { OriginSpringSurface, reduceAppMotion } from "./Motion";
+import { OriginSpringSurface, reduceAppMotion } from "../Motion";
 import { Dialog } from "nsh/base";
-import { CodeEditor, CodePreview } from "./CodeEditor";
-import { confirmDialog, confirmDialogOpen } from "./ConfirmDialog";
-import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { codeFormatColor } from "./code-format-colors";
-import { requestCodeTargets } from "../../src/shared/request-code-targets.js";
+import { CodeEditor, CodePreview } from "../CodeEditor";
+import { confirmDialog, confirmDialogOpen } from "../ConfirmDialog";
+import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
+import { codeFormatColor } from "../code-format-colors";
+import { requestCodeTargets } from "../../../src/shared/request-code-targets.js";
 import {
   Button,
   Choice,
@@ -33,17 +33,17 @@ import {
   dialogSurfaceStyle,
   points,
   row,
-} from "./controls";
-import { DesignMetadata, type DescriptionSource } from "./DesignMetadata";
-import { adjacentTab } from "./DesignTabs";
-import { InterfaceStatuses } from "./InterfaceStatuses";
-import { mountProjectDialog } from "./ProjectDialog";
-import { SidePanel } from "./SidePanel";
-import { ShareWindow } from "./ShareWindow";
-import { EmptyState, TextDiff } from "./primitives";
-import { CodeBlockSkeleton } from "./Skeleton";
+} from "../controls";
+import { DesignMetadata, type DescriptionSource } from "../DesignMetadata";
+import { adjacentTab } from "../DesignTabs";
+import { InterfaceStatuses } from "../InterfaceStatuses";
+import { mountProjectDialog } from "../ProjectDialog";
+import { SidePanel } from "../SidePanel";
+import { ShareWindow } from "../ShareWindow";
+import { EmptyState, TextDiff } from "../primitives";
+import { CodeBlockSkeleton } from "../Skeleton";
 import type { RequestPanel } from "./RequestToolbar";
-import type { RecordData, Workspace } from "./workspace";
+import type { RecordData, Workspace } from "../workspace";
 
 const codeTargetIds = requestCodeTargets.map((target) => target.id);
 const codeTargetKeys = ["ArrowUp", "ArrowDown", "Home", "End", "Enter", "Space"];
