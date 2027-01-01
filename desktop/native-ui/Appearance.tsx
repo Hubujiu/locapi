@@ -649,6 +649,7 @@ export function Appearance(p: { w: Workspace; close: () => void }) {
           id="appearance-close"
           title={caption("关闭外观设置")}
           icon="close"
+          size={14}
           bind={(v) => {
             closeButton = v;
           }}

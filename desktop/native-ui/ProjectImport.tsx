@@ -1,3 +1,5 @@
+import { readFile, stat } from "fs/promises";
+import { fileURLToPath } from "url";
 import { Picker, cleanup, signal } from "nsh";
 import { caption } from "./controls";
 import { ManualImportForm } from "./ManualImportForm";
@@ -195,7 +197,7 @@ export function ProjectImport(p: {
   function currentServerKey() {
     return JSON.stringify(buildOpenAPIServerOption() ?? null);
   }
-  async function pick() {
+  async function pick(uris?: string[]) {
     if (inputLocked()) return;
     clearReview();
     const ticket = seq;
@@ -216,27 +218,18 @@ export function ProjectImport(p: {
               : 12) *
           1024 *
           1024;
-        const [chosen] = await Picker.pickFiles({
-          multiple: false,
-          maxSize: limit,
-          filters: [
-            p.manual
-              ? {
-                  name:
-                    mode() === "restore" ? "Locapi" : "本地定义文件",
-                  extensions:
-                    mode() === "restore"
-                      ? ["json"]
-                      : ["json", "yaml", "yml", "har", "txt"],
-                }
-              : {
-                  name: sourceMode().title,
-                  extensions: (sourceMode().accept || ".json")
-                    .split(",")
-                    .map((v) => v.slice(1)),
-                },
-          ],
-        });
+        const filter = p.manual
+          ? {
+              name: mode() === "restore" ? "Locapi" : "本地定义文件",
+              extensions: mode() === "restore" ? ["json"] : ["json", "yaml", "yml", "har", "txt"],
+            }
+          : {
+              name: sourceMode().title,
+              extensions: (sourceMode().accept || ".json").split(",").map(v => v.slice(1)),
+            };
+        const [chosen] = uris
+          ? [await droppedImport(uris, limit, filter.extensions)]
+          : await Picker.pickFiles({ multiple: false, maxSize: limit, filters: [filter] });
         if (chosen && !chosen.file) throw Error("所选文件超过可导入大小");
         if (chosen?.file) next = { name: chosen.name, file: chosen.file };
       }
@@ -867,4 +860,19 @@ export function ProjectImport(p: {
       </If>
     </>
   );
+}
+
+// Desktop NSH grants read access to the dropped file only. Use the same
+// extension and size limits as the picker, then follow its usual review flow.
+async function droppedImport(uris: string[], limit: number, extensions: string[]) {
+  if (uris.length !== 1 || !uris[0].startsWith("file:"))
+    throw Error("请拖入一个本地文件");
+  const path = fileURLToPath(uris[0]);
+  const name = path.split(/[\\/]/).pop()!;
+  if (!extensions.some(ext => name.toLowerCase().endsWith("." + ext.toLowerCase())))
+    throw Error("不支持的文件格式");
+  const info = await stat(path);
+  if (!info.isFile() || info.size > limit) return { name, file: null };
+  const bytes = await readFile(path);
+  return { name, file: bytes.length <= limit ? new File([bytes], name) : null };
 }

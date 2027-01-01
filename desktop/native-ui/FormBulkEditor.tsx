@@ -3,6 +3,7 @@ import { CodeEditor } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Button, Choice, Label, colors, row } from "./controls";
 import {
+  formRowsTSV,
   parseFormRows,
   renameFormRows,
   serializeFormRows,
@@ -37,6 +38,7 @@ export function FormBulkEditor(p: {
   const initial = () => serializeFormRows(basis(), format());
   const source = signal(initial());
   const status = signal("");
+  const copiedTable = signal<RecordData[] | undefined>(undefined);
   const copied = signal<string | null>(null);
   const draft = computed(() => {
     try {
@@ -101,6 +103,7 @@ export function FormBulkEditor(p: {
             p.w.act(async () => {
               const value = source();
               await Clipboard.write({ text: value });
+              copiedTable.set(undefined);
               copied.set(value);
             })
           }
@@ -176,6 +179,20 @@ export function FormBulkEditor(p: {
             <Label size={12} bold>
               预览
             </Label>
+            <View style={{ flex: 1 }} />
+            <Button
+              id="form-bulk-copy-table"
+              label={copiedTable() && copiedTable() === draft().preview ? "已复制" : "复制表格"}
+              size={12}
+              disabled={!draft().preview?.length}
+              onPress={() => p.w.act(async () => {
+                const rows = draft().preview;
+                if (!rows?.length) return;
+                await Clipboard.write({ text: formRowsTSV(rows) });
+                copied.set(null);
+                copiedTable.set(rows);
+              })}
+            />
           </View>
           <Scroll style={{ flex: 1, minHeight: 0 }}>
             <If when={!draft().error}>

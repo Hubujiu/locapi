@@ -14,7 +14,7 @@ import {
   assertSSEHandshake,
   boundedNDJSONParser,
   boundedSSEParser,
-} from "./sse-parser.mjs";
+} from "./protocols/sse/sse-parser.mjs";
 import net from "node:net";
 
 export async function captureSSE(

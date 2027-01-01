@@ -19,7 +19,6 @@
     "format": "prettier --end-of-line auto --write \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"src/shared/*.js\" \"src/share-reader/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\"",
     "format:check": "prettier --end-of-line auto --check \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"src/shared/*.js\" \"src/share-reader/*\" \"desktop/*.{mjs,cjs,json}\" \"*.json\" \".github/workflows/*.yml\"",
     "build:dameng": "node scripts/build-dameng.mjs",
-    "build:icons": "node scripts/build-kubai-icons.mjs && prettier --write --end-of-line auto src/shared/icons.js src/shared/workspace-markdown-icons.js",
     "build:sandbox": "node scripts/build-sandbox-libraries.mjs",
     "audit:ci": "node scripts/audit-dependencies.mjs",
     "check:architecture": "node scripts/architecture.mjs --all && node --test tests/architecture-check.test.mjs tests/host-shutdown-model.test.mjs"

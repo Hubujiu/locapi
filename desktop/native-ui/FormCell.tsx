@@ -1,3 +1,4 @@
+import { tableColumn } from "./theme";
 import { View, type JSX } from "nsh";
 import { colors, row } from "./controls";
 
@@ -33,7 +34,7 @@ export function FormCell(p: {
         height: "100%",
         overflow: "hidden",
         justifyContent: p.center ? "center" : "flex-start",
-        paddingHorizontal: p.editing ? 0 : p.compact ? 2 : 10,
+        paddingHorizontal: p.editing ? 0 : p.compact ? 2 : tableColumn.paddingHorizontal,
         borderLeftWidth: p.first ? 0 : 1,
         borderColor: colors().line,
       }}

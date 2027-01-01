@@ -1085,7 +1085,7 @@ test("native visual schema keeps headings and actions in view, and applies typed
     }
     await app.press("id:share-window >> label:确定");
     await app.keyboard.press("mod+s");
-    await app.waitFor("text:已保存到本地");
+    await app.waitFor("text:接口保存成功");
     const saved = JSON.parse(app.requests().filter(r => r.method === "PUT").at(-1)!.body!).requests[0].schema;
     expect(Object.hasOwn(saved.properties,"literal")).toBe(false);
     expect(saved.properties.anchored).toEqual(source.properties.anchored);

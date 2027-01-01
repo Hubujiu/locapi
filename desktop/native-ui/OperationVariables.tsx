@@ -1,3 +1,4 @@
+import { tableColumn } from "./theme";
 import { View, signal } from "nsh";
 import {
   Button,
@@ -60,7 +61,6 @@ export function OperationVariables(p: {
     height: 35,
     minWidth: 0,
     borderRadius: 0,
-    paddingHorizontal: 10,
   };
   const tool = { height: 24, width: 24, paddingHorizontal: 0 };
   return (
@@ -69,13 +69,13 @@ export function OperationVariables(p: {
     >
       <View style={grid()}>
         <View />
-        <Label style={{ paddingLeft: 10 }} color={colors().muted}>
+        <Label style={{ paddingLeft: tableColumn.paddingHorizontal }} color={colors().muted}>
           变量名
         </Label>
-        <Label color={colors().muted} style={{ paddingLeft: 10 }}>
+        <Label color={colors().muted} style={{ paddingLeft: tableColumn.paddingHorizontal }}>
           变量类型
         </Label>
-        <View style={{ ...row, paddingLeft: 10 }}>
+        <View style={{ ...row, paddingLeft: tableColumn.paddingHorizontal }}>
           <Label color={colors().muted}>{p.pathLabel}</Label>
           <If when={!p.noPath}>
             {() => (

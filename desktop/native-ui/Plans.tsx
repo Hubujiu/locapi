@@ -28,7 +28,7 @@ import {
 import type { NativePlans } from "./plan-state";
 import type { RecordData, Workspace } from "./workspace";
 
-export function Plans(p: { w: Workspace; s: NativePlans; openGuide: () => void }) {
+export function Plans(p: { sidebarWidth: number; divider: () => import("nsh").JSX.Element; w: Workspace; s: NativePlans; openGuide: () => void }) {
   const { w, s } = p;
   const modal = signal(""),
     text = signal(""),
@@ -323,7 +323,7 @@ export function Plans(p: { w: Workspace; s: NativePlans; openGuide: () => void }
                   />
                   <View
                     tooltip={
-                      <TooltipBubble text={planStepSummary(step()).detail} maxWidth={300} wrap />
+                      <TooltipBubble text={planStepSummary(step()).detail} />
                     }
                   >
                     <Label color={colors().muted} size={12}>
@@ -511,11 +511,10 @@ export function Plans(p: { w: Workspace; s: NativePlans; openGuide: () => void }
               >
                 <View testID="plan-sidebar"
                   style={{
-                    width: compact() ? undefined : 264,
+                    width: compact() ? undefined : p.sidebarWidth,
                     paddingLeft: 24,
-                    paddingRight: 16,
+                    paddingRight: compact() ? 16 : 17,
                     gap: 8,
-                    borderRightWidth: compact() ? 0 : 1,
                     borderBottomWidth: compact() ? 1 : 0,
                     paddingBottom: compact() ? 12 : 0,
                     borderColor: colors().line,
@@ -545,6 +544,7 @@ export function Plans(p: { w: Workspace; s: NativePlans; openGuide: () => void }
                       />
                     )}
                   </Each>
+                  <If when={!compact()}>{() => p.divider()}</If>
                 </View>
                 <View
                   style={{

@@ -57,7 +57,9 @@ test("SSE capture rejects unsuccessful or misleading content-type handshakes", a
 });
 
 test("SSE parser handles every byte split, BOM/UTF-8, CRLF boundaries and connection-local ID/retry state", async () => {
-  const { boundedSSEParser } = await import("../src/sse-parser.mjs");
+  const { boundedSSEParser } = await import(
+    "../src/protocols/sse/sse-parser.mjs"
+  );
   const bytes = Buffer.from(
     "\ufeffid: first\r\n\r\nretry: 1500\r\nevent: update\r\ndata: 中文🙂\r\ndata: two\r\n\r\nid: bad\0id\ndata: kept-id\n\nid:\ndata:\n\nretry: not-number\nunknown: ignored\ndata: last\n\ndata: incomplete\n",
   );
@@ -92,7 +94,9 @@ test("SSE parser handles every byte split, BOM/UTF-8, CRLF boundaries and connec
   assert.deepEqual(double, []);
 });
 test("SSE byte and unfinished-event limits include discarded comments and multi-byte payloads", async () => {
-  const { boundedSSEParser } = await import("../src/sse-parser.mjs");
+  const { boundedSSEParser } = await import(
+    "../src/protocols/sse/sse-parser.mjs"
+  );
   const comments = boundedSSEParser(() => {}, { maxWireBytes: 20 });
   assert.throws(
     () => comments.feed(Buffer.from(": " + "x".repeat(21))),

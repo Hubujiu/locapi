@@ -412,7 +412,9 @@ test("native response evidence distinguishes an unsent request, network evidence
     network: {
       ...server({ requests: [absentExample] }),
       ["POST " + origin + "/api/projects/demo/execute"]: () => ({
-        body: outcomes[sends++],
+        // Keep the wire order of headers, including repeated values.
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(outcomes[sends++]),
       }),
     },
   });

@@ -183,7 +183,7 @@ test("saving and closing a new HTTP tab isolates other drafts and retains the ta
   await newHttpDraft("关闭测试草稿", invalidURL);
   const close = "label:关闭 关闭测试草稿";
   await app.press(close);
-  expect((await waitConfirmDialog(app)).title).toBe("关闭标签");
+  expect((await waitConfirmDialog(app)).title).toBe("提示");
   await app.press("id:confirm-dialog-action-save");
   await app.waitFor("id:confirm-dialog-action-edit");
   const failure = await waitConfirmDialog(app);

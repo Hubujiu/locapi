@@ -3,7 +3,8 @@ import {
   context,
   effect,
   colorScheme,
-  Image,
+  Canvas,
+  Path2D,
   OffscreenCanvas,
   keymap,
   platform,
@@ -17,10 +18,11 @@ import {
   type InputHostProps,
   type PressEvent,
   type TextProps,
+  type ViewRef,
   type ViewProps,
   type ViewStyle,
 } from "nsh";
-import { colors, cornerRadius, dialogRadius } from "./theme";
+import { colors, cornerRadius, dialogRadius, disabledControl, tableColumn } from "./theme";
 import { easeOut, pressSpring, reduceAppMotion, toggleSpring } from "./Motion";
 import {
   codeFontFamily,
@@ -53,8 +55,8 @@ import {
   type MenuProps,
   type PopoverProps,
 } from "nsh/base";
-import { hasFillVariant, icon } from "../../src/shared/icons.js";
-import { workspaceMarkdownIcon } from "../../src/shared/workspace-markdown-icons.js";
+import { LineIcon } from "kubai-icons-nsh/line";
+import { customMark, lineIcon } from "./icons";
 import { english } from "../../src/shared/workbench-english.js";
 import {
   DropdownFocusProbe,
@@ -131,8 +133,6 @@ export function configureGlobalChrome() {
     });
   });
 }
-const assets = new Map<string, string>();
-const MAX_GLYPH_ASSETS = 512;
 function parseHexColor(value: string): [number, number, number] | null {
   const raw = value.trim();
   if (!raw.startsWith("#")) return null;
@@ -163,55 +163,68 @@ function mixHex(fg: string, bg: string, weight: number): string {
 }
 export type GlyphVariant = "outline" | "fill" | "solid-tint" | "line-duo";
 export const compactIcons = context(false);
+export const iconSize = {
+  mark: 10,
+  inline: 12,
+  compact: 14,
+  tool: 16,
+  navigation: 20,
+  status: 22,
+  feature: 24,
+} as const;
 const iconSlot = (size: number | undefined, compact: boolean) =>
-  Math.max(compact ? 16 : 24, size ?? 0);
+  size ?? (compact ? iconSize.compact : iconSize.tool);
 
 export function Glyph(p: {
   name: string;
-  exactSize?: boolean;
   size?: number;
   color?: string;
   variant?: GlyphVariant;
 }) {
-  const source = () => {
-    const scheme = colorScheme();
-    const tone = p.color || colors().muted;
-    const variant = p.variant || "outline";
-    const surface = colors().surface;
-    const key = p.name + ":" + variant + "@" + tone + ":" + scheme;
-    let src = assets.get(key);
-    if (!src) {
-      const opts = { variant, unique: false };
-      let svg = (
-        p.name.startsWith("markdown/")
-          ? workspaceMarkdownIcon(p.name.slice(9), opts)
-          : icon(p.name, opts)
-      )
-        .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')
-        .replace(/currentColor/g, tone);
-      if (svg.includes("__KUBAI_")) {
-        const fillWeight = scheme === "dark" ? 0.28 : 0.2;
-        const lightWeight = scheme === "dark" ? 0.5 : 0.42;
-        svg = svg
-          .replace(/__KUBAI_FILL__/g, mixHex(tone, surface, fillWeight))
-          .replace(/__KUBAI_LIGHT__/g, mixHex(tone, surface, lightWeight));
-      }
-      src = "data:image/svg+xml;base64," + btoa(svg);
-      if (assets.size >= MAX_GLYPH_ASSETS) {
-        const oldest = assets.keys().next().value;
-        if (oldest !== undefined) assets.delete(oldest);
-      }
-      assets.set(key, src);
-    }
-    return src;
-  };
+  const tone = () => p.color || colors().muted;
+  const variant = () => p.name.startsWith("window-") ? "outline" : p.variant || "outline";
+  const filled = () => variant() === "fill";
+  const tint = (light: number, dark: number) =>
+    mixHex(tone(), colors().surface, colorScheme() === "dark" ? dark : light);
   const compact = compactIcons();
-  const minimum = compact ? 14 : 18;
-  const body = () => p.exactSize && p.size ? p.size : Math.max(minimum, p.size ?? minimum);
-  const slot = () => p.exactSize ? body() : iconSlot(p.size, compact);
+  // Explicit artwork sizes must survive compact layouts. The parent owns the hit target.
+  const body = () => iconSlot(p.size, compact);
   return (
-    <View style={{ width: slot(), height: slot(), flexShrink: 0, alignItems: "center", justifyContent: "center" }}>
-      <Image src={source()} style={{ width: body(), height: body() }} />
+    <View style={{ width: body(), height: body(), flexShrink: 0, alignItems: "center", justifyContent: "center" }}>
+      <If when={!!customMark(p.name)} else={
+        <LineIcon
+          icon={lineIcon(p.name, filled())}
+          size={body()}
+          color={tone()}
+          variant={variant()}
+          lightColor={p.variant === "line-duo" ? tint(0.42, 0.5) : undefined}
+          fillColor={p.variant === "solid-tint" ? tint(0.2, 0.28) : undefined}
+          hover={reduceAppMotion() ? false : undefined}
+        />
+      }>
+        {() => (
+          <Canvas style={{ width: body(), height: body() }} draw={(cx, size) => {
+            const mark = customMark(p.name);
+            if (!mark) return;
+            cx.scale(size.width / 24, size.height / 24);
+            cx.lineWidth = 2;
+            cx.lineJoin = cx.lineCap = "round";
+            cx.fillStyle = cx.strokeStyle = tone();
+            const frame = new Path2D(mark[0]);
+            const detail = new Path2D(mark[1]);
+            const brand = p.name === "brand-locapi";
+            if (!brand && (filled() || p.variant === "solid-tint")) {
+              cx.fillStyle = filled() ? tone() : tint(0.2, 0.28);
+              cx.fill(frame);
+            }
+            cx.stroke(frame);
+            if (filled() && brand) cx.fill(detail);
+            if (filled() && !brand) cx.strokeStyle = colors().surface;
+            if (p.variant === "line-duo") cx.strokeStyle = tint(0.42, 0.5);
+            cx.stroke(detail);
+          }} />
+        )}
+      </If>
     </View>
   );
 }
@@ -262,7 +275,6 @@ export function DragHandle(p: {
     >
       <Glyph
         name="drag-handle"
-        exactSize
         size={size}
         color={p.color || colors().muted}
       />
@@ -286,7 +298,7 @@ export function DropdownArrow(p: {
         transitionTimingFunction: dropdownEasing,
       }}
     >
-      <Glyph name="chevron-down" size={p.size || 12} color={p.color} />
+      <Glyph name="chevron-down" size={p.size || iconSize.inline} color={p.color} />
     </View>
   );
 }
@@ -370,19 +382,39 @@ export const dialogSurfaceStyle = (opts?: {
   boxShadow: opts?.shadow ?? colors().shadow,
   overflow: "hidden",
 });
+const tooltipHoverDelay = 500;
+
 export function TooltipBubble(p: {
   text: string;
-  wrap?: boolean;
-  maxWidth?: number;
-  delay?: number;
+  anchor?: () => ViewRef | undefined;
+  keepOpen?: boolean;
 }) {
+  let bubble: ViewRef | undefined;
+  const below = signal(false);
+  const shift = signal(0);
+  async function pointAtAnchor() {
+    const anchor = p.anchor?.();
+    if (!anchor || !bubble) return;
+    const [target, box] = await Promise.all([anchor.measure(), bubble.measure()]);
+    if (!target || !box) return;
+    below.set(box.pagePosition.y > target.pagePosition.y);
+    const half = box.bounds.size.width / 2;
+    const delta = target.pagePosition.x + target.bounds.size.width / 2 - box.pagePosition.x - half;
+    shift.set(Math.max(10 - half, Math.min(half - 10, delta)));
+  }
   return (
     <Tooltip
-      delay={p.delay}
+      testID="tooltip-bubble"
+      ref={(v) => { bubble = v; }}
+      onLayout={pointAtAnchor}
+      onOpen={pointAtAnchor}
+      placement="top" align="center" offset={8}
+      open={p.keepOpen ? true : undefined}
+      delay={tooltipHoverDelay}
       style={{
-        paddingHorizontal: 12,
-        paddingVertical: p.wrap ? 8 : 4,
-        maxWidth: p.maxWidth,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        maxWidth: Math.min(320, windowSize().width - 8),
         borderRadius: cornerRadius,
         backgroundColor: colors().text,
         boxShadow: colors().chromeShadow,
@@ -393,7 +425,17 @@ export function TooltipBubble(p: {
       startingStyle={reduceAppMotion() ? undefined : { opacity: 0, transform: [{ scale: 0.9 }] }}
       endingStyle={reduceAppMotion() ? undefined : { opacity: 0, transform: [{ scale: 0.94 }] }}
     >
-      <Label size={14} wrap={p.wrap} color={colors().bg}>
+      <View
+        testID="tooltip-arrow"
+        accessibilityElementsHidden
+        style={{
+          position: "absolute", alignSelf: "center", width: 8, height: 8,
+          top: below() ? -4 : undefined, bottom: below() ? undefined : -4,
+          backgroundColor: colors().text,
+          transform: [{ translateX: shift() }, { rotate: "45deg" }],
+        }}
+      />
+      <Label size={13} wrap color={colors().bg}>
         {p.text}
       </Label>
     </Tooltip>
@@ -474,7 +516,7 @@ export function DialogHeader(p: {
         bind={p.bindClose}
         title={p.closeTitle ?? caption("关闭")}
         icon="close"
-        size={p.closeSize}
+        size={p.closeSize ?? iconSize.compact}
         style={{ width: 28, height: 28, paddingHorizontal: 0, borderRadius: 14, ...p.closeStyle }}
         disabled={p.closeDisabled}
         onPress={p.onClose}
@@ -539,10 +581,10 @@ export function Check(p: {
         minHeight: 28,
         borderRadius: cornerRadius,
         cursor: p.disabled ? "default" : "pointer",
-        opacity: p.disabled ? 0.56 : 1,
         ...(hoverable() ? { paddingHorizontal: 4 } : undefined),
         ...layout(),
         ...p.style,
+        ...(p.disabled ? disabledControl(p.style?.opacity) : {}),
       }}
       hoverStyle={
         hoverable() && !p.disabled
@@ -582,7 +624,6 @@ export function Check(p: {
             {() => (
               <Glyph
                 name="check"
-                exactSize
                 size={Math.max(1, boxSize() - 2)}
                 color={colors().onPrimary}
               />
@@ -617,15 +658,20 @@ export function Toggle(p: {
 }) {
   const trackW = () => (p.compact ? 28 : 34);
   const trackH = () => (p.compact ? 16 : 20);
-  const thumb = () => (p.compact ? 12 : 16);
-  const travel = () => trackW() - thumb() - 8;
+  const inset = 2;
+  const thumb = () => trackH() - 2 * inset;
+  const travel = () => trackW() - trackH();
+  let anchor: ViewRef | undefined;
   return (
     <Switch
+      ref={(v) => { anchor = v; }}
       testID={p.id}
       accessibilityLabel={caption(p.label)}
       checked={p.checked}
       disabled={p.disabled}
-      tooltip={p.tooltip}
+      tooltip={typeof p.tooltip === "string"
+        ? <TooltipBubble anchor={() => anchor} text={p.tooltip} />
+        : p.tooltip}
       onMouseEnter={p.onMouseEnter}
       onChange={(e) => p.change(e.checked)}
       hitSlop={p.hitSlop ?? 4}
@@ -635,15 +681,15 @@ export function Toggle(p: {
         height: p.compact ? 24 : 30,
         justifyContent: "center",
         cursor: p.disabled ? "default" : "pointer",
-        opacity: p.disabled ? 0.48 : 1,
         ...p.style,
+        ...(p.disabled ? disabledControl(p.style?.opacity) : {}),
       }}
       trackStyle={{
         width: trackW(),
         height: trackH(),
         borderRadius: trackH() / 2,
         justifyContent: "center",
-        paddingHorizontal: 4,
+        paddingHorizontal: inset,
         alignItems: "flex-start",
         backgroundColor: p.checked
           ? p.activeColor || colors().blue
@@ -802,12 +848,13 @@ export function DropdownItem(p: MenuItemProps) {
     <MenuItem
       {...p}
       onSelect={() => {
+        if (p.disabled) return;
         if (p.closeOnSelect !== false) menuCtx?.markSelected();
         else menuCtx?.keepTrigger();
         p.onSelect?.();
       }}
       class={["group", p.class].filter(Boolean).join(" ")}
-      style={[p.style, { borderRadius: dropdownItemRadius }]}
+      style={[p.style, { borderRadius: dropdownItemRadius }, p.disabled ? disabledControl() : {}]}
       hoverStyle={[p.hoverStyle, transparent]}
       focusStyle={[p.focusStyle, transparent]}
       focusVisibleStyle={[p.focusVisibleStyle, transparent]}
@@ -828,7 +875,7 @@ export function DualGlyph(p: {
 }) {
   const compact = compactIcons();
   const size = () => iconSlot(p.size, compact);
-  const dual = () => !p.name.startsWith("markdown/") && hasFillVariant(p.name);
+  const dual = () => !p.name.startsWith("markdown/") && !p.name.startsWith("window-");
   const layer = (visible: boolean, hiddenScale: number): ViewStyle => ({
     opacity: visible ? 1 : 0,
     transform: [{ scale: visible ? 1 : hiddenScale }],
@@ -913,13 +960,43 @@ export function Label(p: {
     </Text>
   );
 }
+export function RemovableTag(p: {
+  id?: string;
+  title: string;
+  label: string;
+  disabled?: boolean;
+  neutral?: boolean;
+  maxWidth?: number;
+  onPress: () => void;
+}) {
+  return (
+    <Button
+      id={p.id}
+      label={p.label}
+      title={p.title}
+      size={12}
+      disabled={p.disabled}
+      selected={!p.neutral}
+      style={{
+        height: 24,
+        maxWidth: p.maxWidth ?? "100%",
+        paddingHorizontal: 6,
+        ...(p.neutral ? { backgroundColor: colors().soft } : {}),
+      }}
+      onPress={p.onPress}
+    >
+      <Glyph name="close" color={p.neutral ? colors().muted : colors().blue} size={iconSize.mark} />
+    </Button>
+  );
+}
+
 export function Button(p: {
   id?: string;
   label?: string;
   title?: string;
   description?: string;
   tooltip?: string | false;
-  tooltipMaxWidth?: number;
+  keepTooltipOnPress?: boolean;
   icon?: string;
   iconVariant?: GlyphVariant;
   size?: number;
@@ -958,6 +1035,8 @@ export function Button(p: {
   desktop?: ViewProps["desktop"];
 }) {
   const hintDismissed = signal(false);
+  const keepHint = p.keepTooltipOnPress ? signal(false) : undefined;
+  let pointerInside = false;
   const hasInk = "hoverColor" in p || "icon" in p || "label" in p;
   const hovered = hasInk ? signal(false) : undefined;
   const hoverColor = () => {
@@ -971,11 +1050,15 @@ export function Button(p: {
   };
   const hoverInk = () => !p.disabled && hovered?.() ? hoverColor() : undefined;
   const enter = () => {
+    pointerInside = true;
     hintDismissed.set(false);
+    if (p.disabled) return;
     hovered?.set(true);
     p.onHoverChange?.(true);
   };
   const leave = () => {
+    pointerInside = false;
+    keepHint?.set(false);
     hovered?.set(false);
     p.onHoverChange?.(false);
   };
@@ -993,6 +1076,12 @@ export function Button(p: {
       : p.tooltip || p.description || (p.icon ? p.title : undefined);
   const pointerHighlight = () => !p.current && p.pointerHighlight !== false;
   const iconOnly = () => Boolean(p.icon && !p.label && !p.children);
+  const compact = compactIcons();
+  const artwork = () => {
+    if (p.size !== undefined) return p.size;
+    if (p.icon === "close" || p.icon?.startsWith("chevron-")) return iconSize.inline;
+    return iconOnly() && !compact ? iconSize.tool : iconSize.compact;
+  };
   const resolvedHitSlop = () => p.hitSlop ?? (iconOnly() ? 4 : undefined);
   const pressScale = () => (p.listItem ? 0.995 : iconOnly() ? 0.91 : 0.968);
   const needsHostView =
@@ -1008,6 +1097,7 @@ export function Button(p: {
     ...row,
     height: 32,
     paddingHorizontal: iconOnly() ? 4 : 8,
+    width: iconOnly() ? (compact ? 24 : 32) : undefined,
     gap: 4,
     borderRadius: p.primary || p.outline || p.danger ? cornerRadius + 2 : cornerRadius,
     justifyContent: "center",
@@ -1025,7 +1115,7 @@ export function Button(p: {
         : p.selected
           ? colors().soft
           : "transparent",
-    opacity: p.disabled ? 0.48 : 1,
+    opacity: 1,
     transitionProperty: reduceAppMotion()
       ? "none"
       : "background-color, opacity, transform",
@@ -1033,6 +1123,7 @@ export function Button(p: {
     transitionTimingFunction: pressSpring,
     cursor: p.disabled ? "default" : "pointer",
     ...p.style,
+    ...(p.disabled ? disabledControl(p.style?.opacity) : {}),
   });
   const hover = (): ViewStyle => {
     if (hoverColor()) return p.hoverStyle ?? {};
@@ -1065,12 +1156,13 @@ export function Button(p: {
     opacity: p.revealOnKeyboardFocus ? 1 : undefined,
     ...p.focusVisibleStyle,
   });
+  let tooltipAnchor: ViewRef | undefined;
   const tooltipEl = () =>
     tooltip() && !hintDismissed() ? (
       <TooltipBubble
+        anchor={() => tooltipAnchor}
+        keepOpen={keepHint?.()}
         text={tooltip()!}
-        wrap={p.tooltipMaxWidth !== undefined}
-        maxWidth={p.tooltipMaxWidth}
       />
     ) : undefined;
   const content = () => (
@@ -1090,7 +1182,7 @@ export function Button(p: {
                 name={p.icon!}
                 variant={p.iconVariant}
                 color={ink()}
-                size={p.size}
+                size={artwork()}
               />
             }
           >
@@ -1104,7 +1196,7 @@ export function Button(p: {
                   hoverInk() || p.color || (p.primary ? colors().onPrimary : colors().secondary)
                 }
                 selectedColor={ink()}
-                size={p.size}
+                size={artwork()}
               />
             )}
           </If>
@@ -1127,7 +1219,7 @@ export function Button(p: {
   if (!needsHostView) {
     return (
       <BaseButton
-        ref={(v) => p.bind?.(v)}
+        ref={(v) => { tooltipAnchor = v; p.bind?.(v); }}
         onLayout={p.onLayout}
         testID={p.id}
         accessibilityLabel={p.title || p.label}
@@ -1142,17 +1234,19 @@ export function Button(p: {
         onPress={
           p.onPress
             ? () => {
-                hintDismissed.set(true);
+                if (p.disabled) return;
+                if (keepHint && pointerInside) keepHint.set(true);
+                else hintDismissed.set(true);
                 (p.onPress as () => void)();
               }
             : undefined
         }
         onMouseEnter={enter}
-        onMouseLeave={hovered || p.onHoverChange ? leave : undefined}
+        onMouseLeave={hovered || keepHint || p.onHoverChange ? leave : undefined}
         style={baseStyle()}
-        hoverStyle={hover()}
-        activeStyle={active()}
-        focusVisibleStyle={focusVisible()}
+        hoverStyle={p.disabled ? undefined : hover()}
+        activeStyle={p.disabled ? undefined : active()}
+        focusVisibleStyle={p.disabled ? undefined : focusVisible()}
       >
         {content()}
       </BaseButton>
@@ -1160,7 +1254,7 @@ export function Button(p: {
   }
   return (
     <View
-      ref={(v) => p.bind?.(v)}
+      ref={(v) => { tooltipAnchor = v; p.bind?.(v); }}
       onLayout={p.onLayout}
       testID={p.id}
       desktop={p.desktop}
@@ -1184,7 +1278,7 @@ export function Button(p: {
       }
       focusable={!p.disabled && p.tabStop !== false}
       captureKeys={
-        p.onKey
+        p.onKey && !p.disabled
           ? p.keys || ["ArrowLeft", "ArrowRight", "Home", "End"]
           : undefined
       }
@@ -1192,22 +1286,24 @@ export function Button(p: {
       onPress={
         p.onPress &&
         ((event) => {
-          hintDismissed.set(true);
+          if (p.disabled) return;
+          if (keepHint && pointerInside) keepHint.set(true);
+          else hintDismissed.set(true);
           p.onPress?.(event);
         })
       }
       onMouseEnter={enter}
-      onMouseLeave={hovered || p.onHoverChange ? leave : undefined}
+      onMouseLeave={hovered || keepHint || p.onHoverChange ? leave : undefined}
       onFocus={() => {
         hintDismissed.set(false);
         p.onFocusChange?.(true);
       }}
       onBlur={p.onFocusChange ? () => p.onFocusChange!(false) : undefined}
-      onKeyDown={p.onKey ? (e) => p.onKey!(e.key) : undefined}
+      onKeyDown={p.onKey && !p.disabled ? (e) => p.onKey!(e.key) : undefined}
       style={baseStyle()}
-      hoverStyle={hover()}
-      activeStyle={active()}
-      focusVisibleStyle={focusVisible()}
+      hoverStyle={p.disabled ? undefined : hover()}
+      activeStyle={p.disabled ? undefined : active()}
+      focusVisibleStyle={p.disabled ? undefined : focusVisible()}
     >
       {content()}
     </View>
@@ -1326,6 +1422,7 @@ export function Field(p: {
       maxLength={p.maxLength}
       autoCapitalize="none"
       autoCorrect={false}
+      spellCheck={p.mono || p.secret ? false : undefined}
       style={{
         fontFamily: p.mono ? codeFontFamily : uiFontFamily,
         fontSmoothing: uiFontSmoothing,
@@ -1333,7 +1430,7 @@ export function Field(p: {
         fontWeight: "400",
         height: 32,
         minWidth: 0,
-        paddingHorizontal: p.inline ? 0 : 8,
+        paddingHorizontal: p.cell ? tableColumn.paddingHorizontal : p.inline ? 0 : 8,
         borderWidth: p.cell || p.inline ? 0 : 1,
         borderColor: colors().edge,
         borderBottomWidth: p.inline ? 1 : undefined,
@@ -1347,7 +1444,7 @@ export function Field(p: {
         ...p.style,
         fontSize: points(p.style?.fontSize || 14),
       }}
-      hoverStyle={p.cell ? tableInputHover() : p.disabled || p.inline ? undefined : { borderColor: colors().mark }}
+      hoverStyle={p.disabled ? undefined : p.cell ? tableInputHover() : p.inline ? undefined : { borderColor: colors().mark }}
       focusStyle={
         p.cell
           ? tableInputFocus()
@@ -1385,8 +1482,28 @@ type ChoiceProps = {
   cell?: boolean;
   bind?: (v: any) => void;
 };
-let choiceMeasure: ReturnType<OffscreenCanvas["getContext"]> | undefined;
-const choiceWidths = new Map<string, number>();
+let labelMeasure: ReturnType<OffscreenCanvas["getContext"]> | undefined;
+const labelWidths = new Map<string, number>();
+export function mediumLabelWidth(label: string, fontSize: number, weight = "500") {
+  if (labelMeasure === undefined) {
+    try {
+      labelMeasure = new OffscreenCanvas(1, 1).getContext("2d");
+    } catch {
+      labelMeasure = null;
+    }
+  }
+  if (labelMeasure) labelMeasure.font = weight + " " + fontSize + "px " + uiFontFamily;
+  const key = weight + ":" + fontSize + ":" + label;
+  let width = labelWidths.get(key);
+  if (width === undefined) {
+    width = labelMeasure?.measureText(label).width || Array.from(label).reduce(
+      (sum, char) => sum + (/^[ -~]$/.test(char) ? 0.62 : 1) * fontSize, 0,
+    );
+    if (labelWidths.size >= 512) labelWidths.clear();
+    labelWidths.set(key, width);
+  }
+  return width;
+}
 function choicePopupWidth(p: ChoiceProps, triggerWidth: number) {
   const fontSize = points(14);
   const maxWidth = Math.max(1, windowSize().width - 24);
@@ -1398,26 +1515,9 @@ function choicePopupWidth(p: ChoiceProps, triggerWidth: number) {
     ? (defaultLabel ? [{ label: defaultLabel }] : [])
     : p.options;
   if (!entries.length) return fit(160);
-  if (choiceMeasure === undefined) {
-    try {
-      choiceMeasure = new OffscreenCanvas(1, 1).getContext("2d");
-    } catch {
-      choiceMeasure = null;
-    }
-  }
-  if (choiceMeasure) choiceMeasure.font = "500 " + fontSize + "px " + uiFontFamily;
   let longest = 0;
   for (const { label } of entries) {
-    const key = fontSize + ":" + label;
-    let width = choiceWidths.get(key);
-    if (width === undefined) {
-      width = choiceMeasure?.measureText(label).width || Array.from(label).reduce(
-        (sum, char) => sum + (/^[ -~]$/.test(char) ? 0.62 : 1) * fontSize, 0,
-      );
-      if (choiceWidths.size >= 512) choiceWidths.clear();
-      choiceWidths.set(key, width);
-    }
-    longest = Math.max(longest, width);
+    longest = Math.max(longest, mediumLabelWidth(label, fontSize));
   }
   // Border and popup padding (10), row padding (12), check and gap (20).
   const help = p.options.some((item) => item.help) ? 20 : 0;
@@ -1488,6 +1588,9 @@ export function Choice(p: ChoiceProps) {
       ref={p.bind}
       testID={p.id}
       disabled={p.disabled}
+      header={p.customNames && p.options.length > 6 ? (
+        <Label bold size={12} color={colors().muted} style={{ padding: 8 }}>{caption(p.label)}</Label>
+      ) : undefined}
       cover={false}
       align={p.popupAlign || "start"}
       offset={dropdownGap}
@@ -1496,7 +1599,7 @@ export function Choice(p: ChoiceProps) {
       onOpenChange={(e) => {
         skipExit.set(!e.open && e.reason === "select");
         if (!e.open) highlight.reset();
-        open.set(e.open);
+        open.set(e.open && !p.disabled);
       }}
       accessibilityLabel={p.label}
       items={p.options.map((x) => ({
@@ -1506,7 +1609,7 @@ export function Choice(p: ChoiceProps) {
       }))}
       value={p.value}
       onChange={(e) => {
-        if (e.value !== null) p.change(e.value);
+        if (!p.disabled && e.value !== null) p.change(e.value);
       }}
       hoverStyle={
         p.cell
@@ -1534,6 +1637,7 @@ export function Choice(p: ChoiceProps) {
         ...p.style,
         borderWidth: 0,
         paddingHorizontal: 0,
+        ...(p.disabled ? disabledControl(p.style?.opacity) : {}),
       }}
       popupStyle={{
         width: popupWidth(),
@@ -1560,8 +1664,6 @@ export function Choice(p: ChoiceProps) {
               p.options[item.index]?.help ? (
                 <TooltipBubble
                   text={p.options[item.index].help!}
-                  wrap
-                  maxWidth={255}
                 />
               ) : undefined
             }
@@ -1574,7 +1676,7 @@ export function Choice(p: ChoiceProps) {
               borderRadius: dropdownItemRadius,
               justifyContent: "space-between",
               overflow: "hidden",
-              opacity: item.disabled ? 0.45 : 1,
+              ...(item.disabled ? disabledControl() : {}),
             }}
           >
             <If when={isSelected()}>
@@ -1642,7 +1744,7 @@ export function Choice(p: ChoiceProps) {
           }}
           tooltip={
             p.valueTooltip && !open()
-              ? <TooltipBubble text={p.valueTooltip} wrap maxWidth={280} />
+              ? <TooltipBubble text={p.valueTooltip} />
               : undefined
           }
           style={{
@@ -1651,7 +1753,7 @@ export function Choice(p: ChoiceProps) {
             width: "100%",
             height: "100%",
             gap: p.style?.gap ?? 8,
-            paddingHorizontal: p.style?.paddingHorizontal ?? 8,
+            paddingHorizontal: p.style?.paddingHorizontal ?? (p.cell ? tableColumn.paddingHorizontal : 8),
             borderWidth: p.bordered ? 1 : p.style?.borderWidth,
             borderColor:
               open() && bordered()
@@ -1708,8 +1810,8 @@ export function MenuChoice(
       margin={0}
       open={open()}
       onOpenChange={(event) => {
-        open.set(event.open);
-        if (!event.open && event.reason === "cancel")
+        open.set(event.open && !p.disabled);
+        if (!p.disabled && !event.open && event.reason === "cancel")
           requestAnimationFrame(() => trigger?.focus());
       }}
       trigger={
@@ -1738,7 +1840,7 @@ export function MenuChoice(
           style={{
             ...row,
             height: 30,
-            paddingHorizontal: 8,
+            paddingHorizontal: p.cell ? tableColumn.paddingHorizontal : 8,
             gap: 8,
             borderRadius: p.cell ? 0 : cornerRadius + 2,
             cursor: p.disabled ? "default" : "pointer",
@@ -1748,6 +1850,7 @@ export function MenuChoice(
             transitionDuration: reduceAppMotion() ? 0 : 140,
             ...p.style,
             ...p.triggerStyle,
+            ...(p.disabled ? disabledControl(p.style?.opacity) : {}),
             borderWidth:
               p.triggerStyle?.borderWidth ??
               p.style?.borderWidth ??
@@ -1811,6 +1914,7 @@ export function MenuChoice(
                 checked={isSelected()}
                 indicatorStyle={{ display: "none" }}
                 onSelect={() => {
+                  if (p.disabled || option().disabled) return;
                   p.change(key);
                   requestAnimationFrame(() => trigger?.focus());
                 }}
@@ -1821,7 +1925,6 @@ export function MenuChoice(
                   paddingVertical: 1,
                   gap: 4,
                   backgroundColor: isSelected() ? choiceSelectedBg() : "transparent",
-                  opacity: option().disabled ? 0.45 : 1,
                 }}
               >
                 <Label

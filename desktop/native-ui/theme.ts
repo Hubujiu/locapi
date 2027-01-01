@@ -1,4 +1,4 @@
-import { colorScheme } from "nsh";
+import { colorScheme, type ViewStyle } from "nsh";
 
 export const cornerRadius = 8;
 
@@ -128,3 +128,13 @@ const dark = {
 } satisfies typeof light;
 
 export const colors = () => (colorScheme() === "dark" ? dark : light);
+
+export const tableColumn = { flex: 1, minWidth: 0, paddingHorizontal: 10 };
+
+// Apply last so custom button colours and icons dim together. Preserve
+// hidden actions (for example row tools revealed only on hover).
+export const disabledControl = (opacity?: ViewStyle["opacity"]) => ({
+  cursor: "default" as const,
+  filter: "grayscale(1)",
+  opacity: typeof opacity === "number" ? Math.min(0.48, opacity) : 0.48,
+});

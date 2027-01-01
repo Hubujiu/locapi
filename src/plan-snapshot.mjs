@@ -5,7 +5,7 @@ import {
   readPlanStepsForHTTPPreWait,
 } from "./http-pre-wait.mjs";
 import { liveRequestId } from "./live-plan-reference.mjs";
-import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
+import { readPlanFailurePolicy } from "./engine/plans/plan-failure-policy.mjs";
 import { validatePlanStepTypes } from "./plan-step-types.mjs";
 import { allocateLinearPlanStepIds } from "./plan-step-identities.mjs";
 import {

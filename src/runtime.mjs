@@ -28,7 +28,7 @@ const loadManualImport = () =>
 let directoryClipboardMod;
 const loadDirectoryClipboard = () =>
   (directoryClipboardMod ??= import("./directory-clipboard.mjs"));
-import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
+import { readPlanFailurePolicy } from "./engine/plans/plan-failure-policy.mjs";
 import {
   validateRequestDefinitionHistory,
   REQUEST_DEFINITION_HISTORY_ENVELOPE_MAX_BYTES,

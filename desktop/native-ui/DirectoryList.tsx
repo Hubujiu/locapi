@@ -1,6 +1,7 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { httpMethodColor } from "./http-method-colors";
-import { computed, effect, Scroll, signal, View, type ScrollRef } from "nsh";
+import { reduceAppMotion } from "./Motion";
+import { cleanup, computed, effect, Scroll, signal, View, type ScrollRef, type ViewRef } from "nsh";
 import {
   directoryPage,
   directoryRows,
@@ -82,6 +83,7 @@ const cellText = (record: RecordData, key: string) => {
 };
 
 function DirectoryPathCell(p: { url?: string; width: number; id: string }) {
+  let anchor: ViewRef | undefined;
   const clipped = signal<string>();
   const showFull = () => !!p.url && clipped() === p.url;
   return (
@@ -90,7 +92,8 @@ function DirectoryPathCell(p: { url?: string; width: number; id: string }) {
       role="group"
       focusable={showFull()}
       accessibilityLabel={p.url ? caption("接口路径") + " " + p.url : undefined}
-      tooltip={showFull() ? <TooltipBubble text={p.url!} wrap maxWidth={330} /> : undefined}
+      ref={(v) => { anchor = v; }}
+      tooltip={showFull() ? <TooltipBubble anchor={() => anchor} text={p.url!} /> : undefined}
       style={{ ...row, width: p.width, minWidth: 0, height: 42, paddingHorizontal: 10 }}
       focusVisibleStyle={{ outlineColor: colors().blue, outlineWidth: 2, outlineOffset: -2 }}
     >
@@ -270,7 +273,16 @@ export function DirectoryList(p: {
     if (!records().some(({ rowKey }) => rowKey === record.rowKey)) return;
     p.openResource(record);
   }
+  const hoveredRow = signal("");
+  const pressedSort = signal("");
+  let releaseSort: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(releaseSort));
   function sortBy(key: string) {
+    if (!reduceAppMotion()) {
+      clearTimeout(releaseSort);
+      pressedSort.set(key);
+      releaseSort = setTimeout(() => pressedSort.set(""), 100);
+    }
     const current = state.sort();
     state.sort.set(current?.key === key
       ? current.direction === 1 ? { key, direction: -1 } : null
@@ -529,16 +541,20 @@ export function DirectoryList(p: {
                   <Button
                     id={"directory-sort-" + col()[0]}
                     title={caption(col()[1])}
+                    keepTooltipOnPress
                     description={caption(sortDirection(col()[0]) === 1
-                      ? "按降序排列"
-                      : sortDirection(col()[0]) === -1 ? "恢复默认顺序" : "按升序排列")}
+                      ? "当前升序，点击切换为降序"
+                      : sortDirection(col()[0]) === -1 ? "当前降序，点击恢复默认顺序" : "默认顺序，点击按升序排列")}
+                    hoverStyle={{ backgroundColor: colors().hover }}
                     onPress={() => sortBy(col()[0])}
                     selected={state.sort()?.key === col()[0]}
                     style={{
                       width: cellWidth(col()[0]),
                       height: 36,
                       justifyContent: "space-between",
-                      paddingHorizontal: 10,
+                      paddingLeft: 10,
+                      paddingRight: 4,
+                      gap: 2,
                       borderRadius: 0,
                       backgroundColor: "transparent",
                     }}
@@ -546,25 +562,33 @@ export function DirectoryList(p: {
                     <Label size={12} color={colors().secondary} bold>
                       {caption(col()[1])}
                     </Label>
-                    <If
-                      when={sortDirection(col()[0])}
-                      else={
-                        <View accessibilityElementsHidden style={{ flexShrink: 0 }}>
-                          <View style={{ transform: [{ rotate: "180deg" }] }}>
-                            <Glyph name="chevron-down" size={9} color={colors().muted} />
-                          </View>
-                          <Glyph name="chevron-down" size={9} color={colors().muted} />
-                        </View>
-                      }
+                    <View
+                      testID={"directory-sort-icon-" + col()[0]}
+                      accessibilityElementsHidden
+                      style={{
+                        width: 16, height: 16, flexShrink: 0, borderRadius: 4,
+                        alignItems: "center", justifyContent: "center",
+                        transform: [{ scale: pressedSort() === col()[0] ? 0.82 : 1 }],
+                        transitionProperty: reduceAppMotion() ? "none" : "transform",
+                        transitionDuration: 90,
+                      }}
                     >
-                      {() => (
-                        <Glyph
-                          size={12}
-                          color={colors().blue}
-                          name={sortDirection(col()[0]) === 1 ? "arrow-up" : "arrow-down"}
-                        />
-                      )}
-                    </If>
+                      <If when={sortDirection(col()[0])} else={
+                        <View style={{ height: 12, justifyContent: "center" }}>
+                          <View style={{ height: 6, justifyContent: "center", transform: [{ rotate: "180deg" }] }}>
+                            <Glyph name="chevron-down" size={8} color={colors().muted} />
+                          </View>
+                          <View style={{ height: 6, justifyContent: "center" }}>
+                            <Glyph name="chevron-down" size={8} color={colors().muted} />
+                          </View>
+                        </View>
+                      }>
+                        {() => (
+                          <Glyph size={11} color={colors().blue}
+                            name={sortDirection(col()[0]) === 1 ? "arrow-up" : "arrow-down"} />
+                        )}
+                      </If>
+                    </View>
                   </Button>
                 )}
               </Each>
@@ -577,6 +601,8 @@ export function DirectoryList(p: {
               <Each of={page().rows} key={(record) => record.rowKey}>
                 {(record, index) => (
                   <View
+                    onMouseEnter={() => hoveredRow.set(record().rowKey)}
+                    onMouseLeave={() => { if (hoveredRow() === record().rowKey) hoveredRow.set(""); }}
                     testID={"directory-row-" + record().rowKey}
                     style={{
                       ...row,
@@ -586,9 +612,8 @@ export function DirectoryList(p: {
                       borderColor: colors().line,
                       backgroundColor: state.selected().has(record().rowKey)
                         ? colors().soft
-                        : colors().bg,
+                        : hoveredRow() === record().rowKey ? colors().hover : colors().bg,
                     }}
-                    hoverStyle={{ backgroundColor: colors().hover }}
                   >
                     <View style={{ width: 38, alignItems: "center" }}>
                       <Check
@@ -602,6 +627,7 @@ export function DirectoryList(p: {
                     <Each of={shown()} key={(col) => col[0]}>
                       {(col) => {
                         const key = col()[0];
+                        let textAnchor: ViewRef | undefined;
                         if (key === "url")
                           return <DirectoryPathCell url={record().url} width={cellWidth(key)} id={record().rowKey} />;
                         return (
@@ -617,13 +643,6 @@ export function DirectoryList(p: {
                                   paddingHorizontal: 10,
                                   minWidth: 0,
                                 }}
-                                tooltip={
-                                  <TooltipBubble
-                                    text={cellText(record(), key)}
-                                    wrap
-                                    maxWidth={330}
-                                  />
-                                }
                               >
                                 <If
                                   when={
@@ -640,24 +659,31 @@ export function DirectoryList(p: {
                                     />
                                   )}
                                 </If>
-                                <Label
-                                  size={key === "method" ? 11 : 13}
-                                  bold={key === "method"}
-                                  color={
-                                    key === "method"
-                                        ? record().graphqlEditorVersion === 1
-                                          ? colors().blue
-                                          : record().kind === "http"
-                                        ? httpMethodColor(record().method)
-                                        : ["SSE", "TCP"].includes(record().method)
-                                          ? colors().blue
-                                          : colors().green
-                                      : colors().text
-                                  }
-                                  style={{ minWidth: 0, flex: 1 }}
+                                <View
+                                  testID={"directory-text-" + key + "-" + record().rowKey}
+                                  style={{ flexShrink: 1, minWidth: 0 }}
+                                  ref={(v) => { textAnchor = v; }}
+                                  tooltip={<TooltipBubble anchor={() => textAnchor} text={cellText(record(), key)} />}
                                 >
-                                  {cellText(record(), key)}
-                                </Label>
+                                  <Label
+                                    size={key === "method" ? 11 : 13}
+                                    bold={key === "method"}
+                                    color={
+                                      key === "method"
+                                          ? record().graphqlEditorVersion === 1
+                                            ? colors().blue
+                                            : record().kind === "http"
+                                          ? httpMethodColor(record().method)
+                                          : ["SSE", "TCP"].includes(record().method)
+                                            ? colors().blue
+                                            : colors().green
+                                        : colors().text
+                                    }
+                                    style={{ minWidth: 0 }}
+                                  >
+                                    {cellText(record(), key)}
+                                  </Label>
+                                </View>
                               </View>
                             }
                           >
@@ -672,6 +698,7 @@ export function DirectoryList(p: {
                                   record().id
                                 }
                                 title={record().name}
+                                pointerHighlight={false}
                                 onPress={() => open(record())}
                                 style={{
                                   width: cellWidth(key),
@@ -681,9 +708,16 @@ export function DirectoryList(p: {
                                   borderRadius: 0,
                                 }}
                               >
-                                <Label size={13} style={{ flex: 1, minWidth: 0 }}>
-                                  {record().name}
-                                </Label>
+                                <View
+                                  testID={"directory-text-name-" + record().rowKey}
+                                  ref={(v) => { textAnchor = v; }}
+                                  style={{ flexShrink: 1, minWidth: 0 }}
+                                  tooltip={<TooltipBubble anchor={() => textAnchor} text={record().name} />}
+                                >
+                                  <Label size={13} style={{ minWidth: 0 }}>
+                                    {record().name}
+                                  </Label>
+                                </View>
                               </Button>
                             )}
                           </If>
@@ -738,8 +772,6 @@ export function DirectoryList(p: {
         onChange={(next) => state.page.set(next)}
         style={{
           minHeight: 39,
-          flexShrink: 0,
-          marginTop: 2,
         }}
         trailing={
           <MenuChoice

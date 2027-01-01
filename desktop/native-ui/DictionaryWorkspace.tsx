@@ -7,7 +7,7 @@ import { modelFolderPath, orderedModelItems } from "../../src/shared/model-folde
 import { removeEmptyModelFolder } from "../../src/shared/model-folder-actions.js";
 import { Toggle } from "./SettingRow";
 import { DataModels } from "./DataModels";
-import { EmptyState, PagePagination, SearchField } from "./primitives";
+import { EmptyState, PagePagination, paginationBar, SearchField } from "./primitives";
 import {
   Scroll,
   View,
@@ -25,6 +25,7 @@ import {
   shownValue,
 } from "../../src/shared/dictionary-parameter-model.js";
 import {
+  iconSize,
   Button,
   Check,
   Choice,
@@ -66,8 +67,8 @@ const orderedBuiltins = [
 
 export function DictionaryWorkspace(p: {
   w: Workspace;
+  divider?: () => import("nsh").JSX.Element;
   sidebarWidth?: number;
-  footer?: () => import("nsh").JSX.Element;
   unsaved?: () => boolean;
   closeLibrary?: () => void;
 }) {
@@ -626,7 +627,7 @@ export function DictionaryWorkspace(p: {
                         return (
                           <View style={{ width: width(col()[2]), paddingHorizontal: 6 }}
                             tooltip={text().length * points(13) > width(col()[2]) - 12
-                              ? <TooltipBubble text={text()} wrap maxWidth={340} /> : undefined}>
+                              ? <TooltipBubble text={text()} /> : undefined}>
                             <Label size={13} color={col()[0] === "type" ? colors().muted : colors().text}>
                               {text()}
                             </Label>
@@ -733,7 +734,7 @@ export function DictionaryWorkspace(p: {
   }
   function table() {
     return (
-      <View style={{ borderWidth: 1, borderColor: colors().line,
+      <View testID="dictionary-table" style={{ flexShrink: 0, borderWidth: 1, borderColor: colors().line,
         borderRadius: cornerRadius + 1, backgroundColor: colors().bg, overflow: "hidden" }}>
         <If when={tab() === "custom" && !compact()} else={compactTable()}>
           {customTable}
@@ -832,7 +833,7 @@ export function DictionaryWorkspace(p: {
                 width: 44, height: 44, alignItems: "center", justifyContent: "center",
                 borderRadius: 14, backgroundColor: accent(action()[0]) + "18",
               }}>
-                <Glyph name={action()[2]} variant="solid-tint" size={25} color={accent(action()[0])} />
+                <Glyph name={action()[2]} variant="solid-tint" size={iconSize.feature} color={accent(action()[0])} />
               </View>
               <Label bold>{action()[1]}</Label>
             </Button>
@@ -973,10 +974,11 @@ export function DictionaryWorkspace(p: {
             gap: 8,
             flexWrap: "wrap",
             minHeight: 44,
+            ...paginationBar,
             marginBottom: 4,
           }}
         >
-          <PagePagination
+          <PagePagination embedded
             id="dictionary-pages"
             itemIdPrefix="dictionary-page"
             page={currentPage()}
@@ -1194,27 +1196,29 @@ export function DictionaryWorkspace(p: {
     >
       <If when={!small()}>
         {() => (
-          <Scroll
-            testID="dictionary-sidebar"
-            contentStyle={{ gap: 0 }}
-            style={{
-              width: p.sidebarWidth,
-              flexShrink: 0,
-              paddingHorizontal: (p.sidebarWidth ?? 240) < 214 ? 8 : 12,
-              paddingVertical: 12,
-              backgroundColor: colors().panel,
-              borderRightWidth: 1,
-              borderColor: colors().line,
-            }}
-          >
-            <View style={{ ...row, gap: sidebarRowGap, marginBottom: sidebarRowGap }}>
-              {modelSearch()}
-              {picker("top")}
-            </View>
-            <Each of={routes}>{(r) => nav(r()[0], r()[1], r()[2])}</Each>
-            {modelChildren()}
-            {picker("bottom")}
-          </Scroll>
+          <View style={{ width: p.sidebarWidth, flexShrink: 0 }}>
+            <Scroll
+              testID="dictionary-sidebar"
+              contentStyle={{ gap: 0 }}
+              style={{
+                flex: 1,
+                paddingHorizontal: (p.sidebarWidth ?? 240) < 214 ? 8 : 12,
+                paddingVertical: 12,
+                backgroundColor: colors().panel,
+                borderRightWidth: 1,
+                borderColor: colors().line,
+              }}
+            >
+              <View style={{ ...row, gap: sidebarRowGap, marginBottom: sidebarRowGap }}>
+                {modelSearch()}
+                {picker("top")}
+              </View>
+              <Each of={routes}>{(r) => nav(r()[0], r()[1], r()[2])}</Each>
+              {modelChildren()}
+              {picker("bottom")}
+            </Scroll>
+            {p.divider?.()}
+          </View>
         )}
       </If>
       <View
@@ -1298,7 +1302,6 @@ export function DictionaryWorkspace(p: {
             </Label>
           )}
         </If>
-        {p.footer?.()}
       </View>
     </View>
   );

@@ -1,4 +1,4 @@
-import { cornerRadius } from "./theme";
+import { cornerRadius, disabledControl } from "./theme";
 import { View, computed, effect, colorScheme, signal, windowSize, type JSX, type ViewStyle } from "nsh";
 import {
   DiffView,
@@ -134,6 +134,9 @@ export function protocolBadgeColor(kindOrMethod: string) {
   return httpMethodColor(key);
 }
 
+export const methodFontSize = (compact = false) => compact ? 11 : 12;
+export const methodWeight = "600" as const;
+
 export function MethodBadge(p: {
   id?: string;
   method: string;
@@ -159,7 +162,7 @@ export function MethodBadge(p: {
         ...p.style,
       }}
     >
-      <Label size={p.size === "sm" && text().length > 4 ? 12 : 14} tabular color={protocolBadgeColor(p.method)} style={{ fontWeight: "500" }}>
+      <Label size={methodFontSize(p.size === "sm")} tabular color={protocolBadgeColor(p.method)} style={{ fontWeight: methodWeight }}>
         {text()}
       </Label>
     </View>
@@ -265,11 +268,11 @@ export function RadioOption(p: {
         borderWidth: p.card ? 1 : 0,
         borderColor: p.card ? (p.checked ? colors().blue : colors().line) : "transparent",
         backgroundColor: p.card ? cardBg() : "transparent",
-        opacity: p.disabled ? 0.5 : 1,
         cursor: p.disabled ? "default" : "pointer",
         transitionProperty: reduceAppMotion() ? "none" : "border-color, background-color",
         transitionDuration: reduceAppMotion() ? 0 : 140,
         ...p.style,
+        ...(p.disabled ? disabledControl(p.style?.opacity) : {}),
       }}
       hoverStyle={
         p.disabled || !p.card ? undefined : { backgroundColor: cardBg(true) }
@@ -309,7 +312,10 @@ export function RadioOption(p: {
   );
 }
 
+export const paginationBar = { flexShrink: 0, marginTop: 12 };
+
 export function PagePagination(p: {
+  embedded?: boolean;
   id?: string;
   itemIdPrefix?: string;
   label?: string;
@@ -341,6 +347,7 @@ export function PagePagination(p: {
       accessibilityLabel={p.label ? caption(p.label) : undefined}
       style={{
         ...row,
+        ...(p.embedded ? undefined : paginationBar),
         justifyContent: p.centered ? "center" : "space-between",
         flexWrap: "wrap",
         gap: 8,
@@ -400,7 +407,7 @@ export function PagePagination(p: {
                   borderWidth: 1,
                   borderColor: colors().line,
                   backgroundColor: colors().bg,
-                  opacity: disabled() ? 0.42 : 1,
+                  ...(disabled() ? disabledControl() : {}),
                   cursor: disabled() ? "default" : "pointer",
                   pointerEvents: "none",
                 }}
@@ -427,7 +434,7 @@ export function PagePagination(p: {
                 borderWidth: 1,
                 borderColor: active() ? colors().blue : colors().line,
                 backgroundColor: active() ? colors().blue : colors().bg,
-                opacity: disabled() ? 0.48 : 1,
+                ...(disabled() ? disabledControl() : {}),
                 cursor: disabled() ? "default" : "pointer",
                 pointerEvents: "none",
               }}
@@ -840,11 +847,11 @@ export function TextDiff(p: {
   );
 }
 
-export function NoticeToast(p: { message: string; onDismiss?: () => void }) {
+export function NoticeToast(p: { message: string; onDismiss?: () => void; progress?: number; onUndo?: () => void }) {
   const tone = (): SemanticTone => {
     const m = p.message || "";
     if (/失败|错误|无效|无法|拒绝|取消|超时|冲突|未保存/.test(m)) return "danger";
-    if (/已保存|已复制|已恢复|已导入|已导出|已创建|已粘贴|已完成|已删除|已移|已切换|已更新|已清空/.test(m))
+    if (/保存成功|已保存|已复制|已恢复|已导入|已导出|已创建|已粘贴|已完成|已删除|已移|已切换|已更新|已清空/.test(m))
       return "success";
     return "info";
   };
@@ -895,7 +902,23 @@ export function NoticeToast(p: { message: string; onDismiss?: () => void }) {
                 <Glyph name={tone() === "success" ? "check" : "info"} color={t().ink} size={13} />
               </View>
               <Label wrap style={{ flexShrink: 1, minWidth: 0, pointerEvents: "none" }}>{p.message}</Label>
-              <If when={!!p.onDismiss}>
+              <If when={!!p.progress}>
+                {() => (
+                  <Button id="undo-request-save" title="撤回保存" icon="settings-back"
+                    style={{ width: 28, height: 28, paddingHorizontal: 0 }}
+                    onPress={() => p.onUndo?.()} />
+                )}
+              </If>
+              <If when={!!p.progress}>
+                {() => (
+                  <View style={{ position: "absolute", bottom: 0, left: 14, right: 14, height: 3,
+                    borderRadius: 2, overflow: "hidden", backgroundColor: t().bg, pointerEvents: "none" }}>
+                    <View testID="save-countdown" style={{ height: 3, width: ((p.progress || 0) * 100 + "%") as `${number}%`,
+                      borderRadius: 2, backgroundColor: t().ink }} />
+                  </View>
+                )}
+              </If>
+              <If when={!!p.onDismiss && !p.progress}>
                 {() => (
                   <Button
                     title={caption("关闭")}

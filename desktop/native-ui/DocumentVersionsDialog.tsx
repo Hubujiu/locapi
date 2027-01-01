@@ -2,7 +2,7 @@ import { createListFilters, ListFilters } from "./ListFilters";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, Scroll, signal, View } from "nsh";
 import { CodeEditor } from "./CodeEditor";
-import { Button, Field, Label, caption, colors, row } from "./controls";
+import { Button, iconSize, Field, Label, caption, colors, row } from "./controls";
 import { ShareWindow } from "./ShareWindow";
 import { EmptyState, TextDiff } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
@@ -462,25 +462,29 @@ export function DocumentVersionsDialog(p: {
                         <View
                           style={{
                             ...row,
-                            gap: 4,
-                            paddingHorizontal: 6,
+                            gap: 2,
+                            maxWidth: "100%",
+                            paddingLeft: 6,
+                            paddingRight: 2,
                             paddingVertical: 2,
                             borderRadius: cornerRadius,
                             backgroundColor: colors().blue + "18",
                           }}
                         >
-                          <Label size={12} color={colors().blue}>
+                          <Label size={12} color={colors().blue} style={{ minWidth: 0, flexShrink: 1 }}>
                             {tag().name}
                           </Label>
                           <Button
                             id={"doc-version-remove-tag-" + tag().name}
                             title={`移除标签 ${tag().name}`}
-                            label="×"
-                            size={11}
+                            icon="close"
+                            color={colors().blue}
+                            size={iconSize.mark}
                             disabled={busy()}
                             style={{
-                              height: 18,
-                              paddingHorizontal: 3,
+                              width: 20,
+                              height: 20,
+                              paddingHorizontal: 0,
                               backgroundColor: "transparent",
                             }}
                             onPress={() => void removeTag(tag().id)}

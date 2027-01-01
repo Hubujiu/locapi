@@ -10,7 +10,6 @@ import {
   Glyph,
   Label,
   Toggle,
-  TooltipBubble,
   caption,
   compactIcons,
   colors,
@@ -80,7 +79,6 @@ function WindowControls(p: { height: number; onClose: () => void }) {
   );
 }
 
-const tooltipBox = (text: string) => <TooltipBubble text={text} />;
 
 const projectToolStyle = {
   width: 26,
@@ -107,7 +105,6 @@ export function TopBar(p: {
   unsaved: boolean;
   plansActive: boolean;
   appearanceOpen: boolean;
-  footerVisible: boolean;
   theme: "dark" | "light";
   mcp: RecordData | null;
   mcpUnavailable: boolean;
@@ -259,7 +256,7 @@ export function TopBar(p: {
               flexShrink: 1,
               ...(compact() ? { flex: 1 } : {}),
               paddingHorizontal: compact() ? 1 : 2,
-              gap: 2,
+              gap: 4,
               borderRadius: 9,
               borderWidth: 1,
               borderColor: colors().line,
@@ -280,7 +277,6 @@ export function TopBar(p: {
                   ? p.projectName
                   : false
               }
-              tooltipMaxWidth={320}
               expanded={p.projectsOpen}
               style={{
                 height: 26,
@@ -320,7 +316,7 @@ export function TopBar(p: {
                   icon="folder-open"
                   hoverColor={colors().link}
                   hoverStyle={{ backgroundColor: colors().hover }}
-                  size={16}
+                  size={15}
                   title={caption("打开位置")}
                   label={showToolLabels() ? caption("打开位置") : undefined}
                   style={showToolLabels()
@@ -463,7 +459,7 @@ export function TopBar(p: {
                 activeColor={colors().green}
                 tooltip={
                   !mcpSwitchHintDismissed()
-                    ? tooltipBox(mcpSwitchTooltip())
+                    ? mcpSwitchTooltip()
                     : undefined
                 }
                 onMouseEnter={() => mcpSwitchHintDismissed.set(false)}
@@ -503,10 +499,8 @@ export function TopBar(p: {
             }}
             onPress={p.onToggleTheme}
           />
-          <If when={!p.footerVisible}>
-            {() => <AppearanceButton compact open={p.appearanceOpen}
-              bind={p.bindAppearance} show={p.onOpenAppearance} />}
-          </If>
+          <AppearanceButton open={p.appearanceOpen}
+            bind={p.bindAppearance} show={p.onOpenAppearance} />
         </View>
         <If when={showWindowControls()}>
           {() => (
@@ -521,8 +515,7 @@ export function TopBar(p: {
   );
 }
 
-export function AppearanceButton(p: {
-  compact?: boolean;
+function AppearanceButton(p: {
   open: boolean;
   bind: (node: any) => void;
   show: () => void;
@@ -532,13 +525,12 @@ export function AppearanceButton(p: {
       id="appearance-settings"
       hoverColor={colors().link}
       title={caption("设置")}
-      label={p.compact ? undefined : caption("设置")}
       icon="global-settings"
       size={14}
       expanded={p.open}
       selected={p.open}
-      style={{ width: p.compact ? 26 : undefined, height: 26,
-        paddingHorizontal: p.compact ? 0 : 6, borderRadius: cornerRadius }}
+      style={{ width: 26, height: 26,
+        paddingHorizontal: 0, borderRadius: cornerRadius }}
       bind={p.bind}
       onPress={p.show}
     />

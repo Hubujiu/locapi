@@ -9,7 +9,7 @@ import {
   saveDirectoryMetadata,
   type DirectoryBatchIntent,
 } from "./directory-batch";
-import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
+import { Button, Glyph, RemovableTag, Label, caption, colors, points, row } from "./controls";
 import type { Workspace } from "./workspace";
 
 export function DirectoryBatchMetadata(p: {
@@ -175,19 +175,12 @@ export function DirectoryBatchMetadata(p: {
             >
               <Each of={selected()} key={(value) => value}>
                 {(value) => (
-                  <Button
+                  <RemovableTag
                     id={"directory-batch-remove-" + value()}
                     label={value()}
                     title={caption("取消选择") + " " + value()}
-                    icon="close"
-                    size={12}
-                    selected
+                    maxWidth={220}
                     disabled={pending()}
-                    style={{
-                      height: 26,
-                      maxWidth: 220,
-                      justifyContent: "flex-start",
-                    }}
                     onPress={() => {
                       selected.set(
                         selected().filter((item) => item !== value()),

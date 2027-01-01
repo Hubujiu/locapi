@@ -46,7 +46,7 @@ export function TreeActions(p: {
         hoverColor={colors().link}
         icon="restart"
         title={caption(p.models ? "刷新模型列表" : "刷新接口列表")}
-        size={15}
+        size={13}
         disabled={
           !w.project() || treeRefreshing() || w.saving() || !!w.lifecycle()
         }
@@ -93,14 +93,14 @@ export function TreeActions(p: {
           >
             <Glyph
               name="chevron-down"
-              size={16}
+              size={12}
               color={expandHovered() ? colors().link : colors().secondary}
             />
           </View>
           <View
             style={{
               flexShrink: 0,
-              marginTop: -16,
+              marginTop: -6,
               transform: [
                 { rotate: p.expanded ? "180deg" : "0deg" },
                 { scaleY: 0.8 },
@@ -109,7 +109,7 @@ export function TreeActions(p: {
           >
             <Glyph
               name="chevron-down"
-              size={16}
+              size={12}
               color={expandHovered() ? colors().link : colors().secondary}
             />
           </View>

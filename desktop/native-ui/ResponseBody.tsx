@@ -123,6 +123,30 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
     }
     return responsePage(raw(), pageIndex(), raw() === r.body && r.jsonPreview?.dense === true);
   });
+  // Raw pages can start in the middle of a line. Cache only line offsets,
+  // so paging forward scans each preceding chunk at most once.
+  const rawLineStarts = computed(() => {
+    const text = raw();
+    const dense = text === r.body && r.jsonPreview?.dense === true;
+    const starts = [1];
+    return (index: number) => {
+      while (starts.length <= index) {
+        const prev = starts.length - 1;
+        const chunk = responsePage(text, prev, dense).text;
+        let line = starts[prev];
+        for (let i = 0; i < chunk.length; i++) if (chunk.charCodeAt(i) === 10) line++;
+        starts.push(line);
+      }
+      return starts[index];
+    };
+  });
+  const lineNumbers = computed(() => {
+    const current = page();
+    if (!withinLineLimit(current.text)) return false;
+    if (!current.index || (formattedMode() && pretty())) return true;
+    const first = rawLineStarts()(current.index);
+    return (line: number) => String(first + line);
+  });
   async function turnPage(index: number) {
     const current = ++pageTicket;
     const view = pretty();
@@ -484,7 +508,7 @@ export function ResponseBody(p: { w: Workspace; result: RecordData }) {
             value={page().text}
             language={language()}
             softWrap={wrap()}
-            lineNumbers={withinLineLimit(page().text)}
+            lineNumbers={lineNumbers()}
             folding={false}
             activeLine={false}
             indentGuides={false}

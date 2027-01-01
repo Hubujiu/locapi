@@ -19,7 +19,7 @@ import {
   reportSourceLabel,
 } from "./CaseReportDetail";
 import { EmptyData } from "./ResponseEvidence";
-import { PagePagination } from "./primitives";
+import { PagePagination, paginationBar } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 import { DirectoryFiltersMenu } from "./DirectoryListMenus";
@@ -374,12 +374,13 @@ export function CaseReports(p: {
             <View
               style={{
                 ...row,
+                ...paginationBar,
                 justifyContent: "space-between",
                 gap: 8,
                 flexWrap: "wrap",
               }}
             >
-              <PagePagination
+              <PagePagination embedded
                 page={page() + 1}
                 totalPages={lastPage() + 1}
                 totalItems={total()}

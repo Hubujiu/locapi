@@ -277,7 +277,7 @@ export function RawHelper(p: {
                   </View>
                   <Glyph
                     name="chevron-right"
-                    size={15}
+                    size={12}
                     color={colors().muted}
                   />
                 </Button>

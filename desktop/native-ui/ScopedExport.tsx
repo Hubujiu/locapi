@@ -1,3 +1,4 @@
+import { disabledControl } from "./theme";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import {
   Clipboard,
@@ -508,7 +509,7 @@ export function ScopedExport(p: {
               checked={format() === option()[0]}
               disabled={pending() || !enabled(option()[0])}
               onChange={(e) => {
-                if (e.checked) activeFormat(option()[0]);
+                if (e.checked && !pending() && enabled(option()[0])) activeFormat(option()[0]);
               }}
               style={{
                 ...row,
@@ -534,7 +535,7 @@ export function ScopedExport(p: {
                 borderColor: format() === option()[0] ? colors().blue : colors().line,
                 backgroundColor: format() === option()[0] ? colors().subtle : colors().bg,
                 cursor: "pointer",
-                opacity: enabled(option()[0]) ? 1 : 0.48,
+                ...(pending() || !enabled(option()[0]) ? disabledControl() : {}),
               }}
               hoverStyle={{ backgroundColor: colors().hover }}
               focusVisibleStyle={{

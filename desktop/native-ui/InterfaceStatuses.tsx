@@ -373,6 +373,7 @@ export function InterfaceStatuses(p: {
                       id={"edit-interface-status-" + s().id}
                       title={caption("编辑") + " · " + s().name}
                       icon="edit"
+                      size={14}
                       onFocusChange={focused.set}
                       style={{ opacity: hover() || focused() ? 1 : 0 }}
                       bind={(control) => (editButton = control)}
@@ -382,6 +383,8 @@ export function InterfaceStatuses(p: {
                     <Button
                       title={"删除 " + s().name}
                       icon="delete"
+                      size={14}
+                      hoverColor={colors().red}
                       style={{ marginRight: 58, width: 28, paddingHorizontal: 0 }}
                       disabled={editing() !== null || s().id === currentDefault()}
                       onPress={() => w.act(() => change("remove", s().id))}

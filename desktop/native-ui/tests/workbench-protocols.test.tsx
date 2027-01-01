@@ -24,7 +24,7 @@ test("GraphQL named queries preserve exact bodies and clear the previous query r
   await app.press("text:本地查询");
   expect(app.value("label:GraphQL query")).toBe("query Second { second }");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app.requests().find((r) => r.method === "PUT")!.body!,
   ).requests.find((r: any) => r.graphqlEditorVersion === 1);

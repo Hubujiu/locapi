@@ -302,6 +302,8 @@ test("native form drafts retain staged values, part media, definitions and dicti
   expect(app.value("id:form-bulk-source")).toContain('"comment": "你好"');
   await app.press("label:带描述");
   expect(app.value("id:form-bulk-source")).toContain('"description": "当前用户标识"');
+  await app.press("id:form-bulk-copy-table");
+  await app.waitUntil(() => !!app.clipboard()?.includes("comment\t\u4f60\u597d\t"));
   await app.press("id:form-bulk-copy");
   await app.press("id:share-confirm");
   await app.rightClick("id:debug-form-row-1");
@@ -593,7 +595,7 @@ test("header and query rows share the form's dynamic-value menu and replace thei
   await app.wait(600);
 
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app.requests().find((x) => x.method === "PUT")!.body!,
   ).requests[0];
@@ -1104,4 +1106,19 @@ test("a native session-connection list resolving after a tab change cannot open 
   expect(
     app.requests().some((x) => x.method === "PUT" || x.method === "POST"),
   ).toBe(false);
+});
+
+test("script inline completion uses the local stage examples", async () => {
+  const app = await open("./workbench-fixture.tsx", {
+    width: 1188, height: 848, platform: "linux",
+    network: server({ requests: [{ ...request, beforeScript: "pm.variables.s" }] }),
+  });
+  await app.waitFor("id:param-before");
+  await app.press("id:param-before");
+  await app.type("id:script-code", "");
+  await app.keyboard.press("mod+end");
+  await app.keyboard.press("e");
+  await app.wait(500);
+  await app.keyboard.press("Tab");
+  expect(app.value("id:script-code")).toContain('pm.variables.set("exampleKey", "exampleValue");');
 });

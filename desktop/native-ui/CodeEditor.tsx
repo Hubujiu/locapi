@@ -19,8 +19,6 @@ export type EditorViewState = {
 };
 
 export function CodeEditor(p: EditorProps & { viewState?: EditorViewState }) {
-  const controlled =
-    p.value !== undefined && p.value !== null && Boolean(p.onChange);
   let editor: EditorRef | undefined;
   let view = p.viewState;
   function restore(node: EditorRef, state: EditorViewState) {
@@ -29,37 +27,16 @@ export function CodeEditor(p: EditorProps & { viewState?: EditorViewState }) {
     node.setSelections(state.selections ?? [{ anchor: origin, head: origin }]);
     node.setScrollOffset(state.offset ?? { x: 0, y: 0 });
   }
-  let lastProp = controlled ? p.value! : "";
-  let current = lastProp;
-  if (controlled) {
-    effect(() => {
-      const next = p.value ?? "";
-      const switched = view !== p.viewState;
-      view = p.viewState;
-      if (!switched && next === lastProp) return;
-      lastProp = next;
-      if (switched || next !== current) {
-        current = next;
-        editor?.setValue(next.replace(/\r\n/g, "\n"));
-      }
-      if (switched && view && editor) restore(editor, view);
-    });
-    cleanup(() => {
-      editor = undefined;
-    });
-  }
+  // NSH preserves the caret on value updates. Only switching documents
+  // needs an explicit selection, fold and scroll restoration.
+  effect(() => {
+    const next = p.viewState;
+    if (view === next) return;
+    view = next;
+    if (editor && view) restore(editor, view);
+  });
   const bindRef = (node: EditorRef) => {
     editor = node;
-    if (controlled) {
-      const latest = p.value ?? "";
-      if (latest !== lastProp) {
-        lastProp = latest;
-        if (latest !== current) {
-          current = latest;
-          node.setValue(latest.replace(/\r\n/g, "\n"));
-        }
-      }
-    }
     if (view && node) restore(node, view);
     if (typeof p.ref === "function") p.ref(node);
   };
@@ -95,30 +72,21 @@ export function CodeEditor(p: EditorProps & { viewState?: EditorViewState }) {
         if (view) view.offset = event.offset;
         p.onScroll?.(event);
       }}
-      ref={controlled ? bindRef : p.ref}
-      value={
-        controlled ? undefined : (p.value?.replace(/\r\n/g, "\n") ?? p.value)
-      }
-      defaultValue={
-        controlled
-          ? current.replace(/\r\n/g, "\n")
-          : (p.defaultValue?.replace(/\r\n/g, "\n") ?? p.defaultValue)
-      }
-      onChange={
-        p.onChange
-          ? ({ value }) => {
-              if (controlled) {
-                if (value === current.replace(/\r\n/g, "\n")) return;
-                current = codeLineEndings(value, current);
-                p.onChange?.({ value: current });
-                return;
-              }
-              const previous = p.value;
-              if (previous == null || value !== previous.replace(/\r\n/g, "\n"))
-                p.onChange?.({ value: codeLineEndings(value, previous) });
-            }
-          : undefined
-      }
+      ref={bindRef}
+      value={p.value?.replace(/\r\n/g, "\n") ?? p.value}
+      defaultValue={p.defaultValue?.replace(/\r\n/g, "\n") ?? p.defaultValue}
+      onChange={p.onChange ? ({ value, edits }) => {
+        const previous = p.value;
+        if (previous === value) return;
+        const next = codeLineEndings(value, previous);
+        if (previous === next) return;
+        p.onChange?.({
+          value: next,
+          edits: next === value ? edits : edits.map(edit => ({
+            ...edit, text: edit.text.replace(/\r?\n/g, "\r\n"),
+          })),
+        });
+      } : undefined}
     />
   );
 }

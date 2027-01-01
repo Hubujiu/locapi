@@ -281,7 +281,7 @@ export function HTTPResponsePane(p: {
                   accessibilityLabel={statusLabel()}
                   accessibilityDescription={statusDescription() || undefined}
                   tooltip={statusDescription() ? (
-                    <TooltipBubble text={[statusLabel(), statusDescription()].join(" · ")} wrap maxWidth={320} />
+                    <TooltipBubble text={[statusLabel(), statusDescription()].join(" · ")} />
                   ) : undefined}
                   style={{
                     paddingHorizontal: 8,
@@ -539,6 +539,8 @@ export function RequestSplitButton(p: {
         overflow: "hidden",
         flexShrink: 0,
         backgroundColor: p.primary ? colors().blue : colors().surface,
+        filter: p.disabled ? "grayscale(1)" : undefined,
+        opacity: p.disabled ? 0.65 : 1,
       }}
     >
       <Button
@@ -566,9 +568,6 @@ export function RequestSplitButton(p: {
         }}
         onPress={p.onPress}
       >
-        <If when={p.primary && p.label === caption("发送") && p.width >= points(90)}>
-          {() => <Glyph name="send" color={colors().onPrimary} size={14} />}
-        </If>
         <RequestButtonLabel
           label={p.label}
           pending={p.pending}
@@ -621,9 +620,9 @@ export function RequestSplitButton(p: {
           {(action) => (
             <DropdownItem
               accessibilityLabel={action().label}
-              disabled={action().disabled}
+              disabled={p.disabled || action().disabled}
               onSelect={() => {
-                if (!action().disabled) action().run();
+                if (!p.disabled && !action().disabled) action().run();
               }}
               style={{
                 minHeight: 28,

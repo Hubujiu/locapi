@@ -1,6 +1,7 @@
 import { View, Scroll, Storage, signal } from "nsh";
 import { Button, Check, Field, Label, MenuChoice, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
+import { tableColumn } from "./theme";
 import { tableFrame, tableRow, tableField, tableHeader } from "./VariableTable";
 import { confirmDialog } from "./ConfirmDialog";
 import type { Wire } from "./Protocols";
@@ -157,7 +158,6 @@ export function TCPFormTable(p: { tab: Wire; w: Workspace; width: number; value:
     if (entries().length) update(entries().map((entry) => ({ ...entry, ...patch })));
   }
   const delimiterOptions = () => pick(tcpDelimiters);
-  const unit = { flex: 1, minWidth: 0 };
   const size = { width: 148 };
   return (
     <View style={{ gap: 8 }}>
@@ -165,7 +165,7 @@ export function TCPFormTable(p: { tab: Wire; w: Workspace; width: number; value:
         <Label>MTI</Label>
         <Field id="tcp-iso-mti" label="MTI" value={p.value.mti} maxLength={4} disabled={p.disabled}
           style={{ width: 83 }} change={(mti) => p.change({ ...p.value, mti })} />
-        <View style={unit} />
+        <View style={tableColumn} />
         <Button id="tcp-use-template" label={caption("使用模板")} outline
           disabled={p.disabled} onPress={() => templates.set("choose")} />
         <Button id="tcp-save-template" label={caption("存为模板")} outline
@@ -176,8 +176,8 @@ export function TCPFormTable(p: { tab: Wire; w: Workspace; width: number; value:
           <View style={tableHeader()}>
             <Check label={caption("全选")} checked={combined().every((item) => item.enabled)}
               disabled={p.disabled} onChange={(enabled) => all({ enabled })} />
-            <Label style={unit}>{caption(iso ? "域编号" : "参数名")}</Label>
-            <Label style={unit}>{caption(iso ? "域" : "参数值")}</Label>
+            <Label style={tableColumn}>{caption(iso ? "域编号" : "参数名")}</Label>
+            <Label style={tableColumn}>{caption(iso ? "域" : "参数值")}</Label>
             <View style={{ ...row, ...size, justifyContent: "space-between" }}>
               <Label>{caption(iso ? "域值" : fixed ? "定长规则" : "分隔符")}</Label>
               <If when={!iso}>{() => fixed ?
@@ -187,14 +187,14 @@ export function TCPFormTable(p: { tab: Wire; w: Workspace; width: number; value:
                   value="" options={[{ value: "", label: caption("统一设置"), disabled: true }, ...delimiterOptions()]}
                   style={{ width: 92, height: 30 }} change={(delimiter) => all({ delimiter })} />}</If>
             </View>
-            <Label style={unit}>{caption("描述")}</Label>
+            <Label style={tableColumn}>{caption("描述")}</Label>
             <View style={{ width: 26 }} />
           </View>
           <Each of={combined().map((_, i) => i)} key={(i) => i}>
             {(i) => {
               const item = () => combined()[i()] || blank();
               const input = (key: "key" | "value" | "number" | "description", name: string) => (
-                <Field id={"tcp-" + key + "-" + i()} inline label={caption(name)}
+                <Field id={"tcp-" + key + "-" + i()} cell label={caption(name)}
                   style={{ ...tableField, height: 33 }} value={item()[key]} disabled={p.disabled}
                   change={(value) => edit(i(), { [key]: value })} />
               );

@@ -74,7 +74,7 @@ import {
   getRequestDefinitionVersion,
   projectHistoryProjection,
 } from "./request-definition-history.mjs";
-import { failureStopSummary } from "./plan-failure-policy.mjs";
+import { failureStopSummary } from "./engine/plans/plan-failure-policy.mjs";
 import { publishDebugVariables } from "./debug-publication.mjs";
 import { conditionSummary } from "./execution-history.mjs";
 import {

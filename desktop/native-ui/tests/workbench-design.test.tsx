@@ -307,7 +307,7 @@ test("native request schema edits preserve constraints, cancel atomically and re
   expect(JSON.parse(app.value("id:request-schema-json")!)).toEqual(schema);
   expect(app.requests().some((v) => v.method === "PUT")).toBe(false);
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const project = JSON.parse(
     app.requests().find((v) => v.method === "PUT")!.body!,
   );
@@ -474,7 +474,7 @@ test("native raw design tabs link a project model and generate its example only 
   expect(app.shows("id:request-schema-json")).toBe(false);
   await app.press("id:generate-raw-body");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
   expect(saved.requests[0].schema).toEqual({ $ref: reference });
   expect(JSON.parse(saved.requests[0].body)).toEqual({ auditId: "local" });
@@ -564,7 +564,7 @@ test("Header, Query and Body share the parameter table while public Header visib
   await checkDraftActions("debug-query", 1);
   expect(app.value("id:debug-query-value-0")).toBe("42");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const payload = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
   expect(payload.requests[0].headers).toEqual(requestWithForm.headers);
   expect(payload.requests[0].form).toEqual(requestWithForm.form);
@@ -586,7 +586,7 @@ test("Query offers the full type list before and after naming a parameter", asyn
   await app.press(picker);
   await app.press("role:option[array]");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(app.requests().find((r) => r.method === "PUT")!.body!);
   expect(saved.requests[0].query[0].schema).toEqual({ type: "array" });
 });
@@ -629,7 +629,7 @@ test("native design parameters keep name entry focused and discard only untouche
   await clearField(app, "id:url");
   await app.type("id:url", "/orders");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app.requests().find((x) => x.method === "PUT")!.body!,
   ).requests[0];
@@ -758,7 +758,7 @@ test("response settings migrate bound examples and retain independent media, inv
   expect(app.value("id:response-header-name")).toBe("X-Draft");
   await app.press("label:取消");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app.requests().find((x) => x.method === "PUT")!.body!,
   ).requests[0];
@@ -838,7 +838,7 @@ test("design and Mock use the same response schema table and preserve the active
   expect(app.shows("id:mock-response-panel-fallback >> id:mock-schema-row-" + added)).toBe(true);
   await app.press("label:设计");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(app.requests().find((x) => x.method === "PUT")!.body!).requests[0];
   expect(saved.responses[1]).toEqual(alternative);
   expect(saved.responses[0].content["text/plain"]).toEqual(textContent);
@@ -884,7 +884,7 @@ test("native response examples validate JSON and route edits only to the active 
   await app.press("id:design-response-1");
   expect(app.value("id:design-example-body")).toBe("{}");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app.requests().find((x) => x.method === "PUT")!.body!,
   ).requests[0];
@@ -950,7 +950,7 @@ test("native XML response example edits and previews keep the exact body scoped 
   await app.press("label:text/html");
   expect(app.value("id:design-example-body")).toBe("");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
   expect(saved.requests[0].examples).toEqual([
     json,
@@ -1004,7 +1004,7 @@ test("design response expectations default to an editable JSON root and use an a
   expect(app.accessibility("id:design-response-2")?.selected).toBe(true);
   await app.waitFor("id:design-response-schema-table >> text:object");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(app.requests().find((entry) => entry.method === "PUT")!.body!);
   expect(saved.requests[0].responses.map((response: { status: string }) => response.status)).toEqual(["200", "404", "201"]);
   expect(saved.requests[0].responses[2].content["application/problem+json"].schema.type).toBe("object");
@@ -1052,7 +1052,7 @@ test("design response model picker, settings and delete work in the selected exp
   await app.type("id:response-settings-delay", "350");
   await app.press("id:apply-response-settings");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   let saves = app.requests().filter((entry) => entry.method === "PUT");
   const current = JSON.parse(saves[0].body!).requests[0];
   expect(current.responses[0].content["application/json"].schema).toEqual({ $ref: "#/components/schemas/route" });
@@ -1171,7 +1171,7 @@ test("narrow binary example expansion keeps validation and draft state with redu
   expect(app.value("id:design-example-body")).toBe("AA==");
   await app.press("id:apply-response-example");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app.requests().find((entry) => entry.method === "PUT")!.body!,
   ).requests[0].examples[0];
@@ -1302,7 +1302,7 @@ test("design metadata edits folders, tags, and configured attributes while keepi
   await app.press("role:option[备用服务]");
   await app.keyboard.press("Escape");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const save = app.requests().find((entry) => entry.method === "PUT")!;
   const saved = JSON.parse(save.body!).requests[0];
   expect(saved.folder).toBe("目标目录");

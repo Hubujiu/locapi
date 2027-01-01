@@ -19,7 +19,7 @@ import {
   boundedSSEParser,
   assertSSEHandshake,
   sseEventText,
-} from "./sse-parser.mjs";
+} from "./protocols/sse/sse-parser.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import net from "node:net";
 

@@ -760,7 +760,6 @@ export function HTTPActionCards(p: {
                               style={{
                                 flex: 1,
                                 height: 30,
-                                paddingHorizontal: 10,
                               }}
                             />
                             <View

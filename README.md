@@ -53,8 +53,7 @@
 
 ### Prerequisites
 
-- **Running from source**: [Node.js 24+](https://nodejs.org/). On **Linux**, GTK 4.14 development libraries (`libgtk-4-dev`) and `libclang` (`libclang-dev`) are also required.
-- **Building packaged binaries**: [Rust 1.97+](https://www.rust-lang.org/) in addition to the above.
+- **Running from source**: [Node.js 24+](https://nodejs.org/) and [Rust 1.97+](https://www.rust-lang.org/). On **Linux**, GTK 4.14 development libraries (`libgtk-4-dev`) and `libclang` (`libclang-dev`) are also required.
 
 ### Run the Native Desktop Workbench
 

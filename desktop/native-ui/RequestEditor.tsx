@@ -296,7 +296,7 @@ export function RequestEditor(p: {
                           disabled={w.saving()}
                           pending={requestNeedsSave()}
                           description={saveDescription()}
-                          onPress={() => w.act(w.save)}
+                          onPress={() => w.act(w.saveCurrentRequest)}
                           actions={[
                             {
                               label: caption("创建接口副本"),
@@ -332,7 +332,7 @@ export function RequestEditor(p: {
                           primary
                           disabled={w.saving()}
                           style={{ height: 40, minWidth: stackedURL() ? 56 : 76, gap: 4 }}
-                          onPress={() => w.act(w.save)}
+                          onPress={() => w.act(w.saveCurrentRequest)}
                         >
                           <RequestButtonLabel
                             label={caption("保存")}

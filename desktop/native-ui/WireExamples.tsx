@@ -91,7 +91,7 @@ export function WireExamples(p: Props) {
           items={messages().map((m,i) => [String(i), m.name || caption("消息")] as [string, string])}
           active={String(index())} choose={(value) => { index.set(Number(value)); if (socket) mark(); }}
           borderBottom />
-        <Button id="wire-add-message" icon="plus" label={caption("新增")} color={colors().blue}
+        <Button id="wire-add-message" icon="add" label={caption("新增")} color={colors().blue}
           onPress={add} disabled={p.disabled || messages().length >= 100} />
       </View>
       <Field id="wire-message-name" label={caption("消息名称")} value={active()?.name || ""}

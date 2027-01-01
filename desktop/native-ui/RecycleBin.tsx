@@ -12,7 +12,7 @@ import {
   colors,
   row,
 } from "./controls";
-import { EmptyState, MethodBadge, PagePagination } from "./primitives";
+import { EmptyState, MethodBadge, PagePagination, paginationBar } from "./primitives";
 import type { RecordData, Workspace } from "./workspace";
 
 export function RecycleBin(p: { w: Workspace }) {
@@ -182,7 +182,7 @@ export function RecycleBin(p: { w: Workspace }) {
                 disabled={pending()} style={checkStyle} />
               <View style={{ ...nameColumn, gap: 2 }}>
                 <View style={{ ...row, gap: 8 }}>
-                  <If when={!!e().method} else={<Glyph name="folder" size={17} />}>
+                  <If when={!!e().method} else={<Glyph name="folder" size={16} />}>
                     {() => <MethodBadge method={e().method} size="sm" compact />}
                   </If>
                   <Label style={nameColumn}>{e().name}</Label>
@@ -197,7 +197,7 @@ export function RecycleBin(p: { w: Workspace }) {
                 {() => (
                   <>
                     <View style={{ ...row, width: 132, gap: 6 }}>
-                      <Glyph name="user-circle" variant="solid-tint" size={19} color={colors().secondary} />
+                      <Glyph name="user-circle" variant="solid-tint" size={16} color={colors().secondary} />
                       <Label style={nameColumn} color={colors().secondary}>{deletedBy(e())}</Label>
                     </View>
                     <Label size={12} style={{ width: 178 }} wrap color={colors().secondary}>
@@ -219,8 +219,8 @@ export function RecycleBin(p: { w: Workspace }) {
           )}
         </If>
       </Scroll>
-      <View style={{ ...row, flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-        <PagePagination page={page()} totalPages={pages()} totalItems={matching().length}
+      <View style={{ ...row, ...paginationBar, flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+        <PagePagination embedded page={page()} totalPages={pages()} totalItems={matching().length}
           totalSuffix="条数据" compact={tableWidth() < 475} onChange={(next) => number.set(next)} />
         <Choice label={caption("每页条数")} id="trash-page-size" value={String(size())}
           bordered options={[10, 20, 50, 100].map((n) => ({
@@ -230,7 +230,7 @@ export function RecycleBin(p: { w: Workspace }) {
           style={{ width: 114, height: 28 }} />
       </View>
       <View style={{ ...row, gap: 6, flexWrap: "wrap", paddingTop: 4 }}>
-        <Button label={caption("清空回收站")} icon="trash"
+        <Button label={caption("清空回收站")} icon="delete" hoverColor={colors().red}
           disabled={pending() || !removable(w.trashEntries()).length}
           onPress={() => w.act(() => perform("purge", removable(w.trashEntries())))} />
         <View style={{ flex: 1 }} />

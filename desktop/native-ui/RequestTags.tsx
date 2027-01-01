@@ -5,10 +5,10 @@ import {
   projectInterfaceTags,
 } from "../../src/shared/resource-view.js";
 import {
+  RemovableTag,
   Button,
   DropdownPopover,
   Field,
-  Glyph,
   Label,
   caption,
   colors,
@@ -73,17 +73,11 @@ export function RequestTags(p: {
     >
       <Each of={tags()} key={(tag) => tag}>
         {(tag) => (
-          <Button
+          <RemovableTag
             label={tag()}
             title={caption("移除标签") + " " + tag()}
-            size={12}
-            selected
-            labelStyle={{ minWidth: 0, flexShrink: 1 }}
-            style={{ height: 23, maxWidth: "100%", paddingHorizontal: 5 }}
             onPress={() => remove(tag())}
-          >
-            <Glyph name="close" color={colors().blue} size={11} />
-          </Button>
+          />
         )}
       </Each>
       <Field

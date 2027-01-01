@@ -60,8 +60,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             native/dameng/target/release
-            desktop/native-ui/.nsh/runners
-          key: native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiler.outputs.version }}-${{ hashFiles('desktop/native-runner.mjs', 'desktop/native-sdk.mjs', 'desktop/package-lock.json', 'native/dameng/Cargo.*', 'native/dameng/src/**') }}
+          key: native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiler.outputs.version }}-${{ hashFiles('desktop/native-ui/nsh.lock', 'desktop/native-sdk.mjs', 'desktop/package-lock.json', 'native/dameng/Cargo.*', 'native/dameng/src/**') }}
       - run: npm run check --prefix desktop
         if: "!inputs.run_id"
       - name: Install production dependencies

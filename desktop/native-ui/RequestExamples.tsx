@@ -33,6 +33,7 @@ import { validateMockResponse } from "../../src/shared/response-example.js";
 import { exampleEditorBody } from "../../src/shared/response-example-json.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
 import {
+  iconSize,
   DropdownPopover,
   DropdownMenu,
   DropdownItem,
@@ -272,7 +273,7 @@ function Metadata(p: {
     >
       <View style={{ gap: 8 }}>
         <View style={row}>
-          <Glyph name="asterisk" color={colors().red} size={11} />
+          <Glyph name="asterisk" color={colors().red} size={iconSize.mark} />
           <Label style={{ width: 74 }}>{caption("期望名称")}</Label>
           <Field
             id="example-name"
@@ -284,7 +285,7 @@ function Metadata(p: {
           />
         </View>
         <View style={row}>
-          <Glyph name="asterisk" color={colors().red} size={11} />
+          <Glyph name="asterisk" color={colors().red} size={iconSize.mark} />
           <Label style={{ width: 74 }}>{caption("状态码")}</Label>
           <View style={{ flex: 1, minWidth: 0 }}>
             <ResponseExpectationSelect

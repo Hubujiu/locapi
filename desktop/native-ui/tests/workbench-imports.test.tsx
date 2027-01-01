@@ -645,13 +645,15 @@ test("model code uses the draft, keeps shared options and copies without saving"
   await app.waitFor("label:已复制代码");
   await app.press("id:dictionary-model-code-format");
   await app.press("text:JSON Schema");
-  await app.waitUntil(() => app.value(output)?.startsWith('{"type":"object"') === true);
+  await app.waitUntil(() => app.value(output)?.startsWith("{") === true);
+  expect(JSON.parse(app.value(output)!).type).toBe("object");
   expect(JSON.parse(app.value(output)!).required).toEqual(["auditId"]);
   await app.keyboard.press("Escape");
   await app.waitUntil(() => !app.shows(output));
   await app.press("id:model-structure-code");
   await app.waitFor(output);
-  await app.waitUntil(() => app.value(output)?.startsWith('{"type":"object"') === true);
+  await app.waitUntil(() => app.value(output)?.startsWith("{") === true);
+  expect(JSON.parse(app.value(output)!).type).toBe("object");
   expect(JSON.parse(app.value(output)!).properties.audit_mode.enum).toEqual(["audit"]);
   expect(app.requests().filter((entry) => entry.method !== "GET").every((entry) => entry.url === formCodeRoute)).toBe(true);
 });
@@ -881,4 +883,19 @@ test("native OAuth opens only a currently pending authorization and drops a late
   await app.keyboard.press("escape");
   await app.wait(600);
   expect(app.openedUrls()).toEqual([]);
+});
+
+test("file drops use the import picker limits and stop before review", async () => {
+  const app = await launch();
+  await app.waitFor("id:page-settings");
+  await app.press("id:page-settings");
+  await app.press("id:settings-nav-import");
+  await app.press("id:import-source-apipost-file");
+  const target = "id:manual-import-file";
+  const file = new URL("../nsh.json", import.meta.url).href;
+  await app.dropFiles(target, [file, file]);
+  await app.waitFor("text:请拖入一个本地文件");
+  await app.dropFiles(target, [file]);
+  await app.waitFor("text:nsh.json");
+  expect(app.requests().some(r => r.method === "PUT")).toBe(false);
 });

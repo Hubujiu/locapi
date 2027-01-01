@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { chooseConfirmAction } from "./confirm-dialog-helper";
-import { clearField, origin, request, server, launch } from "./workbench-helpers";
+import { clearField, origin, request, server, launch, fixtureProject } from "./workbench-helpers";
 
 test("a native dictionary model can be saved and applied to a request in QuickJS", async () => {
   const app = await launch();
@@ -16,7 +16,7 @@ test("a native dictionary model can be saved and applied to a request in QuickJS
   await app.press("id:dictionary-all-models");
   await app.press("text:应用到当前接口");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app.requests().filter((r) => r.method === "PUT").at(-1)!.body!,
   );
@@ -122,6 +122,16 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
       frame.height,
     ]);
   };
+  const checkDivider = async (id: string) => {
+    const before = bounds(id);
+    await app.hover("id:resize-sidebar");
+    expect(bounds("resize-sidebar").width).toBe(1);
+    expect(right(bounds("resize-sidebar"))).toBe(right(before));
+    await app.drag("id:resize-sidebar", { x: -12, y: 0 });
+    expect(bounds(id).width).toBe(before.width - 12);
+    await app.drag("id:resize-sidebar", { x: 12, y: 0 });
+    expect(bounds(id).width).toBe(before.width);
+  };
   checkDictionaryEdges();
   const search = bounds("dictionary-search-box"),
     add = bounds("dictionary-add");
@@ -138,6 +148,8 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
   await app.press("id:dictionary-tab-builtin");
   await app.waitFor("text:认证令牌");
   expect(bounds("dictionary-search-box").x).toBe(search.x);
+  const table = bounds("dictionary-table");
+  expect(bounds("dictionary-pages").y - table.y - table.height).toBeGreaterThanOrEqual(12);
   await app.press("id:dictionary-nav-database-manager");
   await app.waitFor("text:本地测试连接");
   expect(app.layout("text:数据库类型")!.x).toBe(app.layout("text:SQLite")!.x);
@@ -169,6 +181,14 @@ test("dictionary sections share the workspace edges and keep every toolbar actio
   await app.press("id:dictionary-nav-dictionary");
   await app.waitFor("id:dictionary-add");
   expect(bounds("dictionary-sidebar")).toEqual(resized);
+  await checkDivider("dictionary-sidebar");
+  await app.press("id:page-settings");
+  await app.waitFor("id:project-settings-sidebar");
+  expect(bounds("project-settings-sidebar").width).toBe(resized.width);
+  await checkDivider("project-settings-sidebar");
+  await app.press("id:page-dictionary");
+  await app.press("id:dictionary-nav-dictionary");
+  await app.waitFor("id:dictionary-add");
   await app.setViewport(430, 760);
   await app.waitUntil(() => {
     const action = app.layout("id:dictionary-add");
@@ -372,7 +392,7 @@ test("cloning, cancelling removal and restoring a saved request preserves indepe
   await app.waitFor("text:已恢复接口");
   await app.keyboard.press("Escape");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app
       .requests()
@@ -630,32 +650,39 @@ test("recent HTTP preview folds details independently and retains selected tabs"
     height: 612,
     platform: "windows",
     reducedMotion: true,
-    network: server({
-      history: [{
-        id: "sent-sample",
-        name: "历史折叠样本",
-        createdAt: "2026-12-07T04:00:00.000Z",
-        request: { ...request, headers: [{ key: "x-audit", value: "sample" }] },
-        response: {
-          status: 200,
-          body: '{"sample":true}',
-          headers: {
-            "set-cookie": [
-              "audit_history=batch; Path=/; HttpOnly",
-              "audit_second=fixture; Path=/; Secure",
-            ],
-          },
-          request: {
-            method: request.method,
-            url: request.url,
-            body: request.body,
-            headers: { "x-audit": "sample" },
-            transportHeaders: { host: "127.0.0.1:4318", connection: "keep-alive" },
-          },
-        },
-        logs: [],
-      }],
-    }),
+    network: {
+      ...server(),
+      // Preserve the recorded wire order through the NSH stub transport.
+      ["GET " + origin + "/api/projects/demo"]: {
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(fixtureProject({
+            history: [{
+              id: "sent-sample",
+              name: "历史折叠样本",
+              createdAt: "2026-12-07T04:00:00.000Z",
+              request: { ...request, headers: [{ key: "x-audit", value: "sample" }] },
+              response: {
+                status: 200,
+                body: '{"sample":true}',
+                headers: {
+                  "set-cookie": [
+                    "audit_history=batch; Path=/; HttpOnly",
+                    "audit_second=fixture; Path=/; Secure",
+                  ],
+                },
+                request: {
+                  method: request.method,
+                  url: request.url,
+                  body: request.body,
+                  headers: { "x-audit": "sample" },
+                  transportHeaders: { host: "127.0.0.1:4318", connection: "keep-alive" },
+                },
+              },
+              logs: [],
+            }],
+          })),
+      },
+    },
   });
   await app.waitFor("id:page-recent");
   await app.press("id:page-recent");
@@ -771,6 +798,9 @@ test("recent versions preview the stored definition and bulk removal stays in th
   const tabs = app.layout("id:recent-tabs")!;
   expect([tabs.x, tabs.y, tabs.height]).toEqual([66, 64, 36]);
   const apiButton = app.layout("id:page-apis")!;
+  const highlight = app.layout("id:rail-highlight")!;
+  expect(highlight.x).toBe(4);
+  expect(app.layout("id:workspace-card")!.x - highlight.x - highlight.width).toBe(highlight.x);
   expect(2 * apiButton.x + apiButton.width).toBe(
     app.layout("id:workspace-card")!.x,
   );

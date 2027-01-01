@@ -1,30 +1,116 @@
 import {
+  handleDatabaseCapabilities,
+  handleNativeWrite,
+} from "./server/routes/database-owner.mjs";
+import {
+  handleSessionIntent,
+  handleGlobalStart,
+  handleGlobalSession,
+} from "./server/routes/global-sessions.mjs";
+import { executeGrpc } from "./grpc.mjs";
+import {
+  handleListProjects,
+  handleCreateProject,
+  handleRestoreProject,
+  handleBootstrapProject,
+} from "./server/routes/projects.mjs";
+import { prepareProjectUpdate } from "./server/project-update.mjs";
+import { syncProjectDocumentVersions } from "./document-versions.mjs";
+import { lazy } from "./server/lazy.mjs";
+import {
   captureManualResponseBytes,
-  manualResponsePreview,
   decodeResponseText,
 } from "./http-response-encoding.mjs";
 import { checkedProductVersion } from "./shared/product-version.js";
 import { cornerRadius } from "./shared/workbench-geometry.js";
 import { saveWorkbenchPort } from "./data-root-files.mjs";
 import { reserveWorkbenchSession } from "./workbench-session.mjs";
+import {
+  handleRecentDefinitions,
+  handleLoadReports,
+} from "./server/routes/project-queries.mjs";
+import {
+  handleErrorCodesPreview,
+  handleDictionaryPreview,
+  handleMockPreview,
+  handleDynamicPreview,
+  handleFunctionPreview,
+} from "./server/routes/previews.mjs";
+import {
+  handleScopedExport,
+  handleProjectExport,
+} from "./server/routes/project-export.mjs";
+import {
+  handleCurlDraft,
+  handleRequestCode,
+} from "./server/routes/request-code.mjs";
+import {
+  handleDeleteSentHistory,
+  handleDefinitionHistory,
+  handleImportedRuns,
+} from "./server/routes/history.mjs";
+import { handleDocumentVersions } from "./server/routes/document-versions.mjs";
+import {
+  handleDebugVariables,
+  handleClearSession,
+  handleEnvironmentOperation,
+  handleCookies,
+} from "./server/routes/project-environments.mjs";
+import {
+  handleImportUrl,
+  handleManualImport,
+} from "./server/routes/manual-import.mjs";
+import {
+  handleAutoImports,
+  handleImportSession,
+  handleImportRun,
+  handleProjectImport,
+} from "./server/routes/project-import.mjs";
+import {
+  handleDirectoryClipboard,
+  handleResourceChange,
+} from "./server/routes/project-resources.mjs";
+import { handleCaseReports, handleSaveCase } from "./server/routes/cases.mjs";
+import { handleValidatePlan, handleSavePlan } from "./server/routes/plans.mjs";
+import { handleExecute } from "./server/routes/execute.mjs";
+import { handleRunPlan } from "./server/routes/run-plan.mjs";
+import { handleStagedLoad, handleLoad } from "./server/routes/load.mjs";
+import { handleGraphQLSchema } from "./server/routes/graphql.mjs";
+import {
+  handleGrpcReflection,
+  handleGrpcDefinitions,
+  handleGrpcIntents,
+  handleGrpcSessions,
+  handleGrpcRun,
+} from "./server/routes/grpc.mjs";
+import {
+  handleSocketDefinitions,
+  handleSocketIntents,
+  handleSocketSessions,
+} from "./server/routes/socketio.mjs";
+import {
+  handleProtocolSessions,
+  handleProtocolRuns,
+  handleProtocol,
+} from "./server/routes/protocols.mjs";
+import {
+  handleMcpDatabaseConnections,
+  handleDatabaseConnections,
+  handleDatabaseTest,
+  handleDatabase,
+  handleDatabaseDictionary,
+} from "./server/routes/database.mjs";
+import { handleSample } from "./server/routes/sample.mjs";
+import {
+  handleGrpcRequestExample,
+  handleGrpcSchema,
+} from "./server/routes/grpc-schema.mjs";
 import { GrpcOwnerOperations } from "./grpc-owner-operations.mjs";
 import { SessionCreationIntents } from "./grpc-creation-intents.mjs";
 
 import { ProtocolSessionIntents } from "./protocol-session-intents.mjs";
-import { beginLoadReport, finishLoadReport } from "./load-report-evidence.mjs";
-import { postmanRawExportDefinition } from "./postman-raw-body.mjs";
 import { projectOwnerResponse } from "./project-owner-projection.mjs";
 import { nativeOAuth2GrantInput } from "./native-oauth2-grant.mjs";
-import {
-  writeDebugVariables,
-  publishDebugVariables,
-  clearDebugVariables,
-} from "./debug-publication.mjs";
-import {
-  resolveNativeInheritance,
-  validateNativeInheritanceProject,
-} from "./native-inheritance.mjs";
-import { isDeepStrictEqual } from "node:util";
 import {
   ActiveProjectImports,
   normalizeAutoImports,
@@ -46,11 +132,7 @@ import {
   createNativeWriteExecution,
   finishNativeWrite,
 } from "./native-write-execution.mjs";
-import {
-  appendExecutionRecord,
-  recordSaveFailure,
-  recordSaveSuccess,
-} from "./execution-evidence.mjs";
+import { appendExecutionRecord } from "./execution-evidence.mjs";
 
 import { createOwnerProjectPutOutcome } from "./owner-project-put-outcome.mjs";
 import { publicProjectCommitOutcome } from "./project-commit-outcome.mjs";
@@ -58,110 +140,16 @@ import { MCPHTTPSessions } from "./mcp-http-sessions.mjs";
 import { createWireSessionRecorder } from "./wire-session-evidence.mjs";
 import { MCPGrpcSessions } from "./mcp-grpc-sessions.mjs";
 import { MCPWebSocketSessions } from "./mcp-websocket-sessions.mjs";
-import {
-  prepareWireExecution,
-  makeWireRecord,
-  protocolEvidenceHash,
-} from "./wire-evidence.mjs";
-import { normalizeProtocolScripts } from "./wire-script-context.mjs";
-import {
-  SocketIOSessions,
-  normalizeSocketIODefinition,
-  validateSocketIORecord,
-} from "./socketio.mjs";
-async function finalizeSocketIOSession(store, projectId, session, snapshot) {
-  session.finalRecord ??= {
-    id: session.id,
-    type: "socketio",
-    createdAt: snapshot.createdAt,
-    definition: structuredClone(snapshot.definition),
-    result: structuredClone(snapshot),
-    source: "manual",
-    status:
-      snapshot.state === "error" ||
-      snapshot.events.some((x) =>
-        ["ack-timeout", "disconnected"].includes(x.direction),
-      )
-        ? "failed"
-        : snapshot.connected
-          ? "passed"
-          : "cancelled",
-  };
-  const record = session.finalRecord;
-  validateSocketIORecord(record);
-  const existing =
-    (await store.get(projectId)).protocolRuns?.filter(
-      (item) => item.id === record.id,
-    ) || [];
-  if (existing.length) {
-    if (
-      existing.length !== 1 ||
-      protocolEvidenceHash(existing[0]) !== protocolEvidenceHash(record)
-    )
-      throw Error("Socket.IO记录ID冲突，不能覆盖已有证据");
-    validateSocketIORecord(existing[0]);
-    return record.id;
-  }
-  await store.append(projectId, "protocolRuns", record);
-  return record.id;
-}
-import {
-  inspectGrpcSchema,
-  normalizeGrpcDefinition,
-  executeGrpc,
-} from "./grpc.mjs";
-import { applySharedScripts } from "./shared-scripts.mjs";
-import {
-  DatabaseSessions,
-  assertDatabaseBindingRequirements,
-} from "./database-sessions.mjs";
+import { SocketIOSessions } from "./socketio.mjs";
+import { DatabaseSessions } from "./database-sessions.mjs";
 import { OAuth1Manager } from "./oauth1-flow.mjs";
-import { applySharedAuth } from "./shared-auth.mjs";
-import { applyGlobalParameters } from "./global-parameters.mjs";
 import { projectCookieSession } from "./cookie-jar.mjs";
-import { readMCPActivities } from "./mcp-activity.mjs";
-import {
-  resolveDynamicValue,
-  resolveDynamicRequest,
-} from "./dynamic-values.mjs";
-import {
-  manualHTTPPreWait,
-  rejectHTTPPreWait,
-  validateHTTPPreWait,
-} from "./http-pre-wait.mjs";
-import { scopedExecution, scopeMap } from "./variable-scopes.mjs";
-import {
-  MCPConfigPublication,
-  immediateMCPReduction,
-} from "./mcp-config-publication.mjs";
+import { handleMcpConfig } from "./server/routes/mcp-config.mjs";
+import { scopedExecution } from "./variable-scopes.mjs";
+import { MCPConfigPublication } from "./mcp-config-publication.mjs";
 import { saveMCPConfig } from "./mcp-config-store.mjs";
 import { selectMockResponse } from "./mock.mjs";
-import { snapshotCase } from "./cases.mjs";
-import {
-  recordDocumentVersion,
-  syncProjectDocumentVersions,
-  listDocumentVersions,
-  getDocumentVersion,
-  addDocumentVersionTag,
-  removeDocumentVersionTag,
-} from "./document-versions.mjs";
-import { versionPlan } from "./plan-version.mjs";
-import {
-  environmentVariables,
-  selectedEnvironment,
-  resolveServiceRequest,
-  createServiceRequestResolver,
-  freezeServiceBinding,
-  debugEnvironment,
-  debugEnvironmentFingerprint,
-  applyEnvironmentOperation,
-} from "./environments.mjs";
-import {
-  listRequestDefinitionHistory,
-  getRequestDefinitionVersion,
-} from "./request-definition-history.mjs";
-import { recentSavedDefinitions } from "./recent-saved-definitions.mjs";
-import { recentSavedFolders } from "./recent-saved-folders.mjs";
+import { resolveServiceRequest } from "./environments.mjs";
 import { OAuthManager } from "./oauth.mjs";
 import { ProtocolSessions } from "./protocol-sessions.mjs";
 import { documentShareRoute } from "./shared/document-share-model.js";
@@ -169,79 +157,30 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { recentSummary } from "./request-records.mjs";
-import { randomBytes, createHash, randomUUID as id } from "node:crypto";
+import { randomBytes, randomUUID as id } from "node:crypto";
 import {
   WorkbenchNetworkSettings,
   applyWorkbenchNetwork,
 } from "./workbench-network-settings.mjs";
 import { Store } from "./runtime.mjs";
 import { executeRequest } from "./http-transport.mjs";
-import { normalizeRequest } from "./request-definition.mjs";
-import { snapshotPlan } from "./plan-snapshot.mjs";
-import { interpolate } from "./builtin-variables.mjs";
 import { readerFonts, readerFontStyles } from "./shared/reader-fonts.js";
 
-const lazy = (load) => {
-  let cached;
-  return () => (cached ??= load());
-};
-const loadJSONPreview = lazy(() => import("./response-json-preview.mjs"));
 const loadCore = lazy(() => import("./core.mjs"));
 const loadMcp = lazy(() => import("./mcp.mjs"));
 const loadLivePlanMaterialize = lazy(
   () => import("./live-plan-materialize.mjs"),
 );
-const loadStagedLoadPlan = lazy(() => import("./staged-load-plan.mjs"));
-const loadScopedDefinitionExport = lazy(
-  () => import("./scoped-definition-export.mjs"),
-);
-const loadManualImport = lazy(() => import("./manual-import.mjs"));
-const loadImportDocumentParser = lazy(
-  () => import("./import-document-parser.mjs"),
-);
-const loadOpenAPIServer = lazy(() => import("./openapi-server.mjs"));
-const loadDirectoryClipboard = lazy(() => import("./directory-clipboard.mjs"));
-const loadGraphQLClipboard = lazy(
-  () => import("./apipost-graphql-clipboard.mjs"),
-);
-const loadApipostModels = lazy(() => import("./apipost-models.mjs"));
-const loadApipostDirectoryExport = lazy(
-  () => import("./apipost-directory-export.mjs"),
-);
-const loadApipostExport = lazy(() => import("./apipost-export.mjs"));
-const loadImportedExecutionHistory = lazy(
-  () => import("./imported-execution-history.mjs"),
-);
 const loadProjectArchiveGrants = lazy(
   () => import("./project-archive-grants.mjs"),
 );
 const loadWirePlan = lazy(() => import("./wire-plan.mjs"));
-const loadWireTabScripts = lazy(() => import("./wire-tab-scripts.mjs"));
 const loadSocketIOPlan = lazy(() => import("./socketio-plan.mjs"));
-const loadPlanEvidence = lazy(() => import("./plan-evidence.mjs"));
-const loadGrpcReflection = lazy(() => import("./grpc-reflection.mjs"));
 const loadGrpcRequestExample = lazy(() => import("./grpc-request-example.mjs"));
-const loadScriptUrlExport = lazy(() => import("./script-url-export.mjs"));
-const loadLoadRunner = lazy(() => import("./load-runner.mjs"));
-const loadCustomFunctions = lazy(() => import("./custom-functions.mjs"));
-const loadErrorCodes = lazy(() => import("./error-codes.mjs"));
 const loadParameterDictionary = lazy(
   () => import("./parameter-dictionary.mjs"),
 );
-const loadCaseReports = lazy(() => import("./case-reports.mjs"));
-const loadRemoteDatabase = lazy(() => import("./remote-database.mjs"));
-const loadPostgresWrite = lazy(() => import("./postgres-write.mjs"));
-const loadMySQLWrite = lazy(() => import("./mysql-write.mjs"));
-const loadRedis = lazy(() => import("./redis.mjs"));
-const loadProtocols = lazy(() => import("./protocols.mjs"));
-const loadDatabase = lazy(() => import("./database.mjs"));
 const loadWorkbenchUpdates = lazy(() => import("./workbench-updates.mjs"));
-const loadGraphQLIntrospection = lazy(
-  () => import("./graphql-schema-introspection.mjs"),
-);
-const loadPostmanEnvImport = lazy(
-  () => import("./postman-environment-import.mjs"),
-);
 const readerFontFiles = new Map(
   readerFonts.map(([name]) => [
     `/fonts/${name}.woff2`,
@@ -336,7 +275,7 @@ export async function createApp({
     resolveProject: (id) => store.get(id),
   });
   const mcpDatabaseGrants = new MCPDatabaseGrants(
-    () => mcp,
+    () => mcpState.policy,
     (id) => store.get(id),
   );
   const nativeWriteOwner = createNativeWriteOwner({
@@ -430,37 +369,40 @@ export async function createApp({
       mcpWebSocketSessions.dispose(owner, reason),
       mcpGrpcSessions.dispose(owner, reason),
     ]);
-  let mcp = { enabled: false, projects: [], write: false, execute: false },
-    mcpSessionProjects = [],
-    mcpToken = "",
-    mcpLastActivity = null;
+  const mcpState = {
+    policy: { enabled: false, projects: [], write: false, execute: false },
+    sessionProjects: [],
+    token: "",
+    lastActivity: null,
+    warning: "",
+  };
   const session =
     reservedSession ??
     (await reserveWorkbenchSession(path.resolve(root), port, rememberPort));
   const { server, token, previousWorkbenchPort, persistedMCP } = session;
-  let mcpWarning = persistedMCP?.warning || "";
-  if (persistedMCP && !mcpWarning) {
+  mcpState.warning = persistedMCP?.warning || "";
+  if (persistedMCP && !mcpState.warning) {
     const {
       token: savedToken,
       port: savedPort,
       ...configuration
     } = persistedMCP;
-    mcp = configuration;
-    mcpToken = savedToken;
+    mcpState.policy = configuration;
+    mcpState.token = savedToken;
   }
   let documentLinkWarning = "";
   const rememberedMCPSnapshot = () =>
-    mcp.remember
+    mcpState.policy.remember
       ? {
-          ...mcp,
-          projects: [...mcp.projects],
-          token: mcpToken,
+          ...mcpState.policy,
+          projects: [...mcpState.policy.projects],
+          token: mcpState.token,
           port: server.address().port,
         }
       : null;
   const persistMCP = (value) => saveMCPConfig(path.resolve(root), value);
   const mcpPublication = new MCPConfigPublication({
-    identity: () => mcp,
+    identity: () => mcpState.policy,
     snapshot: rememberedMCPSnapshot,
     write: persistMCP,
   });
@@ -672,7 +614,10 @@ export async function createApp({
         );
       }
       if (u.pathname === "/mcp") {
-        if (!mcp.enabled || req.headers.authorization !== "Bearer " + mcpToken)
+        if (
+          !mcpState.policy.enabled ||
+          req.headers.authorization !== "Bearer " + mcpState.token
+        )
           return json(res, 403, { error: "MCP disabled or unauthorized" });
         const sessionHeader = req.headers["mcp-session-id"];
         if (sessionHeader !== undefined && !mcpHTTPSessions.get(sessionHeader))
@@ -691,12 +636,12 @@ export async function createApp({
         }
         const mcpEpoch = mcpDatabaseGrants.capture();
         const requestEpoch = mcpHTTPSessions.capture();
-        const incomingToken = mcpToken;
+        const incomingToken = mcpState.token;
         const message = await body(req);
         if (
           mcpEpoch !== mcpDatabaseGrants.capture() ||
           requestEpoch !== mcpHTTPSessions.capture() ||
-          incomingToken !== mcpToken
+          incomingToken !== mcpState.token
         )
           return json(res, 403, { error: "MCP authorization changed" });
         if (sessionHeader !== undefined && !mcpHTTPSessions.get(sessionHeader))
@@ -799,14 +744,14 @@ export async function createApp({
               [execution.signal, callerController.signal].filter(Boolean),
             )
           : execution.signal;
-        const dispatchPolicy = mcp;
+        const dispatchPolicy = mcpState.policy;
         let result;
         try {
           const { createMCP } = await loadMcp();
           const dispatch = createMCP({
             store,
-            ...mcp,
-            sessionProjects: mcpSessionProjects,
+            ...mcpState.policy,
+            sessionProjects: mcpState.sessionProjects,
             debugEnvironments,
             databasePreflight: (projectId, ids, signal) =>
               mcpDatabaseGrants.preflight(mcpEpoch, projectId, ids, signal),
@@ -900,9 +845,9 @@ export async function createApp({
               : {}),
             finishedAt: new Date().toISOString(),
           });
-          mcpLastActivity = activity;
+          mcpState.lastActivity = activity;
           if (
-            mcp.remember &&
+            mcpState.policy.remember &&
             message.params?.name === "localapi_create_project" &&
             !result?.result?.isError
           )
@@ -1032,101 +977,38 @@ export async function createApp({
         if (req.headers["x-local-token"] !== token)
           return json(res, 403, { error: "Session token required" });
         if (parts[1] === "database-capabilities") {
-          res.setHeader("Cache-Control", "no-store");
-          if (u.pathname !== "/api/database-capabilities" || u.search)
-            return json(res, 400, { error: "能力查询路径无效" });
-          if (req.method !== "GET")
-            return json(res, 405, { error: "Method not allowed" });
-          const [{ sqlServerPreviewEnabled }, { enterpriseCapabilities }] =
-            await Promise.all([
-              import("./sqlserver-provider.mjs"),
-              import("./enterprise-database.mjs"),
-            ]);
-          return json(res, 200, {
-            sqlserverReadOnlyPreview: sqlServerPreviewEnabled(),
-            ...enterpriseCapabilities(),
-          });
+          return await handleDatabaseCapabilities({ req, res, u, json });
         }
         if (parts[1] === "protocol-session-intents") {
-          res.setHeader("Cache-Control", "no-store");
-          try {
-            const id = parts[2];
-            if (
-              u.search ||
-              u.pathname !==
-                `/api/protocol-session-intents/${id}${parts[3] === "stop" ? "/stop" : ""}`
-            )
-              return json(res, 400, { error: "连接意图路径无效" });
-            if (parts.length === 3 && req.method === "GET")
-              return json(res, 200, protocolIntents.read(id));
-            if (
-              req.method !== "POST" ||
-              !(
-                parts.length === 3 ||
-                (parts.length === 4 && parts[3] === "stop")
-              )
-            )
-              return json(res, 400, { error: "连接意图操作无效" });
-            const input = await body(req);
-            return json(
-              res,
-              200,
-              parts[3] === "stop"
-                ? protocolIntents.stop(id, input.instanceId)
-                : protocolIntents.start(id, input.instanceId, input.definition),
-            );
-          } catch (error) {
-            return json(res, error.intentStatus || 400, {
-              error: error.message,
-              retry_safe: false,
-            });
-          }
+          return await handleSessionIntent({
+            req,
+            res,
+            u,
+            parts,
+            protocolIntents,
+            body,
+            json,
+          });
         }
         if (u.pathname === "/api/protocol-sessions" && req.method === "POST") {
-          const input = await body(req);
-          if (
-            input.projectId !== undefined ||
-            input.templateMode !== undefined ||
-            input.environmentId !== undefined
-          )
-            throw Error("项目会话请使用项目专属入口");
-          return json(res, 200, protocolSessions.start(input));
+          return await handleGlobalStart({
+            req,
+            res,
+            protocolSessions,
+            body,
+            json,
+          });
         }
         if (parts[1] === "protocol-sessions" && parts[2]) {
-          if (protocolSessions.get(parts[2]).projectId)
-            throw Error("项目会话不能通过全局入口访问");
-          if (req.method === "GET")
-            return json(res, 200, protocolSessions.snapshot(parts[2]));
-          const data = await body(req);
-          if (parts[3] === "send") {
-            res.setHeader("Cache-Control", "no-store");
-            try {
-              return json(
-                res,
-                200,
-                data.operationId !== undefined ||
-                  data.intentId !== undefined ||
-                  data.instanceId !== undefined
-                  ? protocolIntents.send(
-                      data.intentId,
-                      data.instanceId,
-                      parts[2],
-                      data.operationId,
-                      data.message,
-                    )
-                  : protocolSessions.send(parts[2], data.message),
-              );
-            } catch (error) {
-              return json(res, error.intentStatus || 400, {
-                error: error.message,
-                retry_safe: false,
-              });
-            }
-          }
-          if (parts[3] === "stop") {
-            protocolSessions.stop(parts[2]);
-            return json(res, 200, protocolSessions.snapshot(parts[2]));
-          }
+          return await handleGlobalSession({
+            req,
+            res,
+            parts,
+            protocolSessions,
+            protocolIntents,
+            body,
+            json,
+          });
         }
         if (u.pathname === "/api/oauth1/start" && req.method === "POST")
           return json(
@@ -1237,128 +1119,29 @@ export async function createApp({
           return json(res, 405, { error: "此网络设置操作不受支持" });
         }
         if (u.pathname === "/api/mcp/config") {
-          if (req.method === "POST") {
-            const generation = mcpPublication.captureRevocation();
-            const config = await body(req);
-            mcpPublication.assertRevocation(generation);
-            const reduction = immediateMCPReduction(mcp, config);
-            if (reduction) {
-              mcp = reduction;
-              mcpSessionProjects = [];
-              mcpDatabaseGrants.invalidate();
-              mcpHTTPSessions.advance({ dropSessions: !mcp.enabled });
-              if (!mcp.enabled) mcpToken = "";
-              const reducedGeneration = mcpPublication.advanceRevocation();
-              await mcpHTTPSessions.drain();
-              mcpWarning =
-                "当前进程已限制MCP权限，持久化尚未确认；重启可能恢复旧授权。";
-              try {
-                await mcpPublication.run(async () => {
-                  mcpPublication.assertRevocation(reducedGeneration);
-                  await persistMCP({
-                    ...mcp,
-                    projects: [...mcp.projects],
-                    token: mcpToken,
-                    port: server.address().port,
-                  });
-                  mcpPublication.assertRevocation(reducedGeneration);
-                  mcpWarning = "";
-                });
-              } catch (error) {
-                throw Error(
-                  "当前进程已限制MCP权限，但持久化未确认；重启可能恢复旧授权。" +
-                    error.message,
-                );
-              }
-            } else
-              await mcpPublication.run(async () => {
-                mcpPublication.assertRevocation(generation);
-                if (!Array.isArray(config.projects))
-                  throw Error("项目授权列表无效");
-                const existing = new Set(
-                  (await store.list())
-                    .filter((project) => !project.archived && !project.error)
-                    .map((project) => project.id),
-                );
-                if (config.projects.some((id) => !existing.has(id)))
-                  throw Error("不能授权不存在、已归档或不可读取的项目");
-                mcpPublication.assertRevocation(generation);
-                const next = {
-                  enabled: config.enabled === true,
-                  remember: config.remember === true,
-                  projects: config.projects,
-                  write: config.write === true,
-                  execute: config.write === true && config.execute === true,
-                };
-                const nextToken = next.enabled
-                  ? !mcpToken || config.rotate === true
-                    ? randomBytes(32).toString("hex")
-                    : mcpToken
-                  : "";
-                await saveMCPConfig(path.resolve(root), {
-                  ...next,
-                  token: nextToken,
-                  port: server.address().port,
-                });
-                mcpPublication.assertRevocation(generation);
-                mcpDatabaseGrants.invalidate();
-                mcpHTTPSessions.advance({
-                  dropSessions: !next.enabled || nextToken !== mcpToken,
-                });
-                mcp = next;
-                mcpSessionProjects = [];
-                mcpToken = nextToken;
-                mcpWarning = "";
-                await mcpHTTPSessions.drain();
-              });
-          } else if (req.method !== "GET")
-            return json(res, 405, { error: "Method not allowed" });
-          return json(res, 200, {
-            ...mcp,
-            endpoint: base + "/mcp",
-            dataRoot: store.root,
-            warning: mcpWarning,
-            databaseGrantEpoch: mcpDatabaseGrants.capture(),
-            token: mcpToken,
-            lastActivity: mcpLastActivity,
-            activities: [
-              ...mcpActivities.values(),
-              ...(await readMCPActivities(store.root)),
-            ],
+          return await handleMcpConfig({
+            req,
+            res,
+            base,
+            body,
+            json,
+            store,
+            server,
+            mcpState,
+            mcpActivities,
+            mcpPublication,
+            mcpDatabaseGrants,
+            mcpHTTPSessions,
+            persistMCP,
           });
         }
         if (u.pathname === "/api/projects" && req.method === "GET")
-          return json(
-            res,
-            200,
-            await store.list({
-              includeDescription: true,
-              startup: req.headers["x-locapi-startup"] === "1",
-            }),
-          );
+          return await handleListProjects({ req, res, store, json });
         if (u.pathname === "/api/projects" && req.method === "POST") {
-          const b = await body(req);
-          if (
-            b.description !== undefined &&
-            (typeof b.description !== "string" || b.description.length > 2000)
-          )
-            return json(res, 400, {
-              error: "项目描述须为文本，最多 2000 个字符",
-            });
-          return json(
-            res,
-            201,
-            await store.create(b.name, b.directory, {
-              description: b.description,
-            }),
-          );
+          return await handleCreateProject({ req, res, store, body, json });
         }
         if (u.pathname === "/api/restore" && req.method === "POST") {
-          // Full backups have a dedicated bounded transport. Normal owner/MCP
-          // input keeps its existing 12 MiB ceiling. This is not a disk quota.
-          const b = await body(req, 64);
-          const restored = await store.restore(b.document);
-          return json(res, 201, restored);
+          return await handleRestoreProject({ req, res, store, body, json });
         }
         if (u.pathname === "/api/cancel" && req.method === "POST") {
           const b = await body(req);
@@ -1370,46 +1153,17 @@ export async function createApp({
           parts[2] &&
           parts[3] === "native-write"
         ) {
-          // This dispatch deliberately precedes store.get: owned terminal
-          // receipts remain readable after archive or a storage failure.
-          if (req.method !== "POST" || parts.length !== 5 || u.search)
-            return json(res, 405, {
-              error: "Native write owner route requires POST body",
-            });
-          const action = parts[4],
-            data = await body(req);
-          if (
-            !["prepare", "authorize", "execute", "revoke", "status"].includes(
-              action,
-            )
-          )
-            return json(res, 404, {
-              error: "Native write operation not found",
-            });
-          if (action !== "execute")
-            return json(
-              res,
-              200,
-              await nativeWriteOwner[action](parts[2], data),
-            );
-          const { controller, runId } = claimRun();
-          const disconnected = () => {
-            if (!res.writableEnded) controller.abort();
-          };
-          res.once("close", disconnected);
-          if (res.destroyed || req.aborted) disconnected();
-          try {
-            return json(
-              res,
-              200,
-              await nativeWriteOwner.execute(parts[2], data, {
-                signal: controller.signal,
-              }),
-            );
-          } finally {
-            res.removeListener("close", disconnected);
-            controllers.delete(runId);
-          }
+          return await handleNativeWrite({
+            req,
+            res,
+            parts,
+            u,
+            nativeWriteOwner,
+            claimRun,
+            controllers,
+            body,
+            json,
+          });
         }
         if (parts[1] === "projects" && parts[2]) {
           const action = parts[3];
@@ -1517,54 +1271,16 @@ export async function createApp({
           const p = evidenceOnly ? { id: parts[2] } : await store.get(parts[2]);
           ownerPutOutcome?.validatedRead();
           if (action === "directory-clipboard" && parts.length === 4) {
-            if (
-              req.method === "GET" &&
-              u.searchParams.size === 1 &&
-              u.searchParams.has("graphql")
-            ) {
-              const { copyGraphQLApipostClipboard } =
-                await loadGraphQLClipboard();
-              return json(res, 200, {
-                text: copyGraphQLApipostClipboard(
-                  p,
-                  u.searchParams.get("graphql"),
-                ),
-              });
-            }
-            if (
-              req.method === "GET" &&
-              u.searchParams.size === 1 &&
-              u.searchParams.has("folder")
-            ) {
-              const { copyDirectoryClipboard } = await loadDirectoryClipboard();
-              return json(res, 200, {
-                text: copyDirectoryClipboard(p, u.searchParams.get("folder")),
-              });
-            }
-            if (req.method === "POST" && !u.searchParams.size) {
-              const input = await body(req);
-              if (
-                typeof input?.folder !== "string" ||
-                typeof input.text !== "string" ||
-                Object.keys(input).length !== 4 ||
-                !Number.isSafeInteger(input.configRevision) ||
-                typeof input.fingerprint !== "string" ||
-                !/^[0-9a-f]{64}$/.test(input.fingerprint)
-              )
-                throw Error("目录粘贴参数无效");
-              if (
-                input.configRevision !== (p.configRevision ?? p.revision) ||
-                input.fingerprint !== p._diskFingerprint
-              )
-                throw Error("项目已有其他修改，请刷新项目后重试");
-              const saved = await ownerPutOutcome.save(() =>
-                store.save(p, {
-                  directoryPaste: { folder: input.folder, text: input.text },
-                }),
-              );
-              return json(res, 200, saved);
-            }
-            return json(res, 400, { error: "目录剪贴板参数或操作无效" });
+            return await handleDirectoryClipboard({
+              req,
+              res,
+              project: p,
+              u,
+              store,
+              ownerPutOutcome,
+              body,
+              json,
+            });
           }
           if (action === "document-share-password") {
             const id = parts[4];
@@ -1590,34 +1306,25 @@ export async function createApp({
             return json(res, 405, { error: "Method not allowed" });
           }
           if (action === "recent-saved-definitions") {
-            res.setHeader("Cache-Control", "no-store");
-            if (parts.length !== 4 || u.search)
-              return json(res, 400, { error: "已保存版本查询路径无效" });
-            if (req.method !== "GET") {
-              res.setHeader("Allow", "GET");
-              return json(res, 405, { error: "已保存版本仅支持读取" });
-            }
-            if (p.archived)
-              return json(res, 409, { error: "归档项目没有活动接口版本" });
-            const result = recentSavedDefinitions(p);
-            const folders = await recentSavedFolders(store.root, p);
-            return json(
+            return await handleRecentDefinitions({
+              req,
               res,
-              200,
-              folders.length ? { ...result, folders } : result,
-            );
+              parts,
+              u,
+              project: p,
+              store,
+              json,
+            });
           }
           if (action === "load-reports") {
-            if (req.method !== "GET" || parts.length > 5 || u.search)
-              return json(res, 400, {
-                error: "压测报告仅支持无查询参数的读取",
-              });
-            res.setHeader("Cache-Control", "no-store");
-            if (!parts[4]) return json(res, 200, { records: p.loadRuns ?? [] });
-            const record = p.loadRuns?.find((item) => item.id === parts[4]);
-            return record
-              ? json(res, 200, record)
-              : json(res, 404, { error: "压测报告不存在" });
+            return await handleLoadReports({
+              req,
+              res,
+              parts,
+              u,
+              project: p,
+              json,
+            });
           }
           if (
             action === "native-inheritance-edit" &&
@@ -1648,154 +1355,22 @@ export async function createApp({
             parts.length === 4 &&
             req.method === "POST"
           ) {
-            const input = await body(req);
-            if (
-              typeof input.document !== "string" ||
-              input.document.length > 1024 * 1024
-            )
-              throw Error("请输入有效的 cURL 命令，最多 1 MiB");
-            const { importCurl } = await loadCore();
-            return json(res, 200, importCurl(input.document));
+            return await handleCurlDraft({ req, res, body, json, loadCore });
           }
           if (action === "import-url") {
-            if (parts.length !== 4 || u.searchParams.size)
-              return json(res, 400, {
-                error: "URL 导入不接受额外路径或查询参数",
-              });
-            if (req.method !== "POST") {
-              res.setHeader("Allow", "POST");
-              return json(res, 405, { error: "URL 导入仅支持POST" });
-            }
-            if (manualImportClosed)
-              return json(res, 400, { error: "手动导入宿主已关闭" });
-            const { runId, controller } = claimRun();
-            manualImportControllers.add(controller);
-            const disconnected = () => {
-              if (!res.writableFinished) controller.abort();
-            };
-            req.once("aborted", disconnected);
-            res.once("close", disconnected);
-            if (req.aborted || res.destroyed) disconnected();
-            try {
-              const input = await body(req);
-              controller.signal.throwIfAborted();
-              if (
-                !input ||
-                typeof input !== "object" ||
-                Array.isArray(input) ||
-                Object.keys(input).some((k) => k !== "url") ||
-                typeof input.url !== "string" ||
-                !input.url.trim() ||
-                input.url.trim().length > 8192
-              )
-                return json(res, 400, {
-                  error: "请输入有效的 OpenAPI HTTP(S) URL",
-                  import_rejected: true,
-                });
-              let parsedUrl;
-              try {
-                parsedUrl = new URL(input.url.trim());
-              } catch {
-                return json(res, 400, {
-                  error: "请输入有效的 OpenAPI HTTP(S) URL",
-                  import_rejected: true,
-                });
-              }
-              if (
-                !["http:", "https:"].includes(parsedUrl.protocol) ||
-                parsedUrl.username ||
-                parsedUrl.password ||
-                parsedUrl.hash
-              )
-                return json(res, 400, {
-                  error: "OpenAPI URL 须为不含凭据或片段的 HTTP/HTTPS 地址",
-                  import_rejected: true,
-                });
-              const fetched = await manualHttpRequest(
-                {
-                  url: parsedUrl.href,
-                  method: "GET",
-                  timeout: 15000,
-                  headers: [
-                    {
-                      key: "Accept",
-                      value:
-                        "application/json, application/yaml, text/yaml, */*",
-                      enabled: true,
-                    },
-                  ],
-                },
-                controller.signal,
-              );
-              controller.signal.throwIfAborted();
-              if (fetched.status < 200 || fetched.status >= 300)
-                return json(res, 400, {
-                  error: `获取 OpenAPI URL 失败：HTTP ${fetched.status}`,
-                  import_rejected: true,
-                });
-              const documentText =
-                typeof fetched.body === "string" ? fetched.body : "";
-              const bytes = Buffer.byteLength(documentText, "utf8");
-              if (!bytes || bytes > 1024 * 1024)
-                return json(res, 400, {
-                  error: "URL 返回的 OpenAPI 内容为空或超过 1 MiB 上限",
-                  import_rejected: true,
-                });
-              let parsedDoc;
-              try {
-                const { parseImportDocumentText } =
-                  await loadImportDocumentParser();
-                parsedDoc = parseImportDocumentText(documentText);
-              } catch {
-                return json(res, 400, {
-                  error: "URL 返回的内容不是有效的 JSON 或 YAML 定义",
-                  import_rejected: true,
-                });
-              }
-              if (
-                !parsedDoc ||
-                typeof parsedDoc !== "object" ||
-                Array.isArray(parsedDoc) ||
-                (!parsedDoc.openapi && !parsedDoc.swagger)
-              )
-                return json(res, 400, {
-                  error: "URL 返回的内容不是有效的 Swagger / OpenAPI 定义",
-                  import_rejected: true,
-                });
-              const { openAPIServerCandidates } = await loadOpenAPIServer();
-              const serverCandidates = openAPIServerCandidates(parsedDoc);
-              const title =
-                typeof parsedDoc.info?.title === "string" &&
-                parsedDoc.info.title.trim()
-                  ? parsedDoc.info.title.trim()
-                  : parsedUrl.pathname.split("/").filter(Boolean).at(-1) ||
-                    parsedUrl.host;
-              return json(res, 200, {
-                url: parsedUrl.href,
-                name: title.slice(0, 200),
-                document: documentText,
-                serverCandidates,
-              });
-            } catch (error) {
-              if (
-                controller.signal.aborted ||
-                error?.name === "AbortError" ||
-                error?.code === "ABORT_ERR"
-              )
-                return json(res, 400, {
-                  error: "已取消获取 OpenAPI URL",
-                  import_rejected: true,
-                });
-              return json(res, 400, {
-                error: error?.message || "获取 OpenAPI URL 失败",
-                import_rejected: true,
-              });
-            } finally {
-              req.off("aborted", disconnected);
-              res.off("close", disconnected);
-              controllers.delete(runId);
-              manualImportControllers.delete(controller);
-            }
+            return await handleImportUrl({
+              req,
+              res,
+              parts,
+              u,
+              manualImportClosed,
+              manualImportControllers,
+              claimRun,
+              controllers,
+              manualHttpRequest,
+              body,
+              json,
+            });
           }
           if (
             [
@@ -1805,203 +1380,61 @@ export async function createApp({
               "import-new-apply",
             ].includes(action)
           ) {
-            if (parts.length !== 4 || u.searchParams.size)
-              return json(res, 400, {
-                error: "手动导入不接受额外路径或查询参数",
-              });
-            if (req.method !== "POST") {
-              res.setHeader("Allow", "POST");
-              return json(res, 405, { error: "手动导入仅支持POST" });
-            }
-            if (manualImportClosed)
-              return json(res, 400, { error: "手动导入宿主已关闭" });
-            const { runId, controller } = claimRun();
-            manualImportControllers.add(controller);
-            const disconnected = () => {
-              if (!res.writableFinished) controller.abort();
-            };
-            req.once("aborted", disconnected);
-            res.once("close", disconnected);
-            if (req.aborted || res.destroyed) disconnected();
-            try {
-              const input = await body(req);
-              controller.signal.throwIfAborted();
-              const options = {
-                sessionId: `${manualImportInstanceId}:owner`,
-                signal: controller.signal,
-              };
-              const method =
-                action === "import-preview"
-                  ? "previewManualImport"
-                  : "applyManualImport";
-              const result = action.startsWith("import-new-")
-                ? await store.importNewProject(p.id, input, {
-                    ...options,
-                    apply: action === "import-new-apply",
-                  })
-                : await store[method](p.id, input, options);
-              return json(res, 200, result);
-            } catch (error) {
-              const { manualImportError } = await loadManualImport();
-              throw manualImportError(error);
-            } finally {
-              req.off("aborted", disconnected);
-              res.off("close", disconnected);
-              controllers.delete(runId);
-              manualImportControllers.delete(controller);
-            }
+            return await handleManualImport({
+              req,
+              res,
+              project: p,
+              action,
+              parts,
+              u,
+              store,
+              manualImportClosed,
+              manualImportInstanceId,
+              manualImportControllers,
+              claimRun,
+              controllers,
+              body,
+              json,
+            });
           }
           if (
             action === "sent-history" &&
             parts.length === 4 &&
             req.method === "DELETE"
           ) {
-            const input = await body(req);
-            const ids = input?.ids;
-            if (
-              input?.confirm !== true ||
-              !Array.isArray(ids) ||
-              !ids.length ||
-              ids.length > 50 ||
-              ids.some((id) => typeof id !== "string" || !id) ||
-              new Set(ids).size !== ids.length
-            )
-              return json(res, 400, { error: "请确认要删除的发送记录" });
-            const history = p.history || [];
-            const selected = new Set(ids);
-            if (
-              input.revision !== p.revision ||
-              ids.some(
-                (id) => history.filter((entry) => entry.id === id).length !== 1,
-              )
-            )
-              return json(res, 409, {
-                error: "发送记录已变化，请刷新后重新选择",
-              });
-            p.history = history.filter((entry) => !selected.has(entry.id));
-            const saved = await store.save(p, { activity: true });
-            return json(res, 200, {
-              projectId: saved.id,
-              deleted: ids,
-              revision: saved.revision,
-              updatedAt: saved.updatedAt,
-              _diskFingerprint: saved._diskFingerprint,
+            return await handleDeleteSentHistory({
+              req,
+              res,
+              project: p,
+              store,
+              body,
+              json,
             });
           }
           if (action === "definition-history") {
-            const version = parts.length === 5 && parts[4] === "version";
-            if (parts.length !== 4 && !version)
-              return json(res, 404, { error: "接口定义历史路径无效" });
-            if (req.method === "GET") {
-              try {
-                decodeURIComponent(u.search.replace(/\+/g, " "));
-              } catch {
-                throw Error("接口定义历史查询编码无效");
-              }
-              const options = {};
-              const fields = version
-                ? ["requestId", "lineageId", "historyId"]
-                : [
-                    "requestId",
-                    "lineageId",
-                    "offset",
-                    "limit",
-                    "lineageOffset",
-                    "lineageLimit",
-                  ];
-              for (const [key, value] of u.searchParams) {
-                if (!fields.includes(key) || Object.hasOwn(options, key))
-                  throw Error("接口定义历史查询参数无效或重复");
-                if (
-                  ["offset", "limit", "lineageOffset", "lineageLimit"].includes(
-                    key,
-                  )
-                ) {
-                  if (!/^(0|[1-9][0-9]*)$/.test(value))
-                    throw Error("接口定义历史分页参数无效");
-                  options[key] = Number(value);
-                } else options[key] = value;
-              }
-              return json(res, 200, {
-                projectId: p.id,
-                revision: p.revision,
-                configRevision: p.configRevision,
-                ...(version
-                  ? getRequestDefinitionVersion(p, options)
-                  : listRequestDefinitionHistory(p, options)),
-              });
-            }
-            if (req.method !== "POST" || version) {
-              res.setHeader("Allow", version ? "GET" : "GET, POST");
-              return json(res, 405, { error: "接口定义历史方法无效" });
-            }
-            if (u.searchParams.size)
-              throw Error("接口定义历史操作不接受查询参数");
-            const { runId, controller } = claimRun();
-            const disconnected = () => {
-              if (!res.writableFinished) controller.abort();
-            };
-            req.once("aborted", disconnected);
-            res.once("close", disconnected);
-            if (req.aborted || res.destroyed) disconnected();
-            try {
-              const {
-                requestDefinitionHistoryChangeInput,
-                requestDefinitionHistoryChangeResult,
-              } = await loadMcp();
-              const input = requestDefinitionHistoryChangeInput(
-                await body(req),
-              );
-              controller.signal.throwIfAborted();
-              const saved = await store.changeRequestDefinitionHistory(
-                p.id,
-                input,
-                {
-                  signal: controller.signal,
-                },
-              );
-              return json(
-                res,
-                200,
-                requestDefinitionHistoryChangeResult(saved, input),
-              );
-            } finally {
-              req.off("aborted", disconnected);
-              res.off("close", disconnected);
-              controllers.delete(runId);
-            }
+            return await handleDefinitionHistory({
+              req,
+              res,
+              project: p,
+              parts,
+              u,
+              store,
+              claimRun,
+              controllers,
+              loadMcp,
+              body,
+              json,
+            });
           }
           if (action === "imported-execution-runs") {
-            if (req.method !== "GET")
-              return json(res, 405, { error: "原始记录查询仅支持GET" });
-            if (parts.length === 4) {
-              const options = {};
-              for (const [key, value] of u.searchParams) {
-                if (
-                  !["sourceProjectId", "offset", "limit"].includes(key) ||
-                  Object.hasOwn(options, key)
-                )
-                  throw Error("原始记录查询参数无效或重复");
-                options[key] =
-                  key === "sourceProjectId" ? value : Number(value);
-              }
-              const { listImportedExecutionRuns } =
-                await loadImportedExecutionHistory();
-              return json(res, 200, listImportedExecutionRuns(p, options));
-            }
-            if (parts.length === 6 && u.searchParams.size === 0) {
-              const { getImportedExecutionRun } =
-                await loadImportedExecutionHistory();
-              const result = getImportedExecutionRun(
-                p,
-                decodeURIComponent(parts[4]),
-                decodeURIComponent(parts[5]),
-              );
-              return result
-                ? json(res, 200, result)
-                : json(res, 404, { error: "原始执行记录不存在" });
-            }
-            return json(res, 404, { error: "原始记录查询路径无效" });
+            return await handleImportedRuns({
+              req,
+              res,
+              project: p,
+              parts,
+              u,
+              json,
+            });
           }
 
           if (
@@ -2013,274 +1446,78 @@ export async function createApp({
             parts.length === 4 &&
             req.method === "POST"
           ) {
-            if (u.searchParams.size) throw Error("资源回收操作不接受查询参数");
-            const input = await body(req);
-            return json(
+            return await handleResourceChange({
+              req,
               res,
-              200,
-              action === "api-resource-trash"
-                ? await store.trashAPIResources(p.id, input)
-                : action === "api-resource-purge"
-                  ? await ownerPutOutcome.save(() =>
-                      store.purgeAPIResources(p.id, input),
-                    )
-                  : await store.restoreAPIResources(p.id, input),
-            );
+              project: p,
+              u,
+              action,
+              store,
+              ownerPutOutcome,
+              body,
+              json,
+            });
           }
           if (action === "cookies") {
-            const b = req.method === "POST" ? await body(req) : {};
-            const jar = projectCookieSession(
+            return await handleCookies({
+              req,
+              res,
+              project: p,
+              u,
               store,
-              p,
-              b.environmentId || u.searchParams.get("environmentId"),
-            );
-            if (req.method === "POST") {
-              if (b.operation === "configure") await jar.configure(b);
-              else if (b.operation === "set")
-                await jar.setCookie(b.url, b.cookie, b);
-              else if (b.operation === "remove") await jar.remove(b);
-              else if (
-                b.operation === "add-domain" ||
-                b.operation === "remove-domain"
-              )
-                await jar.setDomain(b, b.operation === "remove-domain");
-              else if (b.operation === "clear") await jar.clear(b);
-              else throw Error("未知Cookie操作");
-            } else if (req.method !== "GET") throw Error("Cookie方法无效");
-            return json(res, 200, await jar.inspect());
+              body,
+              json,
+            });
           }
           if (action === "case-reports") {
-            const {
-              saveCaseBatchReport,
-              listCaseBatchReports,
-              getCaseBatchReport,
-              deleteCaseBatchReport,
-            } = await loadCaseReports();
-            if (req.method === "DELETE" && parts.length === 5) {
-              const deleted = await deleteCaseBatchReport(
-                store.root,
-                p.id,
-                decodeURIComponent(parts[4]),
-              );
-              return json(res, 200, { deleted });
-            }
-            if (req.method === "GET") {
-              if (parts.length === 5) {
-                try {
-                  return json(
-                    res,
-                    200,
-                    await getCaseBatchReport(
-                      store.root,
-                      p.id,
-                      decodeURIComponent(parts[4]),
-                    ),
-                  );
-                } catch (err) {
-                  if (err?.status === 404)
-                    return json(res, 404, { error: err.message });
-                  throw err;
-                }
-              }
-              if (parts.length !== 4)
-                return json(res, 404, { error: "用例报告路径无效" });
-              const offsetRaw = u.searchParams.get("offset");
-              const limitRaw = u.searchParams.get("limit");
-              const options = {
-                from: u.searchParams.get("from") || undefined,
-                to: u.searchParams.get("to") || undefined,
-                range: u.searchParams.get("range") || undefined,
-                source: u.searchParams.getAll("source"),
-                excludeSource: u.searchParams.getAll("excludeSource"),
-                excludeSourceRequestId: u.searchParams.get(
-                  "excludeSourceRequestId",
-                ),
-                sourceRequestId:
-                  u.searchParams.get("sourceRequestId") || undefined,
-                result: u.searchParams.getAll("result"),
-                excludeResult: u.searchParams.getAll("excludeResult"),
-                status: u.searchParams.get("status") || undefined,
-                itemOutcome: u.searchParams.get("itemOutcome") || undefined,
-                query: u.searchParams.get("query") || undefined,
-                ...(offsetRaw !== null && /^\d+$/.test(offsetRaw)
-                  ? { offset: Number(offsetRaw) }
-                  : {}),
-                ...(limitRaw !== null && /^\d+$/.test(limitRaw)
-                  ? { limit: Number(limitRaw) }
-                  : {}),
-              };
-              return json(
-                res,
-                200,
-                await listCaseBatchReports(store.root, p.id, options),
-              );
-            }
-            if (req.method === "POST" && parts.length === 4) {
-              const b = await body(req);
-              const savedReport = await saveCaseBatchReport(
-                store.root,
-                p.id,
-                b,
-              );
-              return json(res, 201, savedReport);
-            }
-            res.setHeader("Allow", "GET, POST");
-            return json(res, 405, { error: "用例报告方法无效" });
+            return await handleCaseReports({
+              req,
+              res,
+              project: p,
+              parts,
+              u,
+              store,
+              body,
+              json,
+            });
           }
           if (action === "document-versions") {
-            const singleVersion = parts.length === 5 && parts[4] === "version";
-            if (parts.length !== 4 && !singleVersion)
-              return json(res, 404, { error: "文档版本路径无效" });
-            if (req.method === "GET") {
-              const documentId = u.searchParams.get("documentId") || "";
-              if (!documentId.trim()) throw Error("请指定 documentId 参数");
-              if (singleVersion) {
-                const versionId = u.searchParams.get("versionId") || "";
-                try {
-                  return json(
-                    res,
-                    200,
-                    await getDocumentVersion(
-                      store.root,
-                      p.id,
-                      documentId,
-                      versionId,
-                    ),
-                  );
-                } catch (err) {
-                  if (err?.status === 404)
-                    return json(res, 404, { error: err.message });
-                  throw err;
-                }
-              }
-              return json(
-                res,
-                200,
-                await listDocumentVersions(store.root, p.id, documentId, {
-                  tag: u.searchParams.getAll("tag"),
-                  excludeTag: u.searchParams.getAll("excludeTag"),
-                  source: u.searchParams.getAll("source"),
-                  excludeSource: u.searchParams.getAll("excludeSource"),
-                }),
-              );
-            }
-            if (req.method === "POST" && !singleVersion) {
-              const b = await body(req);
-              const documentId =
-                typeof b?.documentId === "string" ? b.documentId.trim() : "";
-              if (!documentId) throw Error("请指定 documentId");
-              try {
-                if (b.operation === "snapshot") {
-                  const doc = (p.documents || []).find(
-                    (entry) => entry && entry.id === documentId,
-                  );
-                  if (!doc)
-                    return json(res, 404, { error: "当前项目中未找到该文档" });
-                  const created = await recordDocumentVersion(
-                    store.root,
-                    p.id,
-                    doc.id,
-                    {
-                      title: typeof b.title === "string" ? b.title : doc.title,
-                      content:
-                        typeof b.content === "string" ? b.content : doc.content,
-                      source: b.source === "restore" ? "restore" : "manual",
-                      note: b.note,
-                      tag: b.tag,
-                      onlyIfChanged: false,
-                    },
-                  );
-                  return json(res, 201, {
-                    projectId: p.id,
-                    documentId: doc.id,
-                    ...created,
-                  });
-                }
-                if (b.operation === "add-tag") {
-                  return json(
-                    res,
-                    200,
-                    await addDocumentVersionTag(
-                      store.root,
-                      p.id,
-                      documentId,
-                      b.versionId,
-                      b.tag,
-                    ),
-                  );
-                }
-                if (b.operation === "remove-tag") {
-                  return json(
-                    res,
-                    200,
-                    await removeDocumentVersionTag(
-                      store.root,
-                      p.id,
-                      documentId,
-                      b.versionId,
-                      { tagId: b.tagId, tag: b.tag },
-                    ),
-                  );
-                }
-                throw Error("未知文档版本操作");
-              } catch (err) {
-                if (err?.status === 404)
-                  return json(res, 404, { error: err.message });
-                throw err;
-              }
-            }
-            res.setHeader("Allow", singleVersion ? "GET" : "GET, POST");
-            return json(res, 405, { error: "文档版本方法无效" });
+            return await handleDocumentVersions({
+              req,
+              res,
+              project: p,
+              parts,
+              u,
+              store,
+              body,
+              json,
+            });
           }
 
           if (action === "error-codes-preview" && req.method === "POST") {
-            const data = await body(req);
-            const { parseErrorCodeList } = await loadErrorCodes();
-            return json(res, 200, { codes: parseErrorCodeList(data.source) });
+            return await handleErrorCodesPreview({ req, res, body, json });
           }
           if (
             action === "debug-variables" &&
             ["GET", "PUT"].includes(req.method)
           ) {
-            const data = req.method === "PUT" ? await body(req) : {};
-            const context = debugEnvironment(
-              p,
-              data.environmentId || u.searchParams.get("environmentId"),
+            return await handleDebugVariables({
+              req,
+              res,
+              project: p,
+              u,
               debugEnvironments,
-              data.postmanCollectionId ??
-                u.searchParams.get("postmanCollectionId") ??
-                undefined,
-            );
-            const runtimeFingerprint = createHash("sha256")
-              .update(JSON.stringify(context.variables))
-              .digest("hex");
-            if (req.method === "PUT") {
-              if (data.runtimeFingerprint !== runtimeFingerprint)
-                throw Error("运行时变量已变化，请重新读取");
-              if (data.fingerprint !== context.fingerprint)
-                throw Error("环境变量已变化，请重新读取运行时变量");
-              if (!data.variables || Object.keys(data.variables).length > 10000)
-                throw Error("运行时变量最多10000项");
-              const variables = scopeMap(data.variables);
-              writeDebugVariables(debugEnvironments, p.id, context.cacheKey, {
-                fingerprint: context.fingerprint,
-                variables,
-              });
-              return json(res, 200, { ok: true });
-            }
-            return json(res, 200, {
-              environmentId: context.environment.id,
-              ...(context.collectionId === undefined
-                ? {}
-                : { postmanCollectionId: context.collectionId }),
-              fingerprint: context.fingerprint,
-              runtimeFingerprint,
-              variables: context.variables,
+              body,
+              json,
             });
           }
           if (action === "clear-session" && req.method === "POST") {
-            clearDebugVariables(debugEnvironments, p.id);
-            return json(res, 200, { ok: true });
+            return await handleClearSession({
+              res,
+              project: p,
+              debugEnvironments,
+              json,
+            });
           }
           if (action === "location" && req.method === "GET") {
             const file = store.file(p.id);
@@ -2292,77 +1529,7 @@ export async function createApp({
           if (!action && req.method === "GET") return json(res, 200, p);
           if (!action && req.method === "PUT") {
             const b = await body(req);
-            if (b.id !== p.id) throw Error("项目 ID 不匹配");
-            if (
-              !Array.isArray(b.requests) ||
-              !Array.isArray(b.environments) ||
-              !Array.isArray(b.plans)
-            )
-              throw Error("无效项目结构");
-            if (
-              b.environments.some(
-                (environment) =>
-                  !environment ||
-                  typeof environment.id !== "string" ||
-                  !environment.variables ||
-                  typeof environment.variables !== "object" ||
-                  Array.isArray(environment.variables),
-              )
-            )
-              throw Error("环境变量必须是对象");
-            if (!Array.isArray(b.documents) || !Array.isArray(b.dictionary))
-              throw Error("文档或数据字典格式无效");
-            if (
-              b.documents.some(
-                (document) =>
-                  !document ||
-                  typeof document.title !== "string" ||
-                  typeof document.content !== "string",
-              )
-            )
-              throw Error("文档格式无效");
-            const nativeState = validateNativeInheritanceProject(p);
-            const prevRequestById = new Map(
-              (p.requests || []).map((request) => [request.id, request]),
-            );
-            const archivedRequests = new Map(
-              (nativeState?.recycled || []).flatMap(({ requestIds }) =>
-                requestIds.map((requestId) => [
-                  requestId,
-                  prevRequestById.get(requestId),
-                ]),
-              ),
-            );
-            b.requests = b.requests.map((request) => {
-              if (request && Object.hasOwn(request, "_deferredBody")) {
-                const source = prevRequestById.get(request.id);
-                if (
-                  !source ||
-                  typeof source.body !== "string" ||
-                  request._deferredBody !== p._diskFingerprint ||
-                  Object.hasOwn(request, "body")
-                )
-                  throw Error("接口正文已变化，请重新加载后再保存");
-                delete request._deferredBody;
-                request.body = source.body;
-              }
-              const archived = archivedRequests.get(request?.id);
-              if (!archived) return normalizeRequest(request);
-              // Compare before normalization: do not silently drop unknown input
-              // fields or fill defaults into an immutable archived definition.
-              if (!isDeepStrictEqual(request, archived))
-                throw Error("回收目录内接口定义不可修改，请先整批恢复");
-              return request;
-            });
-            const prevPlanById = new Map(
-              (p.plans || []).map((plan) => [plan.id, plan]),
-            );
-            b.plans = b.plans.map((plan) =>
-              versionPlan(prevPlanById.get(plan.id), plan, "manual", b),
-            );
-            b.runs = p.runs;
-            delete b.historyPending;
-            b.history = p.history;
+            prepareProjectUpdate(p, b);
             const importSessionChanged =
               b.archived ||
               JSON.stringify(normalizeAutoImports(b.settings?.autoImports)) !==
@@ -2380,7 +1547,10 @@ export async function createApp({
                 (projectId) => {
                   // Dispatchers retain these arrays. Remove in place without
                   // promoting grants from a replaced owner policy/session.
-                  for (const projects of [mcp.projects, mcpSessionProjects])
+                  for (const projects of [
+                    mcpState.policy.projects,
+                    mcpState.sessionProjects,
+                  ])
                     for (let i = projects.length - 1; i >= 0; i--)
                       if (projects[i] === projectId) projects.splice(i, 1);
                   websocketArchiveDrain = Promise.all([
@@ -2389,7 +1559,7 @@ export async function createApp({
                   ]);
                 },
               );
-              if (b.archived && mcp.remember)
+              if (b.archived && mcpState.policy.remember)
                 await persistMCP(rememberedMCPSnapshot());
               return saved;
             };
@@ -2412,303 +1582,119 @@ export async function createApp({
             return json(res, 200, saved);
           }
           if (action === "auto-imports") {
-            if (req.method === "GET")
-              return json(res, 200, {
-                definitions: normalizeAutoImports(p.settings?.autoImports),
-                runs: p.settings?.autoImportRuns || [],
-                session: autoImports.snapshot(),
-              });
-            if (req.method === "PUT") {
-              const data = await body(req);
-              if (
-                !Array.isArray(data.definitions) ||
-                Object.keys(data).some((k) => k !== "definitions")
-              )
-                throw Error("自动导入配置字段无效");
-              const definitions = normalizeAutoImports(data.definitions);
-              const importLease = await autoImports.suspend(p.id);
-              p.settings ??= {};
-              p.settings.autoImports = definitions;
-              try {
-                await store.save(p);
-                await autoImports.reactivate(importLease);
-              } finally {
-                autoImports.discard(importLease);
-              }
-              return json(res, 200, {
-                definitions,
-                session: autoImports.snapshot(),
-              });
-            }
-            return json(res, 405, { error: "Method not allowed" });
+            return await handleAutoImports({
+              req,
+              res,
+              project: p,
+              autoImports,
+              store,
+              body,
+              json,
+            });
           }
           if (action === "auto-import-session" && req.method === "POST") {
-            const data = await body(req);
-            if (
-              Object.keys(data).some(
-                (k) => !["action", "credentials"].includes(k),
-              ) ||
-              (data.action === "deactivate" &&
-                data.credentials !== undefined) ||
-              !["activate", "deactivate"].includes(data.action)
-            )
-              throw Error("自动导入会话操作无效");
-            return json(
+            return await handleImportSession({
+              req,
               res,
-              200,
-              await (data.action === "activate"
-                ? autoImports.activate(p.id, data.credentials)
-                : autoImports.deactivate(p.id)),
-            );
+              project: p,
+              autoImports,
+              body,
+              json,
+            });
           }
           if (action === "auto-import-run" && req.method === "POST") {
-            const data = await body(req);
-            if (
-              Object.keys(data).some((k) => k !== "sourceId") ||
-              typeof data.sourceId !== "string"
-            )
-              throw Error("数据源标识无效");
-            return json(res, 200, await autoImports.run(p.id, data.sourceId));
+            return await handleImportRun({
+              req,
+              res,
+              project: p,
+              autoImports,
+              body,
+              json,
+            });
           }
           if (action === "import" && req.method === "POST") {
-            const b = await body(req);
-            try {
-              const [{ requirePostmanEnvironmentText }, { importIntoProject }] =
-                await Promise.all([loadPostmanEnvImport(), loadCore()]);
-              requirePostmanEnvironmentText(b.document);
-              importIntoProject(p, b.document, {
-                postmanVariableMode: b.postmanVariableMode,
-                modelNameMode: b.modelNameMode,
-                inheritanceMode: b.inheritanceMode,
-                format: b.format,
-                openAPIServers: b.openAPIServers,
-              });
-            } catch (error) {
-              return json(res, 400, {
-                error: error.message,
-                ...(error.code ? { code: error.code } : {}),
-                import_rejected: true,
-              });
-            }
-            await store.save(p);
-            return json(res, 200, p);
+            return await handleProjectImport({
+              req,
+              res,
+              project: p,
+              loadCore,
+              store,
+              body,
+              json,
+            });
           }
           if (["export-preview", "export-selection"].includes(action)) {
-            if (parts.length !== 4)
-              return json(res, 404, { error: "选择导出路径无效" });
-            if (req.method !== "POST")
-              return json(res, 405, { error: "选择导出仅支持 POST" });
-            if (u.searchParams.size) throw Error("选择导出不接受查询参数");
-            const input = await body(req);
-            // The request body may have arrived after an earlier configuration
-            // read. Use a fresh locked Store snapshot for preview and export.
-            const current = await store.get(p.id);
-            const { previewDefinitionExport, exportDefinitionSelection } =
-              await loadScopedDefinitionExport();
-            return json(
+            return await handleScopedExport({
+              req,
               res,
-              200,
-              (action === "export-preview"
-                ? previewDefinitionExport
-                : exportDefinitionSelection)(current, input, {
-                allowOpenAPI: true,
-                includeFileBytes: true,
-              }),
-            );
+              project: p,
+              store,
+              u,
+              parts,
+              action,
+              body,
+              json,
+            });
           }
           if (action === "export" && req.method === "GET") {
-            // A typo or unsupported scope must never silently become a full backup.
-            // Keep diagnostics fixed: query names/values may themselves be secrets.
-            for (const key of u.searchParams.keys()) {
-              if (!["format", "modelNameMode", "databaseMode"].includes(key))
-                throw Error("项目导出不接受此查询参数");
-              if (u.searchParams.getAll(key).length !== 1)
-                throw Error("项目导出查询参数不得重复");
-            }
-            const format = u.searchParams.get("format") ?? "native";
-            if (
-              ![
-                "native",
-                "backup",
-                "apipost",
-                "apipost-directory",
-                "openapi",
-              ].includes(format)
-            )
-              throw Error("项目导出格式无效");
-            if (
-              ["native", "backup"].includes(format) &&
-              p.literalQueryEditorIssue
-            )
-              throw Error("私有 URL 查询编辑数据不可用；无法生成完整项目备份");
-            const apipostFormat = ["apipost", "apipost-directory"].includes(
-              format,
-            );
-            const modelNameMode =
-              u.searchParams.get("modelNameMode") ?? undefined;
-            const databaseMode =
-              u.searchParams.get("databaseMode") ?? undefined;
-            if (
-              !apipostFormat &&
-              (modelNameMode !== undefined || databaseMode !== undefined)
-            )
-              throw Error("项目导出选项仅支持Apipost原生格式");
-            const { modelNameMode: resolveModelNameMode } =
-              await loadApipostModels();
-            resolveModelNameMode(modelNameMode);
-            if (databaseMode !== undefined && databaseMode !== "rebind")
-              throw Error("数据库导出模式仅支持显式 rebind");
-            return json(
+            return await handleProjectExport({
               res,
-              200,
-              format === "apipost-directory"
-                ? (await loadApipostDirectoryExport()).exportApipostDirectory(
-                    p,
-                    {
-                      modelNameMode,
-                      databaseMode,
-                    },
-                  )
-                : format === "apipost"
-                  ? (await loadApipostExport()).exportApipost(p, {
-                      modelNameMode,
-                      databaseMode,
-                    })
-                  : format === "openapi"
-                    ? (await loadCore()).exportOpenAPI(p)
-                    : p,
-              { completeProject: true },
-            );
+              project: p,
+              u,
+              json,
+              loadCore,
+            });
           }
           if (action === "graphql-schema" && req.method === "POST") {
-            const input = await body(req);
-            if (input.request?.graphqlEditorVersion !== 1)
-              throw Error("请选择 GraphQL 接口后获取 Schema");
-            const context = debugEnvironment(
-              p,
-              input.environmentId,
+            return await handleGraphQLSchema({
+              req,
+              res,
+              project: p,
               debugEnvironments,
-              input.request.postmanCollectionId,
-            );
-            const inherited = resolveNativeInheritance(p, input.request);
-            const { interpolateManualParameters } = await import(
-              "./manual-send-parameters.mjs"
-            );
-            const resolved = resolveServiceRequest(
-              p,
-              interpolateManualParameters(
-                applySharedAuth(p, applyGlobalParameters(p, inherited)),
-                context.variables,
-              ),
-              context.environment.id,
-            );
-            const transport = Object.fromEntries(
-              [
-                "url",
-                "query",
-                "queryAddEqual",
-                "path",
-                "cookies",
-                "cookieEncoding",
-                "auth",
-                "proxy",
-                "tls",
-                "timeout",
-              ].map((key) => [key, resolved[key]]),
-            );
-            const controller = new AbortController();
-            const abort = () => controller.abort();
-            res.once("close", abort);
-            try {
-              const { graphQLSchemaRequestBody, schemaCacheFromResponse } =
-                await loadGraphQLIntrospection();
-              const headers = (resolved.headers || []).filter(
-                ({ key }) => String(key).toLowerCase() !== "content-type",
-              );
-              const result = await manualHttpRequest(
-                {
-                  ...transport,
-                  headers,
-                  method: "POST",
-                  bodyType: "json",
-                  body: graphQLSchemaRequestBody,
-                },
-                controller.signal,
-              );
-              return json(res, 200, { cache: schemaCacheFromResponse(result) });
-            } finally {
-              res.off("close", abort);
-            }
+              manualHttpRequest,
+              body,
+              json,
+            });
           }
           if (action === "grpc-reflection" && req.method === "POST") {
-            const { runId, ...input } = await body(req);
-            const { reflectGrpc } = await loadGrpcReflection();
-            return await withGrpcTask(runId, async (runId, signal) =>
-              json(res, 200, { ...(await reflectGrpc(input, signal)), runId }),
-            );
+            return await handleGrpcReflection({
+              req,
+              res,
+              withGrpcTask,
+              body,
+              json,
+            });
           }
           if (action === "grpc-request-example" && req.method === "POST") {
-            const { generateGrpcRequestExample } =
-              await loadGrpcRequestExample();
-            return json(res, 200, generateGrpcRequestExample(await body(req)));
+            return await handleGrpcRequestExample({
+              req,
+              res,
+              body,
+              json,
+              loadGrpcRequestExample,
+            });
           }
           if (action === "grpc-schema" && req.method === "POST")
-            return json(res, 200, inspectGrpcSchema(await body(req)));
+            return await handleGrpcSchema({ req, res, body, json });
           if (action === "grpc-definitions") {
-            const definitions = p.settings.grpcDefinitions || [];
-            if (req.method === "GET") return json(res, 200, definitions);
-            if (req.method === "POST") {
-              const definition = normalizeGrpcDefinition(await body(req));
-              const index = definitions.findIndex(
-                (item) => item.id === definition.id,
-              );
-              const next = definitions.slice();
-              if (index < 0) next.push(definition);
-              else next[index] = definition;
-              p.settings.grpcDefinitions = next;
-              await store.save(p);
-              return json(res, 200, {
-                definition,
-                projectRevision: p.revision,
-              });
-            }
-            if (req.method === "DELETE") {
-              const data = await body(req);
-              if (!definitions.some((item) => item.id === data.id))
-                throw Error("gRPC定义不存在");
-              p.settings.grpcDefinitions = definitions.filter(
-                (item) => item.id !== data.id,
-              );
-              await store.save(p);
-              return json(res, 200, { deleted: true });
-            }
+            return await handleGrpcDefinitions({
+              req,
+              res,
+              project: p,
+              store,
+              body,
+              json,
+            });
           }
           if (action === "socketio-definitions") {
-            const definitions = p.settings.socketioDefinitions || [];
-            if (req.method === "GET") return json(res, 200, definitions);
-            if (req.method === "POST") {
-              const definition = normalizeSocketIODefinition(await body(req));
-              const next = definitions.slice(),
-                index = next.findIndex((x) => x.id === definition.id);
-              if (index < 0) next.push(definition);
-              else next[index] = definition;
-              p.settings.socketioDefinitions = next;
-              await store.save(p);
-              return json(res, 200, {
-                definition,
-                projectRevision: p.revision,
-              });
-            }
-            if (req.method === "DELETE") {
-              const { id: definitionId } = await body(req);
-              if (!definitions.some((x) => x.id === definitionId))
-                throw Error("Socket.IO定义不存在");
-              p.settings.socketioDefinitions = definitions.filter(
-                (x) => x.id !== definitionId,
-              );
-              await store.save(p);
-              return json(res, 200, { deleted: true });
-            }
+            return await handleSocketDefinitions({
+              req,
+              res,
+              project: p,
+              store,
+              body,
+              json,
+            });
           }
           if (action === "socketio-runs" && req.method === "GET")
             return json(
@@ -2717,295 +1703,53 @@ export async function createApp({
               (p.protocolRuns || []).filter((x) => x.type === "socketio"),
             );
           if (action === "socketio-creation-intents") {
-            res.setHeader("Cache-Control", "no-store");
-            if (req.method === "GET" && parts.length === 6)
-              return json(
-                res,
-                200,
-                socketioCreationIntents.read(p.id, parts[5], parts[4]),
-              );
-            if (req.method !== "POST" || parts.length !== 4)
-              throw Error("Socket.IO 创建意图路径无效");
-            const data = await body(req);
-            if (Object.keys(data).length !== 1)
-              throw Error("创建意图须提供定义 ID 或当前草稿");
-            const definition = data.draft
-              ? normalizeSocketIODefinition(data.draft)
-              : p.settings.socketioDefinitions?.find(
-                  (d) => d.id === data.definitionId,
-                );
-            if (!definition) throw Error("Socket.IO 定义不存在");
-            return json(
+            return await handleSocketIntents({
+              req,
               res,
-              200,
-              socketioCreationIntents.acquire(p.id, definition),
-            );
+              project: p,
+              parts,
+              socketioCreationIntents,
+              body,
+              json,
+            });
           }
           if (action === "socketio-sessions") {
-            const sessionId = parts[4],
-              operation = parts[5];
-            if (req.method === "GET")
-              return json(
-                res,
-                200,
-                sessionId
-                  ? socketioSessions.ownerSnapshot(p.id, sessionId)
-                  : socketioSessions.list(p.id, { owner: true }),
-              );
-            if (req.method === "POST") {
-              const data = await body(req);
-              if (!sessionId) {
-                if (
-                  Object.keys(data).some(
-                    (k) =>
-                      ![
-                        "definitionId",
-                        "draft",
-                        "creationIntent",
-                        "auth",
-                        "query",
-                        "headers",
-                        "tls",
-                        "connectTimeoutMs",
-                        "transport",
-                      ].includes(k),
-                  )
-                )
-                  throw Error("Socket.IO连接字段无效，目标须通过定义保存");
-                if (
-                  data.draft !== undefined &&
-                  (data.definitionId !== undefined || !data.creationIntent)
-                )
-                  throw Error("Socket.IO 草稿连接须使用创建意图");
-                const definition = data.draft
-                  ? normalizeSocketIODefinition(data.draft)
-                  : (p.settings.socketioDefinitions || []).find(
-                      (x) => x.id === data.definitionId,
-                    );
-                if (!definition) throw Error("Socket.IO定义不存在");
-                const { definitionId, draft, creationIntent, ...input } = data;
-                return json(
-                  res,
-                  200,
-                  creationIntent === undefined
-                    ? socketioSessions.start(p.id, { ...definition, ...input })
-                    : socketioCreationIntents.start(
-                        p.id,
-                        definition,
-                        input,
-                        creationIntent,
-                      ),
-                );
-              }
-              if (operation === "send")
-                return json(
-                  res,
-                  200,
-                  await socketioSessions.sendFromOwner(p.id, sessionId, data),
-                );
-              if (operation === "ack")
-                return json(
-                  res,
-                  200,
-                  socketioSessions.acknowledge(p.id, sessionId, data),
-                );
-              if (operation === "watch") {
-                if (Object.keys(data).some((k) => k !== "events"))
-                  throw Error("Socket.IO监听字段无效");
-                return json(
-                  res,
-                  200,
-                  socketioSessions.watch(p.id, sessionId, data.events),
-                );
-              }
-              if (operation === "stop") {
-                if (Object.keys(data).length)
-                  throw Error("Socket.IO停止不接受额外字段");
-                const session = socketioSessions.get(p.id, sessionId);
-                socketioSessions.stop(p.id, sessionId);
-                session.finalSnapshot ??= socketioSessions.snapshot(
-                  p.id,
-                  sessionId,
-                );
-                const result = session.finalSnapshot;
-                if (session.recordSaved)
-                  return json(res, 200, {
-                    ...result,
-                    ...recordSaveSuccess(sessionId),
-                  });
-                const pending = (session.recordPromise ??= (async () => {
-                  try {
-                    await finalizeSocketIOSession(store, p.id, session, result);
-                    session.recordSaved = true;
-                    return {
-                      ...result,
-                      ...recordSaveSuccess(sessionId),
-                    };
-                  } catch (error) {
-                    return {
-                      ...result,
-                      ...recordSaveFailure(p.id, sessionId, error),
-                    };
-                  }
-                })());
-                const recorded = await pending;
-                if (!session.recordSaved && session.recordPromise === pending)
-                  session.recordPromise = null;
-                return json(res, 200, recorded);
-              }
-            }
+            return await handleSocketSessions({
+              req,
+              res,
+              project: p,
+              parts,
+              socketioSessions,
+              socketioCreationIntents,
+              store,
+              body,
+              json,
+            });
           }
           if (action === "grpc-creation-intents") {
-            res.setHeader("Cache-Control", "no-store");
-            if (req.method === "GET" && parts.length === 6) {
-              const receipt = grpcCreationIntents.read(
-                p.id,
-                parts[5],
-                parts[4],
-              );
-              return json(
-                res,
-                200,
-                receipt.session
-                  ? {
-                      ...receipt,
-                      session: grpcOwnerOperations.withReceipts(
-                        p.id,
-                        receipt.session,
-                      ),
-                    }
-                  : receipt,
-              );
-            }
-            if (req.method !== "POST" || parts.length !== 4)
-              throw Error("gRPC创建意图路径无效");
-            const input = await body(req);
-            if (
-              !input ||
-              Object.keys(input).some((key) => key !== "definitionId")
-            )
-              throw Error("gRPC创建意图仅接受定义ID");
-            const definition = (p.settings.grpcDefinitions || []).find(
-              (item) => item.id === input.definitionId,
-            );
-            if (!definition) throw Error("gRPC定义不存在或不属于此项目");
-            return json(
+            return await handleGrpcIntents({
+              req,
               res,
-              200,
-              grpcCreationIntents.acquire(p.id, definition),
-            );
+              project: p,
+              parts,
+              grpcCreationIntents,
+              grpcOwnerOperations,
+              body,
+              json,
+            });
           }
           if (action === "grpc-sessions") {
-            res.setHeader("Cache-Control", "no-store");
-            const sessionId = parts[4],
-              operation = parts[5];
-            if (parts.length > 6) throw Error("gRPC会话路径无效");
-            if (sessionId && req.method === "GET" && !operation)
-              return json(
-                res,
-                200,
-                grpcOwnerOperations.snapshot(p.id, sessionId),
-              );
-            if (req.method !== "POST") throw Error("gRPC会话操作无效");
-            const input = await body(req);
-            if (!input || typeof input !== "object" || Array.isArray(input))
-              throw Error("gRPC会话参数必须为对象");
-            if (!sessionId) {
-              if (
-                Object.keys(input).some(
-                  (key) =>
-                    ![
-                      "definitionId",
-                      "message",
-                      "metadata",
-                      "tls",
-                      "creationIntent",
-                    ].includes(key),
-                )
-              )
-                throw Error("gRPC会话仅接受已保存定义及临时消息/凭据");
-              const definition = (p.settings.grpcDefinitions || []).find(
-                (item) => item.id === input.definitionId,
-              );
-              if (!definition) throw Error("gRPC定义不存在或不属于此项目");
-              const options = Object.fromEntries(
-                ["message", "metadata", "tls"]
-                  .filter((key) => Object.hasOwn(input, key))
-                  .map((key) => [key, input[key]]),
-              );
-              const opened = input.creationIntent
-                ? grpcCreationIntents.start(
-                    p.id,
-                    definition,
-                    options,
-                    input.creationIntent,
-                  )
-                : grpcSessions.start(p.id, definition, options);
-              return json(
-                res,
-                200,
-                grpcOwnerOperations.withReceipts(p.id, opened),
-              );
-            }
-            // Check ownership even for an invalid operation; IDs never cross projects.
-            grpcSessions.get(p.id, sessionId);
-            if (operation === "send") {
-              if (
-                Object.keys(input).some(
-                  (key) => !["message", "ownerOperation"].includes(key),
-                ) ||
-                !Object.hasOwn(input, "message")
-              )
-                throw Error("gRPC会话send须且仅须message");
-              return json(
-                res,
-                200,
-                input.ownerOperation
-                  ? grpcOwnerOperations.execute(
-                      p.id,
-                      sessionId,
-                      "send",
-                      input.message,
-                      input.ownerOperation,
-                    )
-                  : grpcOwnerOperations.withReceipts(
-                      p.id,
-                      grpcSessions.send(p.id, sessionId, input.message),
-                    ),
-              );
-            }
-            if (
-              operation === "half-close" &&
-              input.ownerOperation &&
-              Object.keys(input).length === 1
-            )
-              return json(
-                res,
-                200,
-                grpcOwnerOperations.execute(
-                  p.id,
-                  sessionId,
-                  "half-close",
-                  undefined,
-                  input.ownerOperation,
-                ),
-              );
-            if (Object.keys(input).length)
-              throw Error("gRPC会话终止操作不接受额外字段");
-            const result =
-              operation === "half-close"
-                ? grpcSessions.halfClose(p.id, sessionId)
-                : operation === "cancel"
-                  ? await grpcSessions.cancel(p.id, sessionId)
-                  : operation === "reconcile"
-                    ? await grpcSessions.reconcile(p.id, sessionId)
-                    : null;
-            if (!result) throw Error("未知gRPC会话操作");
-            return json(
+            return await handleGrpcSessions({
+              req,
               res,
-              200,
-              grpcOwnerOperations.withReceipts(p.id, result),
-            );
+              project: p,
+              parts,
+              grpcSessions,
+              grpcCreationIntents,
+              grpcOwnerOperations,
+              body,
+              json,
+            });
           }
           if (action === "grpc-runs" && req.method === "GET")
             return json(
@@ -3017,320 +1761,67 @@ export async function createApp({
             ["grpc-run", "grpc-draft-run"].includes(action) &&
             req.method === "POST"
           ) {
-            const data = await body(req);
-            const draftCall = action === "grpc-draft-run";
-            if (
-              parts.length !== 4 ||
-              Object.keys(data).some(
-                (key) =>
-                  ![
-                    draftCall ? "draft" : "definitionId",
-                    "service",
-                    "method",
-                    "timeoutMs",
-                    "messages",
-                    "metadata",
-                    "tls",
-                    "runId",
-                  ].includes(key),
-              )
-            )
-              throw Error("gRPC执行字段无效，地址及proto须通过定义保存");
-            const source = draftCall
-              ? data.draft
-              : (p.settings.grpcDefinitions || []).find(
-                  (item) => item.id === data.definitionId,
-                );
-            if (!source) throw Error("gRPC定义不存在");
-            const definition = normalizeGrpcDefinition({
-              ...source,
-              ...Object.fromEntries(
-                ["service", "method", "timeoutMs"]
-                  .filter((key) => data[key] !== undefined)
-                  .map((key) => [key, data[key]]),
-              ),
-            });
-            return await withGrpcTask(data.runId, async (runId, signal) => {
-              const request = Object.fromEntries(
-                [
-                  "target",
-                  "proto",
-                  "files",
-                  "protoName",
-                  "schema",
-                  "service",
-                  "method",
-                  "timeoutMs",
-                  "requiredMetadata",
-                ]
-                  .filter((key) => definition[key] !== undefined)
-                  .map((key) => [key, definition[key]]),
-              );
-              const result = await executeGrpc(
-                {
-                  ...request,
-                  ...Object.fromEntries(
-                    ["messages", "metadata", "tls"]
-                      .filter((key) => data[key] !== undefined)
-                      .map((key) => [key, data[key]]),
-                  ),
-                },
-                signal,
-              );
-              const record = {
-                id: result.id,
-                runId,
-                type: "grpc",
-                createdAt: new Date().toISOString(),
-                definition,
-                definitionHash: createHash("sha256")
-                  .update(JSON.stringify(definition))
-                  .digest("hex"),
-                requestMessages: structuredClone(data.messages ?? [{}]),
-                result: { ...result, metadata: [], trailers: [] },
-                status:
-                  result.status.code === 0
-                    ? "passed"
-                    : result.status.code === 1
-                      ? "cancelled"
-                      : "failed",
-              };
-              const receipt = await appendExecutionRecord(
-                store,
-                p.id,
-                "protocolRuns",
-                record,
-              );
-              return json(res, 200, {
-                ...result,
-                runId,
-                ...receipt,
-              });
+            return await handleGrpcRun({
+              req,
+              res,
+              project: p,
+              action,
+              parts,
+              store,
+              withGrpcTask,
+              body,
+              json,
             });
           }
           if (action === "protocol-sessions") {
-            const sessionId = parts[4],
-              operation = parts[5];
-            if (!sessionId && req.method === "POST") {
-              const input = await body(req);
-              if (
-                [
-                  "duration",
-                  "maxEvents",
-                  "maxMessages",
-                  "runId",
-                  "projectId",
-                ].some((key) => input[key] !== undefined)
-              )
-                throw Error("交互协议会话使用固定生命周期，不接受单次捕获选项");
-              const prepared = prepareWireExecution(p, input),
-                result = protocolSessions.start(prepared.request, {
-                  templateContext: prepared.templateContext,
-                  templateProvenance: prepared.templateProvenance,
-                  projectId: p.id,
-                  definition: prepared.definition,
-                }),
-                session = protocolSessions.get(result.id);
-              return json(res, 200, {
-                ...protocolSessions.snapshot(session.id),
-                projectId: p.id,
-                ...(session.receipt || { recordSaved: false }),
-              });
-            }
-            const session = protocolSessions.get(sessionId);
-            if (session.projectId !== p.id)
-              throw Error("协议会话不存在或不属于此项目");
-            // Only the live view of this project's session may expose response
-            // cookies and script logs. History uses the separate finalSnapshot.
-            const view = {
-              includeResponseHeaders: u.searchParams.get("view") === "live",
-            };
-            if (req.method === "GET" && !operation)
-              return json(res, 200, {
-                ...protocolSessions.snapshot(sessionId, view),
-                projectId: p.id,
-                ...(session.receipt || { recordSaved: false }),
-              });
-            if (req.method !== "POST") throw Error("协议会话操作无效");
-            const input = await body(req);
-            if (operation === "send") {
-              if (Object.keys(input).some((key) => key !== "message"))
-                throw Error("协议会话发送字段无效");
-              return json(res, 200, {
-                ...protocolSessions.send(sessionId, input.message, view),
-                projectId: p.id,
-              });
-            }
-            if (operation === "stop") {
-              if (Object.keys(input).length)
-                throw Error("协议停止不接受额外字段");
-              // A previous completed failure may retry storage, never transport.
-              // Capture before stop: stop itself can synchronously start the first save.
-              if (
-                session.receipt &&
-                !session.recordSaved &&
-                !session.recordPending &&
-                !protocolSessions.closing
-              )
-                session.recordPromise = null;
-              protocolSessions.stop(sessionId);
-              const receipt = await saveWireSession(session);
-              return json(res, 200, {
-                ...(view.includeResponseHeaders
-                  ? protocolSessions.snapshot(sessionId, view)
-                  : session.finalSnapshot),
-                projectId: p.id,
-                ...receipt,
-              });
-            }
-            throw Error("未知协议会话操作");
+            return await handleProtocolSessions({
+              req,
+              res,
+              parts,
+              u,
+              project: p,
+              protocolSessions,
+              saveWireSession,
+              body,
+              json,
+            });
           }
           if (action === "protocol-runs" && req.method === "GET") {
-            const type = u.searchParams.get("type");
-            if (
-              type &&
-              !["tcp", "websocket", "sse", "grpc", "socketio"].includes(type)
-            )
-              throw Error("未知协议记录类型");
-            return json(
-              res,
-              200,
-              (p.protocolRuns || []).filter(
-                (record) => !type || record.type === type,
-              ),
-            );
+            return await handleProtocolRuns({ res, project: p, u, json });
           }
           if (action === "protocol" && req.method === "POST") {
-            const input = await body(req),
-              prepared = prepareWireExecution(p, input);
-            const scripts = normalizeProtocolScripts(input.protocolScripts);
-            const { captureSSE, exchangeTCP, exchangeWebSocket } =
-              await loadProtocols();
-            const fn = {
-              sse: captureSSE,
-              tcp: exchangeTCP,
-              websocket: exchangeWebSocket,
-            }[prepared.definition.type];
-            const { controller, runId } = claimRun(input.runId),
-              startedAt = Date.now();
-            let result, error;
-            const scriptLogs = [];
-            try {
-              try {
-                if (scripts?.before.trim()) {
-                  const { runWireTabScript } = await loadWireTabScripts();
-                  scriptLogs.push(
-                    ...(await runWireTabScript(
-                      scripts.before,
-                      prepared.request,
-                      "before",
-                      undefined,
-                      controller.signal,
-                    )),
-                  );
-                }
-                result = await withWireSlot(() =>
-                  fn(prepared.request, controller.signal),
-                );
-              } catch (failure) {
-                error = failure;
-              }
-              if (
-                result &&
-                !controller.signal.aborted &&
-                scripts?.after.trim()
-              ) {
-                try {
-                  const { runWireTabScript } = await loadWireTabScripts();
-                  scriptLogs.push(
-                    ...(await runWireTabScript(
-                      scripts.after,
-                      prepared.request,
-                      "after",
-                      {
-                        status: "completed",
-                        durationMs: Date.now() - startedAt,
-                        result,
-                      },
-                      controller.signal,
-                    )),
-                  );
-                } catch (failure) {
-                  scriptLogs.push({ level: "error", message: failure.message });
-                }
-              }
-              let record, receipt;
-              try {
-                record = makeWireRecord(
-                  prepared,
-                  runId,
-                  startedAt,
-                  result,
-                  error,
-                  controller.signal.aborted,
-                );
-                await store.append(p.id, "protocolRuns", record);
-                receipt = recordSaveSuccess(record.id);
-              } catch (failure) {
-                receipt = recordSaveFailure(p.id, record?.id ?? null, failure);
-              }
-              const display =
-                prepared.definition.type === "tcp" &&
-                input.tcpProcessing?.response?.length &&
-                typeof result?.base64 === "string"
-                  ? await (
-                      await import("./tcp-method-format.mjs")
-                    ).formatTCPResponse(
-                      result.base64,
-                      input.tcpProcessing.response,
-                    )
-                  : {};
-              return json(res, error ? 400 : 200, {
-                ...(result || {}),
-                ...display,
-                ...(error ? { error: error.message } : {}),
-                ...(scriptLogs.length ? { scriptLogs } : {}),
-                runId,
-                ...receipt,
-              });
-            } finally {
-              controllers.delete(runId);
-            }
+            return await handleProtocol({
+              req,
+              res,
+              project: p,
+              store,
+              claimRun,
+              controllers,
+              withWireSlot,
+              body,
+              json,
+            });
           }
           if (action === "mcp-database-connections") {
-            const epoch = requestDatabaseEpoch;
-            mcpDatabaseGrants.assertProject(p.id, epoch);
-            if (req.method === "GET")
-              return json(res, 200, mcpDatabaseGrants.list(p.id, epoch));
-            if (req.method === "POST")
-              return json(
-                res,
-                200,
-                mcpDatabaseGrants.register(p, await body(req), epoch),
-              );
-            if (req.method === "DELETE") {
-              mcpDatabaseGrants.revoke(p.id, (await body(req)).id, epoch);
-              return json(res, 200, { revoked: true });
-            }
-            return json(res, 405, { error: "Method not allowed" });
+            return await handleMcpDatabaseConnections({
+              req,
+              res,
+              project: p,
+              requestDatabaseEpoch,
+              mcpDatabaseGrants,
+              body,
+              json,
+            });
           }
           if (action === "database-connections") {
-            if (req.method === "GET")
-              return json(res, 200, databaseSessions.list(p.id));
-            if (req.method === "POST") {
-              const config = await body(req);
-              if (config.bindingId !== undefined) {
-                const source = p.settings?.apipostDatabases?.find(
-                  (item) => item.id === config.bindingId,
-                );
-                assertDatabaseBindingRequirements(source, config);
-              }
-              return json(res, 200, databaseSessions.register(p.id, config));
-            }
-            if (req.method === "DELETE") {
-              databaseSessions.revoke(p.id, (await body(req)).id);
-              return json(res, 200, { revoked: true });
-            }
+            return await handleDatabaseConnections({
+              req,
+              res,
+              project: p,
+              databaseSessions,
+              body,
+              json,
+            });
           }
           if (
             action === "database-test" &&
@@ -3338,868 +1829,184 @@ export async function createApp({
             req.method === "POST" &&
             !u.search
           ) {
-            const config = await body(req);
-            const controller = new AbortController();
-            const cancel = () => {
-              if (!res.writableFinished) controller.abort();
-            };
-            res.once("close", cancel);
-            if (res.destroyed) return;
-            try {
-              const { testRemoteDatabase } = await loadRemoteDatabase();
-              const result = await testRemoteDatabase(
-                config,
-                controller.signal,
-              );
-              if (!res.destroyed) return json(res, 200, result);
-            } finally {
-              res.off("close", cancel);
-            }
-            return;
+            return await handleDatabaseTest({ req, res, body, json });
           }
           if (action === "database" && req.method === "POST") {
-            const b = await body(req);
-            if (b.allowWrite !== undefined && typeof b.allowWrite !== "boolean")
-              throw Error("写入标识必须为布尔值");
-            if ((!b.type || b.type === "sqlite") && b.ssh !== undefined)
-              throw Error("SQLite暂不支持SSH；已拒绝本地执行");
-            if (b.allowWrite === true) {
-              if (b.type === "postgres")
-                return json(
-                  res,
-                  200,
-                  await (await loadPostgresWrite()).mutatePostgres(b),
-                );
-              if (b.type === "mysql")
-                return json(
-                  res,
-                  200,
-                  await (await loadMySQLWrite()).mutateMySQL(b),
-                );
-              if (b.type === "redis")
-                return json(res, 200, await (await loadRedis()).mutateRedis(b));
-              if (b.type && b.type !== "sqlite")
-                throw Error(
-                  "显式写入目前仅支持 SQLite / PostgreSQL / MySQL / Redis SET",
-                );
-              return json(
-                res,
-                200,
-                await (
-                  await loadDatabase()
-                ).mutateSQLiteBounded(b.filename, b.sql, b.parameters || []),
-              );
-            }
-
-            // Only the read branch is disconnect-cancellable. Explicit writes
-            // retain their acknowledged/uncertain outcome contract.
-            const controller = new AbortController();
-            const disconnected = () => {
-              if (!res.writableFinished) controller.abort();
-            };
-            res.once("close", disconnected);
-            if (res.destroyed) disconnected();
-            try {
-              const result =
-                b.type && b.type !== "sqlite"
-                  ? await (
-                      await loadRemoteDatabase()
-                    ).queryRemoteDatabase(b, { signal: controller.signal })
-                  : await (
-                      await loadDatabase()
-                    ).querySQLiteBounded(
-                      b.filename,
-                      b.sql,
-                      b.parameters || [],
-                      { signal: controller.signal },
-                    );
-              if (!res.destroyed) return json(res, 200, result);
-              return;
-            } finally {
-              res.removeListener("close", disconnected);
-            }
+            return await handleDatabase({ req, res, body, json });
           }
           if (action === "dictionary-database" && req.method === "POST") {
-            const data = await body(req);
-            const controller = new AbortController();
-            const disconnected = () => {
-              if (!res.writableFinished) controller.abort();
-            };
-            res.once("close", disconnected);
-            try {
-              if (res.destroyed) return;
-              const { mysqlDictionaryMetadata, previewParameterImport } =
-                await loadParameterDictionary();
-              const metadata = await mysqlDictionaryMetadata(
-                databaseSessions,
-                p.id,
-                data,
-                controller.signal,
-              );
-              if (!res.destroyed)
-                json(
-                  res,
-                  200,
-                  data.table === undefined
-                    ? metadata
-                    : previewParameterImport(
-                        metadata,
-                        p.parameterDictionary || [],
-                        data.naming,
-                      ),
-                );
-              return;
-            } finally {
-              res.removeListener("close", disconnected);
-            }
+            return await handleDatabaseDictionary({
+              req,
+              res,
+              project: p,
+              loadParameterDictionary,
+              databaseSessions,
+              body,
+              json,
+            });
           }
           if (action === "dictionary-preview" && req.method === "POST") {
-            const data = await body(req);
-            const {
-              parseParameterImport,
-              previewParameterImport,
-              parameterDefinitionsFromRequests,
-            } = await loadParameterDictionary();
-            return json(
+            return await handleDictionaryPreview({
+              req,
               res,
-              200,
-              previewParameterImport(
-                data.format === "requests"
-                  ? parameterDefinitionsFromRequests(
-                      p.requests,
-                      data.requestIds,
-                    )
-                  : parseParameterImport(data.source, data.format),
-                p.parameterDictionary || [],
-                data.naming,
-              ),
-            );
+              project: p,
+              body,
+              json,
+              loadParameterDictionary,
+            });
           }
           if (
             action === "mock-preview" &&
             parts.length === 4 &&
             req.method === "POST"
           ) {
-            const { request, response } = await body(req);
-            if (
-              !request ||
-              !Array.isArray(request.responses) ||
-              !Array.isArray(request.examples)
-            )
-              throw Error("Mock 预览缺少接口响应定义");
-            const { previewWorkspaceMock } = await import(
-              "./mock-workspace-runtime.mjs"
-            );
-            return json(
+            return await handleMockPreview({
+              req,
               res,
-              200,
-              await previewWorkspaceMock(p, request, response),
-            );
-          }
-          if (action === "sample" && req.method === "POST") {
-            const b = await body(req);
-            return json(res, 200, {
-              sample:
-                b.socketioExample === true
-                  ? (
-                      await import("./socketio-example-sample.mjs")
-                    ).sampleSocketIOExample(p, b.schema ?? {})
-                  : (await import("./mock-fields.mjs")).sampleProjectSchema(
-                      p,
-                      b.schema ?? {},
-                    ),
+              project: p,
+              body,
+              json,
             });
           }
+          if (action === "sample" && req.method === "POST") {
+            return await handleSample({ req, res, project: p, body, json });
+          }
           if (action === "environments" && req.method === "POST") {
-            const b = await body(req);
-            const result = await applyEnvironmentOperation(
+            return await handleEnvironmentOperation({
+              req,
+              res,
+              project: p,
               store,
-              p,
-              b.operation,
-              b.arguments || {},
-            );
-            return json(res, 200, { result, project: p });
+              body,
+              json,
+            });
           }
           if (action === "dynamic-preview" && req.method === "POST") {
-            const b = await body(req);
-            const context = debugEnvironment(
-              p,
-              b.environmentId,
+            return await handleDynamicPreview({
+              req,
+              res,
+              project: p,
               debugEnvironments,
-              b.postmanCollectionId,
-            );
-            return json(res, 200, {
-              value: await resolveDynamicValue(
-                b.spec,
-                context.variables,
-                b.functions || p.settings?.functions || [],
-              ),
+              body,
+              json,
             });
           }
           if (action === "function-preview" && req.method === "POST") {
-            const b = await body(req);
-            const { previewFunction } = await loadCustomFunctions();
-            return json(res, 200, await previewFunction(b.function, b.value));
+            return await handleFunctionPreview({ req, res, body, json });
           }
           if (
             ["curl", "code-generation"].includes(action) &&
             req.method === "POST"
           ) {
-            const data = await body(req);
-            const [
-              { assertSDKCurlDefinition, sdkCurlDefinition },
-              codeGeneration,
-            ] = await Promise.all([
-              loadScriptUrlExport(),
-              action === "code-generation"
-                ? import("./request-code-generation.mjs")
-                : null,
-            ]);
-            codeGeneration?.assertCodeTarget(data.target, data.client);
-            rejectHTTPPreWait(data.request, "cURL／代码导出");
-            const inheritedRequest = resolveNativeInheritance(p, data.request);
-            const exportRequest =
-              inheritedRequest?.scriptURLMode === "sdk" ||
-              inheritedRequest?.postmanRawBody !== undefined
-                ? applySharedScripts(p, inheritedRequest)
-                : inheritedRequest;
-            assertSDKCurlDefinition(exportRequest);
-            postmanRawExportDefinition(
-              exportRequest?.postmanRawBody !== undefined
-                ? applyGlobalParameters(p, exportRequest)
-                : exportRequest,
-            );
-            const context = debugEnvironment(
-              p,
-              data.environmentId,
-              debugEnvironments,
-              data.request?.postmanCollectionId,
-            );
-            const resolved = resolveServiceRequest(
-              p,
-              sdkCurlDefinition(
-                await resolveDynamicRequest(
-                  applySharedAuth(p, applyGlobalParameters(p, exportRequest)),
-                  context.variables,
-                  p.settings?.functions || [],
-                  interpolate,
-                ),
-              ),
-              context.environment.id,
-            );
-            return json(
+            return await handleRequestCode({
+              req,
               res,
-              200,
-              action === "curl"
-                ? {
-                    curl: (await loadCore()).toCurl(resolved, {
-                      collectionResolved: true,
-                    }),
-                  }
-                : codeGeneration.generateRequestCode(
-                    resolved,
-                    data.target,
-                    data.client,
-                    {
-                      collectionResolved: true,
-                    },
-                  ),
-            );
+              project: p,
+              action,
+              debugEnvironments,
+              body,
+              json,
+              loadCore,
+            });
           }
           if (action === "execute" && req.method === "POST") {
-            const b = await body(req),
-              { controller, runId } = claimRun(b.runId);
-            try {
-              validateHTTPPreWait(b.request);
-              const context = debugEnvironment(
-                p,
-                b.environmentId,
-                debugEnvironments,
-                b.request?.postmanCollectionId,
-              );
-              const env = context.variables;
-              const request = normalizeRequest(
-                freezeServiceBinding(p, b.request),
-              );
-              const scoped = scopedExecution(
-                store,
-                p,
-                context.environment.id,
-                env,
-                request.postmanCollectionId,
-              );
-              if (
-                b.recognizeMock !== undefined &&
-                typeof b.recognizeMock !== "boolean"
-              )
-                throw Error("请求 Mock 识别选项必须为布尔值");
-              const resolveService = createServiceRequestResolver(
-                p,
-                context.environment.id,
-              );
-              let download;
-              const manualParams =
-                b.recognizeMock === undefined
-                  ? null
-                  : await import("./manual-send-parameters.mjs");
-              const { runPlan } = await loadCore();
-              const single = await runPlan(
-                snapshotPlan(
-                  {
-                    name: request.name,
-                    functions: b.functions || p.settings?.functions || [],
-                    steps: [{ request }],
-                  },
-                  { preWaitAdmission: manualHTTPPreWait },
-                ),
-                env,
-                (input, signal, options) =>
-                  manualHttpRequest(input, signal, {
-                    ...options,
-                    receiveLargeResponse:
-                      store.responseDownloads &&
-                      (async (bytes, abort) => {
-                        const file = await store.responseDownloads.receive(
-                          bytes,
-                          abort,
-                        );
-                        download = {
-                          ...file,
-                          binaryDownload: true,
-                          body: "",
-                        };
-                        return file.size;
-                      }),
-                  }),
-                {
-                  ...scoped,
-                  preWaitAdmission: manualHTTPPreWait,
-                  databaseQuery: (operation, signal) =>
-                    databaseSessions.query(
-                      p.id,
-                      operation,
-                      signal,
-                      context.environment.id,
-                    ),
-                  cookieSession: projectCookieSession(
-                    store,
-                    p,
-                    context.environment.id,
-                  ),
-                  signal: controller.signal,
-                  interpolateRequestValue:
-                    manualParams === null
-                      ? undefined
-                      : manualParams.interpolateManualParameters,
-                  prepareRequest: (value) =>
-                    resolveService(
-                      b.recognizeMock
-                        ? manualParams.expandManualMockParameters(value)
-                        : value,
-                    ),
-                },
-              );
-              const result = single.results[0];
-              if (result?.response)
-                publishDebugVariables(debugEnvironments, context.publication, {
-                  fingerprint: debugEnvironmentFingerprint(
-                    p,
-                    context.environment.id,
-                    request.postmanCollectionId,
-                  ),
-                  variables: structuredClone(single.variables),
-                });
-              const cancelled =
-                single.status === "cancelled" && !result?.response;
-              if (!result) {
-                if (cancelled)
-                  return json(res, 200, {
-                    runId,
-                    cancelled: true,
-                    error: "请求已取消",
-                  });
-                throw Error("请求未返回执行记录");
-              }
-              // Prepare only a live desktop projection. Formatting errors must
-              // never change the execution receipt or get written to history.
-              const preview =
-                req.headers["x-locapi-frame"] === "1" &&
-                result.response?.body?.length > 262144 &&
-                !result.response.rawBodyBase64 &&
-                !manualResponsePreview(result.response)?.binaryDownload
-                  ? loadJSONPreview()
-                      .then(({ prepareJSONPreview }) =>
-                        prepareJSONPreview(
-                          result.response.body,
-                          controller.signal,
-                        ),
-                      )
-                      .catch(() => undefined)
-                  : undefined;
-              const receipt = await appendExecutionRecord(
-                store,
-                p.id,
-                "history",
-                {
-                  id: id(),
-                  runId,
-                  createdAt: new Date().toISOString(),
-                  name: request.name,
-                  ...result,
-                  source: "manual",
-                  durationMs: single.durationMs,
-                },
-              );
-              const reply = {
-                ...result.response,
-                ...manualResponsePreview(result.response),
-                ...(!cancelled && result.response?.bodyStreamed && download),
-                runId,
-                ...receipt,
-                ...(cancelled ? { cancelled: true } : {}),
-                outcome: result.status,
-                failure: result.failure,
-                redirectFailure: result.redirectFailure,
-                variableWrites: scoped.receipt(),
-                ...(result.scopeCommit
-                  ? { scopeCommit: result.scopeCommit }
-                  : {}),
-                assertions: result.assertions,
-                extracted: { ...single.variables, ...result.extracted },
-                logs: result.logs,
-                subrequests: result.subrequests,
-                databaseQueries: result.databaseQueries,
-                visualization: result.visualization,
-                scriptResponse: result.scriptResponse,
-                scriptStage: result.scriptStage,
-                scriptScope: result.scriptScope,
-                scriptDiagnostics: result.scriptDiagnostics,
-                error: result.error,
-              };
-              // Desktop-only framing. Keep the exact UTF-8 text separate from
-              // the JSON envelope so neither process escapes/parses it again.
-              if (
-                req.headers["x-locapi-frame"] === "1" &&
-                typeof reply.body === "string" &&
-                reply.body.length >= 262144 &&
-                !/[\ud800-\udfff]/u.test(reply.body)
-              ) {
-                const { body: text, ...metadata } = projectOwnerResponse(reply);
-                if (preview) metadata.jsonPreview = await preview;
-                const head = JSON.stringify(metadata) + "\n";
-                res.writeHead(200, {
-                  "Content-Type": "text/plain; charset=utf-8",
-                  "Cache-Control": "no-store",
-                  "X-Content-Type-Options": "nosniff",
-                  "X-Locapi-Frame": "1",
-                  "Content-Length":
-                    Buffer.byteLength(head) + Buffer.byteLength(text),
-                });
-                res.write(head);
-                return res.end(text);
-              }
-              return json(res, 200, reply);
-            } finally {
-              controllers.delete(runId);
-            }
+            return await handleExecute({
+              req,
+              res,
+              project: p,
+              body,
+              json,
+              claimRun,
+              controllers,
+              debugEnvironments,
+              store,
+              loadCore,
+              manualHttpRequest,
+              databaseSessions,
+            });
           }
           if (action === "cases" && req.method === "POST") {
-            const data = await body(req);
-            if (
-              !p.requests.some(
-                (request) =>
-                  request.id === data.sourceRequestId && !request.deletedAt,
-              )
-            )
-              throw Error("来源接口不存在");
-            const item = snapshotCase({
-              ...data,
-              request: freezeServiceBinding(p, data.request, {
-                allowNativeSnapshot: Boolean(
-                  p.cases?.some((item) => item.id === data.id),
-                ),
-              }),
-              functions: data.functions || p.settings?.functions || [],
+            return await handleSaveCase({
+              req,
+              res,
+              project: p,
+              store,
+              body,
+              json,
             });
-            p.cases ??= [];
-            const index = p.cases.findIndex(
-              (existing) => existing.id === item.id,
-            );
-            if (index < 0) {
-              if (p.cases.length >= 1000) throw Error("用例最多1000个");
-              p.cases.push(item);
-            } else p.cases[index] = item;
-            await store.save(p);
-            return json(res, 200, { item, project: p });
           }
           if (action === "plans-validate") {
-            if (req.method !== "POST" || parts.length !== 4 || u.search)
-              return json(res, 400, {
-                error: "计划预检仅支持精确路径 POST 且不能含查询参数",
-              });
-            const b = await body(req);
-            if (
-              (b.projectConfigRevision ?? b.projectRevision) !== undefined &&
-              (b.projectConfigRevision ?? b.projectRevision) !==
-                (p.configRevision ?? p.revision)
-            )
-              throw Error("项目已有其他修改，请重新加载");
-            // This checks the candidate definition only. Reading the project may
-            // recover an existing journal; no candidate write or execution occurs.
-            // Freeze/normalization results must never replace the caller's draft.
-            const project = structuredClone(p),
-              input = structuredClone(b);
-            versionPlan(
-              project.plans.find((item) => item.id === input.id),
-              {
-                ...input,
-                functions: input.functions || project.settings?.functions || [],
-              },
-              "manual",
-              project,
-            );
-            return json(res, 200, {
-              valid: true,
-              project_id: p.id,
-              projectConfigRevision: p.configRevision ?? p.revision,
+            return await handleValidatePlan({
+              req,
+              res,
+              project: p,
+              parts,
+              u,
+              body,
+              json,
             });
           }
           if (action === "plans" && req.method === "POST") {
-            if (parts.length !== 4 || u.search)
-              return json(res, 400, {
-                error: "计划保存仅支持精确路径且不能含查询参数",
-              });
-            const b = await body(req);
-            if (
-              (b.projectConfigRevision ?? b.projectRevision) !== undefined &&
-              (b.projectConfigRevision ?? b.projectRevision) !==
-                (p.configRevision ?? p.revision)
-            )
-              throw Error("项目已有其他修改，请重新加载");
-            const plan = versionPlan(
-              p.plans.find((item) => item.id === b.id),
-              { ...b, functions: b.functions || p.settings?.functions || [] },
-              "manual",
-              p,
-            );
-            const index = p.plans.findIndex((x) => x.id === plan.id);
-            if (index < 0) p.plans.push(plan);
-            else p.plans[index] = plan;
-            await store.save(p);
-            return json(res, 200, {
-              ...plan,
-              projectRevision: p.revision,
-              projectConfigRevision: p.configRevision,
-              projectFingerprint: p._diskFingerprint,
+            return await handleSavePlan({
+              req,
+              res,
+              project: p,
+              parts,
+              u,
+              store,
+              body,
+              json,
             });
           }
           if (action === "run" && req.method === "POST") {
-            const b = await body(req);
-            const { controller, runId } = claimRun(b.runId || undefined);
-            try {
-              const [
-                { hasLiveReferences, materializeLivePlan },
-                { runPlan },
-                { recordPlanRun },
-              ] = await Promise.all([
-                loadLivePlanMaterialize(),
-                loadCore(),
-                loadPlanEvidence(),
-              ]);
-              let executionProject = p;
-              let definition = p.plans.find((x) => x.id === b.planId);
-              if (!definition) throw Error("计划不存在");
-              if (hasLiveReferences(definition)) {
-                executionProject = await store.get(p.id);
-                controller.signal.throwIfAborted();
-                definition = executionProject.plans.find(
-                  (x) => x.id === b.planId,
-                );
-                if (!definition) throw Error("计划不存在");
-              }
-              const { plan, bindings } = materializeLivePlan(
-                executionProject,
-                definition,
-                { allowRuntimeRows: true },
-              );
-              controller.signal.throwIfAborted();
-              const environmentId = selectedEnvironment(
-                executionProject,
-                b.environmentId || plan.environmentId,
-              ).id;
-              const env = environmentVariables(executionProject, environmentId);
-              const run = await runPlan(plan, env, executeRequest, {
-                allowRuntimeRows: true,
-                executeGrpc: executePlanGrpc,
-                grpcCredentials: b.grpcCredentials,
-                executeProtocol: executePlanWire,
-                protocolCredentials: b.protocolCredentials,
-                executeSocketIO: async (input, signal) => {
-                  const { executeSocketIOFlow } = await loadSocketIOPlan();
-                  return executeSocketIOFlow(input, signal, {
-                    projectId: p.id,
-                    sessions: socketioSessions,
-                  });
-                },
-                socketioCredentials: b.socketioCredentials,
-                ...scopedExecution(store, executionProject, environmentId),
-                // Manual sessions authorize all potential declarative reads.
-                // This checks grants only; each actual query checks them again.
-                databasePreflight: (ids, signal) =>
-                  databaseSessions.assertAuthorizedMany(p.id, ids, signal),
-                databaseQuery: (operation, signal) =>
-                  databaseSessions.query(
-                    p.id,
-                    operation,
-                    signal,
-                    environmentId,
-                  ),
-                cookieSession: projectCookieSession(
-                  store,
-                  executionProject,
-                  environmentId,
-                ),
-                signal: controller.signal,
-                prepareRequest: createServiceRequestResolver(
-                  executionProject,
-                  environmentId,
-                ),
-              });
-              run.environmentId = environmentId;
-              if (bindings.length) run.liveBindings = bindings;
-              return json(
-                res,
-                200,
-                await recordPlanRun(store, p.id, run, "manual"),
-              );
-            } finally {
-              controllers.delete(runId);
-            }
+            return await handleRunPlan({
+              req,
+              res,
+              project: p,
+              body,
+              json,
+              store,
+              claimRun,
+              controllers,
+              loadLivePlanMaterialize,
+              loadCore,
+              loadSocketIOPlan,
+              executePlanGrpc,
+              executePlanWire,
+              socketioSessions,
+              databaseSessions,
+            });
           }
           if (action === "staged-load" && req.method === "POST") {
-            const b = await body(req);
-            if (
-              b.persistReport !== undefined &&
-              typeof b.persistReport !== "boolean"
-            )
-              throw Error("persistReport 必须是布尔值");
-            const { controller, runId } = claimRun(b.runId);
-            let pendingReport, reportReceipt;
-            const finishReport = async (result) => {
-              if (pendingReport) {
-                const pending = pendingReport;
-                pendingReport = undefined;
-                reportReceipt = await finishLoadReport(
-                  store,
-                  p.id,
-                  pending,
-                  result,
-                  controller.signal.aborted,
-                );
-              }
-              return reportReceipt;
-            };
-            const disconnected = () => {
-              if (!res.writableFinished) controller.abort();
-            };
-            req.once("aborted", disconnected);
-            res.once("close", disconnected);
-            if (req.aborted || res.destroyed) disconnected();
-            const emit = (event, data) => {
-              if (res.destroyed) throw Error("客户端已断开");
-              res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-            };
-            try {
-              if (b.persistReport) {
-                const begun = await beginLoadReport(store, p.id, "staged");
-                if (!begun.record) return json(res, 503, begun.receipt);
-                pendingReport = begun.record;
-              }
-              const [
-                { hasLiveReferences, materializeLivePlan },
-                { prepareStagedLoad, runStagedLoad },
-              ] = await Promise.all([
-                loadLivePlanMaterialize(),
-                loadStagedLoadPlan(),
-              ]);
-              let executionProject = p;
-              let definition = p.plans.find((item) => item.id === b.planId);
-              if (!definition) throw Error("计划不存在");
-              if (hasLiveReferences(definition)) {
-                executionProject = await store.get(p.id);
-                definition = executionProject.plans.find(
-                  (item) => item.id === b.planId,
-                );
-                if (!definition) throw Error("计划不存在");
-              }
-              const { plan } = materializeLivePlan(
-                executionProject,
-                definition,
-                { allowRuntimeRows: true },
-              );
-              const prepared = prepareStagedLoad(
-                executionProject,
-                plan,
-                b.schedule,
-                {
-                  environmentId: b.environmentId,
-                },
-              );
-              const context = debugEnvironment(
-                executionProject,
-                prepared.selected.id,
-                debugEnvironments,
-              );
-              const cookieState = controller.signal.aborted
-                ? undefined
-                : await projectCookieSession(
-                    store,
-                    executionProject,
-                    prepared.selected.id,
-                  ).inspect();
-              if (res.destroyed) return;
-              res.writeHead(200, {
-                "Content-Type": "text/event-stream; charset=utf-8",
-                "Cache-Control": "no-store",
-              });
-              emit("start", {
-                runId,
-                ...(pendingReport ? { recordId: pendingReport.id } : {}),
-              });
-              const result = await runStagedLoad(executionProject, prepared, {
-                signal: controller.signal,
-                variables: context.variables,
-                cookieState,
-                onProgress: (progress) => {
-                  if (b.persistReport && res.destroyed) return;
-                  emit("report", progress);
-                },
-              });
-              await finishReport(result);
-              if (!res.destroyed) {
-                // Explicit cancellation may happen while the caller remains connected.
-                res.write(
-                  `event: reportEnd\ndata: ${JSON.stringify({ ...result, ...reportReceipt })}\n\n`,
-                );
-                res.write(
-                  `event: complete\ndata: ${JSON.stringify({ stopReason: result.stopReason })}\n\n`,
-                );
-                res.end();
-              }
-              return;
-            } catch (error) {
-              await finishReport();
-              if (!res.headersSent) {
-                if (b.persistReport && !res.destroyed)
-                  return json(res, 400, {
-                    error: "STAGED_LOAD_FAILED",
-                    ...reportReceipt,
-                  });
-                throw error;
-              }
-              if (!res.destroyed) {
-                res.write(
-                  `event: error\ndata: ${JSON.stringify({ code: "STAGED_LOAD_FAILED", ...reportReceipt })}\n\n`,
-                );
-                res.end();
-              }
-              return;
-            } finally {
-              await finishReport();
-              req.off("aborted", disconnected);
-              res.off("close", disconnected);
-              controllers.delete(runId);
-            }
+            return await handleStagedLoad({
+              req,
+              res,
+              project: p,
+              body,
+              json,
+              store,
+              claimRun,
+              controllers,
+              debugEnvironments,
+              loadLivePlanMaterialize,
+            });
           }
           if (action === "load" && req.method === "POST") {
-            const b = await body(req);
-            if (b.logs !== undefined && typeof b.logs !== "boolean")
-              throw Error("压测日志设置必须是布尔值");
-            if (
-              b.persistReport !== undefined &&
-              typeof b.persistReport !== "boolean"
-            )
-              throw Error("persistReport 必须是布尔值");
-            const context = debugEnvironment(
-              p,
-              b.environmentId,
+            return await handleLoad({
+              req,
+              res,
+              project: p,
+              body,
+              json,
+              store,
+              claimRun,
+              controllers,
               debugEnvironments,
-              b.request?.postmanCollectionId,
-            );
-            const { controller, runId } = claimRun(b.runId);
-            let pendingReport, reportReceipt;
-            const finishReport = async (result) => {
-              if (pendingReport) {
-                const pending = pendingReport;
-                pendingReport = undefined;
-                reportReceipt = await finishLoadReport(
-                  store,
-                  p.id,
-                  pending,
-                  result,
-                  controller.signal.aborted,
-                );
-              }
-              return reportReceipt;
-            };
-            const disconnected = () => {
-              if (!res.writableFinished) controller.abort();
-            };
-            req.once("aborted", disconnected);
-            res.once("close", disconnected);
-            if (req.aborted || res.destroyed) disconnected();
-            try {
-              if (b.persistReport) {
-                const begun = await beginLoadReport(store, p.id, "one-shot");
-                if (!begun.record) return json(res, 503, begun.receipt);
-                pendingReport = begun.record;
-              }
-              const { runLoad } = await loadLoadRunner();
-              const result = await runLoad(p, b.request, {
-                cookieState: await projectCookieSession(
-                  store,
-                  p,
-                  context.environment.id,
-                ).inspect(),
-                mode: b.mode,
-                durationSeconds: b.durationSeconds,
-                dataCSV: b.dataCSV,
-                logs: b.logs,
-                count: b.count,
-                concurrency: b.concurrency,
-                environmentId: context.environment.id,
-                variables: context.variables,
-                signal: controller.signal,
-              });
-              await finishReport(result);
-              if (!res.destroyed)
-                return json(
-                  res,
-                  200,
-                  reportReceipt ? { ...result, ...reportReceipt } : result,
-                );
-              return;
-            } catch (error) {
-              await finishReport();
-              if (!b.persistReport) throw error;
-              if (!res.destroyed)
-                return json(res, 400, {
-                  error: "LOAD_FAILED",
-                  ...reportReceipt,
-                });
-            } finally {
-              await finishReport();
-              req.off("aborted", disconnected);
-              res.off("close", disconnected);
-              controllers.delete(runId);
-            }
+            });
           }
         }
         if (u.pathname === "/api/bootstrap-project" && req.method === "POST") {
-          const project = await store.create("默认项目", undefined, {
-            initialOrigin: base,
-          });
-          return json(res, 200, { id: project.id });
+          return await handleBootstrapProject({ res, store, base, json });
         }
         return json(res, 404, { error: "API not found" });
       }
@@ -4234,12 +2041,12 @@ export async function createApp({
   try {
     if (session.rebound && persistedMCP?.remember) {
       await mcpPublication.run(async () => {
-        mcp.enabled = false;
-        mcpToken = "";
-        mcpWarning =
+        mcpState.policy.enabled = false;
+        mcpState.token = "";
+        mcpState.warning =
           "保存的本地端口被占用，已改用新端口并关闭MCP。请重新授权并复制连接配置。";
         await saveMCPConfig(path.resolve(root), {
-          ...mcp,
+          ...mcpState.policy,
           token: "",
           port: server.address().port,
         });

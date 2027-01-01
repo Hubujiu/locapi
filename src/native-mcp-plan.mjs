@@ -1,4 +1,4 @@
-import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
+import { readPlanFailurePolicy } from "./engine/plans/plan-failure-policy.mjs";
 import { assertNativeHTTPPlan } from "./native-mcp-http-shape.mjs";
 import { hasRepeatSteps, planLeaves } from "./plan-repeat.mjs";
 import { liveRequestId } from "./live-plan-reference.mjs";

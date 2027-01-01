@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process";
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { buildRunner, verifyRunner } from "./native-runner.mjs";
+import { verifyRunner } from "./native-runner.mjs";
 import { nativeCLI, nativeShellVersion } from "./native-sdk.mjs";
 
 const exec = promisify(execFile);
@@ -14,15 +14,12 @@ export async function buildNativeWindow(output, version) {
   ];
   if (!platform) throw Error("此平台无法构建 Native Shell 桌面应用");
   await mkdir(output, { recursive: true });
-  const runtime = await buildRunner(platform, output);
+  // NSH builds a runner linked to the native modules pinned in nsh.lock.
   const cwd = fileURLToPath(new URL("./native-ui/", import.meta.url));
   const args = ["package", ".", "--target", platform, "--out", output];
   if (version) args.push("--app-version", version);
   try {
-    const result = await exec(await nativeCLI(), args, {
-      cwd,
-      env: { ...process.env, NSH_RUNTIME: runtime },
-    });
+    const result = await exec(await nativeCLI(), args, { cwd });
     process.stdout.write(result.stdout);
     process.stderr.write(result.stderr);
   } catch (error) {
@@ -32,8 +29,6 @@ export async function buildNativeWindow(output, version) {
         { cause: error },
       );
     throw error;
-  } finally {
-    await rm(runtime, { recursive: true, force: true });
   }
   const entries = await readdir(output, { withFileTypes: true });
   const directory = entries.find(

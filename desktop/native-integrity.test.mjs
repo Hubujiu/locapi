@@ -84,7 +84,7 @@ test("the actual native window bundles NSH views and cannot pull in the browser 
     platform: "neutral",
     mainFields: ["module", "main"],
     jsx: "preserve",
-    external: ["nsh", "nsh/*"],
+    external: ["nsh", "nsh/*", "kubai-icons-nsh/line", "fs/promises", "url"],
     loader: { ".png": "dataurl", ".woff2": "empty" },
   });
   const inputs = Object.keys(metafile.inputs).map((p) =>

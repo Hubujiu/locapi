@@ -49,5 +49,8 @@
     "openUrl": {
       "schemes": ["http", "https", "mailto"]
     }
+  },
+  "dependencies": {
+    "kubai-icons-nsh": "^0.40.0"
   }
 }

@@ -26,7 +26,7 @@ import {
   DropdownArrow,
   DropdownPopover,
   Field,
-  Glyph,
+  RemovableTag,
   Label,
   MenuChoice,
   StatusDot,
@@ -231,7 +231,7 @@ export function DirectoryColumnsMenu(p: {
                       disabled={!movable()}
                       accessibilityLabel={caption("移动列") + " " + label()}
                       accessibilityValue={{ min: firstMovable(index()) + 1, max: groupEnd(index()), now: index() + 1 }}
-                      tooltip={movable() && !dragging() ? <TooltipBubble text={caption("拖动行，或使用上下方向键")} maxWidth={188} wrap /> : undefined}
+                      tooltip={movable() && !dragging() ? <TooltipBubble text={caption("拖动行，或使用上下方向键")} /> : undefined}
                       onFocus={() => focused.set(true)}
                       onBlur={() => focused.set(false)}
                       onPress={() => grip?.focus()}
@@ -405,21 +405,14 @@ function DirectoryFilterChoices(p: {
           <View style={{ ...row, flexWrap: "wrap", gap: 3 }}>
             <Each of={[...selections()]} key={(value) => value}>
               {(value) => (
-                <Button
+                <RemovableTag
                   label={label(value())}
-                  icon="close"
-                  size={11}
+                  neutral
                   id={"directory-filter-remove-value-" + p.filter.id + "-" + value()}
                   title={caption("移除筛选值") + " " + label(value())}
                   onPress={() => {
                     toggle(value(), false);
                     requestAnimationFrame(() => trigger?.focus());
-                  }}
-                  style={{
-                    height: 23,
-                    maxWidth: "100%",
-                    backgroundColor: colors().soft,
-                    paddingHorizontal: 4,
                   }}
                 />
               )}
@@ -475,6 +468,7 @@ export function DirectoryFiltersMenu(p: {
           outline={!p.compact}
           title={p.triggerTitle ?? triggerLabel()}
           icon="filter"
+          size={p.compact ? 13 : undefined}
           label={p.compact ? undefined : triggerLabel()}
           bind={(v) => {
             trigger = v;
@@ -487,7 +481,7 @@ export function DirectoryFiltersMenu(p: {
           onFocusChange={p.onFocusChange}
           expanded={open()}
           selected={p.items.some(({ options }) => options.size > 0)}
-          style={p.compact ? { width: 26, height: 28, paddingHorizontal: 0 } : { height: 34 }}
+          style={p.compact ? { width: 24, height: 26, paddingHorizontal: 0 } : { height: 34 }}
         />
       }
       popupStyle={{

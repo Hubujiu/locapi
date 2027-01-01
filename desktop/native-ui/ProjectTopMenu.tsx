@@ -1,4 +1,4 @@
-import { cornerRadius } from "./theme";
+import { cornerRadius, disabledControl } from "./theme";
 import { View, cleanup, signal } from "nsh";
 import { reduceAppMotion } from "./Motion";
 import {
@@ -61,7 +61,7 @@ export function ProjectTopMenu(p: {
           captureKeys={["ArrowDown"]}
           onMouseEnter={() => {
             hintDismissed.set(false);
-            hovered.set(true);
+            hovered.set(!p.disabled);
           }}
           onMouseLeave={() => hovered.set(false)}
           onFocus={() => hintDismissed.set(false)}
@@ -79,18 +79,18 @@ export function ProjectTopMenu(p: {
             paddingHorizontal: p.compact ? 0 : 9,
             justifyContent: "center",
             borderRadius: 6,
-            backgroundColor: open() ? colors().soft : hovered() ? colors().hover : p.compact ? "transparent" : colors().surface,
+            backgroundColor: open() ? colors().soft : hovered() && !p.disabled ? colors().hover : p.compact ? "transparent" : colors().surface,
             borderWidth: p.compact ? 0 : 1,
             borderColor: colors().line,
             cursor: p.disabled ? "default" : "pointer",
-            opacity: p.disabled ? 0.48 : 1,
+            ...(p.disabled ? disabledControl() : {}),
             flexShrink: 0,
             transitionProperty: reduceAppMotion()
               ? "none"
               : "background-color, opacity, transform",
             transitionDuration: reduceAppMotion() ? 0 : 120,
           }}
-          activeStyle={{
+          activeStyle={p.disabled ? undefined : {
             backgroundColor: open() ? colors().blueDown : colors().soft,
             transform: reduceAppMotion() ? undefined : [{ scale: 0.96 }],
           }}
@@ -106,7 +106,7 @@ export function ProjectTopMenu(p: {
             color={open() || (hovered() && !p.disabled) ? colors().link : colors().secondary}
           />
           <If when={!p.compact}>
-            {() => <Label size={13} color={hovered() ? colors().link : colors().secondary}>{caption("新建/导入项目")}</Label>}
+            {() => <Label size={13} color={hovered() && !p.disabled ? colors().link : colors().secondary}>{caption("新建/导入项目")}</Label>}
           </If>
         </View>
       }

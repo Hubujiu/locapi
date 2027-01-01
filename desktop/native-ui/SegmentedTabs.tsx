@@ -1,6 +1,6 @@
 import { Scroll, View, signal, type ViewRef, type ViewStyle } from "nsh";
 import { Tab, Tabs } from "nsh/base";
-import { cornerRadius } from "./theme";
+import { cornerRadius, disabledControl } from "./theme";
 import { Label, caption, colors, points, row } from "./controls";
 import { reduceAppMotion } from "./Motion";
 
@@ -52,6 +52,7 @@ export function SegmentedTabs(p: {
   const pillHeight = () => trackHeight() - inset * 2;
 
   function select(key: string) {
+    if (p.items.find(item => item.key === key)?.disabled) return;
     p.onSelect(key);
     const button = buttons.get(key);
     button?.focus();
@@ -136,7 +137,7 @@ export function SegmentedTabs(p: {
                 borderRadius: cornerRadius,
                 backgroundColor: "transparent",
                 cursor: item().disabled ? "default" : "pointer",
-                opacity: item().disabled ? 0.48 : 1,
+                ...(item().disabled ? disabledControl() : { opacity: 1 }),
               }}
               focusVisibleStyle={{
                 outlineWidth: 2,

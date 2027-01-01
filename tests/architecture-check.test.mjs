@@ -11,6 +11,7 @@ test("architecture gate distinguishes runtime cycles and enforces UI and tooling
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const dir of [
     "src/share-reader",
+    "src/server/routes",
     "scripts",
     "desktop/native-ui",
     "desktop/target",
@@ -24,6 +25,10 @@ test("architecture gate distinguishes runtime cycles and enforces UI and tooling
       'import { type B } from "./b.ts"; import "../scripts/build.mjs"; export type A = B;',
     "src/b.ts": 'import type { A } from "./a.ts"; export type B = A;',
     "src/service.mjs": 'import "../desktop/native-ui/View";',
+    "src/server.mjs": 'import "./server/routes/sample.mjs";',
+    "src/server/routes/sample.mjs": 'import "../../domain.mjs";',
+    "src/domain.mjs": "export {};",
+    "src/server/routes/invalid.mjs": 'void import("../../server.mjs");',
     "desktop/native-ui/View.tsx": "export {};",
     "scripts/build.mjs": "export const build = 1;",
     "desktop/job.mjs": 'new URL("./job.mjs", import.meta.url);',
@@ -50,6 +55,7 @@ test("architecture gate distinguishes runtime cycles and enforces UI and tooling
   ]);
   assert.deepEqual(graph.violations.sort(), [
     "src/a.ts depends on development code: scripts/build.mjs",
+    "src/server/routes/invalid.mjs imports the server entry point: src/server.mjs",
     "src/service.mjs depends on the native workbench UI: desktop/native-ui/View.tsx",
     "src/share-reader/a.ts cannot resolve src/share-reader/gone.js",
     "src/share-reader/a.ts imports outside the share reader: node:fs",

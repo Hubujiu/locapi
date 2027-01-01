@@ -710,8 +710,9 @@ function OAuth2RequestParamsPanel(p: {
                       <Button
                         id={"oauth2-param-remove-" + item().index}
                         title="删除参数"
-                        icon="trash"
-                        size={13}
+                        icon="delete"
+                        hoverColor={colors().red}
+                        size={14}
                         onPress={() => removeRow(item().index)}
                         style={{
                           width: 24,
@@ -1068,7 +1069,6 @@ export function RequestAuth(p: {
       <Label color={colors().secondary}>更多</Label>
       <Glyph
         name={moreOpen() ? "chevron-down" : "chevron-right"}
-        exactSize
         size={12}
         color={colors().muted}
       />

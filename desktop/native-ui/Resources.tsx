@@ -13,8 +13,8 @@ import type { RecordData, Workspace } from "./workspace";
 
 type Props = {
   w: Workspace;
+  divider: () => import("nsh").JSX.Element;
   sidebarWidth: number;
-  footer?: () => import("nsh").JSX.Element;
   unsaved: () => boolean;
   saveDirectory: () => Promise<string | void>;
   directoryControls: DirectoryResourceControls;
@@ -98,7 +98,7 @@ export function Resources(p: Props) {
               }
             >
               {() => (
-                <DictionaryWorkspace w={w} footer={p.footer} sidebarWidth={p.sidebarWidth} unsaved={p.unsaved} />
+                <DictionaryWorkspace divider={p.divider} w={w} sidebarWidth={p.sidebarWidth} unsaved={p.unsaved} />
               )}
             </If>
           )}

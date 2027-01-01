@@ -1,5 +1,5 @@
 import { liveRequestId } from "./live-plan-reference.mjs";
-import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
+import { readPlanFailurePolicy } from "./engine/plans/plan-failure-policy.mjs";
 import { validatePlanStepTypes } from "./plan-step-types.mjs";
 import {
   linearPlanStepIds,

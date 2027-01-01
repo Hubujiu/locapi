@@ -1,4 +1,4 @@
-import { cornerRadius } from "./theme";
+import { cornerRadius, disabledControl } from "./theme";
 import {
   Scroll,
   Text,
@@ -175,6 +175,7 @@ export function UnderlineTabs(p: {
   }
 
   function select(key: string, focus = false) {
+    if (p.items.find(item => item.key === key)?.disabled) return;
     p.onChange(key);
     if (focus) {
       focusRequest.set(key);
@@ -263,8 +264,6 @@ export function UnderlineTabs(p: {
                     item().tooltip ? (
                       <TooltipBubble
                         text={item().tooltip!}
-                        wrap
-                        maxWidth={290}
                       />
                     ) : undefined
                   }
@@ -282,7 +281,7 @@ export function UnderlineTabs(p: {
                     backgroundColor: "transparent",
                     borderRadius: cornerRadius,
                     cursor: item().disabled ? "default" : "pointer",
-                    opacity: item().disabled ? 0.48 : isHidden() ? 0 : 1,
+                    ...(item().disabled ? disabledControl(isHidden() ? 0 : 1) : { opacity: isHidden() ? 0 : 1 }),
                     pointerEvents: isHidden() ? "none" : "auto",
                     maxWidth: maxWidth(),
                   }}
@@ -375,6 +374,7 @@ export function UnderlineTabs(p: {
                 <DropdownItem
                   testID={prefix() + "more-" + item().key}
                   role="menuitemradio"
+                  disabled={item().disabled}
                   checked={p.value === item().key}
                   accessibilityLabel={itemTitle(item())}
                   onSelect={() => {

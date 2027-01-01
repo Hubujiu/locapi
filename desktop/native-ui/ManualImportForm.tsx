@@ -25,7 +25,7 @@ export function ManualImportForm(p: {
   chooseMode: (mode: string) => void;
   file: string;
   directory: string;
-  pick: () => Promise<void>;
+  pick: (uris?: string[]) => Promise<void>;
   paste: string;
   edit: (input: string) => void;
   url: string;

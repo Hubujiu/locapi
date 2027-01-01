@@ -125,8 +125,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             native/dameng/target/release
-            desktop/native-ui/.nsh/runners
-          key: native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiler.outputs.version }}-${{ hashFiles('desktop/native-runner.mjs', 'desktop/native-sdk.mjs', 'desktop/package-lock.json', 'native/dameng/Cargo.*', 'native/dameng/src/**') }}
+          key: native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiler.outputs.version }}-${{ hashFiles('desktop/native-ui/nsh.lock', 'desktop/native-sdk.mjs', 'desktop/package-lock.json', 'native/dameng/Cargo.*', 'native/dameng/src/**') }}
       - run: npm ci --ignore-scripts --no-audit
       - run: npm ci --prefix desktop --no-audit
       - run: npm run audit:ci
@@ -135,16 +134,9 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev libclang-dev xdotool imagemagick python3-tk python3-gi gir1.2-atspi-2.0 xvfb xauth x11-utils
       - run: npm run check --prefix desktop
-      - name: Compile the NSH runner alongside the desktop suite
+      - name: Run desktop and local protocol tests
         if: needs.plan.outputs.mode != 'reuse'
-        shell: bash
-        run: |
-          node --input-type=module -e 'import {prepareRunner} from "./desktop/native-runner.mjs"; prepareRunner()' &
-          compiler=$!
-          status=0
-          npm test --prefix desktop || status=$?
-          wait "$compiler"
-          exit "$status"
+        run: npm test --prefix desktop
       - name: Install production dependencies
         run: |
           node -e "const fs=require('fs');fs.mkdirSync('production',{recursive:true});for(const f of ['package.json','package-lock.json'])fs.copyFileSync(f,'production/'+f)"

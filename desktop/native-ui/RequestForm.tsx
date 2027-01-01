@@ -33,6 +33,7 @@ import { directoryParameterTypes } from "../../src/shared/global-parameters.js";
 import { apipostFunctionSourceGroups } from "../../src/shared/apipost-function-template.js";
 import { formFileRepresentation } from "../../src/shared/form-field-types.js";
 import {
+  iconSize,
   Check,
   Button,
   Choice,
@@ -75,14 +76,13 @@ import {
 import { PairDialog } from "./PairCommands";
 import { LiteralQuery } from "./LiteralQuery";
 import { PublicParameterTable } from "./PublicParameterTable";
+import { tableColumn } from "./theme";
 import { FormCell } from "./FormCell";
 import type { RecordData, Workspace } from "./workspace";
 
 const fieldStyle = {
-  flex: 1,
-  minWidth: 0,
+  ...tableColumn,
   height: "100%" as const,
-  paddingHorizontal: 10,
   backgroundColor: "transparent",
 };
 const actionStyle = {
@@ -396,7 +396,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
   const valueWidth = () =>
     tableWidth() - selectionWidth() - keyWidth() - mediaWidth() - detailWidth();
   const headerHeight = () => Math.max(34, points(24) + 10);
-  const lineHeight = () => Math.max(38, points(27) + 11);
+  const lineHeight = () => Math.max(36, points(27) + 9);
   const isAnyDragging = () => dragState() !== null;
   const neighborShiftFor = (at: number, pending: boolean) => {
     const active = dragState();
@@ -1506,7 +1506,7 @@ function FormTable(p: { w: Workspace; group: Group; response?: ResponseHeaderSou
                             title={requiredTitle()}
                             tooltip={entry().required ? "设为选填" : "设为必填"}
                             icon="asterisk"
-                            size={14}
+                            size={iconSize.mark}
                             hitSlop={0}
                             selected={entry().required === true}
                             pressed={entry().required === true}

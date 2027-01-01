@@ -62,7 +62,7 @@ import {
 import { validateRequestDefinitionHistory } from "./request-definition-history.mjs";
 import { applySharedAuth } from "./shared-auth.mjs";
 import { importPostmanOAuth1 } from "./postman-oauth1-import.mjs";
-import { readPlanFailurePolicy } from "./plan-failure-policy.mjs";
+import { readPlanFailurePolicy } from "./engine/plans/plan-failure-policy.mjs";
 import {
   evaluatePlanCondition,
   validateConditionScopeInput,

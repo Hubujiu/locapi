@@ -44,7 +44,7 @@ export function ProjectImportForm(p: {
   curl: string;
   editCurl: (value: string) => void;
   filename: string;
-  pick: () => Promise<void>;
+  pick: (uris?: string[]) => Promise<void>;
   locked: boolean;
   busy: boolean;
   error: string;

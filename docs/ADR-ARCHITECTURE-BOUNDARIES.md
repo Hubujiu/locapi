@@ -1,5 +1,31 @@
 # 当前工作台的架构边界
 
+## HTTP 路由与领域模块
+
+[server.mjs](../src/server.mjs) 负责创建应用、会话校验、路径和方法匹配、项目读取及公共错误处理。[路由处理函数](../src/server/routes/) 只接收当前分支需要的参数，不反向导入服务入口。入口在原来的异常处理范围内用 `return await` 调用异步处理函数。样例生成和 gRPC 请求示例继续按需加载，测试见[路由契约](../tests/server-route-contracts.test.mjs)。
+
+HTTP 计时位于 [protocols/http](../src/protocols/http/http-timing.mjs)，SSE 解析位于 [protocols/sse](../src/protocols/sse/sse-parser.mjs)，计划失败策略位于 [engine/plans](../src/engine/plans/plan-failure-policy.mjs)。消费者直接导入具体模块。
+
+### 路由导航
+
+请求先经过原入口的会话检查与项目查找。原生写入回执和部分协议会话的终态查询保留原有例外，读取这些回执不要求项目文件仍可打开。下表中的文件名以 src/server/routes 为根目录。
+
+| 功能 | 处理模块 | 需要保留的边界 |
+|---|---|---|
+| 项目与资源 | [projects](../src/server/routes/projects.mjs)、[project-queries](../src/server/routes/project-queries.mjs)、[project-resources](../src/server/routes/project-resources.mjs) | 普通输入上限 12 MiB，完整备份恢复上限 64 MiB。提交回执由宿主管理 |
+| 环境、变量与历史 | [project-environments](../src/server/routes/project-environments.mjs)、[history](../src/server/routes/history.mjs)、[document-versions](../src/server/routes/document-versions.mjs) | 使用同一服务实例的调试环境与运行登记表 |
+| 导入、导出 | [manual-import](../src/server/routes/manual-import.mjs)、[project-import](../src/server/routes/project-import.mjs)、[project-export](../src/server/routes/project-export.mjs) | 手动导入可取消。选择导出在读完请求体后重新获取项目 |
+| 预览和生成 | [sample](../src/server/routes/sample.mjs)、[previews](../src/server/routes/previews.mjs)、[request-code](../src/server/routes/request-code.mjs) | 按需加载生成器，生成代码不发送请求 |
+| 用例和计划 | [cases](../src/server/routes/cases.mjs)、[plans](../src/server/routes/plans.mjs) | 预检只处理副本，保存走版本管理 |
+| 调试、执行和压测 | [execute](../src/server/routes/execute.mjs)、[run-plan](../src/server/routes/run-plan.mjs)、[load](../src/server/routes/load.mjs) | 每个调用保留自己的清理流程。桌面帧只影响响应传输 |
+| Schema 和 gRPC | [graphql](../src/server/routes/graphql.mjs)、[grpc-schema](../src/server/routes/grpc-schema.mjs)、[grpc](../src/server/routes/grpc.mjs) | 保留异步加载、取消与会话归属校验 |
+| 长连接 | [socketio](../src/server/routes/socketio.mjs)、[protocols](../src/server/routes/protocols.mjs)、[global-sessions](../src/server/routes/global-sessions.mjs) | 全局入口与项目入口分开，宿主统一关闭会话 |
+| 数据库与 MCP | [database](../src/server/routes/database.mjs)、[database-owner](../src/server/routes/database-owner.mjs)、[mcp-config](../src/server/routes/mcp-config.mjs) | 授权状态按应用实例隔离，异步操作继续校验撤销状态 |
+
+[项目更新校验](../src/server/project-update.mjs) 在自动导入会话暂停前运行。归档时撤销授权、文档同步、写入回执、MCP 消息调度和关停仍由 createApp 协调。跨模块共享的是[延迟加载函数](../src/server/lazy.mjs)，各调用方独立缓存加载结果。
+
+## 工作台与服务
+
 桌面入口在 [desktop/native-ui](../desktop/native-ui)，用 NSH 原生视图渲染工作区。HTTP 调试和用例抽屉共用 HTTPRequestParts 中的表单与响应组件。代码预览和编辑通过 CodeEditor 调用 nsh/base 的 Editor。独立文档分享页由 src/share-reader 提供。
 
 | 职责 | 源文件与兼容入口 |

@@ -346,8 +346,6 @@ export function FormCodeDialog(
                           option().hint ? (
                             <TooltipBubble
                               text={option().hint!}
-                              wrap
-                              maxWidth={220}
                             />
                           ) : undefined
                         }

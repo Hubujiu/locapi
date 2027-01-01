@@ -6,6 +6,7 @@ import {
   validateAttributeValues,
 } from "../../src/shared/attribute-model.js";
 import {
+  RemovableTag,
   Check, Button, Choice, DropdownPopover, Field, Glyph, Label, caption, colors,
   dropdownGap, dropdownSurface, row,
 } from "./controls";
@@ -51,15 +52,11 @@ function AttributeMultiSelect(p: {
     >
       <Each of={chosen()} key={(entry) => entry.value}>
         {(entry) => (
-          <Button
+          <RemovableTag
             title={caption("移除选项") + " " + entry().label}
             label={entry().label}
-            selected size={12} labelStyle={{ minWidth: 0, flexShrink: 1 }}
-            style={{ height: 23, paddingHorizontal: 5, maxWidth: "100%" }}
             onPress={() => toggle(entry().value)}
-          >
-            <Glyph name="close" color={colors().blue} size={11} />
-          </Button>
+          />
         )}
       </Each>
       <Field
@@ -79,7 +76,7 @@ function AttributeMultiSelect(p: {
         cancel={close}
         style={{
           height: 30, flexBasis: 24, minWidth: 0, flexGrow: 1,
-          paddingHorizontal: 5, borderWidth: 0, backgroundColor: "transparent",
+          paddingHorizontal: 6, borderWidth: 0, backgroundColor: "transparent",
         }}
       />
       <Button

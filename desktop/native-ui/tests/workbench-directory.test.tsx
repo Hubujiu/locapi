@@ -59,14 +59,55 @@ test("native directory tables search descendants, combine filters and keep selec
   await app.press("id:directory-reset-results");
   expect(app.value("id:directory-search")).toBe("");
   expect(app.shows("id:directory-row-http:write")).toBe(true);
+  const sortIcon = "id:directory-sort-icon-method";
+  const name = "id:directory-request-read";
+  const nameFill = app.viewStyle(name)?.backgroundColor;
+  const first = "id:directory-row-http:read";
+  const rowFill = app.viewStyle(first)?.backgroundColor;
+  const nameText = "id:directory-text-name-http:read";
+  await app.hover(nameText);
+  await app.waitFor("id:tooltip-arrow");
+  const label = app.layout(nameText)!;
+  const nameArrow = app.layout("id:tooltip-arrow")!;
+  const nameTip = app.layout("id:tooltip-bubble")!;
+  expect(Math.abs(nameArrow.x + nameArrow.width / 2 - label.x - label.width / 2)).toBeLessThan(2);
+  expect(app.viewStyle(name)?.backgroundColor).toBe(nameFill);
+  expect(app.viewStyle(first)?.backgroundColor).not.toBe(rowFill);
+  await app.hover("id:directory-search");
+  await app.waitUntil(() => !app.shows("id:tooltip-arrow"));
+  const cell = "id:directory-text-method-http:write";
+  await app.hover(cell);
+  expect(app.viewStyle(first)?.backgroundColor).toBe(rowFill);
+  await app.waitFor("id:tooltip-arrow");
+  const target = app.layout(cell)!;
+  const pointer = app.layout("id:tooltip-arrow")!;
+  expect(app.layout("id:tooltip-bubble")!.height).toBe(nameTip.height);
+  expect(target.width).toBeLessThan(60);
+  expect(Math.abs(pointer.x + pointer.width / 2 - target.x - target.width / 2)).toBeLessThan(2);
+  await app.hover("id:directory-search");
+  await app.waitUntil(() => !app.shows("id:tooltip-arrow"));
+  await app.hover(sortIcon);
+  await app.waitFor("text:默认顺序，点击按升序排列");
+  expect(app.layout("id:tooltip-bubble")!.height).toBe(nameTip.height);
+  const header = app.layout("id:directory-sort-method")!;
+  const arrow = app.layout("id:tooltip-arrow")!;
+  expect(Math.abs(arrow.x + arrow.width / 2 - header.x - header.width / 2)).toBeLessThan(2);
   await app.press("id:directory-sort-method");
+  expect(app.shows("text:当前升序，点击切换为降序")).toBe(true);
+  await app.wait(600);
+  expect(app.shows("text:当前升序，点击切换为降序")).toBe(true);
   expect(app.layout("id:directory-row-http:read")!.y).toBeLessThan(
     app.layout("id:directory-row-http:write")!.y,
   );
   await app.press("id:directory-sort-method");
+  expect(app.shows("text:当前降序，点击恢复默认顺序")).toBe(true);
   expect(app.layout("id:directory-row-http:write")!.y).toBeLessThan(
     app.layout("id:directory-row-http:read")!.y,
   );
+  await app.press("id:directory-sort-method");
+  expect(app.shows("text:默认顺序，点击按升序排列")).toBe(true);
+  await app.hover("id:directory-search");
+  await app.waitUntil(() => !app.shows("id:tooltip-arrow"));
   await app.press("id:directory-select-page");
   await app.press("id:directory-select-http:write");
   expect(app.shows("text:已选 1")).toBe(true);
@@ -1221,7 +1262,9 @@ for (const [kind, id, name] of [
     expect(app.clipboard()).toBe("previous clipboard text");
     expect(app.shows("id:scoped-export-accept")).toBe(false);
     await app.press("id:project-form-submit");
-    await app.waitUntil(() => app.clipboard() === JSON.stringify(node));
+    await app.waitUntil(() => app.clipboard() !== "previous clipboard text");
+    // NSH can reorder object keys when serializing a stub response.
+    expect(JSON.parse(app.clipboard()!)).toEqual(node);
     const writes = app.requests().filter((entry) => entry.method !== "GET");
     expect(
       writes.map((entry) => [entry.method, new URL(entry.url).pathname]),
@@ -1273,7 +1316,7 @@ test("native schema reference editing rejects an external target and saves a loc
   await app.press("label:应用字段");
   await app.press("id:share-window >> label:确定");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const payload = JSON.parse(
     app.requests().find((r) => r.method === "PUT")!.body!,
   );

@@ -140,7 +140,7 @@ test("request toolbar status and description update the saved request and sideba
   await app.keyboard.press("Escape");
   await app.waitFor("id:request-description-panel", { state: "gone" });
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const body = app.requests().filter((call) => call.method === "PUT").at(-1)!.body!;
   expect(JSON.parse(body).requests[0].statusId).toBe("ready");
   expect(JSON.parse(body).requests[0].description).toBe("## 用户接口");
@@ -206,6 +206,8 @@ test("interface status edits preserve the assigned id and validate the color", a
   await replaceField(app, "id:interface-status-color", "#6032b169");
   await app.press("id:interface-status-save");
   await app.waitFor("text:项目设置已保存");
+  // The first save's toast may still be visible when the second starts.
+  await app.waitUntil(() => app.requests().filter(call => call.method === "PUT").length === 2);
   const translucent = JSON.parse(app.requests().filter((call) => call.method === "PUT").at(-1)!.body!);
   expect(translucent.settings.statuses[1].color).toBe("#6032b169");
   expect(translucent.requests[0].statusId).toBe("audit");
@@ -987,8 +989,8 @@ test("global settings open clones in the background and apply XML to new request
 test("toolbar preferences change only new HTTP requests and Escape restores the draft and keyboard focus", async () => {
   const app = await launch();
   await app.waitFor("id:appearance-settings");
-  expect(app.shows("id:workspace-footer >> label:精简模式")).toBe(true);
-  expect(app.shows("id:workspace-footer >> id:appearance-settings")).toBe(true);
+  expect(app.shows("id:workspace-footer")).toBe(false);
+  expect(app.shows("id:workbench-topbar >> id:appearance-settings")).toBe(true);
   await app.press("id:appearance-settings");
   await app.waitFor("id:appearance-content");
   const frame = app.layout("id:appearance-frame")!;
@@ -1033,7 +1035,7 @@ test("toolbar preferences change only new HTTP requests and Escape restores the 
     3,
   ]);
   await app.press("id:save");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app
       .requests()
@@ -1078,7 +1080,7 @@ test("a manual response can fill the selected native example slot without changi
   await app.press("id:send");
   await app.waitFor("text:200");
   await app.press("id:save");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(
     app
       .requests()
@@ -1218,7 +1220,7 @@ test("the wide body editor expands from its corner, closes on Escape and retains
   await app.keyboard.press("Escape");
   expect(app.layout("id:body-code")!.height).toBe(collapsedHeight);
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   await app.keyboard.press("mod+enter");
   await app.waitFor("text:200");
   expect(app.requests().filter((r) => r.url.endsWith("/execute")).length).toBe(

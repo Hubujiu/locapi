@@ -273,22 +273,25 @@ export function ProjectMCP(p: { w: Workspace }) {
     backgroundColor: colors().panel,
     borderRadius: 8,
   });
+  const stepSize = 28;
+  const stepGap = 10;
   const step = (number: string, title: string) => (
-    <View style={{ ...row, gap: 12, flex: 1, minWidth: 185 }}>
+    <View style={{ ...row, gap: stepGap, flex: 1, minWidth: 165 }}>
       <View
         style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
+          width: stepSize,
+          height: stepSize,
+          flexShrink: 0,
+          borderRadius: stepSize / 2,
           borderWidth: 1,
           borderColor: colors().mark,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Label>{number}</Label>
+        <Label size={13} tabular>{number}</Label>
       </View>
-      <Label size={20} bold>
+      <Label size={16} bold wrap style={{ flexShrink: 1, minWidth: 0 }}>
         {title}
       </Label>
     </View>
@@ -321,7 +324,6 @@ export function ProjectMCP(p: { w: Workspace }) {
           backgroundColor: colors().soft,
           borderWidth: 1,
           borderColor: colors().edge,
-          minHeight: 183,
         }}
       >
         <View style={{ ...row, gap: 8, flexWrap: "wrap" }}>
@@ -364,7 +366,7 @@ export function ProjectMCP(p: { w: Workspace }) {
             change={(v) => w.act(() => w.toggleMcp(v))}
           />
         </View>
-        <View style={{ paddingLeft: 48, gap: 18, marginTop: 10 }}>
+        <View style={{ paddingLeft: stepSize + stepGap, gap: 12 }}>
           <Label wrap color={colors().muted}>
             控制本机 MCP
             服务的启停。服务关闭后，客户端配置仍可保留，重新开启后请更新连接密钥。
@@ -377,7 +379,7 @@ export function ProjectMCP(p: { w: Workspace }) {
       </View>
       <View style={card()}>
         {step("2", "授权项目")}
-        <View style={{ paddingLeft: 48, gap: 12 }}>
+        <View style={{ paddingLeft: stepSize + stepGap, gap: 12 }}>
           <Label wrap color={colors().muted}>
             选择允许 AI 客户端访问的项目。保存时可确认读写和执行权限。
           </Label>
@@ -440,7 +442,7 @@ export function ProjectMCP(p: { w: Workspace }) {
             onPress={() => void read("edit", true)}
           />
         </View>
-        <View style={{ paddingLeft: 48, gap: 12 }}>
+        <View style={{ paddingLeft: stepSize + stepGap, gap: 12 }}>
           <Label wrap color={colors().muted}>
             使用时请保持 Locapi 打开，并开启 MCP 服务。
           </Label>
@@ -540,7 +542,7 @@ export function ProjectMCP(p: { w: Workspace }) {
       </View>
       <View style={card()}>
         {step("4", "连接后，试试这些任务")}
-        <View style={{ paddingLeft: 48, gap: 10 }}>
+        <View style={{ paddingLeft: stepSize + stepGap, gap: 10 }}>
           <Label wrap color={colors().muted}>
             复制任务指令后，可在 AI 编程助手中选择已授权的项目。
           </Label>

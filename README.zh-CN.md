@@ -59,8 +59,7 @@
 
 ### 环境要求
 
-- **从源码启动**：需要 [Node.js 24+](https://nodejs.org/)。Linux 还需要 GTK 4.14 开发包（`libgtk-4-dev`）和 `libclang`（`libclang-dev`）。
-- **构建打包版**：在上述要求之外，还需要 [Rust 1.97+](https://www.rust-lang.org/)。
+- **从源码启动**：需要 [Node.js 24+](https://nodejs.org/) 和 [Rust 1.97+](https://www.rust-lang.org/)。Linux 还需要 GTK 4.14 开发包（`libgtk-4-dev`）和 `libclang`（`libclang-dev`）。
 
 ### 启动原生桌面版
 

@@ -48,7 +48,7 @@ export function RequestToolbar(p: {
   );
   const graphql = () => w.current()?.graphqlEditorVersion === 1;
   const wide = () => windowSize().width >= 1360;
-  const actionButton = () => wide() ? { width: 22, height: 28, paddingHorizontal: 0 } : {};
+  const actionButton = () => wide() ? { width: 24, height: 28, paddingHorizontal: 0 } : {};
   const refs: Partial<Record<RequestPanel, any>> = {};
   let overflow: any;
   const rowWidth = signal(0);
@@ -106,7 +106,7 @@ export function RequestToolbar(p: {
       <Button
         id="request-share"
         title={caption("分享接口")}
-        style={wide() ? { width: 78, height: 28 } : {}}
+        style={wide() ? { width: 68, height: 28 } : {}}
         label={windowSize().width >= 1090 ? caption("分享") : undefined}
         icon="share"
         onPress={share}
@@ -165,6 +165,7 @@ export function RequestToolbar(p: {
             id="delete"
             title={caption("删除接口")}
             icon="delete"
+            hoverColor={colors().red}
             onPress={() => w.act(() => w.recycle(w.selected()))}
           />
         )}

@@ -1,6 +1,6 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { View, cleanup, signal, windowSize } from "nsh";
-import { DropdownPopover, Button, Field, Glyph, Label, caption, colors, row } from "./controls";
+import { iconSize, DropdownPopover, Button, Field, Glyph, Label, caption, colors, row } from "./controls";
 import { ProjectDialog } from "./ProjectDialog";
 import { InlineSkeleton } from "./Skeleton";
 import type { Workspace } from "./workspace";
@@ -112,15 +112,15 @@ export function ProjectBasics(p: { w: Workspace; archive: () => Promise<void> })
       <View testID="project-identity" style={{ ...row, gap: 12, minHeight: 48, marginBottom: 16 }}>
         <View
           style={{
-            width: 48,
-            height: 48,
+            width: 40,
+            height: 40,
             borderRadius: 8,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: colors().soft,
           }}
         >
-          <Glyph name="folder" size={32} color={colors().muted} />
+          <Glyph name="folder" size={iconSize.feature} color={colors().muted} />
         </View>
         <Label size={18} color={colors().text} wrap style={{ minWidth: 0, flexShrink: 1 }}>
           {w.project()?.name}

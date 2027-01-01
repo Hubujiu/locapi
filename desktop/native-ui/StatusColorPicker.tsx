@@ -44,8 +44,8 @@ export function StatusColorPicker(p: { onOpen?: (value:boolean)=>void; value: st
       trigger={<Button id="interface-status-palette" title={caption("选择状态颜色")} outline
         expanded={open()} keys={["ArrowDown", "ArrowUp"]} onKey={() => setOpen(true)}
         bind={(control) => (trigger = control)} disabled={p.disabled}>
-        <StatusDot color={valid() ? p.value.trim() : colors().muted} size={9} />
-        <DropdownArrow open={open()} size={9} />
+        <StatusDot color={valid() ? p.value.trim() : colors().muted} size={12} />
+        <DropdownArrow open={open()} size={12} />
       </Button>}
     >
       <ColorPicker testID="interface-status-color-picker" value={valid() ? p.value.trim() : "#e87b28"}

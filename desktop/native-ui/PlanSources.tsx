@@ -5,6 +5,7 @@ import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { planPickerEntries } from "../../src/shared/plan-picker-model.js";
 import {
   Check,
+  RemovableTag,
   Button,
   DropdownArrow,
   DropdownPopover,
@@ -223,11 +224,8 @@ export function PlanPicker(p: { w: Workspace; s: NativePlans }) {
               <View style={{ ...row, flexWrap: "wrap", gap: 3 }}>
                 <Each of={ids()}>
                   {(id) => (
-                    <Button
-                      label={
-                        (w.requests().find((r) => r.id === id())?.name ||
-                          id()) + " ×"
-                      }
+                    <RemovableTag
+                      label={w.requests().find((r) => r.id === id())?.name || id()}
                       title={
                         "移除已选 " +
                         (w.requests().find((r) => r.id === id())?.name || id())

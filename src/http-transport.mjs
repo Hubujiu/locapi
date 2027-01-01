@@ -3,7 +3,7 @@ import { normalizeRequest } from "./request-definition.mjs";
 import { rejectGraphQLVariableTemplate } from "./graphql-variable-template.mjs";
 import { assertActiveFormFileEncoding } from "./form-wire-guard.mjs";
 import { loadNetworkBudget } from "./load-network-budget.mjs";
-import { createHttpTimingTracker } from "./http-timing.mjs";
+import { createHttpTimingTracker } from "./protocols/http/http-timing.mjs";
 import { validateCookieObjectRequest } from "./openapi-cookie-objects.mjs";
 import { isMessagePackResponseType } from "./shared/response-media.js";
 import {

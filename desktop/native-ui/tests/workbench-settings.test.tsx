@@ -927,7 +927,7 @@ test("response example saves JSONC descriptions, reloads and tracks comment-only
   const saved = JSON.parse(puts()[0].body!).requests[0].examples[0];
   expect(JSON.parse(saved.body)).toEqual({ code: 200, userId: 1001, name: "小林", active: true });
   expect(saved.bodyJsonc).toBe(source);
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   await app.press("label:重新加载项目");
   await app.waitUntil(() => app.requests().filter((r) => r.method === "GET" && r.url.endsWith("/projects/demo")).length > 1);
   await app.press("id:response-响应示例");

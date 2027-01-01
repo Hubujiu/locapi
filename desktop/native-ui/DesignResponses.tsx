@@ -44,6 +44,7 @@ import {
 } from "./ResponseSchemaTools";
 import type { ModelCodePreferences } from "./FormCodeDialog";
 import {
+  iconSize,
   Button,
   Choice,
   DropdownPopover,
@@ -964,7 +965,7 @@ export function DesignResponses(p: { w: Workspace; title?: string }) {
     return (
       <View style={{ ...row, gap: 10, minHeight: 32 }}>
         <View style={{ ...row, flex: 0.7, gap: 3, minWidth: 0 }}>
-          <Glyph name="asterisk" size={11} color={colors().red} />
+          <Glyph name="asterisk" size={iconSize.mark} color={colors().red} />
           <Label size={12} color={colors().secondary} wrap>{caption(label)}</Label>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>{control}</View>

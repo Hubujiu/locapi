@@ -1,5 +1,5 @@
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Scroll, View, cleanup, effect, keymap, signal, windowSize } from "nsh";
+import { Scroll, View, cleanup, signal, windowSize } from "nsh";
 import type { EditorRef } from "nsh/base";
 import {
   httpScriptSnippets,
@@ -147,6 +147,7 @@ export function InlineScript(p: {
   const containerWidth = signal(0);
   const compact = () =>
     containerWidth() > 0 ? containerWidth() < 500 : windowSize().width <= 760;
+  const examples = httpScriptSnippets(p.phase);
   const snippets = () =>
     !!p.source ||
     [
@@ -158,21 +159,8 @@ export function InlineScript(p: {
       "graphqlVariableTemplate",
     ].every((k) => r()[k] === undefined);
   let input: EditorRef | undefined,
-    start = 0,
     end = 0,
     mounted = true;
-  type SnippetEdit = {
-    source: string;
-    value: string;
-    start: number;
-    end: number;
-    caret: number;
-  };
-  let pending: SnippetEdit | undefined;
-  const undo: SnippetEdit[] = [],
-    redo: SnippetEdit[] = [];
-  const focused = signal(false),
-    historyRevision = signal(0);
   const owns = () =>
     mounted &&
     w.project()?.id === project &&
@@ -185,70 +173,6 @@ export function InlineScript(p: {
   cleanup(() => {
     mounted = false;
   });
-  function restore(textValue: string, a: number, b: number) {
-    const position = () => {
-      if (!owns() || text() !== textValue) return;
-      input?.focus();
-      if (input) codeSelection(input, textValue, a, b);
-      start = a;
-      end = b;
-    };
-    position();
-    setTimeout(position, 0);
-  }
-  function travel(back: boolean) {
-    const from = back ? undo : redo,
-      to = back ? redo : undo,
-      item = from.at(-1);
-    if (!item || !owns() || text() !== (back ? item.value : item.source))
-      return;
-    from.pop();
-    to.push(item);
-    const next = back ? item.source : item.value;
-    write(next);
-    historyRevision.set(historyRevision() + 1);
-    restore(next, back ? item.start : item.caret, back ? item.end : item.caret);
-  }
-  effect(() => {
-    historyRevision();
-    if (!focused()) return;
-    const bindings: Record<string, () => void> = {};
-    if (undo.at(-1)?.value === text()) bindings["mod+z"] = () => travel(true);
-    if (redo.at(-1)?.source === text()) {
-      bindings["mod+shift+z"] = () => travel(false);
-      bindings["mod+y"] = () => travel(false);
-    }
-    if (Object.keys(bindings).length)
-      cleanup(
-        keymap.bind(bindings, {
-          scope: "app",
-          when: "always",
-          overFocused: true,
-        }),
-      );
-  });
-  function edit(value: string) {
-    if (!owns()) return;
-    const item = pending;
-    pending = undefined;
-    if (item && text() === item.source) {
-      // A host can normalize line endings or reset the selection during the native insertion.
-      // Retain one contiguous sequence of snippet edits across that controlled-value correction.
-      if (undo.length && undo.at(-1)!.value !== item.source) undo.length = 0;
-      undo.push(item);
-      if (undo.length > 32) undo.shift();
-      redo.length = 0;
-      write(item.value);
-      historyRevision.set(historyRevision() + 1);
-      restore(item.value, item.caret, item.caret);
-    } else {
-      if (redo.length) {
-        redo.length = 0;
-        historyRevision.set(historyRevision() + 1);
-      }
-      write(value);
-    }
-  }
   function insert(code: string) {
     if (!input || !snippets() || p.folded || !owns()) return;
     const source = text(),
@@ -257,20 +181,9 @@ export function InlineScript(p: {
         Math.min(end, source.length),
         code,
       );
-    // Some input hosts normalize line endings when inserting text. Keep the document's original line terminators.
-    pending = {
-      source,
-      start,
-      end,
-      value:
-        source.slice(0, change.start) +
-        change.replacement +
-        source.slice(change.end),
-      caret: change.start + change.replacement.length,
-    };
     input.focus();
     codeSelection(input, source, change.start, change.end);
-    input.insert(change.replacement);
+    input.insert(change.replacement.replace(/\r\n/g, "\n"));
   }
   const tall = () => 280;
   const sidebarWidth = () =>
@@ -310,15 +223,33 @@ export function InlineScript(p: {
           p.bind?.(v);
         }}
         value={text()}
-        onChange={({ value }) => edit(value)}
-        onFocus={() => focused.set(true)}
-        onBlur={() => focused.set(false)}
+        onChange={({ value }) => { if (owns()) write(value); }}
+        completion={snippets() && (!p.source || p.source.editable())}
+        onCompletionRequest={({ id, trigger }) => {
+          if (!input || !owns()) return;
+          input.presentCompletions(id, trigger === "invoked" ? examples.map(item => ({
+            kind: "snippet" as const,
+            label: caption(item.label),
+            filterText: item.code,
+            documentation: item.code,
+            insertText: item.code,
+          })) : []);
+        }}
+        onInlineCompletionRequest={({ id, position }) => {
+          if (!input || !owns() || !snippets() || position.column < 3) return;
+          const source = text();
+          const caret = codeOffset(source, position);
+          if (caret < source.length && !/[\r\n]/.test(source[caret])) return;
+          const prefix = source.slice(caret - position.column, caret).trimStart();
+          if (prefix.length < 3) return;
+          const example = examples.find(({ code }) => code.startsWith(prefix) && code.length > prefix.length);
+          if (example) input.presentInlineCompletion(id, example.code.slice(prefix.length));
+        }}
         onSelectionChange={({ selections }) => {
           const selection = selections.at(-1);
           if (!selection) return;
           const first = codeOffset(text(), selection.anchor);
           const last = codeOffset(text(), selection.head);
-          start = Math.min(first, last);
           end = Math.max(first, last);
         }}
         placeholder={
@@ -444,7 +375,7 @@ export function InlineScript(p: {
                     )}
                   </If>
                   <Scroll style={{ flex: 1 }}>
-                    <Each of={httpScriptSnippets(p.phase)} key={(v) => v.id}>
+                    <Each of={examples} key={(v) => v.id}>
                       {(item) => (
                         <Button
                           id={"script-snippet-" + item().id}

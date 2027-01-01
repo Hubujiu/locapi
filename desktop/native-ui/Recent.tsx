@@ -908,7 +908,7 @@ export function Recent(p: {
                                 else={
                                   <>
                                     <View style={{ ...row, flex: 1, minWidth: 96, gap: 7 }}>
-                                      <Glyph name="user-circle" variant="solid-tint" size={20} color={colors().secondary} />
+                                      <Glyph name="user-circle" variant="solid-tint" size={16} color={colors().secondary} />
                                       <Label wrap size={12} color={colors().muted} style={{ flex: 1 }}>
                                         {"local " + caption("最后发送于") + " " + (h().time?.label || caption("未记录时间"))}
                                       </Label>
@@ -950,7 +950,7 @@ export function Recent(p: {
                                       <Glyph
                                         name="user-circle"
                                         variant="solid-tint"
-                                        size={20}
+                                        size={16}
                                         color={colors().secondary}
                                       />
                                       <Label

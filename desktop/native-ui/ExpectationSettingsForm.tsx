@@ -1,6 +1,6 @@
 import { signal, View, type JSX } from "nsh";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
-import { Field, Glyph, Label, caption, colors, row } from "./controls";
+import { iconSize, Field, Glyph, Label, caption, colors, row } from "./controls";
 import { ResponseExpectationSelect } from "./ResponsePresetField";
 
 type Fields = { name: string; status: string; media: string; delay: string };
@@ -27,7 +27,7 @@ export function ExpectationSettingsForm(p: {
         }}
       >
         <View style={{ ...row, gap: 2 }}>
-          <Glyph name="asterisk" size={11} color={colors().red} />
+          <Glyph name="asterisk" size={iconSize.mark} color={colors().red} />
           <Label size={12} color={colors().secondary} wrap>
             {caption(label)}
           </Label>

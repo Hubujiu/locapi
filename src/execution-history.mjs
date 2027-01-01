@@ -1,4 +1,4 @@
-import { failureStopSummary } from "./plan-failure-policy.mjs";
+import { failureStopSummary } from "./engine/plans/plan-failure-policy.mjs";
 // A summary never contains requests, responses, assertions, variables, or logs.
 export function filteredExecutionHistory(project, options = {}) {
   const { scope, source, status, planId, limit = 20 } = options;

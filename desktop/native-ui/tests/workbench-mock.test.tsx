@@ -60,7 +60,7 @@ test("native Mock validates examples and opens a separate debug draft without ch
     delayMs: 15,
   });
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const afterSave = writes().at(-1);
   const source = afterSave.find((entry: any) => entry.id === api.id);
   const target = afterSave.find((entry: any) => entry.id !== api.id);
@@ -106,7 +106,7 @@ test("native Mock saves conditional branches and previews the fallback independe
   await app.press("text:等于");
   await app.type("id:mock-condition-value-0", "admin");
   await app.keyboard.press("mod+s");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const saved = JSON.parse(app.requests().find((x) => x.method === "PUT")!.body!);
   expect(saved.requests[0].mockConfig.rules[0].conditions).toEqual([
     { path: '$.query["role"]', op: "eq", value: "admin" },

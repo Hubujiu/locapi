@@ -10,6 +10,7 @@ import {
 } from "nsh";
 import { Dialog } from "nsh/base";
 import {
+  iconSize,
   Button,
   Glyph,
   Label,
@@ -141,15 +142,15 @@ function StatusBadge(p: { tone: ConfirmTone }) {
       style={{
         flexShrink: 0,
         marginTop: 2,
-        padding: 6,
-        borderRadius: 12,
+        padding: 7,
+        borderRadius: 10,
         backgroundColor: ink() + "18",
       }}
     >
       <Glyph
         name={iconName()}
         variant="solid-tint"
-        size={26}
+        size={iconSize.status}
         color={ink()}
       />
     </View>

@@ -879,7 +879,7 @@ export function RequestPanels(p: {
     return (
       <SidePanel id="request-options-panel" title="请求选项" width={680} close={p.close}
         action={<Button id="request-options-save" label={caption("保存接口")} outline
-          disabled={p.w.saving()} onPress={() => p.w.act(p.w.save)} />}>
+          disabled={p.w.saving()} onPress={() => p.w.act(p.w.saveCurrentRequest)} />}>
         <Scroll style={{ flex: 1, minHeight: 0, padding: 16 }}>
           <RequestOptions w={p.w} />
         </Scroll>

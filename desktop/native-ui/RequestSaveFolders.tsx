@@ -1,5 +1,5 @@
 import { computed, signal, View } from "nsh";
-import { DropdownItem, Glyph, Label, TooltipBubble, caption, colors, row } from "./controls";
+import { DropdownItem, Glyph, Label, caption, colors, row } from "./controls";
 import { MenuDivider, SearchField } from "./primitives";
 import { directoryMoveChoices, directoryMoveDestinations, moveDirectorySelection } from "./directory-structure";
 import { moveTreeResources, treeResourceMove } from "./workspace-tree-move";
@@ -42,7 +42,7 @@ async function saveToFolder(w: Workspace, id: string, projectId: string, destina
   const owner = w.project(), request = w.current();
   if (!owner || owner.id !== projectId || !request || request.id !== id)
     throw Error("目标接口已变化，请重新选择");
-  if ((request.folder || "") === destination) return w.save();
+  if ((request.folder || "") === destination) return w.saveCurrentRequest();
   const { intent, affected } = moveIntent(owner, request);
   if (!directoryMoveChoices(intent).some(([path]) => path === destination))
     throw Error("目标目录已变化，请重新选择");
@@ -55,6 +55,7 @@ async function saveToFolder(w: Workspace, id: string, projectId: string, destina
     return;
   }
   await w.saveStagedProject(owner, {
+    requestId: id,
     apply: (live) => {
       // Reapply just the move, preserving edits made while the save was in flight.
       const current = live.requests.find((item: RecordData) => item.id === id && !item.deletedAt);
@@ -109,7 +110,7 @@ export function RequestSaveFolders(p: {
               }}
               style={{ ...row, minHeight: 30, gap: 6, paddingHorizontal: 8 }}>
               <Glyph name="folder" size={14} color={colors().secondary} />
-              <View style={{ flex: 1, minWidth: 0 }} tooltip={<TooltipBubble text={folder().label} />}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Label color={selected() ? colors().link : colors().text}>{folder().label}</Label>
               </View>
               <If when={selected()}>{() => <Glyph name="check" size={12} color={colors().blue} />}</If>

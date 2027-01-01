@@ -119,7 +119,7 @@ export function DesignTabs(p: {
                   accessibilityLabel={tab()[1]}
                   tooltip={
                     tab()[1].length > 20 ? (
-                      <TooltipBubble text={tab()[1]} wrap maxWidth={290} />
+                      <TooltipBubble text={tab()[1]} />
                     ) : undefined
                   }
                   selected={active()}

@@ -4,7 +4,7 @@ import { snapshotPlan, runPlan } from "../src/core.mjs";
 import {
   readPlanFailurePolicy,
   failureStopSummary,
-} from "../src/plan-failure-policy.mjs";
+} from "../src/engine/plans/plan-failure-policy.mjs";
 import { assertNativeLinearPlan } from "../src/native-mcp-plan.mjs";
 import { assertNativeLinearResult } from "../src/native-mcp-tools.mjs";
 const input = () => ({

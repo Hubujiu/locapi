@@ -194,6 +194,7 @@ export function ShareWindow(p: {
                   bind={(v) => (closeButton = v)}
                   title={caption("关闭")}
                   icon="close"
+                  size={14}
                   style={{ position: "absolute", top: 12, right: 12 }}
                   disabled={p.locked}
                   onPress={close}

@@ -1,8 +1,9 @@
+import { disabledControl } from "./theme";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Image, signal, View, windowSize } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
 import { reduceAppMotion } from "./Motion";
-import { Button, Glyph, Label, caption, colors, points, row } from "./controls";
+import { Button, Glyph, Label, TooltipBubble, caption, colors, points, row } from "./controls";
 import { RadioDot } from "./primitives";
 import locapi from "./icon.png";
 import swagger from "./import-icons/swagger.png";
@@ -103,7 +104,7 @@ export function ImportSources(p: {
               checked={p.mode === item().value}
               disabled={p.busy}
               onChange={(e) => {
-                if (e.checked) select(item().value);
+                if (e.checked && !p.busy) select(item().value);
               }}
               style={{
                 width: cardWidth(),
@@ -122,6 +123,7 @@ export function ImportSources(p: {
                 boxShadow: !p.settings && p.mode === item().value ? colors().focusGlow : undefined,
                 borderColor: p.mode === item().value ? colors().blue : colors().line,
                 cursor: "pointer",
+                ...(p.busy ? disabledControl() : {}),
                 transitionProperty: reduceAppMotion() ? "none" : "background-color, border-color",
                 transitionDuration: reduceAppMotion() ? 0 : 110,
               }}
@@ -229,82 +231,89 @@ export function ImportChooser(p: {
   directory: boolean;
   busy: boolean;
   settings?: boolean;
-  pick: () => Promise<void>;
+  pick: (uris?: string[]) => Promise<void>;
   bind?: (value: any) => void;
 }) {
   let picker: any;
   return (
-    <Button
-      id="manual-import-file"
-      title={caption(p.label)}
-      disabled={p.busy}
-      style={{
-        height: p.height,
-        flexDirection: "column",
-        gap: 9,
-        backgroundColor: colors().panel,
-        borderWidth: 1,
-        borderColor: colors().line,
-        borderStyle: "dashed",
-        borderRadius: cornerRadius,
-        paddingHorizontal: 16,
-      }}
-      bind={(v) => {
-        picker = v;
-        p.bind?.(v);
-      }}
-      onPress={async () => {
-        await p.pick();
-        setTimeout(() => picker?.focus(), 0);
-      }}
+    <View
+      testID="import-drop-zone"
+      tooltip={p.directory || p.busy ? undefined : <TooltipBubble text={caption("点击选择或拖入一个文件")} />}
+      onFileDrop={p.directory || p.busy ? undefined : ({ uris, links }) =>
+        void p.pick(links.length ? [] : uris)}
     >
-      <View
-        style={
-          p.settings
-            ? {
-                width: 46,
-                height: 46,
-                borderRadius: 12,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: colors().soft,
-                marginBottom: 10,
-              }
-            : {}
-        }
-      >
-        <Glyph
-          name={p.directory ? "import-directory" : "upload-body"}
-          variant="solid-tint"
-          size={p.settings ? 20 : 28}
-          color={p.settings ? colors().secondary : colors().blue}
-        />
-      </View>
-      <View
+      <Button
+        id="manual-import-file"
+        title={caption(p.label)}
+        disabled={p.busy}
         style={{
-          flexDirection: p.settings ? "column" : "row",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: p.settings ? 9 : 4,
+          height: p.height,
+          flexDirection: "column",
+          gap: 9,
+          backgroundColor: colors().panel,
+          borderWidth: 1,
+          borderColor: colors().line,
+          borderStyle: "dashed",
+          borderRadius: cornerRadius,
+          paddingHorizontal: 16,
+        }}
+        bind={(v) => {
+          picker = v;
+          p.bind?.(v);
+        }}
+        onPress={async () => {
+          await p.pick();
+          setTimeout(() => picker?.focus(), 0);
         }}
       >
-        <Label bold={!p.settings}>{caption(p.label)}</Label>
-        <If when={p.filename || p.directory || !p.help}>
-          {() => (
-            <Label id="manual-import-filename" wrap size={12} color={colors().muted}>
-              {p.filename || caption(p.directory ? "未选择目录" : "未选择文件")}
-            </Label>
-          )}
-        </If>
-        <If when={!!p.help}>
-          {() => (
-            <Label wrap size={12} color={colors().muted} style={{ textAlign: "center" }}>
-              {caption(p.help!)}
-            </Label>
-          )}
-        </If>
-      </View>
-    </Button>
+        <View
+          style={
+            p.settings
+              ? {
+                  width: 46,
+                  height: 46,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: colors().soft,
+                  marginBottom: 10,
+                }
+              : {}
+          }
+        >
+          <Glyph
+            name={p.directory ? "import-directory" : "upload-body"}
+            variant="solid-tint"
+            size={p.settings ? 20 : 28}
+            color={p.settings ? colors().secondary : colors().blue}
+          />
+        </View>
+        <View
+          style={{
+            flexDirection: p.settings ? "column" : "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: p.settings ? 9 : 4,
+          }}
+        >
+          <Label bold={!p.settings}>{caption(p.label)}</Label>
+          <If when={p.filename || p.directory || !p.help}>
+            {() => (
+              <Label id="manual-import-filename" wrap size={12} color={colors().muted}>
+                {p.filename || caption(p.directory ? "未选择目录" : "未选择文件")}
+              </Label>
+            )}
+          </If>
+          <If when={!!p.help}>
+            {() => (
+              <Label wrap size={12} color={colors().muted} style={{ textAlign: "center" }}>
+                {caption(p.help!)}
+              </Label>
+            )}
+          </If>
+        </View>
+      </Button>
+    </View>
   );
 }

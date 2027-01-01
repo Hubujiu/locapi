@@ -29,12 +29,11 @@ import {
   compactEnvironmentThreshold,
   WorkspaceTabBar,
   WorkspaceTabAdd,
-  type WorkspaceTabNavigation,
   type WorkspaceTab,
 } from "./WorkspaceTabs";
 import { ProjectCreation } from "./ProjectCreation";
 import { projectCreationState } from "./project-creation";
-import { AppearanceButton, TopBar } from "./TopBar";
+import { TopBar } from "./TopBar";
 import { GrpcCreation, type GrpcDraft } from "./GrpcCreation";
 import { ProjectImport } from "./ProjectImport";
 import { WorkspaceWelcome } from "./WorkspaceWelcome";
@@ -65,6 +64,7 @@ import {
 } from "./ConfirmDialog";
 import { createWorkspace, type Pane, type RecordData } from "./workspace";
 import {
+  iconSize,
   Button,
   Choice,
   Field,
@@ -401,13 +401,9 @@ export function Workbench(
         )
       : undefined;
   let wireActions: { connect: () => void; save: () => void } | undefined;
-  let drag = 0,
-    startWidth = 0,
-    originalSide = 0,
-    refProject: ViewRef | undefined,
+  let refProject: ViewRef | undefined,
     refAdd: any,
     refSearch: any,
-    refSeparator: any,
     refTabAdd: any,
     refTrash: any,
     refProjectInterfaces: ViewRef | undefined,
@@ -418,14 +414,12 @@ export function Workbench(
   const cardGap = 8;
   const slimRail = () => width() > 900 && locale() !== "en" && points(14) <= 14;
   const railMargin = () => slimRail() ? 2 : 8;
+  const highlightInset = () => Math.max(4, railMargin());
   const railButtonWidth = () => width() <= 650 ? 40 : locale() === "en" ? points(60) : slimRail() ? 46 : 52;
   const railButtonHeight = () => windowSize().height < 640 ? 48 : 56;
   const railButtonGap = () => windowSize().height < 640 ? 4 : 8;
   const railInset = () => windowSize().height < 640 ? 4 : 0;
-  const footerVisible = () => width() >= 760 && windowSize().height >= 680;
-  const simpleMode = () => footerVisible() && w.preferences()["hide-navigation"] === "on";
-  const fullRailWidth = () => railButtonWidth() + railMargin() * 2;
-  const railWidth = () => simpleMode() ? 0 : fullRailWidth();
+  const railWidth = () => railButtonWidth() + railMargin() * 2;
   const cardWidth = () => width() - railWidth() - cardGap;
   const sideMin = () =>
     width() <= 650
@@ -452,9 +446,9 @@ export function Workbench(
           ? 155
           : width() <= 900
             ? 220
-            : (width() >= 1360 ? 446 : 331) - fullRailWidth()),
+            : (width() >= 1360 ? 446 : 331) - railWidth()),
     );
-  const settingsWidth = () => side() ? sideWidth() : Math.min(sideWidth(), 331 - fullRailWidth());
+  const settingsWidth = () => side() ? sideWidth() : Math.min(sideWidth(), 331 - railWidth());
   const compactSide = () => sideWidth() < Math.max(214, Math.round(points(204)));
   const sideInset = () => sideWidth() < 240 ? 8 : 12;
   const contentWidth = () => cardWidth() - (treePane() ? sideWidth() : 0);
@@ -463,6 +457,75 @@ export function Workbench(
     side.set(boundedSide(n));
     w.act(() => w.prefer("api-sidebar-width", String(side())));
   };
+  const planWidth = () => side() ? sideWidth() : boundedSide(264);
+  function sidebarDivider(currentWidth: () => number) {
+    let drag = 0, startWidth = 0, originalSide = 0;
+    let refSeparator: ViewRef | undefined;
+    const resizing = signal(false);
+    return (
+      <View
+        role="adjustable"
+        focusable
+        ref={(v) => {
+          refSeparator = v;
+        }}
+        testID="resize-sidebar"
+        onPress={() => refSeparator?.focus()}
+        accessibilityLabel="调整侧栏宽度"
+        accessibilityValue={{
+          min: sideMin(),
+          max: sideLimit(),
+          now: currentWidth(),
+          text: currentWidth() + " 像素",
+        }}
+        style={{
+          position: "absolute",
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 1,
+          backgroundColor: resizing() ? colors().blue : colors().line,
+          cursor: "col-resize",
+          transitionProperty: reduceAppMotion()
+            ? "none"
+            : "background-color",
+          transitionDuration: reduceAppMotion() ? 0 : 120,
+        }}
+        hitSlop={{ left: 5, right: 5 }}
+        hoverStyle={{ backgroundColor: colors().blue }}
+        focusVisibleStyle={{ backgroundColor: colors().blue }}
+        captureKeys={["ArrowLeft", "ArrowRight", "Home", "End"]}
+        onKeyDown={(e) => {
+          const step = e.modifiers.shift ? 36 : 12;
+          const next: Record<string, number> = {
+            ArrowLeft: currentWidth() - step,
+            ArrowRight: currentWidth() + step,
+            Home: sideMin(),
+            End: sideLimit(),
+          };
+          if (e.key in next) storeSide(next[e.key]);
+        }}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={(e) => {
+          refSeparator?.focus();
+          resizing.set(true);
+          drag = e.pageX;
+          startWidth = currentWidth();
+          originalSide = side();
+        }}
+        onResponderMove={(e) =>
+          side.set(boundedSide(startWidth + e.pageX - drag))
+        }
+        onResponderRelease={(e) => {
+          resizing.set(false);
+          if (e.pageX !== drag)
+            storeSide(startWidth + e.pageX - drag);
+          else side.set(originalSide);
+        }}
+        onResponderTerminate={() => { resizing.set(false); side.set(originalSide); }}
+      />
+    );
+  }
   const current = () => w.current();
   const manualActive = () =>
     !!manualImport() &&
@@ -966,7 +1029,7 @@ export function Workbench(
                     ? w.act(saveActiveDirectory)
                     : w.pane() === "dictionary"
                       ? w.act(saveAll)
-                      : w.act(w.save),
+                      : w.act(w.pane() === "apis" && w.current() ? w.saveCurrentRequest : w.save),
           },
           { when: "always", scope: "app", overFocused: true },
         ),
@@ -1074,15 +1137,13 @@ export function Workbench(
       .map((tab) => tab.id);
     if (changedDirectories.length && w.savingDirectoryScopes())
       throw Error("请等待当前目录保存完成");
-    const unlisted = targets.filter(
-      (t) =>
-        (t.kind === "doc" && w.unlistedDocuments().includes(t.id)) ||
-        (t.kind === "http" && w.unlistedRequests().includes(t.id)),
+    const dirtyTabs = targets.filter((t) =>
+      (t.kind === "doc" && w.documentUnsaved(t.id)) ||
+      (t.kind === "http" && w.requestUnsaved(t.id)),
     );
     const singleTarget = !bulk && targets.length === 1 ? targets[0] : null;
-    const newHttpDraft = singleTarget?.kind === "http" && unlisted.includes(singleTarget)
-      ? w.requests().find((request) => request.id === singleTarget.id && request.graphqlEditorVersion !== 1)
-      : undefined;
+    const dirtyTab = singleTarget && dirtyTabs.includes(singleTarget) ? singleTarget : null;
+    let discard = force;
     const refocusOrigin = () => {
       if (restoreFocus)
         setTimeout(() => {
@@ -1091,11 +1152,6 @@ export function Workbench(
     };
     if (w.saving() && (http.length || targets.some((t) => t.kind === "doc")))
       throw Error("请等待当前保存完成");
-    for (const t of http) {
-      if (!w.unlistedRequests().includes(t.id)) w.checkDraft(t.id, force);
-      else if (!force && w.graphqlDrafts()[t.id])
-        throw Error("请先修正或撤回 GraphQL 草稿中的编辑错误");
-    }
     if (wiresToClose.some((t) => t.pending()))
       throw Error("请等待协议操作完成");
     await Promise.all(
@@ -1110,23 +1166,21 @@ export function Workbench(
     if (
       sessions.length ||
       (!force &&
-        (unlisted.length || changed.length || changedDirectories.length))
+        (dirtyTabs.length || changed.length || changedDirectories.length))
     ) {
       const canSaveSingle =
-        !bulk && (newHttpDraft || changed.length || changedDirectories.length);
+        !bulk && (dirtyTab || changed.length || changedDirectories.length);
       const hasUnsaved = !!(
         changed.length ||
-        unlisted.length ||
+        dirtyTabs.length ||
         changedDirectories.length
       );
       const choice = await confirmDialog.show({
         tone: "warning",
-        title: "关闭标签",
-        initialAction: newHttpDraft ? "cancel" : undefined,
+        title: dirtyTab ? "提示" : "关闭标签",
+        initialAction: dirtyTab ? "cancel" : undefined,
         description:
-          newHttpDraft
-            ? `「${newHttpDraft.name || "未命名接口"}」有未保存的修改。关闭前保存这份草稿？`
-            : singleTarget && hasUnsaved
+          singleTarget && hasUnsaved
             ? [
                 `当前「${singleTarget.name}」有未保存的修改，是否确认关闭？如果您选择不保存，这些更改将丢失。`,
                 sessions.length ? "关闭标签将同时断开正在使用的连接。" : "",
@@ -1134,13 +1188,7 @@ export function Workbench(
                 .filter(Boolean)
                 .join("\n")
             : [
-                unlisted.length
-                  ? bulk
-                    ? "关闭并丢弃这些标签中的未保存草稿？"
-                    : unlisted[0].kind === "doc"
-                      ? "关闭并丢弃此 Markdown 草稿？"
-                      : "关闭并丢弃此接口草稿？"
-                  : "",
+                dirtyTabs.length ? "关闭并丢弃这些标签中的未保存草稿？" : "",
                 changed.length ? "选中的标签有未保存的协议修改。" : "",
                 changedDirectories.length ? "选中的目录有未保存的修改。" : "",
                 sessions.length ? "关闭标签将断开正在使用的连接。" : "",
@@ -1167,10 +1215,11 @@ export function Workbench(
         refocusOrigin();
         return;
       }
+      discard = choice.action === "close";
       if (choice.action === "save") {
-        if (newHttpDraft) {
+        if (dirtyTab && (dirtyTab.kind === "http" || dirtyTab.kind === "doc")) {
           try {
-            if (!(await w.saveRequestDraft(newHttpDraft.id))) {
+            if (!(await w.saveTab(dirtyTab.id, dirtyTab.kind))) {
               refocusOrigin();
               return;
             }
@@ -1178,7 +1227,7 @@ export function Workbench(
             if (owner !== w.project()?.id) return;
             await confirmDialog.show({
               tone: "danger",
-              title: "未能保存接口",
+              title: dirtyTab.kind === "doc" ? "未能保存文档" : "未能保存接口",
               description: `${(error as Error).message}\n当前草稿仍可编辑。`,
               actions: [{ id: "edit", label: "返回编辑", role: "cancel", tone: "primary" }],
             });
@@ -1197,11 +1246,14 @@ export function Workbench(
     await disconnect(sessions);
     if (owner !== w.project()?.id) return;
     for (const t of targets) {
+      if (discard && dirtyTabs.includes(t) && (t.kind === "doc" || t.kind === "http"))
+        w.discardTabChanges(t.id, t.kind);
       if (t.kind === "doc") w.closeDocument(t.id, bulk || force);
       else if (t.kind === "http") w.closeTab(t.id, true, force);
       else if (t.kind === "folder") w.closeFolder(directoryPath(t.id));
       else if (t.kind === "interfaces") w.closeProjectInterfaces();
     }
+    if (discard && dirtyTabs.length) w.reconcileDiscard();
     if (wiresToClose.length)
       wires.set(wires().filter((t) => !wiresToClose.includes(t)));
     if (!activeWire()) protocol.set("");
@@ -1869,7 +1921,7 @@ export function Workbench(
       />
     );
   }
-  function rightTabUtilities(navigation: WorkspaceTabNavigation) {
+  function rightTabUtilities() {
     return (
       <View
         testID="workspace-tab-right-tools"
@@ -1880,38 +1932,6 @@ export function Workbench(
           paddingLeft: 8,
         }}
       >
-        <If when={contentWidth() > points(580)}>
-          {() => (
-            <View style={{ ...row, gap: 4 }}>
-              <Button
-                title={caption("向左滚动标签")}
-                hoverColor={colors().link}
-                icon="chevron-left"
-                size={13}
-                disabled={!navigation.canScrollLeft()}
-                style={{
-                  width: 22,
-                  height: 24,
-                  paddingHorizontal: 0,
-                }}
-                onPress={() => navigation.scroll(-1)}
-              />
-              <Button
-                title={caption("向右滚动标签")}
-                hoverColor={colors().link}
-                icon="chevron-right"
-                size={13}
-                disabled={!navigation.canScrollRight()}
-                style={{
-                  width: 22,
-                  height: 24,
-                  paddingHorizontal: 0,
-                }}
-                onPress={() => navigation.scroll(1)}
-              />
-            </View>
-          )}
-        </If>
         <EnvironmentCapsule
           compact={contentWidth() < points(600)}
           environments={w.project()?.environments || []}
@@ -1922,8 +1942,8 @@ export function Workbench(
       </View>
     );
   }
-  function workspaceTabUtilities(compact: boolean, navigation: WorkspaceTabNavigation) {
-    if (!compact) return rightTabUtilities(navigation);
+  function workspaceTabUtilities(compact: boolean) {
+    if (!compact) return rightTabUtilities();
     return (
       <>
         <EnvironmentCapsule
@@ -1948,32 +1968,6 @@ export function Workbench(
         helpers: "参数助手",
       }) as Record<string, string>
     )[popup()] || popup();
-  function workspaceFooter() {
-    return (
-      <If when={footerVisible()}>
-        {() => (
-          <View testID="workspace-footer" style={{
-            ...row, height: 28, flexShrink: 0, paddingHorizontal: 12, gap: 8,
-            borderTopWidth: 1, borderColor: colors().line,
-            backgroundColor: colors().bg,
-          }}>
-            <Button
-              id="navigation-mode"
-              icon={simpleMode() ? "chevron-right" : "chevron-left"}
-              label={caption(simpleMode() ? "普通模式" : "精简模式")}
-              tooltip={caption(simpleMode() ? "显示左侧导航" : "隐藏左侧导航")}
-              size={13}
-              style={{ height: 26, paddingHorizontal: 6 }}
-              onPress={() => w.act(() => w.prefer("hide-navigation", simpleMode() ? null : "on"))}
-            />
-            <View style={{ flex: 1 }} />
-            <AppearanceButton open={popup() === "appearance"}
-              bind={(v) => { refAppearance = v; }} show={() => show("appearance")} />
-          </View>
-        )}
-      </If>
-    );
-  }
   return (
     <View
       style={{
@@ -1998,7 +1992,6 @@ export function Workbench(
         unsaved={unsaved()}
         plansActive={w.pane() === "plans"}
         appearanceOpen={popup() === "appearance"}
-        footerVisible={footerVisible()}
         theme={w.theme()}
         mcp={w.mcp()}
         mcpUnavailable={w.mcpUnavailable()}
@@ -2026,7 +2019,6 @@ export function Workbench(
         <View
           style={{
             width: railWidth(),
-            display: simpleMode() ? "none" : undefined,
             flexDirection: "column",
             alignItems: "center",
             paddingTop: railInset(),
@@ -2034,12 +2026,13 @@ export function Workbench(
           }}
         >
           <View
+            testID="rail-highlight"
             accessibilityElementsHidden
             style={{
               position: "absolute",
               top: 0,
-              left: railMargin(),
-              width: railButtonWidth(),
+              left: highlightInset(),
+              right: highlightInset(),
               height: railButtonHeight(),
               borderRadius: 10,
               backgroundColor: colors().soft,
@@ -2048,7 +2041,7 @@ export function Workbench(
               transform: [{ translateY: railPillY }],
             }}
           />
-          <Each of={simpleMode() ? [] : pages} key={(v) => v[0]}>
+          <Each of={pages} key={(v) => v[0]}>
             {(page) => (
               <View
                 style={{
@@ -2090,9 +2083,10 @@ export function Workbench(
                 >
                   <Glyph
                     name={"nav-" + page()[0]}
+                    size={iconSize.navigation}
                     color={railInk(page()[0])}
                   />
-                  <Label size={railButtonWidth() < 42 && page()[0] === "trash" ? 12 : 14} color={railInk(page()[0])}>
+                  <Label size={12} color={railInk(page()[0])}>
                     {locale() === "en" && page()[0] === "dictionary" ? "Dict" : caption(page()[1])}
                   </Label>
                 </Button>
@@ -2123,8 +2117,7 @@ export function Workbench(
                     width: sideWidth(),
                     flexShrink: 0,
                     backgroundColor: colors().panel,
-                    borderRightWidth: 1,
-                    borderColor: colors().line,
+                    paddingRight: 1,
                   }}
                 >
                   <View
@@ -2149,9 +2142,9 @@ export function Workbench(
                       style={{
                         flex: 1,
                         minWidth: 0,
-                        paddingLeft: compactSide() ? 0 : 8,
-                        paddingRight: compactSide() ? 0 : 4,
-                        gap: compactSide() ? 0 : 4,
+                        paddingLeft: compactSide() ? 6 : 8,
+                        paddingRight: compactSide() ? 2 : 4,
+                        gap: compactSide() ? 2 : 4,
                         backgroundColor: colors().bg,
                         borderRadius: cornerRadius + 3,
                       }}
@@ -2188,7 +2181,7 @@ export function Workbench(
                       ...row,
                       paddingHorizontal: sideInset(),
                       height: 28,
-                      gap: compactSide() ? 1 : 4,
+                      gap: compactSide() ? 1 : 2,
                     }}
                   >
                     <Button
@@ -2231,6 +2224,7 @@ export function Workbench(
                     />
                   </View>
                   <Scroll
+                    wheelMomentum={!reduceAppMotion()}
                     ref={(v) => {
                       treeViewport = v;
                       if (!v) treeScrollY.set(0);
@@ -2288,64 +2282,7 @@ export function Workbench(
                       onPress={() => openCreate("", sidebarNew, true)}
                     />
                   </Scroll>
-                  <View
-                    role="adjustable"
-                    focusable
-                    ref={(v) => {
-                      refSeparator = v;
-                    }}
-                    testID="resize-sidebar"
-                    onPress={() => refSeparator?.focus()}
-                    accessibilityLabel="调整侧栏宽度"
-                    accessibilityValue={{
-                      min: sideMin(),
-                      max: sideLimit(),
-                      now: sideWidth(),
-                      text: sideWidth() + " 像素",
-                    }}
-                    style={{
-                      position: "absolute",
-                      right: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: 5,
-                      cursor: "col-resize",
-                      transitionProperty: reduceAppMotion()
-                        ? "none"
-                        : "background-color",
-                      transitionDuration: reduceAppMotion() ? 0 : 120,
-                    }}
-                    hitSlop={{ left: 3, right: 3 }}
-                    hoverStyle={{ backgroundColor: colors().blue + "40" }}
-                    focusVisibleStyle={{ backgroundColor: colors().blue }}
-                    captureKeys={["ArrowLeft", "ArrowRight", "Home", "End"]}
-                    onKeyDown={(e) => {
-                      const step = e.modifiers.shift ? 36 : 12;
-                      const next: Record<string, number> = {
-                        ArrowLeft: sideWidth() - step,
-                        ArrowRight: sideWidth() + step,
-                        Home: sideMin(),
-                        End: sideLimit(),
-                      };
-                      if (e.key in next) storeSide(next[e.key]);
-                    }}
-                    onStartShouldSetResponder={() => true}
-                    onResponderGrant={(e) => {
-                      refSeparator?.focus();
-                      drag = e.pageX;
-                      startWidth = sideWidth();
-                      originalSide = side();
-                    }}
-                    onResponderMove={(e) =>
-                      side.set(boundedSide(startWidth + e.pageX - drag))
-                    }
-                    onResponderRelease={(e) => {
-                      if (e.pageX !== drag)
-                        storeSide(startWidth + e.pageX - drag);
-                      else side.set(originalSide);
-                    }}
-                    onResponderTerminate={() => side.set(originalSide)}
-                  />
+                  {sidebarDivider(sideWidth)}
                 </View>
               )}
             </If>
@@ -2394,7 +2331,7 @@ export function Workbench(
                         when={w.pane() === "plans"}
                         else={
                           <Resources
-                            footer={workspaceFooter}
+                            divider={() => sidebarDivider(sideWidth)}
                             unsaved={unsaved}
                             w={w}
                             sidebarWidth={sideWidth()}
@@ -2430,7 +2367,7 @@ export function Workbench(
                             of={w.project() ? [w.project()!.id] : []}
                             key={(id) => id}
                           >
-                            {() => <Plans w={w} s={plans()} openGuide={() => enterPage("settings", "mcp")} />}
+                            {() => <Plans sidebarWidth={planWidth()} divider={() => sidebarDivider(planWidth)} w={w} s={plans()} openGuide={() => enterPage("settings", "mcp")} />}
                           </Each>
                         )}
                       </If>
@@ -2443,7 +2380,7 @@ export function Workbench(
                       >
                         {() => (
                           <ProjectSettings
-                            footer={workspaceFooter}
+                            divider={() => sidebarDivider(settingsWidth)}
                             w={w}
                             sidebarWidth={settingsWidth()}
                             section={settingsPage}
@@ -2559,7 +2496,6 @@ export function Workbench(
                 )}
               </If>
               </SpringStage>
-              <If when={w.pane() !== "settings" && w.pane() !== "dictionary"}>{workspaceFooter}</If>
             </View>
           </View>
         </View>
@@ -3209,7 +3145,7 @@ export function Workbench(
           );
         }}
       </If>
-      <NoticeToast message={w.notice()} onDismiss={() => w.notice.set("")} />
+      <NoticeToast message={w.notice()} onDismiss={w.dismissNotice} progress={w.saveCountdown()} onUndo={w.undoLastSave} />
       <ConfirmDialogHost />
     </View>
   );

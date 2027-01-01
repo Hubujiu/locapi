@@ -10,6 +10,7 @@ import {
 import { folderDisplayPath } from "../../src/shared/folder-tree.js";
 import { interfaceStatuses, resolveInterfaceStatus } from "../../src/shared/interface-status-model.js";
 import {
+  iconSize,
   DropdownItem,
   DropdownMenu,
   Button,
@@ -19,10 +20,11 @@ import {
   TooltipBubble,
   caption,
   colors,
+  mediumLabelWidth,
   points,
   row,
 } from "./controls";
-import { MenuDivider, MethodBadge } from "./primitives";
+import { MenuDivider, MethodBadge, methodFontSize, methodWeight } from "./primitives";
 import { workspaceTreeDrag } from "./workspace-tree-drag";
 import { nestTCPMethods, type WorkspaceTreeDrop, type WorkspaceTreeEntry } from "./workspace-tree-move";
 import type { RecordData, Workspace } from "./workspace";
@@ -339,6 +341,18 @@ export function WorkspaceTree(p: {
   });
   const textInset = () => p.compact ? 24 : 28;
   const tightRow = () => p.compact && p.sidebarWidth <= points(200);
+  const badgeLabel = (item: NonNullable<WorkspaceTreeEntry["item"]>) =>
+    item.kind === "socketio" ? "IO" : item.label || item.method || item.kind;
+  const methodColumn = computed(() => {
+    const labels = new Set<string>();
+    for (const entry of visible()) if (entry.item) labels.add(badgeLabel(entry.item));
+    let width = points(36);
+    for (const label of labels) {
+      const size = points(methodFontSize(tightRow()));
+      width = Math.max(width, Math.ceil(mediumLabelWidth(label, size, methodWeight)) + 2);
+    }
+    return width + (tightRow() ? 6 : 10);
+  });
   const toggleWidth = () => p.compact ? 20 : 24;
   const rowIndent = (rowDepth: number) => Math.min(
     rowDepth * (p.compact ? Math.min(12, p.indent) : p.indent),
@@ -453,9 +467,6 @@ export function WorkspaceTree(p: {
                         !menuOpen() && !drag.active() ? (
                           <TooltipBubble
                             text={text()}
-                            wrap
-                            maxWidth={296}
-                            delay={p.sidebarWidth <= 200 ? 500 : 650}
                           />
                         ) : undefined
                       }
@@ -491,12 +502,12 @@ export function WorkspaceTree(p: {
                         outlineColor: colors().blue,
                       }}
                     >
-                      <View style={{ minWidth: points(p.compact && !tightRow() ? 48 : 36), paddingRight: tightRow() ? 6 : 8, flexShrink: 0, alignItems: "flex-start" }}>
+                      <View style={{ width: methodColumn(), flexShrink: 0, alignItems: "flex-start" }}>
                         <MethodBadge
                           id={"tree-badge-" + value().key}
                           size={tightRow() ? "sm" : "md"}
                           method={item().graphqlEditorVersion === 1 ? "GQL" : item().kind === "http" ? item().method : item().kind}
-                          label={item().kind === "socketio" ? "IO" : item().label}
+                          label={badgeLabel(item())}
                           style={{ height: 24 }}
                         />
                       </View>
@@ -509,6 +520,7 @@ export function WorkspaceTree(p: {
                         }
                         style={{
                           flex: 1,
+                          textOverflow: "ellipsis-middle",
                           minWidth: 0,
                           fontWeight: isSelected(value()) ? "500" : "400",
                         }}
@@ -653,9 +665,6 @@ export function WorkspaceTree(p: {
                           !menuOpen() && !drag.active() ? (
                             <TooltipBubble
                               text={text()}
-                              wrap
-                              maxWidth={296}
-                              delay={p.sidebarWidth <= 200 ? 500 : 650}
                             />
                           ) : undefined
                         }
@@ -693,6 +702,7 @@ export function WorkspaceTree(p: {
                       >
                         <Glyph
                           name={value().open ? "folder-open" : "folder"}
+                          size={iconSize.tool}
                           color={highlighted() ? colors().link : colors().secondary}
                         />
                         <Label
@@ -704,7 +714,7 @@ export function WorkspaceTree(p: {
                         </Label>
                         <Label
                           id={"tree-count-" + path()}
-                          size={14}
+                          size={12}
                           color={colors().muted}
                           style={{ flexShrink: 0 }}
                         >

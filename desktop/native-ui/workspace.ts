@@ -65,6 +65,7 @@ import { localSession, serviceFetch } from "./session.js";
 import { createModelState } from "./model-state";
 export type RecordData = Record<string, any>;
 type ProjectSaveStage = {
+  requestId?: string;
   apply: (project: RecordData) => RecordData;
   verify: (saved: RecordData) => boolean;
   error?: string;
@@ -145,7 +146,11 @@ export function createWorkspace(session: string, desktop?: any) {
     saved.set(id, row);
     return row;
   }
+  let savedQueries: RecordData | undefined;
+  let savedProject: RecordData | null | undefined;
   function recordSavedSnapshot(data: RecordData | null | undefined) {
+    savedProject = data;
+    savedQueries = data?.literalQueryEditor && copyProjectData(data.literalQueryEditor);
     if (!data) {
       savedSnapshots.set({ requests: new Map(), documents: new Map() });
       return;
@@ -514,6 +519,33 @@ export function createWorkspace(session: string, desktop?: any) {
   >();
   let saveInProgress: Promise<void> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const saveCountdown = signal(0);
+  let undoSave: { id: string; run: () => Promise<void> } | undefined;
+  function dismissNotice() {
+    if (timer) clearTimeout(timer);
+    undoSave = undefined;
+    saveCountdown.set(0);
+    notice.set("");
+  }
+  function undoLastSave() {
+    const undo = undoSave;
+    if (!undo) return;
+    dismissNotice();
+    act(undo.run);
+  }
+  function showSaveNotice(id: string, run: () => Promise<void>) {
+    dismissNotice();
+    notice.set("接口保存成功");
+    undoSave = { id, run };
+    const end = Date.now() + 5000;
+    function tick() {
+      const left = end - Date.now();
+      if (left <= 0) return dismissNotice();
+      saveCountdown.set(Math.min(1, left / 5000));
+      timer = setTimeout(tick, Math.min(50, left));
+    }
+    tick();
+  }
   let change = 0,
     generation = 0,
     disposed = false;
@@ -527,7 +559,7 @@ export function createWorkspace(session: string, desktop?: any) {
   });
   function say(message: string) {
     if (disposed) return;
-    if (timer) clearTimeout(timer);
+    dismissNotice();
     notice.set(message);
     timer = setTimeout(() => notice.set(""), 3200);
   }
@@ -772,21 +804,49 @@ export function createWorkspace(session: string, desktop?: any) {
         () => {},
       );
   }
+  function discardTabChanges(id: string, kind: "http" | "doc") {
+    const live = project();
+    if (!live) return;
+    if (kind === "doc") {
+      const baseline = savedSnapshots().documents.get(id);
+      if (baseline) updateProject({
+        documents: live.documents.map((d: RecordData) => d.id === id ? copyProjectData(baseline) : d),
+      });
+      documentViews.delete(id);
+      return;
+    }
+    if (id === selected()) queryOptions.set({ ...provisionalQueryDefaults });
+    if (unlistedRequests().includes(id)) return;
+    const baseline = savedRequest(id);
+    if (!baseline) throw Error("未找到接口的已保存版本");
+    const next = withSavedDraft(live, { literalQueryEditor: savedQueries }, copyProjectData(baseline));
+    project.set(next);
+    change++;
+    clearTabInputs(id);
+  }
+  function reconcileDiscard() {
+    if (savedProject && sameProjectData(project(), savedProject)) projectEdited.set(false);
+  }
+  function clearTabInputs(id: string) {
+    const schemas = { ...schemaInputs() }, designs = { ...designInputs() };
+    delete schemas[id];
+    delete designs[id];
+    schemaInputs.set(schemas);
+    designInputs.set(designs);
+    pendingGraphql(id);
+  }
   function closeTab(id: string, discard = false, force = false) {
+    if (undoSave?.id === id) dismissNotice();
     if (force) pendingGraphql(id);
     if (discard && unlistedRequests().includes(id)) {
       unlistedRequests.set(unlistedRequests().filter((key) => key !== id));
-      const schemas = { ...schemaInputs() },
-        designs = { ...designInputs() };
-      delete schemas[id];
-      delete designs[id];
-      schemaInputs.set(schemas);
-      designInputs.set(designs);
-      pendingGraphql(id);
+      clearTabInputs(id);
       clearResult(id);
-      updateProject({
-        requests: project()!.requests.filter((r: RecordData) => r.id !== id),
-      });
+      const live = project()!;
+      const next = withSavedDraft(live, {}, { id });
+      next.requests = live.requests.filter((r: RecordData) => r.id !== id);
+      project.set(next);
+      change++;
     }
     localGraphQLSchemas.delete(id);
     const list = tabs(),
@@ -1220,29 +1280,42 @@ export function createWorkspace(session: string, desktop?: any) {
     documentId.set(rest.at(-1) || "");
     if (!rest.length && pane() === "docs") pane.set("apis");
   }
-  async function save(duringLifecycle = false) {
+  function saveCurrentRequest() {
+    return save(false, current()?.id);
+  }
+  async function save(duringLifecycle = false, requestId?: string) {
     importGuard.assertCanSave(project()?.id);
     if (lifecycle() && !duringLifecycle) throw Error("请等待当前项目操作完成");
     checkDraft();
     if (saveInProgress) {
       const owner = generation;
       await saveInProgress;
-      if (owner === generation && dirty()) await save(duringLifecycle);
+      if (owner === generation && dirty()) await save(duringLifecycle, requestId);
       return;
     }
-    saveInProgress = persist().finally(() => {
+    saveInProgress = persist(undefined, requestId).finally(() => {
       saveInProgress = undefined;
     });
     return saveInProgress;
   }
-  async function saveRequestDraft(id: string) {
+  type RestoreRequest = { request?: RecordData; literalQueryEditor?: RecordData };
+  function restoreRequestSave(id: string, request?: RecordData, literalQueryEditor?: RecordData) {
+    return saveTab(id, "http", { request, literalQueryEditor });
+  }
+  function saveRequestDraft(id: string) {
+    if (!unlistedRequests().includes(id)) throw Error("接口草稿已变化，请重新打开关闭提示");
+    return saveTab(id, "http");
+  }
+  // Only merge this tab into the latest disk snapshot. Never write other open drafts.
+  async function saveTab(id: string, kind: "http" | "doc", restore?: RestoreRequest) {
     const owner = project();
-    const draft = requests().find((request) => request.id === id);
-    if (!owner || !draft || !unlistedRequests().includes(id))
-      throw Error("接口草稿已变化，请重新打开关闭提示");
+    const doc = kind === "doc";
+    const draft = doc ? documentById(id) : requestById(id);
+    const unlisted = doc ? unlistedDocuments : unlistedRequests;
+    if (!owner || !draft) throw Error("标签内容已变化，请重新打开关闭提示");
     if (lifecycle() || saving() || running())
       throw Error("请等待当前项目操作完成");
-    checkDraft(id);
+    if (!doc && !restore) checkDraft(id);
     const epoch = generation, revision = change, path = projectPath();
     const operation = importGuard.beginSave(owner.id);
     let submitted = false;
@@ -1250,44 +1323,57 @@ export function createWorkspace(session: string, desktop?: any) {
     saving.set(true);
     try {
       const snapshot = await api(path);
+      const stored = doc ? workspaceDocumentById(snapshot, id) :
+        snapshot.requests.find((r: RecordData) => r.id === id);
       if (
-        disposed || epoch !== generation || revision !== change ||
+        disposed || epoch !== generation || (!restore && revision !== change) ||
         snapshot.id !== owner.id || snapshot.archived ||
         configVersion(snapshot) !== configVersion(owner) ||
         snapshot._diskFingerprint !== owner._diskFingerprint ||
-        snapshot.requests.some((request: RecordData) => request.id === id)
+        (stored != null) === unlisted().includes(id)
       )
-        throw Error("项目或接口草稿已变化，请核对后重试");
-      if (draft.folder && !activeFolderPaths(snapshot).has(draft.folder))
+        throw Error("项目或标签内容已变化，请核对后重试");
+      if (!restore && !doc && draft.folder && !activeFolderPaths(snapshot).has(draft.folder) &&
+          stored?.folder !== draft.folder)
         throw Error("请先保存接口所在目录");
-      const candidate = projectSavePayload(withSavedDraft(snapshot, owner, draft));
-      const examples = exampleDrafts.pinSave(
+      const target = restore ? restore.request : draft;
+      const merge = (base: RecordData, source: RecordData, item?: RecordData) => {
+        if (doc) {
+          const documents = [...(base.documents || [])];
+          const index = documents.findIndex((r) => r.id === id);
+          documents[index < 0 ? documents.length : index] = item;
+          return { ...base, documents };
+        }
+        const next = withSavedDraft(base, source, item || { id });
+        if (!item) next.requests = next.requests.filter((r: RecordData) => r.id !== id);
+        return next;
+      };
+      const candidate = projectSavePayload(merge(snapshot, restore || owner, target));
+      const examples = doc || restore ? undefined : exampleDrafts.pinSave(
         { requests: [draft] },
         { requests: candidate.requests.filter((request: RecordData) => request.id === id) },
       );
       let saved: RecordData;
-      let confirmed: RecordData;
+      let confirmed: RecordData | undefined;
       try {
         submitted = true;
         saved = await api(path, "PUT", candidate);
         checkReceipt(saved, snapshot);
-        const matches = saved.requests.filter((request: RecordData) => request.id === id && !request.deletedAt);
-        if (
-          matches.length !== 1 || matches[0].url !== draft.url ||
-          matches[0].folder !== draft.folder || matches[0].method !== draft.method
-        )
-          throw Error("服务未确认当前接口已保存");
-        confirmed = matches[0];
-        examples.confirm(saved);
+        confirmed = doc ? workspaceDocumentById(saved, id) :
+          saved.requests.find((r: RecordData) => r.id === id && !r.deletedAt);
+        if (target ? (!confirmed || (!doc && (confirmed.url !== target.url ||
+            confirmed.folder !== target.folder || confirmed.method !== target.method))) : !!confirmed)
+          throw Error("服务未确认标签保存结果");
+        examples?.confirm(saved);
       } catch (error) {
-        examples.reject();
+        examples?.reject();
         throw error;
       }
       if (disposed || epoch !== generation) return false;
       const unchanged = revision === change;
       const live = project()!;
       const updated = {
-        ...(unchanged ? withSavedDraft(live, saved, confirmed) : live),
+        ...(unchanged && !restore ? merge(live, saved, confirmed) : live),
         revision: saved.revision,
         configRevision: saved.configRevision,
         _diskFingerprint: saved._diskFingerprint,
@@ -1297,11 +1383,13 @@ export function createWorkspace(session: string, desktop?: any) {
       };
       batch(() => {
         recordSavedSnapshot(saved);
-        unlistedRequests.set(unlistedRequests().filter((key) => key !== id));
+        if (restore && !target) unlisted.set([...unlisted(), id]);
+        else unlisted.set(unlisted().filter((key) => key !== id));
         project.set(updated);
         projectEdited.set(!sameProjectData(updated, saved));
       });
-      say(unchanged ? "接口已保存到本地" : "接口已保存，提交后的修改仍在当前标签");
+      say(restore ? "已撤回保存，编辑内容仍在当前标签" :
+        doc ? "文档已保存到本地" : unchanged ? "接口已保存到本地" : "接口已保存，提交后的修改仍在当前标签");
       return unchanged;
     } catch (error) {
       const failure = error as RecordData;
@@ -1316,7 +1404,7 @@ export function createWorkspace(session: string, desktop?: any) {
       operation.finish();
     }
   }
-  async function persist(stage?: ProjectSaveStage) {
+  async function persist(stage?: ProjectSaveStage, requestId = stage?.requestId) {
     const p = project();
     if (!p) return;
     importGuard.assertCanSave(p.id);
@@ -1324,6 +1412,8 @@ export function createWorkspace(session: string, desktop?: any) {
       revision = change,
       patch = stage?.apply || ((live: RecordData) => live),
       payload = projectSavePayload(patch(p));
+    const previous = requestId ? savedRequest(requestId) : undefined;
+    const previousQueries = savedQueries;
     const savedDrafts = new Set(
       unlistedDocuments().filter((id) => workspaceDocumentById(payload, id)),
     );
@@ -1377,7 +1467,16 @@ export function createWorkspace(session: string, desktop?: any) {
           _diskFingerprint: data._diskFingerprint,
           updatedAt: data.updatedAt,
         });
-      say("已保存到本地");
+      if (requestId && data.requests.some((r: RecordData) => r.id === requestId && !r.deletedAt)) {
+        showSaveNotice(requestId, async () => {
+          const live = project();
+          if (!live || epoch !== generation || live.id !== data.id ||
+              configVersion(live) !== configVersion(data) || live._diskFingerprint !== data._diskFingerprint ||
+              !tabs().includes(requestId) || !requestById(requestId))
+            throw Error("接口或项目已变化，无法撤回本次保存");
+          await restoreRequestSave(requestId, previous, previousQueries);
+        });
+      } else say("已保存到本地");
     } catch (error) {
       examples.reject();
       throw error;
@@ -2796,7 +2895,7 @@ export function createWorkspace(session: string, desktop?: any) {
     clearResult,
     localGraphQLSchemas,
     theme,
-    notice,
+    notice, saveCountdown, undoLastSave, dismissNotice,
     problem,
     starting,
     version,
@@ -2811,10 +2910,12 @@ export function createWorkspace(session: string, desktop?: any) {
     choose,
     acceptSavedProject,
     select,
-    closeTab,
+    closeTab, discardTabChanges, reconcileDiscard,
     updateProject,
     edit,
     save,
+    saveTab,
+    saveCurrentRequest,
     saveRequestDraft,
     send,
     useMock,

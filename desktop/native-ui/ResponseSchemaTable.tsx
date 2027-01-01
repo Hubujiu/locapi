@@ -26,6 +26,7 @@ import {
   schemaRows,
 } from "../../src/shared/schema-edit-model.js";
 import {
+  iconSize,
   Button,
   Choice,
   DragHandle,
@@ -217,7 +218,7 @@ function CellText(p: {
         <View
           tooltip={
             p.value ? (
-              <TooltipBubble text={p.value} wrap maxWidth={320} />
+              <TooltipBubble text={p.value} />
             ) : undefined
           }
           style={{ flex: 1, minWidth: 0, paddingHorizontal: 4 }}
@@ -974,7 +975,7 @@ export function ResponseSchemaTable(p: {
                       <If when={entry().required}>
                         {() => (
                           <Marker active title="必需">
-                            <Glyph name="asterisk" size={13} color={colors().amberInk} />
+                            <Glyph name="asterisk" size={iconSize.mark} color={colors().amberInk} />
                           </Marker>
                         )}
                       </If>
@@ -1030,7 +1031,7 @@ export function ResponseSchemaTable(p: {
                         when={property()}
                         else={p.designResponse && root() ? (
                           <Marker title="根节点" active>
-                            <Glyph name="asterisk" size={13} color={colors().amberInk} />
+                            <Glyph name="asterisk" size={iconSize.mark} color={colors().amberInk} />
                           </Marker>
                         ) : <View style={{ width: 22, flexShrink: 0 }} />}
                       >
@@ -1041,7 +1042,7 @@ export function ResponseSchemaTable(p: {
                             title={entry().required ? "取消必需" : "设为必需"}
                             action={() => setRequired(!entry().required)}
                           >
-                            <Glyph name="asterisk" size={13} color={flagColor(entry().required)} />
+                            <Glyph name="asterisk" size={iconSize.mark} color={flagColor(entry().required)} />
                           </Marker>
                         )}
                       </If>

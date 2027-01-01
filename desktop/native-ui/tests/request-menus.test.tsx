@@ -683,7 +683,7 @@ test("Save menu filters displayed paths, distinguishes duplicate names and saves
     return !!result && !!input && !result.clipped && result.y < input.y + 80;
   });
   await app.press(target);
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   expect(saves(app)).toHaveLength(1);
   expect(saves(app)[0].requests[0].folder).toBe("订单/详情 (2)");
   expect(saves(app)[0].folders.includes("原目录")).toBe(true);
@@ -736,7 +736,7 @@ test("HTTP version and Raw menus keep the desktop order and persist the chosen w
   await app.press("id:raw-body-format");
   await app.press("role:option[JavaScript]");
   await app.press("id:save");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   const draft = saves(app)[0].requests[0];
   expect(draft.httpVersion).toBe("auto");
   expect(draft.body).toBe('{"id":1}');
@@ -784,34 +784,27 @@ test("The desktop endpoint and response stay aligned across body and parameter t
   expect(divider()).toBe(524);
 });
 
-test("Compact mode hides only navigation and always leaves a way back to the full workbench", async () => {
+test("Navigation and toolbar settings stay available across window sizes", async () => {
   const app = await launch();
-  const mode = "id:navigation-mode";
   const rail = "id:page-apis", tree = "id:workspace-tree-sidebar";
-  await app.waitFor(mode);
-  const width = app.layout(tree)!.width;
+  await app.waitFor(rail);
   const verifyRail = () => {
     const ids = ["recent", "apis", "docs", "dictionary", "settings", "git", "trash"];
     const buttons = ids.map((id) => app.layout("id:page-" + id)!);
     expect(buttons.every((b, i) => b.x === buttons[0].x && b.width > 0 && !b.clipped &&
       (!i || b.y >= buttons[i - 1].y + buttons[i - 1].height))).toBe(true);
   };
-  verifyRail();
-  await app.press(mode);
-  await app.waitFor(rail, { state: "gone" });
-  expect(app.layout(tree)!.x).toBe(0);
-  expect(app.layout(tree)!.width).toBe(width);
-  expect(app.accessibility(mode)?.label).toBe("普通模式");
-  expect(app.shows("id:workspace-footer >> id:appearance-settings")).toBe(true);
-  await app.waitUntil(() => JSON.parse(app.storage()["native.preferences"] || "{}")["hide-navigation"] === "on");
-  await app.setViewport(600, 640);
-  await app.waitFor(rail);
-  expect(app.shows("id:workbench-topbar >> id:appearance-settings")).toBe(true);
-  await app.setViewport(1366, 840);
-  await app.waitFor(rail, { state: "gone" });
-  await app.press(mode);
-  await app.waitFor(rail);
-  verifyRail();
+  for (const [width, height] of [[600, 640], [1366, 840]]) {
+    await app.setViewport(width, height);
+    await app.waitFor(rail);
+    verifyRail();
+    expect(app.shows("id:navigation-mode")).toBe(false);
+    expect(app.shows("id:workbench-topbar >> id:appearance-settings")).toBe(true);
+    const theme = app.layout("id:theme")!;
+    const settings = app.layout("id:appearance-settings")!;
+    expect(settings.y).toBe(theme.y);
+    expect(settings.x).toBeGreaterThanOrEqual(theme.x + theme.width);
+  }
   await app.press("id:page-settings");
   await app.waitFor("id:settings-nav-import");
   await app.press(rail);
@@ -832,6 +825,8 @@ test("Empty plans retain a desktop sidebar and the connection guide opens withou
   expect([panel.x, panel.y, panel.width, panel.height, column.x, column.width]).toEqual([82, 181, 1252, 468, 82, 264]);
   expect(app.layout("id:plan-new")!.x).toBeLessThan(column.x + column.width);
   expect(app.shows("text:暂无执行计划")).toBe(true);
+  await app.drag("id:resize-sidebar", { x: 20, y: 0 });
+  expect(app.layout("id:plan-sidebar")!.width).toBe(column.width + 20);
   await app.press("id:plan-mcp-guide");
   await app.waitFor("text:开启 MCP 服务");
   expect(app.requests().some((r) => r.method !== "GET")).toBe(false);

@@ -222,15 +222,13 @@ export function ModelList(p: {
                           <View style={{ transform: [{ rotate: "180deg" }] }}>
                             <Glyph
                               name="chevron-down"
-                              exactSize
-                              size={9}
+                              size={10}
                               color={colors().muted}
                             />
                           </View>
                           <Glyph
                             name="chevron-down"
-                            exactSize
-                            size={9}
+                            size={10}
                             color={colors().muted}
                           />
                         </View>

@@ -11,7 +11,7 @@ import {
 } from "../../src/shared/case-folder-model.js";
 import { deleteSelectedCases } from "../../src/shared/case-selection.js";
 import { sameProjectData } from "../../src/shared/project-data-copy.js";
-import { Check, Button, DropdownItem, DropdownMenu, Glyph, Label, caption, colors, points, row } from "./controls";
+import { iconSize, Check, Button, DropdownItem, DropdownMenu, Glyph, Label, caption, colors, points, row } from "./controls";
 import { CaseDialog, type CaseForm } from "./CaseDialog";
 import { CaseReports } from "./CaseReports";
 import { createCaseActions } from "./case-actions";
@@ -588,7 +588,7 @@ export function CaseWorkspace(p: { w: Workspace; createPlan: () => void }) {
         }}
         onPress={() => open({ kind }, ref)}
       >
-        <Glyph name={icon} variant="solid-tint" size={26} color={colors().blue} />
+        <Glyph name={icon} variant="solid-tint" size={iconSize.feature} color={colors().blue} />
         <Label size={14} color={colors().secondary}>{label}</Label>
       </Button>
     );

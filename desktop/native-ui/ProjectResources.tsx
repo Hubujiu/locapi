@@ -28,6 +28,7 @@ import { BodyEditor } from "./BodyEditor";
 import { parseErrorCodeList } from "../../src/error-codes.mjs";
 import { confirmDialog } from "./ConfirmDialog";
 import {
+  iconSize,
   Button,
   Choice,
   DragHandle,
@@ -758,7 +759,8 @@ export function ProjectResources(p: {
                           <Button
                             title="删除"
                             icon="delete"
-                            size={16}
+                            hoverColor={colors().red}
+                            size={iconSize.compact}
                             style={iconStyle}
                             disabled={w.lifecycle()}
                             onPress={() => stage(codeRows().filter((_, n) => n !== i()))}
@@ -785,14 +787,13 @@ export function ProjectResources(p: {
             <EmptyState
               title={caption("暂无数据")}
               icon="body-empty"
-              iconSize={50}
+              iconSize={38}
               iconColor={colors().edge}
               titleColor={colors().muted}
               style={{
                 height: 168,
-                paddingTop: 35,
-                paddingBottom: 0,
-                justifyContent: "flex-start",
+                paddingVertical: 0,
+                justifyContent: "center",
                 borderTopWidth: 1,
                 borderColor: colors().line,
               }}
@@ -856,7 +857,8 @@ export function ProjectResources(p: {
                           />
                           <Button
                             icon="delete"
-                            size={16}
+                            hoverColor={colors().red}
+                            size={iconSize.compact}
                             title={caption("删除")}
                             style={iconStyle}
                             onPress={() => w.act(() => remove(i()))}
@@ -1708,7 +1710,7 @@ function StatusCodeBatch(p: {
             focusable
             accessibilityLabel={caption("批量格式说明")}
             accessibilityDescription={caption(help)}
-            tooltip={<TooltipBubble text={caption(help)} wrap maxWidth={280} />}
+            tooltip={<TooltipBubble text={caption(help)} />}
             style={{
               width: 26,
               height: 26,
@@ -1719,7 +1721,7 @@ function StatusCodeBatch(p: {
             hoverStyle={{ backgroundColor: colors().hover }}
             focusVisibleStyle={{ outlineColor: colors().blue, outlineWidth: 2 }}
           >
-            <Glyph name="info" size={15} />
+            <Glyph name="info" size={iconSize.inline} />
           </View>
         </View>
         <CodeField

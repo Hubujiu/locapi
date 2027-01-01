@@ -18,7 +18,7 @@
 
 ## 复现与检查
 
-- 采用 Node.js 24，原环境为 24.22.3。依赖缺失时用 `npm ci --ignore-scripts --no-audit`，桌面依赖在 `desktop/` 下。原生工具由 [native-sdk.mjs](desktop/native-sdk.mjs) 定位，版本为 NSH 0.11.1，可通过 `NSH_CLI` 指向相应平台的工具。
+- 采用 Node.js 24，原环境为 24.22.3。依赖缺失时用 `npm ci --ignore-scripts --no-audit`，桌面依赖在 `desktop/` 下。原生工具由 [native-sdk.mjs](desktop/native-sdk.mjs) 定位，版本为 NSH 0.12.0，可通过 `NSH_CLI` 指向相应平台的工具。
 - 用 [workbench-fixture.tsx](desktop/native-ui/tests/workbench-fixture.tsx) 和合成请求进行离线界面采集。桌面常用窗口为 1366×956，窄屏尺寸见清单。切换页签后先悬停卡片，再展开菜单并检查尾项。长列表按实际可见行的纵向顺序拼接，防止虚拟列表重复计数。
 - 本机曾用 NSH 的 web 目标和临时界面样例。真实桌面专属能力在演示中使用占位数据，包括窗口边距、文件选择、MCP 状态和部分协议回执。不要把模拟值当作服务实测结果。
 - 静态检查可运行 `npm run check` 和 `npm --prefix desktop run check`。核心回归用 `npm test`，桌面回归用 `npm --prefix desktop test`。

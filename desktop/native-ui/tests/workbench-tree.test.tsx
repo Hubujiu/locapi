@@ -375,6 +375,8 @@ test("the native resource tree preserves row spacing, collapsed folders and a lo
     const badge = app.layout("id:tree-badge-http/create")!,
       title = app.layout("id:tree-title-http/create")!,
       status = app.layout("id:tree-status-http/create")!;
+    expect(title.x).toBe(app.layout("id:tree-title-http/read")!.x);
+    expect(title.x).toBe(app.layout("id:tree-title-http/update")!.x);
     expect(title.x - (badge.x + badge.width)).toBeGreaterThanOrEqual(6);
     expect(status.x - (title.x + title.width)).toBeGreaterThanOrEqual(6);
     expect(title.width).toBeGreaterThan(0);

@@ -1,6 +1,7 @@
 import { cleanup, mount, platform } from "nsh";
 import { Application, Window } from "nsh/desktop";
 import { desktopServices } from "./desktop-services.js";
+import { reduceAppMotion } from "./Motion";
 import { Workbench } from "./Workbench";
 import config from "./nsh.json";
 
@@ -18,6 +19,7 @@ mount(() => {
   return (
     <Window
       id="main"
+      smoothWheel={!reduceAppMotion()}
       frame={customWindowControls ? "none" : "default"}
       titleBar={{ style: "hidden", height: 48 }}
       minSize={config.window.minSize}

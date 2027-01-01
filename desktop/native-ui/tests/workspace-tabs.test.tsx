@@ -175,10 +175,15 @@ test("workspace tab bar follows inline-left actions and right-aligned utilities 
   const envCapsule = app.layout("id:environment-capsule")!;
 
   expect(frame.height).toBe(36);
+  expect(tab.x).toBe(frame.x);
+  expect(tab.y + tab.height).toBe(frame.y + frame.height);
   const closeIcon = "id:close-icon-http/first";
   expect(app.viewStyle(closeIcon)?.opacity).toBe(0);
   await app.hover("id:workspace-tab-http/first");
   expect(app.viewStyle(closeIcon)?.opacity).toBe(1);
+  expect(app.layout(closeIcon)!.width).toBe(12);
+  expect(app.layout("id:close-tab-http/first")!.width).toBe(24);
+  expect(app.layout("id:close-tab-http/first")!.height).toBe(24);
   await app.hover("id:tree-search");
   expect(app.viewStyle(closeIcon)?.opacity).toBe(0);
   // The list, add and actions buttons sit directly after the last tab.
@@ -235,6 +240,7 @@ test("workspace tab bar follows inline-left actions and right-aligned utilities 
   const dictionaryTab = app.layout("id:dictionary-resource-tabs >> id:workspace-tab-models")!;
   const dictionaryActions = app.layout("id:dictionary-resource-tabs >> id:workspace-tab-inline-actions")!;
   expect(dictionaryFrame.height).toBe(frame.height);
+  expect(dictionaryTab.x).toBe(dictionaryFrame.x);
   expect(dictionaryActions.width).toBe(inline.width);
   expect(dictionaryActions.x - dictionaryTab.x - dictionaryTab.width)
     .toBe(inline.x - tab.x - tab.width);
@@ -440,6 +446,7 @@ test("workspace tab bar handles overflowing tabs while keeping inline actions an
   }));
   const fixture = tabsFixture(many);
   const app = await open("./workbench-fixture.tsx", {
+    platform: "windows",
     width: 1180,
     height: 800,
     network: fixture.network,
@@ -466,8 +473,15 @@ test("workspace tab bar handles overflowing tabs while keeping inline actions an
   // At the far right of overflowed strip, left fade indicates more tabs to the left
   await app.waitFor("id:tab-fade-left");
   // Scrolling left reveals right fade while keeping left fade in the middle
-  await app.press("label:向左滚动标签");
+  expect(app.layout("id:tab-fade-left")!.width).toBe(24);
+  expect(app.shows("id:tab-scroll-left")).toBe(false);
+  await app.hover("id:workspace-tab-strip");
+  await app.waitFor("id:tab-scroll-left");
+  await app.press("id:tab-scroll-left");
   await app.waitFor("id:tab-fade-right");
+  await app.waitFor("id:tab-scroll-right");
+  await app.hover("id:tab-list");
+  expect(app.shows("id:tab-scroll-right")).toBe(false);
   // Jumping back to the first tab removes left fade and keeps right fade
   await app.press("id:tab-list");
   await app.waitFor("id:workspace-list-http/first");

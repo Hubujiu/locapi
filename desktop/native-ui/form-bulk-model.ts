@@ -158,3 +158,15 @@ export function formCodeSchema(rows: RecordData[]) {
     required: [...required],
   };
 }
+
+// Spreadsheet paste uses tabs between cells and CRLF between records.
+export function formRowsTSV(rows: RecordData[]) {
+  const cell = (value: string) => {
+    const safe = /^[\s\uFEFF]*[=+@-]/.test(value) && !/^-\d+(\.\d+)?$/.test(value)
+      ? "'" + value : value;
+    return /["\t\r\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+  };
+  return rows.map(row =>
+    [String(row.key ?? ""), bulkValue(row), String(row.description ?? "")].map(cell).join("\t"),
+  ).join("\r\n");
+}

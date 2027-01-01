@@ -11,6 +11,7 @@ import {
   colors,
   row,
 } from "./controls";
+import { tableColumn } from "./theme";
 import { PagePagination, SearchField } from "./primitives";
 
 export type Variable = ReturnType<typeof variableRows>[number];
@@ -33,7 +34,7 @@ export const tableFrame = () => ({
 });
 export const tableRow = () => ({
   ...row,
-  paddingHorizontal: 10,
+  paddingHorizontal: tableColumn.paddingHorizontal,
   minHeight: 38,
   gap: 8,
   borderTopWidth: 1,
@@ -46,19 +47,15 @@ export const tableHeader = () => ({
   backgroundImage: colors().headerFill,
 });
 export const tableField = {
-  flex: 1,
-  minWidth: 0,
-  paddingHorizontal: 0,
+  ...tableColumn,
   backgroundColor: "transparent",
   borderWidth: 0,
 };
 
 // Keep the inset inside the hover/focus background, as in the Body form.
 const variableRow = { paddingHorizontal: 0, paddingRight: 8, gap: 0 };
-const variableColumn = { flex: 1, minWidth: 0, paddingHorizontal: 10 };
 const variableField = {
   ...tableField,
-  ...variableColumn,
   height: undefined,
   alignSelf: "stretch" as const,
 };
@@ -157,10 +154,10 @@ export function VariableTable(p: {
       </View>
       <View style={tableFrame()}>
         <View style={{ ...tableHeader(), ...variableRow }}>
-          <Label size={12} bold color={colors().secondary} style={variableColumn}>
+          <Label size={12} bold color={colors().secondary} style={tableColumn}>
             变量名
           </Label>
-          <View style={{ ...row, ...variableColumn, gap: 4 }}>
+          <View style={{ ...row, ...tableColumn, gap: 4 }}>
             <Label size={12} bold color={colors().secondary}>
               变量值
             </Label>
@@ -174,7 +171,7 @@ export function VariableTable(p: {
               <Glyph name="info" size={12} color={colors().muted} />
             </View>
           </View>
-          <Label size={12} bold color={colors().secondary} style={variableColumn}>
+          <Label size={12} bold color={colors().secondary} style={tableColumn}>
             描述
           </Label>
           <View style={{ width: 28 }} />

@@ -4,7 +4,7 @@ import { projectDefaults } from "./MockWorkspace";
 import { ScopedExport } from "./ScopedExport";
 
 import { type Signal, effect, untracked, Scroll, View, signal, windowSize } from "nsh";
-import { Button, Choice, Glyph, Label, caption, colors, points, row } from "./controls";
+import { iconSize, Button, Choice, Glyph, Label, caption, colors, points, row } from "./controls";
 import { ProjectBasics } from "./ProjectBasics";
 import {
   ProjectResources,
@@ -70,8 +70,8 @@ const groups = [
 const links = groups.flatMap((g) => (g.links.length ? g.links : [[g.id, g.name]]));
 export function ProjectSettings(p: {
   w: Workspace;
+  divider: () => import("nsh").JSX.Element;
   sidebarWidth: number;
-  footer?: () => import("nsh").JSX.Element;
   archive: () => Promise<void>;
   exportReview: Signal<null | (() => import("nsh").JSX.Element)>;
   exportReady: () => boolean;
@@ -132,8 +132,7 @@ export function ProjectSettings(p: {
               width: p.sidebarWidth,
               flexShrink: 0,
               backgroundColor: colors().panel,
-              borderRightWidth: 1,
-              borderColor: colors().line,
+              paddingRight: 1,
             }}
           >
             <Scroll
@@ -163,7 +162,7 @@ export function ProjectSettings(p: {
                         }
                         color={colors().secondary}
                         icon={g().icon}
-                        size={14}
+                        size={iconSize.tool}
                         style={{
                           ...navStyle(),
                           backgroundColor: section() === g().id ? colors().soft : "transparent",
@@ -214,7 +213,7 @@ export function ProjectSettings(p: {
                                   ...navStyle(),
                                   marginLeft: 4,
                                   marginTop: link()[0] === g().links[0][0] ? 4 : 0,
-                                  paddingLeft: narrowSidebar() ? 24 : 36,
+                                  paddingLeft: narrowSidebar() ? 24 : 28,
                                   backgroundColor:
                                     section() === link()[0] ? colors().soft : "transparent",
                                 }}
@@ -239,6 +238,7 @@ export function ProjectSettings(p: {
                 </Each>
               </View>
             </Scroll>
+            {p.divider()}
           </View>
         }
       >
@@ -373,7 +373,6 @@ export function ProjectSettings(p: {
             )}
           </Each>
         </SpringStage>
-        {p.footer?.()}
       </View>
     </View>
   );

@@ -2,7 +2,7 @@ import { isLoadNetworkBudgetFailure } from "./load-network-budget.mjs";
 import { isMessagePackResponseType } from "./shared/response-media.js";
 import { responseContentDecoder } from "./http-response-content.mjs";
 import { prepareConnection } from "./connection.mjs";
-import { createHttpTimingTracker } from "./http-timing.mjs";
+import { createHttpTimingTracker } from "./protocols/http/http-timing.mjs";
 import {
   generatedHTTP1Headers,
   systemConnectionHeader,

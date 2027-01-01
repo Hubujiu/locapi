@@ -83,6 +83,8 @@ for (const file of files) {
       violations.push(file + " depends on development code: " + target);
     if (!isTest(file) && file.startsWith("src/") && isNativeUI(target))
       violations.push(file + " depends on the native workbench UI: " + target);
+    if (file.startsWith("src/server/routes/") && target === "src/server.mjs")
+      violations.push(file + " imports the server entry point: " + target);
   }
   new Visitor({
     ObjectExpression(node) {

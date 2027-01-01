@@ -8,6 +8,8 @@ test("environment manager keeps invalid edits and closes once Save succeeds", as
   await app.press("id:open-environment-manager");
   const url = "label:默认服务 前置 URL";
   await app.waitFor(url);
+  expect(app.accessibility("id:environment-name")?.disabled).toBe(true);
+  expect(app.accessibility(url)?.disabled).toBe(false);
   await app.type(url, "invalid");
   await app.press("id:share-confirm");
   expect(app.shows("id:environment-manager")).toBe(true);
@@ -811,7 +813,7 @@ test("a picked binary body preserves every byte through the native picker, save 
   expect(app.texts()).toContain("5 B");
   expect(app.picks()[0].maxSize).toBe(6 * 1024 * 1024);
   await app.press("id:save");
-  await app.waitFor("text:已保存到本地");
+  await app.waitFor("text:接口保存成功");
   await app.press("id:send");
   await app.waitFor("text:200");
   const sent = JSON.parse(

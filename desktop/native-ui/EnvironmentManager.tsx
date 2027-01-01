@@ -1,3 +1,4 @@
+import { tableColumn } from "./theme";
 import { SidebarOption } from "./SidebarOption";
 import { createRowDragMotion, rowPanActivation } from "./row-drag";
 import {
@@ -39,10 +40,10 @@ import { ProjectParameters } from "./ProjectParameters";
 import { ProjectDialog } from "./ProjectDialog";
 import {
   VariableTable,
+  tableField,
   tableFrame,
   tableHeader,
   tableRow,
-  tableField,
   type Variable,
 } from "./VariableTable";
 import { ShareWindow } from "./ShareWindow";
@@ -112,6 +113,8 @@ export function EnvironmentManager(p: { w: Workspace; initial?: "create" | "cook
   const ownerMatches = () => w.project()?.id === owner;
   const environment = () =>
     environments().find((env) => page() === "environment:" + env.id);
+  const defaultName = () => environment()?.id === defaultEnvironment;
+  const serviceUrlColumn = { ...tableColumn, flex: 2 };
   const narrow = () => windowSize().width < 660;
   let contentScroll: ScrollRef | undefined;
   let environmentName: InputRef | undefined;
@@ -733,9 +736,15 @@ export function EnvironmentManager(p: { w: Workspace; initial?: "create" | "cook
                       placeholder="环境名称"
                       value={environment()!.name}
                       maxLength={200}
-                      readonly={environment()!.id === defaultEnvironment}
-                      disabled={busy()}
-                      style={{ flex: 1, minWidth: 0 }}
+                      disabled={busy() || defaultName()}
+                      style={{
+                        flex: 1, minWidth: 0,
+                        ...(defaultName() ? {
+                          backgroundColor: colors().panel,
+                          borderColor: colors().line,
+                          color: colors().mark,
+                        } : {}),
+                      }}
                       change={(name) =>
                         updateEnvironment(environment()!.id, { name })
                       }
@@ -786,7 +795,7 @@ export function EnvironmentManager(p: { w: Workspace; initial?: "create" | "cook
                       size={12}
                       bold
                       color={colors().secondary}
-                      style={{ flex: 2 }}
+                      style={serviceUrlColumn}
                     >
                       前置 URL
                     </Label>
@@ -815,7 +824,7 @@ export function EnvironmentManager(p: { w: Workspace; initial?: "create" | "cook
                             environment()!.serverUrls?.[service().id] || ""
                           }
                           disabled={busy()}
-                          style={{ ...tableField, flex: 2 }}
+                          style={{ ...tableField, ...serviceUrlColumn }}
                           change={(value) =>
                             setAddress(environment()!, service(), value)
                           }
