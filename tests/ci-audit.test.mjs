@@ -106,18 +106,21 @@ test("every validation job feeds the check required by the main ruleset", () => 
 });
 
 test("desktop dependency audits remain mandatory before building despite bounded network waits", () => {
-  const job = parse(
+  const jobs = parse(
     readFileSync(
       new URL("../.github/workflows/ci.yml", import.meta.url),
       "utf8",
     ),
-  ).jobs.desktop;
+  ).jobs;
+  const job = jobs.desktop;
   const pkg = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
   );
   assert.equal(pkg.scripts["audit:ci"], "node scripts/audit-dependencies.mjs");
   assert.equal(job["continue-on-error"], undefined);
-  assert.equal(job["timeout-minutes"], 35);
+  for (const name of ["desktop", "desktop-windows", "desktop-macos"]) {
+    assert.equal(jobs[name]["timeout-minutes"], 55);
+  }
   assert.equal(job.env.NPM_CONFIG_FETCH_TIMEOUT, "30000");
   assert.equal(job.env.NPM_CONFIG_FETCH_RETRIES, "1");
   const build = job.steps.findIndex(
