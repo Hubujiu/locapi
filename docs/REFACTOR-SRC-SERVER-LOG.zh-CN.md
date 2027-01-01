@@ -149,3 +149,12 @@ server.mjs 由 4,334 行变为 2,141 行。26 个路由模块共导出 65 个处
 
 - 18 个 Request 模块移入 desktop/native-ui/requests，更新表单契约、打包入口断言与索引。还原导入路径后，42 个变更 UI 文件与 5A 一致。表单检查覆盖 187 个文件。
 - 本地核心 6075 通过、26 跳过、0 失败，UI 405/405，宿主 25/25。macOS 首次打包达到 55 分钟上限，第二次在 HTTP 耗时详情等待复用连接提示时超时。定向测试通过，保留原断言和超时。[同提交第三次验证](https://github.com/Hubujiu/locapi/actions/runs/53117727761) 整体通过，47 项成功，1 项按条件跳过。
+
+### 阶段 5C　计划与数据库
+
+- 8 个计划模块和 3 个数据库模块分别移入 plans 和 database。调整共享表单契约，检查仍覆盖 187 个文件。还原相对导入路径后，20 个变更 UI 文件与 5B 一致。
+- 本地核心 6075 通过、26 跳过、0 失败，UI 405/405，宿主 25/25。[三平台 CI](https://github.com/Hubujiu/locapi/actions/runs/53132646845) 通过，47 项成功、1 项按条件跳过。
+
+### 阶段 5D　工作区状态生命周期
+
+- workspace.ts 保留 createWorkspace、项目切换编排和业务操作。在 workspace/ 中按工作区实例创建 lifetime（切换序号、销毁和 MCP 轮询）、project-caches（项目缓存）、editor-views（页签视图）、notices（提示和撤销计时器）。保持项目切换时的清理顺序，新增窗口隔离和连续切换验证。

@@ -1,4 +1,7 @@
-import type { EditorViewState } from "./CodeEditor";
+import { createWorkspaceLifetime } from "./workspace/lifetime";
+import { createEditorViews } from "./workspace/editor-views";
+import { createProjectCaches } from "./workspace/project-caches";
+import { createNotices } from "./workspace/notices";
 import { createDesignInputs } from "./design-inputs";
 import { checkedProductVersion } from "../../src/shared/product-version.js";
 import { createProjectImportGuard } from "../../src/shared/project-import-guard.js";
@@ -43,13 +46,13 @@ import { cacheResponse, decodeResponseFrame } from "../../src/shared/response-js
 import { defaultResponseExpectations } from "../../src/shared/design-response-model.js";
 import { newGraphQLEditorRequest } from "../../src/shared/graphql-editor.js";
 import { activeGraphQLRequest } from "../../src/shared/graphql-named-queries.js";
-import type { DirectoryListState } from "./directory-list-state";
+
 import {
   cloneDirectoryDraft,
   directoryScopeBasis,
   type DirectoryScopeDraft,
 } from "./directory-scopes";
-import type { readLocalGraphQLSchema } from "../../src/shared/graphql-schema-model.js";
+
 import { defaultRequestBody, readWorkbenchSettings } from "../../src/shared/workbench-preference-model.js";
 import {
   captureAfterSendExample,
@@ -130,6 +133,26 @@ export type Pane =
   | "git"
   | "trash";
 export function createWorkspace(session: string, desktop?: any) {
+  const lifetime = createWorkspaceLifetime();
+  const caches = createProjectCaches();
+  const {
+    directoryLists,
+    documentViews,
+    unsentSections,
+    responseEncodings,
+    exampleSelections,
+    scriptViews,
+    inactiveAuth,
+    designResponseViews,
+    caseSessions,
+    loadOptions,
+    loadDrafts,
+    descriptionViews,
+    localGraphQLSchemas,
+    resultRecency,
+    resultVersions,
+    pathOwners,
+  } = caches;
   let workspaceDetails = false;
   let selectionTicket = 0;
   const importGuard = createProjectImportGuard();
@@ -195,26 +218,8 @@ export function createWorkspace(session: string, desktop?: any) {
   }
   const selected = signal("");
   const tabs = signal<string[]>([]);
-  const views = new Map<string, Map<string, EditorViewState>>();
-  let viewProject = project()?.id;
-  effect(() => {
-    if (viewProject !== project()?.id) {
-      views.clear();
-      viewProject = project()?.id;
-    }
-    const open = new Set(tabs());
-    for (const id of views.keys()) if (!open.has(id)) views.delete(id);
-  });
-  function editorView(field: string) {
-    const id = selected();
-    let fields = views.get(id);
-    if (!fields) views.set(id, (fields = new Map()));
-    let state = fields.get(field);
-    if (!state) fields.set(field, (state = {}));
-    return state;
-  }
+  const editorView = createEditorViews(() => project()?.id, tabs, selected);
   const unlistedRequests = signal<string[]>([]);
-  const directoryLists = new Map<string, DirectoryListState>();
   const projectInterfacesOpen = signal(false);
   const directoryScopeDrafts = signal<Record<string, DirectoryScopeDraft>>({});
   const savingDirectoryScopes = signal(false);
@@ -271,18 +276,6 @@ export function createWorkspace(session: string, desktop?: any) {
   const documentId = signal(""),
     documentTabs = signal<string[]>([]),
     unlistedDocuments = signal<string[]>([]);
-  const documentViews = new Map<
-    string,
-    {
-      editing?: boolean;
-      focusSource?: boolean;
-      linked?: boolean;
-      sourceTop?: number;
-      previewTop?: number;
-      start?: number;
-      end?: number;
-    }
-  >();
   const documentById = (id: string): RecordData | null =>
     workspaceDocumentById(project(), id);
   const visibleDocuments = (): RecordData[] =>
@@ -305,11 +298,8 @@ export function createWorkspace(session: string, desktop?: any) {
     mcpUnavailable = signal(false),
     mcpToggling = signal(false);
   let mcpPoll = 0;
-  let mcpTimer: ReturnType<typeof setTimeout> | undefined;
   function scheduleMcpPoll() {
-    if (disposed) return;
-    if (mcpTimer) clearTimeout(mcpTimer);
-    mcpTimer = setTimeout(() => void readMcpActivity(), 3500);
+    lifetime.scheduleMcpPoll(() => void readMcpActivity());
   }
   function publishMcp(data: RecordData) {
     ++mcpPoll;
@@ -327,26 +317,26 @@ export function createWorkspace(session: string, desktop?: any) {
     try {
       const data = await api("/mcp/config");
       if (!isMCPActivityReceipt(data)) throw Error("状态不可用");
-      if (!disposed && ticket === mcpPoll && !mcpToggling()) publishMcp(data);
+      if (!lifetime.disposed && ticket === mcpPoll && !mcpToggling()) publishMcp(data);
     } catch {
-      if (!disposed && ticket === mcpPoll && !mcpToggling())
+      if (!lifetime.disposed && ticket === mcpPoll && !mcpToggling())
         mcpUnavailable.set(true);
     } finally {
       scheduleMcpPoll();
     }
   }
   async function toggleMcp(nextEnabled: boolean) {
-    if (disposed || mcpToggling()) return;
+    if (lifetime.disposed || mcpToggling()) return;
     mcpToggling.set(true);
     ++mcpPoll;
-    if (mcpTimer) clearTimeout(mcpTimer);
+    lifetime.cancelMcpPoll();
     try {
       const latest = await api("/mcp/config");
       if (!isMCPActivityReceipt(latest)) {
-        if (!disposed) mcpUnavailable.set(true);
+        if (!lifetime.disposed) mcpUnavailable.set(true);
         throw Error(caption("MCP · 状态不可用"));
       }
-      if (disposed) return;
+      if (lifetime.disposed) return;
       if (Boolean(latest.enabled) === nextEnabled) {
         publishMcp(latest);
         return;
@@ -360,7 +350,7 @@ export function createWorkspace(session: string, desktop?: any) {
         rotate: false,
       });
       if (!isMCPActivityReceipt(applied)) throw Error("MCP 配置回执不完整");
-      if (disposed) return;
+      if (lifetime.disposed) return;
       publishMcp(applied);
       if (applied.enabled) {
         say(
@@ -374,14 +364,13 @@ export function createWorkspace(session: string, desktop?: any) {
         say(caption("MCP 已关闭，令牌已撤销"));
       }
     } finally {
-      if (!disposed) {
+      if (!lifetime.disposed) {
         mcpToggling.set(false);
         scheduleMcpPoll();
       }
     }
   }
-  const notice = signal(""),
-    problem = signal(""),
+  const problem = signal(""),
     starting = signal(true),
     version = signal("");
   const preferences = signal<RecordData>({});
@@ -392,7 +381,7 @@ export function createWorkspace(session: string, desktop?: any) {
     updateStatus.set("checking");
     try {
       const result = await api("/workbench/updates");
-      if (disposed) return;
+      if (lifetime.disposed) return;
       if (result.version === null) {
         updateStatus.set("unavailable");
         return;
@@ -408,7 +397,7 @@ export function createWorkspace(session: string, desktop?: any) {
       if (automatic && newer && preferences()["notify-updates"] === "on")
         say(caption("发现新版本") + " " + result.version);
     } catch {
-      if (!disposed) updateStatus.set("error");
+      if (!lifetime.disposed) updateStatus.set("error");
     }
   }
   const serviceInstance = signal("");
@@ -427,17 +416,10 @@ export function createWorkspace(session: string, desktop?: any) {
     Record<string, { field: string; text: string; error: string }>
   >({});
   const lifecycle = signal(false);
-  const unsentSections = new Map<string, string>();
-  const responseEncodings = new Map<string, string>();
-  const exampleSelections = new Map<string, string>();
   const exampleDrafts = createDebugExampleDrafts();
   const exampleRevision = signal(0);
   const waitDrafts = createHTTPPreWaitDrafts(),
     waitRevision = signal(0);
-  const scriptViews = new Map<
-    string,
-    { scriptOpen?: boolean; folded?: boolean }
-  >();
   function waitInputChanged() {
     change++;
     waitRevision.set(waitRevision() + 1);
@@ -456,9 +438,6 @@ export function createWorkspace(session: string, desktop?: any) {
   function retractExampleBody(row: RecordData) {
     if (exampleDrafts.clear(row)) exampleInputChanged();
   }
-  const inactiveAuth = new Map<string, Map<string, RecordData>>();
-  const designResponseViews = new Map<string, RecordData>();
-  const caseSessions = new Map<string, ReturnType<typeof createCaseSession>>();
   const caseRun = signal<{ key: string; stop: () => Promise<void> } | null>(
     null,
   );
@@ -484,20 +463,6 @@ export function createWorkspace(session: string, desktop?: any) {
       throw error;
     }
   }
-  const loadOptions = new Map<
-    string,
-    {
-      mode: string;
-      duration: string;
-      count: string;
-      concurrency: string;
-      csv: string;
-      file: string;
-      dataEnabled: boolean;
-      logs: boolean;
-    }
-  >();
-  const loadDrafts = new Map<string, RecordData>();
   const loadRun = signal<{
     owner: string;
     id: string;
@@ -509,60 +474,16 @@ export function createWorkspace(session: string, desktop?: any) {
   } | null>(null);
   const designParameter = signal("headers");
   const settingsSection = signal("basic");
-  const descriptionViews = new Map<
-    string,
-    { open: boolean; linked: boolean; sourceTop: number; previewTop: number }
-  >();
-  const localGraphQLSchemas = new Map<
-    string,
-    ReturnType<typeof readLocalGraphQLSchema>
-  >();
   let saveInProgress: Promise<void> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const saveCountdown = signal(0);
-  let undoSave: { id: string; run: () => Promise<void> } | undefined;
-  function dismissNotice() {
-    if (timer) clearTimeout(timer);
-    undoSave = undefined;
-    saveCountdown.set(0);
-    notice.set("");
-  }
-  function undoLastSave() {
-    const undo = undoSave;
-    if (!undo) return;
-    dismissNotice();
-    act(undo.run);
-  }
-  function showSaveNotice(id: string, run: () => Promise<void>) {
-    dismissNotice();
-    notice.set("接口保存成功");
-    undoSave = { id, run };
-    const end = Date.now() + 5000;
-    function tick() {
-      const left = end - Date.now();
-      if (left <= 0) return dismissNotice();
-      saveCountdown.set(Math.min(1, left / 5000));
-      timer = setTimeout(tick, Math.min(50, left));
-    }
-    tick();
-  }
-  let change = 0,
-    generation = 0,
-    disposed = false;
+  const notices = createNotices(act, () => lifetime.disposed);
+  const { notice, saveCountdown, undoLastSave, dismissNotice, showSaveNotice, say } = notices;
+  let change = 0;
   let origin = "";
   let transport: ReturnType<typeof serviceFetch>, token: string;
   cleanup(() => {
-    disposed = true;
-    if (mcpTimer) clearTimeout(mcpTimer);
-    ++generation;
-    if (timer) clearTimeout(timer);
+    lifetime.dispose();
+    notices.dispose();
   });
-  function say(message: string) {
-    if (disposed) return;
-    dismissNotice();
-    notice.set(message);
-    timer = setTimeout(() => notice.set(""), 3200);
-  }
   async function api(
     path: string,
     method = "GET",
@@ -686,8 +607,6 @@ export function createWorkspace(session: string, desktop?: any) {
   const provisionalQueryChanged = () =>
     !!queryOwner && changedProvisionalQuery(queryOptions());
   const activeResult = () => results()[selected()];
-  const resultRecency = new Set<string>();
-  const resultVersions = new Map<string, number>();
   function clearResult(id: string) {
     resultVersions.set(id, (resultVersions.get(id) || 0) + 1);
     const next = { ...results() };
@@ -738,7 +657,7 @@ export function createWorkspace(session: string, desktop?: any) {
     graphqlDrafts.set(drafts);
   }
   async function loadBody(row: RecordData) {
-    const epoch = generation,
+    const epoch = lifetime.generation,
       owner = project()?.id,
       id = row.id;
     const data = await api(
@@ -748,7 +667,7 @@ export function createWorkspace(session: string, desktop?: any) {
         "&fingerprint=" +
         encodeURIComponent(row._deferredBody),
     );
-    if (disposed || generation !== epoch || project()?.id !== owner)
+    if (lifetime.disposed || lifetime.generation !== epoch || project()?.id !== owner)
       return false;
     const live = requests().find((item) => item.id === id);
     if (!live || data.id !== id || typeof data.body !== "string") return false;
@@ -836,7 +755,7 @@ export function createWorkspace(session: string, desktop?: any) {
     pendingGraphql(id);
   }
   function closeTab(id: string, discard = false, force = false) {
-    if (undoSave?.id === id) dismissNotice();
+    notices.dismissForRequest(id);
     if (force) pendingGraphql(id);
     if (discard && unlistedRequests().includes(id)) {
       unlistedRequests.set(unlistedRequests().filter((key) => key !== id));
@@ -915,10 +834,6 @@ export function createWorkspace(session: string, desktop?: any) {
     change++;
     projectEdited.set(true);
   }
-  const pathOwners = new Map<
-    string,
-    { revision: unknown; rows: Map<RecordData, string> }
-  >();
   function linkedPath(r: RecordData, entry: RecordData) {
     const previous = pathOwners.get(r.id);
     return (
@@ -1062,7 +977,7 @@ export function createWorkspace(session: string, desktop?: any) {
   ) {
     if (creation && !creation.current()) return false;
     const checkpoint = importGuard.reloadCheckpoint();
-    const epoch = ++generation,
+    const epoch = lifetime.beginProjectSwitch(),
       version = change;
     const [data, lastRequest, lastEnv] = await Promise.all([
       api(
@@ -1073,7 +988,7 @@ export function createWorkspace(session: string, desktop?: any) {
       Storage.getItem("native.request." + id),
       Storage.getItem("native.env." + id),
     ]);
-    if (disposed || epoch !== generation || (creation && !creation.current()))
+    if (lifetime.disposed || epoch !== lifetime.generation || (creation && !creation.current()))
       return false;
     if (version !== change && dirty())
       throw Error("切换期间草稿已变化，请重新确认");
@@ -1113,15 +1028,7 @@ export function createWorkspace(session: string, desktop?: any) {
     descriptionViews.clear();
     pathOwners.clear();
     designParameter.set("headers");
-    inactiveAuth.clear();
-    exampleSelections.clear();
-    scriptViews.clear();
-    unsentSections.clear();
-    responseEncodings.clear();
-    designResponseViews.clear();
-    caseSessions.clear();
-    loadOptions.clear();
-    loadDrafts.clear();
+    caches.clearEditorDrafts();
     parameter.set("body");
     environment.set(
       data.environments?.find((e: RecordData) => e.id === lastEnv)?.id ||
@@ -1138,7 +1045,7 @@ export function createWorkspace(session: string, desktop?: any) {
     starting.set(true);
     try {
       const address = localSession(session);
-      if (disposed) return;
+      if (lifetime.disposed) return;
       origin = address.url.origin;
       token = address.token!;
       transport = serviceFetch(address.url.origin, globalThis.fetch);
@@ -1157,7 +1064,7 @@ export function createWorkspace(session: string, desktop?: any) {
         desktop?.appVersion?.(),
         Storage.getItem("native.theme").catch(() => null),
       ]);
-      if (disposed) return;
+      if (lifetime.disposed) return;
       if (!Array.isArray(list)) throw Error("项目列表无效");
       serviceInstance.set(info.instanceId || "");
       preferences.set(prefs || {});
@@ -1173,21 +1080,21 @@ export function createWorkspace(session: string, desktop?: any) {
         available.find((entry: RecordData) => entry.id === last) ||
         available[0];
       if (!first) {
-        if (disposed) return;
+        if (lifetime.disposed) return;
         first = await api("/bootstrap-project", "POST");
-        if (disposed) return;
+        if (lifetime.disposed) return;
         projects.set(await api("/projects"));
       }
-      if (!disposed) {
+      if (!lifetime.disposed) {
         await choose(first.id);
-        if (!disposed) desktop?.startupReady?.(project()?.historyPending);
+        if (!lifetime.disposed) desktop?.startupReady?.(project()?.historyPending);
         if (preferences()["notify-updates"] === "on") void checkUpdates(true);
         void readMcpActivity();
       }
     } catch (error) {
-      if (!disposed) problem.set(String((error as Error).message || error));
+      if (!lifetime.disposed) problem.set(String((error as Error).message || error));
     } finally {
-      if (!disposed) starting.set(false);
+      if (!lifetime.disposed) starting.set(false);
     }
   }
   async function setTheme(
@@ -1214,7 +1121,7 @@ export function createWorkspace(session: string, desktop?: any) {
     try {
       await writingPreference;
     } catch (error) {
-      if (!disposed && preferences()[key] === next[key]) {
+      if (!lifetime.disposed && preferences()[key] === next[key]) {
         const reverted = { ...preferences() };
         if (before === undefined) delete reverted[key];
         else reverted[key] = before;
@@ -1288,9 +1195,9 @@ export function createWorkspace(session: string, desktop?: any) {
     if (lifecycle() && !duringLifecycle) throw Error("请等待当前项目操作完成");
     checkDraft();
     if (saveInProgress) {
-      const owner = generation;
+      const owner = lifetime.generation;
       await saveInProgress;
-      if (owner === generation && dirty()) await save(duringLifecycle, requestId);
+      if (owner === lifetime.generation && dirty()) await save(duringLifecycle, requestId);
       return;
     }
     saveInProgress = persist(undefined, requestId).finally(() => {
@@ -1316,7 +1223,7 @@ export function createWorkspace(session: string, desktop?: any) {
     if (lifecycle() || saving() || running())
       throw Error("请等待当前项目操作完成");
     if (!doc && !restore) checkDraft(id);
-    const epoch = generation, revision = change, path = projectPath();
+    const epoch = lifetime.generation, revision = change, path = projectPath();
     const operation = importGuard.beginSave(owner.id);
     let submitted = false;
     lifecycle.set(true);
@@ -1326,7 +1233,7 @@ export function createWorkspace(session: string, desktop?: any) {
       const stored = doc ? workspaceDocumentById(snapshot, id) :
         snapshot.requests.find((r: RecordData) => r.id === id);
       if (
-        disposed || epoch !== generation || (!restore && revision !== change) ||
+        lifetime.disposed || epoch !== lifetime.generation || (!restore && revision !== change) ||
         snapshot.id !== owner.id || snapshot.archived ||
         configVersion(snapshot) !== configVersion(owner) ||
         snapshot._diskFingerprint !== owner._diskFingerprint ||
@@ -1369,7 +1276,7 @@ export function createWorkspace(session: string, desktop?: any) {
         examples?.reject();
         throw error;
       }
-      if (disposed || epoch !== generation) return false;
+      if (lifetime.disposed || epoch !== lifetime.generation) return false;
       const unchanged = revision === change;
       const live = project()!;
       const updated = {
@@ -1408,7 +1315,7 @@ export function createWorkspace(session: string, desktop?: any) {
     const p = project();
     if (!p) return;
     importGuard.assertCanSave(p.id);
-    const epoch = generation,
+    const epoch = lifetime.generation,
       revision = change,
       patch = stage?.apply || ((live: RecordData) => live),
       payload = projectSavePayload(patch(p));
@@ -1446,7 +1353,7 @@ export function createWorkspace(session: string, desktop?: any) {
           throw Error("服务没有确认文档草稿已保存");
       }
       examples.confirm(data);
-      if (epoch !== generation || disposed) return;
+      if (epoch !== lifetime.generation || lifetime.disposed) return;
       if (savedRequests.size)
         unlistedRequests.set(
           unlistedRequests().filter((id) => !savedRequests.has(id)),
@@ -1470,7 +1377,7 @@ export function createWorkspace(session: string, desktop?: any) {
       if (requestId && data.requests.some((r: RecordData) => r.id === requestId && !r.deletedAt)) {
         showSaveNotice(requestId, async () => {
           const live = project();
-          if (!live || epoch !== generation || live.id !== data.id ||
+          if (!live || epoch !== lifetime.generation || live.id !== data.id ||
               configVersion(live) !== configVersion(data) || live._diskFingerprint !== data._diskFingerprint ||
               !tabs().includes(requestId) || !requestById(requestId))
             throw Error("接口或项目已变化，无法撤回本次保存");
@@ -1521,7 +1428,7 @@ export function createWorkspace(session: string, desktop?: any) {
     const r = current(),
       owner = project(),
       view = responseView,
-      epoch = generation;
+      epoch = lifetime.generation;
     if (!owner || !r || pane() !== "apis" || mode() !== "Mock") return;
     if (saving() || lifecycle() || running())
       throw Error("请等待当前项目操作完成");
@@ -1536,7 +1443,7 @@ export function createWorkspace(session: string, desktop?: any) {
     if (
       !live ||
       live.id !== r.id ||
-      epoch !== generation ||
+      epoch !== lifetime.generation ||
       view !== responseView ||
       dirty() ||
       !sameProjectData(
@@ -1567,7 +1474,7 @@ export function createWorkspace(session: string, desktop?: any) {
       return;
     }
     const path = projectPath(),
-      epoch = generation,
+      epoch = lifetime.generation,
       revision = change,
       id = target.id;
     const runId = crypto.randomUUID();
@@ -1585,7 +1492,7 @@ export function createWorkspace(session: string, desktop?: any) {
         environmentId: environment(),
         recognizeMock: preferences()["send-recognize-mock"] !== "off",
       });
-      if (disposed || epoch !== generation) return;
+      if (lifetime.disposed || epoch !== lifetime.generation) return;
       if (resultVersions.get(id) === resultVersion) {
         results.set(cacheResponse(results(), resultRecency, id, reply, selected()));
         const formats = { ...responseFormats() };
@@ -1612,7 +1519,7 @@ export function createWorkspace(session: string, desktop?: any) {
               encodeURIComponent(p.configRevision)
             : ""),
       );
-      if (disposed || epoch !== generation) return;
+      if (lifetime.disposed || epoch !== lifetime.generation) return;
       if (latest.activityOnly) {
         const live = project();
         if (
@@ -1674,8 +1581,8 @@ export function createWorkspace(session: string, desktop?: any) {
       }
     } catch (error) {
       if (
-        !disposed &&
-        epoch === generation &&
+        !lifetime.disposed &&
+        epoch === lifetime.generation &&
         resultVersions.get(id) === resultVersion
       )
         results.set(cacheResponse(results(), resultRecency, id,
@@ -1819,7 +1726,7 @@ export function createWorkspace(session: string, desktop?: any) {
     if (configVersion(owner) !== input.configRevision)
       throw Error("项目已变化，请刷新历史记录");
 
-    const epoch = generation;
+    const epoch = lifetime.generation;
     const path = projectPath();
     const operation = importGuard.beginSave(owner.id);
     let submitted = false;
@@ -1827,8 +1734,8 @@ export function createWorkspace(session: string, desktop?: any) {
     try {
       const disk = await api(path);
       if (
-        disposed ||
-        epoch !== generation ||
+        lifetime.disposed ||
+        epoch !== lifetime.generation ||
         selected() !== id ||
         configVersion(disk) !== input.configRevision ||
         disk._diskFingerprint !== owner._diskFingerprint ||
@@ -1849,7 +1756,7 @@ export function createWorkspace(session: string, desktop?: any) {
         throw Error("接口版本操作回执不完整");
       const saved = await api(path);
       checkReceipt(saved, disk);
-      if (disposed || epoch !== generation) return;
+      if (lifetime.disposed || epoch !== lifetime.generation) return;
       const live = project()!;
       const restored = saved.requests.find((request: RecordData) => request.id === id && !request.deletedAt);
       if (input.kind === "restore" && (!restored || requestUnsaved(id)))
@@ -1904,11 +1811,11 @@ export function createWorkspace(session: string, desktop?: any) {
     stillSelected: () => boolean,
   ) {
     const owner = project(),
-      epoch = generation,
+      epoch = lifetime.generation,
       version = change;
     if (!owner || !stillSelected()) return;
     const latest = await api(projectPath() + "/recent-saved-definitions");
-    if (epoch !== generation || version !== change || !stillSelected())
+    if (epoch !== lifetime.generation || version !== change || !stillSelected())
       throw Error("项目或所选版本已变化，请重新读取");
     const targets = new Set(
       recentSavedTrashTargets(
@@ -1969,13 +1876,13 @@ export function createWorkspace(session: string, desktop?: any) {
     verify: (saved: RecordData, snapshot: RecordData) => boolean,
     adopt?: (live: RecordData, saved: RecordData) => RecordData,
   ) {
-    const epoch = generation,
+    const epoch = lifetime.generation,
       version = change;
     const current = () =>
       owner === project() &&
-      epoch === generation &&
+      epoch === lifetime.generation &&
       version === change &&
-      !disposed &&
+      !lifetime.disposed &&
       (adopt !== undefined || !dirty()) &&
       ready();
     if (lifecycle() || saving() || running() || !current())
@@ -2088,7 +1995,7 @@ export function createWorkspace(session: string, desktop?: any) {
     updateReferences?: (project: RecordData, saved?: RecordData) => RecordData,
   ) {
     const owner = project(),
-      epoch = generation,
+      epoch = lifetime.generation,
       version = change;
     if (!owner || lifecycle() || running() || saving())
       throw Error("请等待当前项目操作完成");
@@ -2110,7 +2017,7 @@ export function createWorkspace(session: string, desktop?: any) {
     try {
       const snapshot = await api(path);
       if (
-        generation !== epoch ||
+        lifetime.generation !== epoch ||
         change !== version ||
         snapshot.id !== owner.id ||
         configVersion(snapshot) !== configVersion(owner) ||
@@ -2124,7 +2031,7 @@ export function createWorkspace(session: string, desktop?: any) {
         runs: [],
       });
       checkReceipt(saved, snapshot);
-      if (generation !== epoch || !sameProjectData(read(saved), value))
+      if (lifetime.generation !== epoch || !sameProjectData(read(saved), value))
         throw Error("项目设置的保存回执不完整，请刷新核对");
       const live = project()!;
       recordSavedSnapshot(saved);
@@ -2196,7 +2103,7 @@ export function createWorkspace(session: string, desktop?: any) {
     posted: () => void,
   ) {
     const owner = project(),
-      epoch = generation,
+      epoch = lifetime.generation,
       version = change,
       path = projectPath();
     if (
@@ -2212,7 +2119,7 @@ export function createWorkspace(session: string, desktop?: any) {
     try {
       const disk = await api(path);
       if (
-        generation !== epoch ||
+        lifetime.generation !== epoch ||
         change !== version ||
         disk.id !== owner.id ||
         !currentForm() ||
@@ -2240,7 +2147,7 @@ export function createWorkspace(session: string, desktop?: any) {
         )
       )
         throw Error("用例保存回执不完整");
-      if (disposed || epoch !== generation) return;
+      if (lifetime.disposed || epoch !== lifetime.generation) return;
       recordSavedSnapshot(saved);
       const live = project()!;
       if (change === version) project.set(saved);
@@ -2260,11 +2167,11 @@ export function createWorkspace(session: string, desktop?: any) {
     }
   }
   async function refreshCaseRun(owner: string, receipt: RecordData) {
-    const epoch = generation;
+    const epoch = lifetime.generation;
     if (project()?.id !== owner) return;
     const latest = await api(projectPath()),
       live = project();
-    if (epoch !== generation || live?.id !== owner || !live) return;
+    if (epoch !== lifetime.generation || live?.id !== owner || !live) return;
     if (latest.id !== owner || !Array.isArray(latest.history))
       throw Error("请求历史回执不完整");
     recordSavedSnapshot(latest);
@@ -2299,7 +2206,7 @@ export function createWorkspace(session: string, desktop?: any) {
   }
   async function savePlan(candidate: RecordData, before: RecordData | null) {
     const owner = project(),
-      epoch = generation;
+      epoch = lifetime.generation;
     if (!owner || lifecycle() || running() || saving())
       throw Error("请等待当前项目操作完成");
     const path = projectPath(),
@@ -2308,7 +2215,7 @@ export function createWorkspace(session: string, desktop?: any) {
     try {
       const disk = await api(path);
       if (
-        generation !== epoch ||
+        lifetime.generation !== epoch ||
         disk.id !== owner.id ||
         configVersion(disk) !== configVersion(owner) ||
         disk._diskFingerprint !== owner._diskFingerprint ||
@@ -2329,7 +2236,7 @@ export function createWorkspace(session: string, desktop?: any) {
         ...saved
       } = receipt;
       if (
-        generation !== epoch ||
+        lifetime.generation !== epoch ||
         saved.id !== id ||
         !Array.isArray(saved.steps) ||
         projectConfigRevision !== configVersion(disk) + 1 ||
@@ -2364,7 +2271,7 @@ export function createWorkspace(session: string, desktop?: any) {
   }
   async function archiveProject(ready: () => boolean) {
     const owner = project(),
-      epoch = generation;
+      epoch = lifetime.generation;
     if (!owner || lifecycle() || saving() || running() || dirty() || !ready())
       throw Error("请等待当前项目操作完成");
     const path = projectPath();
@@ -2373,7 +2280,7 @@ export function createWorkspace(session: string, desktop?: any) {
     try {
       const snapshot = await api(path);
       if (
-        epoch !== generation ||
+        epoch !== lifetime.generation ||
         snapshot.id !== owner.id ||
         snapshot.archived ||
         configVersion(snapshot) !== configVersion(owner) ||
@@ -2391,7 +2298,7 @@ export function createWorkspace(session: string, desktop?: any) {
       checkReceipt(saved, snapshot);
       if (saved.archived !== true)
         throw Error("归档结果未确认，请刷新项目核对");
-      if (epoch === generation) {
+      if (epoch === lifetime.generation) {
         project.set({
           ...project(),
           archived: true,
@@ -2405,7 +2312,7 @@ export function createWorkspace(session: string, desktop?: any) {
       }
       let list = await api("/projects");
       if (
-        epoch !== generation ||
+        epoch !== lifetime.generation ||
         !Array.isArray(list) ||
         !list.some((item) => item.id === owner.id && item.archived)
       )
@@ -2420,7 +2327,7 @@ export function createWorkspace(session: string, desktop?: any) {
     } finally {
       lifecycle.set(false);
     }
-    if (epoch === generation) {
+    if (epoch === lifetime.generation) {
       if (!ready() || dirty())
         throw Error("项目已归档，归档期间编辑的草稿仍在当前窗口");
       await choose(nextId);
@@ -2436,7 +2343,7 @@ export function createWorkspace(session: string, desktop?: any) {
     const path = projectPath();
     const snapshot = await api(path);
     if (
-      generation !== epoch ||
+      lifetime.generation !== epoch ||
       change !== version ||
       configVersion(snapshot) !== configVersion(owner) ||
       snapshot._diskFingerprint !== owner._diskFingerprint
@@ -2457,7 +2364,7 @@ export function createWorkspace(session: string, desktop?: any) {
     const live = project();
     if (
       !live ||
-      generation !== epoch ||
+      lifetime.generation !== epoch ||
       !confirmed ||
       confirmed.deletedAt ||
       live.requests.find((r: RecordData) => r.id === item.id)?.deletedAt !==
@@ -2495,7 +2402,7 @@ export function createWorkspace(session: string, desktop?: any) {
     )
       return;
     checkDraft(id);
-    const epoch = generation,
+    const epoch = lifetime.generation,
       version = change;
     const intent =
       owner.settings?.nativeInheritance && item.nativeInheritance
@@ -2523,7 +2430,7 @@ export function createWorkspace(session: string, desktop?: any) {
         });
         if (answer.action !== "ok") return;
       }
-      if (epoch !== generation || change !== version)
+      if (epoch !== lifetime.generation || change !== version)
         throw Error("项目已变化，请重新确认");
       if (intent) {
         if (dirty()) {
@@ -2537,13 +2444,13 @@ export function createWorkspace(session: string, desktop?: any) {
           });
           if (
             answer.action !== "save" ||
-            generation !== epoch ||
+            lifetime.generation !== epoch ||
             change !== version
           )
             return;
           await save(true);
         }
-        if (epoch !== generation || change !== version || dirty()) return;
+        if (epoch !== lifetime.generation || change !== version || dirty()) return;
         const current = project()!;
         if (
           JSON.stringify(
@@ -2559,7 +2466,7 @@ export function createWorkspace(session: string, desktop?: any) {
             operation: intent.operation,
           },
         );
-        if (epoch !== generation || change !== version || data.id !== owner.id)
+        if (epoch !== lifetime.generation || change !== version || data.id !== owner.id)
           throw Error("请重新加载以核对回收状态");
         recordSavedSnapshot(data);
         project.set(data);
@@ -2588,7 +2495,7 @@ export function createWorkspace(session: string, desktop?: any) {
   async function restoreEntry(entry: RecordData) {
     if (entry.kind === "request") return recycle(entry.id, true);
     if (lifecycle() || running() || saving()) throw Error("请等待当前操作完成");
-    const epoch = generation,
+    const epoch = lifetime.generation,
       owner = project();
     if (
       !owner ||
@@ -2626,13 +2533,13 @@ export function createWorkspace(session: string, desktop?: any) {
         });
         if (
           choice.action !== "save" ||
-          generation !== epoch ||
+          lifetime.generation !== epoch ||
           change !== version
         )
           return;
         await save(true);
       }
-      if (generation !== epoch || change !== version || dirty())
+      if (lifetime.generation !== epoch || change !== version || dirty())
         throw Error("项目已变化，请重新确认恢复");
       const current = project()!,
         native = Boolean(current.settings?.nativeInheritance);
@@ -2667,7 +2574,7 @@ export function createWorkspace(session: string, desktop?: any) {
         : saved.apiResourceTrash?.batches.some(
             (b: RecordData) => b.id === entry.id && b.restoredAt,
           );
-      if (!restored || generation !== epoch || change !== version)
+      if (!restored || lifetime.generation !== epoch || change !== version)
         throw Error("请重新加载以核对批次恢复结果");
       recordSavedSnapshot(saved);
       project.set(saved);
@@ -2684,7 +2591,7 @@ export function createWorkspace(session: string, desktop?: any) {
       throw Error("请选择可彻底删除的回收资源");
     if (lifecycle() || saving() || running()) throw Error("请等待当前操作完成");
     const owner = project()!,
-      epoch = generation,
+      epoch = lifetime.generation,
       version = change;
     const targets = entries.map(({ kind, id }) => ({ kind, id }));
     if (
@@ -2703,7 +2610,7 @@ export function createWorkspace(session: string, desktop?: any) {
       checkReceipt(saved, owner);
       const remaining = new Set(saved.requests.map((r: RecordData) => r.id));
       if (
-        generation !== epoch ||
+        lifetime.generation !== epoch ||
         change !== version ||
         (owner.apiResourceTrash &&
           !Array.isArray(saved.apiResourceTrash?.batches)) ||
@@ -2760,13 +2667,13 @@ export function createWorkspace(session: string, desktop?: any) {
   async function importText(text: string, folder: string, owns = () => true) {
     const value = text.trim(),
       target = project(),
-      epoch = generation;
+      epoch = lifetime.generation;
     if (!target || !value || !owns()) return false;
     if (/^curl(?:\s|$)/i.test(value)) {
       const draft = await api(projectPath() + "/curl-draft", "POST", {
         document: value,
       });
-      if (epoch !== generation || target !== project() || !owns())
+      if (epoch !== lifetime.generation || target !== project() || !owns())
         return false;
       addDraft(draft, folder);
       return true;
@@ -2788,11 +2695,11 @@ export function createWorkspace(session: string, desktop?: any) {
   }
   async function refresh() {
     const id = project()?.id,
-      epoch = generation,
+      epoch = lifetime.generation,
       edit = change;
     if (!id || dirty()) return;
     const next = await api(projectPath());
-    if (!disposed && generation === epoch && change === edit && !dirty()) {
+    if (!lifetime.disposed && lifetime.generation === epoch && change === edit && !dirty()) {
       acceptSavedProject(next);
     }
   }
@@ -2823,7 +2730,7 @@ export function createWorkspace(session: string, desktop?: any) {
   }
   async function generateBody() {
     const draft = current(),
-      epoch = generation,
+      epoch = lifetime.generation,
       version = change,
       page = pane(),
       activeMode = mode();
@@ -2838,7 +2745,7 @@ export function createWorkspace(session: string, desktop?: any) {
       schema: draft.schema ?? {},
     });
     if (
-      generation !== epoch ||
+      lifetime.generation !== epoch ||
       current() !== draft ||
       change !== version ||
       pane() !== page ||
@@ -2859,7 +2766,7 @@ export function createWorkspace(session: string, desktop?: any) {
   return {
     importGuard,
     workspaceDetails:()=>workspaceDetails,
-    importVersion: () => [generation, change],
+    importVersion: () => [lifetime.generation, change],
     project,
     projects,
     selected,
