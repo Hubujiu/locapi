@@ -32,8 +32,10 @@ export const english = {
   已保存到本地: "Saved locally",
   接口保存成功: "Request saved",
   撤回保存: "Undo save",
-  "已撤回保存，编辑内容仍在当前标签": "Save undone. Your edits are still in this tab.",
-  "接口或项目已变化，无法撤回本次保存": "The request or project changed. This save cannot be undone.",
+  "已撤回保存，编辑内容仍在当前标签":
+    "Save undone. Your edits are still in this tab.",
+  "接口或项目已变化，无法撤回本次保存":
+    "The request or project changed. This save cannot be undone.",
   单机版: "Offline",
   "Locapi 单机版": "Locapi Offline",
   "Apipost 导入方式": "Apipost import method",
