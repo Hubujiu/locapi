@@ -35,7 +35,7 @@
     "@tikpay/iso8583-ts": "0.4.0",
     "@xmldom/xmldom": "0.9.12",
     "content-type": "1.0.5",
-    "engine.io-client": "6.6.7",
+    "engine.io-client": "6.6.9",
     "eventsource-parser": "4.1.2",
     "hawk": "9.0.2",
     "iconv-lite": "0.7.3",
@@ -61,7 +61,7 @@
     "ssh2": "1.17.0",
     "tedious": "20.6.0",
     "tough-cookie": "6.0.2",
-    "ws": "8.23.0",
+    "ws": "8.23.4",
     "xpath": "0.0.35",
     "yaml": "2.9.1"
   },
@@ -87,7 +87,7 @@
     "cross-spawn": "7.1.1",
     "engine.io": "6.6.13",
     "parseuri": "3.0.2",
-    "ws@7": "7.5.14",
-    "ws@8": "8.23.0"
+    "ws@7": "7.5.16",
+    "ws@8": "8.23.4"
   }
 }
