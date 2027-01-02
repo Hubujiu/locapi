@@ -52,6 +52,9 @@ test("sample preserves schema dispatch, errors and project state", async (t) => 
   const schema = { type: "integer", default: 17 };
   for (const [data, expected] of [
     [{}, ""],
+    [{ schema: null }, ""],
+    [{ schema: { type: "boolean", default: false } }, false],
+    [{ schema: { type: "integer", default: 0 } }, 0],
     [{ schema }, 17],
     [{ schema, socketioExample: true }, 17],
     [
@@ -88,6 +91,50 @@ test("sample preserves schema dispatch, errors and project state", async (t) => 
   assert.equal(bad.status, 400);
   assert.equal(typeof (await bad.json()).error, "string");
   assert.deepEqual(await read(), before);
+});
+
+test("execute rejects invalid options before sending and releases the run ID for reuse", async (t) => {
+  const { url, headers, read } = await fixture(t);
+  let hits = 0;
+  const target = createServer((_req, res) => {
+    hits++;
+    res.end("中".repeat(262143));
+  });
+  await new Promise((resolve, reject) =>
+    target.once("error", reject).listen(0, "127.0.0.1", resolve),
+  );
+  t.after(() => new Promise((resolve) => target.close(resolve)));
+  const runId = "contract-reuse";
+  const request = {
+    method: "GET",
+    url: "http://127.0.0.1:" + target.address().port,
+  };
+  const execute = (recognizeMock) =>
+    fetch(url + "/execute", {
+      method: "POST",
+      headers: { ...headers, "x-locapi-frame": "1" },
+      body: JSON.stringify({ request, runId, recognizeMock }),
+    });
+  const invalid = await execute("false");
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.headers.get("x-locapi-frame"), null);
+  assert.deepEqual(await invalid.json(), {
+    error: "请求 Mock 识别选项必须为布尔值",
+  });
+  assert.equal(hits, 0);
+  assert.equal((await read()).history.length, 0);
+  const result = await execute(false);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get("x-locapi-frame"), null);
+  const reply = await result.json();
+  assert.equal(reply.runId, runId);
+  assert.equal(reply.status, 200);
+  assert.equal(reply.body, "中".repeat(262143));
+  assert.equal(hits, 1);
+  assert.deepEqual(
+    (await read()).history.map((row) => row.runId),
+    [runId],
+  );
 });
 
 test("execute sends once and keeps desktop framing out of saved history", async (t) => {
@@ -497,4 +544,15 @@ test("MCP configuration changes stay within the service instance", async (t) => 
   assert.equal(disabled.enabled, false);
   assert.equal(disabled.token, "");
   assert.deepEqual(await config(second), other);
+});
+
+test("desktop framing counts UTF-16 code units and rejects unpaired surrogates", async () => {
+  const { canFrameBody } = await import(
+    "../src/shared/project-api-contract.js"
+  );
+  assert.equal(canFrameBody(undefined), false);
+  assert.equal(canFrameBody("中".repeat(262143)), false);
+  assert.equal(canFrameBody("😀".repeat(131072)), true);
+  assert.equal(canFrameBody("a".repeat(262143) + "\ud800"), false);
+  assert.equal(canFrameBody("\udfff" + "a".repeat(262143)), false);
 });

@@ -1,4 +1,8 @@
 import {
+  sampleEndpoint,
+  executeEndpoint,
+} from "./shared/project-api-contract.js";
+import {
   handleDatabaseCapabilities,
   handleNativeWrite,
 } from "./server/routes/database-owner.mjs";
@@ -1868,7 +1872,10 @@ export async function createApp({
               json,
             });
           }
-          if (action === "sample" && req.method === "POST") {
+          if (
+            action === sampleEndpoint.action &&
+            req.method === sampleEndpoint.method
+          ) {
             return await handleSample({ req, res, project: p, body, json });
           }
           if (action === "environments" && req.method === "POST") {
@@ -1909,7 +1916,10 @@ export async function createApp({
               loadCore,
             });
           }
-          if (action === "execute" && req.method === "POST") {
+          if (
+            action === executeEndpoint.action &&
+            req.method === executeEndpoint.method
+          ) {
             return await handleExecute({
               req,
               res,

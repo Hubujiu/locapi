@@ -1,3 +1,5 @@
+import { executeEndpoint, executeFrame } from "../../src/shared/project-api-contract.js";
+import { postExecute, postSample } from "./project-api";
 import { createWorkspaceLifetime } from "./workspace/lifetime";
 import { createEditorViews } from "./workspace/editor-views";
 import { createProjectCaches } from "./workspace/project-caches";
@@ -497,7 +499,7 @@ export function createWorkspace(session: string, desktop?: any) {
       ...(signal ? { signal } : {}),
       headers: { "x-local-token": token, "content-type": "application/json",
         ...(starting() && (path === "/projects" || path.endsWith("?workspaceView=open")) ? {"x-locapi-startup":"1"} : {}),
-        ...(path.endsWith("/execute") ? {"x-locapi-frame":"1"} : {}),
+        ...(path.endsWith(executeEndpoint.suffix) ? { [executeFrame.header]: executeFrame.version } : {}),
       },
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
     });
@@ -505,7 +507,7 @@ export function createWorkspace(session: string, desktop?: any) {
       workspaceDetails = reply.headers?.get?.("x-workspace-details") === "1";
     if (desktop?.startupPhase && path.endsWith("?workspaceView=open"))
       desktop.startupPhase("headers");
-    const value = reply.ok && reply.headers?.get?.("x-locapi-frame") === "1"
+    const value = reply.ok && reply.headers?.get?.(executeFrame.header) === executeFrame.version
       ? decodeResponseFrame(await reply.text()) : await reply.json();
     if (!reply.ok) {
       if (
@@ -1486,7 +1488,7 @@ export function createWorkspace(session: string, desktop?: any) {
     sendingRequest.set(id);
     running.set(runId);
     try {
-      const reply = await api(path + "/execute", "POST", {
+      const reply = await postExecute(api, path, {
         request: activeGraphQLRequest(target),
         runId,
         environmentId: environment(),
@@ -2741,7 +2743,7 @@ export function createWorkspace(session: string, desktop?: any) {
     )
       return;
     checkDraft(draft.id);
-    const data = await api(projectPath() + "/sample", "POST", {
+    const data = await postSample(api, projectPath(), {
       schema: draft.schema ?? {},
     });
     if (

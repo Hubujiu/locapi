@@ -37,3 +37,16 @@ HTTP 计时位于 [protocols/http](../src/protocols/http/http-timing.mjs)，SSE 
 | 环境及服务操作 | [environments.mjs](../src/environments.mjs) 定义分操作读写策略。HTTP 与 Workbench MCP 共用执行及保存入口。原版 MCP 有独立的参数和确认契约，沿用同一读写分类。 |
 
 运行 npm run check:architecture 检查依赖路径、运行时循环、服务与 UI 的边界及宿主关停模型。检查区分运行时和仅类型依赖，并识别 NSH 编译器支持的无扩展名导入。运行 node scripts/architecture.mjs --all --json 可查看完整依赖图。通过 npm test 和 npm test --prefix desktop 验证正常入口。
+
+## 项目接口共享契约
+
+[共享模块](../src/shared/project-api-contract.js) 使用原生 ESM 和 JSDoc。Node 直接加载，NSH 通过类型导入读取输入和成功响应的公共字段。[桌面适配器](../desktop/native-ui/project-api.ts) 复用工作区现有传输函数，不负责重试、保存或修改请求体。类型描述已知调用方式，服务端继续独立处理不可信输入。
+
+| 操作 | 请求 | 响应与边界 |
+|---|---|---|
+| POST /api/projects/:id/sample | schema 可省略或为 null。只有 socketioExample 严格等于 true 才使用 Socket.IO 示例生成器 | sample 保留原始值，包括 false 和 0。生成器按需加载 |
+| POST /api/projects/:id/execute | request 与可选的环境、运行标识、函数和 Mock 识别选项。省略 recognizeMock 与传 false 的行为不同 | 返回运行标识、执行结果及可用的响应字段。运行标识释放、历史写入和取消逻辑仍由服务端负责 |
+
+桌面端声明 X-Locapi-Frame 为 1 时，正文达到 262144 个 UTF-16 代码单元且不含孤立代理项才采用分帧。首行是元数据 JSON，其余为原始正文。内容长度按 UTF-8 字节计算。预览生成的严格大于判断与分帧的包含等号判断分别保留。普通调用方继续接收 JSON。
+
+回归入口包括[真实 HTTP 路由](../tests/server-route-contracts.test.mjs)、[响应编码](../tests/http-response-encoding.test.mjs)和[原生调用适配器](../desktop/native-ui/tests/project-api.test.ts)。

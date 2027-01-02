@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import { View, cleanup, computed, signal } from "nsh";
 import {
   graphQLResponseFormats,
@@ -87,7 +88,7 @@ function QueryResponse(p: { w: Workspace; query: string }) {
     ...w, current, edit,
     async generateBody() {
       const source = current();
-      const result = await w.api(w.projectPath() + "/sample", "POST", { schema: source.schema });
+      const result = await postSample(w.api, w.projectPath(), { schema: source.schema });
       if (!mounted || current() !== source) throw Error("响应示例已变化，请重新生成");
       edit({ body: JSON.stringify(result.sample, null, 2) });
     },

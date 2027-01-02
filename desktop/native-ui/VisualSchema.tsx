@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { Scroll, View, cleanup, computed, signal, windowSize, type JSX } from "nsh";
@@ -229,7 +230,7 @@ export function VisualSchema(p: {
         if (mounted) dismiss();
       } else {
         const { w } = p.bodyTools;
-        const output = await w.api(w.projectPath() + "/sample", "POST", { schema });
+        const output = await postSample(w.api, w.projectPath(), { schema });
         if (mounted && tool() === opening) {
           preview.set(JSON.stringify(output.sample, null, 2));
           tool.set("preview");

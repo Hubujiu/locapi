@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import { View, cleanup, computed, signal } from "nsh";
 import { Label, caption, colors, points } from "./controls";
 import { BodySelector } from "./BodySelector";
@@ -67,7 +68,7 @@ function streamWorkspace(w: Workspace, tab: Wire): Workspace {
     mode: signal(tab.design.mode() === "design" ? "设计" : "调试"),
     async generateBody() {
       const source: RecordData = current();
-      const result = await w.api(w.projectPath() + "/sample", "POST", { schema: source.schema || {} });
+      const result = await postSample(w.api, w.projectPath(), { schema: source.schema || {} });
       if (current() !== source || !mounted || tab.pending() || w.project()?.id !== tab.project)
         throw Error(caption("接口、项目或草稿已变化，请重新生成正文"));
       edit({ bodyType: "json", body: JSON.stringify(result.sample, null, 2) });

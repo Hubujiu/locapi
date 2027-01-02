@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import { effect, signal, type Signal } from "nsh";
 import {
   syncDesignPathRows,
@@ -94,7 +95,7 @@ export function createHTTPEditorDraft(
     async generateBody() {
       const original = request();
       if (!original) return;
-      const data = await w.api(w.projectPath() + "/sample", "POST", {
+      const data = await postSample(w.api, w.projectPath(), {
         schema: original.schema ?? {},
       });
       if (request() === original)

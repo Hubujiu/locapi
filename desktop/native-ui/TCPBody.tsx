@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import { View, signal } from "nsh";
 import { Button, Label, MenuChoice, caption, colors, row } from "./controls";
 import { RadioOption, RadioOptionGroup } from "./primitives";
@@ -66,7 +67,7 @@ export function TCPBody(p: { w: Workspace; tab: Wire; disabled: boolean; width: 
     const data = tab.design.http(), before = message();
     if (tab.design.inputs.schemaInputs()[data.id] || tab.design.inputs.designInputs()[data.id])
       throw Error(caption("请先完成请求或响应参数编辑"));
-    const result = await w.api(w.projectPath() + "/sample", "POST", { schema: data.schema || {} });
+    const result = await postSample(w.api, w.projectPath(), { schema: data.schema || {} });
     if (before !== message() || tab.design.http() !== data || w.project()?.id !== tab.project || p.disabled) return;
     const value = result.sample;
     if (format() === "XML") change(xml("root", value));

@@ -1,3 +1,7 @@
+import {
+  executeFrame,
+  canFrameBody,
+} from "../../shared/project-api-contract.js";
 import { lazy } from "../lazy.mjs";
 import { projectCookieSession } from "../../cookie-jar.mjs";
 import { scopedExecution } from "../../variable-scopes.mjs";
@@ -35,8 +39,9 @@ export async function handleExecute({
   manualHttpRequest,
   databaseSessions,
 }) {
-  const b = await body(req),
-    { controller, runId } = claimRun(b.runId);
+  /** @type {import("../../shared/project-api-contract.js").ExecuteInput} */
+  const b = await body(req);
+  const { controller, runId } = claimRun(b.runId);
   try {
     validateHTTPPreWait(b.request);
     const context = debugEnvironment(
@@ -142,8 +147,8 @@ export async function handleExecute({
     // Prepare only a live desktop projection. Formatting errors must
     // never change the execution receipt or get written to history.
     const preview =
-      req.headers["x-locapi-frame"] === "1" &&
-      result.response?.body?.length > 262144 &&
+      req.headers[executeFrame.header] === executeFrame.version &&
+      result.response?.body?.length > executeFrame.minimumLength &&
       !result.response.rawBodyBase64 &&
       !manualResponsePreview(result.response)?.binaryDownload
         ? loadJSONPreview()
@@ -161,6 +166,7 @@ export async function handleExecute({
       source: "manual",
       durationMs: single.durationMs,
     });
+    /** @satisfies {import("../../shared/project-api-contract.js").ExecuteReply & Record<string, unknown>} */
     const reply = {
       ...result.response,
       ...manualResponsePreview(result.response),
@@ -188,10 +194,8 @@ export async function handleExecute({
     // Desktop-only framing. Keep the exact UTF-8 text separate from
     // the JSON envelope so neither process escapes/parses it again.
     if (
-      req.headers["x-locapi-frame"] === "1" &&
-      typeof reply.body === "string" &&
-      reply.body.length >= 262144 &&
-      !/[\ud800-\udfff]/u.test(reply.body)
+      req.headers[executeFrame.header] === executeFrame.version &&
+      canFrameBody(reply.body)
     ) {
       const { body: text, ...metadata } = projectOwnerResponse(reply);
       if (preview) metadata.jsonPreview = await preview;
@@ -200,7 +204,7 @@ export async function handleExecute({
         "Content-Type": "text/plain; charset=utf-8",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
-        "X-Locapi-Frame": "1",
+        [executeFrame.responseHeader]: executeFrame.version,
         "Content-Length": Buffer.byteLength(head) + Buffer.byteLength(text),
       });
       res.write(head);

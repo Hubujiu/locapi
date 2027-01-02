@@ -1,3 +1,4 @@
+import { postExecute } from "./project-api";
 import { confirmDialog } from "./ConfirmDialog";
 import { caseRunOrder } from "../../src/shared/case-folder-model.js";
 import { caseEvidence, runCaseBatch } from "../../src/shared/case-batch.js";
@@ -108,7 +109,7 @@ export function createCaseActions(
     async function execute(item: RecordData) {
       dispatched = crypto.randomUUID();
       try {
-        const result = await w.api(path + "/execute", "POST", {
+        const result = await postExecute(w.api, path, {
           request: { ...item.request, name: item.name, serviceSnapshot: true },
           functions: item.functions,
           environmentId: env,

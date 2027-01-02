@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import { View, cleanup, effect, signal, type JSX } from "nsh";
 import {
   Button,
@@ -66,7 +67,7 @@ export function createResponseExampleTools(p: {
       project = w.project()?.id;
     busy.set(true);
     try {
-      const result = await w.api(w.projectPath() + "/sample", "POST", {
+      const result = await postSample(w.api, w.projectPath(), {
         schema: schema ?? rawBodySchema(source, undefined),
       });
       if (initial !== version || !p.active()) return;

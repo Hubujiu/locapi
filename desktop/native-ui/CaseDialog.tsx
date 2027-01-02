@@ -1,3 +1,4 @@
+import { postExecute } from "./project-api";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
 import { cleanup, signal, View, windowSize } from "nsh";
@@ -135,7 +136,7 @@ export function CaseDialog(p: {
       draft?.responseTab.set("实时响应");
       result.set(undefined);
       try {
-        const response = await w.api(path + "/execute", "POST", {
+        const response = await postExecute(w.api, path, {
           request: activeGraphQLRequest({ ...target, name: name().trim() }),
           functions: previous?.functions,
           environmentId: w.environment(),

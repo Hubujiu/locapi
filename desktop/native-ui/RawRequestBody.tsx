@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import {
   View,
   cleanup,
@@ -152,7 +153,7 @@ export function RawRequestBody(p: {
     const opening = visual()!;
     guardVisual(opening);
     assertModelSchema(schema);
-    const output = await w.api(w.projectPath() + "/sample", "POST", { schema });
+    const output = await postSample(w.api, w.projectPath(), { schema });
     guardVisual(opening);
     w.edit({ schema, body: JSON.stringify(output.sample, null, 2) });
   }

@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import { codeFontFamily } from "./typography";
 import { CodeField } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -128,9 +129,7 @@ export function SocketIOMessages(p: {
       const design = (request
         ? before.requestSchema
         : before.response?.schema) || { type: "object" };
-      const { sample } = await p.w.api(
-        "/projects/" + encodeURIComponent(p.tab.project) + "/sample",
-        "POST",
+      const { sample } = await postSample(p.w.api, "/projects/" + encodeURIComponent(p.tab.project),
         { schema: design, socketioExample: true },
       );
       const owns = () =>

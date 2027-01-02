@@ -1,3 +1,4 @@
+import { postSample } from "../project-api";
 import { CodeField } from "../CodeEditor";
 import { cornerRadius } from "../../../src/shared/workbench-geometry.js";
 import { View, cleanup, effect, signal, type JSX, type ViewRef } from "nsh";
@@ -157,9 +158,7 @@ export function RequestSchema(p: {
     previewRequest = controller;
     preview.set({ text: "", error: "", busy: true });
     try {
-      const result = await w.api(
-        w.projectPath() + "/sample",
-        "POST",
+      const result = await postSample(w.api, w.projectPath(),
         { schema: opened.schema },
         controller.signal,
       );

@@ -1,3 +1,4 @@
+import { postSample } from "./project-api";
 import { codeFormatColor } from "./code-format-colors";
 import { CodeField, CodePreview } from "./CodeEditor";
 import { cornerRadius } from "../../src/shared/workbench-geometry.js";
@@ -297,7 +298,7 @@ export function DataModels(p: {
     previewText.set("");
     try {
       const schema = draft()?.schema;
-      const result = await w.api(w.projectPath() + "/sample", "POST", { schema });
+      const result = await postSample(w.api, w.projectPath(), { schema });
       if (request === ticket && current() && open() === "preview")
         previewText.set(JSON.stringify(result.sample, null, 2) ?? "null");
     } catch (cause) {
